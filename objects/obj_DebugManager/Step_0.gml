@@ -648,14 +648,15 @@ if (clash_cinematic.active) {
                 clash_cinematic.atk_subimg = 1; // Frame 1: Muzzle Blast!
                 clash_cinematic.atk_recoil_x = -12;
                 clash_cinematic.screen_shake = 5.0;
-                var _mx = 360 + 70;
-                var _my = 480 - 125;
+                var _atk_bsock = scr_get_mech_barrel_socket(clash_cinematic.attacker, 360 + clash_cinematic.atk_recoil_x, 480, 1.30, 1);
+                var _mx = _atk_bsock.muzzle_x;
+                var _my = _atk_bsock.muzzle_y;
                 array_push(clash_cinematic.projectiles, {
                     x1: _mx, y1: _my, x2: 1010, y2: 480 - 95,
                     cur_x: _mx, cur_y: _my, speed: 36, type: "BALLISTIC"
                 });
                 array_push(clash_cinematic.casings, {
-                    x: 360 + 20, y: 480 - 130,
+                    x: _atk_bsock.eject_x, y: _atk_bsock.eject_y,
                     vx: random_range(-3.5, -2.0), vy: random_range(-6.5, -4.5),
                     angle: random(360), rot_spd: random_range(16, 28)
                 });
@@ -670,14 +671,15 @@ if (clash_cinematic.active) {
                 clash_cinematic.atk_subimg = 1; // Frame 1: Muzzle Blast!
                 clash_cinematic.atk_recoil_x = -14;
                 clash_cinematic.screen_shake = 6.0;
-                var _mx = 360 + 70;
-                var _my = 480 - 125;
+                var _atk_bsock = scr_get_mech_barrel_socket(clash_cinematic.attacker, 360 + clash_cinematic.atk_recoil_x, 480, 1.30, 1);
+                var _mx = _atk_bsock.muzzle_x;
+                var _my = _atk_bsock.muzzle_y;
                 array_push(clash_cinematic.projectiles, {
                     x1: _mx, y1: _my, x2: 1010, y2: 480 - 88,
                     cur_x: _mx, cur_y: _my, speed: 36, type: "BALLISTIC"
                 });
                 array_push(clash_cinematic.casings, {
-                    x: 360 + 20, y: 480 - 130,
+                    x: _atk_bsock.eject_x, y: _atk_bsock.eject_y,
                     vx: random_range(-3.5, -2.0), vy: random_range(-6.5, -4.5),
                     angle: random(360), rot_spd: random_range(16, 28)
                 });
@@ -692,21 +694,22 @@ if (clash_cinematic.active) {
                 clash_cinematic.atk_subimg = 1; // Frame 1: Muzzle Blast!
                 clash_cinematic.atk_recoil_x = -18;
                 clash_cinematic.screen_shake = 8.0;
-                var _mx = 360 + 70;
-                var _my = 480 - 125;
+                var _atk_bsock = scr_get_mech_barrel_socket(clash_cinematic.attacker, 360 + clash_cinematic.atk_recoil_x, 480, 1.30, 1);
+                var _mx = _atk_bsock.muzzle_x;
+                var _my = _atk_bsock.muzzle_y;
                 array_push(clash_cinematic.projectiles, {
                     x1: _mx, y1: _my, x2: 1010, y2: 480 - 82,
                     cur_x: _mx, cur_y: _my, speed: 36, type: "BALLISTIC"
                 });
                 array_push(clash_cinematic.casings, {
-                    x: 360 + 20, y: 480 - 130,
+                    x: _atk_bsock.eject_x, y: _atk_bsock.eject_y,
                     vx: random_range(-4.0, -2.5), vy: random_range(-7.0, -5.0),
                     angle: random(360), rot_spd: random_range(18, 32)
                 });
                 scr_audio_play_weapon("BALLISTIC");
             }
             else if (_t >= 71 && _t < 80) {
-                clash_cinematic.atk_subimg = 2; // Frame 2: Heavy recoil blowback
+                clash_cinematic.atk_subimg = 3; // Frame 3: Flash-free recoil settle & smoke
             }
             // Stage 3: Burst Impact on Defender (t: 80 to 95)
             else if (_t == 80) {
@@ -750,8 +753,8 @@ if (clash_cinematic.active) {
             // Stage 2: Rapid-Fire 35mm Rotary Chain Vulcan Chatter (t: 48 to 78)
             else if (_t >= 48 && _t <= 78) {
                 clash_cinematic.atk_anim_state = "fire_chaingun";
-                // Rapidly cycle rotating firing frames (Frames 1, 2, 3, 4)
-                clash_cinematic.atk_subimg = 1 + (((_t - 48) div 2) % 4);
+                // Rapidly cycle active rotating volley frames (Frames 1, 2)
+                clash_cinematic.atk_subimg = 1 + (((_t - 48) div 2) % 2);
                 if ((_t - 48) % 3 == 0) {
                     clash_cinematic.atk_recoil_x = -6 + random_range(-2, 2);
                     clash_cinematic.screen_shake = max(clash_cinematic.screen_shake, 4.0);
@@ -847,11 +850,60 @@ if (clash_cinematic.active) {
     }
     // Phase 2: Impact & Counter Preparation (t: 95 to 155)
     else if (clash_cinematic.phase == 2) {
+        // Complete attacker post-fire spin-down / barrel-lowering recovery
+        if (clash_cinematic.weapon_class == "BALLISTIC") {
+            if (_t < 92) {
+                clash_cinematic.atk_anim_state = "fire_rifle";
+                clash_cinematic.atk_subimg = 3;
+            } else if (_t < 104) {
+                clash_cinematic.atk_anim_state = "fire_rifle";
+                clash_cinematic.atk_subimg = 4;
+            } else if (_t < 116) {
+                clash_cinematic.atk_anim_state = "fire_rifle";
+                clash_cinematic.atk_subimg = 5;
+            } else {
+                clash_cinematic.atk_anim_state = "idle";
+                clash_cinematic.atk_subimg = -1;
+            }
+        } else if (clash_cinematic.weapon_class == "ROTARY_VULCAN") {
+            if (_t < 90) {
+                clash_cinematic.atk_anim_state = "fire_chaingun";
+                clash_cinematic.atk_subimg = 3;
+            } else if (_t < 102) {
+                clash_cinematic.atk_anim_state = "fire_chaingun";
+                clash_cinematic.atk_subimg = 4;
+            } else if (_t < 116) {
+                clash_cinematic.atk_anim_state = "fire_chaingun";
+                clash_cinematic.atk_subimg = 5;
+            } else {
+                clash_cinematic.atk_anim_state = "idle";
+                clash_cinematic.atk_subimg = -1;
+            }
+        } else if ((clash_cinematic.weapon_class == "MELEE" || clash_cinematic.weapon_class == "BEAM_LANCE") && clash_cinematic.atk_anim_state != "idle") {
+            if (_t >= 88 && _t < 113) {
+                clash_cinematic.atk_anim_state = "melee";
+                clash_cinematic.atk_subimg = (_t < 98) ? 4 : 5;
+            } else if (_t >= 113) {
+                clash_cinematic.atk_anim_state = "idle";
+                clash_cinematic.atk_subimg = -1;
+            }
+        } else if (_t >= 116 && clash_cinematic.atk_anim_state != "idle") {
+            clash_cinematic.atk_anim_state = "idle";
+            clash_cinematic.atk_subimg = -1;
+        }
+
         if (_t >= 155) {
             clash_cinematic.phase = 3;
             clash_cinematic.applied_counter_hit = false;
             if (clash_cinematic.has_counter && clash_cinematic.def_hp > 0) {
                 var _def_w_class = (variable_struct_exists(clash_cinematic.defender, "weapon_class")) ? clash_cinematic.defender.weapon_class : "BALLISTIC";
+                // Close-quarters melee engagements must be countered with melee, never ranged fire
+                if (clash_cinematic.weapon_class == "MELEE" || clash_cinematic.weapon_class == "BEAM_LANCE") {
+                    _def_w_class = "MELEE";
+                }
+                clash_cinematic.counter_w_class = _def_w_class;
+                clash_cinematic.def_subimg = 0;
+
                 if (_def_w_class == "ROTARY_VULCAN") {
                     clash_cinematic.def_anim_state = "fire_chaingun";
                     scr_audio_play_weapon("ROTARY_VULCAN");
@@ -865,34 +917,56 @@ if (clash_cinematic.active) {
                     clash_cinematic.def_anim_state = "fire_rifle";
                     scr_audio_play_weapon("BALLISTIC");
                 }
-                clash_cinematic.def_recoil_x = 14;
-                var _def_sock = scr_get_mech_barrel_socket(clash_cinematic.defender, 1010, 480, 1.30, -1);
-                array_push(clash_cinematic.projectiles, {
-                    x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 360, y2: 480 - 85,
-                    cur_x: _def_sock.muzzle_x, cur_y: _def_sock.muzzle_y, speed: -34, type: _def_w_class
-                });
-                if (_def_w_class == "BALLISTIC" || _def_w_class == "ROTARY_VULCAN") {
-                    array_push(clash_cinematic.casings, {
-                        x: _def_sock.eject_x, y: _def_sock.eject_y,
-                        vx: random_range(2.0, 4.5), vy: random_range(-6.5, -4.0),
-                        angle: random(360), rot_spd: random_range(18, 32)
+
+                if (_def_w_class != "MELEE" && _def_w_class != "BEAM_LANCE") {
+                    clash_cinematic.def_recoil_x = 14;
+                    var _def_sock = scr_get_mech_barrel_socket(clash_cinematic.defender, 1010, 480, 1.30, -1);
+                    array_push(clash_cinematic.projectiles, {
+                        x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 360, y2: 480 - 85,
+                        cur_x: _def_sock.muzzle_x, cur_y: _def_sock.muzzle_y, speed: -34, type: _def_w_class
                     });
+                    if (_def_w_class == "BALLISTIC" || _def_w_class == "ROTARY_VULCAN") {
+                        array_push(clash_cinematic.casings, {
+                            x: _def_sock.eject_x, y: _def_sock.eject_y,
+                            vx: random_range(2.0, 4.5), vy: random_range(-6.5, -4.0),
+                            angle: random(360), rot_spd: random_range(18, 32)
+                        });
+                    }
                 }
             }
         }
     }
     // Phase 3: Counter Impact & Resolution (t: 155 to 220)
     else if (clash_cinematic.phase == 3) {
+        if (clash_cinematic.has_counter && clash_cinematic.def_hp > 0) {
+            var _cw_cls = variable_struct_exists(clash_cinematic, "counter_w_class") ? clash_cinematic.counter_w_class : "BALLISTIC";
+            if (_cw_cls == "MELEE" || _cw_cls == "BEAM_LANCE") {
+                if (_t < 192) {
+                    clash_cinematic.def_subimg = min(5, floor((_t - 155) / 6));
+                } else {
+                    clash_cinematic.def_anim_state = "idle";
+                    clash_cinematic.def_subimg = -1;
+                }
+            } else {
+                if (_t < 195) {
+                    clash_cinematic.def_subimg = min(5, floor((_t - 155) / 6));
+                } else {
+                    clash_cinematic.def_anim_state = "idle";
+                    clash_cinematic.def_subimg = -1;
+                }
+            }
+        }
         if (_t >= 175 && clash_cinematic.has_counter && clash_cinematic.def_hp > 0 && !(variable_struct_exists(clash_cinematic, "applied_counter_hit") && clash_cinematic.applied_counter_hit)) {
             clash_cinematic.applied_counter_hit = true;
-            var _def_w_class_imp = (variable_struct_exists(clash_cinematic.defender, "weapon_class")) ? clash_cinematic.defender.weapon_class : "BALLISTIC";
+            var _def_w_class_imp = variable_struct_exists(clash_cinematic, "counter_w_class") ? clash_cinematic.counter_w_class : ((variable_struct_exists(clash_cinematic.defender, "weapon_class")) ? clash_cinematic.defender.weapon_class : "BALLISTIC");
             clash_cinematic.screen_shake = 12.0;
             clash_cinematic.atk_recoil_x = -14;
             clash_cinematic.atk_anim_state = "damaged";
             clash_cinematic.atk_hp = max(0, clash_cinematic.atk_hp - clash_cinematic.counter_damage);
+            var _hit_atk_x = 360 + clash_cinematic.atk_dash_x;
             for (var cp = 0; cp < 6; cp++) {
                 array_push(clash_cinematic.particles, {
-                    x: 360 + random_range(-25, 25),
+                    x: _hit_atk_x + random_range(-25, 25),
                     y: 450 + random_range(-25, 25),
                     sprite: spr_fx_explosion,
                     frame: 0.0, spd: 0.28,
@@ -901,14 +975,18 @@ if (clash_cinematic.active) {
                 });
             }
             array_push(clash_cinematic.popups, {
-                x: 360, y: 410,
+                x: _hit_atk_x, y: 410,
                 text: "- " + string(clash_cinematic.counter_damage) + " COUNTER",
                 col: make_color_rgb(0, 240, 255),
                 timer: 70, vy: -1.2
             });
             scr_audio_play_impact(_def_w_class_imp, false);
         }
+        if (_t >= 195 && clash_cinematic.atk_dash_x > 1.0) {
+            clash_cinematic.atk_dash_x = lerp(clash_cinematic.atk_dash_x, 0, 0.16);
+        }
         if (_t >= 220) {
+            clash_cinematic.atk_dash_x = 0;
             clash_cinematic.phase = 4;
         }
     }

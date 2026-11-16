@@ -4877,39 +4877,78 @@ else if (active_tab == 1) {
                 draw_text(_f_x + 16, _fab_y + 24 + fb * 24, string(fb + 1) + ". " + _fitem.name + " (" + string(_fitem.days_remaining) + " / " + string(_fitem.total_days) + " Days Remaining)");
             }
 
-            var _q_btn_y = _fab_y + 80;
-            var _q_hov = (_mx >= _f_x + 16 && _mx <= _f_x + 550 && _my >= _q_btn_y && _my <= _q_btn_y + 36);
-            if (_q_hov && _click && array_length(_gm.facilities.active_fabrications) < _gm.facilities.assembly_lines) {
-                if (_gm.spend_funds(380000)) {
-                    array_push(_gm.facilities.active_fabrications, {
-                        mech_blueprint: "bp_ms_ironclad_07",
-                        name: "GHA-07 Ironclad Batch-" + string(array_length(_gm.inventory.deployable_mechs) + 2),
-                        days_remaining: 12,
-                        total_days: 12
-                    });
-                    show_toast("NEW MOBILE SUIT COMMISSIONED IN ASSEMBLY BAY!", c_lime);
+            // Lineage-Locked PMC Foundry Variant Builder & Fabrication Queue (Slice A)
+            var _vb_y = _fab_y + 62;
+            var _all_ids = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy"];
+            var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine Carb", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Actin", "Tachyon Super"];
+            var _prim_ids = ["wp_starter_mg_90", "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine"];
+            var _prim_lbls = ["90mm MG", "120mm Rifle", "Autocannon", "Beam Carbine"];
+            var _mel_ids = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
+            var _mel_lbls = ["Heat Axe", "Cyber Mace", "Gladius", "Beam Saber"];
+            var _prop_ids = ["prop_std_biped", "prop_vernier_space", "prop_hydro_jet", "prop_heavy_servo"];
+            var _prop_lbls = ["Std Biped", "Space Vernier", "Hydro Jet", "Heavy Servo"];
+
+            var _cur_aid = _all_ids[foundry_alloy_idx % 10];
+            var _cur_pid = _prop_ids[foundry_prop_idx % 4];
+            var _vprev = _gm.compute_foundry_variant_stats(_cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _cur_pid);
+
+            draw_set_color(make_color_rgb(120, 220, 255));
+            draw_text(_f_x + 16, _vb_y, "PMC LINEAGE: " + string_upper(_vprev.lineage_name) + " // GRADE: [" + _vprev.quality_grade + "] // CR: " + string(_vprev.combat_rating));
+            draw_set_color(make_color_rgb(190, 200, 210));
+            draw_text(_f_x + 16, _vb_y + 18, "ARM:" + string(_vprev.armor_rating) + " PWR:" + string(_vprev.power_output) + " SPD:" + string(_vprev.speed) + " | COST:" + string(_vprev.cost_cr) + " Cr (" + string(_vprev.alloys_req) + "A/" + string(_vprev.tungsten_req) + "T)");
+
+            // Cycle Buttons: Alloy | Tiers | Weapon | Prop
+            var _cy_y = _vb_y + 38;
+            var _bw = 128;
+            var _h_al = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
+            var _h_tr = (_mx >= _f_x + 150 && _mx <= _f_x + 150 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
+            var _h_wp = (_mx >= _f_x + 284 && _mx <= _f_x + 284 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
+            var _h_pr = (_mx >= _f_x + 418 && _mx <= _f_x + 418 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
+            if (_h_al && _click) foundry_alloy_idx = (foundry_alloy_idx + 1) mod 10;
+            if (_h_tr && _click) {
+                foundry_tier_reactor = (foundry_tier_reactor mod 3) + 1;
+                foundry_tier_hyd = foundry_tier_reactor;
+                foundry_tier_thruster = foundry_tier_reactor;
+            }
+            if (_h_wp && _click) { foundry_wpn_idx = (foundry_wpn_idx + 1) mod 4; foundry_melee_idx = (foundry_melee_idx + 1) mod 4; }
+            if (_h_pr && _click) foundry_prop_idx = (foundry_prop_idx + 1) mod 4;
+
+            var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid);
+            var _alloy_btn_txt = _alloy_ok ? _all_lbls[foundry_alloy_idx % 10] : ("LOCKED: " + _all_lbls[foundry_alloy_idx % 10]);
+            scr_draw_snes_button(_f_x + 16, _cy_y, _bw, 24, _alloy_btn_txt, _h_al, false, _alloy_ok ? make_color_rgb(100, 180, 240) : make_color_rgb(200, 80, 80));
+            scr_draw_snes_button(_f_x + 150, _cy_y, _bw, 24, "TIER " + string(foundry_tier_reactor) + " PARTS", _h_tr, false, make_color_rgb(180, 180, 100));
+            scr_draw_snes_button(_f_x + 284, _cy_y, _bw, 24, _prim_lbls[foundry_wpn_idx % 4], _h_wp, false, make_color_rgb(220, 140, 80));
+            scr_draw_snes_button(_f_x + 418, _cy_y, _bw, 24, _prop_lbls[foundry_prop_idx % 4], _h_pr, false, make_color_rgb(120, 220, 160));
+
+            // Action Buttons: Save Variant | Build Prototype (1x) | Mass Produce (2x)
+            var _ab_y = _cy_y + 30;
+            var _h_sv = (_mx >= _f_x + 16 && _mx <= _f_x + 188 && _my >= _ab_y && _my <= _ab_y + 28);
+            var _h_pr1 = (_mx >= _f_x + 194 && _mx <= _f_x + 368 && _my >= _ab_y && _my <= _ab_y + 28);
+            var _h_mp2 = (_mx >= _f_x + 374 && _mx <= _f_x + 550 && _my >= _ab_y && _my <= _ab_y + 28);
+
+            var _wpn_arr = [_prim_ids[foundry_wpn_idx % 4], _mel_ids[foundry_melee_idx % 4], "sld_ballistic_buckler"];
+            if (_h_sv && _click) {
+                _gm.save_foundry_variant("", _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
+                foundry_selected_variant_idx = max(0, array_length(_gm.foundry_variants) - 1);
+            }
+            if (_h_pr1 && _click) {
+                if (array_length(_gm.foundry_variants) == 0) {
+                    _gm.save_foundry_variant("", _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
+                    foundry_selected_variant_idx = 0;
+                }
+                _gm.fabricate_foundry_variant(clamp(foundry_selected_variant_idx, 0, max(0, array_length(_gm.foundry_variants) - 1)), 1);
+            }
+            if (_h_mp2 && _click) {
+                if (array_length(_gm.foundry_variants) > 0) {
+                    _gm.fabricate_foundry_variant(clamp(foundry_selected_variant_idx, 0, array_length(_gm.foundry_variants) - 1), 2);
                 } else {
-                    show_toast("INSUFFICIENT FUNDS! (Requires 380,000 Cr)", c_red);
+                    show_toast("SAVE & BUILD 1x PROTOTYPE FIRST!", c_yellow);
                 }
             }
-            draw_set_color(_q_hov ? make_color_rgb(60, 40, 20) : make_color_rgb(32, 22, 12));
-            draw_rectangle(_f_x + 16, _q_btn_y, _f_x + 550, _q_btn_y + 36, false);
-            draw_set_color(make_color_rgb(240, 160, 60));
-            draw_rectangle(_f_x + 16, _q_btn_y, _f_x + 550, _q_btn_y + 36, true);
-            draw_set_color(c_white);
-            draw_text(_f_x + 24, _q_btn_y + 10, "[FABRICATE GHA-07 IRONCLAD - 380,000 Cr (12 DAYS)]");
 
-            var _q2_btn_y = _q_btn_y + 40;
-            var _q2_hov = (_mx >= _f_x + 16 && _mx <= _f_x + 550 && _my >= _q2_btn_y && _my <= _q2_btn_y + 34);
-            if (_q2_hov && _click) {
-                _gm.fabricate_mech_advanced("bp_ms_ironclad_07", "GHA-07 Ironclad (Forged)", 12, 180000, 4, 10);
-            }
-            draw_set_color(_q2_hov ? make_color_rgb(20, 60, 40) : make_color_rgb(12, 32, 22));
-            draw_rectangle(_f_x + 16, _q2_btn_y, _f_x + 550, _q2_btn_y + 34, false);
-            draw_set_color(make_color_rgb(60, 220, 120));
-            draw_rectangle(_f_x + 16, _q2_btn_y, _f_x + 550, _q2_btn_y + 34, true);
-            draw_set_color(c_white);
-            draw_text(_f_x + 24, _q2_btn_y + 8, "[ALLOY FORGE: 180,000 Cr + 4x VANGUARD + 10x TUNGSTEN]");
+            scr_draw_snes_button(_f_x + 16, _ab_y, 172, 28, "[SAVE VARIANT]", _h_sv, false, make_color_rgb(100, 200, 255));
+            scr_draw_snes_button(_f_x + 194, _ab_y, 174, 28, "[BUILD PROTO 1x]", _h_pr1, false, make_color_rgb(80, 230, 140));
+            scr_draw_snes_button(_f_x + 374, _ab_y, 176, 28, "[MASS PROD 2x]", _h_mp2, false, make_color_rgb(240, 170, 60));
         }
 
         // Right Column: Personnel Roster & Hiring Market
@@ -5893,9 +5932,10 @@ else if (active_tab == 2) {
             var _c_disp_y = _std_y + 64;
             var _cw = _pan_w - 60; // 1070 px (strictly within container)
 
-            // 1. Available Contracts
+            // 1. Available Contracts & Player Alignment
+            var _align_lbl = variable_instance_exists(_fm, "get_player_alignment_summary") ? _fm.get_player_alignment_summary() : "INDEPENDENT MERCENARY";
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_cb_x, _c_disp_y, "FACTION AI BRAIN & BEHAVIORAL INTELLIGENCE // AVAILABLE CONTRACTS:");
+            draw_text(_cb_x, _c_disp_y, "ALIGNMENT: [" + _align_lbl + "] // AVAILABLE CONTRACTS:");
             
             var _avail_cnt = min(4, array_length(_fm.available_contracts));
             var _c_card_h = 70;

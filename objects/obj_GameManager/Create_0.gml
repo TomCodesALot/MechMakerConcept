@@ -129,6 +129,7 @@ prologue_active = false;
 has_completed_intro = false;
 foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
 has_calibrated_foundry = false;
+foundry_variants = []; // Saved custom blueprint variants inheriting from foundry_lineage
 
 commander_backgrounds = {
     bg_terran_officer: {
@@ -1598,17 +1599,31 @@ end_turn = function() {
             if (instance_exists(obj_BlueprintManager)) {
                 _bp_data = obj_BlueprintManager.get_blueprint(_fab.mech_blueprint);
             }
-            var _mech_armor = (!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "armor_rating")) ? _bp_data.armor_rating : 850;
-            var _mech_power = (!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "power_output")) ? _bp_data.power_output : 12;
-            var _mech_speed = (!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "speed")) ? _bp_data.speed : 45;
-            var _mech_class = (!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "class")) ? _bp_data.class : "Heavy Assault";
+            var _mech_armor = variable_struct_exists(_fab, "armor_rating") ? _fab.armor_rating : ((!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "armor_rating")) ? _bp_data.armor_rating : 850);
+            var _mech_power = variable_struct_exists(_fab, "power_output") ? _fab.power_output : ((!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "power_output")) ? _bp_data.power_output : 12);
+            var _mech_speed = variable_struct_exists(_fab, "speed") ? _fab.speed : ((!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "speed")) ? _bp_data.speed : 45);
+            var _mech_class = variable_struct_exists(_fab, "mech_class") ? _fab.mech_class : ((!is_undefined(_bp_data) && variable_struct_exists(_bp_data, "class")) ? _bp_data.class : "Heavy Assault");
+            var _fab_alloy = variable_struct_exists(_fab, "alloy_id") ? _fab.alloy_id : "alloy_vanguard_comp";
+            var _fab_spr = variable_struct_exists(_fab, "sprite_asset") ? _fab.sprite_asset : spr_ms_ironclad_idle;
+            var _fab_grade = variable_struct_exists(_fab, "quality_grade") ? _fab.quality_grade : "C";
+            var _fab_lin = variable_struct_exists(_fab, "lineage_idx") ? _fab.lineage_idx : foundry_lineage;
+            var _fab_spec = variable_struct_exists(_fab, "spec_type") ? _fab.spec_type : "STANDARD";
+            var _fab_wpns = variable_struct_exists(_fab, "weapons") ? _fab.weapons : ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"];
+            var _fab_prop = variable_struct_exists(_fab, "propulsion_id") ? _fab.propulsion_id : "prop_std_biped";
 
             array_push(inventory.deployable_mechs, {
-                id: "unit_ironclad_" + string(array_length(inventory.deployable_mechs) + 1),
+                id: "unit_pmc_" + string(current_turn) + "_" + string(array_length(inventory.deployable_mechs) + 1),
                 blueprint_id: _fab.mech_blueprint,
                 callsign: _fab.name,
                 name: _fab.name,
                 class: _mech_class,
+                lineage_idx: _fab_lin,
+                alloy_id: _fab_alloy,
+                sprite_asset: _fab_spr,
+                quality_grade: _fab_grade,
+                spec_type: _fab_spec,
+                weapons: _fab_wpns,
+                propulsion_id: _fab_prop,
                 assigned_pilot: "Unassigned",
                 status: "READY",
                 current_condition_pct: 1.0,
@@ -1628,6 +1643,9 @@ end_turn = function() {
     }
 
     // 4. Advance Contract Deadlines (docs/04)
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "evaluate_faction_contacts")) {
+        obj_FactionManager.evaluate_faction_contacts();
+    }
     if (instance_exists(obj_FactionManager)) {
         for (var c = array_length(obj_FactionManager.active_contracts) - 1; c >= 0; c--) {
             var _cnt = obj_FactionManager.active_contracts[c];
@@ -2385,9 +2403,231 @@ fabricate_mech_advanced = function(_blueprint_id, _name, _days, _cost_cr, _alloy
     return true;
 };
 
-// 10. Facility Management & Deployment Methods (docs/06, 07)
+// 9c. Lineage-Locked PMC Foundry Variant Builder & Fabrication Pipeline (Slice A & B)
+is_alloy_unlocked = function(_alloy_id) {
+    // Tier 1: Unlocked Day 1
+    if (_alloy_id == "alloy_vanguard_comp" || _alloy_id == "alloy_scrapper_slag" || _alloy_id == "alloy_aerosteel_flux") return true;
+    // Owning smelted stock of an alloy also allows fabricating with it
+    if ((variable_struct_get(inventory.alloys, _alloy_id) ?? 0) > 0) return true;
+    var _ctier = variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1;
+    var _mtech = variable_struct_exists(facilities, "mining_tech") ? facilities.mining_tech : 1;
+    // Tier 2: Crucible Tier 2+
+    if (_alloy_id == "alloy_hyperion_matrix" || _alloy_id == "alloy_adamantine_carbide" || _alloy_id == "alloy_chobham_reactive" || _alloy_id == "alloy_carbon_nanoweave") {
+        return (_ctier >= 2);
+    }
+    // Tier 3: Crucible Tier 3+ OR Mining Tech 2+ with exotic gas/flux reserves
+    var _has_rare = ((variable_struct_get(inventory.raw_materials, "mat_tritium") ?? 0) >= 3) || ((variable_struct_get(inventory.raw_materials, "mat_syn_flux") ?? 0) >= 3);
+    return (_ctier >= 3) || (_mtech >= 2 && _has_rare);
+};
+
+compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _prop_id) {
+    // Base stats strictly inherited from Prologue foundry_lineage (0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector)
+    var _lin = clamp(foundry_lineage, 0, 2);
+    var _lin_names = ["Aegis Visor", "Colossus Forge", "Stratos Vector"];
+    var _lin_classes = ["Balanced Tactical", "Heavy Dreadnought", "High-Mobility Recon"];
+    var _lin_sprs = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, spr_ms_pmc_stratos_vector];
+    var _base_armor = (_lin == 1) ? 1050 : ((_lin == 2) ? 680 : 860);
+    var _base_power = (_lin == 1) ? 16 : ((_lin == 2) ? 15 : 14);
+    var _base_speed = (_lin == 1) ? 36 : ((_lin == 2) ? 68 : 50);
+
+    // Component tier scaling (Tier 1..3)
+    var _armor = _base_armor + (_tier_hyd - 1) * 140;
+    var _power = _base_power + (_tier_reactor - 1) * 4;
+    var _speed = _base_speed + (_tier_thruster - 1) * 9;
+
+    // Alloy modifier
+    if (_alloy_id == "alloy_adamantine_carbide" || _alloy_id == "alloy_chobham_reactive") _armor += 180;
+    else if (_alloy_id == "alloy_aerosteel_flux" || _alloy_id == "alloy_carbon_nanoweave") _speed += 10;
+    else if (_alloy_id == "alloy_tachyon_superalloy" || _alloy_id == "alloy_solar_crimson") { _power += 5; _speed += 8; _armor += 90; }
+    else if (_alloy_id == "alloy_depleted_actinide") { _armor += 220; _power += 3; }
+    else if (_alloy_id == "alloy_scrapper_slag") { _armor -= 60; }
+
+    // Propulsion modifier
+    if (_prop_id == "prop_vernier_space") _speed += 12;
+    else if (_prop_id == "prop_hydro_jet") _speed += 6;
+    else if (_prop_id == "prop_heavy_servo") _armor += 90;
+
+    // Combined Prototype Tuning Score from obj_BlueprintManager
+    var _tune_score = 72.0;
+    var _grade = "C";
+    var _grade_mult = 1.00;
+    if (instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "active_prototype_tuning")) {
+        var _pt = obj_BlueprintManager.active_prototype_tuning;
+        var _s_r = (_pt.reactor.grade != "UNTESTED") ? _pt.reactor.score : 70.0;
+        var _s_h = (_pt.hydraulics.grade != "UNTESTED") ? _pt.hydraulics.score : 70.0;
+        var _s_t = (_pt.thrusters.grade != "UNTESTED") ? _pt.thrusters.score : 70.0;
+        _tune_score = (_s_r + _s_h + _s_t) / 3.0;
+        _armor = floor(_armor * _pt.hydraulics.leg_armor_mult);
+        _power = floor(_power * _pt.reactor.output_mult);
+        _speed = floor(_speed * _pt.thrusters.thrust_mult);
+    }
+    if (_tune_score >= 92.0) { _grade = "S"; _grade_mult = 1.25; }
+    else if (_tune_score >= 82.0) { _grade = "A"; _grade_mult = 1.12; }
+    else if (_tune_score >= 74.0) { _grade = "B"; _grade_mult = 1.05; }
+
+    var _cost_cr = 120000 + (_tier_reactor + _tier_hyd + _tier_thruster - 3) * 45000;
+    if (_alloy_id == "alloy_scrapper_slag") _cost_cr = floor(_cost_cr * 0.70);
+    else if (_alloy_id == "alloy_tachyon_superalloy" || _alloy_id == "alloy_depleted_actinide") _cost_cr += 160000;
+    else if (_alloy_id != "alloy_vanguard_comp") _cost_cr += 60000;
+
+    var _alloys_req = 2 + floor((_tier_hyd + _tier_reactor) / 2);
+    var _tungsten_req = 4 + (_tier_hyd + _tier_thruster) * 2;
+    var _days = 6 + (_tier_reactor + _tier_hyd + _tier_thruster - 3) * 2;
+    var _cr = floor((_armor / 5 + _speed / 2 + _power * 3) * _grade_mult);
+
+    return {
+        lineage_idx: _lin,
+        lineage_name: _lin_names[_lin],
+        mech_class: _lin_classes[_lin],
+        sprite_asset: _lin_sprs[_lin],
+        armor_rating: _armor,
+        power_output: _power,
+        speed: _speed,
+        quality_grade: _grade,
+        tuning_score: _tune_score,
+        combat_rating: _cr,
+        cost_cr: _cost_cr,
+        alloys_req: _alloys_req,
+        tungsten_req: _tungsten_req,
+        days: _days
+    };
+};
+
+save_foundry_variant = function(_name, _alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _wpns_arr, _prop_id, _role_intent) {
+    if (!is_alloy_unlocked(_alloy_id)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ALLOY LOCKED! Upgrade Crucible Tier or mine rare ores first.", c_red);
+        return undefined;
+    }
+    var _st = compute_foundry_variant_stats(_alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _prop_id);
+    var _vid = "var_pmc_" + string(foundry_lineage) + "_" + string(array_length(foundry_variants) + 1);
+    var _vname = (_name != "") ? _name : (_st.lineage_name + " Mk-" + string(array_length(foundry_variants) + 1) + " [" + _st.quality_grade + "]");
+    var _variant = {
+        id: _vid,
+        name: _vname,
+        lineage_idx: _st.lineage_idx,
+        lineage_name: _st.lineage_name,
+        mech_class: _st.mech_class,
+        sprite_asset: _st.sprite_asset,
+        alloy_id: _alloy_id,
+        tier_reactor: _tier_reactor,
+        tier_hyd: _tier_hyd,
+        tier_thruster: _tier_thruster,
+        weapons: _wpns_arr,
+        propulsion_id: _prop_id,
+        role_intent: _role_intent,
+        prototype_built: false,
+        mass_prod_certified: false,
+        armor_rating: _st.armor_rating,
+        power_output: _st.power_output,
+        speed: _st.speed,
+        quality_grade: _st.quality_grade,
+        tuning_score: _st.tuning_score,
+        combat_rating: _st.combat_rating,
+        cost_cr: _st.cost_cr,
+        alloys_req: _st.alloys_req,
+        tungsten_req: _st.tungsten_req,
+        days: _st.days
+    };
+    array_push(foundry_variants, _variant);
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("VARIANT SAVED: " + _vname + " (Grade " + _st.quality_grade + ", CR " + string(_st.combat_rating) + ")!", c_lime);
+    }
+    return _variant;
+};
+
+fabricate_foundry_variant = function(_variant_idx, _batch_count = 1) {
+    if (_variant_idx < 0 || _variant_idx >= array_length(foundry_variants)) return false;
+    var _v = foundry_variants[_variant_idx];
+    if (_batch_count > 1 && !_v.prototype_built) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("PROTOTYPE REQUIRED FIRST! Build 1x prototype to certify Mass Production.", c_yellow);
+        return false;
+    }
+    if (array_length(facilities.active_fabrications) + _batch_count > facilities.assembly_lines) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ASSEMBLY CAPACITY FULL! Need " + string(_batch_count) + " free bay(s).", c_red);
+        return false;
+    }
+    var _unit_cost = (_batch_count > 1) ? floor(_v.cost_cr * 0.85) : _v.cost_cr;
+    var _tot_cr = _unit_cost * _batch_count;
+    var _tot_all = _v.alloys_req * _batch_count;
+    var _tot_tung = _v.tungsten_req * _batch_count;
+    var _cur_alloy = variable_struct_get(inventory.alloys, _v.alloy_id) ?? (variable_struct_get(inventory.alloys, "alloy_vanguard_comp") ?? 0);
+    var _alloy_key = variable_struct_exists(inventory.alloys, _v.alloy_id) ? _v.alloy_id : "alloy_vanguard_comp";
+    var _cur_tung = variable_struct_get(inventory.raw_materials, "mat_tungsten") ?? 0;
+
+    if (funds < _tot_cr || _cur_alloy < _tot_all || _cur_tung < _tot_tung) {
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("NEED " + string(_tot_cr) + " Cr, " + string(_tot_all) + " Alloys, " + string(_tot_tung) + " Tungsten!", c_red);
+        }
+        return false;
+    }
+
+    spend_funds(_tot_cr);
+    variable_struct_set(inventory.alloys, _alloy_key, _cur_alloy - _tot_all);
+    variable_struct_set(inventory.raw_materials, "mat_tungsten", _cur_tung - _tot_tung);
+
+    for (var b = 0; b < _batch_count; b++) {
+        array_push(facilities.active_fabrications, {
+            mech_blueprint: _v.id,
+            name: _v.name + ((_batch_count > 1) ? (" #" + string(b + 1)) : " [PROTO]"),
+            days_remaining: (_batch_count > 1) ? max(3, _v.days - 2) : _v.days,
+            total_days: (_batch_count > 1) ? max(3, _v.days - 2) : _v.days,
+            lineage_idx: _v.lineage_idx,
+            mech_class: _v.mech_class,
+            sprite_asset: _v.sprite_asset,
+            alloy_id: _v.alloy_id,
+            quality_grade: _v.quality_grade,
+            spec_type: (_batch_count > 1) ? "MASS_PRODUCTION" : "PROTOTYPE",
+            weapons: _v.weapons,
+            propulsion_id: _v.propulsion_id,
+            armor_rating: _v.armor_rating,
+            power_output: _v.power_output,
+            speed: _v.speed
+        });
+    }
+    if (!_v.prototype_built) {
+        _v.prototype_built = true;
+        _v.mass_prod_certified = true;
+    }
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("QUEUED " + string(_batch_count) + "x " + _v.name + " IN ASSEMBLY BAY!", c_lime);
+    }
+    return true;
+};
+
+// 10. Facility Management & Deployment Methods (docs/06, 07 + Slice B Hazard/Tech Gate)
+evaluate_mining_node_access = function(_node_idx, _mech_id) {
+    if (_node_idx < 0 || _node_idx >= array_length(nodes)) return { ok: false, reason: "Invalid node" };
+    var _node = nodes[_node_idx];
+    var _threat = variable_struct_exists(_node, "threat_level_pct") ? _node.threat_level_pct : 0;
+    if (_threat < 35) return { ok: true, reason: "SAFE_ZONE" };
+
+    var _req_tech = (_threat >= 50) ? 3 : 2;
+    var _mtech = variable_struct_exists(facilities, "mining_tech") ? facilities.mining_tech : 1;
+    if (_mtech >= _req_tech) return { ok: true, reason: "TECH_BYPASS" };
+
+    var _req_cr = _threat * 4;
+    var _mech_cr = 0;
+    var _ready_cnt = 0;
+    for (var m = 0; m < array_length(inventory.deployable_mechs); m++) {
+        var _dm = inventory.deployable_mechs[m];
+        if (_dm.id == _mech_id) _mech_cr = variable_struct_exists(_dm, "combat_rating") ? _dm.combat_rating : 0;
+        if (_dm.status == "READY") _ready_cnt++;
+    }
+    if (_mech_cr >= _req_cr || _ready_cnt >= 2) return { ok: true, reason: "ESCORT_CLEARED" };
+
+    return {
+        ok: false,
+        reason: "HAZARD (" + string(_threat) + "%): Need Mining Tech T" + string(_req_tech) + " or Escort CR >= " + string(_req_cr) + "!"
+    };
+};
+
 deploy_to_node = function(_node_idx, _mech_id, _pilot_name) {
     if (_node_idx >= 0 && _node_idx < array_length(nodes)) {
+        var _acc = evaluate_mining_node_access(_node_idx, _mech_id);
+        if (!_acc.ok) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_acc.reason, c_red);
+            return false;
+        }
         var _node = nodes[_node_idx];
         _node.assigned_mech_id = _mech_id;
         _node.assigned_pilot_name = _pilot_name;

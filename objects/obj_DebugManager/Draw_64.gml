@@ -86,7 +86,7 @@ if (clash_cinematic.active) {
     scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, clash_cinematic.atk_anim_state, clash_cinematic.atk_subimg, c_white, "front");
 
     // Defender Unit (Facing Left)
-    var _dx = 1010 + clash_cinematic.def_recoil_x + _shake_x;
+    var _dx = 1010 + clash_cinematic.def_recoil_x + _shake_x + clash_cinematic.def_dash_x;
     var _dy = _base_ground_y + clash_cinematic.def_recoil_y + _shake_y;
     scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, clash_cinematic.def_anim_state, clash_cinematic.def_subimg, c_white, "front");
 

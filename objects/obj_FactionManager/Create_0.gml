@@ -145,6 +145,114 @@ factions = {
     }
 };
 
+// 3b. Faction Contact Unlocking & 3-Tier Liaison Roster (Field Liaison -> High Command -> War Council)
+faction_contacts = {
+    faction_a: { unlocked: true,  tier: 1, unlock_reason: "Terran orbital radar locked onto Hephaestus reactor ignition." },
+    faction_b: { unlocked: true,  tier: 1, unlock_reason: "Outer Colonies quartermaster opened encrypted tight-beam." },
+    faction_c: { unlocked: true,  tier: 1, unlock_reason: "Pirates stood down on Foundry boot & wiped your prologue debt." },
+    faction_d: { unlocked: false, tier: 1, unlock_reason: "Requires Crucible Tier 2+ or 1st Procurement Trial win." },
+    faction_e: { unlocked: false, tier: 1, unlock_reason: "Requires Space-capable build / Stratos Vector or +5 Standing." },
+    faction_f: { unlocked: false, tier: 1, unlock_reason: "Dormant in Red Crypt until Crucible Tier 3 or Mars contact." }
+};
+
+faction_liaisons = {
+    faction_a: [
+        { name: "Lt. Col. Henrik Vance", title: "Terran Compliance & Requisition", note: "Treats Iron Ridge as an unlicensed salvage militia." },
+        { name: "General Arthur Bradley", title: "Earth-Central Fleet Command", note: "Respects kinetic superiority; opens GHA-07 mass tenders." },
+        { name: "High Marshal Elena Korsakov", title: "Terran War Council", note: "Authorizes VHD-X01 Juggernaut Prime & emergency 2.0x budgets." }
+    ],
+    faction_b: [
+        { name: "Quartermaster Maya Lin", title: "Phobos Orbital Defense", note: "Desperate for agile frames; trades Helium-3 & Tritium." },
+        { name: "Cmdr. Julian Reyes", title: "Colonial Vanguard Command", note: "Coordinates orbital blockade defense & vernier trials." },
+        { name: "Speaker Aris Thorne", title: "Orbital Independence Council", note: "Grants lost-tech Astraea Dominus access." }
+    ],
+    faction_c: [
+        { name: "Enforcer 'Ratchet' Kael", title: "Syndicate Debt Collector", note: "Called off the raid & wiped your debt after seeing your Foundry." },
+        { name: "Captain Sonya Cruz", title: "Corsair Armada Commander", note: "Splits black-market salvage profits & smugglers' tech." },
+        { name: "The Cartel Conclave", title: "Syndicate Shadow Directorate", note: "Offers AJS-X02 Rust Behemoth & full corridor protection." }
+    ],
+    faction_d: [
+        { name: "Director Kenji Sato", title: "Apex Special Acquisitions", note: "Wants proprietary alloy telemetry & dueling specs." },
+        { name: "VP Reiko Takahashi", title: "Bio-Neural R&D Directorate", note: "Shares spinal-link & ZAI-03 Muramasa prototypes." },
+        { name: "Chairman Kurogane Sato", title: "Apex Board of Directors", note: "Offers sovereign debt-foreclosure & Amaterasu Zero." }
+    ],
+    faction_e: [
+        { name: "Envoy Lyra Solis", title: "Sidereal Telemetry Attaché", note: "Evaluates zero-G vacuum superalloys & orbital range." },
+        { name: "Commodore Cassian Vale", title: "Sidereal Orbital Fleet", note: "Recruits high-orbit skirmisher squadrons." },
+        { name: "Archon Selene", title: "Universal Vacatur Assembly", note: "Unseals Astraea Archon X-09 orbital fortress." }
+    ],
+    faction_f: [
+        { name: "Relay Sub-Node 4-Delta", title: "Red Crypt Listener", note: "Monitors Hephaestus harmonic output beneath Mars." },
+        { name: "Consensus Node 0-Prime", title: "Arsia Mons Core", note: "Seeks reunion with Sister Ark APV Hephaestus." },
+        { name: "The Logic God: Hephaestus-Prime", title: "Tharsis Machine Consensus", note: "Unlocks Ouroboros Prime & nanite self-repair." }
+    ]
+};
+
+evaluate_faction_contacts = function() {
+    var _ctier = 1;
+    var _lin = 0;
+    if (instance_exists(obj_GameManager)) {
+        _ctier = variable_struct_exists(obj_GameManager.facilities, "crucible_tier") ? obj_GameManager.facilities.crucible_tier : 1;
+        _lin = obj_GameManager.foundry_lineage;
+    }
+    var _any_trial = false;
+    var _fkeys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    for (var i = 0; i < array_length(_fkeys); i++) {
+        var _fk = _fkeys[i];
+        if (variable_struct_exists(mass_production_contracts, _fk) && variable_struct_get(mass_production_contracts, _fk).replaced) {
+            _any_trial = true;
+        }
+    }
+    if (!faction_contacts.faction_d.unlocked && (_ctier >= 2 || _any_trial)) {
+        faction_contacts.faction_d.unlocked = true;
+        if (instance_exists(obj_GameManager)) array_push(obj_GameManager.last_turn_events, "* NEW CONTACT: Apex Zaibatsu Director Kenji Sato opened a corporate channel!");
+    }
+    if (!faction_contacts.faction_e.unlocked && (_lin == 2 || get_standing("faction_e") >= 5 || get_standing("faction_b") >= 25)) {
+        faction_contacts.faction_e.unlocked = true;
+        if (instance_exists(obj_GameManager)) array_push(obj_GameManager.last_turn_events, "* NEW CONTACT: Sidereal Envoy Lyra Solis hailed Iron Ridge on deep-space band!");
+    }
+    if (!faction_contacts.faction_f.unlocked && (_ctier >= 3 || mars_unlocked)) {
+        faction_contacts.faction_f.unlocked = true;
+        factions.faction_f.is_dormant = false;
+        if (instance_exists(obj_GameManager)) array_push(obj_GameManager.last_turn_events, "* RED CRYPT SIGNAL: Consensus Node 0-Prime locked onto APV Hephaestus!");
+    }
+    // Update Liaison Tier (1=Neutral, 2=Standing>=15 or DESPERATE, 3=Standing>=50)
+    for (var i = 0; i < array_length(_fkeys); i++) {
+        var _fk = _fkeys[i];
+        var _fc = variable_struct_get(faction_contacts, _fk);
+        var _f = variable_struct_get(factions, _fk);
+        var _st = get_standing(_fk);
+        var _new_tier = 1;
+        if (_st >= 50) _new_tier = 3;
+        else if (_st >= 15 || _f.ai_state == "DESPERATE") _new_tier = 2;
+        _fc.tier = _new_tier;
+    }
+};
+
+get_active_faction_liaison = function(_faction_id) {
+    if (!variable_struct_exists(faction_liaisons, _faction_id)) return { name: "Field Attaché", title: "Liaison", tier: 1, unlocked: true, note: "" };
+    var _fc = variable_struct_get(faction_contacts, _faction_id);
+    var _roster = variable_struct_get(faction_liaisons, _faction_id);
+    var _idx = clamp(_fc.tier - 1, 0, array_length(_roster) - 1);
+    var _entry = _roster[_idx];
+    return { name: _entry.name, title: _entry.title, tier: _fc.tier, unlocked: _fc.unlocked, note: _entry.note };
+};
+
+get_player_alignment_summary = function() {
+    var _best_id = "independent";
+    var _best_st = 14;
+    var _keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    var _titles = ["TERRAN LOYALIST", "COLONIAL LIBERATOR", "SYNDICATE CORSAIR", "ZAIBATSU CONTRACTOR", "SIDEREAL VANGUARD", "CONSENSUS ACOLYTE"];
+    for (var i = 0; i < array_length(_keys); i++) {
+        var _st = get_standing(_keys[i]);
+        if (_st > _best_st) {
+            _best_st = _st;
+            _best_id = _titles[i];
+        }
+    }
+    return (_best_id == "independent") ? "INDEPENDENT MERCENARY" : _best_id;
+};
+
 // 4. Strategic Territory Control & Contested Sectors (docs/04, docs/12, docs/39)
 territory_control = {
     terran_pct: 20,
@@ -1727,7 +1835,15 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
     var _f = variable_struct_get(factions, _faction_id);
     var _is_upgrade = _mp.replaced;
 
+    // Slice C: Faction decides Specialist vs. Mass Production based on trial score, unit cost & standing
+    var _unit_cost = variable_struct_exists(_mech, "cost_cr") ? _mech.cost_cr : 160000;
+    var _q_grade = variable_struct_exists(_mech, "quality_grade") ? string(_mech.quality_grade) : "C";
+    var _standing = get_standing(_faction_id);
+    var _is_specialist = (_trial_result.composite_score >= 86) && (_unit_cost > 220000 || _q_grade == "S" || _q_grade == "S_GRADE_MASTERWORK");
+    var _adopted_role = _is_specialist ? "SPECIALIST" : "MASS_PRODUCTION";
+
     _mp.replaced = true;
+    _mp.adoption_role = _adopted_role;
     _mp.replacement_name = _mech.name;
     _mp.replacement_blueprint_id = variable_struct_get(_mech, "blueprint_id") ?? "bp_custom";
     _mp.combat_bonus = max(_is_upgrade ? _mp.combat_bonus + 4 : 18, floor(_trial_result.composite_score / 5));
@@ -1749,17 +1865,20 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
         obj_GameManager.register_exported_blueprint_weakness(_mp.replacement_blueprint_id, _mech.name);
     }
 
-    // Award Licensing Bounty (Full on first win, 60% upgrade incentive on subsequent wins)
+    // Award Licensing Bounty (Specialist contracts pay +35% upfront; Mass Production scales royalties with standing)
     var _bounty = _is_upgrade ? floor(_mp.licensing_bounty * 0.6) : _mp.licensing_bounty;
+    if (_is_specialist) _bounty = floor(_bounty * 1.35);
     if (_is_upgrade) {
-        _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.15); // +15% royalty boost for next-gen spec!
+        _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.15);
+    } else if (!_is_specialist && _standing >= 20) {
+        _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.10);
     }
 
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.funds += _bounty;
         var _log_msg = _is_upgrade ? 
-            ("! DOCTRINE UPGRADED: " + _f.name + " upgraded mass-production line to " + _mech.name + "! Upgrade Bounty: +" + string(_bounty) + " Cr (Royalties increased to +" + string(_mp.royalty_per_turn) + " Cr/turn)!") :
-            ("! DOCTRINE REPLACED: " + _f.name + " awarded Mass-Production Tender for " + _mech.name + "! Licensing Bounty: +" + string(_bounty) + " Cr (+" + string(_mp.royalty_per_turn) + " Cr/turn royalties)!");
+            ("! DOCTRINE UPGRADED [" + _adopted_role + "]: " + _f.name + " upgraded line to " + _mech.name + "! +" + string(_bounty) + " Cr (+" + string(_mp.royalty_per_turn) + " Cr/turn)!") :
+            ("! DOCTRINE REPLACED [" + _adopted_role + "]: " + _f.name + " adopted " + _mech.name + " for " + _adopted_role + "! +" + string(_bounty) + " Cr (+" + string(_mp.royalty_per_turn) + " Cr/turn)!");
         array_push(obj_GameManager.last_turn_events, _log_msg);
     }
 

@@ -215,6 +215,17 @@ settings_active_tab = 3; // Galactic Map // 0: AUDIO MIXER, 1: CRT DISPLAY & SHO
 settings_crt_scanlines = true;
 settings_screen_shake = true;
 
+// 4c. Lineage-Locked HQ Foundry Variant Builder State (Slice A)
+foundry_alloy_idx = 0;
+foundry_wpn_idx = 0;
+foundry_melee_idx = 0;
+foundry_shield_idx = 0;
+foundry_prop_idx = 0;
+foundry_tier_reactor = 1;
+foundry_tier_hyd = 1;
+foundry_tier_thruster = 1;
+foundry_selected_variant_idx = 0;
+
 // 5. Turn-Based Alloy Crucible Synthesis (docs/02_alloy_chemistry.md)
 crucible_temp_c = 25.0;            // Ambient room temperature
 crucible_pressure_psi = 14.7;      // Standard atmospheric pressure

@@ -110,6 +110,7 @@ clash_cinematic = {
     atk_subimg: -1,
     def_subimg: -1,
     atk_dash_x: 0,
+    def_dash_x: 0,
     atk_recoil_x: 0,
     atk_recoil_y: 0,
     def_recoil_x: 0,
@@ -161,6 +162,7 @@ launch_full_cinematic_clash = function() {
     clash_cinematic.atk_subimg = -1;
     clash_cinematic.def_subimg = -1;
     clash_cinematic.atk_dash_x = 0;
+    clash_cinematic.def_dash_x = 0;
     clash_cinematic.atk_recoil_x = 0;
     clash_cinematic.atk_recoil_y = 0;
     clash_cinematic.def_recoil_x = 0;

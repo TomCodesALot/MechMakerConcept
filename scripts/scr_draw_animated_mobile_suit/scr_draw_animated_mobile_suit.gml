@@ -97,7 +97,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     var _ey_off = -88;
 
     if (string_pos("ironclad", _sid) > 0 || string_pos("centurion", _sid) > 0 || string_pos("colossus", _sid) > 0 || string_pos("behemoth", _sid) > 0 || string_pos("siegebreaker", _sid) > 0) {
-        _mx_off = 56; _my_off = -82; _ex_off = 24; _ey_off = -88;
+        _mx_off = 52; _my_off = -78; _ex_off = 22; _ey_off = -84;
     } else if (string_pos("aether", _sid) > 0 || string_pos("stratos", _sid) > 0 || string_pos("kamaitachi", _sid) > 0 || string_pos("muramasa", _sid) > 0 || string_pos("zephyr", _sid) > 0) {
         _mx_off = 58; _my_off = -86; _ex_off = 20; _ey_off = -92;
     } else if (string_pos("tread", _sid) > 0 || string_pos("gorgon", _sid) > 0 || string_pos("ballista", _sid) > 0) {
@@ -550,10 +550,13 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             }
             // Damaged / Hit
             else if (_state == "damaged" || _state == "hit") {
-                var _d_cand = asset_get_index(_prefix + "_idle_damaged");
+                var _d_cand = -1;
+                if (_state == "hit") _d_cand = asset_get_index(_prefix + "_hit");
+                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_idle_damaged");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_crippled_idle");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit_kinetic");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_damage_kinetic");
+                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_defeat");
                 if (_d_cand != -1 && sprite_exists(_d_cand)) _action_spr = _d_cand;
             }
@@ -695,8 +698,10 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _tint, 1.0);
     }
 
-    // Fallback Muzzle Flash Flare at exact barrel socket when unit lacks a bespoke firing sprite
-    if (!_is_back && string_pos("fire", _state) > 0 && _action_spr == -1) {
+    // Fallback Muzzle Flash Flare at exact barrel socket ONLY when unit lacks a bespoke firing sprite
+    var _spr_name_chk = sprite_exists(_spr) ? string_lower(sprite_get_name(_spr)) : "";
+    var _has_bespoke_fire_spr = (_action_spr != -1) || (string_pos("_fire_", _spr_name_chk) > 0) || (string_pos("_attack_", _spr_name_chk) > 0);
+    if (!_is_back && string_pos("fire", _state) > 0 && !_has_bespoke_fire_spr) {
         var _bsock = scr_get_mech_barrel_socket(_suit_id, _draw_x, _draw_y, _scale, _facing);
         var _fl_pulse = 0.5 + 0.5 * sin(current_time * 0.045);
         var _fl_col = (_state == "fire_beam") ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 190, 60);
