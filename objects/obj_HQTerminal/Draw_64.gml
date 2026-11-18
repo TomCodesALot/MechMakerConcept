@@ -197,7 +197,7 @@ for (var di = 0; di < array_length(_decks); di++) {
 // --- TOP RIGHT ACTION BUTTONS ---
 // 1. Advance Day Button
 var _adv_x = 974;
-var _adv_w = 142;
+var _adv_w = 108;
 var _adv_hov = (_mx >= _adv_x && _mx <= _adv_x + _adv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_adv_hov && _click && !is_undefined(_gm)) {
     _gm.end_turn();
@@ -207,11 +207,11 @@ draw_rectangle(_adv_x + _sx, _d_y + _sy, _adv_x + _adv_w + _sx, _d_y + _d_h + _s
 draw_set_color(_adv_hov ? make_color_rgb(80, 255, 150) : make_color_rgb(45, 190, 100));
 draw_rectangle(_adv_x + _sx, _d_y + _sy, _adv_x + _adv_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
-draw_text_transformed(_adv_x + 8 + _sx, _d_y + 11 + _sy, ">> ADVANCE [SPC]", 0.82, 0.82, 0);
+draw_text_transformed(_adv_x + 6 + _sx, _d_y + 11 + _sy, ">> DAY [SPC]", 0.78, 0.78, 0);
 
 // 2. Sortie Combat Button
-var _sort_x = 1076;
-var _sort_w = 84;
+var _sort_x = 1086;
+var _sort_w = 78;
 var _sort_hov = (_mx >= _sort_x && _mx <= _sort_x + _sort_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sort_hov && _click && room_exists(rm_combat)) {
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
@@ -223,6 +223,52 @@ if (_sort_hov && _click && room_exists(rm_combat)) {
 draw_set_color(_sort_hov ? make_color_rgb(80, 50, 10) : make_color_rgb(38, 24, 8));
 draw_rectangle(_sort_x + _sx, _d_y + _sy, _sort_x + _sort_w + _sx, _d_y + _d_h + _sy, false);
 draw_set_color(_sort_hov ? make_color_rgb(255, 210, 60) : make_color_rgb(210, 150, 40));
+draw_rectangle(_sort_x + _sx, _d_y + _sy, _sort_x + _sort_w + _sx, _d_y + _d_h + _sy, true);
+draw_set_color(make_color_rgb(255, 225, 120));
+draw_text_transformed(_sort_x + 10 + _sx, _d_y + 11 + _sy, "SORTIE!", 0.80, 0.80, 0);
+
+// 3. Save / Load / Audio Toggle Buttons
+var _sv_x = 1168;
+var _sv_w = 56;
+var _sv_hov = (_mx >= _sv_x && _mx <= _sv_x + _sv_w && _my >= _d_y && _my <= _d_y + _d_h);
+if (_sv_hov && _click) {
+    scr_save_game();
+    show_toast("CAMPAIGN SAVED [SLOT 1]", c_lime);
+}
+draw_set_color(_sv_hov ? make_color_rgb(24, 58, 86) : make_color_rgb(14, 30, 46));
+draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, false);
+draw_set_color(_sv_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120, 165));
+draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, true);
+draw_set_color(c_white);
+draw_text_transformed(_sv_x + 10 + _sx, _d_y + 11 + _sy, "SAVE", 0.76, 0.76, 0);
+
+var _ld_x = 1228;
+var _ld_w = 56;
+var _ld_hov = (_mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
+if (_ld_hov && _click) {
+    scr_load_game();
+}
+draw_set_color(_ld_hov ? make_color_rgb(24, 58, 86) : make_color_rgb(14, 30, 46));
+draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, false);
+draw_set_color(_ld_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120, 165));
+draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, true);
+draw_set_color(c_white);
+draw_text_transformed(_ld_x + 10 + _sx, _d_y + 11 + _sy, "LOAD", 0.76, 0.76, 0);
+
+var _au_x = 1288;
+var _au_w = 70;
+var _au_muted = (instance_exists(obj_AudioManager) && obj_AudioManager.master_muted);
+var _au_hov = (_mx >= _au_x && _mx <= _au_x + _au_w && _my >= _d_y && _my <= _d_y + _d_h);
+if (_au_hov && _click) {
+    var _now_m = scr_audio_toggle_mute();
+    show_toast(_now_m ? "[AUDIO MUTED]" : "[AUDIO ON]", _now_m ? c_orange : c_lime);
+}
+draw_set_color(_au_hov ? make_color_rgb(40, 50, 70) : (_au_muted ? make_color_rgb(44, 22, 22) : make_color_rgb(18, 44, 32)));
+draw_rectangle(_au_x + _sx, _d_y + _sy, _au_x + _au_w + _sx, _d_y + _d_h + _sy, false);
+draw_set_color(_au_muted ? make_color_rgb(220, 90, 80) : make_color_rgb(80, 230, 150));
+draw_rectangle(_au_x + _sx, _d_y + _sy, _au_x + _au_w + _sx, _d_y + _d_h + _sy, true);
+draw_set_color(_au_muted ? make_color_rgb(255, 140, 120) : make_color_rgb(140, 255, 180));
+draw_text_transformed(_au_x + 7 + _sx, _d_y + 11 + _sy, _au_muted ? "SFX:OFF" : "SFX:ON", 0.72, 0.72, 0);
 
 // --- CAMPAIGN DIRECTIVE TRACKER STRIP (Bottom HUD) ---
 if (!is_undefined(_gm)) {
@@ -4926,9 +4972,12 @@ else if (active_tab == 1) {
             var _h_pr1 = (_mx >= _f_x + 194 && _mx <= _f_x + 368 && _my >= _ab_y && _my <= _ab_y + 28);
             var _h_mp2 = (_mx >= _f_x + 374 && _mx <= _f_x + 550 && _my >= _ab_y && _my <= _ab_y + 28);
 
+            var _name_presets = ["", "Vanguard", "Bastion", "Striker", "Tempest", "Sentinel"];
+            var _cur_cname = _name_presets[foundry_shield_idx mod array_length(_name_presets)];
             var _wpn_arr = [_prim_ids[foundry_wpn_idx % 4], _mel_ids[foundry_melee_idx % 4], "sld_ballistic_buckler"];
             if (_h_sv && _click) {
-                _gm.save_foundry_variant("", _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
+                var _custom_lbl = (_cur_cname != "") ? (_cur_cname + " " + _vprev.quality_grade) : "";
+                _gm.save_foundry_variant(_custom_lbl, _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
                 foundry_selected_variant_idx = max(0, array_length(_gm.foundry_variants) - 1);
             }
             if (_h_pr1 && _click) {
@@ -4949,6 +4998,33 @@ else if (active_tab == 1) {
             scr_draw_snes_button(_f_x + 16, _ab_y, 172, 28, "[SAVE VARIANT]", _h_sv, false, make_color_rgb(100, 200, 255));
             scr_draw_snes_button(_f_x + 194, _ab_y, 174, 28, "[BUILD PROTO 1x]", _h_pr1, false, make_color_rgb(80, 230, 140));
             scr_draw_snes_button(_f_x + 374, _ab_y, 176, 28, "[MASS PROD 2x]", _h_mp2, false, make_color_rgb(240, 170, 60));
+
+            // Saved Variants Selector + Callsign Preset + Live Tinted Preview Strip
+            var _sv_row_y = _ab_y + 34;
+            var _var_cnt = array_length(_gm.foundry_variants);
+            if (_var_cnt > 0) foundry_selected_variant_idx = clamp(foundry_selected_variant_idx, 0, _var_cnt - 1);
+            var _h_vprev = (_mx >= _f_x + 16 && _mx <= _f_x + 48 && _my >= _sv_row_y && _my <= _sv_row_y + 24);
+            var _h_vnext = (_mx >= _f_x + 308 && _mx <= _f_x + 340 && _my >= _sv_row_y && _my <= _sv_row_y + 24);
+            var _h_cname = (_mx >= _f_x + 348 && _mx <= _f_x + 474 && _my >= _sv_row_y && _my <= _sv_row_y + 24);
+            if (_h_vprev && _click && _var_cnt > 0) foundry_selected_variant_idx = (foundry_selected_variant_idx - 1 + _var_cnt) mod _var_cnt;
+            if (_h_vnext && _click && _var_cnt > 0) foundry_selected_variant_idx = (foundry_selected_variant_idx + 1) mod _var_cnt;
+            if (_h_cname && _click) foundry_shield_idx = (foundry_shield_idx + 1) mod array_length(_name_presets);
+
+            scr_draw_snes_button(_f_x + 16, _sv_row_y, 32, 24, "<", _h_vprev, false, make_color_rgb(100, 160, 210));
+            var _var_lbl = (_var_cnt > 0) ? ("SAVED [" + string(foundry_selected_variant_idx + 1) + "/" + string(_var_cnt) + "]: " + string_copy(_gm.foundry_variants[foundry_selected_variant_idx].name, 1, 18)) : "SAVED: NONE YET";
+            draw_set_color(make_color_rgb(12, 20, 30));
+            draw_rectangle(_f_x + 52, _sv_row_y, _f_x + 304, _sv_row_y + 24, false);
+            draw_set_color(make_color_rgb(45, 85, 130));
+            draw_rectangle(_f_x + 52, _sv_row_y, _f_x + 304, _sv_row_y + 24, true);
+            draw_set_color(make_color_rgb(200, 230, 255));
+            draw_text_transformed(_f_x + 58, _sv_row_y + 5, _var_lbl, 0.78, 0.78, 0);
+            scr_draw_snes_button(_f_x + 308, _sv_row_y, 32, 24, ">", _h_vnext, false, make_color_rgb(100, 160, 210));
+            scr_draw_snes_button(_f_x + 348, _sv_row_y, 126, 24, "TAG: " + ((_cur_cname != "") ? _cur_cname : "AUTO"), _h_cname, false, make_color_rgb(180, 150, 240));
+
+            // Live Alloy-Tinted Mech Preview (right side of variant row)
+            var _lin_spr = ( _gm.foundry_lineage == 1 ) ? "spr_ms_pmc_colossus_forge" : (( _gm.foundry_lineage == 2 ) ? "spr_ms_pmc_stratos_vector" : "spr_ms_pmc_aegis_visor");
+            var _al_col = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
+            scr_draw_animated_mobile_suit({ sprite_idle: _lin_spr, name: _vprev.lineage_name }, _f_x + 516, _sv_row_y + 34, 0.42, 1, "idle", -1, _al_col, "front");
         }
 
         // Right Column: Personnel Roster & Hiring Market
@@ -6079,8 +6155,13 @@ else if (active_tab == 2) {
                     draw_text(_card_x + 8, _card_y + 84, "Royalty: +" + string(_mp.royalty_per_turn / 1000) + "k/t");
                 }
 
+                var _liaison = variable_instance_exists(_fm, "get_active_faction_liaison") ? _fm.get_active_faction_liaison(_fid) : undefined;
+                var _l_txt = (!is_undefined(_liaison) && is_struct(_liaison)) ? ("T" + string(_liaison.tier) + ": " + string_copy(_liaison.name, 1, 14)) : "";
+                var _role_txt = (variable_struct_exists(_mp, "adopted_role") && _mp.adopted_role != "") ? (" [" + string_copy(_mp.adopted_role, 1, 4) + "]") : "";
+
                 draw_set_color(_is_sel ? make_color_rgb(255, 215, 80) : make_color_rgb(140, 170, 200));
-                draw_text(_card_x + 10, _card_y + 110, _is_sel ? ">> TARGET SELECTED <<" : "[CLICK TO SELECT]");
+                draw_text_transformed(_card_x + 8, _card_y + 100, _l_txt + _role_txt, 0.72, 0.72, 0);
+                draw_text(_card_x + 10, _card_y + 114, _is_sel ? ">> TARGET SELECTED <<" : "[CLICK TO SELECT]");
             }
 
             // 2. Candidate Selection (Left Column) vs Fly-Off Arena (Right Column) - Total 1070px

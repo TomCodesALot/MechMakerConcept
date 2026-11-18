@@ -32,16 +32,18 @@ Full context, state machine specifications, test scripts, and architectural road
    * Fixed `.yy` resource linking, missing `centurion` layer PNGs, `scr_territory_process_daily_logistics` crash, and `obj_DebugManager.is_open = false` startup state.
 
 ### 🎯 Immediate Next Tasks (For Next Session / Other Machine):
-1. **Flesh Out Faction Diplomacy & Narrative Contacts (Core Mechanics):**
-   * Wire the **Syndicate Debt-Cancellation VN Hail** (Enforcer "Ratchet" Kael standing down on Foundry activation) into `scripts/scr_vn_engine/scr_vn_engine.gml` after Prologue completion.
-   * Display each faction's **active liaison (`get_active_faction_liaison`)**, lock/unlock milestone status, and **Specialist vs. Mass-Production** adopted contract role in `obj_HQTerminal`'s Diplomacy / Procurement UI.
-   * Expand **HQ Foundry Variant Builder UI** (`obj_HQTerminal`): add custom variant naming, saved-variants list selector, and live `scr_draw_animated_mobile_suit` preview with alloy tinting.
-2. **GHA-07 Ironclad Master Base Reference & Core Animation Pass (When Image Quota Allows):**
-   * Natively generate the clean **Master Base Reference** (`gha07_ironclad_master_reference`) with an **all-metal FN FAL–inspired compact battle rifle** and **large 3D box magazine seated flush into the magwell** (per the new Firearm Anatomy rules in `.agents/rules/concept-artist.md` and `.agents/rules/art-asset-analyst.md`).
-   * Once approved, animate Ironclad's core kit directly from that locked reference: `idle`, `fire_rifle` (including aim-raise anticipation frames), `attack_melee` (mace + shield), `boost`, `hit_kinetic`, and `destroyed`.
-   * Reference GIFs & contact sheet from earlier are saved in [`exports/ironclad_gifs/`](exports/ironclad_gifs/).
-3. **Batch 3 — Remaining PMC & Faction Roster States (Deferred Artwork):**
-   * Add `boost`, `hit`, and `destroyed` strips for the 3 PMC Foundry Lineages (`pmc_aegis_visor`, `pmc_colossus_forge`, `pmc_stratos_vector`), clean up remaining `[PINHOLES]` / `[WHITE HALO]` items in `python tools/audit_sprites.py`, and run `SOCKET QA [U]` in-engine (`F7`).
+1. **Batch 3 — Remaining PMC & Faction Roster States (When Image Quota Resets):**
+   * Generate/import `boost`, `hit`, and `destroyed` strips for the 3 PMC Foundry Lineages (`pmc_aegis_visor`, `pmc_colossus_forge`, `pmc_stratos_vector`), clean up remaining legacy `[PINHOLES]` / `[WHITE HALO]` items in `python tools/audit_sprites.py`, and run `SOCKET QA [U]` in-engine (`F7`).
+2. **In-Engine GameMaker Vertical-Slice Playtest:**
+   * Launch in GameMaker Studio 2 and play through Prologue -> Foundry Calibration -> Syndicate Standdown VN Hail -> HQ Variant Builder -> Contract Sortie (`rm_combat`) -> Salvage/Repair -> Save/Load.
+
+### ✅ Recently Completed (Synced to `master`):
+* **Milestone 1 — Playable Loop & UI Glue (`obj_HQTerminal`, `scr_vn_engine`):**
+  * Fixed overlapping top-bar `ADVANCE [SPC]` / `SORTIE!` buttons and added clickable `[SAVE]`, `[LOAD]`, and `[SFX:ON/OFF]` controls.
+  * Expanded HQ Foundry Variant Builder with saved-variants `< / >` selector, callsign tag cycler, and live alloy-tinted `scr_draw_animated_mobile_suit` preview.
+  * Surfaced active Faction Liaisons (`get_active_faction_liaison`) and adopted contract role (`[SPEC]` / `[MASS]`) on Faction Procurement Cards, and wired `ep_syndicate_standdown` (Enforcer "Ratchet" Kael).
+* **Milestone 2 — GHA-07 Ironclad FN FAL–Inspired Master Base Reference & Core Suite:**
+  * Generated and approved the clean FN FAL–inspired Master Base Reference (`exports/ironclad_gifs/gha07_ironclad_master_reference.jpg`, zero white halo, chunky 3D box magazine seated flush in magwell) and imported all 6 core Ironclad states (`idle`, `fire_rifle` with aim-raise anticipation, `attack_melee`, `boost`, `hit_kinetic`, `destroyed`) with updated GIFs & contact sheet in [`exports/ironclad_gifs/`](exports/ironclad_gifs/).
 
 ### ✅ Recently Completed Core Mechanics (Synced to `master`):
 * **Combat & Animation Engine Fixes (`obj_BattleManager`, `obj_DebugManager`, `scr_draw_animated_mobile_suit`):**

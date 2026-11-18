@@ -2140,6 +2140,43 @@ function scr_vn_init() {
         ]
     };
 
+    // =========================================================================
+    // SYNDICATE DEBT-CANCELLATION HAIL (Enforcer "Ratchet" Kael Standdown)
+    // =========================================================================
+    global.vn_state.episodes[$ "ep_syndicate_standdown"] = {
+        title: "PRIORITY ENCRYPTED HAIL // IRON SYNDICATE ENFORCEMENT",
+        bg_scene: spr_loc_war_room,
+        nodes: [
+            {
+                speaker: "Enforcer 'Ratchet' Kael",
+                title: "Debt Recovery Liaison // Iron Syndicate",
+                faction: "The Iron Syndicate",
+                faction_badge: "[IRON SYNDICATE]",
+                portrait: spr_portrait_commander_silhouette,
+                text: "Hold fire, scrapper. Our orbital sensors just picked up the Hephaestus crucible lighting off. Word from the Inner Ring is you're stamping sovereign frames now."
+            },
+            {
+                speaker: "Enforcer 'Ratchet' Kael",
+                title: "Debt Recovery Liaison // Iron Syndicate",
+                faction: "The Iron Syndicate",
+                faction_badge: "[IRON SYNDICATE]",
+                portrait: spr_portrait_commander_silhouette,
+                text: "The Syndicate collects scrap—we don't pick fights with a live mobile suit foundry. Consider your salvage ledger wiped clean. Keep those assembly lines humming, and we might just send specialist bounties your way.",
+                choices: [
+                    {
+                        text: "'Smart call, Kael. Keep our channels open.'",
+                        pillar: "SYNDICATE STANDDOWN // DEBT CLEARED",
+                        impact_label: "Syndicate Debt Cancelled | +5 Syndicate Standing",
+                        action: function() {
+                            if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_c", 5);
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SYNDICATE DEBT LEDGER CANCELLED — FOUNDRY SOVEREIGNTY RECOGNIZED", c_lime);
+                        }
+                    }
+                ]
+            }
+        ]
+    };
+
 }
 
 function scr_vn_is_active() {

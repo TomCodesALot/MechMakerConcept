@@ -34,6 +34,9 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
 // Foundry Activation Prologue: Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
 if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
     scr_vn_start_episode("ep_foundry_calibration");
+} else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
+    obj_GameManager.has_seen_syndicate_standdown = true;
+    scr_vn_start_episode("ep_syndicate_standdown");
 }
 
 // 4. Global Hotkey Shortcuts (docs/09)

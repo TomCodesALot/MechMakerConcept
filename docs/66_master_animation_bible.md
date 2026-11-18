@@ -64,9 +64,9 @@ Every Mobile Suit model must support the following states (no unit may freeze in
 ## 5. Production Rollout & Batch Progress
 - **Batch 1 (Complete):** Animation Bible v1.0, `tools/audit_sprites.py`, `spr_ms_ironclad_fire_rifle` clean regeneration, `scr_get_mech_barrel_socket` + modular weapon-raise fallback in `scr_draw_animated_mobile_suit.gml`, and 2-phase barrel-socket retaliation in `obj_DebugManager` / `obj_BattleManager`.
 - **Batch 2 (Complete):** Bespoke `fire_rifle` (4 frames @ 10 FPS) & `attack_melee` (4 frames @ 12 FPS) imported, QA-approved, and registered in `MechMakerConcept.yyp` for all 3 Player PMC Foundry Lineages (`spr_ms_pmc_aegis_visor_*`, `spr_ms_pmc_colossus_forge_*`, `spr_ms_pmc_stratos_vector_*`) with 0 audit issues.
-- **Batch 3 (In Progress — Resuming after Image API Quota Reset at `2026-11-14T22:20:02Z` / 5:20 PM EST):**
-  1. **GHA-07 Ironclad Master Base Reference & Core Suite:** Generate clean Master Base Reference (no white halo, FN FAL–inspired all-metal battle carbine with large 3D box magazine seated flush into magwell, curved buckler shield), get Director sign-off, and animate Ironclad's core kit (`idle`, `fire_rifle` with aim-raise anticipation frames, `attack_melee` mace, `boost`, `hit_kinetic`, `destroyed` — dropping chaingun/missiles).
-  2. **GML Barrel/Recoil Sync:** Snap `obj_DebugManager/Step_0.gml` 3-round ballistic burst projectile/casing spawns to `scr_get_mech_barrel_socket` + `atk_recoil_x`.
-  3. **PMC Foundry & Roster Completion:** Add `boost`, `hit`, `destroyed` for the 3 PMC Foundry Lineages and resolve remaining legacy `[PINHOLES]` / `[WHITE HALO]` audit findings.
+- **Ironclad Remaster (Complete):** Approved clean FN FAL–inspired Master Base Reference (`exports/ironclad_gifs/gha07_ironclad_master_reference.jpg`, zero white halo, flush 3D box magazine) and imported all 6 core Ironclad states (`idle`, `fire_rifle` with aim-raise anticipation, `attack_melee`, `boost`, `hit_kinetic`, `destroyed`) with `0` audit issues.
+- **Batch 3 (Next — Queued for Image Quota Reset):**
+  1. Add `boost`, `hit`, and `destroyed` states for the 3 PMC Foundry Lineages (`pmc_aegis_visor`, `pmc_colossus_forge`, `pmc_stratos_vector`).
+  2. Resolve remaining legacy `[PINHOLES]` / `[WHITE HALO]` audit findings and run in-engine `SOCKET QA [U]` in `obj_DebugManager` (`F7`).
 
 
