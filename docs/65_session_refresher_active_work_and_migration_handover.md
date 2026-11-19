@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 1.0.0  
+**Document Version:** 2.0.0 (Updated 2026-11-19)  
 **Role:** Lead Game Developer & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML)  
 **System Integrations:** `obj_DebugManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_GameManager`  
@@ -105,9 +105,11 @@ When starting a campaign, the player chooses one of 3 base chassis lines that es
 | `objects/obj_DebugManager/Create_0.gml` | Mech Builder state & databases | `builder_lineage_idx`, `builder_lineage_names`, `builder_weapons_db`, `builder_alloys`, `builder_quality_mults`, `calculate_builder_telemetry()`, `deploy_builder_mech_to_combat()` |
 | `objects/obj_DebugManager/Draw_64.gml` | Builder Hangar GUI & metallurgy | Lineage toggle bar (`_lin_str`), 2x5 sintered alloy grid with live color swatches, dynamic palette tinting (`_ad.tint_color`), weapon loadouts |
 | `objects/obj_DebugManager/Step_0.gml` | Interactive builder navigation | Hotkey `L` cycles Foundry Lineages, `T` toggles platform catalogs, `1`-`4` switches subtabs |
-| `objects/obj_BattleManager/` | 2:1 isometric tactical combat engine | Handles turn-based grid, limb destruction, animations (`idle`, `boost`, `melee`, `fire`), combat log, damage formulas |
-| `objects/obj_HQTerminal/` | Strategic HQ command hub | R&D Tech Tree, Sintering Crucible, Procurement Fly-Off Trials, Pilot Cantina |
+| `objects/obj_BattleManager/` | *Gihren's Greed* Hex Tactical Combat Engine | Top-down flat-top hex grid (`scr_isometric_math.gml`), hex stack counters, 6-slot Vanguard/Support rows, side-by-side Battle Clash (`start_battle_cinematic`), unified HP bar |
+| `objects/obj_HQTerminal/` | Strategic HQ command hub | Top-bar Save/Load/SFX, Foundry Variant Builder, R&D Tech Tree, Sintering Crucible, Procurement Fly-Off Trials, 3-Tier Faction Liaisons, Pilot Cantina |
+| `scripts/scr_isometric_math/scr_isometric_math.gml` | Top-down flat-top hex projection | Odd-q hex `iso_to_screen_*`, nearest-center `screen_to_iso_*`, and `draw_hex_polygon(...)` |
 | `tools/test_debug_mech_builder_and_mining.py` | Automated testing harness | Validates 50 visual looks, 10 alloys, 4 quality tiers, and 3 lineages |
+| `tools/audit_sprites.py` & `tools/clean_legacy_sprite_audit.py` | Art Asset QA & automated cleanup | Audits all 264 sprites for missing layers, pinholes, white halos, and frozen frames |
 
 ---
 
@@ -120,22 +122,56 @@ python3 tools/test_debug_mech_builder_and_mining.py
 
 # Verify Master Campaign & Systems Integration:
 python3 tools/test_phase4_validation.py
+
+# Audit all 264 sprites for missing layers, pinholes, white halos, and frozen frames:
+python3 tools/audit_sprites.py
 ```
 
 ---
 
-## 6. Immediate Next Tasks & Open Work
+## 6. Recently Completed & Verified Live (Synced to `master`)
 
-1. **Art Asset Ingestion**:
-   * Generate/import the 3 unarmed base chassis sprite sheets into GameMaker Studio 2:
-     * `spr_ms_pmc_aegis_visor` (Medium Balanced Wanzer)
-     * `spr_ms_pmc_colossus_forge` (Heavy Industrial Dreadnought)
-     * `spr_ms_pmc_stratos_vector` (Light Agile Recon Skirmisher)
-   * Generate/import the starter weapon overlay sprites (Type-90 Machine Gun, Type-1 Heat Axe, Type-1 Buckler).
-2. **Prologue / Foundry Activation Flow**:
-   * Integrate the 3-lineage choice into the new campaign onboarding cutscene/dialogue (`obj_PrologueManager` / `obj_HQTerminal`), where Chief Engineer Jessica Vance prompts the Commander to calibrate the ship's ancient foundry crucible.
-3. **Save/Load Serialization**:
-   * Ensure `builder_lineage_idx` is saved to `obj_GameManager`'s persistent campaign state struct (`global.game_state.foundry_lineage`).
+1. **Option A — True *Gihren's Greed* Top-Down Hex Tactical Map (`rm_combat`)**:
+   * Replaced the legacy 2:1 isometric diamond grid and overlapping world-map mechs with a clean **top-down flat-top hex grid** (`scr_isometric_math.gml`, `obj_BattleManager/Draw_0.gml`) featuring terrain hexes (`BASE`, `COVER`, `E+1`/`E+2` ridges, roads, canals), glowing cyan movement hexes (`[M] MARCH`), amber/crimson attack range hexes (`[A] ATTACK`), and crisp **hexagonal unit stack counters** (`[ACE]`, `[x3]`, unified HP bars).
+   * Wired `spawn_combat_projectile(...)` so every player and AI engagement launches our full-screen **side-by-side *Gihren's Greed* Battle Clash** cut-in (`start_battle_cinematic`).
+2. **Full In-Game Vertical-Slice QA — 6 Fatal Runtime Crashes Fixed Live**:
+   * Fixed `scr_territory_simulate_faction_clash` undefined crash (`scr_territory_war_system.gml`).
+   * Fixed Spacebar leaking through active VN cutscenes & narrative event modals (`obj_HQTerminal/Step_0.gml`).
+   * Fixed Contract accept/fulfill out-of-bounds array shrink crash (`obj_HQTerminal/Draw_64.gml`).
+   * Fixed `obj_BattleManager.add_log` initialization order and uninitialized `show_settings_modal` crash (`obj_BattleManager/Create_0.gml`).
+   * Fixed `spawn_combat_projectile` missing during AI/player attacks (`obj_BattleManager/Create_0.gml`).
+   * Fixed `M`-key mute `obj_GameManager.show_toast` crash (`obj_BattleManager/Step_0.gml`) and rebound combat mute to `V`.
+3. **Unified HQ Systems, VN & Art Pipeline**:
+   * Wired HQ top-bar `[SAVE]`/`[LOAD]`/`[SFX]`, Lineage-locked HQ Variant Builder (`C/B/A/S` tuning + `2x` mass production), Tiered Alloy & Mining Node CR gates, 3-Tier Faction Liaisons + `[SPEC]`/`[MASS]` procurement roles, and `ep_syndicate_standdown` VN episode.
+   * Imported approved **GHA-07 Ironclad FN FAL 6-state suite**, cleaned **61 legacy sprites (232 frames)**, and imported **6 of 9 Batch 3 PMC animation strips** (`pmc_aegis_visor` complete: `boost`/`hit_kinetic`/`destroyed`; `pmc_colossus_forge`: `boost`/`hit_kinetic`; `pmc_stratos_vector`: `boost`).
+
+---
+
+## 7. Next Milestones & Missing Features Roadmap
+
+### Milestone 3 — UI/HUD Polish & Full Hex-Combat Loop Playtest *(Zero Art Quota — Recommended Next)*
+* **HQ & Combat HUD Overlap Cleanup**:
+  * Fix `GALACTIC INTEL WIRE` overlapping `< SITUATION BRIEFING` / `NEXT QUESTION >>` on Commander Questionnaire (`obj_HQTerminal/Draw_64.gml`).
+  * Fix `[PROMETHEUS-NULL // DIRECTIVE 01: FORGE]` overlapping its own directive text and `SIDEREAL` overlapping `[CRITICAL +100%]` on Tab 4.
+  * Fix long unit callsign overlapping the AP bar and `[DETACH]`/`[W:AUTO]` overlapping the right-panel unit subtitle in `rm_combat` (`obj_BattleManager/Draw_64.gml`).
+  * Block background HQ top-bar clicks while `intro_active || show_commander_modal || scr_vn_is_active()`.
+* **Full Multi-Turn Combat & Economy Verification**:
+  * Play a full hex battle from Turn 1 through Side-by-Side Battle Clash -> Unit Destruction -> Victory AAR -> Battlefield Salvage (`3/3` unlock) -> Post-Battle Field Repair Bay -> HQ Save/Load roundtrip.
+
+### Milestone 4 — True *Gihren's Greed* Hex Mechanics & Pre-Clash Command Menu *(Core Gameplay — Missing Features)*
+* **True 6-Neighbor Hex Math**: Upgrade `calculate_distance` and `recalculate_moves` in `obj_BattleManager` from 4-way Manhattan distance to authentic 6-neighbor odd-q hex BFS + hex distance.
+* **Pre-Clash Tactical Command Menu**: Before a Side-by-Side Battle Clash executes, let the player choose engagement stance (`CHARGE / VOLLEY / DEFEND / RETREAT`) and weapon priority (classic *Gihren's Greed* battle prompt).
+* **Supply Lines & Base Capture on Hex Map**: Wire `BASE` hex capture, per-turn HP/EN resupply for stacks on friendly bases, and supply-line penalties when cut off.
+
+### Milestone 5 — Complete Remaining Art & Animation Roster *(When Image API Quota Resets)*
+* **Finish Final 3 Batch 3 PMC Strips**: `spr_ms_pmc_colossus_forge_destroyed`, `spr_ms_pmc_stratos_vector_hit_kinetic`, and `spr_ms_pmc_stratos_vector_destroyed`.
+* **Batch 4 Faction Core Combat Suites**: Fill in missing `boost`, `hit`, and `destroyed` strips for core rival faction mobile suits (Colony, Syndicate, Zaibatsu) and run `SOCKET QA [U]` in `F7`.
+
+### Milestone 6 — Full Campaign Arc, Audio & Release Polish *(Missing Features for 1.0)*
+* **Main Menu & Title Screen Flow**: Dedicated Title Screen (`NEW CAMPAIGN / CONTINUE / LOAD SLOT / SETTINGS / QUIT`) before jumping straight into the Prologue.
+* **Mid/Late-Game Narrative & Endgame Cutscenes**: Wire Era 2–3 escalation VN episodes, Flagship Siege defense battles, and the 4 Grand Victory Condition ending screens.
+* **Audio & Mechanical Foley Pass**: Populate full 16-bit industrial synth BGM tracks and grounded mecha Foley SFX (`scr_audio_play_sfx` / `scr_audio_play_location_bgm`).
+* **Standalone Build & Packaging**: Export clean Windows & Linux standalone builds via GameMaker Igor and run a clean-machine smoke test.
 
 ---
 

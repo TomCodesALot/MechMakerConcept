@@ -31,11 +31,17 @@ Full context, state machine specifications, test scripts, and architectural road
    * Unified Single HP Bar (*Gihren's Greed* style), **5-Theater Terrain Ranks (`S/A/B/C/D`: Land, Mountain, Water, Air, Space)** + Propulsion Kits + 4-Slot Sortie Picker, Battlefield Salvage (`3/3` foreign chassis unlock), Sintered Alloy combat passives, and Post-Battle Field Repair Bay.
    * Fixed `.yy` resource linking, missing `centurion` layer PNGs, `scr_territory_process_daily_logistics` crash, and `obj_DebugManager.is_open = false` startup state.
 
-### 🎯 Immediate Next Tasks (For Next Session / Other Machine):
-1. **Batch 3 — Finish Final 3 PMC Lineage Strips (When Image Quota Resets):**
-   * Completed & imported 6 of 9 Batch 3 strips (`pmc_aegis_visor` complete: `boost`/`hit_kinetic`/`destroyed`; `pmc_colossus_forge`: `boost`/`hit_kinetic`; `pmc_stratos_vector`: `boost`). Remaining 3: `pmc_colossus_forge_destroyed`, `pmc_stratos_vector_hit_kinetic`, `pmc_stratos_vector_destroyed`.
-2. **HQ & Combat HUD Micro-Polish Pass:**
-   * Clean up remaining minor UI text wraps (Commander Questionnaire bottom bar vs. `GALACTIC INTEL WIRE`, `[PROMETHEUS-NULL]` directive bar spacing, `SIDEREAL` vs. `[CRITICAL +100%]` on Tab 4, and right-panel `[DETACH]`/`[W:AUTO]` padding in `rm_combat`).
+### 🎯 Next Milestones & Missing Features (Full Roadmap in `docs/65`):
+1. **Milestone 3 — UI/HUD Overlap Cleanup & Full Multi-Turn Hex Combat Playtest *(Zero Art Quota — Recommended Next)*:**
+   * Fix remaining HUD overlaps (`GALACTIC INTEL WIRE` vs. Questionnaire buttons, `[PROMETHEUS-NULL]` directive bar, `SIDEREAL` vs. `[CRITICAL +100%]`, long unit callsigns vs. AP bar, `[DETACH]`/`[W:AUTO]` padding, and blocking HQ top-bar clicks behind modals).
+   * Play a full multi-turn hex battle through Side-by-Side Battle Clash -> Victory AAR -> Salvage -> Post-Battle Field Repair Bay -> Save/Load.
+2. **Milestone 4 — True *Gihren's Greed* Hex Mechanics & Pre-Clash Command Menu *(Core Gameplay)*:**
+   * Upgrade grid distance/pathfinding from 4-way Manhattan to true 6-neighbor odd-q hex BFS + hex distance.
+   * Add a pre-clash tactical stance prompt (`CHARGE / VOLLEY / DEFEND / RETREAT`) before Side-by-Side Battle Clashes, plus `BASE` hex capture & supply-line resupply rules.
+3. **Milestone 5 — Complete Remaining Art Roster *(When Image Quota Resets)*:**
+   * Finish final 3 Batch 3 PMC strips (`pmc_colossus_forge_destroyed`, `pmc_stratos_vector_hit_kinetic`, `pmc_stratos_vector_destroyed`) + Batch 4 faction combat strips and run `SOCKET QA [U]` in `F7`.
+4. **Milestone 6 — Campaign Arc, Audio & 1.0 Release Prep:**
+   * Dedicated Main Title Screen (`NEW CAMPAIGN / CONTINUE / LOAD / SETTINGS`), Era 2–3 narrative & 4 Grand Victory endings, full 16-bit synth BGM + mechanical Foley SFX pass, and standalone Windows/Linux export.
 
 ### ✅ Recently Completed (Synced to `master`):
 * **Option A — True *Gihren's Greed* Top-Down Hex Tactical Map (`scr_isometric_math.gml`, `obj_BattleManager`):**
