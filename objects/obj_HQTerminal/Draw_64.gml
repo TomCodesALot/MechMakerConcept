@@ -5,8 +5,11 @@ var _gw = display_get_gui_width();
 var _gh = display_get_gui_height();
 var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
-var _click = mouse_check_button_pressed(mb_left);
-var _down = mouse_check_button(mb_left);
+var _raw_click = mouse_check_button_pressed(mb_left);
+var _raw_down = mouse_check_button(mb_left);
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || scr_vn_is_active());
+var _click = _modal_blocking ? false : _raw_click;
+var _down = _modal_blocking ? false : _raw_down;
 
 var _sx = random_range(-crucible_shake, crucible_shake);
 
@@ -5978,20 +5981,26 @@ else if (active_tab == 2) {
 
                 var _is_dorm = (variable_struct_get(_finfo, "is_dormant") ?? false);
                 var _f_disp_name = _is_dorm ? "[SECTOR 0]" : _finfo.short_name;
-                draw_set_color(_is_dorm ? make_color_rgb(255, 80, 80) : make_color_rgb(240, 210, 100));
-                draw_text_transformed(_fx + 8, _std_y + 6, _f_disp_name, 0.82, 0.82, 0);
 
                 // AI Brain Status Tag
                 var _ai_tag = _is_dorm ? "[DORMANT]" : "[PEACE]";
                 var _ai_col = _is_dorm ? make_color_rgb(255, 80, 80) : make_color_rgb(100, 220, 255);
                 if (!_is_dorm) {
-                    if (_is_desp) { _ai_tag = "[CRITICAL +100%]"; _ai_col = make_color_rgb(255, 60, 60); }
+                    if (_is_desp) { _ai_tag = "[CRIT +100%]"; _ai_col = make_color_rgb(255, 60, 60); }
                     else if (_is_win) { _ai_tag = "[DOMINANT]"; _ai_col = make_color_rgb(255, 215, 80); }
                     else if (_is_war) { _ai_tag = "[WAR]"; _ai_col = make_color_rgb(255, 100, 100); }
                 }
 
+                var _tag_sc = 0.68;
+                var _tag_w = string_width(_ai_tag) * _tag_sc;
+                var _max_fname_w = max(40, _f_box_w - _tag_w - 20);
+                var _fname_sc = min(0.82, _max_fname_w / max(1, string_width(_f_disp_name)));
+
+                draw_set_color(_is_dorm ? make_color_rgb(255, 80, 80) : make_color_rgb(240, 210, 100));
+                draw_text_transformed(_fx + 8, _std_y + 6, _f_disp_name, _fname_sc, _fname_sc, 0);
+
                 draw_set_color(_ai_col);
-                draw_text_transformed(_fx + _f_box_w - (string_width(_ai_tag) * 0.75) - 6, _std_y + 6, _ai_tag, 0.75, 0.75, 0);
+                draw_text_transformed(_fx + _f_box_w - _tag_w - 6, _std_y + 7, _ai_tag, _tag_sc, _tag_sc, 0);
 
                 var _std_col = _is_dorm ? make_color_rgb(180, 80, 80) : ((_std > 20) ? c_lime : ((_std < -10) ? c_red : make_color_rgb(240, 200, 80)));
                 draw_set_color(_std_col);
@@ -9109,6 +9118,8 @@ if (showing_retire_modal && instance_exists(obj_GameManager) && !is_undefined(ob
 // INTERACTIVE SITUATION BRIEFING & COMMANDER PROFILE SETUP MODAL
 // =============================================================================
 if (intro_active || show_commander_modal) {
+    _click = (title_screen_active || show_settings_modal || scr_vn_is_active()) ? false : _raw_click;
+    _down = (title_screen_active || show_settings_modal || scr_vn_is_active()) ? false : _raw_down;
     // 1. Dark Translucent Overlay
     draw_set_color(c_black);
     draw_set_alpha(0.88);
@@ -9812,6 +9823,7 @@ if (intro_active || show_commander_modal) {
                 }
                 intro_active = false;
                 show_commander_modal = false;
+                _raw_click = false;
                 scr_audio_play_ui("confirm");
                 scr_vn_start_episode("ep_00_pirate_trap");
             }
@@ -9865,15 +9877,20 @@ if (_has_cadre) {
         _step_msg = "> All flagship decks and celestial sectors are under your command._";
     }
 
+    var _badge_sc = 0.80;
+    var _badge_w = ceil(string_width(_step_badge) * _badge_sc);
     draw_set_color(make_color_rgb(255, 215, 60));
-    draw_text_transformed(_cd_x + 18 + _sx, _cd_y + 6 + _sy, _step_badge, 0.82, 0.82, 0);
+    draw_text_transformed(_cd_x + 18 + _sx, _cd_y + 6 + _sy, _step_badge, _badge_sc, _badge_sc, 0);
 
-    draw_set_color(make_color_rgb(230, 240, 255));
-    draw_text_transformed(_cd_x + 280 + _sx, _cd_y + 6 + _sy, _step_msg, 0.78, 0.78, 0);
-
-    // Skip Tutorial Button (Comfortably padded inside container)
+    var _msg_x = _cd_x + 18 + _badge_w + 16;
     var _sk_w = 120;
     var _sk_x = _cd_x + _cd_w - _sk_w - 10;
+    var _max_msg_w = max(120, _sk_x - _msg_x - 12);
+    var _msg_sc = min(0.78, _max_msg_w / max(1, string_width(_step_msg)));
+    draw_set_color(make_color_rgb(230, 240, 255));
+    draw_text_transformed(_msg_x + _sx, _cd_y + 6 + _sy, _step_msg, _msg_sc, _msg_sc, 0);
+
+    // Skip Tutorial Button (Comfortably padded inside container)
     var _sk_y = _cd_y + 3;
     var _sk_hov = (_mx >= _sk_x && _mx <= _sk_x + _sk_w && _my >= _sk_y && _my <= _sk_y + 22);
     if (_sk_hov && _click) {
@@ -9885,30 +9902,121 @@ if (_has_cadre) {
 // =========================================================================
 // BOTTOM GALACTIC INTEL WIRE (TICKER)
 // =========================================================================
-var _tick_x = 16;
-var _tick_y = _has_cadre ? 730 : 700;
-var _tick_w = _gw - 32;
-var _tick_h = 26;
+if (!intro_active && !show_commander_modal && !scr_vn_is_active()) {
+    var _tick_x = 16;
+    var _tick_y = _has_cadre ? 730 : 700;
+    var _tick_w = _gw - 32;
+    var _tick_h = 26;
 
-draw_set_color(make_color_rgb(8, 12, 18));
-draw_rectangle(_tick_x + _sx, _tick_y + _sy, _tick_x + _tick_w + _sx, _tick_y + _tick_h + _sy, false);
-draw_set_color(make_color_rgb(30, 54, 82));
-draw_rectangle(_tick_x + _sx, _tick_y + _sy, _tick_x + _tick_w + _sx, _tick_y + _tick_h + _sy, true);
+    draw_set_color(make_color_rgb(8, 12, 18));
+    draw_rectangle(_tick_x + _sx, _tick_y + _sy, _tick_x + _tick_w + _sx, _tick_y + _tick_h + _sy, false);
+    draw_set_color(make_color_rgb(30, 54, 82));
+    draw_rectangle(_tick_x + _sx, _tick_y + _sy, _tick_x + _tick_w + _sx, _tick_y + _tick_h + _sy, true);
 
-// Glowing Signal Light
-draw_set_color(make_color_rgb(0, 240, 255));
-draw_rectangle(_tick_x + 4 + _sx, _tick_y + 5 + _sy, _tick_x + 12 + _sx, _tick_y + _tick_h - 5 + _sy, false);
+    // Glowing Signal Light
+    draw_set_color(make_color_rgb(0, 240, 255));
+    draw_rectangle(_tick_x + 4 + _sx, _tick_y + 5 + _sy, _tick_x + 12 + _sx, _tick_y + _tick_h - 5 + _sy, false);
 
-draw_set_color(make_color_rgb(255, 210, 90));
-draw_text_transformed(_tick_x + 18 + _sx, _tick_y + 5 + _sy, "GALACTIC INTEL WIRE //", 0.80, 0.80, 0);
+    draw_set_color(make_color_rgb(255, 210, 90));
+    draw_text_transformed(_tick_x + 18 + _sx, _tick_y + 5 + _sy, "GALACTIC INTEL WIRE //", 0.80, 0.80, 0);
 
-draw_set_color(make_color_rgb(200, 230, 255));
-draw_text_transformed(_tick_x + 180 + _sx, _tick_y + 5 + _sy, alerts_feed[alert_index], 0.80, 0.80, 0);
+    draw_set_color(make_color_rgb(200, 230, 255));
+    draw_text_transformed(_tick_x + 180 + _sx, _tick_y + 5 + _sy, alerts_feed[alert_index], 0.80, 0.80, 0);
+}
 
+
+// =========================================================================
+// 7B. DEDICATED MAIN TITLE SCREEN FLOW (MILESTONE 6)
+// =========================================================================
+if (title_screen_active) {
+    var _ts_click = show_settings_modal ? false : _raw_click;
+    draw_set_color(make_color_rgb(6, 10, 16));
+    draw_rectangle(0, 0, _gw, _gh, false);
+
+    if (sprite_exists(spr_loc_hangar_bay)) {
+        draw_sprite_ext(spr_loc_hangar_bay, 0, 0, 0, _gw / 1024.0, _gh / 576.0, 0, c_white, 0.34);
+    }
+
+    // Scanline tactical backdrop grid
+    draw_set_color(make_color_rgb(18, 32, 50));
+    for (var tgx = 0; tgx < _gw; tgx += 64) draw_line(tgx, 0, tgx, _gh);
+    for (var tgy = 0; tgy < _gh; tgy += 64) draw_line(0, tgy, _gw, tgy);
+
+    // Center Title Banner
+    var _tb_w = 720;
+    var _tb_h = 510;
+    var _tb_x = floor((_gw - _tb_w) / 2);
+    var _tb_y = floor((_gh - _tb_h) / 2);
+    scr_draw_snes_panel(_tb_x, _tb_y, _tb_w, _tb_h, "IRON VANGUARD // SOVEREIGN PMC FOUNDRY COMMAND", make_color_rgb(0, 220, 255), true, 0.05);
+
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(255, 215, 70));
+    draw_text_transformed(_gw * 0.5, _tb_y + 42, "MECHMAKER: IRON VANGUARD", 2.0, 2.0, 0);
+    draw_set_color(make_color_rgb(140, 210, 245));
+    draw_text_transformed(_gw * 0.5, _tb_y + 84, "USN-X HEPHAESTUS // TACTICAL HEX COMBAT & PMC STRATEGY SIMULATION", 0.92, 0.92, 0);
+    draw_set_halign(fa_left);
+
+    var _has_save = file_exists("pmc_save_slot_1.json");
+    var _ts_btns = [
+        { id: "NEW",      lbl: ">> NEW CAMPAIGN (LAUNCH PROLOGUE) <<", col: make_color_rgb(60, 240, 140), enabled: true },
+        { id: "CONTINUE", lbl: _has_save ? ">> CONTINUE / LOAD SLOT 1 <<" : "[ NO SAVE SLOT DETECTED ]", col: _has_save ? make_color_rgb(0, 220, 255) : make_color_rgb(90, 100, 115), enabled: _has_save },
+        { id: "SETTINGS", lbl: "SYSTEM SETTINGS & AUDIO MIXER", col: make_color_rgb(255, 200, 70), enabled: true },
+        { id: "QUIT",     lbl: "QUIT TO DESKTOP", col: make_color_rgb(240, 90, 85), enabled: true }
+    ];
+
+    for (var bi = 0; bi < array_length(_ts_btns); bi++) {
+        var _tb = _ts_btns[bi];
+        var _bx = _tb_x + 110;
+        var _by = _tb_y + 150 + bi * 70;
+        var _bw = _tb_w - 220;
+        var _bh = 52;
+        var _bhov = (_tb.enabled && _mx >= _bx && _mx <= _bx + _bw && _my >= _by && _my <= _by + _bh);
+
+        if (_bhov && _ts_click) {
+            _raw_click = false;
+            if (_tb.id == "NEW") {
+                title_screen_active = false;
+                if (instance_exists(obj_GameManager)) {
+                    obj_GameManager.has_dismissed_title_screen = true;
+                    if (!obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
+                        obj_GameManager.has_seen_cabin_intro = true;
+                        scr_vn_start_episode("ep_00_cabin_discovery");
+                    }
+                }
+                scr_audio_play_ui("confirm");
+            } else if (_tb.id == "CONTINUE") {
+                if (scr_load_game("pmc_save_slot_1.json")) {
+                    title_screen_active = false;
+                    intro_active = false;
+                    show_commander_modal = false;
+                    if (instance_exists(obj_GameManager)) obj_GameManager.has_dismissed_title_screen = true;
+                    show_toast("CAMPAIGN LOADED FROM SLOT 1.", make_color_rgb(60, 240, 140));
+                    scr_audio_play_ui("confirm");
+                } else {
+                    show_toast("FAILED TO LOAD SAVE SLOT 1.", make_color_rgb(255, 80, 80));
+                    scr_audio_play_ui("cancel");
+                }
+            } else if (_tb.id == "SETTINGS") {
+                show_settings_modal = true;
+                scr_audio_play_ui("click");
+            } else if (_tb.id == "QUIT") {
+                game_end();
+            }
+        }
+        scr_draw_snes_button(_bx, _by, _bw, _bh, _tb.lbl, _bhov, false, _tb.col);
+    }
+
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(110, 140, 175));
+    draw_text_transformed(_gw * 0.5, _tb_y + _tb_h - 32, "BUILD v1.0-RC // F7: MECH LAB & SOCKET QA  |  [O]: AUDIO MIXER  |  GIHREN'S GREED HEX ENGINE", 0.78, 0.78, 0);
+    draw_set_halign(fa_left);
+}
 
 // 8. SYSTEM CONFIGURATION & TACTICAL AUDIO MODAL (LEAD AUDIO ENGINEER SPEC)
 // =========================================================================
 if (show_settings_modal) {
+    _click = _raw_click;
+    _down = _raw_down;
     // 1. Full Screen Backdrop Dimmer
     draw_set_alpha(0.80);
     draw_set_color(c_black);
@@ -10232,5 +10340,6 @@ if (show_settings_modal) {
 // RETRO 16-BIT VISUAL NOVEL WAR ROOM EPISODE ENGINE OVERLAY (DOC 51)
 // =========================================================================
 if (scr_vn_is_active()) {
-    scr_vn_draw(_mx, _my, _click);
+    var _vn_click = (title_screen_active || show_settings_modal) ? false : _raw_click;
+    scr_vn_draw(_mx, _my, _vn_click);
 }

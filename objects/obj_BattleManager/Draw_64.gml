@@ -133,13 +133,19 @@ if (_cur_u != undefined) {
     var _stat_w = min(680, stack_drawer_x - 40);
     scr_draw_snes_panel(_stat_x, _stat_y, _stat_w, 50, "", -1, false, 0.03);
 
+    var _ap_x = _stat_x + 292;
+    var _max_hud_name_w = max(120, _ap_x - (_stat_x + 12) - 12);
+    var _cs_upper = string_upper(_cur_u.callsign);
+    var _cs_sc = min(1.0, _max_hud_name_w / max(1, string_width(_cs_upper)));
     draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text(_stat_x + 12, _stat_y + 8, string_upper(_cur_u.callsign));
+    draw_text_transformed(_stat_x + 12, _stat_y + 8, _cs_upper, _cs_sc, _cs_sc, 0);
+
+    var _sub_upper = "PILOT: " + _cur_u.pilot_name + " | " + string_upper(_cur_u.mech_type);
+    var _sub_sc = min(0.92, _max_hud_name_w / max(1, string_width(_sub_upper)));
     draw_set_color(make_color_rgb(160, 190, 220));
-    draw_text(_stat_x + 12, _stat_y + 26, "PILOT: " + _cur_u.pilot_name + " | " + string_upper(_cur_u.mech_type));
+    draw_text_transformed(_stat_x + 12, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
     // AP Battery Pips
-    var _ap_x = _stat_x + 280;
     var _ap_y = _stat_y + 8;
     draw_set_color(c_white);
     draw_text(_ap_x, _ap_y, "AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap));
@@ -320,35 +326,41 @@ if (_dr_x < _gw - 30) {
                 draw_sprite_ext(_spr_icon, 0, _card_x + 28, _card_y + 70, 0.42, 0.42, 0, _su.image_blend, 1.0);
             }
 
-            // Callsign & Pilot
+            // Callsign & Pilot (auto-scaled to never collide with [DETACH] / [PEEL] button)
+            var _card_txt_max_w = max(90, (_card_w - 64) - 76);
+            var _card_cs = string_upper(_su.callsign);
+            var _card_cs_sc = min(0.92, _card_txt_max_w / max(1, string_width(_card_cs)));
             draw_set_color(_is_sel ? make_color_rgb(0, 240, 255) : c_white);
-            draw_text(_card_x + 64, _card_y + 6, string_copy(_su.callsign, 1, 18));
-            draw_set_color(make_color_rgb(150, 180, 210));
-            draw_text(_card_x + 64, _card_y + 22, _su.pilot_name + " (" + string_upper(_su.mech_type) + ")");
+            draw_text_transformed(_card_x + 64, _card_y + 6, _card_cs, _card_cs_sc, _card_cs_sc, 0);
 
-            // HP Bar
+            var _card_sub = _su.pilot_name + " (" + string_upper(_su.mech_type) + ")";
+            var _card_sub_sc = min(0.80, _card_txt_max_w / max(1, string_width(_card_sub)));
+            draw_set_color(make_color_rgb(150, 180, 210));
+            draw_text_transformed(_card_x + 64, _card_y + 23, _card_sub, _card_sub_sc, _card_sub_sc, 0);
+
+            // HP Bar (padded clear of [W:AUTO] button)
             var _hp_cur = _su.components.torso.cur;
             var _hp_max = _su.components.torso.max;
             var _hp_pct = clamp(_hp_cur / max(1, _hp_max), 0.0, 1.0);
             var _hp_col = (_hp_pct > 0.6) ? make_color_rgb(60, 240, 100) : ((_hp_pct > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
 
             draw_set_color(make_color_rgb(120, 150, 180));
-            draw_text(_card_x + 64, _card_y + 40, "HP:");
+            draw_text_transformed(_card_x + 64, _card_y + 41, "HP:", 0.80, 0.80, 0);
             draw_set_color(make_color_rgb(16, 22, 32));
-            draw_rectangle(_card_x + 90, _card_y + 42, _card_x + 200, _card_y + 50, false);
+            draw_rectangle(_card_x + 88, _card_y + 43, _card_x + 168, _card_y + 51, false);
             draw_set_color(_hp_col);
-            draw_rectangle(_card_x + 90, _card_y + 42, _card_x + 90 + floor(110 * _hp_pct), _card_y + 50, false);
+            draw_rectangle(_card_x + 88, _card_y + 43, _card_x + 88 + floor(80 * _hp_pct), _card_y + 51, false);
             draw_set_color(make_color_rgb(45, 65, 90));
-            draw_rectangle(_card_x + 90, _card_y + 42, _card_x + 200, _card_y + 50, true);
+            draw_rectangle(_card_x + 88, _card_y + 43, _card_x + 168, _card_y + 51, true);
             draw_set_color(c_white);
-            draw_text_transformed(_card_x + 204, _card_y + 40, string(_hp_cur) + "/" + string(_hp_max), 0.75, 0.75, 0);
+            draw_text_transformed(_card_x + 172, _card_y + 41, string(_hp_cur) + "/" + string(_hp_max), 0.70, 0.70, 0);
 
             // AP Pips
             draw_set_color(make_color_rgb(120, 150, 180));
-            draw_text(_card_x + 64, _card_y + 58, "AP:");
+            draw_text_transformed(_card_x + 64, _card_y + 60, "AP:", 0.80, 0.80, 0);
             for (var ap = 0; ap < _su.max_ap; ap++) {
-                var _apx = _card_x + 90 + ap * 12;
-                var _apy = _card_y + 60;
+                var _apx = _card_x + 88 + ap * 11;
+                var _apy = _card_y + 62;
                 var _has_ap = (ap < _su.current_ap);
                 draw_set_color(_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(24, 34, 28));
                 draw_rectangle(_apx, _apy, _apx + 8, _apy + 7, false);
@@ -361,7 +373,7 @@ if (_dr_x < _gw - 30) {
                 var _is_sp = (variable_struct_exists(split_selected_units, _su.id) && split_selected_units[$ _su.id] == true);
                 var _sp_btn_w = 64;
                 var _sp_btn_x = _card_x + _card_w - _sp_btn_w - 6;
-                var _sp_btn_y = _card_y + 10;
+                var _sp_btn_y = _card_y + 8;
                 var _sphov = (_mx >= _sp_btn_x && _mx <= _sp_btn_x + _sp_btn_w && _my >= _sp_btn_y && _my <= _sp_btn_y + 22);
                 if (_sphov && _click) {
                     if (_is_sp) variable_struct_remove(split_selected_units, _su.id);
@@ -372,7 +384,7 @@ if (_dr_x < _gw - 30) {
             } else {
                 var _det_btn_w = 64;
                 var _det_btn_x = _card_x + _card_w - _det_btn_w - 6;
-                var _det_btn_y = _card_y + 10;
+                var _det_btn_y = _card_y + 8;
                 var _dethov = (_mx >= _det_btn_x && _mx <= _det_btn_x + _det_btn_w && _my >= _det_btn_y && _my <= _det_btn_y + 22);
                 if (_dethov && _click) {
                     // Solo detach: select this unit only and enter move mode
@@ -395,8 +407,8 @@ if (_dr_x < _gw - 30) {
             // Manual Weapon Override Button
             var _wpn_btn_w = 64;
             var _wpn_btn_x = _card_x + _card_w - _wpn_btn_w - 6;
-            var _wpn_btn_y = _card_y + 48;
-            var _wpnhov = (_mx >= _wpn_btn_x && _mx <= _wpn_btn_x + _wpn_btn_w && _my >= _wpn_btn_y && _my <= _wpn_btn_y + 20);
+            var _wpn_btn_y = _card_y + 56;
+            var _wpnhov = (_mx >= _wpn_btn_x && _mx <= _wpn_btn_x + _wpn_btn_w && _my >= _wpn_btn_y && _my <= _wpn_btn_y + 22);
             if (_wpnhov && _click && array_length(_su.weapons) > 1) {
                 if (!variable_struct_exists(_su, "manual_weapon_idx")) _su.manual_weapon_idx = 0;
                 _su.manual_weapon_idx = (_su.manual_weapon_idx + 1) % array_length(_su.weapons);
@@ -404,7 +416,7 @@ if (_dr_x < _gw - 30) {
                 add_log("[WEAPON OVERRIDE] " + _su.callsign + " selected: " + _su.weapons[_su.manual_weapon_idx].short_name);
             }
             var _w_name = (variable_struct_exists(_su, "manual_weapon_idx") && _su.manual_weapon_idx >= 0 && _su.manual_weapon_idx < array_length(_su.weapons)) ? string_copy(_su.weapons[_su.manual_weapon_idx].short_name, 1, 6) : "AUTO";
-            scr_draw_snes_button(_wpn_btn_x, _wpn_btn_y, _wpn_btn_w, 20, "W:" + _w_name, _wpnhov, variable_struct_exists(_su, "manual_weapon_idx"), make_color_rgb(255, 215, 60));
+            scr_draw_snes_button(_wpn_btn_x, _wpn_btn_y, _wpn_btn_w, 22, "W:" + _w_name, _wpnhov, variable_struct_exists(_su, "manual_weapon_idx"), make_color_rgb(255, 215, 60));
 
             // Click card to select unit
             if (_card_hov && _click && !_is_sel && !split_mode_active) {
@@ -1396,6 +1408,55 @@ if (show_settings_modal) {
     scr_draw_snes_button(_btn_close_x, _btn_close_y, _btn_close_w, _btn_close_h, ">> CLOSE SETTINGS <<", _bc_hov, false, make_color_rgb(60, 240, 140));
 }
 
+
+// =========================================================================
+// 9B. PRE-CLASH TACTICAL COMMAND MENU (Gihren's Greed Stance Prompt)
+// =========================================================================
+if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(clash_prompt.attacker) && !is_undefined(clash_prompt.defender)) {
+    draw_set_alpha(0.68);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _gw, _gh, false);
+    draw_set_alpha(1.0);
+
+    var _pm_w = 560;
+    var _pm_h = 310;
+    var _pm_x = floor((_gw - _pm_w) / 2);
+    var _pm_y = floor((_gh - _pm_h) / 2);
+
+    scr_draw_snes_panel(_pm_x, _pm_y, _pm_w, _pm_h, "PRE-CLASH TACTICAL COMMAND // SELECT DOCTRINE", make_color_rgb(255, 210, 70), true, 0.05);
+
+    var _pa = clash_prompt.attacker;
+    var _pd = clash_prompt.defender;
+    var _pw = clash_prompt.weapon;
+    var _p_hit = calculate_hit_chance(_pa, _pd, clash_prompt.dist, _pw);
+
+    draw_set_color(make_color_rgb(100, 220, 255));
+    draw_text(_pm_x + 20, _pm_y + 22, "STRIKE LEAD: " + string_upper(_pa.callsign) + "  [" + string(array_length(clash_prompt.atk_stack)) + " UNIT STACK]");
+    draw_set_color(make_color_rgb(255, 100, 90));
+    draw_text(_pm_x + 20, _pm_y + 42, "TARGET LOCK: " + string_upper(_pd.callsign) + "  |  RANGE: " + string(clash_prompt.dist) + " HEX  |  BASE HIT: " + string(_p_hit) + "%");
+    draw_set_color(make_color_rgb(180, 200, 220));
+    draw_text(_pm_x + 20, _pm_y + 62, "PRIMARY WEAPON: " + string_upper(_pw.name) + " (DMG " + string(_pw.damage) + " / AP " + string(_pw.ap_cost) + ")");
+
+    var _stances = [
+        { id: "CHARGE",  lbl: "[1] CHARGE ASSAULT",  desc: "+20% DMG, +10% HIT | +15% Counter DMG taken", col: make_color_rgb(255, 95, 80) },
+        { id: "VOLLEY",  lbl: "[2] TACTICAL VOLLEY", desc: "Balanced standard doctrine (100% DMG / 100% DEF)", col: make_color_rgb(60, 240, 140) },
+        { id: "DEFEND",  lbl: "[3] EVASIVE DEFEND",  desc: "-20% DMG | -35% Counter DMG, -15% Enemy Counter Hit", col: make_color_rgb(90, 210, 255) },
+        { id: "RETREAT", lbl: "[4] ABORT / RETREAT", desc: "Cancel engagement and retain full AP", col: make_color_rgb(180, 180, 195) }
+    ];
+
+    for (var si = 0; si < 4; si++) {
+        var _st = _stances[si];
+        var _sb_x = _pm_x + 20;
+        var _sb_y = _pm_y + 92 + si * 50;
+        var _sb_w = _pm_w - 40;
+        var _sb_h = 42;
+        var _sb_hov = (_mx >= _sb_x && _mx <= _sb_x + _sb_w && _my >= _sb_y && _my <= _sb_y + _sb_h);
+        if (_sb_hov && _click) {
+            resolve_clash_prompt(_st.id);
+        }
+        scr_draw_snes_button(_sb_x, _sb_y, _sb_w, _sb_h, _st.lbl + "  —  " + _st.desc, _sb_hov, false, _st.col);
+    }
+}
 
 // 10. Tactical Radio Comms Intercom Overlay (Doc 52)
 scr_vn_draw_combat_intercom();

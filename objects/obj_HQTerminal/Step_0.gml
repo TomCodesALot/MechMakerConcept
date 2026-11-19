@@ -97,7 +97,7 @@ if (keyboard_check_pressed(vk_escape)) {
 }
 
 // Goal H: Universal Number Keys 1-5 for Primary Tabs, Q/E for Subtabs, and Space for Turn Advance
-if (!show_settings_modal && !intro_active && !show_commander_modal) {
+if (!title_screen_active && !show_settings_modal && !intro_active && !show_commander_modal) {
     if (keyboard_check_pressed(ord("1"))) { active_tab = 3; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
     if (keyboard_check_pressed(ord("2"))) { active_tab = 1; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
     if (keyboard_check_pressed(ord("3"))) { active_tab = 0; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("prototyping"); }

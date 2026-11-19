@@ -350,6 +350,7 @@ switch (state) {
 
                     scr_audio_play_sfx(snd_mech_step, 0.85, 0.08);
                     add_log("[TACTICAL MARCH] Battlegroup (" + string(array_length(_moving_units)) + " units) moved to (" + string(hover_c) + ", " + string(hover_r) + ") [- " + string(_tile.cost) + " AP]");
+                    if (array_length(_moving_units) > 0) check_base_capture(_moving_units[0]);
                     state = COMBAT_STATE.PLAYER_PHASE;
                     exit;
                 }
@@ -398,39 +399,32 @@ switch (state) {
                             exit;
                         }
 
-                        // Gihren's Greed Automated Maximum Firepower for Stack
+                        // Gihren's Greed Pre-Clash Tactical Command Menu (CHARGE / VOLLEY / DEFEND / RETREAT)
                         var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
-                        if (array_length(_friendly_stack) > 1) {
-                            if (execute_stack_volley(_friendly_stack, _target, _dist)) {
-                                exit;
-                            }
-                        } else {
-                            if (_cur_u.current_ap >= _w.ap_cost) {
-                                _cur_u.facing = iso_get_facing(_cur_u.grid_c, _cur_u.grid_r, _target.grid_c, _target.grid_r);
-                                _cur_u.current_ap -= _w.ap_cost;
-                                _cur_u.current_heat += _w.heat_cost;
-                                _cur_u.anim_state = _w.anim_state;
-                                _cur_u.anim_timer = 28;
-
-                                var _recoil_dir = (_cur_u.facing == 0 || _cur_u.facing == 2) ? -12 : 12;
-                                _cur_u.recoil_x = _recoil_dir;
-
-                                if (cinematic_combat_enabled) {
-                                    start_battle_cinematic(_cur_u, _target, _w, COMBAT_STATE.PLAYER_PHASE);
-                                } else {
-                                    spawn_combat_projectile(_cur_u, _target, _w);
-                                }
-                                add_log("[FIRING SALVO] " + _cur_u.callsign + " engaged " + _target.callsign + " with " + _w.name + "!");
-                                state = COMBAT_STATE.ATTACK_EXECUTION;
-                                exit;
-                            } else {
-                                add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
-                            }
+                        if (array_length(_friendly_stack) == 1 && _cur_u.current_ap < _w.ap_cost) {
+                            add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
+                            scr_audio_play_ui("cancel");
+                            exit;
                         }
+                        open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
+                        exit;
                     }
                 }
             }
         }
+        break;
+
+    // ---------------------------------------------------------------------
+    // C2. PRE-CLASH TACTICAL COMMAND MENU (Gihren's Greed Stance Prompt)
+    // ---------------------------------------------------------------------
+    case COMBAT_STATE.CLASH_PROMPT:
+        if (_rclick || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("4"))) {
+            resolve_clash_prompt("RETREAT");
+            exit;
+        }
+        if (keyboard_check_pressed(ord("1"))) { resolve_clash_prompt("CHARGE"); exit; }
+        if (keyboard_check_pressed(ord("2")) || keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) { resolve_clash_prompt("VOLLEY"); exit; }
+        if (keyboard_check_pressed(ord("3"))) { resolve_clash_prompt("DEFEND"); exit; }
         break;
 
     // ---------------------------------------------------------------------
@@ -653,8 +647,10 @@ switch (state) {
 
                 ai_unit_index++;
             } else {
-                // Hostile Phase Complete -> Refresh Next Turn
+                // Hostile Phase Complete -> Refresh Next Turn & Process Supply Lines
                 turn_number++;
+                process_turn_supply("ALLIED");
+                process_turn_supply("HOSTILE");
                 for (var u = 0; u < array_length(units); u++) {
                     var _u = units[u];
                     _u.current_ap = _u.max_ap;

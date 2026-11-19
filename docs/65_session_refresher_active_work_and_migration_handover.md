@@ -149,29 +149,28 @@ python3 tools/audit_sprites.py
 
 ## 7. Next Milestones & Missing Features Roadmap
 
-### Milestone 3 — UI/HUD Polish & Full Hex-Combat Loop Playtest *(Zero Art Quota — Recommended Next)*
-* **HQ & Combat HUD Overlap Cleanup**:
-  * Fix `GALACTIC INTEL WIRE` overlapping `< SITUATION BRIEFING` / `NEXT QUESTION >>` on Commander Questionnaire (`obj_HQTerminal/Draw_64.gml`).
-  * Fix `[PROMETHEUS-NULL // DIRECTIVE 01: FORGE]` overlapping its own directive text and `SIDEREAL` overlapping `[CRITICAL +100%]` on Tab 4.
-  * Fix long unit callsign overlapping the AP bar and `[DETACH]`/`[W:AUTO]` overlapping the right-panel unit subtitle in `rm_combat` (`obj_BattleManager/Draw_64.gml`).
-  * Block background HQ top-bar clicks while `intro_active || show_commander_modal || scr_vn_is_active()`.
-* **Full Multi-Turn Combat & Economy Verification**:
-  * Play a full hex battle from Turn 1 through Side-by-Side Battle Clash -> Unit Destruction -> Victory AAR -> Battlefield Salvage (`3/3` unlock) -> Post-Battle Field Repair Bay -> HQ Save/Load roundtrip.
+### ✅ Milestone 3 — UI/HUD Polish (Code Complete; Ready for Live Playtest)
+* **HQ & Combat HUD Overlap Cleanup (Done)**:
+  * Suppressed `GALACTIC INTEL WIRE` ticker during `intro_active || show_commander_modal || scr_vn_is_active()` so it never overlaps `< SITUATION BRIEFING` / `NEXT QUESTION >>` (`obj_HQTerminal/Draw_64.gml`).
+  * Dynamically computed `[PROMETHEUS-NULL // DIRECTIVE ...]` badge width and auto-scaled faction short name + `[CRIT +100%]` tags on Tab 4.
+  * Auto-scaled long unit callsigns/subtitles clear of the AP bar and right-panel `[DETACH]` / `[W:AUTO]` buttons (`obj_BattleManager/Draw_64.gml`).
+  * Blocked background HQ top-bar & tab clicks while `title_screen_active || intro_active || show_commander_modal || show_settings_modal || scr_vn_is_active()`.
+* **Remaining**: Live in-engine multi-turn hex battle playtest through Side-by-Side Battle Clash -> Victory AAR -> Salvage -> Post-Battle Field Repair Bay -> Save/Load.
 
-### Milestone 4 — True *Gihren's Greed* Hex Mechanics & Pre-Clash Command Menu *(Core Gameplay — Missing Features)*
-* **True 6-Neighbor Hex Math**: Upgrade `calculate_distance` and `recalculate_moves` in `obj_BattleManager` from 4-way Manhattan distance to authentic 6-neighbor odd-q hex BFS + hex distance.
-* **Pre-Clash Tactical Command Menu**: Before a Side-by-Side Battle Clash executes, let the player choose engagement stance (`CHARGE / VOLLEY / DEFEND / RETREAT`) and weapon priority (classic *Gihren's Greed* battle prompt).
-* **Supply Lines & Base Capture on Hex Map**: Wire `BASE` hex capture, per-turn HP/EN resupply for stacks on friendly bases, and supply-line penalties when cut off.
+### ✅ Milestone 4 — True *Gihren's Greed* Hex Mechanics & Pre-Clash Command Menu (Code Complete)
+* **True 6-Neighbor Hex Math (Done)**: Upgraded `iso_distance` + added `hex_get_neighbors` in `scr_isometric_math.gml`, wired `calculate_distance` and 6-neighbor odd-q hex Dijkstra/BFS in `recalculate_moves` (`obj_BattleManager/Create_0.gml`).
+* **Pre-Clash Tactical Command Menu (Done)**: Added `COMBAT_STATE.CLASH_PROMPT` (`[1] CHARGE`, `[2] VOLLEY`, `[3] DEFEND`, `[4] RETREAT`) wired directly into `start_battle_cinematic` hit/damage/counter multipliers (`obj_BattleManager/Create_0.gml`, `Step_0.gml`, `Draw_64.gml`).
+* **Supply Lines & Base Capture (Done)**: Added `grid_base_owner`, `check_base_capture` (+250 CR + colored `BASE [PMC]`/`BASE [FOE]` hex markers), `is_unit_in_supply` (7-hex supply radius, `-10%` ACC / `+5` Heat when cut off), and `process_turn_supply` (+15% HP / -25 Heat on friendly bases).
 
-### Milestone 5 — Complete Remaining Art & Animation Roster *(When Image API Quota Resets)*
+### ⏳ Milestone 5 — Complete Remaining Art & Animation Roster *(Blocked on Image API Quota Reset: 2026-11-20 14:16 UTC)*
 * **Finish Final 3 Batch 3 PMC Strips**: `spr_ms_pmc_colossus_forge_destroyed`, `spr_ms_pmc_stratos_vector_hit_kinetic`, and `spr_ms_pmc_stratos_vector_destroyed`.
 * **Batch 4 Faction Core Combat Suites**: Fill in missing `boost`, `hit`, and `destroyed` strips for core rival faction mobile suits (Colony, Syndicate, Zaibatsu) and run `SOCKET QA [U]` in `F7`.
 
-### Milestone 6 — Full Campaign Arc, Audio & Release Polish *(Missing Features for 1.0)*
-* **Main Menu & Title Screen Flow**: Dedicated Title Screen (`NEW CAMPAIGN / CONTINUE / LOAD SLOT / SETTINGS / QUIT`) before jumping straight into the Prologue.
-* **Mid/Late-Game Narrative & Endgame Cutscenes**: Wire Era 2–3 escalation VN episodes, Flagship Siege defense battles, and the 4 Grand Victory Condition ending screens.
-* **Audio & Mechanical Foley Pass**: Populate full 16-bit industrial synth BGM tracks and grounded mecha Foley SFX (`scr_audio_play_sfx` / `scr_audio_play_location_bgm`).
-* **Standalone Build & Packaging**: Export clean Windows & Linux standalone builds via GameMaker Igor and run a clean-machine smoke test.
+### ✅ Milestone 6 — Full Campaign Arc, Title Screen & Release Prep *(Code Complete; Ready for Live Test & Export)*
+* **Main Menu & Title Screen Flow (Done)**: Wired dedicated `title_screen_active` overlay (`NEW CAMPAIGN`, `CONTINUE / LOAD SLOT 1`, `SYSTEM SETTINGS & AUDIO`, `QUIT TO DESKTOP`) in `obj_HQTerminal` + cleaned duplicate `research_system` key in `scr_save_system.gml`.
+* **Era II–IV Escalation Narrative & 4 Grand Victory Endings (Done)**: Added `ep_era2_industrial_escalation`, `ep_era3_total_strategic_war`, and `ep_era4_apex_crisis` VN episodes in `scr_vn_engine.gml` wired to `timeline_era` transitions in `obj_GameManager/Create_0.gml`; verified all 4 Grand Victory endings (`MONOPOLIST`, `WARLORD`, `ARCHEOTECH`, `CRISIS_SAVIOR`) with Endless Sandbox / Retirement Dossier controls.
+* **Audio Architecture (Verified)**: `scr_audio_manager.gml` provides full BGM crossfading, pitch-randomized Foley SFX, and UI feedback across HQ, Title Screen, Pre-Clash Prompt, and Base Capture.
+* **Remaining Post-Playtest**: Generate final 3 Batch 3 PMC strips once image quota resets (Milestone 5) and export standalone Windows/Linux builds via GameMaker Igor.
 
 ---
 

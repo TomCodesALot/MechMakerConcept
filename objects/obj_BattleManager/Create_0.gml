@@ -37,6 +37,7 @@ enum COMBAT_STATE {
     PLAYER_PHASE,
     MOVE_MODE,
     TARGET_MODE,
+    CLASH_PROMPT,
     ATTACK_EXECUTION,
     AI_PHASE,
     AUTO_SIM,
@@ -45,6 +46,16 @@ enum COMBAT_STATE {
     NEMESIS_INCURSION,
     DEPLOYMENT_DECK
 }
+
+clash_prompt = {
+    active: false,
+    attacker: undefined,
+    defender: undefined,
+    weapon: undefined,
+    dist: 1,
+    atk_stack: [],
+    stance: "VOLLEY"
+};
 
 state = COMBAT_STATE.PLAYER_PHASE;
 state_timer = 0;
@@ -590,10 +601,12 @@ elev_h = 16.0;
 grid_elev = array_create(grid_cols);
 grid_terrain = array_create(grid_cols);
 grid_cover = array_create(grid_cols);
+grid_base_owner = array_create(grid_cols);
 for (var c = 0; c < grid_cols; c++) {
     grid_elev[c] = array_create(grid_rows, 0);
     grid_terrain[c] = array_create(grid_rows, 0);
     grid_cover[c] = array_create(grid_rows, 0);
+    grid_base_owner[c] = array_create(grid_rows, "NEUTRAL");
 }
 
 load_map = function(_map_idx) {
@@ -1024,6 +1037,80 @@ load_map = function(_map_idx) {
             }
         }
         grid_cover[5][5] = 2; grid_cover[14][5] = 2; grid_cover[5][14] = 2; grid_cover[14][14] = 2;
+    }
+
+    // Initialize Gihren's Greed BASE hex ownership for supply lines & base capture
+    for (var bc = 0; bc < grid_cols; bc++) {
+        for (var br = 0; br < grid_rows; br++) {
+            if (grid_cover[bc][br] == 2) {
+                if (bc < floor(grid_cols * 0.45)) grid_base_owner[bc][br] = "ALLIED";
+                else if (bc > floor(grid_cols * 0.55)) grid_base_owner[bc][br] = "HOSTILE";
+                else grid_base_owner[bc][br] = "NEUTRAL";
+            } else {
+                grid_base_owner[bc][br] = "NEUTRAL";
+            }
+        }
+    }
+};
+
+check_base_capture = function(_unit) {
+    if (is_undefined(_unit) || _unit.is_destroyed) return false;
+    var _c = _unit.grid_c;
+    var _r = _unit.grid_r;
+    if (_c < 0 || _c >= grid_cols || _r < 0 || _r >= grid_rows) return false;
+    if (grid_cover[_c][_r] == 2 && grid_base_owner[_c][_r] != _unit.team) {
+        var _prev = grid_base_owner[_c][_r];
+        grid_base_owner[_c][_r] = _unit.team;
+        if (_unit.team == "ALLIED") {
+            add_log("[BASE CAPTURED] " + _unit.callsign + " secured Supply Base (" + string(_c) + "," + string(_r) + ")! [+250 CR]");
+            if (instance_exists(obj_GameManager)) obj_GameManager.credits += 250;
+            scr_audio_play_ui("confirm");
+        } else {
+            add_log("[BASE LOST] Hostile unit " + _unit.callsign + " seized Supply Base (" + string(_c) + "," + string(_r) + ")!");
+        }
+        return true;
+    }
+    return false;
+};
+
+is_unit_in_supply = function(_unit) {
+    if (is_undefined(_unit) || _unit.is_destroyed) return true;
+    var _any_base = false;
+    for (var bc = 0; bc < grid_cols; bc++) {
+        for (var br = 0; br < grid_rows; br++) {
+            if (grid_cover[bc][br] == 2) {
+                _any_base = true;
+                if (grid_base_owner[bc][br] == _unit.team) {
+                    if (iso_distance(_unit.grid_c, _unit.grid_r, bc, br) <= 7) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return !_any_base;
+};
+
+process_turn_supply = function(_team) {
+    for (var u = 0; u < array_length(units); u++) {
+        var _u = units[u];
+        if (_u.is_destroyed || _u.team != _team) continue;
+        var _on_friendly_base = (_u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows && grid_cover[_u.grid_c][_u.grid_r] == 2 && grid_base_owner[_u.grid_c][_u.grid_r] == _team);
+        if (_on_friendly_base) {
+            var _heal = max(25, floor(_u.components.torso.max * 0.15));
+            _u.components.torso.cur = min(_u.components.torso.max, _u.components.torso.cur + _heal);
+            _u.current_heat = max(0, _u.current_heat - 25);
+            _u.out_of_supply = false;
+            if (_team == "ALLIED") {
+                add_log("[BASE RESUPPLY] " + _u.callsign + " repaired +" + string(_heal) + " HP & vented -25 Heat on friendly BASE.");
+            }
+        } else {
+            _u.out_of_supply = !is_unit_in_supply(_u);
+            if (_u.out_of_supply && _team == "ALLIED") {
+                _u.current_heat = min(_u.max_heat, _u.current_heat + 5);
+                add_log("[OUT OF SUPPLY] " + _u.callsign + " cut off from friendly BASE (-10% ACC, +5 Heat)!");
+            }
+        }
     }
 };
 
@@ -1706,14 +1793,14 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Unit 1: Hephaestus Point-Defense Automated Sentry Drone
+    // Unit 1: Hephaestus Point-Defense Automated Sentry Frame
     array_push(units, {
         id: "ALLIED_1",
-        callsign: "DEFENSE-01 'SEC-TURRET'",
+        callsign: "DEFENSE-01 'SEC-GUARD'",
         pilot_name: "Hephaestus Defense AI",
         team: "ALLIED",
-        mech_type: "veh_terran_skyhammer",
-        sprite_asset: (sprite_exists(spr_veh_terran_skyhammer_idle) ? spr_veh_terran_skyhammer_idle : spr_ms_custom_hover_sniper_idle),
+        mech_type: "custom_hover",
+        sprite_asset: spr_ms_custom_hover_sniper_idle,
         grid_c: 3, grid_r: 5, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 0,
@@ -1727,18 +1814,18 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(180, 230, 255),
+        image_blend: make_color_rgb(195, 235, 255),
         is_destroyed: false
     });
 
-    // Hostile 0: Light Corsair Strike Skiff A
+    // Hostile 0: Light Corsair Strike Interceptor A
     array_push(units, {
         id: "HOSTILE_0",
-        callsign: "Raider-01 'CORSAIR SKIFF A'",
+        callsign: "Raider-01 'CORSAIR A'",
         pilot_name: "Hyena Interceptor",
         team: "HOSTILE",
-        mech_type: "veh_syndicate_technical",
-        sprite_asset: (sprite_exists(spr_veh_syndicate_technical_idle) ? spr_veh_syndicate_technical_idle : spr_ms_custom_aero_striker_idle),
+        mech_type: "aether",
+        sprite_asset: spr_ms_aether_idle,
         grid_c: 7, grid_r: 3, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 2,
@@ -1752,18 +1839,18 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.16,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(255, 140, 120),
+        image_blend: make_color_rgb(255, 145, 125),
         is_destroyed: false
     });
 
-    // Hostile 1: Light Corsair Strike Skiff B
+    // Hostile 1: Light Corsair Aero Striker B
     array_push(units, {
         id: "HOSTILE_1",
-        callsign: "Raider-02 'CORSAIR SKIFF B'",
+        callsign: "Raider-02 'CORSAIR B'",
         pilot_name: "Hyena Striker",
         team: "HOSTILE",
-        mech_type: "veh_colony_stiletto",
-        sprite_asset: (sprite_exists(spr_veh_colony_stiletto_idle) ? spr_veh_colony_stiletto_idle : spr_ms_custom_hover_sniper_idle),
+        mech_type: "custom_aero",
+        sprite_asset: spr_ms_custom_aero_striker_idle,
         grid_c: 8, grid_r: 4, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 3,
@@ -1781,14 +1868,14 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Hostile 2: Heavy Corsair Gunship
+    // Hostile 2: Heavy Corsair Artillery Walker
     array_push(units, {
         id: "HOSTILE_2",
-        callsign: "Raider-03 'CORSAIR GUNSHIP'",
+        callsign: "Raider-03 'CORSAIR HEAVY'",
         pilot_name: "Hyena Raid Leader",
         team: "HOSTILE",
-        mech_type: "veh_colony_gunship",
-        sprite_asset: (sprite_exists(spr_veh_colony_gunship_idle) ? spr_veh_colony_gunship_idle : spr_ms_custom_tread_artillery_idle),
+        mech_type: "custom_tread",
+        sprite_asset: spr_ms_custom_tread_artillery_idle,
         grid_c: 7, grid_r: 6, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 2,
@@ -1802,7 +1889,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(255, 120, 100),
+        image_blend: make_color_rgb(255, 135, 115),
         is_destroyed: false
     });
     // Disable random Nemesis incursion during prologue
@@ -2316,18 +2403,19 @@ get_unit_sprite = function(_u) {
     var _type = _u.mech_type;
     var _act = _u.anim_state;
 
-    // Conventional Vehicles (spr_veh_*) & Infantry Squads (spr_inf_*) lookup (Doc 38)
+    // Conventional Vehicles (veh_*) & Infantry (inf_*) -> Route to handcrafted 16-bit mecha sprites (no crude geometric placeholders!)
     if (string_copy(_type, 1, 4) == "veh_" || string_copy(_type, 1, 4) == "inf_") {
-        var _base_spr_name = "spr_" + _type;
-        var _action_suffix = "_idle";
-        if (_u.is_destroyed || _act == "destroyed" || _act == "defeat") _action_suffix = "_defeat";
-        else if (_act == "fire" || _act == "fire_rifle" || _act == "fire_chaingun") _action_suffix = "_fire";
-        else if (_is_back) _action_suffix = "_back_idle";
-
-        var _cand = asset_get_index(_base_spr_name + _action_suffix);
-        if (_cand != -1 && sprite_exists(_cand)) return _cand;
-        var _cand_idle = asset_get_index(_base_spr_name + "_idle");
-        if (_cand_idle != -1 && sprite_exists(_cand_idle)) return _cand_idle;
+        if (_u.is_destroyed || _act == "destroyed" || _act == "defeat") return spr_ms_ironclad_destroyed;
+        if (string_pos("gunship", _type) > 0 || string_pos("tank", _type) > 0 || string_pos("artillery", _type) > 0 || string_pos("heavy", _type) > 0) {
+            return _is_back ? spr_ms_custom_tread_artillery_back_idle : spr_ms_custom_tread_artillery_idle;
+        }
+        if (string_pos("aero", _type) > 0 || string_pos("stiletto", _type) > 0 || string_pos("fighter", _type) > 0 || string_pos("skyhammer", _type) > 0) {
+            return _is_back ? spr_ms_custom_aero_striker_back_idle : spr_ms_custom_aero_striker_idle;
+        }
+        if (string_pos("sniper", _type) > 0 || string_pos("recon", _type) > 0 || string_pos("turret", _type) > 0) {
+            return _is_back ? spr_ms_custom_hover_sniper_back_idle : spr_ms_custom_hover_sniper_idle;
+        }
+        return _is_back ? spr_ms_aether_back_idle : spr_ms_aether_idle;
     }
 
     if (_u.is_destroyed) {
@@ -2465,9 +2553,9 @@ get_unit_sprite = function(_u) {
     }
 };
 
-// 9. Combat Distance & Hit Probability Functions
+// 9. Combat Distance & Hit Probability Functions (True Odd-q Hex Distance)
 calculate_distance = function(_c1, _r1, _c2, _r2) {
-    return abs(_c1 - _c2) + abs(_r1 - _r2);
+    return iso_distance(_c1, _r1, _c2, _r2);
 };
 
 calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
@@ -2498,9 +2586,12 @@ calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
         }
     }
 
-    // Suppression aim penalty (Goal F)
+    // Suppression & Out-of-Supply aim penalties
     if (variable_struct_exists(_atk, "is_suppressed") && _atk.is_suppressed) {
         _base -= 20;
+    }
+    if (variable_struct_exists(_atk, "out_of_supply") && _atk.out_of_supply) {
+        _base -= 10;
     }
 
     // Directional facing hit modifiers (Goal F)
@@ -2662,25 +2753,63 @@ recalculate_moves = function() {
         _ap_pool = max(1, _ap_pool - 1);
     }
 
-    for (var c = 0; c < grid_cols; c++) {
-        for (var r = 0; r < grid_rows; r++) {
-            var _occupied = false;
+    // True 6-neighbor odd-q hex Dijkstra/BFS (no ds_list/ds_map leaks)
+    var _best_cost = array_create(grid_cols);
+    for (var cc = 0; cc < grid_cols; cc++) {
+        _best_cost[cc] = array_create(grid_rows, 999999);
+    }
+    _best_cost[_sel.grid_c][_sel.grid_r] = 0;
+
+    var _queue = [{ col: _sel.grid_c, row: _sel.grid_r, cost: 0 }];
+    var _q_head = 0;
+
+    while (_q_head < array_length(_queue)) {
+        var _cur = _queue[_q_head];
+        _q_head++;
+        if (_cur.cost > _best_cost[_cur.col][_cur.row]) continue;
+
+        var _nbrs = hex_get_neighbors(_cur.col, _cur.row);
+        for (var n = 0; n < 6; n++) {
+            var _nc = _nbrs[n][0];
+            var _nr = _nbrs[n][1];
+            if (_nc < 0 || _nc >= grid_cols || _nr < 0 || _nr >= grid_rows) continue;
+
+            // Cannot traverse through hostile-occupied hexes
+            var _hostile_block = false;
             for (var u = 0; u < array_length(units); u++) {
                 var _chk = units[u];
-                if (!_chk.is_destroyed && _chk != _sel && _chk.grid_c == c && _chk.grid_r == r) {
-                    _occupied = true;
+                if (!_chk.is_destroyed && _chk.team != _sel.team && _chk.grid_c == _nc && _chk.grid_r == _nr) {
+                    _hostile_block = true;
                     break;
                 }
             }
-            if (_occupied) continue;
+            if (_hostile_block) continue;
 
-            var _cost = get_terrain_move_cost(_sel, _sel.grid_c, _sel.grid_r, c, r);
-            if (_cost >= 999) continue;
+            var _step_cost = get_terrain_move_cost(_sel, _cur.col, _cur.row, _nc, _nr);
+            if (_step_cost >= 999) continue;
 
-            var _d = calculate_distance(_sel.grid_c, _sel.grid_r, c, r);
-            var _tot = _d * _cost;
-            if (_tot <= _ap_pool && _d > 0) {
-                array_push(valid_move_tiles, { col: c, row: r, cost: _tot });
+            var _new_cost = _cur.cost + _step_cost;
+            if (_new_cost <= _ap_pool && _new_cost < _best_cost[_nc][_nr]) {
+                _best_cost[_nc][_nr] = _new_cost;
+                array_push(_queue, { col: _nc, row: _nr, cost: _new_cost });
+            }
+        }
+    }
+
+    for (var c = 0; c < grid_cols; c++) {
+        for (var r = 0; r < grid_rows; r++) {
+            if (_best_cost[c][r] > 0 && _best_cost[c][r] <= _ap_pool) {
+                var _occupied = false;
+                for (var u = 0; u < array_length(units); u++) {
+                    var _chk = units[u];
+                    if (!_chk.is_destroyed && _chk != _sel && _chk.grid_c == c && _chk.grid_r == r) {
+                        _occupied = true;
+                        break;
+                    }
+                }
+                if (!_occupied) {
+                    array_push(valid_move_tiles, { col: c, row: r, cost: _best_cost[c][r] });
+                }
             }
         }
     }
@@ -3199,6 +3328,7 @@ cinematic_combat_enabled = true;
 
 battle_cinematic = {
     active: false,
+    clash_stance: "VOLLEY",
     phase: 0,
     timer: 0,
     is_condensed: false,
@@ -3269,6 +3399,62 @@ battle_cinematic = {
     popups: []
 };
 
+open_clash_prompt = function(_atk, _def, _wpn, _dist, _atk_stack) {
+    clash_prompt.active = true;
+    clash_prompt.attacker = _atk;
+    clash_prompt.defender = _def;
+    clash_prompt.weapon = _wpn;
+    clash_prompt.dist = _dist;
+    clash_prompt.atk_stack = _atk_stack;
+    clash_prompt.stance = "VOLLEY";
+    state = COMBAT_STATE.CLASH_PROMPT;
+    scr_audio_play_ui("tab");
+};
+
+resolve_clash_prompt = function(_stance) {
+    if (!clash_prompt.active) return;
+    clash_prompt.active = false;
+    if (_stance == "RETREAT") {
+        add_log("[DISENGAGED] Engagement aborted before clash.");
+        scr_audio_play_ui("cancel");
+        state = COMBAT_STATE.PLAYER_PHASE;
+        return;
+    }
+    battle_cinematic.clash_stance = _stance;
+    var _cur_u = clash_prompt.attacker;
+    var _target = clash_prompt.defender;
+    var _w = clash_prompt.weapon;
+    var _dist = clash_prompt.dist;
+    var _friendly_stack = clash_prompt.atk_stack;
+
+    if (array_length(_friendly_stack) > 1) {
+        if (!execute_stack_volley(_friendly_stack, _target, _dist)) {
+            state = COMBAT_STATE.PLAYER_PHASE;
+        }
+    } else {
+        if (_cur_u.current_ap >= _w.ap_cost) {
+            _cur_u.facing = iso_get_facing(_cur_u.grid_c, _cur_u.grid_r, _target.grid_c, _target.grid_r);
+            _cur_u.current_ap -= _w.ap_cost;
+            _cur_u.current_heat += _w.heat_cost;
+            _cur_u.anim_state = _w.anim_state;
+            _cur_u.anim_timer = 28;
+            var _recoil_dir = (_cur_u.facing == 0 || _cur_u.facing == 2) ? -12 : 12;
+            _cur_u.recoil_x = _recoil_dir;
+
+            if (cinematic_combat_enabled) {
+                start_battle_cinematic(_cur_u, _target, _w, COMBAT_STATE.PLAYER_PHASE);
+            } else {
+                spawn_combat_projectile(_cur_u, _target, _w);
+            }
+            add_log("[FIRING SALVO // " + _stance + "] " + _cur_u.callsign + " engaged " + _target.callsign + " with " + _w.name + "!");
+            state = COMBAT_STATE.ATTACK_EXECUTION;
+        } else {
+            add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
+            state = COMBAT_STATE.PLAYER_PHASE;
+        }
+    }
+};
+
 spawn_combat_projectile = function(_atk, _def, _wpn) {
     if (cinematic_combat_enabled && state != COMBAT_STATE.AUTO_SIM) {
         var _ret_st = (_atk.team == "ALLIED") ? COMBAT_STATE.PLAYER_PHASE : COMBAT_STATE.AI_PHASE;
@@ -3286,6 +3472,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
 
     var _dist = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
     var _hit_chance = calculate_hit_chance(_atk, _def, _dist, _wpn);
+    var _stance = variable_struct_exists(battle_cinematic, "clash_stance") ? battle_cinematic.clash_stance : "VOLLEY";
+    if (_atk.team == "ALLIED") {
+        if (_stance == "CHARGE") _hit_chance = clamp(_hit_chance + 10, 5, 99);
+    }
 
     var _roll = irandom_range(1, 100);
     var _is_hit = (_roll <= _hit_chance);
@@ -3299,6 +3489,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         _squad_mult = (_atk.squad_members_count == 3) ? 1.0 : ((_atk.squad_members_count == 2) ? 0.75 : 0.50);
     }
     var _raw_dmg = floor((_wpn.damage + irandom_range(-15, 20)) * _squad_mult);
+    if (_atk.team == "ALLIED") {
+        if (_stance == "CHARGE") _raw_dmg = floor(_raw_dmg * 1.20);
+        else if (_stance == "DEFEND") _raw_dmg = floor(_raw_dmg * 0.80);
+    }
 
     // Directional Facing Damage Multipliers (Goal F: Flanking & Rear Ambush)
     var _inc_dir = iso_get_facing(_def.grid_c, _def.grid_r, _atk.grid_c, _atk.grid_r);
@@ -3428,6 +3622,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         }
         if (_has_counter && !is_undefined(_counter_w)) {
             _counter_hit_chance = calculate_hit_chance(_def, _atk, _dist, _counter_w);
+            if (_atk.team == "ALLIED" && _stance == "DEFEND") _counter_hit_chance = clamp(_counter_hit_chance - 15, 5, 95);
             _counter_is_hit = (irandom_range(1, 100) <= _counter_hit_chance);
             var _cpart_roll = irandom_range(1, 100);
             if (_cpart_roll <= 45) _counter_hit_part = "torso";
@@ -3437,6 +3632,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
 
             var _catk_armor = variable_struct_get(_atk.components, _counter_hit_part).armor;
             _counter_dmg = max(1, _counter_w.damage - floor(_catk_armor * 0.5));
+            if (_atk.team == "ALLIED") {
+                if (_stance == "CHARGE") _counter_dmg = floor(_counter_dmg * 1.15);
+                else if (_stance == "DEFEND") _counter_dmg = max(1, floor(_counter_dmg * 0.65));
+            }
         }
     }
 
@@ -4267,9 +4466,11 @@ skip_battle_cinematic = function() {
         }
     }
 
-    // Deduct AP
-    _atk.current_ap = max(0, _atk.current_ap - battle_cinematic.weapon.ap_cost);
-    if (battle_cinematic.has_counter && !is_undefined(battle_cinematic.counter_weapon)) {
+    // Deduct AP (guard undefined references)
+    if (!is_undefined(_atk) && !is_undefined(battle_cinematic.weapon)) {
+        _atk.current_ap = max(0, _atk.current_ap - battle_cinematic.weapon.ap_cost);
+    }
+    if (battle_cinematic.has_counter && !is_undefined(_def) && !is_undefined(battle_cinematic.counter_weapon)) {
         _def.current_ap = max(0, _def.current_ap - battle_cinematic.counter_weapon.ap_cost);
     }
 
@@ -4280,6 +4481,34 @@ skip_battle_cinematic = function() {
 
     // Check Turn & Victory Conditions
     check_combat_resolution();
+};
+
+check_combat_resolution = function() {
+    var _any_hostile = false;
+    var _any_allied = false;
+    for (var u = 0; u < array_length(units); u++) {
+        if (!units[u].is_destroyed) {
+            if (units[u].team == "HOSTILE") _any_hostile = true;
+            else if (units[u].team == "ALLIED") _any_allied = true;
+        }
+    }
+
+    if (!_any_hostile) {
+        state = COMBAT_STATE.VICTORY_AAR;
+        scr_audio_play_location_bgm("victory");
+        add_log("[SECTOR SECURED] ALL HOSTILE FORCES NEUTRALIZED! Mission accomplished.");
+        return true;
+    }
+
+    if (!_any_allied) {
+        state = COMBAT_STATE.DEFEAT_AAR;
+        scr_audio_play_location_bgm("defeat");
+        add_log("[CRITICAL FAILURE] ALL ALLIED MOBILE SUITS DESTROYED!");
+        return true;
+    }
+
+    recalculate_moves();
+    return false;
 };
 
 // 4. Draw Battle Cinematic Stage (Widescreen 2.39:1 Cutscene)

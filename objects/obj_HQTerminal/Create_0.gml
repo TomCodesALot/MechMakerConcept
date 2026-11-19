@@ -18,6 +18,7 @@ if (!instance_exists(obj_DebugManager)) instance_create_depth(0, 0, -9999, obj_D
 display_set_gui_size(1366, 768);
 active_tab = 3; // Default to Strategic War Room Centerpiece (Gihren's Greed Style)              // 0 = R&D Lab, 1 = Factory Floor, 2 = Contracts, 3 = War Map
 intro_active = (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_intro && !obj_GameManager.has_completed_dossier);
+title_screen_active = (instance_exists(obj_GameManager) && (!variable_instance_exists(obj_GameManager, "has_dismissed_title_screen") || !obj_GameManager.has_dismissed_title_screen));
 show_commander_modal = false;
 intro_page = 0; // 0 = Situation Briefing, 1 = Commander Selection Dossier
 selected_commander_bg = "bg_terran_officer"; // "bg_terran_officer", "bg_colony_guerrilla", "bg_zaibatsu_defector", "bg_scavenger_veteran"
@@ -38,12 +39,14 @@ hire_pilot_page = 0;
 
 // Initialize Visual Novel Narrative Engine (Doc 51)
 scr_vn_init();
-if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !variable_struct_exists(obj_GameManager, "has_seen_ep01")) {
-    obj_GameManager.has_seen_ep01 = true;
-    scr_vn_start_episode("ep_01_inauguration");
-} else if (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
-    obj_GameManager.has_seen_cabin_intro = true;
-    scr_vn_start_episode("ep_00_cabin_discovery");
+if (!title_screen_active) {
+    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !variable_struct_exists(obj_GameManager, "has_seen_ep01")) {
+        obj_GameManager.has_seen_ep01 = true;
+        scr_vn_start_episode("ep_01_inauguration");
+    } else if (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
+        obj_GameManager.has_seen_cabin_intro = true;
+        scr_vn_start_episode("ep_00_cabin_discovery");
+    }
 }
 
 // Start Terminal Background Audio Atmosphere

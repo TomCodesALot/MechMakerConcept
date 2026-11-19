@@ -2177,6 +2177,161 @@ function scr_vn_init() {
         ]
     };
 
+    // =========================================================================
+    // ERA II–IV ESCALATION & FLAGSHIP SIEGE NARRATIVE EPISODES (MILESTONE 6)
+    // =========================================================================
+    global.vn_state.episodes[$ "ep_era2_industrial_escalation"] = {
+        title: "ERA II BRIEFING // INDUSTRIAL ESCALATION ACROSS SOL",
+        bg_scene: spr_loc_war_room,
+        nodes: [
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Autonomous Foundry Core // USN-X Hephaestus",
+                faction: "Sovereign PMC Foundry",
+                faction_badge: "[ERA II: ESCALATION]",
+                portrait: spr_portrait_null07,
+                text: "WARNING: Orbital telemetry confirms all major superpowers have transitioned to second-generation mobile suit mass production. Terran Hegemony and Colony Alliance procurement bureaus are issuing emergency war tenders."
+            },
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Autonomous Foundry Core // USN-X Hephaestus",
+                faction: "Sovereign PMC Foundry",
+                faction_badge: "[STRATEGIC DIRECTIVE]",
+                portrait: spr_portrait_null07,
+                text: "Rival contractors are rolling out upgraded heavy frames. Recommend allocating immediate sovereign reserves to maintain technological and industrial parity.",
+                choices: [
+                    {
+                        text: "Overclock Crucible Lines (Prioritize Industrial Output)",
+                        pillar: "INDUSTRIAL SURGE // +5,000 CR",
+                        impact_label: "+5,000 CR | +40 Titanium | +20 Ceramic",
+                        action: function() {
+                            if (instance_exists(obj_GameManager)) {
+                                obj_GameManager.funds += 5000;
+                                obj_GameManager.inventory.raw_ores.titanium += 40;
+                                obj_GameManager.inventory.raw_ores.ceramic += 20;
+                            }
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ERA II DIRECTIVE: CRUCIBLE OVERCLOCKED (+5,000 CR)", c_yellow);
+                        }
+                    },
+                    {
+                        text: "Expand Orbital SIGINT & R&D Telemetry",
+                        pillar: "RESEARCH ACCELERATION // +150 RP",
+                        impact_label: "+150 Research Points | Tech Parity Boost",
+                        action: function() {
+                            if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "research_system")) {
+                                obj_GameManager.research_system.rp += 150;
+                            }
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ERA II DIRECTIVE: R&D TELEMETRY ONLINE (+150 RP)", c_aqua);
+                        }
+                    }
+                ]
+            }
+        ]
+    };
+
+    global.vn_state.episodes[$ "ep_era3_total_strategic_war"] = {
+        title: "RED ALERT // ERA III: TOTAL STRATEGIC WAR & SIEGE WARNING",
+        bg_scene: spr_loc_war_room,
+        nodes: [
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Autonomous Foundry Core // USN-X Hephaestus",
+                faction: "Sovereign PMC Foundry",
+                faction_badge: "[ERA III: TOTAL WAR]",
+                portrait: spr_portrait_null07,
+                text: "CRITICAL INTERCEPT: Diplomatic channels between Earth, the Orbital Colonies, and the Mars Belt have collapsed. Full-scale theater invasions are underway across every strategic node."
+            },
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Autonomous Foundry Core // USN-X Hephaestus",
+                faction: "Sovereign PMC Foundry",
+                faction_badge: "[FLAGSHIP SIEGE THREAT]",
+                portrait: spr_portrait_null07,
+                text: "Hostile hunter-killer battlegroups are actively triangulating the USN-X Hephaestus transponder. Prepare the hangar deck for potential Flagship Siege defense sorties.",
+                choices: [
+                    {
+                        text: "Divert Power to Flagship Armor & Point-Defense Grids",
+                        pillar: "FORTRESS HEPHAESTUS // HULL FORTIFIED",
+                        impact_label: "Flagship Hull Restored | +5,000 CR Defense Grant",
+                        action: function() {
+                            if (instance_exists(obj_GameManager)) {
+                                if (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship)) {
+                                    obj_GameManager.flagship.hull_cur = obj_GameManager.flagship.hull_max;
+                                }
+                                obj_GameManager.funds += 5000;
+                            }
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ERA III: HEPHAESTUS POINT-DEFENSE & HULL FORTIFIED!", c_lime);
+                        }
+                    },
+                    {
+                        text: "Issue Emergency Mercenary War Bonds & R&D Overdrive",
+                        pillar: "TOTAL MOBILIZATION // +10,000 CR & +250 RP",
+                        impact_label: "+10,000 CR | +250 Research Points",
+                        action: function() {
+                            if (instance_exists(obj_GameManager)) {
+                                obj_GameManager.funds += 10000;
+                                if (variable_struct_exists(obj_GameManager, "research_system")) {
+                                    obj_GameManager.research_system.rp += 250;
+                                }
+                            }
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ERA III: TOTAL WAR MOBILIZATION (+10,000 CR / +250 RP)", c_yellow);
+                        }
+                    }
+                ]
+            }
+        ]
+    };
+
+    global.vn_state.episodes[$ "ep_era4_apex_crisis"] = {
+        title: "OMEGA SIGNAL // ERA IV: APEX CRISIS & ARCHEOTECH AWAKENING",
+        bg_scene: spr_loc_war_room,
+        nodes: [
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Autonomous Foundry Core // USN-X Hephaestus",
+                faction: "Sovereign PMC Foundry",
+                faction_badge: "[ERA IV: APEX CRISIS]",
+                portrait: spr_portrait_null07,
+                text: "OMEGA PRIORITY: Pre-War autonomous defense networks have awakened across the Sol System. Superpower high commands are fracturing under rogue archeotech incursions."
+            },
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Autonomous Foundry Core // USN-X Hephaestus",
+                faction: "Sovereign PMC Foundry",
+                faction_badge: "[FINAL CONVERGENCE]",
+                portrait: spr_portrait_null07,
+                text: "The fate of Sol now hinges on sovereign PMC intervention—either claim total dominance over the system, transcend through archeotech, or shatter the Apex Crisis head-on.",
+                choices: [
+                    {
+                        text: "Unseal Deep-Vault Archeotech Schematics",
+                        pillar: "ARCHEOTECH SINGULARITY // +500 RP",
+                        impact_label: "+500 Research Points | Accelerates Archeotech Victory",
+                        action: function() {
+                            if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "research_system")) {
+                                obj_GameManager.research_system.rp += 500;
+                            }
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ERA IV: ARCHEOTECH VAULTS UNSEALED (+500 RP)", c_fuchsia);
+                        }
+                    },
+                    {
+                        text: "Broadcast Sovereign Coalition Charter Across Sol",
+                        pillar: "SOL GUARDIAN // +15 ALL FACTION STANDING",
+                        impact_label: "+15 Standing with All Active Factions",
+                        action: function() {
+                            if (instance_exists(obj_FactionManager)) {
+                                var _fids = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+                                for (var fi = 0; fi < array_length(_fids); fi++) {
+                                    obj_FactionManager.modify_standing(_fids[fi], 15);
+                                }
+                            }
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ERA IV: SOL COALITION CHARTER BROADCAST (+15 STANDING)", c_lime);
+                        }
+                    }
+                ]
+            }
+        ]
+    };
+
 }
 
 function scr_vn_is_active() {

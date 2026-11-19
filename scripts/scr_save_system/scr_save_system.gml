@@ -27,7 +27,6 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 inventory: obj_GameManager.inventory,
                 facilities: obj_GameManager.facilities,
                 research_system: obj_GameManager.research_system,
-                research_system: obj_GameManager.research_system,
                 has_completed_intro: obj_GameManager.has_completed_intro,
                 has_completed_tutorial: (variable_instance_exists(obj_GameManager, "has_completed_tutorial") ? obj_GameManager.has_completed_tutorial : false),
                 tutorial_step: (variable_instance_exists(obj_GameManager, "tutorial_step") ? obj_GameManager.tutorial_step : 0),

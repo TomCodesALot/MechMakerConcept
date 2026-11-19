@@ -220,13 +220,30 @@ for (var i = 0; i < _len; i++) {
         var _bx = iso_to_screen_x(_item.col, _item.row, _item.elev, cam_x + _sx, cam_y + _sy, zoom);
         var _by = iso_to_screen_y(_item.col, _item.row, _item.elev, cam_x + _sx, cam_y + _sy, zoom);
         var _is_bastion = (_item.cover_val == 2);
-        var _fc = _is_bastion ? make_color_rgb(36, 72, 112) : make_color_rgb(82, 72, 54);
-        var _fb = _is_bastion ? make_color_rgb(110, 190, 255) : make_color_rgb(185, 165, 120);
+        var _b_own = (_is_bastion && is_array(grid_base_owner)) ? grid_base_owner[_item.col][_item.row] : "NEUTRAL";
+        var _fc = make_color_rgb(82, 72, 54);
+        var _fb = make_color_rgb(185, 165, 120);
+        var _lbl = "COVER";
+        if (_is_bastion) {
+            if (_b_own == "ALLIED") {
+                _fc = make_color_rgb(18, 86, 98);
+                _fb = make_color_rgb(60, 240, 200);
+                _lbl = "BASE [PMC]";
+            } else if (_b_own == "HOSTILE") {
+                _fc = make_color_rgb(98, 26, 32);
+                _fb = make_color_rgb(255, 95, 95);
+                _lbl = "BASE [FOE]";
+            } else {
+                _fc = make_color_rgb(36, 72, 112);
+                _fb = make_color_rgb(110, 190, 255);
+                _lbl = "BASE";
+            }
+        }
         draw_hex_polygon(_bx, _by, 24.0 * zoom, _fc, 0.55, false);
         draw_hex_polygon(_bx, _by, 24.0 * zoom, _fb, 0.85, true);
         draw_set_halign(fa_center);
         draw_set_color(_fb);
-        draw_text_transformed(_bx, _by + 11 * zoom, _is_bastion ? "BASE" : "COVER", 0.52 * zoom, 0.52 * zoom, 0);
+        draw_text_transformed(_bx, _by + 11 * zoom, _lbl, 0.50 * zoom, 0.50 * zoom, 0);
         draw_set_halign(fa_left);
     }
 

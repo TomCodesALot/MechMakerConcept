@@ -105,5 +105,38 @@ function iso_is_back_facing(_dir) {
 }
 
 function iso_distance(_c1, _r1, _c2, _r2) {
-    return abs(_c1 - _c2) + abs(_r1 - _r2);
+    // True odd-q flat-top hex distance via cube coordinates
+    var _q1 = floor(_c1);
+    var _r1_cube = floor(_r1) - floor((_q1 - (abs(_q1) % 2)) / 2);
+    var _s1 = -_q1 - _r1_cube;
+
+    var _q2 = floor(_c2);
+    var _r2_cube = floor(_r2) - floor((_q2 - (abs(_q2) % 2)) / 2);
+    var _s2 = -_q2 - _r2_cube;
+
+    return max(abs(_q1 - _q2), abs(_r1_cube - _r2_cube), abs(_s1 - _s2));
+}
+
+function hex_get_neighbors(_c, _r) {
+    var _ci = floor(_c);
+    var _ri = floor(_r);
+    if (abs(_ci) % 2 == 0) {
+        return [
+            [_ci + 1, _ri],
+            [_ci + 1, _ri - 1],
+            [_ci,     _ri - 1],
+            [_ci - 1, _ri - 1],
+            [_ci - 1, _ri],
+            [_ci,     _ri + 1]
+        ];
+    } else {
+        return [
+            [_ci + 1, _ri + 1],
+            [_ci + 1, _ri],
+            [_ci,     _ri - 1],
+            [_ci - 1, _ri],
+            [_ci - 1, _ri + 1],
+            [_ci,     _ri + 1]
+        ];
+    }
 }

@@ -730,6 +730,20 @@ evaluate_timeline_progression = function() {
             obj_HQTerminal.show_toast("TECH ADVANCEMENT: " + timeline_era_name + "!", c_yellow);
         }
         update_competitors_for_new_era();
+
+        // Trigger Era II–IV Escalation VN Episodes (once per era)
+        if (!scr_vn_is_active()) {
+            if (timeline_era == 2 && !variable_instance_exists(self, "has_seen_era2_vn")) {
+                has_seen_era2_vn = true;
+                scr_vn_start_episode("ep_era2_industrial_escalation");
+            } else if (timeline_era == 3 && !variable_instance_exists(self, "has_seen_era3_vn")) {
+                has_seen_era3_vn = true;
+                scr_vn_start_episode("ep_era3_total_strategic_war");
+            } else if (timeline_era == 4 && !variable_instance_exists(self, "has_seen_era4_vn")) {
+                has_seen_era4_vn = true;
+                scr_vn_start_episode("ep_era4_apex_crisis");
+            }
+        }
     }
 };
 
