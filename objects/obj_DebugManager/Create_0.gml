@@ -194,6 +194,9 @@ builder_lineage_names = [
 builder_lineage_badges = ["[LINEAGE: AEGIS VISOR]", "[LINEAGE: COLOSSUS FORGE]", "[LINEAGE: STRATOS VECTOR]"];
 builder_lineage_sprites = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, spr_ms_pmc_stratos_vector];
 builder_lineage_back_sprites = [spr_ms_pmc_aegis_visor_back_idle, spr_ms_pmc_colossus_forge_back_idle, spr_ms_pmc_stratos_vector_back_idle];
+builder_lineage_boost_sprites = [spr_ms_pmc_aegis_visor_boost, spr_ms_pmc_colossus_forge_boost, spr_ms_pmc_stratos_vector_boost];
+builder_lineage_hit_sprites = [spr_ms_pmc_aegis_visor_hit_kinetic, spr_ms_pmc_colossus_forge_hit_kinetic, spr_ms_pmc_stratos_vector];
+builder_lineage_destroyed_sprites = [spr_ms_pmc_aegis_visor_destroyed, spr_ms_ironclad_destroyed, spr_ms_ironclad_destroyed];
 builder_quality_idx = 1; // 0=C-Standard, 1=B-MilSpec, 2=A-AceCustom, 3=S-SingularityMasterwork
 builder_quality_names = [
     "C-TIER: INDUSTRIAL STANDARD (Baseline Yield)",

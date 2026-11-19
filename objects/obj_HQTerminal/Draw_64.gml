@@ -6017,6 +6017,7 @@ else if (active_tab == 2) {
             var _c_card_h = 70;
             var _c_card_gap = 6;
             for (var ac = 0; ac < _avail_cnt; ac++) {
+                if (ac >= array_length(_fm.available_contracts)) break;
                 var _cnt = _fm.available_contracts[ac];
                 var _cy = _c_disp_y + 20 + ac * (_c_card_h + _c_card_gap);
 
@@ -6040,10 +6041,11 @@ else if (active_tab == 2) {
                 var _ab_x = _cb_x + _cw - _ab_w - 12;
                 var _ab_y = _cy + 16;
                 var _ab_hov = (_mx >= _ab_x && _mx <= _ab_x + _ab_w && _my >= _ab_y && _my <= _ab_y + _ab_h);
+                scr_draw_snes_button(_ab_x, _ab_y, _ab_w, _ab_h, "[ACCEPT]", _ab_hov, false, make_color_rgb(60, 240, 120));
                 if (_ab_hov && _click) {
                     _fm.accept_contract(_cnt.id);
+                    break;
                 }
-                scr_draw_snes_button(_ab_x, _ab_y, _ab_w, _ab_h, "[ACCEPT]", _ab_hov, false, make_color_rgb(60, 240, 120));
             }
 
             // 2. Active Contracts Queue (Drawn DYNAMICALLY below available contracts with zero overlap)
@@ -6055,6 +6057,7 @@ else if (active_tab == 2) {
                 draw_text_transformed(_cb_x, _act_y + 20, "No contracts currently accepted. Accept offerings above to deploy resources!", 0.84, 0.84, 0);
             } else {
                 for (var act = 0; act < min(2, array_length(_fm.active_contracts)); act++) {
+                    if (act >= array_length(_fm.active_contracts)) break;
                     var _acnt = _fm.active_contracts[act];
                     var _acy = _act_y + 20 + act * 66;
 
@@ -6074,10 +6077,11 @@ else if (active_tab == 2) {
                     var _ful_x = _cb_x + _cw - _ful_w - 12;
                     var _ful_y = _acy + 12;
                     var _ful_hov = (_mx >= _ful_x && _mx <= _ful_x + _ful_w && _my >= _ful_y && _my <= _ful_y + _ful_h);
+                    scr_draw_snes_button(_ful_x, _ful_y, _ful_w, _ful_h, "[FULFILL ORDER]", _ful_hov, false, make_color_rgb(80, 255, 140));
                     if (_ful_hov && _click) {
                         _fm.fulfill_contract(_acnt.id);
+                        break;
                     }
-                    scr_draw_snes_button(_ful_x, _ful_y, _ful_w, _ful_h, "[FULFILL ORDER]", _ful_hov, false, make_color_rgb(80, 255, 140));
                 }
             }
         }

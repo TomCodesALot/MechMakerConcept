@@ -905,17 +905,12 @@ switch (state) {
 if (keyboard_check_pressed(ord("C"))) {
     cinematic_combat_enabled = !cinematic_combat_enabled;
     scr_audio_play_ui("confirm");
-    if (instance_exists(obj_GameManager)) {
-        obj_GameManager.show_toast(cinematic_combat_enabled ? "[GIHREN DUELS: ON]" : "[GIHREN DUELS: OFF]", cinematic_combat_enabled ? c_lime : c_orange);
-    }
-    add_log("[CONFIG] Cinematic Duel Cutscenes set to: " + (cinematic_combat_enabled ? "ON" : "OFF"));
+    add_log("[CONFIG] Gihren's Greed Duel Cutscenes: " + (cinematic_combat_enabled ? "ON" : "OFF"));
 }
 
-if (keyboard_check_pressed(ord("M"))) {
+if (keyboard_check_pressed(ord("V"))) {
     var _now_muted = scr_audio_toggle_mute();
-    if (instance_exists(obj_GameManager)) {
-        obj_GameManager.show_toast(_now_muted ? "[AUDIO MUTED]" : "[AUDIO UNMUTED - " + string(floor(scr_audio_get_master_volume() * 100)) + "%]", _now_muted ? c_orange : c_lime);
-    }
+    add_log(_now_muted ? "[AUDIO MUTED]" : "[AUDIO UNMUTED - " + string(floor(scr_audio_get_master_volume() * 100)) + "%]");
 }
 if (keyboard_check_pressed(ord("O"))) {
     show_settings_modal = !show_settings_modal;

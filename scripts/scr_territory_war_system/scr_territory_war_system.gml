@@ -971,12 +971,22 @@ function scr_territory_resolve_ai_skirmishes() {
         _def_t.defense_rating = max(30, _def_t.defense_rating - 15);
         scr_territory_recalculate_control_percentages();
 
+        var _msg = "WAR UPDATE: " + _def_t.name + " CONQUERED BY " + string_upper(_atk_t.controlling_faction);
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("WAR UPDATE: " + _def_t.name + " CONQUERED BY " + string_upper(_atk_t.controlling_faction));
+            obj_HQTerminal.show_toast(_msg);
         }
+        return [_msg];
     } else {
         _def_t.defense_rating = max(20, _def_t.defense_rating - 4);
     }
+    return [];
+}
+
+/// @function scr_territory_simulate_faction_clash()
+/// @description Alias wrapper for AI inter-territory skirmishes returning an array of clash report strings.
+function scr_territory_simulate_faction_clash() {
+    var _res = scr_territory_resolve_ai_skirmishes();
+    return is_array(_res) ? _res : [];
 }
 
 

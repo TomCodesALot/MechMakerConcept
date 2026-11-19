@@ -56,19 +56,19 @@ for (var u = 0; u < array_length(units); u++) {
 }
 
 draw_set_color(make_color_rgb(60, 220, 255));
-draw_text(_gw * 0.38, 14, "PMC BATTLEGROUP: " + string(_allied_alive) + " UNITS");
+draw_text(_gw * 0.34, 14, "PMC: " + string(_allied_alive) + " UNITS");
 draw_set_color(make_color_rgb(140, 170, 200));
-draw_text(_gw * 0.38 + 160, 14, "|");
+draw_text(_gw * 0.34 + 135, 14, "|");
 draw_set_color(make_color_rgb(255, 90, 80));
-draw_text(_gw * 0.38 + 175, 14, "OPFOR: " + string(_hostile_alive) + " UNITS");
+draw_text(_gw * 0.34 + 150, 14, "OPFOR: " + string(_hostile_alive) + " UNITS");
 
-// Right: Quick Action Controls Chips
+// Right: Quick Action Controls Chips (spaced cleanly left of [F7: DEBUG])
 var _btn_y = 8;
 var _btn_h = 32;
 
 // [C] Cinematic Duels Toggle Button
-var _cd_x = _gw - 430;
-var _cd_w = 120;
+var _cd_x = _gw - 545;
+var _cd_w = 130;
 var _cd_hov = (_mx >= _cd_x && _mx <= _cd_x + _cd_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_cd_hov && _click) {
     cinematic_combat_enabled = !cinematic_combat_enabled;

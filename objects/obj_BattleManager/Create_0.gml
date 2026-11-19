@@ -15,6 +15,23 @@ if (!instance_exists(obj_DebugManager)) instance_create_depth(0, 0, -9999, obj_D
 // Start Front Mission 90s Mecha Combat BGM
 scr_audio_play_location_bgm("combat");
 
+// Modal & UI State Flags
+show_settings_modal = false;
+
+// Early Tactical Combat Log Initialization (used during unit/theater setup below)
+combat_log = [
+    "GRAND-SCALE ISOMETRIC COMBAT INITIALIZED // SECTOR 4 MINING CLAIM",
+    ">> THEATER ESCALATION: " + (instance_exists(obj_GameManager) ? obj_GameManager.timeline_era_name : "Early War") + " (Era " + (instance_exists(obj_GameManager) ? string(obj_GameManager.timeline_era) : "1") + ")",
+    ">> TACTICAL COMMAND: WASD/Drag to Pan, Wheel to Zoom, TAB to cycle units, [F] to rotate perspective!"
+];
+
+add_log = function(_msg) {
+    array_push(combat_log, _msg);
+    if (array_length(combat_log) > 8) {
+        array_delete(combat_log, 0, 1);
+    }
+};
+
 // 2. Combat State Machine Enums & Variables
 enum COMBAT_STATE {
     PLAYER_PHASE,
@@ -1095,10 +1112,10 @@ swap_unit_chassis = function(_unit_idx, _chassis_data) {
 };
 
 // 4. Isometric Camera & Viewport Controls
-cam_x = 683.0;
-cam_y = 120.0;
-cam_target_x = 683.0;
-cam_target_y = 120.0;
+cam_x = 160.0;
+cam_y = 140.0;
+cam_target_x = 160.0;
+cam_target_y = 140.0;
 zoom = 0.85;
 zoom_target = 0.85;
 
@@ -2280,22 +2297,7 @@ projectiles = [];
 combat_fx = [];
 floating_texts = [];
 
-// 7. Tactical Combat Log
-combat_log = [
-    "GRAND-SCALE ISOMETRIC COMBAT INITIALIZED // SECTOR 4 MINING CLAIM",
-    "Allied Battlegroup deployed: 8 Mobile Suits (Alpha & Bravo Squadrons)",
-    "Hostile Syndicate Battlegroup detected: 13 Mobile Suits (Reaver Vanguard)",
-    ">> THEATER ESCALATION: " + (instance_exists(obj_GameManager) ? obj_GameManager.timeline_era_name : "Early War") + " (Era " + (instance_exists(obj_GameManager) ? string(obj_GameManager.timeline_era) : "1") + ")",
-    ">> TACTICAL COMMAND: WASD/Drag to Pan, Wheel to Zoom, TAB to cycle units, [F] to rotate perspective!"
-];
-
-add_log = function(_msg) {
-    array_push(combat_log, _msg);
-    if (array_length(combat_log) > 8) {
-        array_delete(combat_log, 0, 1);
-    }
-};
-
+// 7. Tactical Combat Log (already initialized at top of Create_0 so setup hooks can log safely)
 add_floating_text = function(_x, _y, _txt, _col) {
     array_push(floating_texts, {
         x: _x,
@@ -2689,8 +2691,8 @@ select_unit = function(_idx) {
     if (_idx >= 0 && _idx < array_length(units)) {
         selected_unit_idx = _idx;
         var _u = units[_idx];
-        cam_target_x = 683.0 - ((_u.grid_c - _u.grid_r) * (tile_w * 0.5) * zoom);
-        cam_target_y = 384.0 - (((_u.grid_c + _u.grid_r) * (tile_h * 0.5) - (_u.elev * elev_h)) * zoom);
+        cam_target_x = 510.0 - iso_to_screen_x(_u.grid_c, _u.grid_r, 0, 0, 0, zoom);
+        cam_target_y = 390.0 - iso_to_screen_y(_u.grid_c, _u.grid_r, 0, 0, 0, zoom);
         recalculate_moves();
     }
 };
@@ -3265,6 +3267,15 @@ battle_cinematic = {
     casings: [],
     particles: [],
     popups: []
+};
+
+spawn_combat_projectile = function(_atk, _def, _wpn) {
+    if (cinematic_combat_enabled && state != COMBAT_STATE.AUTO_SIM) {
+        var _ret_st = (_atk.team == "ALLIED") ? COMBAT_STATE.PLAYER_PHASE : COMBAT_STATE.AI_PHASE;
+        start_battle_cinematic(_atk, _def, _wpn, _ret_st);
+    } else {
+        legacy_spawn_combat_projectile(_atk, _def, _wpn);
+    }
 };
 
 start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE.PLAYER_PHASE, _atk_stack_override = undefined, _def_stack_override = undefined) {

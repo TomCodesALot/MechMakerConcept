@@ -10,24 +10,14 @@ var _cur_map = map_definitions[current_map_id];
 draw_clear(_cur_map.bg_col);
 
 // =========================================================================
-// 1. RENDER ISOMETRIC 2:1 GROUND TILES & ELEVATION CLIFFS
+// 1. RENDER GIHREN'S GREED TOP-DOWN FLAT-TOP HEX TACTICAL MAP
 // =========================================================================
+var _hex_rad = 33.0 * zoom;
 for (var c = 0; c < grid_cols; c++) {
     for (var r = 0; r < grid_rows; r++) {
         var _elev = grid_elev[c][r];
-
-        // 4 Corner coordinates of axonometric diamond
-        var _p0_x = iso_to_screen_x(c, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _p0_y = iso_to_screen_y(c, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
-
-        var _p1_x = iso_to_screen_x(c + 1, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _p1_y = iso_to_screen_y(c + 1, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
-
-        var _p2_x = iso_to_screen_x(c + 1, r + 1, _elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _p2_y = iso_to_screen_y(c + 1, r + 1, _elev, cam_x + _sx, cam_y + _sy, zoom);
-
-        var _p3_x = iso_to_screen_x(c, r + 1, _elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _p3_y = iso_to_screen_y(c, r + 1, _elev, cam_x + _sx, cam_y + _sy, zoom);
+        var _hx = iso_to_screen_x(c, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
+        var _hy = iso_to_screen_y(c, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
 
         // Ground terrain color based on theater palette, terrain type and elevation tier
         var _map_def = map_definitions[current_map_id];
@@ -35,134 +25,61 @@ for (var c = 0; c < grid_cols; c++) {
         var _tile_col = _map_def.grid_col_base;
         if (_elev == 1) _tile_col = _map_def.grid_col_elev1;
         else if (_elev == 2) _tile_col = _map_def.grid_col_elev2;
-        else if (_elev >= 3) _tile_col = merge_color(_map_def.grid_col_elev2, c_white, 0.28);
+        else if (_elev >= 3) _tile_col = merge_color(_map_def.grid_col_elev2, c_white, 0.25);
 
         if (_terr == 1) {
-            // Road / Runway (Smooth concrete asphalt)
-            _tile_col = make_color_rgb(46, 54, 64);
+            _tile_col = make_color_rgb(44, 54, 68); // Road / Runway
         } else if (_terr == 2) {
-            // Rubble / Masonry Debris
-            _tile_col = make_color_rgb(58, 48, 42);
+            _tile_col = make_color_rgb(62, 52, 44); // Rubble / Debris
         } else if (_terr == 3) {
-            // Seawater / Coolant Canal
             var _wave = 0.5 + 0.5 * sin((current_time * 0.003) + (c * 0.5) + (r * 0.7));
-            _tile_col = merge_color(make_color_rgb(14, 52, 88), make_color_rgb(28, 88, 135), _wave);
+            _tile_col = merge_color(make_color_rgb(16, 56, 94), make_color_rgb(30, 92, 140), _wave);
         } else if (_terr == 4) {
-            // Vacuum Deep Space Chasm
-            _tile_col = make_color_rgb(4, 6, 12);
+            _tile_col = make_color_rgb(8, 12, 22); // Deep Space Sector
         } else if (_terr == 5) {
-            // Molten Slag Drainage Runoff
             var _heat = 0.5 + 0.5 * sin((current_time * 0.005) + (c * 0.8) + (r * 0.4));
-            _tile_col = merge_color(make_color_rgb(180, 52, 16), make_color_rgb(240, 110, 24), _heat);
+            _tile_col = merge_color(make_color_rgb(160, 48, 16), make_color_rgb(220, 100, 24), _heat);
         }
 
-        // Draw Filled Isometric Diamond Face
-        draw_primitive_begin(pr_trianglefan);
-        draw_vertex_color(_p0_x, _p0_y, _tile_col, 1.0);
-        draw_vertex_color(_p1_x, _p1_y, _tile_col, 1.0);
-        draw_vertex_color(_p2_x, _p2_y, _tile_col, 1.0);
-        draw_vertex_color(_p3_x, _p3_y, _tile_col, 1.0);
-        draw_primitive_end();
+        // Draw Filled Top-Down Hex & Tactical Border
+        draw_hex_polygon(_hx, _hy, _hex_rad, _tile_col, 1.0, false);
+        draw_hex_polygon(_hx, _hy, _hex_rad, make_color_rgb(42, 66, 92), 0.9, true);
 
-        // 3D Elevation Cliff Faces
+        // Subtle Terrain / Elevation Marker inside Hex
         if (_elev > 0) {
-            // South-East Edge Cliff Wall (Drop to lower neighbor or base)
-            var _drop_se = false;
-            var _drop_se_diff = _elev;
-            if (r + 1 < grid_rows) {
-                if (grid_elev[c][r + 1] < _elev) {
-                    _drop_se = true;
-                    _drop_se_diff = _elev - grid_elev[c][r + 1];
-                }
-            } else {
-                _drop_se = true;
-            }
-
-            if (_drop_se) {
-                var _wall_h = _drop_se_diff * elev_h * zoom;
-                draw_primitive_begin(pr_trianglefan);
-                draw_vertex_color(_p3_x, _p3_y, _map_def.cliff_col_se, 1.0);
-                draw_vertex_color(_p2_x, _p2_y, _map_def.cliff_col_se, 1.0);
-                draw_vertex_color(_p2_x, _p2_y + _wall_h, _map_def.cliff_col_sw, 1.0);
-                draw_vertex_color(_p3_x, _p3_y + _wall_h, _map_def.cliff_col_sw, 1.0);
-                draw_primitive_end();
-            }
-
-            // South-West Edge Cliff Wall
-            var _drop_sw = false;
-            var _drop_sw_diff = _elev;
-            if (c + 1 < grid_cols) {
-                if (grid_elev[c + 1][r] < _elev) {
-                    _drop_sw = true;
-                    _drop_sw_diff = _elev - grid_elev[c + 1][r];
-                }
-            } else {
-                _drop_sw = true;
-            }
-
-            if (_drop_sw) {
-                var _wall_h = _drop_sw_diff * elev_h * zoom;
-                draw_primitive_begin(pr_trianglefan);
-                draw_vertex_color(_p1_x, _p1_y, _map_def.cliff_col_se, 1.0);
-                draw_vertex_color(_p2_x, _p2_y, _map_def.cliff_col_se, 1.0);
-                draw_vertex_color(_p2_x, _p2_y + _wall_h, _map_def.cliff_col_sw, 1.0);
-                draw_vertex_color(_p1_x, _p1_y + _wall_h, _map_def.cliff_col_sw, 1.0);
-                draw_primitive_end();
-            }
+            draw_hex_polygon(_hx, _hy, _hex_rad * 0.82, make_color_rgb(120, 165, 210), 0.28, true);
+            draw_set_color(make_color_rgb(140, 200, 240));
+            draw_text_transformed(_hx - 10 * zoom, _hy + 14 * zoom, "E+" + string(_elev), 0.52 * zoom, 0.52 * zoom, 0);
         }
 
-        // Tactical Grid Lines
-        draw_set_color(make_color_rgb(32, 46, 64));
-        draw_line(_p0_x, _p0_y, _p1_x, _p1_y);
-        draw_line(_p1_x, _p1_y, _p2_x, _p2_y);
-        draw_line(_p2_x, _p2_y, _p3_x, _p3_y);
-        draw_line(_p3_x, _p3_y, _p0_x, _p0_y);
-
-        // Highlight Valid Movement Range (Cyan)
+        // Highlight Valid Movement Range (Cyan Hex Fill)
         if (state == COMBAT_STATE.MOVE_MODE) {
             for (var m = 0; m < array_length(valid_move_tiles); m++) {
                 var _vt = valid_move_tiles[m];
                 if (_vt.col == c && _vt.row == r) {
-                    draw_primitive_begin(pr_trianglefan);
-                    draw_vertex_color(_p0_x, _p0_y, make_color_rgb(50, 180, 255), 0.35);
-                    draw_vertex_color(_p1_x, _p1_y, make_color_rgb(50, 180, 255), 0.35);
-                    draw_vertex_color(_p2_x, _p2_y, make_color_rgb(50, 180, 255), 0.35);
-                    draw_vertex_color(_p3_x, _p3_y, make_color_rgb(50, 180, 255), 0.35);
-                    draw_primitive_end();
-
-                    draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_line(_p0_x, _p0_y, _p1_x, _p1_y);
-                    draw_line(_p1_x, _p1_y, _p2_x, _p2_y);
-                    draw_line(_p2_x, _p2_y, _p3_x, _p3_y);
-                    draw_line(_p3_x, _p3_y, _p0_x, _p0_y);
+                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.94, make_color_rgb(50, 190, 255), 0.32, false);
+                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.94, make_color_rgb(110, 235, 255), 0.95, true);
                 }
             }
         }
 
-        // Highlight Weapon Attack Range (Amber / Orange)
+        // Highlight Weapon Attack Range (Amber / Crimson Hex Fill)
         if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
             var _cur_u = units[selected_unit_idx];
             if (selected_weapon < array_length(_cur_u.weapons)) {
                 var _w = _cur_u.weapons[selected_weapon];
                 var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
                 if (_d >= _w.range_min && _d <= _w.range_max) {
-                    draw_primitive_begin(pr_trianglefan);
-                    draw_vertex_color(_p0_x, _p0_y, make_color_rgb(255, 140, 40), 0.20);
-                    draw_vertex_color(_p1_x, _p1_y, make_color_rgb(255, 140, 40), 0.20);
-                    draw_vertex_color(_p2_x, _p2_y, make_color_rgb(255, 140, 40), 0.20);
-                    draw_vertex_color(_p3_x, _p3_y, make_color_rgb(255, 140, 40), 0.20);
-                    draw_primitive_end();
+                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.92, make_color_rgb(255, 110, 40), 0.24, false);
+                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.92, make_color_rgb(255, 175, 60), 0.75, true);
                 }
             }
         }
 
-        // Hover Reticle
+        // Hover Reticle (Crisp Gold-White Hex Outline)
         if (hover_c == c && hover_r == r) {
-            draw_set_color(c_white);
-            draw_line(_p0_x, _p0_y, _p1_x, _p1_y);
-            draw_line(_p1_x, _p1_y, _p2_x, _p2_y);
-            draw_line(_p2_x, _p2_y, _p3_x, _p3_y);
-            draw_line(_p3_x, _p3_y, _p0_x, _p0_y);
+            draw_hex_polygon(_hx, _hy, _hex_rad * 0.97, make_color_rgb(255, 235, 120), 1.0, true);
+            draw_hex_polygon(_hx, _hy, _hex_rad * 0.88, c_white, 0.7, true);
         }
     }
 }
@@ -298,409 +215,83 @@ for (var i = 1; i < _len; i++) {
 for (var i = 0; i < _len; i++) {
     var _item = _draw_list[i];
 
-    // --- Render Cover Barricades ---
+    // --- Render Tactical Hex Fortification / Cover Markers ---
     if (_item.type == "COVER") {
         var _bx = iso_to_screen_x(_item.col, _item.row, _item.elev, cam_x + _sx, cam_y + _sy, zoom);
         var _by = iso_to_screen_y(_item.col, _item.row, _item.elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _cw = 24.0 * zoom;
-        var _ch = 22.0 * zoom;
-
         var _is_bastion = (_item.cover_val == 2);
-        draw_set_color(_is_bastion ? make_color_rgb(32, 44, 58) : make_color_rgb(52, 50, 44));
-        draw_rectangle(_bx - _cw, _by - _ch, _bx + _cw, _by, false);
-        draw_set_color(_is_bastion ? make_color_rgb(100, 160, 220) : make_color_rgb(160, 150, 120));
-        draw_rectangle(_bx - _cw, _by - _ch, _bx + _cw, _by, true);
-
-        draw_set_color(c_white);
-        draw_text_transformed(_bx - 22 * zoom, _by - 18 * zoom, _is_bastion ? "BASTION" : "RUBBLE", 0.60 * zoom, 0.60 * zoom, 0);
+        var _fc = _is_bastion ? make_color_rgb(36, 72, 112) : make_color_rgb(82, 72, 54);
+        var _fb = _is_bastion ? make_color_rgb(110, 190, 255) : make_color_rgb(185, 165, 120);
+        draw_hex_polygon(_bx, _by, 24.0 * zoom, _fc, 0.55, false);
+        draw_hex_polygon(_bx, _by, 24.0 * zoom, _fb, 0.85, true);
+        draw_set_halign(fa_center);
+        draw_set_color(_fb);
+        draw_text_transformed(_bx, _by + 11 * zoom, _is_bastion ? "BASE" : "COVER", 0.52 * zoom, 0.52 * zoom, 0);
+        draw_set_halign(fa_left);
     }
 
-    // --- Render Mobile Suits ---
+    // --- Render Gihren's Greed Top-Down Hex Tactical Unit Stack Counter ---
     else if (_item.type == "UNIT") {
         var _u = _item.unit;
+        if (_u.is_destroyed) continue;
+
+        // Only draw 1 crisp stack counter per occupied hex (lead unit represents the hex stack)
+        var _stk = get_stack_at_tile(_u.grid_c, _u.grid_r, _u.team);
+        if (array_length(_stk) > 1 && _stk[0] != _u) continue;
+
         var _vx = _u.visual_x + (_u.recoil_x * zoom) + _sx;
         var _vy = _u.visual_y + (_u.recoil_y * zoom) + _sy;
+        var _is_sel = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units) && units[selected_unit_idx].grid_c == _u.grid_c && units[selected_unit_idx].grid_r == _u.grid_r && units[selected_unit_idx].team == _u.team);
 
-        // Active Selection Ring
-        if (selected_unit_idx >= 0 && selected_unit_idx < array_length(units) && units[selected_unit_idx] == _u) {
-            draw_set_color(make_color_rgb(80, 220, 255));
-            draw_ellipse(_vx - 30 * zoom, _vy - 13 * zoom, _vx + 30 * zoom, _vy + 13 * zoom, true);
+        var _is_allied = (_u.team == "ALLIED");
+        var _tok_bg = _is_allied ? make_color_rgb(18, 42, 74) : make_color_rgb(76, 20, 24);
+        var _tok_bd = _is_sel ? make_color_rgb(255, 235, 90) : (_is_allied ? make_color_rgb(70, 220, 255) : make_color_rgb(255, 90, 90));
+        var _tok_rad = 26.0 * zoom;
+
+        // Pulsing Selection Halo
+        if (_is_sel) {
+            var _spulse = 1.0 + 0.08 * sin(current_time * 0.01);
+            draw_hex_polygon(_vx, _vy, (_tok_rad + 5 * zoom) * _spulse, make_color_rgb(255, 235, 90), 0.85, true);
         }
 
-        // Mobile Suit Sprite Rendering with 4-Way Directional Mirroring
+        // Hexagonal Military Counter Plate
+        draw_hex_polygon(_vx, _vy, _tok_rad, _tok_bg, 0.94, false);
+        draw_hex_polygon(_vx, _vy, _tok_rad, _tok_bd, 1.0, true);
+        draw_hex_polygon(_vx, _vy, _tok_rad * 0.86, _tok_bd, 0.35, true);
+
+        // Clean Scaled Mini-Silhouette Icon inside Counter (Full 160x160 animations play in Battle Clash Cut-In!)
         var _spr = get_unit_sprite(_u);
-        var _facing_sign = (iso_is_back_facing(_u.facing)) ? ((_u.facing == 2) ? 1.0 : -1.0) : ((_u.facing == 0) ? 1.0 : -1.0);
-        var _xscale = _facing_sign * zoom;
-        var _yscale = zoom;
-        var _alpha = _u.is_destroyed ? 0.35 : 1.0;
-
-        // Environmental Terrain Context for Unit
-        var _u_c = _u.grid_c;
-        var _u_r = _u.grid_r;
-        var _u_terr = grid_terrain[_u_c][_u_r];
-        var _is_space_env = (_cur_map.theater == "SPACE" || _u_terr == 4);
-        var _u_mtype = variable_struct_get(_u, "move_type") ?? "biped";
-        var _u_is_hover = (_u_mtype == "hover");
-        var _u_is_air = (variable_struct_exists(_u, "is_aircraft") && _u.is_aircraft) || (_u_mtype == "aero");
-        var _u_is_inf = (variable_struct_exists(_u, "is_infantry") && _u.is_infantry);
-
-        // A. Dynamic Under-Unit Environmental Contact Shadow / Water Ripple / Slag Radiance
-        var _draw_env_contact = function(_tx, _ty, _rw, _rh, _terr, _is_space, _is_hover, _is_air, _c, _r, _facing_dir) {
-            if (_terr == 3) {
-                // --- WATER CANAL / RIVER SURFACE ---
-                if (_is_hover) {
-                    // Hovercraft High-Pressure Repulsor Cushion & Spray
-                    draw_set_color(make_color_rgb(210, 245, 255));
-                    draw_set_alpha(0.45);
-                    draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-
-                    // Expanding Water Ripple Ring
-                    var _w_rip = (current_time * 0.0022 + _c * 0.4) % 1.0;
-                    draw_set_color(make_color_rgb(150, 225, 255));
-                    draw_set_alpha(0.60 * (1.0 - _w_rip));
-                    draw_ellipse(_tx - (_rw + 14 * _w_rip * zoom), _ty - (_rh + 7 * _w_rip * zoom), _tx + (_rw + 14 * _w_rip * zoom), _ty + (_rh + 7 * _w_rip * zoom), true);
-
-                    // Twin Trailing Spray Wakes behind Skirt
-                    var _wake_dir = -_facing_dir;
-                    draw_set_color(c_white);
-                    draw_set_alpha(0.35);
-                    draw_ellipse(_tx + (_wake_dir * 18 * zoom) - 9 * zoom, _ty - 4 * zoom, _tx + (_wake_dir * 18 * zoom) + 9 * zoom, _ty + 4 * zoom, false);
-                } else if (_is_air) {
-                    // Aircraft Downwash Shadow on Water
-                    draw_set_color(make_color_rgb(10, 36, 60));
-                    draw_set_alpha(0.32);
-                    draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-                } else {
-                    // Wading Mech / Vehicle / Infantry Concentric Water Ripples
-                    var _rip1 = (current_time * 0.0016 + _c * 0.5) % 1.0;
-                    var _rip2 = (current_time * 0.0016 + _c * 0.5 + 0.5) % 1.0;
-                    draw_set_color(make_color_rgb(140, 215, 255));
-                    draw_set_alpha(0.50 * (1.0 - _rip1));
-                    draw_ellipse(_tx - (_rw * (0.8 + 0.6 * _rip1)), _ty - (_rh * (0.8 + 0.6 * _rip1)), _tx + (_rw * (0.8 + 0.6 * _rip1)), _ty + (_rh * (0.8 + 0.6 * _rip1)), true);
-                    draw_set_alpha(0.50 * (1.0 - _rip2));
-                    draw_ellipse(_tx - (_rw * (0.8 + 0.6 * _rip2)), _ty - (_rh * (0.8 + 0.6 * _rip2)), _tx + (_rw * (0.8 + 0.6 * _rip2)), _ty + (_rh * (0.8 + 0.6 * _rip2)), true);
-                }
-            } else if (_is_space) {
-                // --- ZERO-G ORBITAL SPACE / VACUUM VOID ---
-                // No black ground drop shadow in orbital vacuum!
-                if (_terr == 1) {
-                    // Magnetic Boot Clamps on Metal Catwalk / Platform
-                    draw_set_color(make_color_rgb(60, 180, 255));
-                    draw_set_alpha(0.40);
-                    draw_circle(_tx - 8 * zoom, _ty - 2 * zoom, 3 * zoom, false);
-                    draw_circle(_tx + 8 * zoom, _ty - 2 * zoom, 3 * zoom, false);
-                }
-            } else if (_terr == 5) {
-                // --- MOLTEN SLAG RUNOFF / LAVA FISSURE ---
-                var _heat_pulse = 0.5 + 0.5 * sin(current_time * 0.005 + _c);
-                draw_set_color(merge_color(make_color_rgb(255, 80, 18), make_color_rgb(255, 175, 40), _heat_pulse));
-                draw_set_alpha(0.52);
-                draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-            } else {
-                // --- SOLID GROUND (ROAD, RUBBLE, PLAINS) ---
-                if (_is_air) {
-                    draw_set_color(c_black);
-                    draw_set_alpha(0.30);
-                    draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-                } else if (_terr == 1) {
-                    // Paved Road Asphalt Contact Shadow
-                    draw_set_color(make_color_rgb(12, 16, 20));
-                    draw_set_alpha(0.48);
-                    draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-                } else if (_terr == 2) {
-                    // Rubble / Basalt Rocky Contact Shadow
-                    draw_set_color(make_color_rgb(26, 20, 16));
-                    draw_set_alpha(0.44);
-                    draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-                } else {
-                    // Standard Soil / Dirt Plains Contact Shadow
-                    draw_set_color(make_color_rgb(18, 14, 10));
-                    draw_set_alpha(0.40);
-                    draw_ellipse(_tx - _rw, _ty - _rh, _tx + _rw, _ty + _rh, false);
-                }
-            }
-            draw_set_alpha(1.0);
-        };
-
-        // B. Vertical Visual Displacement Matching Environment
-        var _get_env_y = function(_base_y, _terr, _is_space, _is_hover, _is_air, _c, _r) {
-            if (_is_air) {
-                return _base_y - (16.0 * zoom);
-            } else if (_is_space) {
-                // Zero-G Inertial Floating Drift Oscillation
-                return _base_y + sin((current_time * 0.0022) + (_c * 1.5) + (_r * 2.1)) * 3.8 * zoom;
-            } else if (_terr == 3) {
-                if (_is_hover) {
-                    // Hovercraft skimming on repulsor air cushion
-                    return _base_y - (3.0 * zoom) + sin(current_time * 0.004 + _c) * 1.2 * zoom;
-                } else {
-                    // Wading immersion (submerged into water depth)
-                    return _base_y + (3.0 * zoom);
-                }
-            } else if (_is_hover) {
-                return _base_y - (3.0 * zoom) + sin(current_time * 0.003 + _c) * 1.0 * zoom;
-            }
-            return _base_y;
-        };
-
-        // C. Post-Sprite Surface Interaction Overlays (Waterline Splashes & Vernier Flares)
-        var _draw_env_overlay = function(_tx, _ty, _draw_y, _terr, _is_space, _is_hover, _is_air, _c, _r, _facing_dir, _destroyed) {
-            if (_destroyed) return;
-
-            if (_terr == 3 && !_is_hover && !_is_air) {
-                // Wading Mech / Squad Waterline Splashing Foam Ring & Depth Wash
-                draw_set_color(make_color_rgb(225, 248, 255));
-                draw_set_alpha(0.68);
-                draw_ellipse(_tx - 17 * zoom, _ty - 4 * zoom, _tx + 17 * zoom, _ty + 4 * zoom, true);
-                draw_set_color(make_color_rgb(150, 220, 255));
-                draw_ellipse(_tx - 15 * zoom, _ty - 3 * zoom, _tx + 15 * zoom, _ty + 3 * zoom, true);
-
-                // Water Submersion Wash over lower legs
-                draw_set_color(make_color_rgb(14, 52, 88));
-                draw_set_alpha(0.45);
-                draw_ellipse(_tx - 15 * zoom, _ty - 2 * zoom, _tx + 15 * zoom, _ty + 5 * zoom, false);
-                draw_set_alpha(1.0);
-            } else if (_is_space) {
-                // Active Attitude Vernier RCS Thrusters in Zero-G
-                var _rcs_phase = (current_time + (_c * 420) + (_r * 290)) % 1500;
-                if (_rcs_phase < 260) {
-                    var _r_alpha = 0.85 * sin((_rcs_phase / 260) * pi);
-                    var _jx1 = _tx - (7 * zoom * _facing_dir);
-                    var _jy1 = _draw_y - (34 * zoom);
-                    var _jx2 = _tx + (9 * zoom * _facing_dir);
-                    var _jy2 = _draw_y - (32 * zoom);
-                    draw_set_color(c_white);
-                    draw_set_alpha(_r_alpha);
-                    draw_circle(_jx1, _jy1, 1.8 * zoom, false);
-                    draw_circle(_jx2, _jy2, 1.8 * zoom, false);
-                    draw_set_color(make_color_rgb(70, 215, 255));
-                    draw_line_width(_jx1, _jy1, _jx1 - (6 * zoom * _facing_dir), _jy1 - 5 * zoom, 2.0 * zoom);
-                    draw_line_width(_jx2, _jy2, _jx2 + (6 * zoom * _facing_dir), _jy2 - 5 * zoom, 2.0 * zoom);
-                    draw_set_alpha(1.0);
-                }
-            } else if (_terr == 5) {
-                // Rising Thermal Sparks / Embers from Slag Fissure
-                var _sp_y = _ty - ((current_time * 0.035 + _c * 18) % 36) * zoom;
-                var _sp_x = _tx + sin(current_time * 0.005 + _c * 2) * 12 * zoom;
-                draw_set_color(make_color_rgb(255, 195, 50));
-                draw_set_alpha(0.75);
-                draw_circle(_sp_x, _sp_y, 1.5 * zoom, false);
-                draw_set_alpha(1.0);
-            }
-        };
-
-        var _draw_unit_overlays = function(_ux, _uy, _usx, _usy, _u_struct, _u_alpha, _is_shield_pass) {
-            if (_u_struct.is_destroyed) return;
-            var _ov_key = _is_shield_pass ? "weapon_overlay_secondary" : "weapon_overlay_primary";
-            if (!variable_struct_exists(_u_struct, _ov_key)) return;
-            var _ov_name = _u_struct[$ _ov_key];
-            if (!is_string(_ov_name) || _ov_name == "") return;
-            var _ov_spr = asset_get_index(_ov_name);
-            if (_ov_spr == -1 || !sprite_exists(_ov_spr)) return;
-            var _f_sign = (_usx >= 0) ? 1 : -1;
-            var _sc_abs = abs(_usy);
-            if (sprite_get_yoffset(_ov_spr) == 80) {
-                var _ox_base = _is_shield_pass ? 28 : -22;
-                var _oy_base = _is_shield_pass ? -54 : -48;
-                var _off_key = _is_shield_pass ? "overlay_shield_offset" : "overlay_primary_offset";
-                if (variable_struct_exists(_u_struct, _off_key) && is_struct(_u_struct[$ _off_key])) {
-                    _ox_base = _u_struct[$ _off_key].x;
-                    _oy_base = _u_struct[$ _off_key].y;
-                }
-                var _ox = _ox_base * _f_sign * _sc_abs;
-                var _oy = _oy_base * _sc_abs;
-                var _osc = _is_shield_pass ? 0.50 : 0.52;
-                draw_sprite_ext(_ov_spr, 0, _ux + _ox, _uy + _oy, _usx * _osc, _usy * _osc, 0, _is_shield_pass ? _u_struct.image_blend : c_white, _u_alpha);
-            } else {
-                draw_sprite_ext(_ov_spr, 0, _ux, _uy, _usx, _usy, 0, c_white, _u_alpha);
-            }
-        };
-
-        // 1. Standard Ground Infantry Squads (Combined-Arms Squad on Tile)
-        if (_u_is_inf) {
-            _draw_env_contact(_vx, _vy, 22 * zoom, 8 * zoom, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign);
-            var _inf_y = _get_env_y(_vy, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r);
-            if (sprite_exists(_spr)) {
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _vx, _inf_y, _xscale * 0.95, _yscale * 0.95, 0, _u.image_blend, _alpha);
-            }
-            _draw_env_overlay(_vx, _vy, _inf_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign, _u.is_destroyed);
-        }
-        // 2. High-Altitude Atmospheric Aircraft & Gunships (Hovering Flight Shadow)
-        else if (_u_is_air) {
-            _draw_env_contact(_vx, _vy, 26 * zoom, 10 * zoom, _u_terr, _is_space_env, _u_is_hover, true, _u_c, _u_r, _facing_sign);
-            var _fly_y = _get_env_y(_vy, _u_terr, _is_space_env, _u_is_hover, true, _u_c, _u_r);
-            if (sprite_exists(_spr)) {
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _vx, _fly_y, _xscale, _yscale, 0, _u.image_blend, _alpha);
-            }
-            _draw_env_overlay(_vx, _vy, _fly_y, _u_terr, _is_space_env, _u_is_hover, true, _u_c, _u_r, _facing_sign, _u.is_destroyed);
-        }
-        // 3. Dual Platoon Structure: 3-Vehicle / 3-Mech Platoon vs 1-Mech Super Ace
-        else if (_u.squad_type == "PLATOON_3") {
-            // Render Staggered Wingman 1 (Left Wing)
-            if (_u.squad_members_count >= 2 && !_u.is_destroyed && sprite_exists(_spr)) {
-                var _w1_x = _vx - (18.0 * zoom * _facing_sign);
-                var _w1_y = _vy - (12.0 * zoom);
-                _draw_env_contact(_w1_x, _w1_y, 18 * zoom, 7 * zoom, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign);
-                var _w1_draw_y = _get_env_y(_w1_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r);
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _w1_x, _w1_draw_y, _xscale * 0.90, _yscale * 0.90, 0, _u.image_blend, 0.90);
-                _draw_env_overlay(_w1_x, _w1_y, _w1_draw_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign, _u.is_destroyed);
-            }
-
-            // Render Staggered Wingman 2 (Right Wing)
-            if (_u.squad_members_count >= 3 && !_u.is_destroyed && sprite_exists(_spr)) {
-                var _w2_x = _vx - (18.0 * zoom * _facing_sign);
-                var _w2_y = _vy + (12.0 * zoom);
-                _draw_env_contact(_w2_x, _w2_y, 18 * zoom, 7 * zoom, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign);
-                var _w2_draw_y = _get_env_y(_w2_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r);
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _w2_x, _w2_draw_y, _xscale * 0.90, _yscale * 0.90, 0, _u.image_blend, 0.90);
-                _draw_env_overlay(_w2_x, _w2_y, _w2_draw_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign, _u.is_destroyed);
-            }
-
-            // Lead Mech Surface Contact FX
-            _draw_env_contact(_vx, _vy, 24 * zoom, 10 * zoom, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign);
-            var _lead_y = _get_env_y(_vy, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r);
-
-            // Lead Mech Sprite
-            if (sprite_exists(_spr)) {
-                _draw_unit_overlays(_vx, _lead_y, _xscale, _yscale, _u, _alpha, true);
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _vx, _lead_y, _xscale, _yscale, 0, _u.image_blend, _alpha);
-                _draw_unit_overlays(_vx, _lead_y, _xscale, _yscale, _u, _alpha, false);
-            }
-            _draw_env_overlay(_vx, _vy, _lead_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign, _u.is_destroyed);
-        } else {
-            // Super Ace (1 Unit Prototype) with 1.15 Scale & Evasion Afterimages
-            var _ace_scale = 1.15;
-            _draw_env_contact(_vx, _vy, 26 * zoom, 11 * zoom, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign);
-            var _ace_y = _get_env_y(_vy, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r);
-
-            // Motion Blur Evasion Afterimages
-            if (!_u.is_destroyed && sprite_exists(_spr)) {
-                var _after_x = _vx - (4.0 * zoom * _facing_sign);
-                var _after_y = _ace_y - (2.0 * zoom);
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _after_x, _after_y, _xscale * _ace_scale, _yscale * _ace_scale, 0, make_color_rgb(100, 220, 255), 0.25);
-            }
-
-            // Lead Ace Sprite
-            if (sprite_exists(_spr)) {
-                _draw_unit_overlays(_vx, _ace_y, _xscale * _ace_scale, _yscale * _ace_scale, _u, _alpha, true);
-                draw_sprite_ext(_spr, floor(_u.anim_frame), _vx, _ace_y, _xscale * _ace_scale, _yscale * _ace_scale, 0, _u.image_blend, _alpha);
-                _draw_unit_overlays(_vx, _ace_y, _xscale * _ace_scale, _yscale * _ace_scale, _u, _alpha, false);
-            }
-            _draw_env_overlay(_vx, _vy, _ace_y, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r, _facing_sign, _u.is_destroyed);
+        if (sprite_exists(_spr)) {
+            var _sw = max(1, sprite_get_width(_spr));
+            var _sh = max(1, sprite_get_height(_spr));
+            var _icon_sc = (34.0 / max(_sw, _sh)) * zoom;
+            var _f_sign = _is_allied ? 1.0 : -1.0;
+            var _ox_off = (sprite_get_xoffset(_spr) - _sw * 0.5) * _icon_sc * _f_sign;
+            var _oy_off = (sprite_get_yoffset(_spr) - _sh * 0.5) * _icon_sc;
+            draw_sprite_ext(_spr, floor(_u.anim_frame), _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _u.image_blend, 1.0);
         }
 
-        // --- GOAL FINAL: PERSISTENT TACTICAL BATTLE SCARS & CRIPPLED LIMB FX ---
-        if (!_u.is_destroyed && variable_struct_exists(_u, "damaged_parts") && is_struct(_u.damaged_parts)) {
-            var _cur_draw_y = _get_env_y(_vy, _u_terr, _is_space_env, _u_is_hover, _u_is_air, _u_c, _u_r);
-            var _cur_scale = (_u.squad_type == "PLATOON_3") ? 1.0 : 1.15;
+        // Unified HP Bar inside bottom of Hex Counter
+        var _bar_w = 34.0 * zoom;
+        var _bar_h = 4.0 * zoom;
+        var _by = _vy + (13.0 * zoom);
+        var _hp_norm = clamp(_u.components.torso.cur / max(1, _u.components.torso.max), 0, 1);
+        draw_set_color(make_color_rgb(10, 14, 20));
+        draw_rectangle(_vx - _bar_w * 0.5, _by, _vx + _bar_w * 0.5, _by + _bar_h, false);
+        draw_set_color(_is_allied ? c_lime : make_color_rgb(255, 80, 80));
+        draw_rectangle(_vx - _bar_w * 0.5, _by, _vx - _bar_w * 0.5 + (_bar_w * _hp_norm), _by + _bar_h, false);
 
-            // Severed Left Arm Socket Overlay & Arc Sparks
-            if (variable_struct_exists(_u.damaged_parts, "arm_left") && _u.damaged_parts.arm_left && sprite_exists(spr_ms_ironclad_hit_left_arm_off)) {
-                draw_sprite_ext(spr_ms_ironclad_hit_left_arm_off, 0, _vx, _cur_draw_y, _xscale * _cur_scale, _yscale * _cur_scale, 0, c_white, 0.85);
-                if ((current_time + _u_c * 110) % 360 < 120) {
-                    draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_circle(_vx - (8 * zoom * _facing_sign), _cur_draw_y - (22 * zoom), 1.8 * zoom, false);
-                }
-            }
-
-            // Severed Right Arm Socket Overlay & Fiery Sparks
-            if (variable_struct_exists(_u.damaged_parts, "arm_right") && _u.damaged_parts.arm_right && sprite_exists(spr_ms_ironclad_hit_right_arm_off)) {
-                draw_sprite_ext(spr_ms_ironclad_hit_right_arm_off, 0, _vx, _cur_draw_y, _xscale * _cur_scale, _yscale * _cur_scale, 0, c_white, 0.85);
-                if ((current_time + _u_r * 130) % 400 < 130) {
-                    draw_set_color(make_color_rgb(255, 180, 50));
-                    draw_circle(_vx + (8 * zoom * _facing_sign), _cur_draw_y - (20 * zoom), 2.0 * zoom, false);
-                }
-            }
-
-            // Crippled Hydraulic Legs Trailing Smoke
-            if (variable_struct_exists(_u.damaged_parts, "legs") && _u.damaged_parts.legs) {
-                if ((current_time + _u_c * 70) % 320 < 160) {
-                    draw_set_color(make_color_rgb(190, 200, 215));
-                    draw_set_alpha(0.45);
-                    draw_circle(_vx, _cur_draw_y - (5 * zoom), 3.5 * zoom, false);
-                    draw_set_alpha(1.0);
-                }
-            }
-        }
-
-        // Floating Unit Overhead Status (Callsign, Formation Tag & HP Bar)
-        if (!_u.is_destroyed) {
-            var _bar_w = 46.0 * zoom;
-            var _bar_h = 5.0 * zoom;
-            var _by = _vy - (84.0 * zoom);
-            var _hp_norm = clamp(_u.components.torso.cur / _u.components.torso.max, 0, 1);
-
-            draw_set_color(make_color_rgb(12, 18, 24));
-            draw_rectangle(_vx - _bar_w * 0.5, _by, _vx + _bar_w * 0.5, _by + _bar_h, false);
-
-            // Goal G: Boss Regenerative Phase Barrier Bar
-            if (variable_struct_exists(_u, "barrier_cur") && _u.barrier_max > 0) {
-                var _bar_norm = clamp(_u.barrier_cur / _u.barrier_max, 0, 1);
-                draw_set_color(make_color_rgb(10, 20, 30));
-                draw_rectangle(_vx - _bar_w * 0.5, _by - 6 * zoom, _vx + _bar_w * 0.5, _by - 2 * zoom, false);
-                draw_set_color(make_color_rgb(80, 220, 255));
-                draw_rectangle(_vx - _bar_w * 0.5, _by - 6 * zoom, _vx - _bar_w * 0.5 + (_bar_w * _bar_norm), _by - 2 * zoom, false);
-                draw_set_color(c_white);
-                draw_text_transformed(_vx - 22 * zoom, _by - 14 * zoom, "SHIELD " + string(_u.barrier_cur), 0.50 * zoom, 0.50 * zoom, 0);
-            }
-
-            var _hp_col = (_u.team == "ALLIED") ? c_lime : make_color_rgb(255, 80, 80);
-            draw_set_color(_hp_col);
-            draw_rectangle(_vx - _bar_w * 0.5, _by, _vx - _bar_w * 0.5 + (_bar_w * _hp_norm), _by + _bar_h, false);
-
-            draw_set_color(c_white);
-            var _tag_col = (_u.team == "ALLIED") ? make_color_rgb(120, 220, 255) : make_color_rgb(255, 140, 140);
-            if (_u.squad_type == "SUPER_ACE") _tag_col = make_color_rgb(255, 215, 80);
-            if (variable_struct_exists(_u, "is_apex_boss") && _u.is_apex_boss) _tag_col = make_color_rgb(255, 60, 60);
-            draw_set_color(_tag_col);
-
-            var _header_tag = (variable_struct_exists(_u, "is_apex_boss") && _u.is_apex_boss) ? ("★ [APEX BOSS] OUROBOROS ★") : ((_u.squad_type == "SUPER_ACE") ? ("★ [ACE] " + string_copy(_u.callsign, 1, 8)) : ("[" + string(_u.squad_members_count) + "x] " + string_copy(_u.callsign, 1, 8)));
-            draw_text_transformed(_vx - 22 * zoom, _by - 12 * zoom, _header_tag, 0.65 * zoom, 0.65 * zoom, 0);
-
-            // Goal F: Pinned / Suppressed Overhead Badge
-            if (variable_struct_exists(_u, "is_suppressed") && _u.is_suppressed) {
-                draw_set_color(make_color_rgb(255, 215, 0));
-                draw_text_transformed(_vx - 26 * zoom, _by - 23 * zoom, "[! PINNED !]", 0.62 * zoom, 0.62 * zoom, 0);
-            }
-            // Goal F: Elevation & Cover Overhead Badges
-            if (_u.elev > 0) {
-                draw_set_color(make_color_rgb(100, 240, 255));
-                draw_text_transformed(_vx + 26 * zoom, _by - 12 * zoom, "^" + string(_u.elev), 0.60 * zoom, 0.60 * zoom, 0);
-            }
-            var _u_cov = grid_cover[_u.grid_c][_u.grid_r];
-            if (_u_cov > 0) {
-                draw_set_color((_u_cov == 2) ? make_color_rgb(140, 200, 255) : make_color_rgb(220, 200, 140));
-                draw_text_transformed(_vx - 24 * zoom, _by + _bar_h + 3 * zoom, (_u_cov == 2) ? "[BASTION]" : "[RUBBLE]", 0.55 * zoom, 0.55 * zoom, 0);
-            }
-
-            // Gihren's Greed Stack Overhead Badge [x2]..[x6]
-            var _stk = get_stack_at_tile(_u.grid_c, _u.grid_r, _u.team);
-            if (array_length(_stk) > 1 && _stk[0] == _u) {
-                var _stk_cnt = array_length(_stk);
-                var _vg_c = 0;
-                var _sp_c = 0;
-                for (var si = 0; si < _stk_cnt; si++) {
-                    if (_stk[si].formation_slot < 3) _vg_c++; else _sp_c++;
-                }
-
-                var _bdg_w = 60.0 * zoom;
-                var _bdg_h = 13.0 * zoom;
-                var _bdg_y = _by - 27.0 * zoom;
-
-                draw_set_color(make_color_rgb(14, 20, 28));
-                draw_rectangle(_vx - _bdg_w * 0.5, _bdg_y, _vx + _bdg_w * 0.5, _bdg_y + _bdg_h, false);
-
-                var _bdg_border = (_u.team == "ALLIED") ? make_color_rgb(64, 224, 255) : make_color_rgb(255, 75, 75);
-                draw_set_color(_bdg_border);
-                draw_rectangle(_vx - _bdg_w * 0.5, _bdg_y, _vx + _bdg_w * 0.5, _bdg_y + _bdg_h, true);
-
-                draw_set_halign(fa_center);
-                var _bdg_txt = "[x" + string(_stk_cnt) + "] VG:" + string(_vg_c) + " SP:" + string(_sp_c);
-                draw_set_color(_bdg_border);
-                draw_text_transformed(_vx, _bdg_y + 2 * zoom, _bdg_txt, 0.55 * zoom, 0.55 * zoom, 0);
-                draw_set_halign(fa_left);
-            }
-        }
+        // Crisp Stack / Ace Badge at Top of Counter
+        var _stk_cnt = max(1, array_length(_stk));
+        var _badge_txt = (_stk_cnt > 1) ? ("x" + string(_stk_cnt)) : ((_u.squad_type == "SUPER_ACE") ? "ACE" : ("x" + string(max(1, _u.squad_members_count))));
+        draw_set_halign(fa_center);
+        draw_set_color(make_color_rgb(10, 16, 26));
+        draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, false);
+        draw_set_color(_tok_bd);
+        draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, true);
+        draw_set_color((_u.squad_type == "SUPER_ACE") ? make_color_rgb(255, 220, 80) : c_white);
+        draw_text_transformed(_vx, _vy - 26 * zoom, _badge_txt, 0.56 * zoom, 0.56 * zoom, 0);
+        draw_set_halign(fa_left);
     }
 
     // --- Render In-Flight Projectiles ---

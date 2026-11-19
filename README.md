@@ -32,12 +32,20 @@ Full context, state machine specifications, test scripts, and architectural road
    * Fixed `.yy` resource linking, missing `centurion` layer PNGs, `scr_territory_process_daily_logistics` crash, and `obj_DebugManager.is_open = false` startup state.
 
 ### 🎯 Immediate Next Tasks (For Next Session / Other Machine):
-1. **Batch 3 — Remaining PMC & Faction Roster States (When Image Quota Resets):**
-   * Generate/import `boost`, `hit`, and `destroyed` strips for the 3 PMC Foundry Lineages (`pmc_aegis_visor`, `pmc_colossus_forge`, `pmc_stratos_vector`), clean up remaining legacy `[PINHOLES]` / `[WHITE HALO]` items in `python tools/audit_sprites.py`, and run `SOCKET QA [U]` in-engine (`F7`).
-2. **In-Engine GameMaker Vertical-Slice Playtest:**
-   * Launch in GameMaker Studio 2 and play through Prologue -> Foundry Calibration -> Syndicate Standdown VN Hail -> HQ Variant Builder -> Contract Sortie (`rm_combat`) -> Salvage/Repair -> Save/Load.
+1. **Batch 3 — Finish Final 3 PMC Lineage Strips (When Image Quota Resets):**
+   * Completed & imported 6 of 9 Batch 3 strips (`pmc_aegis_visor` complete: `boost`/`hit_kinetic`/`destroyed`; `pmc_colossus_forge`: `boost`/`hit_kinetic`; `pmc_stratos_vector`: `boost`). Remaining 3: `pmc_colossus_forge_destroyed`, `pmc_stratos_vector_hit_kinetic`, `pmc_stratos_vector_destroyed`.
+2. **HQ & Combat HUD Micro-Polish Pass:**
+   * Clean up remaining minor UI text wraps (Commander Questionnaire bottom bar vs. `GALACTIC INTEL WIRE`, `[PROMETHEUS-NULL]` directive bar spacing, `SIDEREAL` vs. `[CRITICAL +100%]` on Tab 4, and right-panel `[DETACH]`/`[W:AUTO]` padding in `rm_combat`).
 
 ### ✅ Recently Completed (Synced to `master`):
+* **Option A — True *Gihren's Greed* Top-Down Hex Tactical Map (`scr_isometric_math.gml`, `obj_BattleManager`):**
+  * Converted `rm_combat` from the legacy isometric diamond grid into a clean **top-down flat-top hex tactical map** with glowing cyan movement hexes, amber/crimson attack range hexes, `BASE`/`COVER`/`E+1` terrain hexes, and crisp **hexagonal unit stack counters** (`[ACE]`, `[x3]`, unified HP bars, zero overlapping sprites).
+  * Fixed `spawn_combat_projectile` routing so every player and AI engagement on the hex map launches the full-screen **side-by-side *Gihren's Greed* Battle Clash** cut-in (`start_battle_cinematic`).
+* **Full Live In-Game Vertical-Slice QA (6 Fatal Runtime Crashes Fixed):**
+  * Fixed `scr_territory_simulate_faction_clash` undefined crash, VN Spacebar input leak, Contract accept/fulfill array-shrink crash, `obj_BattleManager.add_log` initialization order, `show_settings_modal` uninitialized draw crash, `spawn_combat_projectile` AI attack crash, and `M`-key mute `show_toast` crash (rebound combat mute to `V`).
+* **Legacy Sprite Cleanup & Batch 3 PMC Animations:**
+  * Cleaned 61 legacy sprites (232 frames) via `tools/clean_legacy_sprite_audit.py` (zero pinhole defects; stripped `"ZM-11 IDLE"` watermark from `spr_ms_muramasa_idle` and white halo from `spr_ms_centurion_fire_chaingun`).
+  * Imported 6 approved Batch 3 PMC strips via `tools/import_pmc_batch3_sprites.py` (0 audit issues).
 * **Milestone 1 — Playable Loop & UI Glue (`obj_HQTerminal`, `scr_vn_engine`):**
   * Fixed overlapping top-bar `ADVANCE [SPC]` / `SORTIE!` buttons and added clickable `[SAVE]`, `[LOAD]`, and `[SFX:ON/OFF]` controls.
   * Expanded HQ Foundry Variant Builder with saved-variants `< / >` selector, callsign tag cycler, and live alloy-tinted `scr_draw_animated_mobile_suit` preview.

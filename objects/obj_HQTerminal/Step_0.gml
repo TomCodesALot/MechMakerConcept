@@ -39,6 +39,11 @@ if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue &
     scr_vn_start_episode("ep_syndicate_standdown");
 }
 
+// Modal Freeze: If a Visual Novel cutscene is active, halt background HQ hotkeys/Space turn-advance
+if (scr_vn_is_active()) {
+    exit;
+}
+
 // 4. Global Hotkey Shortcuts (docs/09)
 if (keyboard_check_pressed(vk_f5)) {
     scr_save_game();
@@ -136,7 +141,8 @@ if (!show_settings_modal && !intro_active && !show_commander_modal) {
     }
 
     if (keyboard_check_pressed(vk_space)) {
-        if (instance_exists(obj_GameManager)) {
+        var _has_modal_evt = instance_exists(obj_GameManager) && (!is_undefined(obj_GameManager.active_event) || !is_undefined(obj_GameManager.pending_raid));
+        if (instance_exists(obj_GameManager) && !_has_modal_evt) {
             obj_GameManager.end_turn();
             scr_audio_play_ui("confirm");
         }
