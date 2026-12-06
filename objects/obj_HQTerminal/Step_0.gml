@@ -31,6 +31,26 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
+// Thermal Quench / Drill / Centrifuge Timing Minigame Tick
+if (quench_active) {
+    var _q_spd = (quench_mode == "DRILL") ? 0.022 : ((quench_mode == "CENTRIFUGE") ? 0.030 : 0.026);
+    quench_cursor += quench_dir * _q_spd;
+    if (quench_cursor >= 1.0) { quench_cursor = 1.0; quench_dir = -1; }
+    else if (quench_cursor <= 0.0) { quench_cursor = 0.0; quench_dir = 1; }
+    if (keyboard_check_pressed(vk_space)) {
+        crucible_resolve_quench();
+        exit;
+    }
+}
+
+// 3-Point Chassis Weld Calibration Timer
+if (weld_active) {
+    weld_timer--;
+    if (weld_timer <= 0) {
+        weld_complete_calibration(false);
+    }
+}
+
 // Foundry Activation Prologue: Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
 if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
     scr_vn_start_episode("ep_foundry_calibration");

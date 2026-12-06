@@ -3142,10 +3142,14 @@ if (active_tab == 0) {
         draw_set_color(c_white);
         draw_text(_v1_x + 10, _act_y + 10, "[- VENT VALVES]");
 
-        // Raw Material Hopper Section
+        // Raw Material Hopper Section + Drill Resonance Extraction Button
         var _hop_y = _act_y + _abh + 18;
         draw_set_color(make_color_rgb(240, 210, 100));
         draw_text(_win_x, _hop_y, "BATCH INGREDIENT HOPPER & WAREHOUSE LOADING:");
+        var _dr_x = _win_x + 444;
+        var _dr_hov = (_mx >= _dr_x && _mx <= _dr_x + 150 && _my >= _hop_y - 4 && _my <= _hop_y + 18);
+        if (_dr_hov && _click && !quench_active) drill_start_extraction();
+        scr_draw_snes_button(_dr_x, _hop_y - 4, 150, 22, "[DRILL ORE -250Cr]", _dr_hov, false, make_color_rgb(240, 180, 60));
 
         var _mats = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
         var _mat_names = ["Tungsten", "Silica-Carbon", "Tritium", "Synth-Flux"];
@@ -3177,17 +3181,84 @@ if (active_tab == 0) {
             scr_draw_snes_button(_mx_box + 8, _lb_y, 122, 24, "[+1 LOAD]", _lb_hov, false, make_color_rgb(60, 200, 100));
         }
 
-        // Action: Purge & Execute Synthesis Buttons
+        // Action: Purge & Execute Synthesis / Thermal Quench Minigame
         var _exec_y = _hop_y + 112;
-        var _purg_hov = (_mx >= _win_x && _mx <= _win_x + 180 && _my >= _exec_y && _my <= _exec_y + 38);
-        if (_purg_hov && _click) crucible_purge_hopper();
-        scr_draw_snes_button(_win_x, _exec_y, 180, 38, "[PURGE HOPPER]", _purg_hov, false, make_color_rgb(240, 80, 80));
+        var _purg_hov = (_mx >= _win_x && _mx <= _win_x + 150 && _my >= _exec_y && _my <= _exec_y + 38);
+        if (_purg_hov && _click) { quench_active = false; crucible_purge_hopper(); }
+        scr_draw_snes_button(_win_x, _exec_y, 150, 38, "[PURGE HOPPER]", _purg_hov, false, make_color_rgb(240, 80, 80));
 
-        var _syn_btn_x = _win_x + 196;
-        var _syn_btn_w = 398;
+        var _syn_btn_x = _win_x + 158;
+        var _syn_btn_w = 436;
         var _syn_hov = (_mx >= _syn_btn_x && _mx <= _syn_btn_x + _syn_btn_w && _my >= _exec_y && _my <= _exec_y + 38);
-        if (_syn_hov && _click) crucible_execute_synthesis();
-        scr_draw_snes_button(_syn_btn_x, _exec_y, _syn_btn_w, 38, ">> EXECUTE ALLOY SYNTHESIS BATCH <<", _syn_hov, false, make_color_rgb(60, 240, 120));
+        if (_syn_hov && _click) {
+            if (quench_active) crucible_resolve_quench();
+            else crucible_start_quench_cook();
+        }
+        if (quench_active) {
+            // Draw interactive Thermal Quench Timing Bar inside the button!
+            draw_set_color(make_color_rgb(18, 24, 34));
+            draw_rectangle(_syn_btn_x, _exec_y, _syn_btn_x + _syn_btn_w, _exec_y + 38, false);
+            // Yellow A-Zone (0.28..0.72) & Green S-Sweet-Spot (0.42..0.58)
+            draw_set_color(make_color_rgb(150, 115, 25));
+            draw_rectangle(_syn_btn_x + _syn_btn_w * 0.28, _exec_y + 3, _syn_btn_x + _syn_btn_w * 0.72, _exec_y + 35, false);
+            draw_set_color(make_color_rgb(40, 190, 95));
+            draw_rectangle(_syn_btn_x + _syn_btn_w * 0.42, _exec_y + 3, _syn_btn_x + _syn_btn_w * 0.58, _exec_y + 35, false);
+            // Moving Cursor Needle
+            var _q_cx = _syn_btn_x + quench_cursor * _syn_btn_w;
+            draw_set_color(c_white);
+            draw_rectangle(_q_cx - 3, _exec_y, _q_cx + 3, _exec_y + 38, false);
+            draw_set_color(c_yellow);
+            draw_rectangle(_syn_btn_x, _exec_y, _syn_btn_x + _syn_btn_w, _exec_y + 38, true);
+            var _q_lbl = (quench_mode == "DRILL") ? "DRILL PULSE: STRIKE [SPACE / CLICK] IN GREEN FOR RARE ORE!" : ((quench_mode == "CENTRIFUGE") ? "CENTRIFUGE: STRIKE [SPACE / CLICK] IN GREEN FOR 1.30x PURITY!" : "STRIKE [SPACE / CLICK] IN GREEN FOR S-GRADE (+1 INGOT)!");
+            draw_text(_syn_btn_x + 8, _exec_y + 11, _q_lbl);
+        } else {
+            scr_draw_snes_button(_syn_btn_x, _exec_y, _syn_btn_w, 38, ">> COOK & QUENCH ALLOY (" + crucible_process_method + ") <<", _syn_hov, false, make_color_rgb(60, 240, 120));
+        }
+
+        // Refinery Purity & Process Method Bar (Schedule 1 Mixing + Extraction Loop)
+        var _pm_y = _exec_y + 44;
+        var _gm_ref = instance_exists(obj_GameManager) ? obj_GameManager : undefined;
+        var _ctier = !is_undefined(_gm_ref) ? (_gm_ref.facilities.crucible_tier ?? 1) : 1;
+        var _mtier = (!is_undefined(_gm_ref) && variable_struct_exists(_gm_ref, "research_tracks")) ? (_gm_ref.research_tracks.mining_tier ?? 1) : 1;
+        var _p_methods = [
+            { id: "ARC_SMELT", lbl: "ARC SMELT", ok: true },
+            { id: "VACUUM_INDUCTION", lbl: "VACUUM IND", ok: (_ctier >= 1) },
+            { id: "PLASMA_SINTERING", lbl: "PLASMA", ok: (_ctier >= 2) },
+            { id: "CRYO_QUENCH", lbl: "CRYO-QUENCH", ok: (_mtier >= 2 || _ctier >= 2) }
+        ];
+        for (var pm = 0; pm < 4; pm++) {
+            var _pmx = _win_x + pm * 102;
+            var _pme = _p_methods[pm];
+            var _pm_sel = (crucible_process_method == _pme.id);
+            var _pm_hov = (_mx >= _pmx && _mx <= _pmx + 98 && _my >= _pm_y && _my <= _pm_y + 22);
+            if (_pm_hov && _click) {
+                if (_pme.ok) { crucible_process_method = _pme.id; scr_audio_play_ui("select"); }
+                else show_toast("LOCKED: Upgrade Crucible / Mining R&D Tier!", c_orange);
+            }
+            scr_draw_snes_button(_pmx, _pm_y, 98, 22, _pme.ok ? _pme.lbl : ("LCK:" + _pme.lbl), _pm_hov, _pm_sel, _pme.ok ? make_color_rgb(80, 190, 255) : make_color_rgb(140, 70, 70));
+        }
+        // Refinery Method + Slag Recovery Button
+        var _ref_names = ["CRUSH 1.0x", "LEACH 1.12x", "CENTRI 1.25x"];
+        var _ref_x = _win_x + 412;
+        var _ref_hov = (_mx >= _ref_x && _mx <= _ref_x + 92 && _my >= _pm_y && _my <= _pm_y + 22);
+        if (_ref_hov && _click) {
+            var _next_ref = (refinery_method_idx + 1) mod 3;
+            if (_next_ref == 0 || (_next_ref == 1 && _mtier >= 1) || (_next_ref == 2 && _mtier >= 2)) {
+                refinery_method_idx = _next_ref;
+                refinery_purity_mult = (refinery_method_idx == 2) ? 1.25 : ((refinery_method_idx == 1) ? 1.12 : 1.0);
+                scr_audio_play_ui("select");
+            } else {
+                refinery_method_idx = 0;
+                refinery_purity_mult = 1.0;
+                show_toast("CENTRIFUGE LOCKED: Requires Mining Tech Tier 2!", c_orange);
+            }
+        }
+        scr_draw_snes_button(_ref_x, _pm_y, 92, 22, _ref_names[refinery_method_idx], _ref_hov, false, make_color_rgb(200, 170, 70));
+
+        var _slg_x = _win_x + 508;
+        var _slg_hov = (_mx >= _slg_x && _mx <= _slg_x + 86 && _my >= _pm_y && _my <= _pm_y + 22);
+        if (_slg_hov && _click && !quench_active) centrifuge_start_purge();
+        scr_draw_snes_button(_slg_x, _pm_y, 86, 22, "[PURIFY]", _slg_hov, false, make_color_rgb(100, 230, 210));
 
         // =========================================================================
         // RIGHT PANEL: CHROMATIC ALLOY METALLURGY CODEX & LIVE COLOR PREVIEW (DOC 14)
@@ -3381,9 +3452,28 @@ if (active_tab == 0) {
                 draw_set_color(make_color_rgb(240, 215, 100));
                 draw_text(_met_x + 92, _cy + 8, _al_item.name + " [" + _al_item.code + "]");
                 draw_set_color(c_white);
-                draw_text(_met_x + 92, _cy + 26, "Armor HP: " + string(_al_item.armor_hp) + " | Dissipation: " + string(_al_item.thermal_rate) + " °C/s | Density: " + string(_al_item.density_g_cm3) + " g/cm³");
+                draw_text(_met_x + 92, _cy + 26, "Armor HP: " + string(_al_item.armor_hp) + " | Diss: " + string(_al_item.thermal_rate) + " | Trait: " + (variable_struct_get(_al_item, "trait_name") ?? "Standard"));
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " (Color: " + _al_item.hex + ")");
+                draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " | " + (variable_struct_get(_al_item, "process_method") ?? "ARC_SMELT"));
+
+                // 1-Click [RE-COOK] Button
+                var _rc_x = _met_x + _met_w - 114;
+                var _rc_y = _cy + 22;
+                var _rc_hov = (_mx >= _rc_x && _mx <= _rc_x + 88 && _my >= _rc_y && _my <= _rc_y + 30);
+                if (_rc_hov && _click && variable_struct_exists(_al_item, "raw_inputs")) {
+                    crucible_purge_hopper();
+                    var _ri = _al_item.raw_inputs;
+                    var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_syn_flux", "mat_tritium"];
+                    for (var rk = 0; rk < 4; rk++) {
+                        var _rname = _rkeys[rk];
+                        var _need = variable_struct_exists(_ri, _rname) ? variable_struct_get(_ri, _rname) : 0;
+                        for (var rj = 0; rj < _need; rj++) crucible_load_mat(_rname);
+                    }
+                    if (variable_struct_exists(_al_item, "process_method")) crucible_process_method = _al_item.process_method;
+                    crucible_subview = 0;
+                    show_toast("LOADED FORMULA: " + _al_item.name + " -> Ready to Cook!", c_aqua);
+                }
+                scr_draw_snes_button(_rc_x, _rc_y, 88, 30, "[RE-COOK]", _rc_hov, false, make_color_rgb(80, 220, 140));
             }
 
             if (_cdx_len > 5) {
@@ -4983,12 +5073,12 @@ else if (active_tab == 1) {
                 _gm.save_foundry_variant(_custom_lbl, _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
                 foundry_selected_variant_idx = max(0, array_length(_gm.foundry_variants) - 1);
             }
-            if (_h_pr1 && _click) {
+            if (_h_pr1 && _click && !weld_active) {
                 if (array_length(_gm.foundry_variants) == 0) {
                     _gm.save_foundry_variant("", _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
                     foundry_selected_variant_idx = 0;
                 }
-                _gm.fabricate_foundry_variant(clamp(foundry_selected_variant_idx, 0, max(0, array_length(_gm.foundry_variants) - 1)), 1);
+                weld_start_calibration(clamp(foundry_selected_variant_idx, 0, max(0, array_length(_gm.foundry_variants) - 1)));
             }
             if (_h_mp2 && _click) {
                 if (array_length(_gm.foundry_variants) > 0) {
@@ -5028,6 +5118,32 @@ else if (active_tab == 1) {
             var _lin_spr = ( _gm.foundry_lineage == 1 ) ? "spr_ms_pmc_colossus_forge" : (( _gm.foundry_lineage == 2 ) ? "spr_ms_pmc_stratos_vector" : "spr_ms_pmc_aegis_visor");
             var _al_col = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
             scr_draw_animated_mobile_suit({ sprite_idle: _lin_spr, name: _vprev.lineage_name }, _f_x + 516, _sv_row_y + 34, 0.42, 1, "idle", -1, _al_col, "front");
+
+            // 3-Point Chassis Weld Calibration Minigame Overlay
+            if (weld_active) {
+                var _wx0 = _f_x + 480;
+                var _wy0 = _sv_row_y - 32;
+                var _wpts = [[_wx0 + 36, _wy0 + 22], [_wx0 + 20, _wy0 + 42], [_wx0 + 44, _wy0 + 56]];
+                draw_set_color(c_yellow);
+                draw_text_transformed(_wx0 - 90, _wy0 - 14, "WELD 3 POINTS! (" + string(ceil(weld_timer / 60)) + "s)", 0.78, 0.78, 0);
+                for (var wi = 0; wi < 3; wi++) {
+                    var _pxw = _wpts[wi][0];
+                    var _pyw = _wpts[wi][1];
+                    var _wdone = weld_points[wi];
+                    var _whov = (point_distance(_mx, _my, _pxw, _pyw) <= 10);
+                    if (!_wdone && _whov && _click) {
+                        weld_points[wi] = true;
+                        scr_audio_play_ui("select");
+                        if (weld_points[0] && weld_points[1] && weld_points[2]) {
+                            weld_complete_calibration(true);
+                        }
+                    }
+                    draw_set_color(_wdone ? c_lime : (_whov ? c_yellow : c_aqua));
+                    draw_circle(_pxw, _pyw, _whov ? 7 : 5, false);
+                    draw_set_color(c_black);
+                    draw_circle(_pxw, _pyw, _whov ? 7 : 5, true);
+                }
+            }
         }
 
         // Right Column: Personnel Roster & Hiring Market

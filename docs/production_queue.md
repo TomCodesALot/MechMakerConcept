@@ -1,0 +1,39 @@
+# MechMakerConcept — Automated Production Queue
+
+**Purpose:** Ordered, self-contained work items for scheduled (`/schedule`) or unattended (`/goal`) production runs.  
+**Rule:** Each run executes **one** unchecked `[ ]` item (or one cohesive art batch), passes **all** automated gates below, marks the item `[x]`, and commits + pushes to `origin/master`.
+
+---
+
+## Mandatory Pre-Push Verification Gate
+Every automated run **must** pass all of these before committing to `master`:
+```powershell
+python tools/validate_project.py
+python tools/test_phase4_validation.py
+python tools/test_debug_mech_builder_and_mining.py
+python tools/test_sortie_flow.py
+python tools/test_onboarding_tutorial_pipeline.py
+```
+If any sprite was added or modified:
+```powershell
+python tools/audit_sprites.py
+```
+(Zero issues allowed on any newly added or modified sprite.)
+
+---
+
+## Phase A — Core Gameplay Loop & UI Cohesion (Code / Design)
+- [ ] **A1. Custom Discovered Alloys -> Hangar Variant Builder Bridge:** Automatically register every newly discovered procedural alloy (`scr_alloy_codex_register_discovery`) into `obj_GameManager.alloy_catalog` so any custom *Schedule 1*–style alloy cooked in the Crucible immediately appears in the Hangar Variant Builder (`[2] HANGAR`) with its exact hex color, armor bonus, and trait.
+- [ ] **A2. Living War Map Frontline & Enemy Threat Readout (`[1] WAR MAP`):** Surface per-sector resource yields (`+Tungsten / +Silica / +Cr`), enemy threat/staging indicators, and a direct `[DEPLOY SQUAD]` button so `ADVANCE DAY` creates *HOI4*/*Gihren's Greed* strategic pressure.
+- [ ] **A3. Streamlined HQ Deck & `[ADVANCED OPS]` Toggle:** Keep **War Map**, **Hangar/Forge**, and **R&D Crucible** prominent while tucking secondary subtabs behind a clean toggle to reduce onboarding clutter.
+- [ ] **A4. Tactical Combat Pacing & `test_refined_combat_system.py` Sync:** Tune enemy turn pacing and combat popups (alloy passives + 5-theater terrain ranks) in `obj_BattleManager`, and update `tools/test_refined_combat_system.py` to match the Single Unified HP Bar UI.
+
+## Phase B — Art & Animation Pipeline (Batch 3 + Legacy Audit)
+- [ ] **B1. PMC Aegis Visor (`spr_ms_pmc_aegis_visor_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_aegis_visor.png` on `#FF00FF`, pass `art-asset-analyst.md` visual check, import (`160x160`, `(80, 145)`), register in `MechMakerConcept.yyp`, and verify `0` audit issues.
+- [ ] **B2. PMC Colossus Forge (`spr_ms_pmc_colossus_forge_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_colossus_forge.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
+- [ ] **B3. PMC Stratos Vector (`spr_ms_pmc_stratos_vector_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_stratos_vector.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
+- [ ] **B4. Legacy Sprite Audit Cleanup (`tools/audit_sprites.py`):** Clean interior 1px `[PINHOLES]` and `[WHITE HALO]` artifacts on core faction suits (`centurion`, `aether`, `bloodhound`, `ballista`, `chronos`) while preserving silhouettes.
+
+## Phase C — Persistence & Boot Flow Hardening
+- [ ] **C1. Save/Load Serialization Audit (`scripts/scr_save_system/scr_save_system.gml`):** Ensure `discovered_alloy_codex`, `foundry_variants`, `refinery_method_idx`, `crucible_process_method`, and `has_seen_syndicate_standdown` serialize and restore cleanly.
+- [ ] **C2. Boot Continue / New Campaign Prompt (`obj_HQTerminal`):** When `pmc_save_slot_1.json` exists on startup, offer a clean `[CONTINUE CAMPAIGN]` vs `[NEW CAMPAIGN]` modal before launching the cabin intro.

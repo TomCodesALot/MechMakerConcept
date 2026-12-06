@@ -3,8 +3,8 @@
 // Synthesizes dynamic physical stats, procedural nomenclature, failure thresholds, and chromatic signatures.
 // Adheres to docs/02_alloy_chemistry.md and docs/14_procedural_materials_and_deep_metallurgy.md
 
-/// @function scr_alloy_discovery_analyze(_input_struct, _opt_temp, _opt_pressure)
-function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_pressure = 1000) {
+/// @function scr_alloy_discovery_analyze(_input_struct, _opt_temp, _opt_pressure, _method_id, _purity_mult)
+function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_pressure = 1000, _method_id = "ARC_SMELT", _purity_mult = 1.0) {
     if (!is_struct(_input_struct)) {
         return {
             name: "Unrefined Slag Residue",
@@ -136,6 +136,34 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     var _supercon = clamp((_volatile_ratio * 1.5 + _flux_ratio * 2.0) * (_opt_pressure / 6000.0), 0.0, 2.5);
     var _radar_stealth = clamp(_carbon_ratio * 0.45, 0.0, 0.50);
 
+    // Apply Crucible Process Method & Refinery/Quench Purity Modifiers
+    var _trait_name = "Kinetic Hardened";
+    var _m_tag = "ARC";
+    if (_method_id == "VACUUM_INDUCTION") {
+        _armor_rating = floor(_armor_rating * 1.20);
+        _thermal_dissip = _thermal_dissip * 1.15;
+        _trait_name = "Zero-Void Matrix";
+        _m_tag = "VAC";
+    } else if (_method_id == "PLASMA_SINTERING") {
+        _thermal_dissip = _thermal_dissip * 1.30;
+        _supercon = clamp(_supercon + 0.18, 0.0, 2.5);
+        _trait_name = "Plasma Conduit";
+        _m_tag = "PLS";
+    } else if (_method_id == "CRYO_QUENCH") {
+        _density_mod = max(1.2, _density_mod * 0.82);
+        _supercon = clamp(_supercon + 0.30, 0.0, 2.5);
+        _radar_stealth = clamp(_radar_stealth + 0.08, 0.0, 0.55);
+        _trait_name = "Cryo-Crystalline";
+        _m_tag = "CRY";
+    } else {
+        _armor_rating = floor(_armor_rating * 1.15);
+        _density_mod += 0.4;
+    }
+
+    _armor_rating = floor(_armor_rating * _purity_mult);
+    _thermal_dissip = round(_thermal_dissip * _purity_mult * 10) / 10;
+    _supercon = round(clamp(_supercon * _purity_mult, 0.0, 2.5) * 100) / 100;
+
     // Procedural Nomenclature Engine
     var _prefix = "Vanguard";
     if (string_pos("ti", _dominant_key) > 0 || string_pos("titanium", _dominant_key) > 0) _prefix = "Aether";
@@ -151,8 +179,8 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     else if (_density_mod > 14.0) _suffix = "Heavy Osmiridium Bastion Plating";
     else if (_density_mod < 4.0) _suffix = "Ultra-Light Aerosteel Vernier Laminate";
 
-    var _alloy_name = _is_failure ? "Degraded Slag Slurry" : (_prefix + " " + _suffix);
-    var _code = "AL-" + string_upper(string_copy(_dominant_key, 1, 3)) + "-" + string(floor(_tot_parts)) + "-MK" + string(ceil(_armor_rating / 300));
+    var _alloy_name = _is_failure ? "Degraded Slag Slurry" : (_prefix + " " + _suffix + " [" + _m_tag + "]");
+    var _code = "AL-" + _m_tag + "-" + string_upper(string_copy(_dominant_key, 1, 3)) + "-" + string(floor(_tot_parts)) + "-MK" + string(ceil(_armor_rating / 300));
 
     // Dynamic Color Signature
     var _alloy_color = _is_failure ? make_color_rgb(70, 55, 48) : scr_get_alloy_procedural_color(_input_struct, _opt_temp, _opt_pressure);
@@ -177,6 +205,9 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         density_g_cm3: _density_mod,
         superconductivity: _supercon,
         radar_absorb_pct: _radar_stealth,
+        process_method: _method_id,
+        trait_name: _trait_name,
+        purity_pct: floor(_purity_mult * 100),
         is_failure: _is_failure,
         failure_reason: _failure_reason,
         color: _alloy_color,

@@ -242,6 +242,24 @@ crucible_batch = {
     mat_tritium: 0
 };
 
+// Schedule 1-Style Refinery, Process Method & Thermal Quench Minigame State
+crucible_process_method = "ARC_SMELT"; // ARC_SMELT, VACUUM_INDUCTION, PLASMA_SINTERING, CRYO_QUENCH
+refinery_method_idx = 0;               // 0: Jaw Crusher (1.0x), 1: Acid Leach (1.12x), 2: Centrifuge Purity (1.25x)
+refinery_purity_mult = 1.0;
+quench_active = false;
+quench_mode = "QUENCH"; // "QUENCH", "DRILL", "CENTRIFUGE"
+quench_cursor = 0.0;
+quench_dir = 1;
+quench_last_grade = "B";
+quench_bonus_mult = 1.0;
+quench_bonus_yield = 0;
+
+// 3-Point Chassis Weld Calibration Minigame (Hangar Foundry Variant Builder)
+weld_active = false;
+weld_points = [false, false, false];
+weld_timer = 0;
+weld_variant_idx = 0;
+
 // Discrete Thermal & Pressure Methods (Turn-Based / Step-Based)
 crucible_heat = function(_delta) {
     crucible_temp_c = clamp(crucible_temp_c + _delta, 25.0, 5000.0);
@@ -515,8 +533,9 @@ crucible_execute_synthesis = function() {
         return;
     }
 
-    // 5. Procedural Combinatorial Metallurgy Engine (docs/14)
-    var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi);
+    // 5. Procedural Combinatorial Metallurgy Engine (docs/14 + Schedule 1 Process/Purity Loop)
+    var _pmult = refinery_purity_mult * quench_bonus_mult;
+    var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, _pmult);
     if (_discovery.is_failure) {
         crucible_shake = 18.0;
         crucible_purge_hopper();
@@ -526,11 +545,158 @@ crucible_execute_synthesis = function() {
     } else {
         crucible_shake = 12.0;
         scr_alloy_codex_register_discovery(_discovery);
-        obj_GameManager.add_alloy(_discovery.code, 1);
-        crucible_purge_hopper();
-        show_toast("DISCOVERY FORGED: " + _discovery.name + " (" + _discovery.hex + ") added to inventory!", c_lime);
+        var _yield_qty = 1 + quench_bonus_yield;
+        obj_GameManager.add_alloy(_discovery.code, _yield_qty);
+        // Consume loaded raw materials cleanly
+        crucible_batch.mat_tungsten = 0;
+        crucible_batch.mat_silica_carb = 0;
+        crucible_batch.mat_syn_flux = 0;
+        crucible_batch.mat_tritium = 0;
+        volatility_meter = 0.0;
+        show_toast("FORGED [" + quench_last_grade + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.trait_name + ")", c_lime);
+        quench_bonus_mult = 1.0;
+        quench_bonus_yield = 0;
         return;
     }
+};
+
+crucible_start_quench_cook = function() {
+    var _tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_syn_flux + crucible_batch.mat_tritium;
+    if (_tot <= 0) {
+        show_toast("LOAD MATERIALS INTO HOPPER FIRST!", c_orange);
+        return;
+    }
+    quench_active = true;
+    quench_mode = "QUENCH";
+    quench_cursor = 0.0;
+    quench_dir = 1;
+    scr_audio_play_ui("select");
+};
+
+drill_start_extraction = function() {
+    if (!instance_exists(obj_GameManager)) return;
+    if (!obj_GameManager.spend_funds(250)) {
+        show_toast("DRILL RIG FUEL: Requires 250 Cr per survey pulse!", c_orange);
+        return;
+    }
+    quench_active = true;
+    quench_mode = "DRILL";
+    quench_cursor = 0.0;
+    quench_dir = 1;
+    scr_audio_play_ui("select");
+};
+
+centrifuge_start_purge = function() {
+    if (!instance_exists(obj_GameManager)) return;
+    quench_active = true;
+    quench_mode = "CENTRIFUGE";
+    quench_cursor = 0.0;
+    quench_dir = 1;
+    scr_audio_play_ui("select");
+};
+
+crucible_resolve_quench = function() {
+    if (!quench_active) return;
+    quench_active = false;
+    var _in_green = (quench_cursor >= 0.42 && quench_cursor <= 0.58);
+    var _in_yellow = (quench_cursor >= 0.28 && quench_cursor <= 0.72);
+
+    if (quench_mode == "DRILL") {
+        if (!instance_exists(obj_GameManager)) return;
+        if (_in_green) {
+            obj_GameManager.add_raw_material("mat_tungsten", 2);
+            obj_GameManager.add_raw_material("mat_silica_carb", 2);
+            var _rare = (irandom(1) == 0) ? "mat_tritium" : "mat_syn_flux";
+            obj_GameManager.add_raw_material(_rare, 1);
+            scr_audio_play_ui("confirm");
+            show_toast("RESONANCE JACKPOT! +2 Tungsten, +2 Silica, +1 Rare Ore!", c_lime);
+        } else if (_in_yellow) {
+            obj_GameManager.add_raw_material("mat_tungsten", 1);
+            obj_GameManager.add_raw_material("mat_silica_carb", 1);
+            scr_audio_play_ui("select");
+            show_toast("GOOD VEIN: +1 Tungsten, +1 Silica extracted.", c_aqua);
+        } else {
+            obj_GameManager.add_raw_material("item_slag", 1);
+            show_toast("OFF-RESONANCE: +1 Slag recovered (refine at bench).", c_orange);
+        }
+        return;
+    }
+
+    if (quench_mode == "CENTRIFUGE") {
+        if (_in_green) {
+            refinery_purity_mult = max(refinery_purity_mult, 1.30);
+            if (instance_exists(obj_GameManager) && obj_GameManager.get_raw_material("item_slag") >= 1) {
+                obj_GameManager.add_raw_material("item_slag", -1);
+                obj_GameManager.add_raw_material("mat_syn_flux", 1);
+            }
+            scr_audio_play_ui("confirm");
+            show_toast("CENTRIFUGE ULTRA-PURE! Next cook 1.30x Purity (+Slag->Flux)!", c_lime);
+        } else if (_in_yellow) {
+            refinery_purity_mult = max(refinery_purity_mult, 1.15);
+            scr_audio_play_ui("select");
+            show_toast("PURIFIED: Next cook 1.15x Purity!", c_aqua);
+        } else {
+            refinery_purity_mult = 1.0;
+            show_toast("CENTRIFUGE IMBALANCE: Standard 1.0x Purity.", c_orange);
+        }
+        return;
+    }
+
+    if (_in_green) {
+        quench_last_grade = "S";
+        quench_bonus_mult = 1.20;
+        quench_bonus_yield = 1;
+        scr_audio_play_ui("confirm");
+    } else if (_in_yellow) {
+        quench_last_grade = "A";
+        quench_bonus_mult = 1.10;
+        quench_bonus_yield = 0;
+        scr_audio_play_ui("select");
+    } else {
+        quench_last_grade = "B";
+        quench_bonus_mult = 1.0;
+        quench_bonus_yield = 0;
+    }
+    crucible_execute_synthesis();
+};
+
+weld_start_calibration = function(_vidx) {
+    weld_active = true;
+    weld_points = [false, false, false];
+    weld_timer = 300; // 5 seconds at 60 FPS
+    weld_variant_idx = _vidx;
+    scr_audio_play_ui("select");
+};
+
+weld_complete_calibration = function(_perfect) {
+    weld_active = false;
+    if (!instance_exists(obj_GameManager)) return;
+    if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
+        if (_perfect && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+            var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
+            if (is_struct(_last_m)) {
+                _last_m.max_hp = floor((_last_m.max_hp ?? 800) * 1.12);
+                _last_m.hp = _last_m.max_hp;
+                _last_m.name = _last_m.name + " [S-WELD]";
+            }
+            scr_audio_play_ui("confirm");
+            show_toast("S-GRADE CHASSIS WELD! +12% Hull Integrity locked in!", c_lime);
+        }
+    }
+};
+
+refinery_refine_slag = function() {
+    if (!instance_exists(obj_GameManager)) return;
+    var _slag = obj_GameManager.get_raw_material("item_slag");
+    if (_slag < 2) {
+        show_toast("REFINERY: Need 2x Slag to recover +1 Tungsten.", c_orange);
+        return;
+    }
+    obj_GameManager.add_raw_material("item_slag", -2);
+    var _rec_qty = (refinery_method_idx >= 2) ? 2 : 1;
+    obj_GameManager.add_raw_material("mat_tungsten", _rec_qty);
+    scr_audio_play_ui("confirm");
+    show_toast("REFINERY RECOVERY: 2x Slag -> +" + string(_rec_qty) + "x Tungsten!", c_lime);
 };
 
 // 6. Prototyping Minigames State (docs/03_prototyping_minigames.md)
