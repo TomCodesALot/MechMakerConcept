@@ -34,7 +34,9 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 foundry_lineage: (variable_instance_exists(obj_GameManager, "foundry_lineage") ? obj_GameManager.foundry_lineage : 0),
                 has_calibrated_foundry: (variable_instance_exists(obj_GameManager, "has_calibrated_foundry") ? obj_GameManager.has_calibrated_foundry : false),
                 chassis_salvage_progress: (variable_instance_exists(obj_GameManager, "chassis_salvage_progress") ? obj_GameManager.chassis_salvage_progress : {}),
-                unlocked_foreign_chassis: (variable_instance_exists(obj_GameManager, "unlocked_foreign_chassis") ? obj_GameManager.unlocked_foreign_chassis : {})
+                unlocked_foreign_chassis: (variable_instance_exists(obj_GameManager, "unlocked_foreign_chassis") ? obj_GameManager.unlocked_foreign_chassis : {}),
+                foundry_variants: (variable_instance_exists(obj_GameManager, "foundry_variants") ? obj_GameManager.foundry_variants : []),
+                has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false)
             };
         }
 
@@ -54,7 +56,17 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 unlocked_blueprints: obj_BlueprintManager.unlocked_blueprints,
                 unlocked_components: obj_BlueprintManager.unlocked_components,
                 unlocked_recipes: obj_BlueprintManager.unlocked_recipes,
-                masterwork_inventory: obj_BlueprintManager.masterwork_inventory
+                masterwork_inventory: obj_BlueprintManager.masterwork_inventory,
+                discovered_alloy_codex: (variable_instance_exists(obj_BlueprintManager, "discovered_alloy_codex") ? obj_BlueprintManager.discovered_alloy_codex : [])
+            };
+        }
+
+        // 3b. Pack HQ Crucible / Refinery state
+        if (instance_exists(obj_HQTerminal)) {
+            _save_data.hq_state = {
+                refinery_method_idx: obj_HQTerminal.refinery_method_idx,
+                refinery_purity_mult: obj_HQTerminal.refinery_purity_mult,
+                crucible_process_method: obj_HQTerminal.crucible_process_method
             };
         }
 
@@ -127,6 +139,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "has_calibrated_foundry")) obj_GameManager.has_calibrated_foundry = _gs.has_calibrated_foundry;
             if (variable_struct_exists(_gs, "chassis_salvage_progress") && is_struct(_gs.chassis_salvage_progress)) obj_GameManager.chassis_salvage_progress = _gs.chassis_salvage_progress;
             if (variable_struct_exists(_gs, "unlocked_foreign_chassis") && is_struct(_gs.unlocked_foreign_chassis)) obj_GameManager.unlocked_foreign_chassis = _gs.unlocked_foreign_chassis;
+            if (variable_struct_exists(_gs, "foundry_variants") && is_array(_gs.foundry_variants)) obj_GameManager.foundry_variants = _gs.foundry_variants;
+            if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
@@ -141,13 +155,38 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "available_contracts")) obj_FactionManager.available_contracts = _fs.available_contracts;
         }
 
-        // 3. Unpack into obj_BlueprintManager
+        // 3. Unpack into obj_BlueprintManager & re-bridge custom discovered alloys
         if (instance_exists(obj_BlueprintManager) && is_struct(variable_struct_get(_save_data, "blueprint_state"))) {
             var _bs = _save_data.blueprint_state;
             if (variable_struct_exists(_bs, "unlocked_blueprints")) obj_BlueprintManager.unlocked_blueprints = _bs.unlocked_blueprints;
             if (variable_struct_exists(_bs, "unlocked_components")) obj_BlueprintManager.unlocked_components = _bs.unlocked_components;
             if (variable_struct_exists(_bs, "unlocked_recipes")) obj_BlueprintManager.unlocked_recipes = _bs.unlocked_recipes;
             if (variable_struct_exists(_bs, "masterwork_inventory")) obj_BlueprintManager.masterwork_inventory = _bs.masterwork_inventory;
+            if (variable_struct_exists(_bs, "discovered_alloy_codex") && is_array(_bs.discovered_alloy_codex)) {
+                obj_BlueprintManager.discovered_alloy_codex = _bs.discovered_alloy_codex;
+                if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "alloy_catalog")) {
+                    for (var ca = 0; ca < array_length(_bs.discovered_alloy_codex); ca++) {
+                        var _ce = _bs.discovered_alloy_codex[ca];
+                        if (is_struct(_ce) && variable_struct_exists(_ce, "code")) {
+                            variable_struct_set(obj_GameManager.alloy_catalog, _ce.code, {
+                                id: _ce.code, name: _ce.name, color: _ce.color, hex: _ce.hex, tier: _ce.tier,
+                                armor_hp: _ce.armor_hp, thermal_rate: _ce.thermal_rate, density_g_cm3: _ce.density_g_cm3,
+                                superconductivity: _ce.superconductivity,
+                                trait_name: variable_struct_exists(_ce, "trait_name") ? _ce.trait_name : "Custom",
+                                is_custom: true
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3b. Restore HQ Crucible / Refinery state
+        if (instance_exists(obj_HQTerminal) && is_struct(variable_struct_get(_save_data, "hq_state"))) {
+            var _hs = _save_data.hq_state;
+            if (variable_struct_exists(_hs, "refinery_method_idx")) obj_HQTerminal.refinery_method_idx = _hs.refinery_method_idx;
+            if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
+            if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
         }
 
         show_debug_message("[scr_save_system] Game successfully restored from '" + string(_slot_name) + "'");

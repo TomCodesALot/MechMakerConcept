@@ -138,17 +138,22 @@ if (_is_starved) {
     draw_text_transformed(328 + _sx, _top_y + 25 + _sy, "SUPPLY OK · " + string_copy(_fs_orb, 1, 9), 0.62, 0.62, 0);
 }
 
-// --- HQ DECK NAVIGATION SWITCHER TABS (Front Mission / Gihren's Greed Multi-Deck) ---
-var _decks = [
+// --- HQ DECK NAVIGATION SWITCHER TABS (Streamlined 3-Core + [+ OPS] Toggle) ---
+var _core_decks = [
     { id: 3, name: "[1] WAR MAP" },
     { id: 1, name: "[2] HANGAR" },
-    { id: 0, name: "[3] R&D FORGE" },
+    { id: 0, name: "[3] R&D FORGE" }
+];
+var _adv_decks = [
     { id: 2, name: "[4] CONTRACTS" },
     { id: 4, name: "[5] FLEET" },
     { id: 5, name: "[6] PILOTS" }
 ];
+var _decks = show_advanced_ops
+    ? [_core_decks[0], _core_decks[1], _core_decks[2], _adv_decks[0], _adv_decks[1], _adv_decks[2]]
+    : _core_decks;
 var _d_x0 = 398;
-var _d_w = 92;
+var _d_w = show_advanced_ops ? 80 : 104;
 var _d_h = 36;
 var _d_y = _top_y + 6;
 
@@ -196,6 +201,21 @@ for (var di = 0; di < array_length(_decks); di++) {
         }
     }
 }
+
+// [+ OPS] / [- OPS] Toggle Button right after active deck tabs
+var _ops_x = _d_x0 + array_length(_decks) * (_d_w + 4);
+var _ops_w = 64;
+var _ops_hov = (_mx >= _ops_x && _mx <= _ops_x + _ops_w && _my >= _d_y && _my <= _d_y + _d_h);
+if (_ops_hov && _click) {
+    show_advanced_ops = !show_advanced_ops;
+    scr_audio_play_ui("tab");
+}
+draw_set_color(_ops_hov ? make_color_rgb(35, 65, 95) : make_color_rgb(16, 28, 42));
+draw_rectangle(_ops_x + _sx, _d_y + _sy, _ops_x + _ops_w + _sx, _d_y + _d_h + _sy, false);
+draw_set_color(show_advanced_ops ? make_color_rgb(255, 195, 60) : make_color_rgb(90, 170, 230));
+draw_rectangle(_ops_x + _sx, _d_y + _sy, _ops_x + _ops_w + _sx, _d_y + _d_h + _sy, true);
+draw_set_color(c_white);
+draw_text_transformed(_ops_x + 8 + _sx, _d_y + 11 + _sy, show_advanced_ops ? "[-OPS]" : "[+OPS]", 0.76, 0.76, 0);
 
 // --- TOP RIGHT ACTION BUTTONS ---
 // 1. Advance Day Button
@@ -10494,6 +10514,42 @@ if (show_settings_modal) {
 // RETRO 16-BIT VISUAL NOVEL WAR ROOM EPISODE ENGINE OVERLAY (DOC 51)
 // =========================================================================
 if (scr_vn_is_active()) {
-    var _vn_click = (title_screen_active || show_settings_modal) ? false : _raw_click;
+    var _vn_click = (title_screen_active || show_settings_modal || show_boot_continue_modal) ? false : _raw_click;
     scr_vn_draw(_mx, _my, _vn_click);
+}
+
+// =========================================================================
+// BOOT CONTINUE / NEW CAMPAIGN MODAL (C2)
+// =========================================================================
+if (show_boot_continue_modal && !title_screen_active) {
+    draw_set_color(c_black);
+    draw_set_alpha(0.78);
+    draw_rectangle(0, 0, 1366, 768, false);
+    draw_set_alpha(1.0);
+
+    var _bx0 = 433;
+    var _by0 = 264;
+    var _bw = 500;
+    var _bh = 220;
+    scr_draw_snes_panel(_bx0, _by0, _bw, _bh, "SAVED CAMPAIGN DETECTED", make_color_rgb(100, 220, 255), true);
+
+    draw_set_color(c_white);
+    draw_text_ext(_bx0 + 24, _by0 + 46, "A saved campaign (pmc_save_slot_1.json) was found on disk. Resume your existing command or start a fresh campaign?", 18, _bw - 48);
+
+    var _cont_hov = (_mx >= _bx0 + 24 && _mx <= _bx0 + 242 && _my >= _by0 + 144 && _my <= _by0 + 186);
+    var _new_hov  = (_mx >= _bx0 + 258 && _mx <= _bx0 + 476 && _my >= _by0 + 144 && _my <= _by0 + 186);
+    if (_cont_hov && _raw_click) {
+        if (scr_load_game()) {
+            intro_active = false;
+            show_commander_modal = false;
+            if (scr_vn_is_active()) scr_vn_close();
+        }
+        show_boot_continue_modal = false;
+    }
+    if (_new_hov && _raw_click) {
+        show_boot_continue_modal = false;
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_bx0 + 24, _by0 + 144, 218, 42, ">> CONTINUE SAVED <<", _cont_hov, false, make_color_rgb(80, 230, 140));
+    scr_draw_snes_button(_bx0 + 258, _by0 + 144, 218, 42, "[NEW CAMPAIGN]", _new_hov, false, make_color_rgb(240, 170, 60));
 }

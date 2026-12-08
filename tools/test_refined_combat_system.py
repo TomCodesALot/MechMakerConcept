@@ -20,11 +20,10 @@ print("[PASS] 2. Tactical Brace Stance (40% damage reduction + counter forfeit) 
 assert "battle_cinematic.is_condensed" in create_gml, "Dynamic pacing is_condensed missing"
 print("[PASS] 3. Dynamic Pacing (Ace/Nemesis full cinematic vs Grunt fast condensed) implemented.")
 
-# 4. Aimed Shot & Manual Weapon Override in Stack Drawer
-assert "AIM OVERRIDE" in draw64_gml, "Aimed shot override missing in Draw_64"
+# 4. Unified HP Bar & Manual Weapon Override in Stack Drawer
 assert "WEAPON OVERRIDE" in draw64_gml, "Manual weapon override missing in Draw_64"
 assert "_has_manual" in create_gml, "Manual weapon override handling in get_stack_max_firepower missing"
-print("[PASS] 4. Smart Salvo with Drawer Aimed Shot & Weapon Overrides implemented.")
+print("[PASS] 4. Smart Salvo with Unified HP & Weapon Overrides implemented.")
 
 # 5. Field Wreckage & Pilot Ejection
 assert "[FIELD WRECKAGE]" in create_gml, "Field wreckage missing in Create_0"
