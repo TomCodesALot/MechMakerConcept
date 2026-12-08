@@ -3456,8 +3456,8 @@ if (active_tab == 0) {
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " | " + (variable_struct_get(_al_item, "process_method") ?? "ARC_SMELT"));
 
-                // 1-Click [RE-COOK] Button
-                var _rc_x = _met_x + _met_w - 114;
+                // 1-Click [RE-COOK] & [TO HANGAR] Buttons
+                var _rc_x = _met_x + _met_w - 208;
                 var _rc_y = _cy + 22;
                 var _rc_hov = (_mx >= _rc_x && _mx <= _rc_x + 88 && _my >= _rc_y && _my <= _rc_y + 30);
                 if (_rc_hov && _click && variable_struct_exists(_al_item, "raw_inputs")) {
@@ -3474,6 +3474,16 @@ if (active_tab == 0) {
                     show_toast("LOADED FORMULA: " + _al_item.name + " -> Ready to Cook!", c_aqua);
                 }
                 scr_draw_snes_button(_rc_x, _rc_y, 88, 30, "[RE-COOK]", _rc_hov, false, make_color_rgb(80, 220, 140));
+
+                var _th_x = _met_x + _met_w - 114;
+                var _th_hov = (_mx >= _th_x && _mx <= _th_x + 92 && _my >= _rc_y && _my <= _rc_y + 30);
+                if (_th_hov && _click) {
+                    foundry_alloy_idx = 10 + _cidx;
+                    active_tab = 1;
+                    scr_audio_play_ui("confirm");
+                    show_toast("HANGAR LOADED: " + _al_item.name + "!", c_lime);
+                }
+                scr_draw_snes_button(_th_x, _rc_y, 92, 30, "[TO HANGAR]", _th_hov, false, make_color_rgb(100, 190, 255));
             }
 
             if (_cdx_len > 5) {
@@ -5020,6 +5030,15 @@ else if (active_tab == 1) {
             var _vb_y = _fab_y + 62;
             var _all_ids = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy"];
             var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine Carb", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Actin", "Tachyon Super"];
+            var _codex_custom = scr_alloy_codex_get_all();
+            for (var cc = 0; cc < array_length(_codex_custom); cc++) {
+                var _cal = _codex_custom[cc];
+                if (is_struct(_cal) && variable_struct_exists(_cal, "code")) {
+                    array_push(_all_ids, _cal.code);
+                    array_push(_all_lbls, string_copy(_cal.name, 1, 14));
+                }
+            }
+            var _all_cnt = array_length(_all_ids);
             var _prim_ids = ["wp_starter_mg_90", "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine"];
             var _prim_lbls = ["90mm MG", "120mm Rifle", "Autocannon", "Beam Carbine"];
             var _mel_ids = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
@@ -5027,7 +5046,7 @@ else if (active_tab == 1) {
             var _prop_ids = ["prop_std_biped", "prop_vernier_space", "prop_hydro_jet", "prop_heavy_servo"];
             var _prop_lbls = ["Std Biped", "Space Vernier", "Hydro Jet", "Heavy Servo"];
 
-            var _cur_aid = _all_ids[foundry_alloy_idx % 10];
+            var _cur_aid = _all_ids[foundry_alloy_idx mod _all_cnt];
             var _cur_pid = _prop_ids[foundry_prop_idx % 4];
             var _vprev = _gm.compute_foundry_variant_stats(_cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _cur_pid);
 
@@ -5043,7 +5062,7 @@ else if (active_tab == 1) {
             var _h_tr = (_mx >= _f_x + 150 && _mx <= _f_x + 150 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
             var _h_wp = (_mx >= _f_x + 284 && _mx <= _f_x + 284 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
             var _h_pr = (_mx >= _f_x + 418 && _mx <= _f_x + 418 + _bw && _my >= _cy_y && _my <= _cy_y + 24);
-            if (_h_al && _click) foundry_alloy_idx = (foundry_alloy_idx + 1) mod 10;
+            if (_h_al && _click) foundry_alloy_idx = (foundry_alloy_idx + 1) mod _all_cnt;
             if (_h_tr && _click) {
                 foundry_tier_reactor = (foundry_tier_reactor mod 3) + 1;
                 foundry_tier_hyd = foundry_tier_reactor;
@@ -5053,7 +5072,7 @@ else if (active_tab == 1) {
             if (_h_pr && _click) foundry_prop_idx = (foundry_prop_idx + 1) mod 4;
 
             var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid);
-            var _alloy_btn_txt = _alloy_ok ? _all_lbls[foundry_alloy_idx % 10] : ("LOCKED: " + _all_lbls[foundry_alloy_idx % 10]);
+            var _alloy_btn_txt = _alloy_ok ? _all_lbls[foundry_alloy_idx mod _all_cnt] : ("LOCKED: " + _all_lbls[foundry_alloy_idx mod _all_cnt]);
             scr_draw_snes_button(_f_x + 16, _cy_y, _bw, 24, _alloy_btn_txt, _h_al, false, _alloy_ok ? make_color_rgb(100, 180, 240) : make_color_rgb(200, 80, 80));
             scr_draw_snes_button(_f_x + 150, _cy_y, _bw, 24, "TIER " + string(foundry_tier_reactor) + " PARTS", _h_tr, false, make_color_rgb(180, 180, 100));
             scr_draw_snes_button(_f_x + 284, _cy_y, _bw, 24, _prim_lbls[foundry_wpn_idx % 4], _h_wp, false, make_color_rgb(220, 140, 80));

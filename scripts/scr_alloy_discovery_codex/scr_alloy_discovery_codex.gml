@@ -238,6 +238,23 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
     array_push(_bm.discovered_alloy_codex, _analysis_struct);
     show_debug_message("[scr_alloy_discovery_codex] New Alloy Registered: " + _analysis_struct.name + " (" + _code + ")");
 
+    // Bridge discovered custom alloy into obj_GameManager.alloy_catalog for Hangar Variant Builder
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "alloy_catalog")) {
+        variable_struct_set(obj_GameManager.alloy_catalog, _code, {
+            id: _code,
+            name: _analysis_struct.name,
+            color: _analysis_struct.color,
+            hex: _analysis_struct.hex,
+            tier: _analysis_struct.tier,
+            armor_hp: _analysis_struct.armor_hp,
+            thermal_rate: _analysis_struct.thermal_rate,
+            density_g_cm3: _analysis_struct.density_g_cm3,
+            superconductivity: _analysis_struct.superconductivity,
+            trait_name: variable_struct_exists(_analysis_struct, "trait_name") ? _analysis_struct.trait_name : "Custom",
+            is_custom: true
+        });
+    }
+
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("NEW ALLOY DISCOVERED: " + _analysis_struct.name + " (" + _analysis_struct.hex + ")!", c_yellow);
     }

@@ -23,7 +23,7 @@ python tools/audit_sprites.py
 ---
 
 ## Phase A — Core Gameplay Loop & UI Cohesion (Code / Design)
-- [ ] **A1. Custom Discovered Alloys -> Hangar Variant Builder Bridge:** Automatically register every newly discovered procedural alloy (`scr_alloy_codex_register_discovery`) into `obj_GameManager.alloy_catalog` so any custom *Schedule 1*–style alloy cooked in the Crucible immediately appears in the Hangar Variant Builder (`[2] HANGAR`) with its exact hex color, armor bonus, and trait.
+- [x] **A1. Custom Discovered Alloys -> Hangar Variant Builder Bridge:** Automatically register every newly discovered procedural alloy (`scr_alloy_codex_register_discovery`) into `obj_GameManager.alloy_catalog` so any custom *Schedule 1*–style alloy cooked in the Crucible immediately appears in the Hangar Variant Builder (`[2] HANGAR`) with its exact hex color, armor bonus, and trait.
 - [ ] **A2. Living War Map Frontline & Enemy Threat Readout (`[1] WAR MAP`):** Surface per-sector resource yields (`+Tungsten / +Silica / +Cr`), enemy threat/staging indicators, and a direct `[DEPLOY SQUAD]` button so `ADVANCE DAY` creates *HOI4*/*Gihren's Greed* strategic pressure.
 - [ ] **A3. Streamlined HQ Deck & `[ADVANCED OPS]` Toggle:** Keep **War Map**, **Hangar/Forge**, and **R&D Crucible** prominent while tucking secondary subtabs behind a clean toggle to reduce onboarding clutter.
 - [ ] **A4. Tactical Combat Pacing & `test_refined_combat_system.py` Sync:** Tune enemy turn pacing and combat popups (alloy passives + 5-theater terrain ranks) in `obj_BattleManager`, and update `tools/test_refined_combat_system.py` to match the Single Unified HP Bar UI.
@@ -37,3 +37,10 @@ python tools/audit_sprites.py
 ## Phase C — Persistence & Boot Flow Hardening
 - [ ] **C1. Save/Load Serialization Audit (`scripts/scr_save_system/scr_save_system.gml`):** Ensure `discovered_alloy_codex`, `foundry_variants`, `refinery_method_idx`, `crucible_process_method`, and `has_seen_syndicate_standdown` serialize and restore cleanly.
 - [ ] **C2. Boot Continue / New Campaign Prompt (`obj_HQTerminal`):** When `pmc_save_slot_1.json` exists on startup, offer a clean `[CONTINUE CAMPAIGN]` vs `[NEW CAMPAIGN]` modal before launching the cabin intro.
+
+---
+
+## Automation Run Log (Synced via `origin/master` for Cross-PC Visibility)
+| Date (UTC) | Item | Summary | Gate Result |
+| :--- | :--- | :--- | :--- |
+| 2026-12-08 | **A1** | Bridged `scr_alloy_codex_register_discovery` -> `obj_GameManager.alloy_catalog` + Hangar Variant Builder + `[TO HANGAR]` button | PASS (5/5 gates) |

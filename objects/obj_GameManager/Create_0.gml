@@ -2421,8 +2421,12 @@ fabricate_mech_advanced = function(_blueprint_id, _name, _days, _cost_cr, _alloy
 is_alloy_unlocked = function(_alloy_id) {
     // Tier 1: Unlocked Day 1
     if (_alloy_id == "alloy_vanguard_comp" || _alloy_id == "alloy_scrapper_slag" || _alloy_id == "alloy_aerosteel_flux") return true;
-    // Owning smelted stock of an alloy also allows fabricating with it
+    // Owning smelted stock or having a custom discovered alloy in catalog also allows fabricating with it
     if ((variable_struct_get(inventory.alloys, _alloy_id) ?? 0) > 0) return true;
+    if (variable_struct_exists(alloy_catalog, _alloy_id)) {
+        var _cat_e = variable_struct_get(alloy_catalog, _alloy_id);
+        if (is_struct(_cat_e) && (variable_struct_get(_cat_e, "is_custom") ?? false)) return true;
+    }
     var _ctier = variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1;
     var _mtech = variable_struct_exists(facilities, "mining_tech") ? facilities.mining_tech : 1;
     // Tier 2: Crucible Tier 2+
@@ -2455,6 +2459,14 @@ compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _t
     else if (_alloy_id == "alloy_tachyon_superalloy" || _alloy_id == "alloy_solar_crimson") { _power += 5; _speed += 8; _armor += 90; }
     else if (_alloy_id == "alloy_depleted_actinide") { _armor += 220; _power += 3; }
     else if (_alloy_id == "alloy_scrapper_slag") { _armor -= 60; }
+    else if (variable_struct_exists(alloy_catalog, _alloy_id)) {
+        var _custom_al = variable_struct_get(alloy_catalog, _alloy_id);
+        if (is_struct(_custom_al) && (variable_struct_get(_custom_al, "is_custom") ?? false)) {
+            _armor += floor(max(0, (_custom_al.armor_hp ?? 400) - 350) * 0.45);
+            _power += floor((_custom_al.superconductivity ?? 0.0) * 2);
+            if ((_custom_al.density_g_cm3 ?? 8.0) < 6.0) _speed += 10;
+        }
+    }
 
     // Propulsion modifier
     if (_prop_id == "prop_vernier_space") _speed += 12;
