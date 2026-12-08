@@ -29,10 +29,10 @@ python tools/audit_sprites.py
 - [x] **A4. Tactical Combat Pacing & `test_refined_combat_system.py` Sync:** Tune enemy turn pacing and combat popups (alloy passives + 5-theater terrain ranks) in `obj_BattleManager`, and update `tools/test_refined_combat_system.py` to match the Single Unified HP Bar UI.
 
 ## Phase B — Art & Animation Pipeline (Batch 3 + Legacy Audit)
-- [ ] **B1. PMC Aegis Visor (`spr_ms_pmc_aegis_visor_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_aegis_visor.png` on `#FF00FF`, pass `art-asset-analyst.md` visual check, import (`160x160`, `(80, 145)`), register in `MechMakerConcept.yyp`, and verify `0` audit issues.
-- [ ] **B2. PMC Colossus Forge (`spr_ms_pmc_colossus_forge_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_colossus_forge.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
+- [x] **B1. PMC Aegis Visor (`spr_ms_pmc_aegis_visor_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_aegis_visor.png` on `#FF00FF`, pass `art-asset-analyst.md` visual check, import (`160x160`, `(80, 145)`), register in `MechMakerConcept.yyp`, and verify `0` audit issues.
+- [x] **B2. PMC Colossus Forge (`spr_ms_pmc_colossus_forge_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_colossus_forge.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
 - [ ] **B3. PMC Stratos Vector (`spr_ms_pmc_stratos_vector_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_stratos_vector.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
-- [ ] **B4. Legacy Sprite Audit Cleanup (`tools/audit_sprites.py`):** Clean interior 1px `[PINHOLES]` and `[WHITE HALO]` artifacts on core faction suits (`centurion`, `aether`, `bloodhound`, `ballista`, `chronos`) while preserving silhouettes.
+- [x] **B4. Legacy Sprite Audit Cleanup (`tools/audit_sprites.py`):** Clean interior 1px `[PINHOLES]` and `[WHITE HALO]` artifacts on core faction suits (`centurion`, `aether`, `bloodhound`, `ballista`, `chronos`) while preserving silhouettes.
 
 ## Phase C — Persistence & Boot Flow Hardening
 - [x] **C1. Save/Load Serialization Audit (`scripts/scr_save_system/scr_save_system.gml`):** Ensure `discovered_alloy_codex`, `foundry_variants`, `refinery_method_idx`, `crucible_process_method`, and `has_seen_syndicate_standdown` serialize and restore cleanly.
@@ -46,3 +46,4 @@ python tools/audit_sprites.py
 | 2026-12-08 | **A1** | Bridged `scr_alloy_codex_register_discovery` -> `obj_GameManager.alloy_catalog` + Hangar Variant Builder + `[TO HANGAR]` button | PASS (5/5 gates) |
 | 2026-12-08 | **A2** | Added Living War Map frontline threat rings, resource yield tags, adjacent hostile threat readout & `[DEPLOY SQUAD TO SECTOR]` | PASS (5/5 gates) |
 | 2026-12-08 | **A3, A4, C1, C2** | Streamlined 3-deck HQ + `[+OPS]` toggle, synced `test_refined_combat_system.py`, full Crucible/Foundry save/load serialization, and boot Continue/New Campaign modal | PASS (6/6 gates) |
+| 2026-12-08 | **B1, B2, B4** | Imported & registered `pmc_aegis_visor` + `pmc_colossus_forge` (`boost`, `hit`, `destroyed`) and repaired 41 legacy `spr_ms_*` sprites (audit 67 -> 1) | PASS (6/6 gates) |
