@@ -1552,6 +1552,17 @@ if (_mars_locked) {
             scr_draw_hex_cell(_nx + 26, _ny + 12, 18, true);
             draw_set_alpha(1.0);
 
+            // Living War Map Frontline Threat Ring & Resource Yield Badge (A2)
+            if (_is_front && _t.controlling_faction == "pmc") {
+                draw_set_color(make_color_rgb(255, 70, 70));
+                draw_circle(_nx, _ny - 4, 30 + 2.5 * sin(current_time * 0.008), true);
+            }
+            if (_is_sel || _is_front) {
+                var _m_tag = (_t.material_type == "mat_tungsten") ? "W" : ((_t.material_type == "mat_silica_carb") ? "C" : ((_t.material_type == "mat_tritium") ? "Tr" : "Fx"));
+                draw_set_color(make_color_rgb(120, 240, 170));
+                draw_text_transformed(_nx - 24, _ny + 22, "+" + string(_t.daily_materials) + _m_tag + " +" + string(floor(_t.daily_credits / 1000)) + "k", 0.65, 0.65, 0);
+            }
+
             // Order Dispatch Reticle Overlay
             if (order_dispatch_mode) {
                 if (_t.id == order_origin_id) {
@@ -1837,7 +1848,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             scr_audio_play_ui("confirm");
             room_goto(rm_combat);
         }
-        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, "⚔️ SORTIE COMBAT SQUAD HERE", _sort_sec_hov, false, make_color_rgb(255, 100, 100));
+        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, ">> DEPLOY SQUAD TO SECTOR <<", _sort_sec_hov, false, make_color_rgb(255, 100, 100));
     }
 } else {
     if (selected_territory_id == "pmc_flagship_hephaestus") {
@@ -2062,11 +2073,19 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         draw_set_color(make_color_rgb(50, 80, 120));
         draw_rectangle(_dos_x + 16, _def_y + 15, _dos_x + 16 + _dbar_w, _def_y + 23, true);
 
-        // Frontline Combat Alert & Garrison
+        // Frontline Combat Alert & Adjacent Hostile Threat Readout (A2)
         var _is_front = scr_territory_is_frontline(_cur_t.id);
+        var _adj_hostiles = 0;
+        if (variable_struct_exists(_cur_t, "connected_ids")) {
+            for (var hi = 0; hi < array_length(_cur_t.connected_ids); hi++) {
+                var _nt = scr_territory_get(_cur_t.connected_ids[hi]);
+                if (!is_undefined(_nt) && _nt.controlling_faction != _cur_t.controlling_faction) _adj_hostiles++;
+            }
+        }
         var _f_alert_y = _def_y + 28;
+        var _threat_str = (_is_front && _cur_t.controlling_faction == "pmc") ? ("! THREAT: CRITICAL (" + string(_adj_hostiles) + " ADJACENT HOSTILE)") : (_is_front ? "★ CONTESTED FRONTLINE BATTLEGROUND" : "✓ SECURE TERRITORIAL SECTOR");
         draw_set_color(_is_front ? make_color_rgb(255, 80, 80) : make_color_rgb(80, 220, 140));
-        draw_text_transformed(_dos_x + 16, _f_alert_y, _is_front ? "★ CONTESTED FRONTLINE BATTLEGROUND" : "✓ SECURE TERRITORIAL SECTOR", 0.74, 0.74, 0);
+        draw_text_transformed(_dos_x + 16, _f_alert_y, _threat_str, 0.72, 0.72, 0);
 
         // Tactical Lore Brief & Strategic Asset (Ends cleanly by Y: 448, leaving wide buffer before buttons)
         draw_set_color(make_color_rgb(160, 190, 220));
@@ -2159,7 +2178,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             scr_audio_play_ui("confirm");
             room_goto(rm_combat);
         }
-        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, "⚔️ SORTIE COMBAT SQUAD HERE", _sort_sec_hov, false, make_color_rgb(255, 100, 100));
+        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, ">> DEPLOY SQUAD TO SECTOR <<", _sort_sec_hov, false, make_color_rgb(255, 100, 100));
         }
     }
 }
