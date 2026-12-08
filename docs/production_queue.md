@@ -13,6 +13,7 @@ python tools/test_phase4_validation.py
 python tools/test_debug_mech_builder_and_mining.py
 python tools/test_sortie_flow.py
 python tools/test_onboarding_tutorial_pipeline.py
+python tools/test_refined_combat_system.py
 ```
 If any sprite was added or modified:
 ```powershell
@@ -37,6 +38,13 @@ python tools/audit_sprites.py
 ## Phase C — Persistence & Boot Flow Hardening
 - [x] **C1. Save/Load Serialization Audit (`scripts/scr_save_system/scr_save_system.gml`):** Ensure `discovered_alloy_codex`, `foundry_variants`, `refinery_method_idx`, `crucible_process_method`, and `has_seen_syndicate_standdown` serialize and restore cleanly.
 - [x] **C2. Boot Continue / New Campaign Prompt (`obj_HQTerminal`):** When `pmc_save_slot_1.json` exists on startup, offer a clean `[CONTINUE CAMPAIGN]` vs `[NEW CAMPAIGN]` modal before launching the cabin intro.
+
+## Phase D — Continuous Gameplay Expansion (Core Loop Features & Components)
+- [ ] **D1. Enemy Counter-Offensive & Sector Defense Battles (`ADVANCE DAY`):** On `end_turn()`, adjacent hostile factions can stage visible invasion alerts on contested PMC frontline sectors, letting the player defend manually in `rm_combat` or fortify to hold the line.
+- [ ] **D2. Schedule-1 Style Alloy & Custom Frame Arms Market (`[4] CONTRACTS` / `[3] R&D FORGE`):** Let the player sell surplus cooked custom alloy ingots (`S`-Grade / high-purity batches) or custom-stamped PMC frames directly to factions for Credits + Faction Standing.
+- [ ] **D3. Pilot Ace Traits & Lineage Synergy in Combat (`obj_BattleManager`):** Wire pilot perks (`Point-Blank Specialist`, `Chaff Decoy`, `Scrapper's Eye`) + alloy traits (`Kinetic Hardened`, `Plasma Conduit`, `Cryo-Crystalline`) into live combat modifiers and floating HUD tags.
+- [ ] **D4. Dynamic Orbital Drop-Pod & Black-Ops Ambush Encounters (`obj_NemesisManager` + `rm_combat`):** Surface active Nemesis ambush probability in the HQ War Map and spawn Nemesis reinforcements dynamically during contested frontline battles.
+- [ ] **D5. Clean `spr_ms_oberon_idle` Final White Halo (`tools/audit_sprites.py`):** Bring `tools/audit_sprites.py` to **0 total issues** across all 267+ sprites in the project.
 
 ---
 
