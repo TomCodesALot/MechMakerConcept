@@ -32,7 +32,7 @@ python tools/audit_sprites.py
 ## Phase B — Art & Animation Pipeline (Batch 3 + Legacy Audit)
 - [x] **B1. PMC Aegis Visor (`spr_ms_pmc_aegis_visor_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_aegis_visor.png` on `#FF00FF`, pass `art-asset-analyst.md` visual check, import (`160x160`, `(80, 145)`), register in `MechMakerConcept.yyp`, and verify `0` audit issues.
 - [x] **B2. PMC Colossus Forge (`spr_ms_pmc_colossus_forge_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_colossus_forge.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
-- [ ] **B3. PMC Stratos Vector (`spr_ms_pmc_stratos_vector_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_stratos_vector.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
+- [x] **B3. PMC Stratos Vector (`spr_ms_pmc_stratos_vector_*`) — `boost`, `hit`, `destroyed`:** Generate from `spr_ms_pmc_stratos_vector.png` on `#FF00FF`, pass visual check, import, register in `MechMakerConcept.yyp`, and verify `0` audit issues.
 - [x] **B4. Legacy Sprite Audit Cleanup (`tools/audit_sprites.py`):** Clean interior 1px `[PINHOLES]` and `[WHITE HALO]` artifacts on core faction suits (`centurion`, `aether`, `bloodhound`, `ballista`, `chronos`) while preserving silhouettes.
 
 ## Phase C — Persistence & Boot Flow Hardening
@@ -44,7 +44,7 @@ python tools/audit_sprites.py
 - [ ] **D2. Schedule-1 Style Alloy & Custom Frame Arms Market (`[4] CONTRACTS` / `[3] R&D FORGE`):** Let the player sell surplus cooked custom alloy ingots (`S`-Grade / high-purity batches) or custom-stamped PMC frames directly to factions for Credits + Faction Standing.
 - [ ] **D3. Pilot Ace Traits & Lineage Synergy in Combat (`obj_BattleManager`):** Wire pilot perks (`Point-Blank Specialist`, `Chaff Decoy`, `Scrapper's Eye`) + alloy traits (`Kinetic Hardened`, `Plasma Conduit`, `Cryo-Crystalline`) into live combat modifiers and floating HUD tags.
 - [ ] **D4. Dynamic Orbital Drop-Pod & Black-Ops Ambush Encounters (`obj_NemesisManager` + `rm_combat`):** Surface active Nemesis ambush probability in the HQ War Map and spawn Nemesis reinforcements dynamically during contested frontline battles.
-- [ ] **D5. Clean `spr_ms_oberon_idle` Final White Halo (`tools/audit_sprites.py`):** Bring `tools/audit_sprites.py` to **0 total issues** across all 267+ sprites in the project.
+- [x] **D5. Clean `spr_ms_oberon_idle` Final White Halo (`tools/audit_sprites.py`):** Bring `tools/audit_sprites.py` to **0 total issues** across all 267+ sprites in the project.
 
 ---
 
@@ -55,3 +55,4 @@ python tools/audit_sprites.py
 | 2026-12-08 | **A2** | Added Living War Map frontline threat rings, resource yield tags, adjacent hostile threat readout & `[DEPLOY SQUAD TO SECTOR]` | PASS (5/5 gates) |
 | 2026-12-08 | **A3, A4, C1, C2** | Streamlined 3-deck HQ + `[+OPS]` toggle, synced `test_refined_combat_system.py`, full Crucible/Foundry save/load serialization, and boot Continue/New Campaign modal | PASS (6/6 gates) |
 | 2026-12-08 | **B1, B2, B4** | Imported & registered `pmc_aegis_visor` + `pmc_colossus_forge` (`boost`, `hit`, `destroyed`) and repaired 41 legacy `spr_ms_*` sprites (audit 67 -> 1) | PASS (6/6 gates) |
+| 2026-12-09 | **B3, D5** | Imported & registered `pmc_stratos_vector` (`boost`, `hit`, `destroyed`) and outlined `spr_ms_oberon_idle` (audit: **0 issues** across 270 sprites) | PASS (6/6 gates) |
