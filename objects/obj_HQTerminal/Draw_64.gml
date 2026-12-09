@@ -2104,8 +2104,12 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         }
         var _f_alert_y = _def_y + 28;
         var _threat_str = (_is_front && _cur_t.controlling_faction == "pmc") ? ("! THREAT: CRITICAL (" + string(_adj_hostiles) + " ADJACENT HOSTILE)") : (_is_front ? "★ CONTESTED FRONTLINE BATTLEGROUND" : "✓ SECURE TERRITORIAL SECTOR");
+        if (_is_front && instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "active_nemeses") && array_length(obj_NemesisManager.active_nemeses) > 0) {
+            var _amb_pct = min(45, 5 + array_length(obj_NemesisManager.active_nemeses) * 3);
+            _threat_str += " | AMBUSH: " + string(_amb_pct) + "%";
+        }
         draw_set_color(_is_front ? make_color_rgb(255, 80, 80) : make_color_rgb(80, 220, 140));
-        draw_text_transformed(_dos_x + 16, _f_alert_y, _threat_str, 0.72, 0.72, 0);
+        draw_text_transformed(_dos_x + 16, _f_alert_y, _threat_str, 0.70, 0.70, 0);
 
         // Tactical Lore Brief & Strategic Asset (Ends cleanly by Y: 448, leaving wide buffer before buttons)
         draw_set_color(make_color_rgb(160, 190, 220));

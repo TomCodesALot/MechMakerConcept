@@ -2087,6 +2087,38 @@ if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.f
                     if (array_contains(_matched_p.rank_perks, "Overdrive")) {
                         _un.has_overdrive = true;
                     }
+                    if (array_contains(_matched_p.rank_perks, "Point-Blank Specialist")) {
+                        _un.accuracy = min(99, _un.accuracy + 12);
+                        add_log("[ACE PERK] " + _matched_p.callsign + " active 'Point-Blank Specialist' (+12% Acc)!");
+                    }
+                    if (array_contains(_matched_p.rank_perks, "Chaff Decoy")) {
+                        _un.evasion = min(75, _un.evasion + 12);
+                        add_log("[ACE PERK] " + _matched_p.callsign + " active 'Chaff Decoy' (+12% Evasion)!");
+                    }
+                    if (array_contains(_matched_p.rank_perks, "Scrapper's Eye")) {
+                        _un.crit_chance = min(99, (variable_struct_exists(_un, "crit_chance") ? _un.crit_chance : 10) + 10);
+                        add_log("[ACE PERK] " + _matched_p.callsign + " active 'Scrapper's Eye' (+10% Crit)!");
+                    }
+                }
+            }
+            // D3: Custom Cooked Alloy Trait Synergy in Combat
+            var _u_aid = variable_struct_exists(_un, "alloy_id") ? _un.alloy_id : "";
+            if (_u_aid != "" && instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.alloy_catalog, _u_aid)) {
+                var _u_al = variable_struct_get(obj_GameManager.alloy_catalog, _u_aid);
+                var _tr = variable_struct_exists(_u_al, "trait_name") ? _u_al.trait_name : "";
+                if (_tr == "Kinetic Hardened") {
+                    _un.armor = (_un.armor ?? 20) + 10;
+                    add_log("[ALLOY SYNERGY] " + _un.callsign + " (" + _tr + "): +10 Armor!");
+                } else if (_tr == "Zero-Void Matrix") {
+                    _un.max_hp = floor(_un.max_hp * 1.10); _un.hp = _un.max_hp;
+                    add_log("[ALLOY SYNERGY] " + _un.callsign + " (" + _tr + "): +10% Hull HP!");
+                } else if (_tr == "Plasma Conduit") {
+                    _un.accuracy = min(99, _un.accuracy + 8);
+                    add_log("[ALLOY SYNERGY] " + _un.callsign + " (" + _tr + "): +8% Accuracy!");
+                } else if (_tr == "Cryo-Crystalline") {
+                    _un.move_range = (_un.move_range ?? 4) + 1;
+                    _un.evasion = min(75, _un.evasion + 10);
+                    add_log("[ALLOY SYNERGY] " + _un.callsign + " (" + _tr + "): +1 Move & +10% Eva!");
                 }
             }
         }

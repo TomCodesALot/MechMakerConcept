@@ -42,9 +42,14 @@ python tools/audit_sprites.py
 ## Phase D — Continuous Gameplay Expansion (Core Loop Features & Components)
 - [x] **D1. Enemy Counter-Offensive & Sector Defense Battles (`ADVANCE DAY`):** On `end_turn()`, adjacent hostile factions can stage visible invasion alerts on contested PMC frontline sectors, letting the player defend manually in `rm_combat` or fortify to hold the line.
 - [x] **D2. Schedule-1 Style Alloy & Custom Frame Arms Market (`[4] CONTRACTS` / `[3] R&D FORGE`):** Let the player sell surplus cooked custom alloy ingots (`S`-Grade / high-purity batches) or custom-stamped PMC frames directly to factions for Credits + Faction Standing.
-- [ ] **D3. Pilot Ace Traits & Lineage Synergy in Combat (`obj_BattleManager`):** Wire pilot perks (`Point-Blank Specialist`, `Chaff Decoy`, `Scrapper's Eye`) + alloy traits (`Kinetic Hardened`, `Plasma Conduit`, `Cryo-Crystalline`) into live combat modifiers and floating HUD tags.
-- [ ] **D4. Dynamic Orbital Drop-Pod & Black-Ops Ambush Encounters (`obj_NemesisManager` + `rm_combat`):** Surface active Nemesis ambush probability in the HQ War Map and spawn Nemesis reinforcements dynamically during contested frontline battles.
+- [x] **D3. Pilot Ace Traits & Lineage Synergy in Combat (`obj_BattleManager`):** Wire pilot perks (`Point-Blank Specialist`, `Chaff Decoy`, `Scrapper's Eye`) + alloy traits (`Kinetic Hardened`, `Plasma Conduit`, `Cryo-Crystalline`) into live combat modifiers and floating HUD tags.
+- [x] **D4. Dynamic Orbital Drop-Pod & Black-Ops Ambush Encounters (`obj_NemesisManager` + `rm_combat`):** Surface active Nemesis ambush probability in the HQ War Map and spawn Nemesis reinforcements dynamically during contested frontline battles.
 - [x] **D5. Clean `spr_ms_oberon_idle` Final White Halo (`tools/audit_sprites.py`):** Bring `tools/audit_sprites.py` to **0 total issues** across all 267+ sprites in the project.
+
+## Phase E — Ongoing Autonomous Polish & Depth (Next Scheduled Queue)
+- [ ] **E1. Post-Battle Salvage & Alloy Yield Debrief Card (`obj_BattleManager` -> `obj_HQTerminal`):** Show salvaged parts, rare ore drops, and pilot XP/rank-ups in a clean post-sortie summary toast/card.
+- [ ] **E2. Squadron Formation & Pre-Sortie Role Tagging (`[2] HANGAR`):** Allow tagging each of the 4 sortie slots as `VANGUARD`, `ASSAULT`, or `SUPPORT` with clear combat buffs.
+- [ ] **E3. Dynamic Custom-Alloy Faction Bounties (`[4] CONTRACTS`):** Generate faction procurement orders requesting specific *Schedule 1* Alloy Traits (e.g. `Plasma Conduit` / `Zero-Void Matrix`) for 2x Credits + Standing.
 
 ---
 
@@ -57,3 +62,4 @@ python tools/audit_sprites.py
 | 2026-12-08 | **B1, B2, B4** | Imported & registered `pmc_aegis_visor` + `pmc_colossus_forge` (`boost`, `hit`, `destroyed`) and repaired 41 legacy `spr_ms_*` sprites (audit 67 -> 1) | PASS (6/6 gates) |
 | 2026-12-09 | **B3, D5** | Imported & registered `pmc_stratos_vector` (`boost`, `hit`, `destroyed`) and outlined `spr_ms_oberon_idle` (audit: **0 issues** across 270 sprites) | PASS (6/6 gates) |
 | 2026-12-09 | **D1, D2** | Added Frontline Counter-Offensive Defense alerts on `end_turn()` and `[SELL]` Arms Market on Discovered Alloy Codex cards | PASS (6/6 gates) |
+| 2026-12-09 | **D3, D4** | Wired Pilot Ace Perks + Cooked Alloy Traits in `obj_BattleManager`, surfaced Nemesis Ambush Risk % in War Map, and queued Phase E | PASS (6/6 gates) |
