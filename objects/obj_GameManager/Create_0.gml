@@ -126,6 +126,7 @@ timeline_era_year_start = 214;
 has_completed_dossier = false;
 has_completed_prologue = false;
 prologue_active = false;
+pending_sector_defense = undefined;
 has_completed_intro = false;
 foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
 has_calibrated_foundry = false;
@@ -1753,6 +1754,40 @@ end_turn = function() {
         if (current_turn % 7 == 0) {
             obj_FactionManager.simulate_war_turn();
             array_push(last_turn_events, "* WAR SHIFT: " + obj_FactionManager.territory_control.last_shift_report);
+        }
+
+        // D1: Enemy Frontline Counter-Offensive Staging (HOI4 / Gihren's Greed Strategic Pressure)
+        if (is_undefined(pending_sector_defense) && has_completed_prologue && current_turn >= 2 && random(100) < 25) {
+            var _regs = ["Earth Sphere", "Space & Colonies", "Mars Sphere"];
+            var _candidates = [];
+            for (var ri = 0; ri < 3; ri++) {
+                var _rlist = scr_territory_get_by_region(_regs[ri]);
+                for (var ti = 0; ti < array_length(_rlist); ti++) {
+                    var _sec = _rlist[ti];
+                    if (_sec.controlling_faction == "pmc" && scr_territory_is_frontline(_sec.id)) {
+                        for (var ci = 0; ci < array_length(_sec.connected_ids); ci++) {
+                            var _adj = scr_territory_get(_sec.connected_ids[ci]);
+                            if (!is_undefined(_adj) && _adj.controlling_faction != "pmc") {
+                                array_push(_candidates, { sector: _sec, attacker: _adj.controlling_faction });
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (array_length(_candidates) > 0) {
+                var _pick = _candidates[irandom(array_length(_candidates) - 1)];
+                pending_sector_defense = {
+                    sector_id: _pick.sector.id,
+                    sector_name: _pick.sector.name,
+                    region: _pick.sector.region,
+                    subregion: _pick.sector.subregion,
+                    attacker_faction: _pick.attacker,
+                    defense_rating: _pick.sector.defense_rating,
+                    garrison_unit: _pick.sector.garrison_unit
+                };
+                array_push(last_turn_events, "! COUNTER-OFFENSIVE: Hostile vanguard advancing on " + _pick.sector.name + "!");
+            }
         }
     }
 

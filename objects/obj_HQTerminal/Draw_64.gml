@@ -3492,13 +3492,15 @@ if (active_tab == 0) {
                 draw_text(_met_x + 92, _cy + 8, _al_item.name + " [" + _al_item.code + "]");
                 draw_set_color(c_white);
                 draw_text(_met_x + 92, _cy + 26, "Armor HP: " + string(_al_item.armor_hp) + " | Diss: " + string(_al_item.thermal_rate) + " | Trait: " + (variable_struct_get(_al_item, "trait_name") ?? "Standard"));
+                var _al_stock = instance_exists(obj_GameManager) ? obj_GameManager.get_alloy(_al_item.code) : 0;
+                var _sell_cr = 8000 + (_al_item.tier ?? 1) * 4000;
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " | " + (variable_struct_get(_al_item, "process_method") ?? "ARC_SMELT"));
+                draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " | Stock: " + string(_al_stock) + "x");
 
-                // 1-Click [RE-COOK] & [TO HANGAR] Buttons
-                var _rc_x = _met_x + _met_w - 208;
+                // 1-Click [RE-COOK], [SELL], & [TO HANGAR] Buttons (D2 Arms Market)
+                var _rc_x = _met_x + _met_w - 296;
                 var _rc_y = _cy + 22;
-                var _rc_hov = (_mx >= _rc_x && _mx <= _rc_x + 88 && _my >= _rc_y && _my <= _rc_y + 30);
+                var _rc_hov = (_mx >= _rc_x && _mx <= _rc_x + 84 && _my >= _rc_y && _my <= _rc_y + 30);
                 if (_rc_hov && _click && variable_struct_exists(_al_item, "raw_inputs")) {
                     crucible_purge_hopper();
                     var _ri = _al_item.raw_inputs;
@@ -3512,9 +3514,22 @@ if (active_tab == 0) {
                     crucible_subview = 0;
                     show_toast("LOADED FORMULA: " + _al_item.name + " -> Ready to Cook!", c_aqua);
                 }
-                scr_draw_snes_button(_rc_x, _rc_y, 88, 30, "[RE-COOK]", _rc_hov, false, make_color_rgb(80, 220, 140));
+                scr_draw_snes_button(_rc_x, _rc_y, 84, 30, "[RE-COOK]", _rc_hov, false, make_color_rgb(80, 220, 140));
 
-                var _th_x = _met_x + _met_w - 114;
+                var _sl_x = _met_x + _met_w - 206;
+                var _sl_hov = (_mx >= _sl_x && _mx <= _sl_x + 88 && _my >= _rc_y && _my <= _rc_y + 30);
+                if (_sl_hov && _click && instance_exists(obj_GameManager)) {
+                    if (obj_GameManager.spend_alloy(_al_item.code, 1)) {
+                        obj_GameManager.add_funds(_sell_cr);
+                        scr_audio_play_ui("confirm");
+                        show_toast("ARMS MARKET: Sold 1x " + _al_item.name + " for +" + string(_sell_cr) + " Cr!", c_yellow);
+                    } else {
+                        show_toast("NO STOCK: Cook 1x " + _al_item.name + " first to sell!", c_orange);
+                    }
+                }
+                scr_draw_snes_button(_sl_x, _rc_y, 88, 30, "SELL +" + string(floor(_sell_cr / 1000)) + "k", _sl_hov, false, (_al_stock > 0) ? make_color_rgb(255, 200, 70) : make_color_rgb(100, 100, 110));
+
+                var _th_x = _met_x + _met_w - 112;
                 var _th_hov = (_mx >= _th_x && _mx <= _th_x + 92 && _my >= _rc_y && _my <= _rc_y + 30);
                 if (_th_hov && _click) {
                     foundry_alloy_idx = 10 + _cidx;
@@ -10552,4 +10567,56 @@ if (show_boot_continue_modal && !title_screen_active) {
     }
     scr_draw_snes_button(_bx0 + 24, _by0 + 144, 218, 42, ">> CONTINUE SAVED <<", _cont_hov, false, make_color_rgb(80, 230, 140));
     scr_draw_snes_button(_bx0 + 258, _by0 + 144, 218, 42, "[NEW CAMPAIGN]", _new_hov, false, make_color_rgb(240, 170, 60));
+}
+
+// =========================================================================
+// FRONTLINE SECTOR COUNTER-OFFENSIVE DEFENSE MODAL (D1)
+// =========================================================================
+if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_sector_defense) && !show_boot_continue_modal && !scr_vn_is_active()) {
+    var _sd = obj_GameManager.pending_sector_defense;
+    draw_set_color(c_black);
+    draw_set_alpha(0.75);
+    draw_rectangle(0, 0, 1366, 768, false);
+    draw_set_alpha(1.0);
+
+    var _dx0 = 403;
+    var _dy0 = 244;
+    var _dw = 560;
+    var _dh = 240;
+    scr_draw_snes_panel(_dx0, _dy0, _dw, _dh, "FRONTLINE COUNTER-OFFENSIVE ALERT!", make_color_rgb(255, 80, 70), true);
+
+    draw_set_color(make_color_rgb(255, 220, 100));
+    draw_text(_dx0 + 24, _dy0 + 44, "HOSTILE VANGUARD ADVANCING ON: " + string_upper(_sd.sector_name));
+    draw_set_color(c_white);
+    draw_text_ext(_dx0 + 24, _dy0 + 70, "Enemy mobile suits from adjacent hostile territory are breaching your perimeter! Deploy your squad to defend the sector or authorize emergency fortification.", 18, _dw - 48);
+
+    var _def_m_hov = (_mx >= _dx0 + 24 && _mx <= _dx0 + 290 && _my >= _dy0 + 170 && _my <= _dy0 + 212);
+    var _def_a_hov = (_mx >= _dx0 + 306 && _mx <= _dx0 + 536 && _my >= _dy0 + 170 && _my <= _dy0 + 212);
+    if (_def_m_hov && _raw_click && room_exists(rm_combat)) {
+        obj_GameManager.active_combat_context = {
+            sector_id: _sd.sector_id,
+            sector_name: _sd.sector_name,
+            region: _sd.region,
+            subregion: _sd.subregion,
+            controlling_faction: _sd.attacker_faction,
+            defense_rating: _sd.defense_rating,
+            garrison_unit: _sd.garrison_unit,
+            is_invasion: false,
+            origin_base_id: _sd.sector_id
+        };
+        obj_GameManager.pending_sector_defense = undefined;
+        scr_audio_play_ui("confirm");
+        room_goto(rm_combat);
+    }
+    if (_def_a_hov && _raw_click) {
+        if (obj_GameManager.spend_funds(5000)) {
+            obj_GameManager.pending_sector_defense = undefined;
+            scr_audio_play_ui("confirm");
+            show_toast("PERIMETER FORTIFIED: Counter-offensive repulsed (-5,000 Cr)!", c_lime);
+        } else {
+            show_toast("INSUFFICIENT FUNDS (Requires 5,000 Cr) — DEFEND MANUALLY!", c_red);
+        }
+    }
+    scr_draw_snes_button(_dx0 + 24, _dy0 + 170, 266, 42, ">> DEFEND MANUALLY <<", _def_m_hov, false, make_color_rgb(255, 100, 80));
+    scr_draw_snes_button(_dx0 + 306, _dy0 + 170, 230, 42, "[HOLD LINE -5k Cr]", _def_a_hov, false, make_color_rgb(80, 220, 140));
 }
