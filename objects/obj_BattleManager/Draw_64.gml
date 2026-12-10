@@ -615,7 +615,11 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         is_win: _is_win,
                         sector_id: _ctx.sector_id,
                         sector_name: _ctx.sector_name,
-                        controlling_faction: _ctx.controlling_faction
+                        controlling_faction: _ctx.controlling_faction,
+                        credits_gained: _is_win ? 180000 : 0,
+                        alloy_gained: _is_win ? 4 : 0,
+                        tungsten_gained: _is_win ? 25 : 0,
+                        xp_gained: _is_win ? 40 : 15
                     };
                     obj_GameManager.active_combat_context = undefined;
                 }

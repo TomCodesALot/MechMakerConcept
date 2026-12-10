@@ -16,6 +16,8 @@ var _sx = random_range(-crucible_shake, crucible_shake);
 // Check Return from rm_combat Tactical Sortie
 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report)) {
     var _lbr = obj_GameManager.last_battle_report;
+    debrief_report = _lbr;
+    debrief_modal_open = true;
     if (_lbr.is_win) {
         show_toast("★ TACTICAL VICTORY! " + string_upper(_lbr.sector_name) + " CONQUERED VIA MANUAL SORTIE! ★", make_color_rgb(255, 215, 60));
         scr_audio_play_ui("confirm");
@@ -3473,11 +3475,44 @@ if (active_tab == 0) {
             var _codex_list = scr_alloy_codex_get_all();
             var _cdx_len = array_length(_codex_list);
 
-            draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_met_x + 16, _met_y + 44, "DISCOVERED ALLOY CODEX // CATALOGED PROCEDURAL FORMULAS (" + string(_cdx_len) + "):");
+            // E3: Priority Alloy Bounty Banner in Forge Codex
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_alloy_bounty") && is_struct(obj_GameManager.active_alloy_bounty)) {
+                var _ab = obj_GameManager.active_alloy_bounty;
+                var _bx1 = _met_x + 16;
+                var _by1 = _met_y + 38;
+                var _bx2 = _met_x + _met_w - 16;
+                var _by2 = _by1 + 26;
+                draw_set_color(_ab.fulfilled ? make_color_rgb(16, 36, 24) : make_color_rgb(38, 28, 14));
+                draw_rectangle(_bx1, _by1, _bx2, _by2, false);
+                draw_set_color(_ab.fulfilled ? make_color_rgb(80, 220, 140) : make_color_rgb(255, 200, 60));
+                draw_rectangle(_bx1, _by1, _bx2, _by2, true);
+                var _b_txt = _ab.fulfilled
+                    ? ("PRIORITY BOUNTY FULFILLED (" + _ab.faction_name + " // +" + string(_ab.reward_cr) + " Cr)")
+                    : ("PRIORITY BOUNTY [" + _ab.faction_name + "]: 2x [" + _ab.req_trait + "] -> +" + string(_ab.reward_cr) + " Cr & +" + string(_ab.reward_standing) + " Standing");
+                draw_set_color(_ab.fulfilled ? make_color_rgb(120, 255, 160) : make_color_rgb(255, 225, 120));
+                draw_text(_bx1 + 8, _by1 + 5, _b_txt);
+                if (!_ab.fulfilled) {
+                    var _has_match = !is_undefined(obj_GameManager.find_matching_bounty_alloy(_ab.req_trait));
+                    var _dl_x = _bx2 - 144;
+                    var _dl_hov = (_mx >= _dl_x && _mx <= _bx2 - 6 && _my >= _by1 + 3 && _my <= _by2 - 3);
+                    if (_dl_hov && _click) {
+                        if (_has_match && obj_GameManager.fulfill_alloy_bounty()) {
+                            scr_audio_play_ui("confirm");
+                            show_toast("BOUNTY DELIVERED: +" + string(_ab.reward_cr) + " Cr & +" + string(_ab.reward_standing) + " Standing!", c_lime);
+                        } else {
+                            scr_audio_play_ui("cancel");
+                            show_toast("NEED 2x [" + _ab.req_trait + "] INGOTS TO DELIVER!", c_red);
+                        }
+                    }
+                    scr_draw_snes_button(_dl_x, _by1 + 3, 138, 20, _has_match ? ">> DELIVER 2x <<" : "[NEED 2x TRAIT]", _dl_hov, false, _has_match ? make_color_rgb(80, 220, 140) : make_color_rgb(130, 110, 80));
+                }
+            }
 
-            var _cdx_card_h = 76;
-            var _cdx_y_start = _met_y + 68;
+            draw_set_color(make_color_rgb(100, 220, 255));
+            draw_text(_met_x + 16, _met_y + 68, "DISCOVERED ALLOY CODEX // CATALOGED PROCEDURAL FORMULAS (" + string(_cdx_len) + "):");
+
+            var _cdx_card_h = 68;
+            var _cdx_y_start = _met_y + 88;
 
             for (var ci = 0; ci < min(5, _cdx_len); ci++) {
                 var _cidx = ci + codex_scroll_offset;
@@ -4441,7 +4476,14 @@ else if (rd_subtab == 1) {
             else if (_astat == "ace_custom") { _stat_tag = "[ACE]"; _stat_col = make_color_rgb(220, 150, 255); }
 
             draw_set_color(_stat_col);
-            draw_text(_col1_x + _col1_w - 96, _iy + 28, _stat_tag);
+            var _slot_tag = "";
+            if (bp_archive_source == 0 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_sortie_slot")) {
+                var _ls = obj_GameManager.get_sortie_slot(_u_idx);
+                if (_ls != -1 && _ls < array_length(squad_slot_roles)) {
+                    _slot_tag = "[S" + string(_ls + 1) + ":" + string_copy(squad_slot_roles[_ls], 1, 3) + "] ";
+                }
+            }
+            draw_text(_col1_x + _col1_w - 150, _iy + 28, _slot_tag + _stat_tag);
         }
 
         // Scroll navigation buttons if items > visible
@@ -4759,6 +4801,26 @@ else if (rd_subtab == 1) {
                         if (_s_hov && mouse_check_button_pressed(mb_left)) {
                             obj_GameManager.toggle_sortie_mech(bp_archive_selected_idx);
                             scr_audio_play_ui("click");
+                        }
+                        if (_in_sortie && _s_slot >= 0 && _s_slot < array_length(squad_slot_roles)) {
+                            var _rlx1 = _sbx2 + 8;
+                            var _rly1 = _sby1;
+                            var _rlx2 = _rlx1 + 148;
+                            var _rly2 = _sby2;
+                            var _rl_hov = point_in_rectangle(_mx, _my, _rlx1, _rly1, _rlx2, _rly2);
+                            var _cur_role = squad_slot_roles[_s_slot];
+                            var _role_col = (_cur_role == "VANGUARD") ? make_color_rgb(255, 200, 70) : ((_cur_role == "SUPPORT") ? make_color_rgb(100, 230, 170) : make_color_rgb(110, 210, 255));
+                            draw_set_color(_rl_hov ? make_color_rgb(45, 65, 90) : make_color_rgb(22, 32, 46));
+                            draw_rectangle(_rlx1, _rly1, _rlx2, _rly2, false);
+                            draw_set_color(_role_col);
+                            draw_rectangle(_rlx1, _rly1, _rlx2, _rly2, true);
+                            draw_text(_rlx1 + 8, _rly1 + 6, "ROLE: " + _cur_role);
+                            if (_rl_hov && mouse_check_button_pressed(mb_left)) {
+                                var _next_role = (_cur_role == "VANGUARD") ? "ASSAULT" : ((_cur_role == "ASSAULT") ? "SUPPORT" : "VANGUARD");
+                                squad_slot_roles[_s_slot] = _next_role;
+                                scr_audio_play_ui("click");
+                                show_toast("SORTIE SLOT #" + string(_s_slot + 1) + " TAG: " + _next_role + " (Cosmetic)", _role_col);
+                            }
                         }
                     }
 
@@ -6214,6 +6276,39 @@ else if (active_tab == 2) {
             var _align_lbl = variable_instance_exists(_fm, "get_player_alignment_summary") ? _fm.get_player_alignment_summary() : "INDEPENDENT MERCENARY";
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_cb_x, _c_disp_y, "ALIGNMENT: [" + _align_lbl + "] // AVAILABLE CONTRACTS:");
+
+            // E3: Priority Alloy Bounty Strip on Contract Board
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_alloy_bounty") && is_struct(obj_GameManager.active_alloy_bounty)) {
+                var _ab2 = obj_GameManager.active_alloy_bounty;
+                var _abx1 = _cb_x + 480;
+                var _aby1 = _c_disp_y - 4;
+                var _abx2 = _cb_x + _cw;
+                var _aby2 = _aby1 + 24;
+                draw_set_color(_ab2.fulfilled ? make_color_rgb(16, 36, 24) : make_color_rgb(38, 28, 14));
+                draw_rectangle(_abx1, _aby1, _abx2, _aby2, false);
+                draw_set_color(_ab2.fulfilled ? make_color_rgb(80, 220, 140) : make_color_rgb(255, 200, 60));
+                draw_rectangle(_abx1, _aby1, _abx2, _aby2, true);
+                draw_set_color(_ab2.fulfilled ? make_color_rgb(120, 255, 160) : make_color_rgb(255, 225, 120));
+                var _b2_lbl = _ab2.fulfilled
+                    ? ("ALLOY BOUNTY DONE (" + _ab2.faction_name + ")")
+                    : ("BOUNTY: 2x [" + _ab2.req_trait + "] -> +48k Cr");
+                draw_text(_abx1 + 8, _aby1 + 4, _b2_lbl);
+                if (!_ab2.fulfilled) {
+                    var _has_m2 = !is_undefined(obj_GameManager.find_matching_bounty_alloy(_ab2.req_trait));
+                    var _dl2_x = _abx2 - 126;
+                    var _dl2_hov = (_mx >= _dl2_x && _mx <= _abx2 - 4 && _my >= _aby1 + 2 && _my <= _aby2 - 2);
+                    if (_dl2_hov && _click) {
+                        if (_has_m2 && obj_GameManager.fulfill_alloy_bounty()) {
+                            scr_audio_play_ui("confirm");
+                            show_toast("BOUNTY DELIVERED: +" + string(_ab2.reward_cr) + " Cr & +" + string(_ab2.reward_standing) + " Standing!", c_lime);
+                        } else {
+                            scr_audio_play_ui("cancel");
+                            show_toast("COOK 2x [" + _ab2.req_trait + "] INGOTS IN R&D FORGE!", c_red);
+                        }
+                    }
+                    scr_draw_snes_button(_dl2_x, _aby1 + 2, 122, 20, _has_m2 ? ">> DELIVER 2x <<" : "[NEED 2x TRAIT]", _dl2_hov, false, _has_m2 ? make_color_rgb(80, 220, 140) : make_color_rgb(130, 110, 80));
+                }
+            }
             
             var _avail_cnt = min(4, array_length(_fm.available_contracts));
             var _c_card_h = 70;
@@ -10623,4 +10718,110 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_se
     }
     scr_draw_snes_button(_dx0 + 24, _dy0 + 170, 266, 42, ">> DEFEND MANUALLY <<", _def_m_hov, false, make_color_rgb(255, 100, 80));
     scr_draw_snes_button(_dx0 + 306, _dy0 + 170, 230, 42, "[HOLD LINE -5k Cr]", _def_a_hov, false, make_color_rgb(80, 220, 140));
+}
+
+// =========================================================================
+// PHASE E1: POST-BATTLE SALVAGE & YIELD DEBRIEF CARD MODAL
+// =========================================================================
+if (debrief_modal_open && !is_undefined(debrief_report)) {
+    var _dr = debrief_report;
+    var _dwin = variable_struct_get(_dr, "is_win") ?? false;
+    var _dsec = string_upper(string(variable_struct_get(_dr, "sector_name") ?? "COMBAT SECTOR"));
+    var _dcr  = variable_struct_get(_dr, "credits_gained") ?? (_dwin ? 180000 : 0);
+    var _dall = variable_struct_get(_dr, "alloy_gained") ?? (_dwin ? 4 : 0);
+    var _dtng = variable_struct_get(_dr, "tungsten_gained") ?? (_dwin ? 25 : 0);
+    var _dxp  = variable_struct_get(_dr, "xp_gained") ?? (_dwin ? 40 : 15);
+
+    var _dmg_count = 0;
+    var _rep_total_cr = 0;
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "inventory") && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
+        var _dml = obj_GameManager.inventory.deployable_mechs;
+        for (var di = 0; di < array_length(_dml); di++) {
+            var _dm = _dml[di];
+            if (is_struct(_dm)) {
+                var _cpct = variable_struct_get(_dm, "current_condition_pct") ?? 1.0;
+                if (_cpct < 0.99) {
+                    _dmg_count++;
+                    var _dpct = clamp(1.0 - _cpct, 0.01, 1.0);
+                    _rep_total_cr += max(2500, floor(_dpct * 45000));
+                }
+            }
+        }
+    }
+
+    var _db_sw = display_get_gui_width();
+    var _db_sh = display_get_gui_height();
+    draw_set_alpha(0.76);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _db_sw, _db_sh, false);
+    draw_set_alpha(1);
+
+    var _dbw = 560;
+    var _dbh = 310;
+    var _dbx0 = floor((_db_sw - _dbw) * 0.5);
+    var _dby0 = floor((_db_sh - _dbh) * 0.5);
+    var _d_col = _dwin ? make_color_rgb(255, 215, 60) : make_color_rgb(255, 110, 90);
+    var _d_hdr = _dwin ? "SORTIE DEBRIEF // TACTICAL VICTORY" : "SORTIE DEBRIEF // TACTICAL WITHDRAWAL";
+
+    scr_draw_snes_panel(_dbx0, _dby0, _dbw, _dbh, _d_hdr, _d_col, true);
+
+    draw_set_color(c_white);
+    draw_text(_dbx0 + 24, _dby0 + 44, "THEATER SECTOR: " + _dsec);
+
+    draw_set_color(make_color_rgb(120, 225, 255));
+    draw_text(_dbx0 + 24, _dby0 + 74, "SALVAGE & COMBAT YIELD LOG:");
+
+    draw_set_color(_dwin ? make_color_rgb(100, 255, 140) : make_color_rgb(180, 195, 210));
+    draw_text(_dbx0 + 32, _dby0 + 98, "* Bounty Payout: +" + string(_dcr) + " Credits");
+    draw_text(_dbx0 + 32, _dby0 + 118, "* Salvaged Alloys: +" + string(_dall) + "x Vanguard Composite Ingots");
+    draw_text(_dbx0 + 32, _dby0 + 138, "* Rare Ore Recovered: +" + string(_dtng) + "x Raw Tungsten");
+    draw_set_color(make_color_rgb(255, 220, 100));
+    draw_text(_dbx0 + 32, _dby0 + 158, "* Active Pilot Combat XP: +" + string(_dxp) + " XP");
+
+    draw_set_color(_dmg_count > 0 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140));
+    var _hull_line = (_dmg_count > 0)
+        ? ("* Hull Attrition: " + string(_dmg_count) + " Unit(s) Damaged (Full Repair: " + string(_rep_total_cr) + " Cr)")
+        : "* Hull Attrition: All Mobile Suits at 100% Integrity";
+    draw_text(_dbx0 + 32, _dby0 + 186, _hull_line);
+
+    var _raw_click_db = mouse_check_button_pressed(mb_left);
+    if (_dmg_count > 0) {
+        var _rep_hov = point_in_rectangle(_mx, _my, _dbx0 + 24, _dby0 + 244, _dbx0 + 334, _dby0 + 286);
+        var _cls_hov = point_in_rectangle(_mx, _my, _dbx0 + 350, _dby0 + 244, _dbx0 + 536, _dby0 + 286);
+        var _can_aff = (instance_exists(obj_GameManager) && obj_GameManager.funds >= _rep_total_cr);
+
+        if (_rep_hov && _raw_click_db && instance_exists(obj_GameManager)) {
+            if (_can_aff && obj_GameManager.spend_funds(_rep_total_cr)) {
+                var _dml2 = obj_GameManager.inventory.deployable_mechs;
+                for (var di2 = 0; di2 < array_length(_dml2); di2++) {
+                    if (is_struct(_dml2[di2]) && (variable_struct_get(_dml2[di2], "current_condition_pct") ?? 1.0) < 0.99) {
+                        _dml2[di2].current_condition_pct = 1.0;
+                        _dml2[di2].status = "READY";
+                    }
+                }
+                scr_audio_play_ui("confirm");
+                show_toast("ALL DAMAGED SUITS REPAIRED (-" + string(_rep_total_cr) + " Cr)!", c_lime);
+                debrief_modal_open = false;
+                debrief_report = undefined;
+            } else {
+                scr_audio_play_ui("cancel");
+                show_toast("INSUFFICIENT CREDITS (" + string(_rep_total_cr) + " Cr needed)!", c_red);
+            }
+        }
+        if (_cls_hov && _raw_click_db) {
+            scr_audio_play_ui("click");
+            debrief_modal_open = false;
+            debrief_report = undefined;
+        }
+        scr_draw_snes_button(_dbx0 + 24, _dby0 + 244, 310, 42, "[REPAIR ALL & RETURN -" + string(_rep_total_cr) + " Cr]", _rep_hov, false, _can_aff ? make_color_rgb(80, 220, 140) : make_color_rgb(160, 80, 80));
+        scr_draw_snes_button(_dbx0 + 350, _dby0 + 244, 186, 42, "[RETURN TO HQ]", _cls_hov, false, make_color_rgb(120, 180, 220));
+    } else {
+        var _ok_hov = point_in_rectangle(_mx, _my, _dbx0 + 180, _dby0 + 244, _dbx0 + 380, _dby0 + 286);
+        if (_ok_hov && _raw_click_db) {
+            scr_audio_play_ui("confirm");
+            debrief_modal_open = false;
+            debrief_report = undefined;
+        }
+        scr_draw_snes_button(_dbx0 + 180, _dby0 + 244, 200, 42, "[REPAIR ALL & RETURN]", _ok_hov, false, make_color_rgb(80, 220, 140));
+    }
 }

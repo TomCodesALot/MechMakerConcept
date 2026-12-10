@@ -36,7 +36,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 chassis_salvage_progress: (variable_instance_exists(obj_GameManager, "chassis_salvage_progress") ? obj_GameManager.chassis_salvage_progress : {}),
                 unlocked_foreign_chassis: (variable_instance_exists(obj_GameManager, "unlocked_foreign_chassis") ? obj_GameManager.unlocked_foreign_chassis : {}),
                 foundry_variants: (variable_instance_exists(obj_GameManager, "foundry_variants") ? obj_GameManager.foundry_variants : []),
-                has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false)
+                has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
+                active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined)
             };
         }
 
@@ -66,7 +67,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
             _save_data.hq_state = {
                 refinery_method_idx: obj_HQTerminal.refinery_method_idx,
                 refinery_purity_mult: obj_HQTerminal.refinery_purity_mult,
-                crucible_process_method: obj_HQTerminal.crucible_process_method
+                crucible_process_method: obj_HQTerminal.crucible_process_method,
+                squad_slot_roles: obj_HQTerminal.squad_slot_roles
             };
         }
 
@@ -141,6 +143,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "unlocked_foreign_chassis") && is_struct(_gs.unlocked_foreign_chassis)) obj_GameManager.unlocked_foreign_chassis = _gs.unlocked_foreign_chassis;
             if (variable_struct_exists(_gs, "foundry_variants") && is_array(_gs.foundry_variants)) obj_GameManager.foundry_variants = _gs.foundry_variants;
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
+            if (variable_struct_exists(_gs, "active_alloy_bounty") && is_struct(_gs.active_alloy_bounty)) obj_GameManager.active_alloy_bounty = _gs.active_alloy_bounty;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
@@ -187,6 +190,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_hs, "refinery_method_idx")) obj_HQTerminal.refinery_method_idx = _hs.refinery_method_idx;
             if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
             if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
+            if (variable_struct_exists(_hs, "squad_slot_roles") && is_array(_hs.squad_slot_roles) && array_length(_hs.squad_slot_roles) == 4) obj_HQTerminal.squad_slot_roles = _hs.squad_slot_roles;
         }
 
         show_debug_message("[scr_save_system] Game successfully restored from '" + string(_slot_name) + "'");

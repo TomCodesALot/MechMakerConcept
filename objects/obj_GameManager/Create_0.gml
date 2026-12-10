@@ -132,6 +132,55 @@ foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
 has_calibrated_foundry = false;
 foundry_variants = []; // Saved custom blueprint variants inheriting from foundry_lineage
 
+// Phase E3: Daily Rotating Custom-Alloy Faction Bounty
+rotate_alloy_bounty = function(_turn_num) {
+    var _traits = ["Kinetic Hardened", "Zero-Void Matrix", "Plasma Conduit", "Cryo-Crystalline"];
+    var _factions = [
+        { id: "faction_a", name: "TERRAN HEGEMONY" },
+        { id: "faction_b", name: "COLONY SYNDICATE" },
+        { id: "faction_c", name: "MARS ZAIBATSU" },
+        { id: "faction_d", name: "OUTER BELT UNION" }
+    ];
+    var _t_idx = (_turn_num + irandom(3)) mod 4;
+    var _f_idx = (_turn_num + irandom(3)) mod 4;
+    return {
+        faction_id: _factions[_f_idx].id,
+        faction_name: _factions[_f_idx].name,
+        req_trait: _traits[_t_idx],
+        req_qty: 2,
+        reward_cr: 48000,
+        reward_standing: 10,
+        turn_issued: _turn_num,
+        fulfilled: false
+    };
+};
+active_alloy_bounty = rotate_alloy_bounty(1);
+
+find_matching_bounty_alloy = function(_req_trait) {
+    var _codex = scr_alloy_codex_get_all();
+    for (var i = 0; i < array_length(_codex); i++) {
+        var _c = _codex[i];
+        var _tr = variable_struct_get(_c, "trait_name") ?? "Standard";
+        if (_tr == _req_trait && get_alloy(_c.code) >= 2) {
+            return _c;
+        }
+    }
+    return undefined;
+};
+
+fulfill_alloy_bounty = function() {
+    if (is_undefined(active_alloy_bounty) || active_alloy_bounty.fulfilled) return false;
+    var _match = find_matching_bounty_alloy(active_alloy_bounty.req_trait);
+    if (is_undefined(_match)) return false;
+    if (!spend_alloy(_match.code, active_alloy_bounty.req_qty)) return false;
+    add_funds(active_alloy_bounty.reward_cr);
+    if (instance_exists(obj_FactionManager)) {
+        obj_FactionManager.modify_standing(active_alloy_bounty.faction_id, active_alloy_bounty.reward_standing);
+    }
+    active_alloy_bounty.fulfilled = true;
+    return true;
+};
+
 commander_backgrounds = {
     bg_terran_officer: {
         id: "bg_terran_officer",
@@ -1789,6 +1838,10 @@ end_turn = function() {
                 array_push(last_turn_events, "! COUNTER-OFFENSIVE: Hostile vanguard advancing on " + _pick.sector.name + "!");
             }
         }
+
+        // E3: Rotate Daily Custom-Alloy Faction Bounty
+        active_alloy_bounty = rotate_alloy_bounty(current_turn);
+        array_push(last_turn_events, "* BOUNTY BOARD: " + active_alloy_bounty.faction_name + " requests 2x [" + active_alloy_bounty.req_trait + "] Ingots (+48,000 Cr).");
     }
 
     // 6b. Dreadnought Flagship & Rival Corporate Evaluation (Doc 23)

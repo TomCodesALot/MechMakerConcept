@@ -1164,3 +1164,10 @@ stronghold_victory_data = undefined;
 stronghold_defeat_modal_open = false;
 stronghold_defeat_acknowledged = false;
 stronghold_defeat_data = undefined;
+
+// Phase E1: Post-Battle Salvage & Yield Debrief Card
+debrief_modal_open = false;
+debrief_report = undefined;
+
+// Phase E2: Cosmetic Squadron Formation Role Tags (No combat stat modifiers)
+squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];
