@@ -57,9 +57,12 @@ python tools/audit_sprites.py
 - [x] **F3. Foundry Batch Production Queue (`[3] R&D FORGE`):** Queue up to 3 consecutive variant chassis stamps (`queue_foundry_batch`) with auto-drain into Assembly Bays on `ADVANCE DAY`.
 
 ## Phase G — Next Scheduled Automation Queue
+> **Locked Combat Architecture:** The tactical battlefield (`obj_BattleManager` / `scr_isometric_math.gml`) MUST remain a **flat Top-Down 2D Tactical Grid with compact unit icons/tokens** (Super Robot Wars / Gihren's Greed style)—do NOT convert the tactical grid to isometric. Full-body animated sprites are reserved for the 2D Duel Clash (`05_combat_clash_and_debrief_placeholder.png`).
+
 - [ ] **G1. Sector Mining Outpost Upgrades (`[1] WAR MAP`):** Spend Credits/Tungsten on PMC-owned sectors to upgrade local extractor yield (`+25%` daily ore).
 - [ ] **G2. Crucible Catalyst Overclock Toggle (`[3] R&D FORGE`):** Optional high-risk/high-reward catalyst toggle boosting `S`-Grade synthesis odds at higher heat instability.
 - [ ] **G3. Post-Battle Ace Kill & MVP Highlights (`obj_BattleManager` -> `E1 Debrief`):** Record top-damaging allied unit and enemy kills in `last_battle_report` for the Debrief Card.
+- [ ] **G4. Top-Down Tactical Unit Tokens (`obj_BattleManager/Draw_0.gml`):** Render clean top-down tactical unit icons + 1-line HP/role badges (`VGD`/`AST`/`SUP`) on the top-down grid, reserving full-body sprites for the 2D Duel Clash.
 
 ---
 
