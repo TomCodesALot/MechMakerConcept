@@ -33,7 +33,7 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
 
 // Thermal Quench / Drill / Centrifuge Timing Minigame Tick
 if (quench_active) {
-    var _q_spd = (quench_mode == "DRILL") ? 0.022 : ((quench_mode == "CENTRIFUGE") ? 0.030 : 0.026);
+    var _q_spd = (quench_mode == "DRILL") ? 0.022 : ((quench_mode == "CENTRIFUGE") ? 0.030 : (crucible_overclock_enabled ? 0.038 : 0.026));
     quench_cursor += quench_dir * _q_spd;
     if (quench_cursor >= 1.0) { quench_cursor = 1.0; quench_dir = -1; }
     else if (quench_cursor <= 0.0) { quench_cursor = 0.0; quench_dir = 1; }

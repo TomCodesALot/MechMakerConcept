@@ -849,7 +849,9 @@ function scr_territory_process_daily_logistics() {
         var _t = variable_struct_get(_fm.territory_database, _keys[i]);
         if (_t.controlling_faction == "pmc" && _t.is_unlocked) {
             var _sup_pct = scr_territory_get_supply_bonus_pct(_t);
-            var _eff_mats = round(_t.daily_materials * (1.0 + (_sup_pct / 100.0)));
+            var _ext_lvl = variable_struct_exists(_t, "extractor_level") ? _t.extractor_level : 0;
+            var _ext_pct = _ext_lvl * 25;
+            var _eff_mats = round(_t.daily_materials * (1.0 + ((_sup_pct + _ext_pct) / 100.0)));
             _total_creds += _t.daily_credits;
             _total_mats += _eff_mats;
 
@@ -902,6 +904,42 @@ function scr_territory_fortify(_id) {
     _t.defense_rating = min(100, _t.defense_rating + 10);
     scr_audio_play_ui("confirm");
     if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FORTIFICATION UPGRADED: " + _t.name + " (DEF: " + string(_t.defense_rating) + ")");
+}
+
+// -----------------------------------------------------------------------------
+// G1: Upgrade PMC Sector Mining Outpost Extractor (+25% Daily Ore, Max Lvl 3)
+// -----------------------------------------------------------------------------
+function scr_territory_upgrade_extractor(_id) {
+    var _t = scr_territory_get(_id);
+    var _gm = instance_exists(obj_GameManager) ? instance_find(obj_GameManager, 0) : noone;
+    if (is_undefined(_t) || _gm == noone) return;
+
+    if (_t.controlling_faction != "pmc") {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("EXTRACTOR UPGRADE REQUIRES PMC CONTROL!", c_red);
+        return;
+    }
+
+    var _cur_lvl = variable_struct_exists(_t, "extractor_level") ? _t.extractor_level : 0;
+    if (_cur_lvl >= 3) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("EXTRACTOR ALREADY AT MAX LEVEL (LVL 3: +75% ORE)!", c_yellow);
+        return;
+    }
+
+    var _cost_cr = 15000;
+    var _cost_tung = 10;
+    var _cur_tung = (variable_struct_exists(_gm, "inventory") && variable_struct_exists(_gm.inventory, "raw_materials") && variable_struct_exists(_gm.inventory.raw_materials, "mat_tungsten")) ? _gm.inventory.raw_materials.mat_tungsten : 0;
+    if (_gm.funds < _cost_cr || _cur_tung < _cost_tung) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED 15,000 Cr + 10 Tungsten FOR EXTRACTOR UPGRADE!", c_red);
+        return;
+    }
+
+    _gm.spend_funds(_cost_cr);
+    variable_struct_set(_gm.inventory.raw_materials, "mat_tungsten", _cur_tung - _cost_tung);
+    _t.extractor_level = _cur_lvl + 1;
+    scr_audio_play_ui("confirm");
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("OUTPOST EXTRACTOR LVL " + string(_t.extractor_level) + ": +" + string(_t.extractor_level * 25) + "% DAILY ORE!", c_lime);
+    }
 }
 
 // -----------------------------------------------------------------------------

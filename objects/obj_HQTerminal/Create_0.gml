@@ -644,10 +644,11 @@ crucible_resolve_quench = function() {
         return;
     }
 
-    if (_in_green) {
+    if (_in_green || (crucible_overclock_enabled && quench_mode == "ALLOY" && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
         quench_last_grade = "S";
-        quench_bonus_mult = 1.20;
-        quench_bonus_yield = 1;
+        quench_bonus_mult = crucible_overclock_enabled ? 1.35 : 1.20;
+        quench_bonus_yield = crucible_overclock_enabled ? 2 : 1;
+        if (crucible_overclock_enabled) crucible_shake = max(crucible_shake, 6);
         scr_audio_play_ui("confirm");
     } else if (_in_yellow) {
         quench_last_grade = "A";
@@ -655,8 +656,8 @@ crucible_resolve_quench = function() {
         quench_bonus_yield = 0;
         scr_audio_play_ui("select");
     } else {
-        quench_last_grade = "B";
-        quench_bonus_mult = 1.0;
+        quench_last_grade = crucible_overclock_enabled ? "C" : "B";
+        quench_bonus_mult = crucible_overclock_enabled ? 0.90 : 1.0;
         quench_bonus_yield = 0;
     }
     crucible_execute_synthesis();
@@ -1171,3 +1172,6 @@ debrief_report = undefined;
 
 // Phase E2: Cosmetic Squadron Formation Role Tags (No combat stat modifiers)
 squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];
+
+// Phase G2: Crucible Catalyst Overclock Toggle
+crucible_overclock_enabled = false;

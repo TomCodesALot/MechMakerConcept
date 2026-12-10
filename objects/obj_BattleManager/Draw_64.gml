@@ -611,6 +611,21 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             _t.defense_rating = max(15, _t.defense_rating - 5);
                         }
                     }
+                    var _enemy_kills = 0;
+                    var _mvp_name = "VANGUARD-1";
+                    var _mvp_kills = -1;
+                    for (var ku = 0; ku < array_length(units); ku++) {
+                        var _ku = units[ku];
+                        if (_ku.team != "ALLIED" && _ku.is_destroyed) {
+                            _enemy_kills++;
+                        } else if (_ku.team == "ALLIED") {
+                            var _uk = variable_struct_exists(_ku, "kills") ? _ku.kills : 0;
+                            if (_uk > _mvp_kills) {
+                                _mvp_kills = _uk;
+                                _mvp_name = variable_struct_exists(_ku, "pilot_name") ? _ku.pilot_name : _ku.name;
+                            }
+                        }
+                    }
                     obj_GameManager.last_battle_report = {
                         is_win: _is_win,
                         sector_id: _ctx.sector_id,
@@ -619,7 +634,10 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         credits_gained: _is_win ? 180000 : 0,
                         alloy_gained: _is_win ? 4 : 0,
                         tungsten_gained: _is_win ? 25 : 0,
-                        xp_gained: _is_win ? 40 : 15
+                        xp_gained: _is_win ? 40 : 15,
+                        enemy_kills: _enemy_kills,
+                        mvp_callsign: _mvp_name,
+                        mvp_kills: max(0, _mvp_kills)
                     };
                     obj_GameManager.active_combat_context = undefined;
                 }

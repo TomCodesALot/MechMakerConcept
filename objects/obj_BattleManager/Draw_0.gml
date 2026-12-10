@@ -308,6 +308,17 @@ for (var i = 0; i < _len; i++) {
         draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, true);
         draw_set_color((_u.squad_type == "SUPER_ACE") ? make_color_rgb(255, 220, 80) : c_white);
         draw_text_transformed(_vx, _vy - 26 * zoom, _badge_txt, 0.56 * zoom, 0.56 * zoom, 0);
+
+        // G4: Bottom Role / Brace Tag on Top-Down Tactical Token (VGD / AST / SUP / BRACE)
+        var _is_br = (variable_struct_exists(_u, "is_bracing") && _u.is_bracing);
+        var _role_code = _is_br ? "BRACE" : ((_u.mech_type == "vanguard") ? "VGD" : ((_u.mech_type == "support") ? "SUP" : "AST"));
+        var _role_col = _is_br ? make_color_rgb(100, 235, 255) : (_is_allied ? make_color_rgb(140, 240, 170) : make_color_rgb(255, 160, 140));
+        draw_set_color(make_color_rgb(10, 16, 26));
+        draw_rectangle(_vx - 16 * zoom, _vy + 18 * zoom, _vx + 16 * zoom, _vy + 28 * zoom, false);
+        draw_set_color(_tok_bd);
+        draw_rectangle(_vx - 16 * zoom, _vy + 18 * zoom, _vx + 16 * zoom, _vy + 28 * zoom, true);
+        draw_set_color(_role_col);
+        draw_text_transformed(_vx, _vy + 18 * zoom, _role_code, 0.50 * zoom, 0.50 * zoom, 0);
         draw_set_halign(fa_left);
     }
 

@@ -2079,7 +2079,10 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         draw_set_color(_f_col);
         draw_text_transformed(_dos_x + 24, _box_y + 5, "CONTROLLER: " + _owner_name, 0.74, 0.74, 0);
         var _sup_bon = scr_territory_get_supply_bonus_pct(_cur_t);
-        var _sup_str = (_sup_bon > 0) ? (" [+" + string(_sup_bon) + "% SUPPLY]") : "";
+        var _ext_lvl = variable_struct_exists(_cur_t, "extractor_level") ? _cur_t.extractor_level : 0;
+        var _ext_bon = _ext_lvl * 25;
+        var _tot_bon = _sup_bon + _ext_bon;
+        var _sup_str = (_tot_bon > 0) ? (" [+" + string(_tot_bon) + "% ORE]") : "";
         draw_set_color(make_color_rgb(80, 255, 140));
         draw_text_transformed(_dos_x + 24, _box_y + 20, "DAILY YIELD: +" + string(_cur_t.daily_credits) + " Cr / +" + string(_cur_t.daily_materials) + "kg " + string_upper(_cur_t.material_type) + _sup_str, 0.72, 0.72, 0);
 
@@ -2162,12 +2165,21 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             }
             scr_draw_snes_button(_dos_x + 16, _disp_y, _act_w, 32, order_dispatch_mode ? "✖ CANCEL DISPATCH MODE" : "⚡ ISSUE TACTICAL ORDER / DISPATCH", _disp_hov, order_dispatch_mode, make_color_rgb(0, 240, 255));
 
-            // Fortify Sector Button
-            var _fort_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _act_y && _my <= _act_y + 32);
+            // Fortify Sector & Upgrade Extractor Buttons (G1)
+            var _half_w = floor((_act_w - 8) * 0.5);
+            var _fort_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _half_w && _my >= _act_y && _my <= _act_y + 32);
             if (_fort_hov && _click) {
                 scr_territory_fortify(_cur_t.id);
             }
-            scr_draw_snes_button(_dos_x + 16, _act_y, _act_w, 32, ">> FORTIFY SECTOR (+10 DEF: 5K) >>", _fort_hov, false, make_color_rgb(80, 240, 140));
+            scr_draw_snes_button(_dos_x + 16, _act_y, _half_w, 32, "FORTIFY (+10 DEF: 25K)", _fort_hov, false, make_color_rgb(80, 240, 140));
+
+            var _ext_x = _dos_x + 16 + _half_w + 8;
+            var _ext_hov = (_mx >= _ext_x && _mx <= _ext_x + _half_w && _my >= _act_y && _my <= _act_y + 32);
+            var _cur_ext = variable_struct_exists(_cur_t, "extractor_level") ? _cur_t.extractor_level : 0;
+            if (_ext_hov && _click) {
+                scr_territory_upgrade_extractor(_cur_t.id);
+            }
+            scr_draw_snes_button(_ext_x, _act_y, _half_w, 32, (_cur_ext >= 3) ? "OUTPOST [MAX LVL 3]" : ("OUTPOST L" + string(_cur_ext + 1) + " (+25% ORE)"), _ext_hov, false, make_color_rgb(255, 200, 70));
         } else {
             // Hostile Sector Invasion Assault Button with Smart Adjacent Base Routing
             var _raid_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _act_y && _my <= _act_y + 34);
@@ -3284,6 +3296,17 @@ if (active_tab == 0) {
             }
             scr_draw_snes_button(_pmx, _pm_y, 98, 22, _pme.ok ? _pme.lbl : ("LCK:" + _pme.lbl), _pm_hov, _pm_sel, _pme.ok ? make_color_rgb(80, 190, 255) : make_color_rgb(140, 70, 70));
         }
+
+        // G2: Catalyst Overclock Toggle (Higher Instability, +S-Grade Odds & Yield)
+        var _oc_x = _win_x + 412;
+        var _oc_w = 182;
+        var _oc_hov = (_mx >= _oc_x && _mx <= _oc_x + _oc_w && _my >= _pm_y && _my <= _pm_y + 22);
+        if (_oc_hov && _click) {
+            crucible_overclock_enabled = !crucible_overclock_enabled;
+            scr_audio_play_ui(crucible_overclock_enabled ? "confirm" : "click");
+            show_toast(crucible_overclock_enabled ? "CATALYST OVERCLOCK ON: +S-Grade Odds & +2 Yield (High Instability)!" : "CATALYST OVERCLOCK OFF: Standard Thermal Stability.", crucible_overclock_enabled ? make_color_rgb(255, 160, 60) : c_aqua);
+        }
+        scr_draw_snes_button(_oc_x, _pm_y, _oc_w, 22, crucible_overclock_enabled ? "[OVERCLOCK: ON]" : "[OVERCLOCK: OFF]", _oc_hov, crucible_overclock_enabled, crucible_overclock_enabled ? make_color_rgb(255, 140, 50) : make_color_rgb(130, 160, 190));
         // Refinery Method + Slag Recovery Button
         var _ref_names = ["CRUSH 1.0x", "LEACH 1.12x", "CENTRI 1.25x"];
         var _ref_x = _win_x + 412;
@@ -10746,6 +10769,9 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
     var _dall = variable_struct_get(_dr, "alloy_gained") ?? (_dwin ? 4 : 0);
     var _dtng = variable_struct_get(_dr, "tungsten_gained") ?? (_dwin ? 25 : 0);
     var _dxp  = variable_struct_get(_dr, "xp_gained") ?? (_dwin ? 40 : 15);
+    var _dkills = variable_struct_get(_dr, "enemy_kills") ?? 0;
+    var _dmvp = string(variable_struct_get(_dr, "mvp_callsign") ?? "VANGUARD-1");
+    var _dmvp_k = variable_struct_get(_dr, "mvp_kills") ?? 0;
 
     var _dmg_count = 0;
     var _rep_total_cr = 0;
@@ -10792,12 +10818,14 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
     draw_text(_dbx0 + 32, _dby0 + 138, "* Rare Ore Recovered: +" + string(_dtng) + "x Raw Tungsten");
     draw_set_color(make_color_rgb(255, 220, 100));
     draw_text(_dbx0 + 32, _dby0 + 158, "* Active Pilot Combat XP: +" + string(_dxp) + " XP");
+    draw_set_color(make_color_rgb(130, 225, 255));
+    draw_text(_dbx0 + 32, _dby0 + 178, "* Squadron MVP: " + _dmvp + " (" + string(_dmvp_k) + " Kills) | Hostiles Neutralized: " + string(_dkills));
 
     draw_set_color(_dmg_count > 0 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140));
     var _hull_line = (_dmg_count > 0)
         ? ("* Hull Attrition: " + string(_dmg_count) + " Unit(s) Damaged (Full Repair: " + string(_rep_total_cr) + " Cr)")
         : "* Hull Attrition: All Mobile Suits at 100% Integrity";
-    draw_text(_dbx0 + 32, _dby0 + 186, _hull_line);
+    draw_text(_dbx0 + 32, _dby0 + 204, _hull_line);
 
     var _raw_click_db = mouse_check_button_pressed(mb_left);
     if (_dmg_count > 0) {
