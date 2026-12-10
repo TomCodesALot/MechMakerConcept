@@ -131,6 +131,7 @@ has_completed_intro = false;
 foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
 has_calibrated_foundry = false;
 foundry_variants = []; // Saved custom blueprint variants inheriting from foundry_lineage
+foundry_batch_queue = []; // F3: Up to 3 queued variant chassis stamps
 
 // Phase E3: Daily Rotating Custom-Alloy Faction Bounty
 rotate_alloy_bounty = function(_turn_num) {
@@ -1705,6 +1706,9 @@ end_turn = function() {
             array_push(last_turn_events, "* Assembly Bay: " + _fab.name + " (" + string(_fab.days_remaining) + " turns left)");
         }
     }
+    if (variable_instance_exists(id, "drain_foundry_batch_queue")) {
+        drain_foundry_batch_queue();
+    }
 
     // 4. Advance Contract Deadlines (docs/04)
     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "evaluate_faction_contacts")) {
@@ -1746,6 +1750,15 @@ end_turn = function() {
                 }
             } else {
                 array_push(last_turn_events, "* Infirmary: " + _p_name + " in critical recovery (" + string(_rec) + " turns left)");
+            }
+        } else if ((variable_struct_get(_plt, "status") ?? "ACTIVE") == "ACTIVE" && !(variable_struct_get(_plt, "is_deployed") ?? false)) {
+            // F2: Off-duty Pilot Morale & Fatigue Rest Recovery
+            var _cur_f = variable_struct_get(_plt, "fatigue") ?? 0;
+            var _cur_m = variable_struct_get(_plt, "morale") ?? 80;
+            _plt.fatigue = max(0, _cur_f - 25);
+            _plt.morale = min(100, _cur_m + 5);
+            if (_plt.fatigue == 0) {
+                _plt.rested_bonus = true;
             }
         }
     }
@@ -2704,6 +2717,74 @@ fabricate_foundry_variant = function(_variant_idx, _batch_count = 1) {
     }
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("QUEUED " + string(_batch_count) + "x " + _v.name + " IN ASSEMBLY BAY!", c_lime);
+    }
+    return true;
+};
+
+// F3: Foundry Batch Production Queue (up to 3 consecutive variant stamps)
+drain_foundry_batch_queue = function() {
+    while (array_length(foundry_batch_queue) > 0 && array_length(facilities.active_fabrications) < facilities.assembly_lines) {
+        var _job = foundry_batch_queue[0];
+        array_delete(foundry_batch_queue, 0, 1);
+        array_push(facilities.active_fabrications, _job);
+        array_push(last_turn_events, "* BATCH QUEUE: Started assembly of " + _job.name + ".");
+    }
+};
+
+queue_foundry_batch = function(_variant_idx, _count = 3) {
+    if (_variant_idx < 0 || _variant_idx >= array_length(foundry_variants)) return false;
+    var _v = foundry_variants[_variant_idx];
+    if (!_v.prototype_built) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("PROTOTYPE REQUIRED FIRST! Build 1x prototype to queue batch.", c_yellow);
+        return false;
+    }
+    var _slots_left = 3 - array_length(foundry_batch_queue);
+    if (_slots_left <= 0) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FOUNDRY BATCH QUEUE FULL (3/3)!", c_yellow);
+        return false;
+    }
+    var _qty = min(_count, _slots_left);
+    var _unit_cost = floor(_v.cost_cr * 0.85);
+    var _tot_cr = _unit_cost * _qty;
+    var _tot_all = _v.alloys_req * _qty;
+    var _tot_tung = _v.tungsten_req * _qty;
+    var _alloy_key = variable_struct_exists(inventory.alloys, _v.alloy_id) ? _v.alloy_id : "alloy_vanguard_comp";
+    var _cur_alloy = variable_struct_get(inventory.alloys, _alloy_key) ?? 0;
+    var _cur_tung = variable_struct_get(inventory.raw_materials, "mat_tungsten") ?? 0;
+
+    if (funds < _tot_cr || _cur_alloy < _tot_all || _cur_tung < _tot_tung) {
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("BATCH " + string(_qty) + "x NEEDS " + string(_tot_cr) + " Cr, " + string(_tot_all) + " Alloys, " + string(_tot_tung) + " Tungsten!", c_red);
+        }
+        return false;
+    }
+
+    spend_funds(_tot_cr);
+    variable_struct_set(inventory.alloys, _alloy_key, _cur_alloy - _tot_all);
+    variable_struct_set(inventory.raw_materials, "mat_tungsten", _cur_tung - _tot_tung);
+
+    for (var b = 0; b < _qty; b++) {
+        array_push(foundry_batch_queue, {
+            mech_blueprint: _v.id,
+            name: _v.name + " [Q#" + string(array_length(foundry_batch_queue) + 1) + "]",
+            days_remaining: max(3, _v.days - 2),
+            total_days: max(3, _v.days - 2),
+            lineage_idx: _v.lineage_idx,
+            mech_class: _v.mech_class,
+            sprite_asset: _v.sprite_asset,
+            alloy_id: _v.alloy_id,
+            quality_grade: _v.quality_grade,
+            spec_type: "MASS_PRODUCTION",
+            weapons: _v.weapons,
+            propulsion_id: _v.propulsion_id,
+            armor_rating: _v.armor_rating,
+            power_output: _v.power_output,
+            speed: _v.speed
+        });
+    }
+    drain_foundry_batch_queue();
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("BATCH QUEUED: " + string(_qty) + "x " + _v.name + " (" + string(array_length(foundry_batch_queue)) + "/3 in queue)!", c_lime);
     }
     return true;
 };

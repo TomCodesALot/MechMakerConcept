@@ -2070,6 +2070,12 @@ if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.f
 
             if (_matched_p != undefined) {
                 _un.pilot_ref_id = _matched_p.id;
+                if (variable_struct_exists(_matched_p, "rested_bonus") && _matched_p.rested_bonus) {
+                    _un.accuracy = min(99, _un.accuracy + 5);
+                    _un.evasion = min(75, _un.evasion + 5);
+                    _matched_p.rested_bonus = false;
+                    add_log("[RESTED READINESS] " + _matched_p.callsign + " well-rested (+5% Acc/Eva)!");
+                }
                 if (variable_struct_exists(_matched_p, "fatigue") && _matched_p.fatigue >= 3) {
                     _un.accuracy = max(20, _un.accuracy - 15);
                     _un.evasion = max(0, _un.evasion - 15);

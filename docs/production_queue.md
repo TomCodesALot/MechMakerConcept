@@ -51,10 +51,15 @@ python tools/audit_sprites.py
 - [x] **E2. Squadron Formation & Pre-Sortie Role Tagging (`[2] HANGAR`):** Clickable cosmetic role badges (`VANGUARD`, `ASSAULT`, `SUPPORT`) on the 4 Sortie Slots (persisted in save slots, zero combat stat modifiers).
 - [x] **E3. Dynamic Custom-Alloy Faction Bounties (`[3] R&D FORGE` / `[4] CONTRACTS`):** Daily rotating faction bounty on `end_turn()` requesting `2x` Trait Ingots (`Kinetic Hardened`, `Zero-Void Matrix`, `Plasma Conduit`, `Cryo-Crystalline`) for `+48,000 Cr` + `+10` Standing.
 
-## Phase F — Next Scheduled Automation Queue
-- [ ] **F1. Multi-Turn War Map Supply Line Bonuses (`[1] WAR MAP`):** Connected PMC-held sectors grant `+10%` passive ore yield per linked supply hub on `ADVANCE DAY`.
-- [ ] **F2. Pilot Morale & Rest Recovery (`[2] HANGAR` / `ADVANCE DAY`):** Pilots gain rested readiness bonuses when rotated off active sortie duty for 1+ turn.
-- [ ] **F3. Foundry Batch Production Queue (`[3] R&D FORGE`):** Queue up to 3 consecutive variant chassis stamps when raw alloy stock permits.
+## Phase F — Completed Automation Queue
+- [x] **F1. Multi-Turn War Map Supply Line Bonuses (`[1] WAR MAP`):** Connected PMC-held sectors grant `+10%` passive ore yield per linked supply hub (up to `+50%`) on `ADVANCE DAY`, feeding both Reserves and Crucible raw materials.
+- [x] **F2. Pilot Morale & Rest Recovery (`[2] HANGAR` / `ADVANCE DAY`):** Off-duty `ACTIVE` pilots recover `-25` fatigue and `+5` morale per turn, gaining `[RESTED +5%]` (`+5% Acc/Eva` in `rm_combat`) at `0` fatigue.
+- [x] **F3. Foundry Batch Production Queue (`[3] R&D FORGE`):** Queue up to 3 consecutive variant chassis stamps (`queue_foundry_batch`) with auto-drain into Assembly Bays on `ADVANCE DAY`.
+
+## Phase G — Next Scheduled Automation Queue
+- [ ] **G1. Sector Mining Outpost Upgrades (`[1] WAR MAP`):** Spend Credits/Tungsten on PMC-owned sectors to upgrade local extractor yield (`+25%` daily ore).
+- [ ] **G2. Crucible Catalyst Overclock Toggle (`[3] R&D FORGE`):** Optional high-risk/high-reward catalyst toggle boosting `S`-Grade synthesis odds at higher heat instability.
+- [ ] **G3. Post-Battle Ace Kill & MVP Highlights (`obj_BattleManager` -> `E1 Debrief`):** Record top-damaging allied unit and enemy kills in `last_battle_report` for the Debrief Card.
 
 ---
 
@@ -69,3 +74,4 @@ python tools/audit_sprites.py
 | 2026-12-09 | **D1, D2** | Added Frontline Counter-Offensive Defense alerts on `end_turn()` and `[SELL]` Arms Market on Discovered Alloy Codex cards | PASS (6/6 gates) |
 | 2026-12-09 | **D3, D4** | Wired Pilot Ace Perks + Cooked Alloy Traits in `obj_BattleManager`, surfaced Nemesis Ambush Risk % in War Map, and queued Phase E | PASS (6/6 gates) |
 | 2026-12-10 | **E1, E2, E3** | Implemented Post-Battle Salvage Debrief Card with `[REPAIR ALL & RETURN]`, cosmetic Sortie Role badges, and daily rotating Custom-Alloy Faction Bounties | PASS (6/6 gates) |
+| 2026-12-10 | **F1, F2, F3** | Added War Map connected supply line ore bonuses, off-duty Pilot Rest & Morale recovery (`+5% Acc/Eva`), and 3-slot Foundry Batch Production Queue | PASS (6/6 gates) |

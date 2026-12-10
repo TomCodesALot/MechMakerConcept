@@ -2078,8 +2078,10 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
 
         draw_set_color(_f_col);
         draw_text_transformed(_dos_x + 24, _box_y + 5, "CONTROLLER: " + _owner_name, 0.74, 0.74, 0);
+        var _sup_bon = scr_territory_get_supply_bonus_pct(_cur_t);
+        var _sup_str = (_sup_bon > 0) ? (" [+" + string(_sup_bon) + "% SUPPLY]") : "";
         draw_set_color(make_color_rgb(80, 255, 140));
-        draw_text_transformed(_dos_x + 24, _box_y + 20, "DAILY YIELD: +" + string(_cur_t.daily_credits) + " Cr / +" + string(_cur_t.daily_materials) + "kg " + string_upper(_cur_t.material_type), 0.72, 0.72, 0);
+        draw_text_transformed(_dos_x + 24, _box_y + 20, "DAILY YIELD: +" + string(_cur_t.daily_credits) + " Cr / +" + string(_cur_t.daily_materials) + "kg " + string_upper(_cur_t.material_type) + _sup_str, 0.72, 0.72, 0);
 
         // Fortification Rating Bar
         var _def_y = _box_y + 44;
@@ -5198,11 +5200,12 @@ else if (active_tab == 1) {
             scr_draw_snes_button(_f_x + 284, _cy_y, _bw, 24, _prim_lbls[foundry_wpn_idx % 4], _h_wp, false, make_color_rgb(220, 140, 80));
             scr_draw_snes_button(_f_x + 418, _cy_y, _bw, 24, _prop_lbls[foundry_prop_idx % 4], _h_pr, false, make_color_rgb(120, 220, 160));
 
-            // Action Buttons: Save Variant | Build Prototype (1x) | Mass Produce (2x)
+            // Action Buttons: Save Variant | Build Prototype (1x) | Mass Produce (2x) | Batch Queue (3x)
             var _ab_y = _cy_y + 30;
-            var _h_sv = (_mx >= _f_x + 16 && _mx <= _f_x + 188 && _my >= _ab_y && _my <= _ab_y + 28);
-            var _h_pr1 = (_mx >= _f_x + 194 && _mx <= _f_x + 368 && _my >= _ab_y && _my <= _ab_y + 28);
-            var _h_mp2 = (_mx >= _f_x + 374 && _mx <= _f_x + 550 && _my >= _ab_y && _my <= _ab_y + 28);
+            var _h_sv = (_mx >= _f_x + 16 && _mx <= _f_x + 148 && _my >= _ab_y && _my <= _ab_y + 28);
+            var _h_pr1 = (_mx >= _f_x + 154 && _mx <= _f_x + 288 && _my >= _ab_y && _my <= _ab_y + 28);
+            var _h_mp2 = (_mx >= _f_x + 294 && _mx <= _f_x + 420 && _my >= _ab_y && _my <= _ab_y + 28);
+            var _h_bq3 = (_mx >= _f_x + 426 && _mx <= _f_x + 550 && _my >= _ab_y && _my <= _ab_y + 28);
 
             var _name_presets = ["", "Vanguard", "Bastion", "Striker", "Tempest", "Sentinel"];
             var _cur_cname = _name_presets[foundry_shield_idx mod array_length(_name_presets)];
@@ -5226,10 +5229,19 @@ else if (active_tab == 1) {
                     show_toast("SAVE & BUILD 1x PROTOTYPE FIRST!", c_yellow);
                 }
             }
+            if (_h_bq3 && _click) {
+                if (array_length(_gm.foundry_variants) > 0 && variable_instance_exists(_gm, "queue_foundry_batch")) {
+                    _gm.queue_foundry_batch(clamp(foundry_selected_variant_idx, 0, array_length(_gm.foundry_variants) - 1), 3);
+                } else {
+                    show_toast("SAVE & BUILD 1x PROTOTYPE FIRST!", c_yellow);
+                }
+            }
 
-            scr_draw_snes_button(_f_x + 16, _ab_y, 172, 28, "[SAVE VARIANT]", _h_sv, false, make_color_rgb(100, 200, 255));
-            scr_draw_snes_button(_f_x + 194, _ab_y, 174, 28, "[BUILD PROTO 1x]", _h_pr1, false, make_color_rgb(80, 230, 140));
-            scr_draw_snes_button(_f_x + 374, _ab_y, 176, 28, "[MASS PROD 2x]", _h_mp2, false, make_color_rgb(240, 170, 60));
+            var _q_len = variable_instance_exists(_gm, "foundry_batch_queue") ? array_length(_gm.foundry_batch_queue) : 0;
+            scr_draw_snes_button(_f_x + 16, _ab_y, 132, 28, "[SAVE VARIANT]", _h_sv, false, make_color_rgb(100, 200, 255));
+            scr_draw_snes_button(_f_x + 154, _ab_y, 134, 28, "[BUILD PROTO 1x]", _h_pr1, false, make_color_rgb(80, 230, 140));
+            scr_draw_snes_button(_f_x + 294, _ab_y, 126, 28, "[MASS PROD 2x]", _h_mp2, false, make_color_rgb(240, 170, 60));
+            scr_draw_snes_button(_f_x + 426, _ab_y, 124, 28, _q_len > 0 ? ("[QUEUE " + string(_q_len) + "/3]") : "[BATCH QUEUE 3x]", _h_bq3, false, make_color_rgb(220, 140, 255));
 
             // Saved Variants Selector + Callsign Preset + Live Tinted Preview Strip
             var _sv_row_y = _ab_y + 34;
@@ -8187,7 +8199,8 @@ else if (active_tab == 5) {
             var _fatigue_val = variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0;
             var _perk_cnt = (variable_struct_exists(_plt, "rank_perks") && is_array(_plt.rank_perks)) ? array_length(_plt.rank_perks) : 0;
 
-            var _f_tag = (_fatigue_val >= 75) ? "EXHAUSTED" : ((_fatigue_val >= 50) ? "FATIGUED" : ((_fatigue_val >= 25) ? "WINDED" : "RESTED"));
+            var _is_rested_bon = (_fatigue_val == 0 && (variable_struct_get(_plt, "rested_bonus") ?? false));
+            var _f_tag = (_fatigue_val >= 75) ? "EXHAUSTED" : ((_fatigue_val >= 50) ? "FATIGUED" : ((_fatigue_val >= 25) ? "WINDED" : (_is_rested_bon ? "RESTED +5%" : "RESTED")));
             draw_set_color((_unspent_val > 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 200, 90));
             draw_text_transformed(_p_bx + 20, _p_card_y + 46, "LVL " + string(_lvl_val) + " (" + string(_unspent_val) + " PTS) | FATIGUE: " + string(_fatigue_val) + "% [" + _f_tag + "] | KILLS: " + string(variable_struct_exists(_plt, "kills") ? _plt.kills : 0), 0.70, 0.70, 0);
         }
@@ -8218,8 +8231,9 @@ else if (active_tab == 5) {
             draw_set_color(make_color_rgb(80, 240, 150));
             draw_text_transformed(_tree_x + 20, _p_by + 58, "LEVEL " + string(_cur_lvl) + "  |  COMBAT XP: " + string(_cur_xp) + " PTS  |  UNSPENT STAT POINTS: " + string(_cur_unspent), 0.82, 0.82, 0);
 
+            var _cur_rested_bon = (_cur_fatigue == 0 && (variable_struct_get(_cur_p, "rested_bonus") ?? false));
             var _f_col = (_cur_fatigue >= 75) ? make_color_rgb(255, 70, 70) : ((_cur_fatigue >= 50) ? make_color_rgb(255, 160, 50) : ((_cur_fatigue >= 25) ? make_color_rgb(255, 220, 60) : make_color_rgb(80, 240, 140)));
-            var _f_status = (_cur_fatigue >= 75) ? "EXHAUSTED (-20% ACC/REF)" : ((_cur_fatigue >= 50) ? "FATIGUED (-10% ACC/REF, -1 AP)" : ((_cur_fatigue >= 25) ? "WINDED (-5% ACC)" : "RESTED (100% OPERATIONAL)"));
+            var _f_status = (_cur_fatigue >= 75) ? "EXHAUSTED (-20% ACC/REF)" : ((_cur_fatigue >= 50) ? "FATIGUED (-10% ACC/REF, -1 AP)" : ((_cur_fatigue >= 25) ? "WINDED (-5% ACC)" : (_cur_rested_bon ? "RESTED READINESS (+5% ACC/EVA)" : "RESTED (100% OPERATIONAL)")));
             draw_set_color(_f_col);
             var _traits_str = (array_length(_cur_traits) > 0) ? string(_cur_traits) : "None (Veteran Baseline)";
             draw_text_transformed(_tree_x + 20, _p_by + 74, "COCKPIT FATIGUE: " + string(_cur_fatigue) + "% [" + _f_status + "]  |  TRAITS: " + _traits_str, 0.72, 0.72, 0);
@@ -8672,6 +8686,7 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_eve
 // 7. NODE PIRATE RAID EMERGENCY MODAL (docs/06_resource_operations.md)
 // =========================================================================
 if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_raid)) {
+    var _rd = obj_GameManager.pending_raid;
     var _rd = obj_GameManager.pending_raid;
     var _rw = 740;
     var _rh = 340;

@@ -36,6 +36,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 chassis_salvage_progress: (variable_instance_exists(obj_GameManager, "chassis_salvage_progress") ? obj_GameManager.chassis_salvage_progress : {}),
                 unlocked_foreign_chassis: (variable_instance_exists(obj_GameManager, "unlocked_foreign_chassis") ? obj_GameManager.unlocked_foreign_chassis : {}),
                 foundry_variants: (variable_instance_exists(obj_GameManager, "foundry_variants") ? obj_GameManager.foundry_variants : []),
+                foundry_batch_queue: (variable_instance_exists(obj_GameManager, "foundry_batch_queue") ? obj_GameManager.foundry_batch_queue : []),
                 has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
                 active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined)
             };
@@ -142,6 +143,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "chassis_salvage_progress") && is_struct(_gs.chassis_salvage_progress)) obj_GameManager.chassis_salvage_progress = _gs.chassis_salvage_progress;
             if (variable_struct_exists(_gs, "unlocked_foreign_chassis") && is_struct(_gs.unlocked_foreign_chassis)) obj_GameManager.unlocked_foreign_chassis = _gs.unlocked_foreign_chassis;
             if (variable_struct_exists(_gs, "foundry_variants") && is_array(_gs.foundry_variants)) obj_GameManager.foundry_variants = _gs.foundry_variants;
+            if (variable_struct_exists(_gs, "foundry_batch_queue") && is_array(_gs.foundry_batch_queue)) obj_GameManager.foundry_batch_queue = _gs.foundry_batch_queue;
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (variable_struct_exists(_gs, "active_alloy_bounty") && is_struct(_gs.active_alloy_bounty)) obj_GameManager.active_alloy_bounty = _gs.active_alloy_bounty;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {

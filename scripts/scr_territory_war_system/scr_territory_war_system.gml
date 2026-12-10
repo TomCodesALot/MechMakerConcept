@@ -821,6 +821,20 @@ function scr_territory_unlock_mars() {
 // -----------------------------------------------------------------------------
 // Process Daily Logistics for PMC Controlled Territories
 // -----------------------------------------------------------------------------
+function scr_territory_get_supply_bonus_pct(_t) {
+    if (is_undefined(_t) || _t.controlling_faction != "pmc") return 0;
+    var _linked = 0;
+    if (variable_struct_exists(_t, "connected_ids") && is_array(_t.connected_ids)) {
+        for (var ci = 0; ci < array_length(_t.connected_ids); ci++) {
+            var _adj = scr_territory_get(_t.connected_ids[ci]);
+            if (!is_undefined(_adj) && _adj.controlling_faction == "pmc") {
+                _linked++;
+            }
+        }
+    }
+    return min(50, _linked * 10);
+}
+
 function scr_territory_process_daily_logistics() {
     var _fm = instance_exists(obj_FactionManager) ? instance_find(obj_FactionManager, 0) : noone;
     var _gm = instance_exists(obj_GameManager) ? instance_find(obj_GameManager, 0) : noone;
@@ -834,17 +848,23 @@ function scr_territory_process_daily_logistics() {
     for (var i = 0; i < array_length(_keys); i++) {
         var _t = variable_struct_get(_fm.territory_database, _keys[i]);
         if (_t.controlling_faction == "pmc" && _t.is_unlocked) {
+            var _sup_pct = scr_territory_get_supply_bonus_pct(_t);
+            var _eff_mats = round(_t.daily_materials * (1.0 + (_sup_pct / 100.0)));
             _total_creds += _t.daily_credits;
-            _total_mats += _t.daily_materials;
+            _total_mats += _eff_mats;
 
             if (_t.material_type == "titanium" && variable_instance_exists(_gm, "titanium_reserve")) {
-                _gm.titanium_reserve += _t.daily_materials;
+                _gm.titanium_reserve += _eff_mats;
+                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_tungsten", max(1, floor(_eff_mats / 5)));
             } else if (_t.material_type == "tungsten" && variable_instance_exists(_gm, "tungsten_reserve")) {
-                _gm.tungsten_reserve += _t.daily_materials;
+                _gm.tungsten_reserve += _eff_mats;
+                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_tungsten", max(1, floor(_eff_mats / 5)));
             } else if (_t.material_type == "composite" && variable_instance_exists(_gm, "composite_reserve")) {
-                _gm.composite_reserve += _t.daily_materials;
+                _gm.composite_reserve += _eff_mats;
+                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_silica_carb", max(1, floor(_eff_mats / 5)));
             } else if (variable_instance_exists(_gm, "flux_reserve")) {
-                _gm.flux_reserve += _t.daily_materials;
+                _gm.flux_reserve += _eff_mats;
+                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_syn_flux", max(1, floor(_eff_mats / 5)));
             }
         }
     }
