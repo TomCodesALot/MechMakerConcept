@@ -64,10 +64,15 @@ python tools/audit_sprites.py
 - [x] **G3. Post-Battle Ace Kill & MVP Highlights (`obj_BattleManager` -> `E1 Debrief`):** Records `enemy_kills`, `mvp_callsign`, and `mvp_kills` in `last_battle_report` and renders them on the Debrief Card.
 - [x] **G4. Top-Down Tactical Unit Tokens (`obj_BattleManager/Draw_0.gml`):** Enhanced top-down hex unit tokens with compact `VGD`/`AST`/`SUP`/`BRACE` role badges and 1-line HP bars, keeping full-body sprites for the 2D Duel Clash.
 
-## Phase H — Next Scheduled Automation Queue
-- [ ] **H1. Crucible Batch Recipe Presets (`[3] R&D FORGE`):** 1-click preset buttons to load saved *Schedule 1* recipes directly into the Crucible hopper.
-- [ ] **H2. Hangar Fleet Quick-Sort (`[2] HANGAR`):** Filter/sort deployable suits by `READY`, `DAMAGED`, or `SORTIE` status.
-- [ ] **H3. War Map Threat Tooltip (`[1] WAR MAP`):** Hovering any frontline sector previews connected hostile strength and Nemesis ambush risk.
+## Phase H — Completed Automation Queue
+- [x] **H1. Crucible Batch Recipe Presets (`[3] R&D FORGE`):** Added 3x 1-click recipe preset buttons (`P1–P3` pulling from discovered Codex formulas or canonical defaults) alongside the repositioned `[OVERCLOCK: ON/OFF]` toggle.
+- [x] **H2. Hangar Fleet Quick-Sort (`[2] HANGAR`):** Added `[ALL]`, `[READY]`, `[DAMAGED]`, and `[SORTIE]` fleet filter buttons with index-safe mapping to `deployable_mechs`.
+- [x] **H3. War Map Threat Tooltip (`[1] WAR MAP`):** Hovering any frontline sector renders a top-layer tooltip showing connected hostile sector count, combined strength, and Nemesis ambush risk %.
+
+## Phase I — Next Scheduled Automation Queue
+- [ ] **I1. Crucible Batch Auto-Repeat (`[3] R&D FORGE`):** `[COOK x3]` button to synthesize up to 3 consecutive batches using the currently loaded recipe when raw materials permit.
+- [ ] **I2. Contract Board Quick-Filter (`[4] CONTRACTS`):** Filter available contracts by `ALL`, `HIGH PAYOUT`, or `READY TO DELIVER`.
+- [ ] **I3. Pilot Fatigue Warning Badge (`[1] WAR MAP`):** Warn on `[DEPLOY SQUAD TO SECTOR]` when any assigned sortie pilot has `>= 50` fatigue.
 
 ---
 
@@ -84,3 +89,4 @@ python tools/audit_sprites.py
 | 2026-12-10 | **E1, E2, E3** | Implemented Post-Battle Salvage Debrief Card with `[REPAIR ALL & RETURN]`, cosmetic Sortie Role badges, and daily rotating Custom-Alloy Faction Bounties | PASS (6/6 gates) |
 | 2026-12-10 | **F1, F2, F3** | Added War Map connected supply line ore bonuses, off-duty Pilot Rest & Morale recovery (`+5% Acc/Eva`), and 3-slot Foundry Batch Production Queue | PASS (6/6 gates) |
 | 2026-12-10 | **G1, G2, G3, G4** | Added Sector Outpost Extractor upgrades, Crucible Catalyst Overclock toggle, Post-Battle MVP/Kill Debrief highlights, and Top-Down Tactical Token role badges | PASS (6/6 gates) |
+| 2026-12-12 | **H1, H2, H3** | Added Crucible 1-click recipe presets, Hangar fleet quick-sort filters, and War Map frontline threat/ambush hover tooltips | PASS (6/6 gates) |

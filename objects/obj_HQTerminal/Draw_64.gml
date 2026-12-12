@@ -1499,6 +1499,9 @@ if (_mars_locked) {
         }
 
         // Pass 2: Interactive Territory Nodes
+        var _hov_threat_t = undefined;
+        var _hov_threat_x = 0;
+        var _hov_threat_y = 0;
         for (var ti = 0; ti < array_length(_t_list); ti++) {
             var _t = _t_list[ti];
             var _nx = (_is_global_earth && variable_struct_exists(_t, "global_map_x")) ? (_rad_x + 12 + floor(_t.global_map_x * _gx_scale)) : (_rad_x + 40 + floor(_t.map_x * 1.34));
@@ -1508,6 +1511,11 @@ if (_mars_locked) {
 
             var _click_r = 34;
             var _hov = (_mx >= _nx - _click_r && _mx <= _nx + _click_r && _my >= _ny - _click_r && _my <= _ny + _click_r + 18);
+            if (_hov && _is_front) {
+                _hov_threat_t = _t;
+                _hov_threat_x = _nx;
+                _hov_threat_y = _ny;
+            }
 
             if (_hov && _click) {
                 if (order_dispatch_mode && order_origin_id != "") {
@@ -1652,6 +1660,42 @@ if (_mars_locked) {
             draw_line(_snx + 24, _sny - 4, _snx + 32, _sny - 4);
             draw_line(_snx, _sny - 36, _snx, _sny - 28);
             draw_line(_snx, _sny + 20, _snx, _sny + 28);
+        }
+
+        // H3: War Map Frontline Threat & Nemesis Ambush Tooltip
+        if (!is_undefined(_hov_threat_t)) {
+            var _ht = _hov_threat_t;
+            var _adj_foe_cnt = 0;
+            var _adj_foe_str = 0;
+            if (variable_struct_exists(_ht, "connected_ids") && is_array(_ht.connected_ids)) {
+                for (var hci = 0; hci < array_length(_ht.connected_ids); hci++) {
+                    var _h_adj = scr_territory_get(_ht.connected_ids[hci]);
+                    if (!is_undefined(_h_adj) && _h_adj.controlling_faction != "pmc") {
+                        _adj_foe_cnt++;
+                        _adj_foe_str += _h_adj.defense_rating;
+                    }
+                }
+            }
+            var _amb_pct = 0;
+            if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "get_incursion_probability")) {
+                _amb_pct = round(obj_NemesisManager.get_incursion_probability());
+            }
+            var _ttw = 248;
+            var _tth = 66;
+            var _ttx = clamp(_hov_threat_x + 34, _rad_x + 8, _rad_x + _rad_w - _ttw - 8);
+            var _tty = clamp(_hov_threat_y - 34, _rad_y + 8, _rad_y + _rad_h - _tth - 8);
+            draw_set_alpha(0.92);
+            draw_set_color(make_color_rgb(12, 18, 28));
+            draw_rectangle(_ttx, _tty, _ttx + _ttw, _tty + _tth, false);
+            draw_set_alpha(1.0);
+            draw_set_color(make_color_rgb(255, 110, 80));
+            draw_rectangle(_ttx, _tty, _ttx + _ttw, _tty + _tth, true);
+            draw_set_color(make_color_rgb(255, 200, 80));
+            draw_text_transformed(_ttx + 8, _tty + 6, "FRONTLINE // " + string_upper(_ht.name), 0.72, 0.72, 0);
+            draw_set_color(make_color_rgb(255, 140, 120));
+            draw_text_transformed(_ttx + 8, _tty + 24, "Hostile Links: " + string(_adj_foe_cnt) + " (Str: " + string(_adj_foe_str) + ")", 0.70, 0.70, 0);
+            draw_set_color(_amb_pct > 0 ? make_color_rgb(255, 90, 220) : make_color_rgb(130, 210, 255));
+            draw_text_transformed(_ttx + 8, _tty + 42, "Nemesis Ambush Risk: " + string(_amb_pct) + "%", 0.70, 0.70, 0);
         }
 
         // =========================================================================
@@ -3297,16 +3341,6 @@ if (active_tab == 0) {
             scr_draw_snes_button(_pmx, _pm_y, 98, 22, _pme.ok ? _pme.lbl : ("LCK:" + _pme.lbl), _pm_hov, _pm_sel, _pme.ok ? make_color_rgb(80, 190, 255) : make_color_rgb(140, 70, 70));
         }
 
-        // G2: Catalyst Overclock Toggle (Higher Instability, +S-Grade Odds & Yield)
-        var _oc_x = _win_x + 412;
-        var _oc_w = 182;
-        var _oc_hov = (_mx >= _oc_x && _mx <= _oc_x + _oc_w && _my >= _pm_y && _my <= _pm_y + 22);
-        if (_oc_hov && _click) {
-            crucible_overclock_enabled = !crucible_overclock_enabled;
-            scr_audio_play_ui(crucible_overclock_enabled ? "confirm" : "click");
-            show_toast(crucible_overclock_enabled ? "CATALYST OVERCLOCK ON: +S-Grade Odds & +2 Yield (High Instability)!" : "CATALYST OVERCLOCK OFF: Standard Thermal Stability.", crucible_overclock_enabled ? make_color_rgb(255, 160, 60) : c_aqua);
-        }
-        scr_draw_snes_button(_oc_x, _pm_y, _oc_w, 22, crucible_overclock_enabled ? "[OVERCLOCK: ON]" : "[OVERCLOCK: OFF]", _oc_hov, crucible_overclock_enabled, crucible_overclock_enabled ? make_color_rgb(255, 140, 50) : make_color_rgb(130, 160, 190));
         // Refinery Method + Slag Recovery Button
         var _ref_names = ["CRUSH 1.0x", "LEACH 1.12x", "CENTRI 1.25x"];
         var _ref_x = _win_x + 412;
@@ -3329,6 +3363,43 @@ if (active_tab == 0) {
         var _slg_hov = (_mx >= _slg_x && _mx <= _slg_x + 86 && _my >= _pm_y && _my <= _pm_y + 22);
         if (_slg_hov && _click && !quench_active) centrifuge_start_purge();
         scr_draw_snes_button(_slg_x, _pm_y, 86, 22, "[PURIFY]", _slg_hov, false, make_color_rgb(100, 230, 210));
+
+        // H1 + G2: Overclock Toggle + 1-Click Crucible Recipe Presets Row
+        var _h1_y = _pm_y + 26;
+        var _oc_x = _win_x;
+        var _oc_w = 138;
+        var _oc_hov = (_mx >= _oc_x && _mx <= _oc_x + _oc_w && _my >= _h1_y && _my <= _h1_y + 22);
+        if (_oc_hov && _click) {
+            crucible_overclock_enabled = !crucible_overclock_enabled;
+            scr_audio_play_ui(crucible_overclock_enabled ? "confirm" : "click");
+            show_toast(crucible_overclock_enabled ? "CATALYST OVERCLOCK ON: +S-Grade Odds & +2 Yield (High Instability)!" : "CATALYST OVERCLOCK OFF: Standard Thermal Stability.", crucible_overclock_enabled ? make_color_rgb(255, 160, 60) : c_aqua);
+        }
+        scr_draw_snes_button(_oc_x, _h1_y, _oc_w, 22, crucible_overclock_enabled ? "[OVERCLOCK: ON]" : "[OVERCLOCK: OFF]", _oc_hov, crucible_overclock_enabled, crucible_overclock_enabled ? make_color_rgb(255, 140, 50) : make_color_rgb(130, 160, 190));
+
+        var _codex_presets = scr_alloy_codex_get_all();
+        var _preset_defaults = [
+            { name: "VANGUARD", process_method: "ARC_SMELT", raw_inputs: { mat_tungsten: 2, mat_silica_carb: 1, mat_syn_flux: 1, mat_tritium: 0 } },
+            { name: "AEROSTEEL", process_method: "VACUUM_INDUCTION", raw_inputs: { mat_tungsten: 1, mat_silica_carb: 2, mat_syn_flux: 1, mat_tritium: 0 } },
+            { name: "HYPERION", process_method: "PLASMA_SINTERING", raw_inputs: { mat_tungsten: 1, mat_silica_carb: 1, mat_syn_flux: 1, mat_tritium: 1 } }
+        ];
+        for (var pr = 0; pr < 3; pr++) {
+            var _pr_item = (pr < array_length(_codex_presets) && variable_struct_exists(_codex_presets[pr], "raw_inputs")) ? _codex_presets[pr] : _preset_defaults[pr];
+            var _prx = _win_x + 144 + pr * 150;
+            var _pr_hov = (_mx >= _prx && _mx <= _prx + 146 && _my >= _h1_y && _my <= _h1_y + 22);
+            if (_pr_hov && _click) {
+                crucible_purge_hopper();
+                var _pri = _pr_item.raw_inputs;
+                var _pr_keys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
+                for (var pk = 0; pk < 4; pk++) {
+                    var _pneed = variable_struct_exists(_pri, _pr_keys[pk]) ? variable_struct_get(_pri, _pr_keys[pk]) : 0;
+                    for (var pj = 0; pj < _pneed; pj++) crucible_load_mat(_pr_keys[pk]);
+                }
+                if (variable_struct_exists(_pr_item, "process_method")) crucible_process_method = _pr_item.process_method;
+                scr_audio_play_ui("select");
+                show_toast("PRESET LOADED: " + string_upper(string_copy(_pr_item.name, 1, 14)), c_aqua);
+            }
+            scr_draw_snes_button(_prx, _h1_y, 146, 22, "P" + string(pr + 1) + ": " + string_copy(string_upper(_pr_item.name), 1, 11), _pr_hov, false, make_color_rgb(95, 195, 240));
+        }
 
         // =========================================================================
         // RIGHT PANEL: CHROMATIC ALLOY METALLURGY CODEX & LIVE COLOR PREVIEW (DOC 14)
@@ -4388,8 +4459,37 @@ else if (rd_subtab == 1) {
             draw_text(_scx + 10, _s_y + 6, _src_names[sc]);
         }
 
+        // H2: Hangar Fleet Quick-Sort Filter Bar (active when bp_archive_source == 0)
+        if (bp_archive_source == 0) {
+            var _h_filters = [
+                { id: "ALL", label: "ALL" },
+                { id: "READY", label: "READY" },
+                { id: "DAMAGED", label: "DAMAGED" },
+                { id: "SORTIE", label: "SORTIE" }
+            ];
+            var _hf_x = _s_x + 2 * (_src_w + 10) + 12;
+            var _hf_w = 104;
+            for (var hf = 0; hf < array_length(_h_filters); hf++) {
+                var _hfilt = _h_filters[hf];
+                var _hfx = _hf_x + hf * (_hf_w + 8);
+                var _hf_act = (hangar_fleet_filter == _hfilt.id);
+                var _hf_hov = (_mx >= _hfx && _mx <= _hfx + _hf_w && _my >= _s_y && _my <= _s_y + 28);
+                if (_hf_hov && _click) {
+                    hangar_fleet_filter = _hfilt.id;
+                    bp_archive_selected_idx = 0;
+                    bp_archive_scroll = 0;
+                    scr_audio_play_ui("select");
+                }
+                draw_set_color(_hf_act ? make_color_rgb(25, 65, 95) : (_hf_hov ? make_color_rgb(20, 42, 64) : make_color_rgb(14, 20, 30)));
+                draw_rectangle(_hfx, _s_y, _hfx + _hf_w, _s_y + 28, false);
+                draw_set_color(_hf_act ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 70, 98));
+                draw_rectangle(_hfx, _s_y, _hfx + _hf_w, _s_y + 28, true);
+                draw_set_color(_hf_act ? c_white : make_color_rgb(160, 190, 220));
+                draw_text(_hfx + 10, _s_y + 6, "[" + _hfilt.label + "]");
+            }
+        }
         // Faction Filter Bar (only active when bp_archive_source == 1)
-        if (bp_archive_source == 1) {
+        else if (bp_archive_source == 1) {
             var _f_filters = [
                 { id: "all", label: "ALL (100+)" },
                 { id: "faction_terran", label: "TERRAN" },
@@ -4424,10 +4524,24 @@ else if (rd_subtab == 1) {
         // =====================================================================
         var _active_suit = undefined;
         var _unit_list = [];
+        var _fleet_orig_idx = [];
 
         if (bp_archive_source == 0) {
             if (instance_exists(obj_GameManager)) {
-                _unit_list = obj_GameManager.inventory.deployable_mechs;
+                var _all_dm = obj_GameManager.inventory.deployable_mechs;
+                for (var dm_i = 0; dm_i < array_length(_all_dm); dm_i++) {
+                    var _dm_s = _all_dm[dm_i];
+                    var _dm_cond = variable_struct_get(_dm_s, "current_condition_pct") ?? 1.0;
+                    var _dm_in_s = (variable_instance_exists(obj_GameManager, "get_sortie_slot") && obj_GameManager.get_sortie_slot(dm_i) != -1);
+                    var _keep = (hangar_fleet_filter == "ALL")
+                        || (hangar_fleet_filter == "READY" && _dm_cond >= 0.99)
+                        || (hangar_fleet_filter == "DAMAGED" && _dm_cond < 0.99)
+                        || (hangar_fleet_filter == "SORTIE" && _dm_in_s);
+                    if (_keep) {
+                        array_push(_unit_list, _dm_s);
+                        array_push(_fleet_orig_idx, dm_i);
+                    }
+                }
             }
         } else {
             if (instance_exists(obj_BlueprintManager)) {
@@ -4436,9 +4550,13 @@ else if (rd_subtab == 1) {
         }
 
         var _list_len = array_length(_unit_list);
+        var _real_sel_idx = bp_archive_selected_idx;
         if (_list_len > 0) {
             bp_archive_selected_idx = clamp(bp_archive_selected_idx, 0, _list_len - 1);
             _active_suit = _unit_list[bp_archive_selected_idx];
+            if (bp_archive_source == 0 && bp_archive_selected_idx < array_length(_fleet_orig_idx)) {
+                _real_sel_idx = _fleet_orig_idx[bp_archive_selected_idx];
+            }
         }
 
         // =====================================================================
@@ -4503,7 +4621,7 @@ else if (rd_subtab == 1) {
             draw_set_color(_stat_col);
             var _slot_tag = "";
             if (bp_archive_source == 0 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_sortie_slot")) {
-                var _ls = obj_GameManager.get_sortie_slot(_u_idx);
+                var _ls = obj_GameManager.get_sortie_slot(_fleet_orig_idx[_u_idx]);
                 if (_ls != -1 && _ls < array_length(squad_slot_roles)) {
                     _slot_tag = "[S" + string(_ls + 1) + ":" + string_copy(squad_slot_roles[_ls], 1, 3) + "] ";
                 }
@@ -4811,7 +4929,7 @@ else if (rd_subtab == 1) {
 
                     // Sortie Deployment Squad Toggle (4-Slot Picker)
                     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_sortie_slot")) {
-                        var _s_slot = obj_GameManager.get_sortie_slot(bp_archive_selected_idx);
+                        var _s_slot = obj_GameManager.get_sortie_slot(_real_sel_idx);
                         var _sbx1 = _rx + 332;
                         var _sby1 = _rep_y + 40;
                         var _sbx2 = _sbx1 + 170;
@@ -4824,7 +4942,7 @@ else if (rd_subtab == 1) {
                         draw_rectangle(_sbx1, _sby1, _sbx2, _sby2, true);
                         draw_text(_sbx1 + 8, _sby1 + 6, _in_sortie ? ("SORTIE: SLOT #" + string(_s_slot + 1)) : "+ ASSIGN SORTIE");
                         if (_s_hov && mouse_check_button_pressed(mb_left)) {
-                            obj_GameManager.toggle_sortie_mech(bp_archive_selected_idx);
+                            obj_GameManager.toggle_sortie_mech(_real_sel_idx);
                             scr_audio_play_ui("click");
                         }
                         if (_in_sortie && _s_slot >= 0 && _s_slot < array_length(squad_slot_roles)) {
@@ -4868,7 +4986,7 @@ else if (rd_subtab == 1) {
                         draw_text(_rbx1 + 10, _rby1 + 6, "REPAIR HULL (" + string(_cred_cost) + " Cr + " + string(_tung_cost) + " Tungsten)");
 
                         if (_r_hov && mouse_check_button_pressed(mb_left) && _can_rep) {
-                            if (obj_GameManager.repair_deployable_mech(bp_archive_selected_idx)) {
+                            if (obj_GameManager.repair_deployable_mech(_real_sel_idx)) {
                                 if (variable_instance_exists(id, "show_toast")) {
                                     show_toast("Hull restored to 100% combat readiness!", c_lime);
                                 }
@@ -8410,6 +8528,8 @@ else if (active_tab == 5) {
         // Milestone 55: Crew Bond Vignette Buttons
         var _cb_w = 130;
         var _cb_h = 24;
+        var _cb1_x = _p_bx + 610;
+        var _cb1_y = _p_by + 10;
         var _cb1_x = _p_bx + 610;
         var _cb1_y = _p_by + 10;
         var _cb1_hov = (_mx >= _cb1_x && _mx <= _cb1_x + _cb_w && _my >= _cb1_y && _my <= _cb1_y + _cb_h);

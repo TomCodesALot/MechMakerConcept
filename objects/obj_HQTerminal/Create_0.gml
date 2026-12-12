@@ -1175,3 +1175,6 @@ squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];
 
 // Phase G2: Crucible Catalyst Overclock Toggle
 crucible_overclock_enabled = false;
+
+// Phase H2: Hangar Fleet Quick-Sort Filter
+hangar_fleet_filter = "ALL"; // "ALL", "READY", "DAMAGED", "SORTIE"
