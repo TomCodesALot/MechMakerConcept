@@ -1914,7 +1914,10 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             scr_audio_play_ui("confirm");
             room_goto(rm_combat);
         }
-        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, ">> DEPLOY SQUAD TO SECTOR <<", _sort_sec_hov, false, make_color_rgb(255, 100, 100));
+        var _fat_cnt = get_fatigued_sortie_count();
+        var _dep_lbl = (_fat_cnt > 0) ? (">> DEPLOY SQUAD [" + string(_fat_cnt) + " FATIGUED!] <<") : ">> DEPLOY SQUAD TO SECTOR <<";
+        var _dep_col = (_fat_cnt > 0) ? make_color_rgb(255, 175, 60) : make_color_rgb(255, 100, 100);
+        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, _dep_lbl, _sort_sec_hov, false, _dep_col);
     }
 } else {
     if (selected_territory_id == "pmc_flagship_hephaestus") {
@@ -2262,7 +2265,10 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             scr_audio_play_ui("confirm");
             room_goto(rm_combat);
         }
-        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, ">> DEPLOY SQUAD TO SECTOR <<", _sort_sec_hov, false, make_color_rgb(255, 100, 100));
+        var _fat_cnt = get_fatigued_sortie_count();
+        var _dep_lbl = (_fat_cnt > 0) ? (">> DEPLOY SQUAD [" + string(_fat_cnt) + " FATIGUED!] <<") : ">> DEPLOY SQUAD TO SECTOR <<";
+        var _dep_col = (_fat_cnt > 0) ? make_color_rgb(255, 175, 60) : make_color_rgb(255, 100, 100);
+        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, _dep_lbl, _sort_sec_hov, false, _dep_col);
         }
     }
 }
@@ -3291,12 +3297,38 @@ if (active_tab == 0) {
         scr_draw_snes_button(_win_x, _exec_y, 150, 38, "[PURGE HOPPER]", _purg_hov, false, make_color_rgb(240, 80, 80));
 
         var _syn_btn_x = _win_x + 158;
-        var _syn_btn_w = 436;
+        var _syn_btn_w = 326;
         var _syn_hov = (_mx >= _syn_btn_x && _mx <= _syn_btn_x + _syn_btn_w && _my >= _exec_y && _my <= _exec_y + 38);
         if (_syn_hov && _click) {
             if (quench_active) crucible_resolve_quench();
             else crucible_start_quench_cook();
         }
+        var _ck3_x = _syn_btn_x + 332;
+        var _ck3_w = 104;
+        var _ck3_hov = (_mx >= _ck3_x && _mx <= _ck3_x + _ck3_w && _my >= _exec_y && _my <= _exec_y + 38);
+        if (_ck3_hov && _click && !quench_active) {
+            var _ok_x3 = true;
+            if (instance_exists(obj_GameManager)) {
+                var _ck_keys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
+                var _tot_load = 0;
+                for (var cki = 0; cki < 4; cki++) {
+                    var _req_one = variable_struct_get(crucible_batch, _ck_keys[cki]);
+                    _tot_load += _req_one;
+                    if (_req_one > 0 && obj_GameManager.get_raw_material(_ck_keys[cki]) < _req_one * 2) {
+                        _ok_x3 = false;
+                    }
+                }
+                if (_tot_load <= 0) _ok_x3 = false;
+            }
+            if (_ok_x3) {
+                crucible_repeat_queue = 2;
+                crucible_start_quench_cook();
+                show_toast("CRUCIBLE AUTO-REPEAT: 3x Batch Sequence Started!", c_lime);
+            } else {
+                show_toast("COOK x3: Load hopper & ensure 3x raw ore stock!", c_orange);
+            }
+        }
+        scr_draw_snes_button(_ck3_x, _exec_y, _ck3_w, 38, (crucible_repeat_queue > 0) ? ("AUTO: +" + string(crucible_repeat_queue)) : "[COOK x3]", _ck3_hov, (crucible_repeat_queue > 0), make_color_rgb(240, 180, 60));
         if (quench_active) {
             // Draw interactive Thermal Quench Timing Bar inside the button!
             draw_set_color(make_color_rgb(18, 24, 34));
@@ -6352,6 +6384,21 @@ else if (active_tab == 2) {
         draw_set_color(make_color_rgb(100, 220, 255));
         draw_text(_cb_x, _cb_y, "== FACTION CONTRACT BOARD & DELIVERIES ==");
 
+        // I2: Contract Board Quick-Filter Buttons
+        var _cf_btns = [
+            { id: "ALL", lbl: "[ALL]" },
+            { id: "HIGH_PAY", lbl: "[HIGH PAY]" },
+            { id: "READY", lbl: "[READY]" }
+        ];
+        for (var cfi = 0; cfi < 3; cfi++) {
+            var _cfb = _cf_btns[cfi];
+            var _cfx = _cb_x + 430 + cfi * 108;
+            var _cf_act = (contract_filter_mode == _cfb.id);
+            var _cf_hov = (_mx >= _cfx && _mx <= _cfx + 102 && _my >= _cb_y - 3 && _my <= _cb_y + 19);
+            if (_cf_hov && _click) { contract_filter_mode = _cfb.id; scr_audio_play_ui("select"); }
+            scr_draw_snes_button(_cfx, _cb_y - 3, 102, 22, _cfb.lbl, _cf_hov, _cf_act, _cf_act ? make_color_rgb(80, 230, 150) : make_color_rgb(110, 180, 230));
+        }
+
         // Faction Standing Meters (Fitted cleanly into container)
         // BILATERAL RELATIONS MATRIX (12 PAIRS): Tracks inter-faction geopolitical standing across all active powers.
         if (instance_exists(obj_FactionManager)) {
@@ -6463,12 +6510,22 @@ else if (active_tab == 2) {
                 }
             }
             
-            var _avail_cnt = min(4, array_length(_fm.available_contracts));
+            var _filtered_contracts = [];
+            for (var fci = 0; fci < array_length(_fm.available_contracts); fci++) {
+                var _fc_item = _fm.available_contracts[fci];
+                var _fc_pay = variable_struct_exists(_fc_item, "reward_credits") ? _fc_item.reward_credits : 0;
+                var _fc_rdy = true;
+                if (contract_filter_mode == "HIGH_PAY" && _fc_pay < 150000) _fc_rdy = false;
+                if (contract_filter_mode == "READY" && instance_exists(obj_GameManager) && variable_struct_exists(_fc_item, "req_units")) {
+                    _fc_rdy = (array_length(obj_GameManager.inventory.deployable_mechs) >= _fc_item.req_units);
+                }
+                if (_fc_rdy) array_push(_filtered_contracts, _fc_item);
+            }
+            var _avail_cnt = min(4, array_length(_filtered_contracts));
             var _c_card_h = 70;
             var _c_card_gap = 6;
             for (var ac = 0; ac < _avail_cnt; ac++) {
-                if (ac >= array_length(_fm.available_contracts)) break;
-                var _cnt = _fm.available_contracts[ac];
+                var _cnt = _filtered_contracts[ac];
                 var _cy = _c_disp_y + 20 + ac * (_c_card_h + _c_card_gap);
 
                 draw_set_color(make_color_rgb(12, 18, 26));

@@ -660,7 +660,32 @@ crucible_resolve_quench = function() {
         quench_bonus_mult = crucible_overclock_enabled ? 0.90 : 1.0;
         quench_bonus_yield = 0;
     }
+    var _prev_batch = {
+        mat_tungsten: crucible_batch.mat_tungsten,
+        mat_silica_carb: crucible_batch.mat_silica_carb,
+        mat_tritium: crucible_batch.mat_tritium,
+        mat_syn_flux: crucible_batch.mat_syn_flux
+    };
     crucible_execute_synthesis();
+    if (crucible_repeat_queue > 0 && instance_exists(obj_GameManager)) {
+        var _can_next = true;
+        var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
+        for (var rk = 0; rk < 4; rk++) {
+            var _rn = variable_struct_get(_prev_batch, _rkeys[rk]);
+            if (_rn > 0 && obj_GameManager.get_raw_material(_rkeys[rk]) < _rn) _can_next = false;
+        }
+        if (_can_next) {
+            for (var rk2 = 0; rk2 < 4; rk2++) {
+                var _rn2 = variable_struct_get(_prev_batch, _rkeys[rk2]);
+                for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2]);
+            }
+            crucible_repeat_queue--;
+            crucible_start_quench_cook();
+        } else {
+            crucible_repeat_queue = 0;
+            show_toast("CRUCIBLE AUTO-REPEAT STOPPED: Out of raw materials.", c_orange);
+        }
+    }
 };
 
 weld_start_calibration = function(_vidx) {
@@ -1178,3 +1203,19 @@ crucible_overclock_enabled = false;
 
 // Phase H2: Hangar Fleet Quick-Sort Filter
 hangar_fleet_filter = "ALL"; // "ALL", "READY", "DAMAGED", "SORTIE"
+
+// Phase I1-I3: Crucible Batch Auto-Repeat, Contract Filter & Fatigue Warning Helper
+crucible_repeat_queue = 0;
+contract_filter_mode = "ALL"; // "ALL", "HIGH_PAY", "READY"
+get_fatigued_sortie_count = function() {
+    if (!instance_exists(obj_GameManager) || !variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) return 0;
+    var _cnt = 0;
+    var _rp = obj_GameManager.facilities.roster_pilots;
+    for (var i = 0; i < array_length(_rp); i++) {
+        var _p = _rp[i];
+        if ((variable_struct_get(_p, "status") ?? "ACTIVE") == "ACTIVE" && (variable_struct_get(_p, "fatigue") ?? 0) >= 50) {
+            _cnt++;
+        }
+    }
+    return _cnt;
+};

@@ -69,10 +69,15 @@ python tools/audit_sprites.py
 - [x] **H2. Hangar Fleet Quick-Sort (`[2] HANGAR`):** Added `[ALL]`, `[READY]`, `[DAMAGED]`, and `[SORTIE]` fleet filter buttons with index-safe mapping to `deployable_mechs`.
 - [x] **H3. War Map Threat Tooltip (`[1] WAR MAP`):** Hovering any frontline sector renders a top-layer tooltip showing connected hostile sector count, combined strength, and Nemesis ambush risk %.
 
-## Phase I — Next Scheduled Automation Queue
-- [ ] **I1. Crucible Batch Auto-Repeat (`[3] R&D FORGE`):** `[COOK x3]` button to synthesize up to 3 consecutive batches using the currently loaded recipe when raw materials permit.
-- [ ] **I2. Contract Board Quick-Filter (`[4] CONTRACTS`):** Filter available contracts by `ALL`, `HIGH PAYOUT`, or `READY TO DELIVER`.
-- [ ] **I3. Pilot Fatigue Warning Badge (`[1] WAR MAP`):** Warn on `[DEPLOY SQUAD TO SECTOR]` when any assigned sortie pilot has `>= 50` fatigue.
+## Phase I — Completed Automation Queue
+- [x] **I1. Crucible Batch Auto-Repeat (`[3] R&D FORGE`):** `[COOK x3]` button + auto-continuation in `crucible_resolve_quench()` to synthesize up to 3 consecutive batches using the loaded recipe.
+- [x] **I2. Contract Board Quick-Filter (`[4] CONTRACTS`):** Added `[ALL]`, `[HIGH PAY]`, and `[READY]` filter buttons on the Faction Contract Board.
+- [x] **I3. Pilot Fatigue Warning Badge (`[1] WAR MAP`):** Displays `[N FATIGUED!]` warning on `[DEPLOY SQUAD TO SECTOR]` when any active pilot has `>= 50` fatigue.
+
+## Phase K — Next Scheduled Automation Queue (Faction Animation Expansion)
+- [ ] **K1. Ballista & Trenchcoat Top-Down Tokens + Hit/Fire Suites (`sprites/`):** Expand `spr_tok_*` bust tokens and missing kinetic animations for Terran `TH-M04 Ballista` and `TH-T09 Trenchcoat`.
+- [ ] **K2. Colony & Syndicate Top-Down Tokens (`sprites/`):** Add `spr_tok_*` bust icons for `Aether`, `Zephyr`, `Hyena`, and `Kepler`.
+- [ ] **K3. 2D Duel Clash Target Recoil & Floating Damage Polish (`obj_BattleManager`):** Add directional knockback tween and crisp damage-type color tags (`KINETIC`, `ENERGY`, `MELEE`) on clash hits.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -97,3 +102,4 @@ python tools/audit_sprites.py
 | 2026-12-10 | **G1, G2, G3, G4** | Added Sector Outpost Extractor upgrades, Crucible Catalyst Overclock toggle, Post-Battle MVP/Kill Debrief highlights, and Top-Down Tactical Token role badges | PASS (6/6 gates) |
 | 2026-12-12 | **H1, H2, H3** | Added Crucible 1-click recipe presets, Hangar fleet quick-sort filters, and War Map frontline threat/ambush hover tooltips | PASS (6/6 gates) |
 | 2026-12-13 | **J1, J2, J3, J4** | Imported `spr_ms_centurion_hit_kinetic` + 5 `48x48` Top-Down Unit Bust Tokens (`spr_tok_*`), wired barrel-aligned muzzle flash VFX & Combat HUD Alloy Trait readout | PASS (6/6 gates) |
+| 2026-12-13 | **I1, I2, I3** | Added Crucible `[COOK x3]` auto-repeat, Contract Board quick-filters, and War Map pilot fatigue sortie warning | PASS (7/7 gates) |
