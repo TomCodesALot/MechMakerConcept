@@ -2556,17 +2556,25 @@ get_unit_sprite = function(_u) {
             if (_act == "destroyed") return spr_ms_centurion_destroyed;
             return spr_ms_centurion_idle;
         }
-        // L2: Ballista & Trenchcoat Hit Kinetic Suites
-        if (_type == "ballista" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_ballista_hit_kinetic;
-        if (_type == "trenchcoat" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_trenchcoat_hit_kinetic;
+        // L2 + M1: Ballista & Trenchcoat Kinetic Suites
+        if (_type == "ballista") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_ballista_hit_kinetic;
+            if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_siege" || _act == "fire_missiles") return spr_ms_ballista_fire;
+        }
+        if (_type == "trenchcoat") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_trenchcoat_hit_kinetic;
+            if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_flak") return spr_ms_trenchcoat_fire;
+        }
 
         if (_act == "fire_beam" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
         if (_act == "melee" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_attack_saber;
         if (_act == "boost" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_boost;
+        if ((_act == "hit" || _act == "hit_kinetic") && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim")) return spr_ms_aether_hit_kinetic;
 
         if (_act == "fire_flak" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_fire_flak;
         if (_act == "melee" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_attack_claw;
         if (_act == "walk" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_walk;
+        if ((_act == "hit" || _act == "hit_kinetic") && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper")) return spr_ms_hyena_hit_kinetic;
 
         if (_act == "fire_plasma" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_fire_plasma;
         if (_act == "melee" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_attack_blade;

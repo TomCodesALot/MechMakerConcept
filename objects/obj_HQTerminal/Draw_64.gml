@@ -3639,6 +3639,36 @@ if (active_tab == 0) {
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_met_x + 16, _met_y + 68, "DISCOVERED ALLOY CODEX // CATALOGED PROCEDURAL FORMULAS (" + string(_cdx_len) + "):");
 
+            // M3: 1-Click [SELL SURPLUS] (>2x stock)
+            var _ss_x = _met_x + _met_w - 166;
+            var _ss_y = _met_y + 66;
+            var _ss_hov = (_mx >= _ss_x && _mx <= _ss_x + 150 && _my >= _ss_y && _my <= _ss_y + 20);
+            if (_ss_hov && _click && instance_exists(obj_GameManager)) {
+                var _tot_sold = 0;
+                var _tot_cr = 0;
+                for (var ssi = 0; ssi < _cdx_len; ssi++) {
+                    var _ss_it = _codex_list[ssi];
+                    var _ss_stk = obj_GameManager.get_alloy(_ss_it.code);
+                    if (_ss_stk > 2) {
+                        var _exc = _ss_stk - 2;
+                        if (obj_GameManager.spend_alloy(_ss_it.code, _exc)) {
+                            var _unit_p = 8000 + (_ss_it.tier ?? 1) * 4000;
+                            _tot_sold += _exc;
+                            _tot_cr += _exc * _unit_p;
+                        }
+                    }
+                }
+                if (_tot_sold > 0) {
+                    obj_GameManager.add_funds(_tot_cr);
+                    scr_audio_play_ui("confirm");
+                    show_toast("SURPLUS LIQUIDATED: Sold " + string(_tot_sold) + "x ingots for +" + string(_tot_cr) + " Cr!", c_lime);
+                } else {
+                    scr_audio_play_ui("cancel");
+                    show_toast("NO SURPLUS: Keep at least 2x ingots per formula.", c_yellow);
+                }
+            }
+            scr_draw_snes_button(_ss_x, _ss_y, 150, 20, "[SELL SURPLUS >2x]", _ss_hov, false, make_color_rgb(240, 180, 60));
+
             var _cdx_card_h = 68;
             var _cdx_y_start = _met_y + 88;
 

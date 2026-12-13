@@ -84,10 +84,15 @@ python tools/audit_sprites.py
 - [x] **L2. Ballista & Trenchcoat 4-Frame Hit Suites (`sprites/`):** Imported & wired `spr_ms_ballista_hit_kinetic` and `spr_ms_trenchcoat_hit_kinetic` (4 frames @ 10 FPS) in `obj_BattleManager`.
 - [x] **L3. Hangar Sortie Squad Preview Strip (`[2] HANGAR`):** Added the 4-slot Active Sortie Squadron preview strip showing slot roles (`VGD`/`AST`/`SUP`) and assigned unit names.
 
-## Phase M — Next Scheduled Automation Queue
-- [ ] **M1. Ballista & Trenchcoat Fire Suites (`sprites/`):** Add `spr_ms_ballista_fire` and `spr_ms_trenchcoat_fire` 4-frame firing strips with barrel-aligned muzzle flashes.
-- [ ] **M2. Aether & Hyena Hit/Destroyed Suites (`sprites/`):** Add missing `hit_kinetic` strips for Colony `Aether` and Syndicate `Hyena`.
-- [ ] **M3. Crucible Stockpile Quick-Sell All (`[3] R&D FORGE`):** Add `[SELL SURPLUS]` button on Discovered Alloy Codex to liquidate excess ingots (`> 2x` stock) in 1 click.
+## Phase M — Completed Automation Queue
+- [x] **M1. Ballista & Trenchcoat Fire Suites (`sprites/`):** Imported & wired `spr_ms_ballista_fire` and `spr_ms_trenchcoat_fire` (4 frames @ 10 FPS) with barrel-aligned muzzle flashes and recoil.
+- [x] **M2. Aether & Hyena Hit Suites (`sprites/`):** Imported & wired `spr_ms_aether_hit_kinetic` and `spr_ms_hyena_hit_kinetic` (4 frames @ 10 FPS) in `obj_BattleManager`.
+- [x] **M3. Crucible Stockpile Quick-Sell All (`[3] R&D FORGE`):** Added `[SELL SURPLUS >2x]` button on Discovered Alloy Codex to liquidate excess ingots (`> 2x` stock) in 1 click.
+
+## Phase N — Next Scheduled Automation Queue
+- [ ] **N1. Zephyr & Kepler Fire/Hit Suites (`sprites/`):** Add 4-frame firing and kinetic hit strips for Colony `Zephyr` and Syndicate `Kepler`.
+- [ ] **N2. Muramasa & Oberon Hit/Destroyed Suites (`sprites/`):** Add kinetic hit/destroyed strips for Zaibatsu `Muramasa` and `Oberon`.
+- [ ] **N3. War Map Sector Logistics Summary Bar (`[1] WAR MAP`):** Display total PMC daily ore/credit income and active supply hub count at the top of the War Map.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -115,3 +120,4 @@ python tools/audit_sprites.py
 | 2026-12-13 | **I1, I2, I3** | Added Crucible `[COOK x3]` auto-repeat, Contract Board quick-filters, and War Map pilot fatigue sortie warning | PASS (7/7 gates) |
 | 2026-12-13 | **K1, K2, K3** | Imported 6 faction Top-Down Unit Tokens (`Ballista`, `Trenchcoat`, `Aether`, `Zephyr`, `Hyena`, `Kepler`) and added directional clash knockback + damage-type popups | PASS (7/7 gates) |
 | 2026-12-13 | **L1, L2, L3** | Imported 5 Zaibatsu/Boss Top-Down Tokens + Ballista/Trenchcoat `hit_kinetic` suites and added Hangar 4-Slot Sortie Squad Preview Strip | PASS (7/7 gates) |
+| 2026-12-13 | **M1, M2, M3** | Imported Ballista/Trenchcoat `fire` suites + Aether/Hyena `hit_kinetic` suites and added Crucible `[SELL SURPLUS >2x]` liquidation | PASS (7/7 gates) |

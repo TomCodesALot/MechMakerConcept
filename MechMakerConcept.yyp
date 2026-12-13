@@ -2367,6 +2367,30 @@
         "name": "spr_ms_trenchcoat_hit_kinetic",
         "path": "sprites/spr_ms_trenchcoat_hit_kinetic/spr_ms_trenchcoat_hit_kinetic.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aether_hit_kinetic",
+        "path": "sprites/spr_ms_aether_hit_kinetic/spr_ms_aether_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_hyena_hit_kinetic",
+        "path": "sprites/spr_ms_hyena_hit_kinetic/spr_ms_hyena_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_trenchcoat_fire",
+        "path": "sprites/spr_ms_trenchcoat_fire/spr_ms_trenchcoat_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ballista_fire",
+        "path": "sprites/spr_ms_ballista_fire/spr_ms_ballista_fire.yy"
+      }
     }
   ],
   "resourceType": "GMProject",
