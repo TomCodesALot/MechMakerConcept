@@ -159,7 +159,7 @@ if (_cur_u != undefined) {
         draw_rectangle(_px, _py, _px + 12, _py + 10, true);
     }
 
-    // Heat Gauge
+    // Heat Gauge & J3 Alloy Trait Badge
     var _heat_x = _ap_x + 150;
     var _heat_y = _stat_y + 8;
     var _h_norm = clamp(_cur_u.current_heat / _cur_u.max_heat, 0, 1);
@@ -167,6 +167,14 @@ if (_cur_u != undefined) {
     draw_set_color(c_white);
     draw_text(_heat_x, _heat_y, "HEAT: " + string(floor(_cur_u.current_heat)) + "%");
     scr_draw_snes_gauge(_heat_x, _heat_y + 18, 140, 12, _cur_u.current_heat, _cur_u.max_heat, _h_col);
+
+    var _tr_x = _heat_x + 152;
+    var _u_trait = variable_struct_exists(_cur_u, "alloy_trait") ? string_upper(_cur_u.alloy_trait) : "STANDARD ALLOY";
+    var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [BRACED]" : "";
+    draw_set_color(make_color_rgb(100, 240, 160));
+    draw_text_transformed(_tr_x, _stat_y + 8, "[" + _u_trait + "]" + _u_braced, 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(200, 225, 250));
+    draw_text_transformed(_tr_x, _stat_y + 27, "HULL: " + string(floor(_cur_u.components.torso.cur)) + "/" + string(floor(_cur_u.components.torso.max)), 0.80, 0.80, 0);
 }
 
 

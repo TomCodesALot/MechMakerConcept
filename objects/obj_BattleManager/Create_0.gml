@@ -2547,6 +2547,16 @@ get_unit_sprite = function(_u) {
         if (_act == "melee" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_attack_melee;
         if (_act == "hit" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_hit_kinetic;
 
+        // J1: Centurion Full Kinetic Combat Suite
+        if (_type == "centurion") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_centurion_hit_kinetic;
+            if (_act == "fire_chaingun" || _act == "fire_rifle") return spr_ms_centurion_fire_chaingun;
+            if (_act == "melee") return spr_ms_centurion_attack_melee;
+            if (_act == "boost") return spr_ms_centurion_boost;
+            if (_act == "destroyed") return spr_ms_centurion_destroyed;
+            return spr_ms_centurion_idle;
+        }
+
         if (_act == "fire_beam" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
         if (_act == "melee" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_attack_saber;
         if (_act == "boost" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_boost;
@@ -2589,6 +2599,18 @@ get_unit_sprite = function(_u) {
         if (_type == "titan" || _type == "juggernaut") return spr_ms_titan_proto;
         return spr_ms_ironclad_idle;
     }
+};
+
+// J2: Top-Down Tactical Grid Bust Token Resolver (48x48 centered icons)
+get_unit_token_sprite = function(_u) {
+    var _type = string_lower(variable_struct_exists(_u, "mech_type") ? _u.mech_type : "ironclad");
+    var _lin = variable_struct_exists(_u, "lineage_idx") ? _u.lineage_idx : -1;
+    if (_type == "centurion") return spr_tok_centurion;
+    if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;
+    if (_lin == 1 || string_pos("colossus", _type) > 0 || _type == "pmc_02") return spr_tok_pmc_colossus_forge;
+    if (_lin == 2 || string_pos("stratos", _type) > 0 || _type == "pmc_03") return spr_tok_pmc_stratos_vector;
+    if (_type == "ironclad" || _type == "vanguard" || _type == "bulwark") return spr_tok_ironclad;
+    return get_unit_sprite(_u);
 };
 
 // 9. Combat Distance & Hit Probability Functions (True Odd-q Hex Distance)
@@ -3916,8 +3938,12 @@ update_battle_cinematic = function() {
                 });
             }
 
-            // Spawn Projectile / Energy Beam / Missile Salvo
+            // Spawn Projectile / Energy Beam / Missile Salvo + Barrel-Aligned Muzzle Flash (J4)
             if (battle_cinematic.weapon_class != "MELEE") {
+                array_push(battle_cinematic.particles, {
+                    sprite: spr_fx_spark, x: _bm_sock.muzzle_x, y: _bm_sock.muzzle_y,
+                    frame: 0.0, speed: 0.45, scale: 1.5, alpha: 1.0
+                });
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.weapon.proj_type,
                     x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: 1010, y2: 465,

@@ -74,6 +74,12 @@ python tools/audit_sprites.py
 - [ ] **I2. Contract Board Quick-Filter (`[4] CONTRACTS`):** Filter available contracts by `ALL`, `HIGH PAYOUT`, or `READY TO DELIVER`.
 - [ ] **I3. Pilot Fatigue Warning Badge (`[1] WAR MAP`):** Warn on `[DEPLOY SQUAD TO SECTOR]` when any assigned sortie pilot has `>= 50` fatigue.
 
+## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
+- [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
+- [x] **J2. Top-Down Tactical Unit Bust Tokens (`sprites/` + `obj_BattleManager/Draw_0.gml`):** Sliced & imported 5 crisp `48x48` top-down unit bust icons (`spr_tok_ironclad`, `spr_tok_centurion`, `spr_tok_pmc_aegis_visor`, `spr_tok_pmc_colossus_forge`, `spr_tok_pmc_stratos_vector`) and wired `get_unit_token_sprite()`.
+- [x] **J4. Kinetic 2D Duel Clash VFX (`obj_BattleManager`):** Added barrel-aligned muzzle flash particle burst at `scr_get_mech_barrel_socket` alongside ejecting brass casings and hit-spark impacts.
+- [x] **J3. Top-Down Tactical Command Deck HUD (`obj_BattleManager/Draw_64.gml`):** Added live Alloy Trait badge, `[BRACED]` indicator, and Hull Integrity readout to the selected unit command deck.
+
 ---
 
 ## Automation Run Log (Synced via `origin/master` for Cross-PC Visibility)
@@ -90,3 +96,4 @@ python tools/audit_sprites.py
 | 2026-12-10 | **F1, F2, F3** | Added War Map connected supply line ore bonuses, off-duty Pilot Rest & Morale recovery (`+5% Acc/Eva`), and 3-slot Foundry Batch Production Queue | PASS (6/6 gates) |
 | 2026-12-10 | **G1, G2, G3, G4** | Added Sector Outpost Extractor upgrades, Crucible Catalyst Overclock toggle, Post-Battle MVP/Kill Debrief highlights, and Top-Down Tactical Token role badges | PASS (6/6 gates) |
 | 2026-12-12 | **H1, H2, H3** | Added Crucible 1-click recipe presets, Hangar fleet quick-sort filters, and War Map frontline threat/ambush hover tooltips | PASS (6/6 gates) |
+| 2026-12-13 | **J1, J2, J3, J4** | Imported `spr_ms_centurion_hit_kinetic` + 5 `48x48` Top-Down Unit Bust Tokens (`spr_tok_*`), wired barrel-aligned muzzle flash VFX & Combat HUD Alloy Trait readout | PASS (6/6 gates) |

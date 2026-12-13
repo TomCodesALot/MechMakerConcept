@@ -2253,6 +2253,42 @@
         "name": "spr_ms_pmc_stratos_vector_boost",
         "path": "sprites/spr_ms_pmc_stratos_vector_boost/spr_ms_pmc_stratos_vector_boost.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_ms_centurion_hit_kinetic",
+        "path": "sprites/spr_ms_centurion_hit_kinetic/spr_ms_centurion_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_ironclad",
+        "path": "sprites/spr_tok_ironclad/spr_tok_ironclad.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_centurion",
+        "path": "sprites/spr_tok_centurion/spr_tok_centurion.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_pmc_aegis_visor",
+        "path": "sprites/spr_tok_pmc_aegis_visor/spr_tok_pmc_aegis_visor.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_pmc_colossus_forge",
+        "path": "sprites/spr_tok_pmc_colossus_forge/spr_tok_pmc_colossus_forge.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_pmc_stratos_vector",
+        "path": "sprites/spr_tok_pmc_stratos_vector/spr_tok_pmc_stratos_vector.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

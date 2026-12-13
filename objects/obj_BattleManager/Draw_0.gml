@@ -276,8 +276,8 @@ for (var i = 0; i < _len; i++) {
         draw_hex_polygon(_vx, _vy, _tok_rad, _tok_bd, 1.0, true);
         draw_hex_polygon(_vx, _vy, _tok_rad * 0.86, _tok_bd, 0.35, true);
 
-        // Clean Scaled Mini-Silhouette Icon inside Counter (Full 160x160 animations play in Battle Clash Cut-In!)
-        var _spr = get_unit_sprite(_u);
+        // J2: Dedicated Top-Down Tactical Bust Icon inside Counter (Full 160x160 animations play in Battle Clash Cut-In!)
+        var _spr = variable_instance_exists(id, "get_unit_token_sprite") ? get_unit_token_sprite(_u) : get_unit_sprite(_u);
         if (sprite_exists(_spr)) {
             var _sw = max(1, sprite_get_width(_spr));
             var _sh = max(1, sprite_get_height(_spr));
@@ -285,7 +285,8 @@ for (var i = 0; i < _len; i++) {
             var _f_sign = _is_allied ? 1.0 : -1.0;
             var _ox_off = (sprite_get_xoffset(_spr) - _sw * 0.5) * _icon_sc * _f_sign;
             var _oy_off = (sprite_get_yoffset(_spr) - _sh * 0.5) * _icon_sc;
-            draw_sprite_ext(_spr, floor(_u.anim_frame), _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _u.image_blend, 1.0);
+            var _sub_img = (sprite_get_number(_spr) > 1) ? floor(_u.anim_frame) : 0;
+            draw_sprite_ext(_spr, _sub_img, _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _u.image_blend, 1.0);
         }
 
         // Unified HP Bar inside bottom of Hex Counter
