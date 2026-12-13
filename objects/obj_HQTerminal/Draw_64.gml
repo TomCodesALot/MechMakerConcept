@@ -5025,6 +5025,37 @@ else if (rd_subtab == 1) {
                             }
                         }
                     }
+
+                    // L3: 4-Slot Sortie Squad Preview Strip
+                    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_sortie_ids")) {
+                        var _sq_y = _rep_y + 74;
+                        var _sq_w = 158;
+                        draw_set_color(make_color_rgb(100, 220, 255));
+                        draw_text_transformed(_rx, _sq_y - 14, "ACTIVE SORTIE SQUADRON (4 SLOTS):", 0.72, 0.72, 0);
+                        var _s_ids = obj_GameManager.active_sortie_ids;
+                        var _dm_arr = obj_GameManager.inventory.deployable_mechs;
+                        for (var sq = 0; sq < 4; sq++) {
+                            var _sqx = _rx + sq * (_sq_w + 6);
+                            var _uid = (sq < array_length(_s_ids)) ? _s_ids[sq] : "";
+                            var _found_m = undefined;
+                            for (var dmi = 0; dmi < array_length(_dm_arr); dmi++) {
+                                if (is_struct(_dm_arr[dmi]) && variable_struct_exists(_dm_arr[dmi], "id") && _dm_arr[dmi].id == _uid) {
+                                    _found_m = _dm_arr[dmi];
+                                    break;
+                                }
+                            }
+                            var _rtag = (sq < array_length(squad_slot_roles)) ? squad_slot_roles[sq] : "ASSAULT";
+                            draw_set_color(!is_undefined(_found_m) ? make_color_rgb(18, 34, 52) : make_color_rgb(12, 16, 22));
+                            draw_rectangle(_sqx, _sq_y, _sqx + _sq_w, _sq_y + 34, false);
+                            draw_set_color(!is_undefined(_found_m) ? make_color_rgb(70, 180, 240) : make_color_rgb(35, 50, 70));
+                            draw_rectangle(_sqx, _sq_y, _sqx + _sq_w, _sq_y + 34, true);
+                            draw_set_color(make_color_rgb(255, 210, 80));
+                            draw_text_transformed(_sqx + 6, _sq_y + 3, "S" + string(sq + 1) + " [" + string_copy(_rtag, 1, 3) + "]", 0.68, 0.68, 0);
+                            draw_set_color(!is_undefined(_found_m) ? c_white : make_color_rgb(110, 125, 145));
+                            var _m_lbl = !is_undefined(_found_m) ? string_copy(_found_m.name, 1, 14) : "[EMPTY]";
+                            draw_text_transformed(_sqx + 6, _sq_y + 17, _m_lbl, 0.68, 0.68, 0);
+                        }
+                    }
                 }
             }
             // =================================================================

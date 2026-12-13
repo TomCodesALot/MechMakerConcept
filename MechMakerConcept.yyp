@@ -2325,6 +2325,48 @@
         "name": "spr_tok_kepler",
         "path": "sprites/spr_tok_kepler/spr_tok_kepler.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_tok_muramasa",
+        "path": "sprites/spr_tok_muramasa/spr_tok_muramasa.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_oberon",
+        "path": "sprites/spr_tok_oberon/spr_tok_oberon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_gorgon",
+        "path": "sprites/spr_tok_gorgon/spr_tok_gorgon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_siegebreaker",
+        "path": "sprites/spr_tok_siegebreaker/spr_tok_siegebreaker.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_titan_proto",
+        "path": "sprites/spr_tok_titan_proto/spr_tok_titan_proto.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ballista_hit_kinetic",
+        "path": "sprites/spr_ms_ballista_hit_kinetic/spr_ms_ballista_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_trenchcoat_hit_kinetic",
+        "path": "sprites/spr_ms_trenchcoat_hit_kinetic/spr_ms_trenchcoat_hit_kinetic.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

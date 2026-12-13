@@ -2556,6 +2556,9 @@ get_unit_sprite = function(_u) {
             if (_act == "destroyed") return spr_ms_centurion_destroyed;
             return spr_ms_centurion_idle;
         }
+        // L2: Ballista & Trenchcoat Hit Kinetic Suites
+        if (_type == "ballista" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_ballista_hit_kinetic;
+        if (_type == "trenchcoat" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_trenchcoat_hit_kinetic;
 
         if (_act == "fire_beam" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
         if (_act == "melee" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_attack_saber;
@@ -2612,6 +2615,11 @@ get_unit_token_sprite = function(_u) {
     if (_type == "zephyr") return spr_tok_zephyr;
     if (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper") return spr_tok_hyena;
     if (_type == "kepler") return spr_tok_kepler;
+    if (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "kage" || _type == "shinobi") return spr_tok_muramasa;
+    if (_type == "oberon") return spr_tok_oberon;
+    if (_type == "gorgon" || _type == "bloodhound" || _type == "vandal") return spr_tok_gorgon;
+    if (_type == "siegebreaker" || _type == "behemoth") return spr_tok_siegebreaker;
+    if (_type == "titan" || _type == "juggernaut") return spr_tok_titan_proto;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;
     if (_lin == 1 || string_pos("colossus", _type) > 0 || _type == "pmc_02") return spr_tok_pmc_colossus_forge;
     if (_lin == 2 || string_pos("stratos", _type) > 0 || _type == "pmc_03") return spr_tok_pmc_stratos_vector;
