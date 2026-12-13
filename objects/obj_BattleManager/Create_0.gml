@@ -3951,8 +3951,8 @@ update_battle_cinematic = function() {
                 battle_cinematic.atk_radio_bark = "Full rotary battery hot! Suppressing target position!";
             }
 
-            // Eject Spent Shell Casing & Resolve Barrel Socket
-            var _bm_sock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 310, 505, 1.40, 1);
+            // Eject Spent Shell Casing & Resolve Exact Barrel Socket (matching 340, 480, 1.30)
+            var _bm_sock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480, 1.30, 1);
             if (battle_cinematic.weapon_class == "BALLISTIC") {
                 array_push(battle_cinematic.casings, {
                     x: _bm_sock.eject_x, y: _bm_sock.eject_y, vx: random_range(-5.5, -3.0), vy: random_range(-5.0, -2.5),
@@ -4058,7 +4058,7 @@ update_battle_cinematic = function() {
         if (battle_cinematic.weapon.proj_type == "ROTARY_VULCAN" && (_t == 25 || _t == 29 || _t == 34 || _t == 39)) {
             battle_cinematic.atk_recoil_x = -8;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
-            var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 310, 505, 1.40, 1);
+            var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480, 1.30, 1);
             array_push(battle_cinematic.projectiles, {
                 type: "ROTARY_VULCAN",
                 x1: _bm_vsock.muzzle_x, y1: _bm_vsock.muzzle_y + irandom_range(-6, 6), x2: 1010, y2: 460 + irandom_range(-15, 15),
@@ -4339,11 +4339,16 @@ update_battle_cinematic = function() {
                 battle_cinematic.def_recoil_x = 16;
                 scr_audio_play_weapon(battle_cinematic.counter_weapon.short_name);
 
-                // Spawn Counter Projectile towards Attacker
+                // Spawn Counter Projectile & Barrel-Aligned Muzzle Flash towards Attacker (matching 1026, 480, 1.30, -1)
+                var _def_sock = scr_get_mech_barrel_socket(battle_cinematic.defender, 1026, 480, 1.30, -1);
+                array_push(battle_cinematic.particles, {
+                    sprite: spr_fx_spark, x: _def_sock.muzzle_x, y: _def_sock.muzzle_y,
+                    frame: 0.0, speed: 0.45, scale: 1.4, alpha: 1.0
+                });
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.counter_weapon.proj_type,
-                    x1: 1010, y1: 460, x2: 375, y2: 465,
-                    cur_x: 1010, cur_y: 460, t: 0.0, speed: 0.045,
+                    x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 350, y2: 430,
+                    cur_x: _def_sock.muzzle_x, cur_y: _def_sock.muzzle_y, t: 0.0, speed: 0.045,
                     trail: battle_cinematic.counter_weapon.proj_type
                 });
             }
@@ -4685,7 +4690,7 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_air_atk) _ay -= (65 + sin(current_time * 0.004) * 6);
     if (battle_cinematic.is_water) _ay += 12;
 
-    var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : min(5, floor(battle_cinematic.atk_anim_timer / 5));
+    var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
     scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
 
     if (_atk.squad_type == "PLATOON_3") {
@@ -4707,7 +4712,7 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_air_def) _dy -= (65 + sin(current_time * 0.004 + 1.2) * 6);
     if (battle_cinematic.is_water) _dy += 12;
 
-    var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : min(5, floor(battle_cinematic.def_anim_timer / 5));
+    var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
     scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, battle_cinematic.def_anim_state, _def_sub, _def.image_blend, "front");
 
     if (_def.squad_type == "PLATOON_3") {

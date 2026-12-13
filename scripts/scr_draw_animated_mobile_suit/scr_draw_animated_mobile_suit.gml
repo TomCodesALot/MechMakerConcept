@@ -91,17 +91,33 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _sid = string_lower(_suit_data);
     }
 
-    var _mx_off = 52;
-    var _my_off = -82;
-    var _ex_off = 22;
+    var _mx_off = 48;
+    var _my_off = -84;
+    var _ex_off = 20;
     var _ey_off = -88;
 
-    if (string_pos("ironclad", _sid) > 0 || string_pos("centurion", _sid) > 0 || string_pos("colossus", _sid) > 0 || string_pos("behemoth", _sid) > 0 || string_pos("siegebreaker", _sid) > 0) {
-        _mx_off = 52; _my_off = -78; _ex_off = 22; _ey_off = -84;
-    } else if (string_pos("aether", _sid) > 0 || string_pos("stratos", _sid) > 0 || string_pos("kamaitachi", _sid) > 0 || string_pos("muramasa", _sid) > 0 || string_pos("zephyr", _sid) > 0) {
-        _mx_off = 58; _my_off = -86; _ex_off = 20; _ey_off = -92;
-    } else if (string_pos("tread", _sid) > 0 || string_pos("gorgon", _sid) > 0 || string_pos("ballista", _sid) > 0) {
-        _mx_off = 54; _my_off = -76; _ex_off = 18; _ey_off = -82;
+    if (string_pos("ballista", _sid) > 0) {
+        _mx_off = 30; _my_off = -111; _ex_off = 10; _ey_off = -108;
+    } else if (string_pos("trenchcoat", _sid) > 0) {
+        _mx_off = 46; _my_off = -95; _ex_off = 18; _ey_off = -92;
+    } else if (string_pos("centurion", _sid) > 0) {
+        _mx_off = 39; _my_off = -93; _ex_off = 18; _ey_off = -90;
+    } else if (string_pos("ironclad", _sid) > 0) {
+        _mx_off = 51; _my_off = -98; _ex_off = 20; _ey_off = -96;
+    } else if (string_pos("hyena", _sid) > 0 || string_pos("marauder", _sid) > 0 || string_pos("slag_lobber", _sid) > 0) {
+        _mx_off = 49; _my_off = -56; _ex_off = 22; _ey_off = -62;
+    } else if (string_pos("aegis", _sid) > 0) {
+        _mx_off = 47; _my_off = -80; _ex_off = 18; _ey_off = -82;
+    } else if (string_pos("siegebreaker", _sid) > 0 || string_pos("behemoth", _sid) > 0) {
+        _mx_off = 43; _my_off = -83; _ex_off = 14; _ey_off = -86;
+    } else if (string_pos("stratos", _sid) > 0) {
+        _mx_off = 47; _my_off = -50; _ex_off = 14; _ey_off = -54;
+    } else if (string_pos("aether", _sid) > 0 || string_pos("kamaitachi", _sid) > 0 || string_pos("muramasa", _sid) > 0 || string_pos("zephyr", _sid) > 0) {
+        _mx_off = 51; _my_off = -85; _ex_off = 20; _ey_off = -88;
+    } else if (string_pos("colossus", _sid) > 0) {
+        _mx_off = 42; _my_off = -58; _ex_off = 14; _ey_off = -64;
+    } else if (string_pos("tread", _sid) > 0 || string_pos("gorgon", _sid) > 0) {
+        _mx_off = 46; _my_off = -78; _ex_off = 16; _ey_off = -82;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {
@@ -548,14 +564,17 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 if (_b_cand == -1 || !sprite_exists(_b_cand)) _b_cand = asset_get_index(_prefix + "_walk");
                 if (_b_cand != -1 && sprite_exists(_b_cand)) _action_spr = _b_cand;
             }
-            // Damaged / Hit
+            // Damaged / Hit (prioritize kinetic hit strips before static damaged idles!)
             else if (_state == "damaged" || _state == "hit") {
                 var _d_cand = -1;
-                if (_state == "hit") _d_cand = asset_get_index(_prefix + "_hit");
+                if (_state == "hit") {
+                    _d_cand = asset_get_index(_prefix + "_hit_kinetic");
+                    if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit");
+                    if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_damage_kinetic");
+                }
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_idle_damaged");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_crippled_idle");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit_kinetic");
-                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_damage_kinetic");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit");
                 if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_defeat");
                 if (_d_cand != -1 && sprite_exists(_d_cand)) _action_spr = _d_cand;
@@ -598,7 +617,11 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
 
     var _seed = abs(string_byte_at(_suit_id_str, 1) * 31 + string_byte_at(_suit_id_str, max(1, string_length(_suit_id_str))) * 19);
     if (_subimg_override >= 0) {
-        _sub = floor(_subimg_override) % _num_frames;
+        if (_state == "idle" || _state == "boost" || _state == "walk") {
+            _sub = floor(_subimg_override) % max(1, _num_frames);
+        } else {
+            _sub = clamp(floor(_subimg_override), 0, max(0, _num_frames - 1));
+        }
     } else {
         var _frame_interval = (string_pos("fire", _state) > 0 || _state == "melee" || _state == "boost") ? 90 : 130;
         _sub = floor((current_time + _seed) / _frame_interval) % _num_frames;
