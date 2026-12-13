@@ -2289,6 +2289,42 @@
         "name": "spr_tok_pmc_stratos_vector",
         "path": "sprites/spr_tok_pmc_stratos_vector/spr_tok_pmc_stratos_vector.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_tok_ballista",
+        "path": "sprites/spr_tok_ballista/spr_tok_ballista.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_trenchcoat",
+        "path": "sprites/spr_tok_trenchcoat/spr_tok_trenchcoat.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_aether",
+        "path": "sprites/spr_tok_aether/spr_tok_aether.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_zephyr",
+        "path": "sprites/spr_tok_zephyr/spr_tok_zephyr.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_hyena",
+        "path": "sprites/spr_tok_hyena/spr_tok_hyena.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_kepler",
+        "path": "sprites/spr_tok_kepler/spr_tok_kepler.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

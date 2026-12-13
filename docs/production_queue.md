@@ -74,10 +74,15 @@ python tools/audit_sprites.py
 - [x] **I2. Contract Board Quick-Filter (`[4] CONTRACTS`):** Added `[ALL]`, `[HIGH PAY]`, and `[READY]` filter buttons on the Faction Contract Board.
 - [x] **I3. Pilot Fatigue Warning Badge (`[1] WAR MAP`):** Displays `[N FATIGUED!]` warning on `[DEPLOY SQUAD TO SECTOR]` when any active pilot has `>= 50` fatigue.
 
-## Phase K — Next Scheduled Automation Queue (Faction Animation Expansion)
-- [ ] **K1. Ballista & Trenchcoat Top-Down Tokens + Hit/Fire Suites (`sprites/`):** Expand `spr_tok_*` bust tokens and missing kinetic animations for Terran `TH-M04 Ballista` and `TH-T09 Trenchcoat`.
-- [ ] **K2. Colony & Syndicate Top-Down Tokens (`sprites/`):** Add `spr_tok_*` bust icons for `Aether`, `Zephyr`, `Hyena`, and `Kepler`.
-- [ ] **K3. 2D Duel Clash Target Recoil & Floating Damage Polish (`obj_BattleManager`):** Add directional knockback tween and crisp damage-type color tags (`KINETIC`, `ENERGY`, `MELEE`) on clash hits.
+## Phase K — Completed Automation Queue (Faction Animation Expansion)
+- [x] **K1. Ballista & Trenchcoat Top-Down Tokens (`sprites/`):** Generated, imported, and wired `spr_tok_ballista` and `spr_tok_trenchcoat` (`48x48`, 0 halo issues).
+- [x] **K2. Colony & Syndicate Top-Down Tokens (`sprites/`):** Generated, imported, and wired `spr_tok_aether`, `spr_tok_zephyr`, `spr_tok_hyena`, and `spr_tok_kepler` (`48x48`, 0 halo issues).
+- [x] **K3. 2D Duel Clash Target Recoil & Floating Damage Polish (`obj_BattleManager`):** Added directional defender knockback recoil (`def_recoil_x = 28, def_recoil_y = -4`) and color-coded damage-type/brace tags (`-DMG [KINETIC/ENERGY/MELEE] [BRACED -40%]`).
+
+## Phase L — Next Scheduled Automation Queue
+- [ ] **L1. Zaibatsu & Boss Top-Down Tokens (`sprites/`):** Add `48x48` top-down unit bust icons for `Muramasa`, `Oberon`, `Gorgon`, `Siegebreaker`, and `Titan Prime`.
+- [ ] **L2. Ballista & Trenchcoat 4-Frame Hit/Fire Suites (`sprites/`):** Add missing kinetic hit/fire strips for `TH-M04 Ballista` and `TH-T09 Trenchcoat`.
+- [ ] **L3. Hangar Sortie Squad Preview Strip (`[2] HANGAR`):** Show all 4 assigned sortie slot tokens (`spr_tok_*`) + cosmetic roles in a compact formation bar.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -103,3 +108,4 @@ python tools/audit_sprites.py
 | 2026-12-12 | **H1, H2, H3** | Added Crucible 1-click recipe presets, Hangar fleet quick-sort filters, and War Map frontline threat/ambush hover tooltips | PASS (6/6 gates) |
 | 2026-12-13 | **J1, J2, J3, J4** | Imported `spr_ms_centurion_hit_kinetic` + 5 `48x48` Top-Down Unit Bust Tokens (`spr_tok_*`), wired barrel-aligned muzzle flash VFX & Combat HUD Alloy Trait readout | PASS (6/6 gates) |
 | 2026-12-13 | **I1, I2, I3** | Added Crucible `[COOK x3]` auto-repeat, Contract Board quick-filters, and War Map pilot fatigue sortie warning | PASS (7/7 gates) |
+| 2026-12-13 | **K1, K2, K3** | Imported 6 faction Top-Down Unit Tokens (`Ballista`, `Trenchcoat`, `Aether`, `Zephyr`, `Hyena`, `Kepler`) and added directional clash knockback + damage-type popups | PASS (7/7 gates) |

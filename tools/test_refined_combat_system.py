@@ -30,4 +30,11 @@ assert "[FIELD WRECKAGE]" in create_gml, "Field wreckage missing in Create_0"
 assert "[EJECTION SUCCESS]" in create_gml, "Pilot ejection survival missing in Create_0"
 print("[PASS] 5. Field Wreckage Cover & Pilot Ejection Survival implemented.")
 
+# 6. Top-Down Unit Tokens, Centurion Hit Suite & Kinetic Clash VFX (J1-J4, K3)
+assert "spr_ms_centurion_hit_kinetic" in create_gml, "Centurion hit_kinetic missing in Create_0"
+assert "get_unit_token_sprite" in create_gml, "Top-down unit token resolver missing in Create_0"
+assert "spr_tok_ironclad" in create_gml, "spr_tok_ironclad missing in Create_0"
+assert "DMG [\" + _wcls + \"]" in create_gml, "K3 damage-type clash popup missing in Create_0"
+print("[PASS] 6. Top-Down Unit Tokens, Centurion Hit Suite & Kinetic Clash VFX verified.")
+
 print("=== ALL 5 COMBAT REFINEMENTS VERIFIED 100% ===")

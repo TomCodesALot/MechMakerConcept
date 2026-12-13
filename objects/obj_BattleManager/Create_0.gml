@@ -2601,11 +2601,17 @@ get_unit_sprite = function(_u) {
     }
 };
 
-// J2: Top-Down Tactical Grid Bust Token Resolver (48x48 centered icons)
+// J2 + K1-K2: Top-Down Tactical Grid Bust Token Resolver (48x48 centered icons)
 get_unit_token_sprite = function(_u) {
     var _type = string_lower(variable_struct_exists(_u, "mech_type") ? _u.mech_type : "ironclad");
     var _lin = variable_struct_exists(_u, "lineage_idx") ? _u.lineage_idx : -1;
     if (_type == "centurion") return spr_tok_centurion;
+    if (_type == "ballista") return spr_tok_ballista;
+    if (_type == "trenchcoat") return spr_tok_trenchcoat;
+    if (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim") return spr_tok_aether;
+    if (_type == "zephyr") return spr_tok_zephyr;
+    if (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper") return spr_tok_hyena;
+    if (_type == "kepler") return spr_tok_kepler;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;
     if (_lin == 1 || string_pos("colossus", _type) > 0 || _type == "pmc_02") return spr_tok_pmc_colossus_forge;
     if (_lin == 2 || string_pos("stratos", _type) > 0 || _type == "pmc_03") return spr_tok_pmc_stratos_vector;
@@ -4099,9 +4105,20 @@ update_battle_cinematic = function() {
                 battle_cinematic.flash_alpha = 0.45;
                 battle_cinematic.def_anim_state = "hit";
                 battle_cinematic.def_expr = "TAKING_HIT";
-                battle_cinematic.def_recoil_x = 22;
+                battle_cinematic.def_recoil_x = 28;
+                battle_cinematic.def_recoil_y = -4;
                 battle_cinematic.limb_flash_part = _part;
                 battle_cinematic.limb_flash_timer = 24;
+
+                // K3: Damage-Type Tag & Braced/Crit Clash Popup
+                var _wcls = variable_struct_exists(battle_cinematic, "weapon_class") ? string_upper(battle_cinematic.weapon_class) : "KINETIC";
+                var _dtag_col = (_wcls == "ENERGY") ? make_color_rgb(90, 235, 255) : ((_wcls == "MELEE") ? make_color_rgb(255, 220, 70) : make_color_rgb(255, 165, 70));
+                var _b_note = (variable_struct_exists(_def, "braced") && _def.braced) ? " [BRACED -40%]" : "";
+                array_push(battle_cinematic.popups, {
+                    text: "-" + string(_dmg) + " DMG [" + _wcls + "]" + _b_note,
+                    x: 1026, y: 425, color: _dtag_col,
+                    scale: 1.15, alpha: 1.0, timer: 55
+                });
 
                 scr_audio_play_impact("kinetic", (battle_cinematic.weapon.damage > 50));
 
