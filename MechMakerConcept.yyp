@@ -2415,6 +2415,54 @@
         "name": "spr_ms_zephyr_hit_kinetic",
         "path": "sprites/spr_ms_zephyr_hit_kinetic/spr_ms_zephyr_hit_kinetic.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_ms_kepler_fire",
+        "path": "sprites/spr_ms_kepler_fire/spr_ms_kepler_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_kepler_hit_kinetic",
+        "path": "sprites/spr_ms_kepler_hit_kinetic/spr_ms_kepler_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_gorgon_fire",
+        "path": "sprites/spr_ms_gorgon_fire/spr_ms_gorgon_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_gorgon_hit_kinetic",
+        "path": "sprites/spr_ms_gorgon_hit_kinetic/spr_ms_gorgon_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_siegebreaker_hit_kinetic",
+        "path": "sprites/spr_ms_siegebreaker_hit_kinetic/spr_ms_siegebreaker_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_titan_proto_hit_kinetic",
+        "path": "sprites/spr_ms_titan_proto_hit_kinetic/spr_ms_titan_proto_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_bloodhound_hit_kinetic",
+        "path": "sprites/spr_ms_bloodhound_hit_kinetic/spr_ms_bloodhound_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_kamaitachi_hit_kinetic",
+        "path": "sprites/spr_ms_kamaitachi_hit_kinetic/spr_ms_kamaitachi_hit_kinetic.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

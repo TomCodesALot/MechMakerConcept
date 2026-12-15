@@ -94,10 +94,15 @@ python tools/audit_sprites.py
 - [x] **N2. Muramasa & Oberon Hit Suites (`sprites/`):** Imported & wired `spr_ms_muramasa_hit_kinetic` and `spr_ms_oberon_hit_kinetic` (4 frames @ 10 FPS) in `obj_BattleManager`.
 - [x] **N3. War Map Sector Logistics Summary Bar (`[1] WAR MAP`):** Added live `PMC HUBS | +Cr/d | +kg Ore/d` logistics summary bar at the top of the War Map viewport.
 
-## Phase O — Next Scheduled Automation Queue
-- [ ] **O1. Kepler & Gorgon Fire/Hit Suites (`sprites/`):** Add 4-frame firing and kinetic hit strips for Syndicate `Kepler` and `Gorgon`.
-- [ ] **O2. Siegebreaker & Titan Prime Hit Suites (`sprites/`):** Add `hit_kinetic` strips for `TH-S01 Siegebreaker` and `TH-X04 Titan Prime`.
-- [ ] **O3. Kamaitachi & Bloodhound Hit Suites (`sprites/`):** Add `hit_kinetic` strips for `Kamaitachi` and `Bloodhound`.
+## Phase O — Completed Automation Queue
+- [x] **O1. Kepler & Gorgon Fire/Hit Suites (`sprites/`):** Imported & wired `spr_ms_kepler_fire`, `spr_ms_kepler_hit_kinetic`, `spr_ms_gorgon_fire`, and `spr_ms_gorgon_hit_kinetic` (4 frames @ 10 FPS) with exact barrel sockets.
+- [x] **O2. Siegebreaker & Titan Prime Hit Suites (`sprites/`):** Imported & wired `spr_ms_siegebreaker_hit_kinetic` and `spr_ms_titan_proto_hit_kinetic` (4 frames @ 10 FPS).
+- [x] **O3. Kamaitachi & Bloodhound Hit Suites (`sprites/`):** Imported & wired `spr_ms_kamaitachi_hit_kinetic` and `spr_ms_bloodhound_hit_kinetic` (4 frames @ 10 FPS).
+
+## Phase P — Next Scheduled Automation Queue
+- [ ] **P1. Titan Prime, Oberon & Bloodhound Fire Suites (`sprites/`):** Add 4-frame firing strips for `TH-X04 Titan Prime`, `Oberon`, and `Bloodhound`.
+- [ ] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Add kinetic hit and firing strips for `Marauder`, `Ronin`, and `Kage`.
+- [ ] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Add a 1-click `[REPAIR ALL FLEET]` button in Hangar when multiple suits have `< 100%` hull integrity.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -127,3 +132,4 @@ python tools/audit_sprites.py
 | 2026-12-13 | **L1, L2, L3** | Imported 5 Zaibatsu/Boss Top-Down Tokens + Ballista/Trenchcoat `hit_kinetic` suites and added Hangar 4-Slot Sortie Squad Preview Strip | PASS (7/7 gates) |
 | 2026-12-13 | **M1, M2, M3** | Imported Ballista/Trenchcoat `fire` suites + Aether/Hyena `hit_kinetic` suites and added Crucible `[SELL SURPLUS >2x]` liquidation | PASS (7/7 gates) |
 | 2026-12-15 | **N1, N2, N3** | Fixed Raise/Aim -> Fire timing (`_t == 12 -> 21`), imported `Zephyr` fire/hit + `Muramasa`/`Oberon` hit_kinetic suites, and added War Map Logistics Summary Bar | PASS (7/7 gates) |
+| 2026-12-15 | **O1, O2, O3** | Imported 8 new 4-frame kinetic suites (`Kepler` fire/hit, `Gorgon` fire/hit, `Siegebreaker`/`Titan Prime`/`Kamaitachi`/`Bloodhound` hit_kinetic) | PASS (7/7 gates) |

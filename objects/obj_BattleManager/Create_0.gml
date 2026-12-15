@@ -2581,12 +2581,24 @@ get_unit_sprite = function(_u) {
         if (_act == "sprint" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_sprint;
         if ((_act == "hit" || _act == "hit_kinetic") && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost")) return spr_ms_muramasa_hit_kinetic;
 
-        // N1-N2: Zephyr & Oberon Kinetic Suites
+        // N1-N2 + O1-O3: Zephyr, Oberon, Kepler, Gorgon, Siegebreaker, Titan, Kamaitachi, Bloodhound Kinetic Suites
         if (_type == "zephyr") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_zephyr_hit_kinetic;
             if (_act == "fire_rifle" || _act == "fire_beam" || _act == "fire_chaingun") return spr_ms_zephyr_fire;
         }
+        if (_type == "kepler") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_kepler_hit_kinetic;
+            if (_act == "fire_rifle" || _act == "fire_beam" || _act == "fire_chaingun") return spr_ms_kepler_fire;
+        }
+        if (_type == "gorgon") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_gorgon_hit_kinetic;
+            if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_flak") return spr_ms_gorgon_fire;
+        }
         if (_type == "oberon" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_oberon_hit_kinetic;
+        if ((_type == "siegebreaker" || _type == "behemoth") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_siegebreaker_hit_kinetic;
+        if ((_type == "titan" || _type == "juggernaut") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_titan_proto_hit_kinetic;
+        if (_type == "kamaitachi" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_kamaitachi_hit_kinetic;
+        if (_type == "bloodhound" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_bloodhound_hit_kinetic;
 
         if (_act == "fire_siege" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_fire;
         if (_act == "anchor" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_anchor;
