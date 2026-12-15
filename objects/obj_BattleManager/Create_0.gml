@@ -2579,6 +2579,14 @@ get_unit_sprite = function(_u) {
         if (_act == "fire_plasma" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_fire_plasma;
         if (_act == "melee" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_attack_blade;
         if (_act == "sprint" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_sprint;
+        if ((_act == "hit" || _act == "hit_kinetic") && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost")) return spr_ms_muramasa_hit_kinetic;
+
+        // N1-N2: Zephyr & Oberon Kinetic Suites
+        if (_type == "zephyr") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_zephyr_hit_kinetic;
+            if (_act == "fire_rifle" || _act == "fire_beam" || _act == "fire_chaingun") return spr_ms_zephyr_fire;
+        }
+        if (_type == "oberon" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_oberon_hit_kinetic;
 
         if (_act == "fire_siege" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_fire;
         if (_act == "anchor" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_anchor;
@@ -3921,10 +3929,15 @@ update_battle_cinematic = function() {
     battle_cinematic.def_wing1_recoil_x *= 0.88;
     battle_cinematic.def_wing2_recoil_x *= 0.88;
 
-    // --- PHASE 0: Letterbox In & Threat Acquisition (Frames 0 to 20) ---
+    // --- PHASE 0: Letterbox In & Weapon Raise/Aim Windup (Frames 0 to 20) ---
     if (_t <= 20) {
         battle_cinematic.phase = 0;
         battle_cinematic.shutter_y = min(115.0, (_t / 20.0) * 115.0);
+        if (_t == 12) {
+            battle_cinematic.atk_anim_state = (battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire";
+            battle_cinematic.atk_anim_timer = 0;
+            battle_cinematic.atk_expr = "ATTACKING";
+        }
         return;
     }
 
@@ -3933,11 +3946,8 @@ update_battle_cinematic = function() {
         battle_cinematic.phase = 1;
         battle_cinematic.shutter_y = 115.0;
 
-        // Frame 21: Lead Unit Fires / Strikes
+        // Frame 21: Frame 1 Muzzle Blast & Projectile Launch (after Frame 0 raise/aim windup)
         if (_t == 21) {
-            battle_cinematic.atk_anim_state = (battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire";
-            battle_cinematic.atk_anim_timer = 0;
-            battle_cinematic.atk_expr = "ATTACKING";
             battle_cinematic.atk_recoil_x = -16;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
 

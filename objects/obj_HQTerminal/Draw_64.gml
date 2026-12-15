@@ -1427,6 +1427,33 @@ if (_mars_locked) {
 
         var _t_list = scr_territory_get_by_region(_region_str);
 
+        // N3: War Map PMC Sector Logistics Summary Bar
+        if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "territory_database")) {
+            var _tdb = obj_FactionManager.territory_database;
+            var _tkeys = variable_struct_get_names(_tdb);
+            var _pmc_sec = 0; var _tot_cr_day = 0; var _tot_ore_day = 0;
+            for (var lki = 0; lki < array_length(_tkeys); lki++) {
+                var _lt = variable_struct_get(_tdb, _tkeys[lki]);
+                if (_lt.controlling_faction == "pmc" && _lt.is_unlocked) {
+                    _pmc_sec++;
+                    var _lbon = scr_territory_get_supply_bonus_pct(_lt) + ((variable_struct_exists(_lt, "extractor_level") ? _lt.extractor_level : 0) * 25);
+                    _tot_cr_day += _lt.daily_credits;
+                    _tot_ore_day += round(_lt.daily_materials * (1.0 + _lbon / 100.0));
+                }
+            }
+            var _log_w = 356;
+            var _log_x = _rad_x + _rad_w - _log_w - 10;
+            var _log_y = _rad_y + 8;
+            draw_set_alpha(0.88);
+            draw_set_color(make_color_rgb(10, 16, 26));
+            draw_rectangle(_log_x, _log_y, _log_x + _log_w, _log_y + 22, false);
+            draw_set_alpha(1.0);
+            draw_set_color(make_color_rgb(70, 180, 240));
+            draw_rectangle(_log_x, _log_y, _log_x + _log_w, _log_y + 22, true);
+            draw_set_color(make_color_rgb(120, 240, 170));
+            draw_text_transformed(_log_x + 8, _log_y + 4, "PMC HUBS: " + string(_pmc_sec) + " | +" + string(floor(_tot_cr_day / 1000)) + "k Cr/d | +" + string(_tot_ore_day) + "kg Ore/d", 0.72, 0.72, 0);
+        }
+
         // Pass 1: Hyperlane Supply Lines & Disciplined Frontline Vectors
         for (var ti = 0; ti < array_length(_t_list); ti++) {
             var _t1 = _t_list[ti];

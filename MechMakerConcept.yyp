@@ -2391,6 +2391,30 @@
         "name": "spr_ms_ballista_fire",
         "path": "sprites/spr_ms_ballista_fire/spr_ms_ballista_fire.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_ms_zephyr_fire",
+        "path": "sprites/spr_ms_zephyr_fire/spr_ms_zephyr_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_muramasa_hit_kinetic",
+        "path": "sprites/spr_ms_muramasa_hit_kinetic/spr_ms_muramasa_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_oberon_hit_kinetic",
+        "path": "sprites/spr_ms_oberon_hit_kinetic/spr_ms_oberon_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_zephyr_hit_kinetic",
+        "path": "sprites/spr_ms_zephyr_hit_kinetic/spr_ms_zephyr_hit_kinetic.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

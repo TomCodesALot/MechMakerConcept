@@ -89,10 +89,15 @@ python tools/audit_sprites.py
 - [x] **M2. Aether & Hyena Hit Suites (`sprites/`):** Imported & wired `spr_ms_aether_hit_kinetic` and `spr_ms_hyena_hit_kinetic` (4 frames @ 10 FPS) in `obj_BattleManager`.
 - [x] **M3. Crucible Stockpile Quick-Sell All (`[3] R&D FORGE`):** Added `[SELL SURPLUS >2x]` button on Discovered Alloy Codex to liquidate excess ingots (`> 2x` stock) in 1 click.
 
-## Phase N — Next Scheduled Automation Queue
-- [ ] **N1. Zephyr & Kepler Fire/Hit Suites (`sprites/`):** Add 4-frame firing and kinetic hit strips for Colony `Zephyr` and Syndicate `Kepler`.
-- [ ] **N2. Muramasa & Oberon Hit/Destroyed Suites (`sprites/`):** Add kinetic hit/destroyed strips for Zaibatsu `Muramasa` and `Oberon`.
-- [ ] **N3. War Map Sector Logistics Summary Bar (`[1] WAR MAP`):** Display total PMC daily ore/credit income and active supply hub count at the top of the War Map.
+## Phase N — Completed Automation Queue
+- [x] **N1. Zephyr Fire/Hit Suites (`sprites/`):** Imported & wired `spr_ms_zephyr_fire` and `spr_ms_zephyr_hit_kinetic` (4 frames @ 10 FPS) + fixed Raise/Aim -> Fire timing (`_t == 12` windup -> `_t == 21` projectile/muzzle launch).
+- [x] **N2. Muramasa & Oberon Hit Suites (`sprites/`):** Imported & wired `spr_ms_muramasa_hit_kinetic` and `spr_ms_oberon_hit_kinetic` (4 frames @ 10 FPS) in `obj_BattleManager`.
+- [x] **N3. War Map Sector Logistics Summary Bar (`[1] WAR MAP`):** Added live `PMC HUBS | +Cr/d | +kg Ore/d` logistics summary bar at the top of the War Map viewport.
+
+## Phase O — Next Scheduled Automation Queue
+- [ ] **O1. Kepler & Gorgon Fire/Hit Suites (`sprites/`):** Add 4-frame firing and kinetic hit strips for Syndicate `Kepler` and `Gorgon`.
+- [ ] **O2. Siegebreaker & Titan Prime Hit Suites (`sprites/`):** Add `hit_kinetic` strips for `TH-S01 Siegebreaker` and `TH-X04 Titan Prime`.
+- [ ] **O3. Kamaitachi & Bloodhound Hit Suites (`sprites/`):** Add `hit_kinetic` strips for `Kamaitachi` and `Bloodhound`.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -121,3 +126,4 @@ python tools/audit_sprites.py
 | 2026-12-13 | **K1, K2, K3** | Imported 6 faction Top-Down Unit Tokens (`Ballista`, `Trenchcoat`, `Aether`, `Zephyr`, `Hyena`, `Kepler`) and added directional clash knockback + damage-type popups | PASS (7/7 gates) |
 | 2026-12-13 | **L1, L2, L3** | Imported 5 Zaibatsu/Boss Top-Down Tokens + Ballista/Trenchcoat `hit_kinetic` suites and added Hangar 4-Slot Sortie Squad Preview Strip | PASS (7/7 gates) |
 | 2026-12-13 | **M1, M2, M3** | Imported Ballista/Trenchcoat `fire` suites + Aether/Hyena `hit_kinetic` suites and added Crucible `[SELL SURPLUS >2x]` liquidation | PASS (7/7 gates) |
+| 2026-12-15 | **N1, N2, N3** | Fixed Raise/Aim -> Fire timing (`_t == 12 -> 21`), imported `Zephyr` fire/hit + `Muramasa`/`Oberon` hit_kinetic suites, and added War Map Logistics Summary Bar | PASS (7/7 gates) |
