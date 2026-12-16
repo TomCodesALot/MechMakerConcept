@@ -5083,6 +5083,44 @@ else if (rd_subtab == 1) {
                         }
                     }
 
+                    // P3: 1-Click [REPAIR ALL FLEET] Button in Hangar
+                    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
+                        var _fl_dmg = 0;
+                        var _fl_cost = 0;
+                        var _fl_arr = obj_GameManager.inventory.deployable_mechs;
+                        for (var fi = 0; fi < array_length(_fl_arr); fi++) {
+                            if (is_struct(_fl_arr[fi])) {
+                                var _fcp = variable_struct_get(_fl_arr[fi], "current_condition_pct") ?? 1.0;
+                                if (_fcp < 0.99) {
+                                    _fl_dmg++;
+                                    _fl_cost += max(2500, floor(clamp(1.0 - _fcp, 0.01, 1.0) * 45000));
+                                }
+                            }
+                        }
+                        if (_fl_dmg > 0) {
+                            var _rax1 = _rx + 460;
+                            var _ray1 = _rep_y + 2;
+                            var _ra_hov = point_in_rectangle(_mx, _my, _rax1, _ray1, _rax1 + 190, _ray1 + 26);
+                            var _ra_ok = (obj_GameManager.funds >= _fl_cost);
+                            if (_ra_hov && mouse_check_button_pressed(mb_left)) {
+                                if (_ra_ok && obj_GameManager.spend_funds(_fl_cost)) {
+                                    for (var fi2 = 0; fi2 < array_length(_fl_arr); fi2++) {
+                                        if (is_struct(_fl_arr[fi2]) && (variable_struct_get(_fl_arr[fi2], "current_condition_pct") ?? 1.0) < 0.99) {
+                                            _fl_arr[fi2].current_condition_pct = 1.0;
+                                            _fl_arr[fi2].status = "READY";
+                                        }
+                                    }
+                                    scr_audio_play_ui("confirm");
+                                    show_toast("FLEET REPAIRED: " + string(_fl_dmg) + " Unit(s) (-" + string(_fl_cost) + " Cr)!", c_lime);
+                                } else {
+                                    scr_audio_play_ui("cancel");
+                                    show_toast("NEED " + string(_fl_cost) + " Cr TO REPAIR FLEET!", c_red);
+                                }
+                            }
+                            scr_draw_snes_button(_rax1, _ray1, 190, 26, "REPAIR ALL (" + string(_fl_cost) + " Cr)", _ra_hov, false, _ra_ok ? make_color_rgb(80, 230, 140) : make_color_rgb(160, 80, 80));
+                        }
+                    }
+
                     // L3: 4-Slot Sortie Squad Preview Strip
                     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_sortie_ids")) {
                         var _sq_y = _rep_y + 74;
@@ -11037,6 +11075,7 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
     var _dkills = variable_struct_get(_dr, "enemy_kills") ?? 0;
     var _dmvp = string(variable_struct_get(_dr, "mvp_callsign") ?? "VANGUARD-1");
     var _dmvp_k = variable_struct_get(_dr, "mvp_kills") ?? 0;
+    var _dlost = variable_struct_get(_dr, "lost_count") ?? 0;
 
     var _dmg_count = 0;
     var _rep_total_cr = 0;
@@ -11086,10 +11125,12 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
     draw_set_color(make_color_rgb(130, 225, 255));
     draw_text(_dbx0 + 32, _dby0 + 178, "* Squadron MVP: " + _dmvp + " (" + string(_dmvp_k) + " Kills) | Hostiles Neutralized: " + string(_dkills));
 
-    draw_set_color(_dmg_count > 0 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140));
-    var _hull_line = (_dmg_count > 0)
-        ? ("* Hull Attrition: " + string(_dmg_count) + " Unit(s) Damaged (Full Repair: " + string(_rep_total_cr) + " Cr)")
-        : "* Hull Attrition: All Mobile Suits at 100% Integrity";
+    draw_set_color(_dlost > 0 ? make_color_rgb(255, 80, 80) : (_dmg_count > 0 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140)));
+    var _hull_line = (_dlost > 0)
+        ? ("* CHASSIS LOST (KIA): " + string(_dlost) + " Unit(s) Destroyed | " + string(_dmg_count) + " Damaged")
+        : ((_dmg_count > 0)
+            ? ("* Hull Attrition: " + string(_dmg_count) + " Unit(s) Damaged (Full Repair: " + string(_rep_total_cr) + " Cr)")
+            : "* Hull Attrition: All Mobile Suits at 100% Integrity");
     draw_text(_dbx0 + 32, _dby0 + 204, _hull_line);
 
     var _raw_click_db = mouse_check_button_pressed(mb_left);

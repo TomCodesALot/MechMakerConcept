@@ -102,7 +102,7 @@ python tools/audit_sprites.py
 ## Phase P — Next Scheduled Automation Queue
 - [ ] **P1. Titan Prime, Oberon & Bloodhound Fire Suites (`sprites/`):** Add 4-frame firing strips for `TH-X04 Titan Prime`, `Oberon`, and `Bloodhound`.
 - [ ] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Add kinetic hit and firing strips for `Marauder`, `Ronin`, and `Kage`.
-- [ ] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Add a 1-click `[REPAIR ALL FLEET]` button in Hangar when multiple suits have `< 100%` hull integrity.
+- [x] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Added 1-click `REPAIR ALL (Cr)` button in Hangar when any fleet suits have `< 100%` hull integrity, plus Chassis Permadeath on `rm_combat` destruction.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -133,3 +133,4 @@ python tools/audit_sprites.py
 | 2026-12-13 | **M1, M2, M3** | Imported Ballista/Trenchcoat `fire` suites + Aether/Hyena `hit_kinetic` suites and added Crucible `[SELL SURPLUS >2x]` liquidation | PASS (7/7 gates) |
 | 2026-12-15 | **N1, N2, N3** | Fixed Raise/Aim -> Fire timing (`_t == 12 -> 21`), imported `Zephyr` fire/hit + `Muramasa`/`Oberon` hit_kinetic suites, and added War Map Logistics Summary Bar | PASS (7/7 gates) |
 | 2026-12-15 | **O1, O2, O3** | Imported 8 new 4-frame kinetic suites (`Kepler` fire/hit, `Gorgon` fire/hit, `Siegebreaker`/`Titan Prime`/`Kamaitachi`/`Bloodhound` hit_kinetic) | PASS (7/7 gates) |
+| 2026-12-16 | **P3 + Core Lock** | Locked Chassis Permadeath (`rm_combat` -> Hangar/Debrief KIA), Passive Alloy Traits, and Steady Frontline Pressure; added Hangar `[REPAIR ALL]` | PASS (7/7 gates) |

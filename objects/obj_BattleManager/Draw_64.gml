@@ -662,22 +662,36 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         }
                     }
                 }
-                // Pillar 3: Post-Battle Hull Attrition Sync back to Hangar
+                // Pillar 3 + Permadeath: Post-Battle Hull Attrition & Permanent Loss Sync back to Hangar
+                var _lost_names = [];
                 if (variable_struct_exists(obj_GameManager, "inventory") && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
                     var _dmechs = obj_GameManager.inventory.deployable_mechs;
                     for (var u = 0; u < array_length(units); u++) {
                         var _bu = units[u];
                         if (_bu.team == "ALLIED" && variable_struct_exists(_bu, "linked_mech_id")) {
-                            var _hp_pct = _bu.is_destroyed ? 0.15 : clamp(_bu.components.torso.cur / max(1, _bu.components.torso.max), 0.15, 1.0);
-                            for (var m = 0; m < array_length(_dmechs); m++) {
+                            for (var m = array_length(_dmechs) - 1; m >= 0; m--) {
                                 if (is_struct(_dmechs[m]) && variable_struct_exists(_dmechs[m], "id") && _dmechs[m].id == _bu.linked_mech_id) {
-                                    _dmechs[m].current_condition_pct = _hp_pct;
-                                    _dmechs[m].status = (_hp_pct < 0.99) ? "DAMAGED" : "READY";
+                                    if (_bu.is_destroyed) {
+                                        array_push(_lost_names, _dmechs[m].name);
+                                        array_delete(_dmechs, m, 1);
+                                        if (variable_instance_exists(obj_GameManager, "active_sortie_ids")) {
+                                            var _sidx = array_get_index(obj_GameManager.active_sortie_ids, _bu.linked_mech_id);
+                                            if (_sidx != -1) array_delete(obj_GameManager.active_sortie_ids, _sidx, 1);
+                                        }
+                                    } else {
+                                        var _hp_pct = clamp(_bu.components.torso.cur / max(1, _bu.components.torso.max), 0.15, 1.0);
+                                        _dmechs[m].current_condition_pct = _hp_pct;
+                                        _dmechs[m].status = (_hp_pct < 0.99) ? "DAMAGED" : "READY";
+                                    }
                                     break;
                                 }
                             }
                         }
                     }
+                }
+                if (!is_undefined(obj_GameManager.last_battle_report)) {
+                    obj_GameManager.last_battle_report.lost_count = array_length(_lost_names);
+                    obj_GameManager.last_battle_report.lost_names = _lost_names;
                 }
                 if (_is_win) {
                     obj_GameManager.add_funds(180000);
