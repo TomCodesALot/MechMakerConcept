@@ -99,10 +99,15 @@ python tools/audit_sprites.py
 - [x] **O2. Siegebreaker & Titan Prime Hit Suites (`sprites/`):** Imported & wired `spr_ms_siegebreaker_hit_kinetic` and `spr_ms_titan_proto_hit_kinetic` (4 frames @ 10 FPS).
 - [x] **O3. Kamaitachi & Bloodhound Hit Suites (`sprites/`):** Imported & wired `spr_ms_kamaitachi_hit_kinetic` and `spr_ms_bloodhound_hit_kinetic` (4 frames @ 10 FPS).
 
-## Phase P — Next Scheduled Automation Queue
+## Phase P — Next Scheduled Automation Queue (Completed)
 - [x] **P1. Titan Prime, Oberon & Bloodhound Fire Suites (`sprites/`):** Imported & wired 4-frame firing strips (`spr_ms_titan_proto_fire`, `spr_ms_oberon_fire`, `spr_ms_bloodhound_fire`) + barrel muzzle sockets in `scr_get_mech_barrel_socket`.
-- [ ] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Imported & wired `spr_ms_marauder_hit_kinetic`; remaining 5 (`Marauder` fire, `Ronin` fire/hit, `Kage` fire/hit) paused to conserve image-gen tokens for user / Higgsfield.ai animations.
+- [x] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Imported & wired all 6 4-frame kinetic suites (`spr_ms_marauder_fire`, `spr_ms_marauder_hit_kinetic`, `spr_ms_ronin_fire`, `spr_ms_ronin_hit_kinetic`, `spr_ms_kage_fire`, `spr_ms_kage_hit_kinetic`) + muzzle sockets.
 - [x] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Added 1-click `REPAIR ALL (Cr)` button in Hangar when any fleet suits have `< 100%` hull integrity, plus Chassis Permadeath on `rm_combat` destruction.
+
+## Phase Q — Next Scheduled Automation Queue
+- [ ] **Q1. Remaining Faction Fire/Hit Suites (`sprites/`):** Add 4-frame fire/hit suites for `Siegebreaker` (fire), `Kamaitachi` (fire), `Muramasa` (fire), and `Aether` (fire).
+- [ ] **Q2. Top-Down Unit Tokens for Remaining Suits (`sprites/`):** Slice `48x48` top-down unit bust tokens (`spr_tok_*`) for `Oberon`, `Bloodhound`, `Marauder`, `Ronin`, `Kage`, and `Siegebreaker`.
+- [ ] **Q3. War Map Sector Garrison Preview (`[1] WAR MAP`):** Show enemy squad composition & estimated difficulty badge on hovered contested sectors.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
@@ -135,3 +140,4 @@ python tools/audit_sprites.py
 | 2026-12-15 | **O1, O2, O3** | Imported 8 new 4-frame kinetic suites (`Kepler` fire/hit, `Gorgon` fire/hit, `Siegebreaker`/`Titan Prime`/`Kamaitachi`/`Bloodhound` hit_kinetic) | PASS (7/7 gates) |
 | 2026-12-16 | **P3 + Core Lock** | Locked Chassis Permadeath (`rm_combat` -> Hangar/Debrief KIA), Passive Alloy Traits, and Steady Frontline Pressure; added Hangar `[REPAIR ALL]` | PASS (7/7 gates) |
 | 2026-12-16 | **P1 + P2 (partial)** | Imported & wired `spr_ms_titan_proto_fire`, `spr_ms_oberon_fire`, `spr_ms_bloodhound_fire`, `spr_ms_marauder_hit_kinetic` + muzzle sockets; held remaining P2 gens to preserve tokens | PASS (7/7 gates) |
+| 2026-12-16 | **P2 (complete)** | Imported & wired `spr_ms_marauder_fire`, `spr_ms_ronin_fire`, `spr_ms_ronin_hit_kinetic`, `spr_ms_kage_fire`, `spr_ms_kage_hit_kinetic` + muzzle sockets + exported codev GIFs; queued Phase Q | PASS (7/7 gates) |

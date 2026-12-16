@@ -2619,6 +2619,42 @@
         "name": "e",
         "path": "sprites/e/e.yy"
       }
+    },
+    {
+      "id": {
+        "name": "u",
+        "path": "sprites/u/u.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "d",
+        "path": "sprites/d/d.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "h",
+        "path": "sprites/h/h.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "k",
+        "path": "sprites/k/k.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "c",
+        "path": "sprites/c/c.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "g",
+        "path": "sprites/g/g.yy"
+      }
     }
   ],
   "resourceType": "GMProject",
