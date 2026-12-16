@@ -127,7 +127,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("bloodhound", _sid) > 0) {
         _mx_off = 54; _my_off = -84; _ex_off = 20; _ey_off = -86;
     } else if (string_pos("marauder", _sid) > 0) {
-        _mx_off = 48; _my_off = -68; _ex_off = 12; _ey_off = -72;
+        _mx_off = 43; _my_off = -93; _ex_off = 12; _ey_off = -95;
     } else if (string_pos("ronin", _sid) > 0) {
         _mx_off = 41; _my_off = -69; _ex_off = 10; _ey_off = -72;
     } else if (string_pos("kage", _sid) > 0) {

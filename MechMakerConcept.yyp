@@ -2655,6 +2655,12 @@
         "name": "g",
         "path": "sprites/g/g.yy"
       }
+    },
+    {
+      "id": {
+        "name": "l",
+        "path": "sprites/l/l.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

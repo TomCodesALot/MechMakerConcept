@@ -14,29 +14,29 @@
   "frames": [
     {
       "$GMSpriteFrame": "v1",
-      "%Name": "d7859b8d-b515-41e7-a1e5-c680eaa8507c",
-      "name": "d7859b8d-b515-41e7-a1e5-c680eaa8507c",
+      "%Name": "00a95e38-a822-4e01-a5aa-4263238a38cd",
+      "name": "00a95e38-a822-4e01-a5aa-4263238a38cd",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
     },
     {
       "$GMSpriteFrame": "v1",
-      "%Name": "442f25ed-461a-4485-aea9-a7b5568d1d49",
-      "name": "442f25ed-461a-4485-aea9-a7b5568d1d49",
+      "%Name": "155579bd-865b-4c88-b118-a52b6a97b90b",
+      "name": "155579bd-865b-4c88-b118-a52b6a97b90b",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
     },
     {
       "$GMSpriteFrame": "v1",
-      "%Name": "f18b885e-e12c-4687-9783-8d9fcebdbb3e",
-      "name": "f18b885e-e12c-4687-9783-8d9fcebdbb3e",
+      "%Name": "1c0b276d-1a4a-472d-b4e0-7954af1c2b64",
+      "name": "1c0b276d-1a4a-472d-b4e0-7954af1c2b64",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
     },
     {
       "$GMSpriteFrame": "v1",
-      "%Name": "a574999b-01c7-46f9-99e3-378561c14fa2",
-      "name": "a574999b-01c7-46f9-99e3-378561c14fa2",
+      "%Name": "ac2eb3a8-6dd2-4b06-8eaa-4e2082b7d43c",
+      "name": "ac2eb3a8-6dd2-4b06-8eaa-4e2082b7d43c",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
     }
@@ -48,11 +48,11 @@
   "layers": [
     {
       "$GMImageLayer": "",
-      "%Name": "ab9f0c02-c2d8-4550-9386-95977ebbb9ed",
+      "%Name": "1865bfc5-79fe-4fac-844b-60980bf0a375",
       "blendMode": 0,
       "displayName": "default",
       "isLocked": false,
-      "name": "ab9f0c02-c2d8-4550-9386-95977ebbb9ed",
+      "name": "1865bfc5-79fe-4fac-844b-60980bf0a375",
       "opacity": 100.0,
       "resourceType": "GMImageLayer",
       "resourceVersion": "2.0",
@@ -121,7 +121,7 @@
                 "0": {
                   "$SpriteFrameKeyframe": "",
                   "Id": {
-                    "name": "d7859b8d-b515-41e7-a1e5-c680eaa8507c",
+                    "name": "00a95e38-a822-4e01-a5aa-4263238a38cd",
                     "path": "sprites/spr_ms_marauder_fire/spr_ms_marauder_fire.yy"
                   },
                   "resourceType": "SpriteFrameKeyframe",
@@ -129,7 +129,7 @@
                 }
               },
               "Disabled": false,
-              "id": "27c6cfd9-5e9b-456d-84f6-9bc01af46921",
+              "id": "8c22d757-2a72-40b9-98ce-20a9fd36ff84",
               "IsCreationKey": false,
               "Key": 0.0,
               "Length": 1.0,
@@ -143,7 +143,7 @@
                 "0": {
                   "$SpriteFrameKeyframe": "",
                   "Id": {
-                    "name": "442f25ed-461a-4485-aea9-a7b5568d1d49",
+                    "name": "155579bd-865b-4c88-b118-a52b6a97b90b",
                     "path": "sprites/spr_ms_marauder_fire/spr_ms_marauder_fire.yy"
                   },
                   "resourceType": "SpriteFrameKeyframe",
@@ -151,7 +151,7 @@
                 }
               },
               "Disabled": false,
-              "id": "4605855f-7d40-473a-8b50-ac90f0ad085c",
+              "id": "d6beb56e-b568-410f-9308-18696c6deb58",
               "IsCreationKey": false,
               "Key": 1.0,
               "Length": 1.0,
@@ -165,7 +165,7 @@
                 "0": {
                   "$SpriteFrameKeyframe": "",
                   "Id": {
-                    "name": "f18b885e-e12c-4687-9783-8d9fcebdbb3e",
+                    "name": "1c0b276d-1a4a-472d-b4e0-7954af1c2b64",
                     "path": "sprites/spr_ms_marauder_fire/spr_ms_marauder_fire.yy"
                   },
                   "resourceType": "SpriteFrameKeyframe",
@@ -173,7 +173,7 @@
                 }
               },
               "Disabled": false,
-              "id": "37a887fe-3dbe-4574-9ff6-d71c06516f7b",
+              "id": "8ed78bb1-d15d-4ac8-8276-000dbefa169b",
               "IsCreationKey": false,
               "Key": 2.0,
               "Length": 1.0,
@@ -187,7 +187,7 @@
                 "0": {
                   "$SpriteFrameKeyframe": "",
                   "Id": {
-                    "name": "a574999b-01c7-46f9-99e3-378561c14fa2",
+                    "name": "ac2eb3a8-6dd2-4b06-8eaa-4e2082b7d43c",
                     "path": "sprites/spr_ms_marauder_fire/spr_ms_marauder_fire.yy"
                   },
                   "resourceType": "SpriteFrameKeyframe",
@@ -195,7 +195,7 @@
                 }
               },
               "Disabled": false,
-              "id": "10058614-5478-4416-b5bf-25309712b2ba",
+              "id": "e7ae6bc6-a994-4caf-9d82-308e387bda0f",
               "IsCreationKey": false,
               "Key": 3.0,
               "Length": 1.0,
