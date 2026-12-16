@@ -2463,6 +2463,162 @@
         "name": "spr_ms_kamaitachi_hit_kinetic",
         "path": "sprites/spr_ms_kamaitachi_hit_kinetic/spr_ms_kamaitachi_hit_kinetic.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_ms_marauder_hit_kinetic",
+        "path": "sprites/spr_ms_marauder_hit_kinetic/spr_ms_marauder_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_oberon_fire",
+        "path": "sprites/spr_ms_oberon_fire/spr_ms_oberon_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_bloodhound_fire",
+        "path": "sprites/spr_ms_bloodhound_fire/spr_ms_bloodhound_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "s",
+        "path": "sprites/s/s.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "p",
+        "path": "sprites/p/p.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "r",
+        "path": "sprites/r/r.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "_",
+        "path": "sprites/_/_.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "m",
+        "path": "sprites/m/m.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "s",
+        "path": "sprites/s/s.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "_",
+        "path": "sprites/_/_.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "t",
+        "path": "sprites/t/t.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "i",
+        "path": "sprites/i/i.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "t",
+        "path": "sprites/t/t.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "a",
+        "path": "sprites/a/a.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "n",
+        "path": "sprites/n/n.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "_",
+        "path": "sprites/_/_.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "p",
+        "path": "sprites/p/p.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "r",
+        "path": "sprites/r/r.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "o",
+        "path": "sprites/o/o.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "t",
+        "path": "sprites/t/t.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "o",
+        "path": "sprites/o/o.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "_",
+        "path": "sprites/_/_.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "f",
+        "path": "sprites/f/f.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "i",
+        "path": "sprites/i/i.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "r",
+        "path": "sprites/r/r.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "e",
+        "path": "sprites/e/e.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

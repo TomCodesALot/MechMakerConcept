@@ -100,8 +100,8 @@ python tools/audit_sprites.py
 - [x] **O3. Kamaitachi & Bloodhound Hit Suites (`sprites/`):** Imported & wired `spr_ms_kamaitachi_hit_kinetic` and `spr_ms_bloodhound_hit_kinetic` (4 frames @ 10 FPS).
 
 ## Phase P — Next Scheduled Automation Queue
-- [ ] **P1. Titan Prime, Oberon & Bloodhound Fire Suites (`sprites/`):** Add 4-frame firing strips for `TH-X04 Titan Prime`, `Oberon`, and `Bloodhound`.
-- [ ] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Add kinetic hit and firing strips for `Marauder`, `Ronin`, and `Kage`.
+- [x] **P1. Titan Prime, Oberon & Bloodhound Fire Suites (`sprites/`):** Imported & wired 4-frame firing strips (`spr_ms_titan_proto_fire`, `spr_ms_oberon_fire`, `spr_ms_bloodhound_fire`) + barrel muzzle sockets in `scr_get_mech_barrel_socket`.
+- [ ] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Imported & wired `spr_ms_marauder_hit_kinetic`; remaining 5 (`Marauder` fire, `Ronin` fire/hit, `Kage` fire/hit) paused to conserve image-gen tokens for user / Higgsfield.ai animations.
 - [x] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Added 1-click `REPAIR ALL (Cr)` button in Hangar when any fleet suits have `< 100%` hull integrity, plus Chassis Permadeath on `rm_combat` destruction.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
@@ -134,3 +134,4 @@ python tools/audit_sprites.py
 | 2026-12-15 | **N1, N2, N3** | Fixed Raise/Aim -> Fire timing (`_t == 12 -> 21`), imported `Zephyr` fire/hit + `Muramasa`/`Oberon` hit_kinetic suites, and added War Map Logistics Summary Bar | PASS (7/7 gates) |
 | 2026-12-15 | **O1, O2, O3** | Imported 8 new 4-frame kinetic suites (`Kepler` fire/hit, `Gorgon` fire/hit, `Siegebreaker`/`Titan Prime`/`Kamaitachi`/`Bloodhound` hit_kinetic) | PASS (7/7 gates) |
 | 2026-12-16 | **P3 + Core Lock** | Locked Chassis Permadeath (`rm_combat` -> Hangar/Debrief KIA), Passive Alloy Traits, and Steady Frontline Pressure; added Hangar `[REPAIR ALL]` | PASS (7/7 gates) |
+| 2026-12-16 | **P1 + P2 (partial)** | Imported & wired `spr_ms_titan_proto_fire`, `spr_ms_oberon_fire`, `spr_ms_bloodhound_fire`, `spr_ms_marauder_hit_kinetic` + muzzle sockets; held remaining P2 gens to preserve tokens | PASS (7/7 gates) |

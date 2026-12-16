@@ -2594,11 +2594,15 @@ get_unit_sprite = function(_u) {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_gorgon_hit_kinetic;
             if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_flak") return spr_ms_gorgon_fire;
         }
+        if (_type == "oberon" && _act == "fire") return spr_ms_oberon_fire;
         if (_type == "oberon" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_oberon_hit_kinetic;
         if ((_type == "siegebreaker" || _type == "behemoth") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_siegebreaker_hit_kinetic;
+        if ((_type == "titan" || _type == "juggernaut") && _act == "fire") return spr_ms_titan_proto_fire;
         if ((_type == "titan" || _type == "juggernaut") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_titan_proto_hit_kinetic;
         if (_type == "kamaitachi" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_kamaitachi_hit_kinetic;
+        if (_type == "bloodhound" && _act == "fire") return spr_ms_bloodhound_fire;
         if (_type == "bloodhound" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_bloodhound_hit_kinetic;
+        if (_type == "marauder" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_marauder_hit_kinetic;
 
         if (_act == "fire_siege" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_fire;
         if (_act == "anchor" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_anchor;
