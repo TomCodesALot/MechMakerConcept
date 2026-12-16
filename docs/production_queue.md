@@ -104,8 +104,9 @@ python tools/audit_sprites.py
 - [x] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Imported & wired all 6 4-frame kinetic suites (`spr_ms_marauder_fire`, `spr_ms_marauder_hit_kinetic`, `spr_ms_ronin_fire`, `spr_ms_ronin_hit_kinetic`, `spr_ms_kage_fire`, `spr_ms_kage_hit_kinetic`) + muzzle sockets.
 - [x] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Added 1-click `REPAIR ALL (Cr)` button in Hangar when any fleet suits have `< 100%` hull integrity, plus Chassis Permadeath on `rm_combat` destruction.
 
-## Phase Q — Next Scheduled Automation Queue
-- [ ] **Q1. Remaining Faction Fire/Hit Suites (`sprites/`):** Add 4-frame fire/hit suites for `Siegebreaker` (fire), `Kamaitachi` (fire), `Muramasa` (fire), and `Aether` (fire).
+## Phase Q — Next Scheduled Automation Queue (Lore-Locked)
+- [ ] **Q0. Marauder Lore-Accurate Overhaul (`sprites/`):** Re-concept `spr_ms_marauder_idle`, `spr_ms_marauder_fire`, and `spr_ms_marauder_hit_kinetic` per [lore_animation_briefs.md](docs/lore_animation_briefs.md) (Rust Syndicate spiked shoulder rams, bolted scrap-steel mantlets, hydraulic demolition pincer, 90mm shrapnel gun) once internal image-gen quota resets (or via Higgsfield Image).
+- [ ] **Q1. Remaining Faction Fire/Hit Suites (`sprites/`):** Verify & add any missing lore-locked 4-frame fire/hit suites for `Siegebreaker`, `Kamaitachi`, `Muramasa`, and `Aether`.
 - [ ] **Q2. Top-Down Unit Tokens for Remaining Suits (`sprites/`):** Slice `48x48` top-down unit bust tokens (`spr_tok_*`) for `Oberon`, `Bloodhound`, `Marauder`, `Ronin`, `Kage`, and `Siegebreaker`.
 - [ ] **Q3. War Map Sector Garrison Preview (`[1] WAR MAP`):** Show enemy squad composition & estimated difficulty badge on hovered contested sectors.
 
