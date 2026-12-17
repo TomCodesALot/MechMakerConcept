@@ -148,6 +148,13 @@ trigger_mid_battle_tactical_incursion = function() {
 };
 
 evaluate_nemesis_incursion = function() {
+    // Carrier Aegis Point-Defense Research Hook (tech_ship_aegis_pd)
+    var _aegis_def = scr_research_get_bonus("ship_ambush_def");
+    if (_aegis_def > 0 && random(1.0) < (_aegis_def * 2.0)) {
+        add_log("[CARRIER AEGIS CIWS] 40mm Flak intercepted hostile drop-pod in upper orbit! Ambush aborted.");
+        return false;
+    }
+
     var _candidate = undefined;
     var _nem_mgr = instance_exists(obj_NemesisManager) ? obj_NemesisManager : undefined;
 
@@ -2823,6 +2830,9 @@ calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
     else if (_def_rank == "D") _eva -= 20;
 
     if (_def.braced) _eva += 35;
+    if (variable_struct_exists(_def, "skill_eva_buff") && _def.skill_eva_buff > 0) _eva += _def.skill_eva_buff;
+    if (variable_struct_exists(_atk, "skill_acc_buff") && _atk.skill_acc_buff > 0) _base += _atk.skill_acc_buff;
+    if (variable_struct_exists(_atk, "is_overheated") && _atk.is_overheated) _base -= 20;
     if (!_atk.components.head.intact) _base -= 40;
     if (!_def.components.legs.intact) _eva = 0;
     var _cov = (grid_cover[_def.grid_c][_def.grid_r] == 1) ? 25 : ((grid_cover[_def.grid_c][_def.grid_r] == 2) ? 40 : 0);
@@ -3722,6 +3732,19 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     if (variable_struct_exists(_atk, "wpn_dmg_bonus") && _atk.wpn_dmg_bonus > 0) {
         _raw_dmg = floor(_raw_dmg * (1.0 + _atk.wpn_dmg_bonus));
     }
+    if (variable_struct_exists(_atk, "skill_dmg_buff") && _atk.skill_dmg_buff > 0) {
+        _raw_dmg = floor(_raw_dmg * (1.0 + _atk.skill_dmg_buff));
+    }
+    // Anti-Ship & Fortified Ordnance Research Hook (tech_wpn_anti_ship_torpedo)
+    if (_atk.team == "ALLIED") {
+        var _anti_ship = scr_research_get_bonus("anti_ship_dmg");
+        var _def_is_heavy = (variable_struct_exists(_def, "is_boss") && _def.is_boss)
+            || (variable_struct_exists(_def, "mech_class") && (_def.mech_class == "HEAVY" || _def.mech_class == "ORBITAL" || _def.mech_class == "TURRET"))
+            || (variable_struct_exists(_def, "is_objective_depot") && _def.is_objective_depot);
+        if (_anti_ship > 0 && _def_is_heavy) {
+            _raw_dmg = floor(_raw_dmg * (1.0 + _anti_ship));
+        }
+    }
 
     // Mitigation Calculation with Brace Stance & Vanguard Screening (Refined Combat System)
     var _limb = variable_struct_get(_def.components, _hit_part);
@@ -3788,7 +3811,8 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     var _counter_dmg = 0;
 
     var _survives = (!_is_hit || (_hit_part != "torso" && _limb.cur > _mitigated_dmg) || (_hit_part == "torso" && _limb.cur > _mitigated_dmg));
-    if (_survives && !_is_braced && array_length(_def.weapons) > 0 && _def.current_ap >= 2) {
+    var _def_overheated = (variable_struct_exists(_def, "is_overheated") && _def.is_overheated);
+    if (_survives && !_is_braced && array_length(_def.weapons) > 0 && _def.current_ap >= 2 && !_def_overheated) {
         // When engaged at melee range (_dist <= 1), prioritize a melee weapon for counter-attack
         if (_dist <= 1) {
             for (var w = 0; w < array_length(_def.weapons); w++) {
@@ -4681,9 +4705,17 @@ skip_battle_cinematic = function() {
         }
     }
 
-    // Deduct AP (guard undefined references)
+    // Deduct AP & Accumulate Active Weapon Heat (guard undefined references)
     if (!is_undefined(_atk) && !is_undefined(battle_cinematic.weapon)) {
         _atk.current_ap = max(0, _atk.current_ap - battle_cinematic.weapon.ap_cost);
+        var _h_cost = variable_struct_exists(battle_cinematic.weapon, "heat_cost") ? battle_cinematic.weapon.heat_cost : 12;
+        var _atk_max_h = variable_struct_exists(_atk, "max_heat") ? _atk.max_heat : 100;
+        _atk.current_heat = min(_atk_max_h * 1.25, (_atk[$ "current_heat"] ?? 0) + _h_cost);
+        if (_atk.current_heat >= _atk_max_h && !(_atk[$ "is_overheated"] ?? false)) {
+            _atk.is_overheated = true;
+            add_log("[OVERHEAT!] " + _atk.callsign + " reactor thermal threshold exceeded! (-20% Acc, Counter-Fire Locked)");
+            add_floating_text(_atk.x_pos, _atk.y_pos - 42, "OVERHEAT!", c_orange);
+        }
     }
     if (battle_cinematic.has_counter && !is_undefined(_def) && !is_undefined(battle_cinematic.counter_weapon)) {
         _def.current_ap = max(0, _def.current_ap - battle_cinematic.counter_weapon.ap_cost);
@@ -4698,27 +4730,127 @@ skip_battle_cinematic = function() {
     check_combat_resolution();
 };
 
+mission_objective_type = "ELIMINATE";
+objective_target_turns = 4;
+
+setup_mission_objectives = function() {
+    var _is_pro = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_prologue"] ?? false));
+    if (_is_pro) {
+        mission_objective_type = "ELIMINATE";
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "mission_objective")) {
+        mission_objective_type = obj_GameManager.active_combat_context.mission_objective;
+    } else {
+        var _obj_pool = ["ELIMINATE", "HOLD_LINE", "DEMOLITION", "ESCORT"];
+        mission_objective_type = _obj_pool[current_map_id mod 4];
+    }
+
+    if (mission_objective_type == "DEMOLITION") {
+        var _marked = 0;
+        for (var u = array_length(units) - 1; u >= 0; u--) {
+            if (units[u].team == "HOSTILE" && !units[u].is_destroyed) {
+                units[u].is_objective_depot = true;
+                units[u].callsign = "[DEPOT] " + units[u].callsign;
+                _marked++;
+                if (_marked >= 2) break;
+            }
+        }
+        add_log("[MISSION OBJECTIVE: DEMOLITION] Destroy " + string(_marked) + " marked Hostile Supply Depots!");
+    } else if (mission_objective_type == "HOLD_LINE") {
+        add_log("[MISSION OBJECTIVE: HOLD THE LINE] Survive " + string(objective_target_turns) + " turns or neutralize all hostiles!");
+    } else if (mission_objective_type == "ESCORT") {
+        for (var u = 0; u < array_length(units); u++) {
+            if (units[u].team == "ALLIED" && !units[u].is_destroyed) {
+                units[u].is_escort_vip = true;
+                add_log("[MISSION OBJECTIVE: ESCORT] Protect VIP " + units[u].callsign + " for " + string(objective_target_turns) + " turns!");
+                break;
+            }
+        }
+    }
+};
+
+get_unit_pilot_skill_name = function(_u) {
+    if (is_undefined(_u)) return "SKILL";
+    var _role = string_upper(_u[$ "role"] ?? _u[$ "mech_class"] ?? "");
+    if (string_pos("SNIPER", _role) > 0 || string_pos("SUPPORT", _role) > 0) return "PINPOINT LOCK";
+    if (string_pos("RECON", _role) > 0 || string_pos("SKIRMISH", _role) > 0 || string_pos("LIGHT", _role) > 0) return "ECM SMOKE";
+    if (string_pos("COMMAND", _role) > 0 || string_pos("MEDIC", _role) > 0) return "FIELD PATCH";
+    return "OVERDRIVE";
+};
+
+trigger_unit_pilot_skill = function(_u) {
+    if (is_undefined(_u) || _u.is_destroyed) return false;
+    if (_u[$ "skill_used"] ?? false) {
+        add_log("[PILOT SKILL] " + _u.callsign + " tactical ability already expended this sortie.");
+        return false;
+    }
+    if (_u.current_ap < 2) {
+        add_log("[PILOT SKILL] Requires 2 AP to activate.");
+        return false;
+    }
+    _u.current_ap -= 2;
+    _u.skill_used = true;
+    var _sname = get_unit_pilot_skill_name(_u);
+    if (_sname == "PINPOINT LOCK") {
+        _u.skill_acc_buff = 30;
+        _u.crit_chance = (_u[$ "crit_chance"] ?? 5) + 20;
+        add_log("[PILOT SKILL: PINPOINT LOCK] " + _u.callsign + " (+30% Accuracy, +20% Crit this turn)!");
+    } else if (_sname == "ECM SMOKE") {
+        _u.skill_eva_buff = 40;
+        _u.braced = true;
+        add_log("[PILOT SKILL: ECM SMOKE] " + _u.callsign + " deployed chaff (+40% Evasion + Braced)!");
+    } else if (_sname == "FIELD PATCH") {
+        _u.components.torso.cur = min(_u.components.torso.max, _u.components.torso.cur + 35);
+        _u.current_heat = max(0, (_u[$ "current_heat"] ?? 0) - 30);
+        _u.is_overheated = false;
+        add_log("[PILOT SKILL: FIELD PATCH] " + _u.callsign + " (+35 Torso HP, -30 Heat vented)!");
+    } else {
+        _u.current_ap += 2;
+        _u.skill_dmg_buff = 0.25;
+        _u.current_heat = (_u[$ "current_heat"] ?? 0) + 15;
+        add_log("[PILOT SKILL: OVERDRIVE] " + _u.callsign + " (+2 AP, +25% DMG this turn, +15 Heat)!");
+    }
+    add_floating_text(_u.x_pos, _u.y_pos - 48, _sname + "!", c_aqua);
+    scr_audio_play_ui("confirm");
+    recalculate_moves();
+    return true;
+};
+
 check_combat_resolution = function() {
     var _any_hostile = false;
     var _any_allied = false;
+    var _any_depot = false;
+    var _vip_lost = false;
     for (var u = 0; u < array_length(units); u++) {
         if (!units[u].is_destroyed) {
-            if (units[u].team == "HOSTILE") _any_hostile = true;
-            else if (units[u].team == "ALLIED") _any_allied = true;
+            if (units[u].team == "HOSTILE") {
+                _any_hostile = true;
+                if (units[u][$ "is_objective_depot"] ?? false) _any_depot = true;
+            } else if (units[u].team == "ALLIED") {
+                _any_allied = true;
+            }
+        } else if (mission_objective_type == "ESCORT" && (units[u][$ "is_escort_vip"] ?? false)) {
+            _vip_lost = true;
         }
     }
 
-    if (!_any_hostile) {
+    if (!_any_hostile || (mission_objective_type == "DEMOLITION" && !_any_depot)) {
         state = COMBAT_STATE.VICTORY_AAR;
         scr_audio_play_location_bgm("victory");
-        add_log("[SECTOR SECURED] ALL HOSTILE FORCES NEUTRALIZED! Mission accomplished.");
+        add_log(mission_objective_type == "DEMOLITION" ? "[DEMOLITION COMPLETE] All Hostile Supply Depots destroyed!" : "[SECTOR SECURED] ALL HOSTILE FORCES NEUTRALIZED! Mission accomplished.");
         return true;
     }
 
-    if (!_any_allied) {
+    if ((mission_objective_type == "HOLD_LINE" || mission_objective_type == "ESCORT") && turn_number > objective_target_turns) {
+        state = COMBAT_STATE.VICTORY_AAR;
+        scr_audio_play_location_bgm("victory");
+        add_log("[OBJECTIVE COMPLETE] Perimeter held for " + string(objective_target_turns) + " turns! Extraction achieved.");
+        return true;
+    }
+
+    if (!_any_allied || _vip_lost) {
         state = COMBAT_STATE.DEFEAT_AAR;
         scr_audio_play_location_bgm("defeat");
-        add_log("[CRITICAL FAILURE] ALL ALLIED MOBILE SUITS DESTROYED!");
+        add_log(_vip_lost ? "[MISSION FAILED] Escort VIP Mobile Suit destroyed!" : "[CRITICAL FAILURE] ALL ALLIED MOBILE SUITS DESTROYED!");
         return true;
     }
 
@@ -5067,6 +5199,7 @@ draw_battle_cinematic_stage = function() {
     }
 };
 
+setup_mission_objectives();
 select_unit(0);
 
 show_debug_message("[obj_BattleManager] Grand-Scale Isometric Arena initialized successfully.");

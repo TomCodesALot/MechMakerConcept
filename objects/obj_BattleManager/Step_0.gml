@@ -278,8 +278,15 @@ switch (state) {
                 _cur_u.current_ap -= 2;
                 _cur_u.braced = true;
                 _cur_u.current_heat = max(0, _cur_u.current_heat - 25);
+                if ((_cur_u[$ "is_overheated"] ?? false) && _cur_u.current_heat < (_cur_u[$ "max_heat"] ?? 100) * 0.75) {
+                    _cur_u.is_overheated = false;
+                    add_log("[COOLING COMPLETE] " + _cur_u.callsign + " reactor stabilized!");
+                }
                 add_log("[TACTICAL DEFENSE] " + _cur_u.callsign + " braced! +35% Evasion, -25% Heat vented.");
             }
+        }
+        if (keyboard_check_pressed(ord("K"))) {
+            trigger_unit_pilot_skill(units[selected_unit_idx]);
         }
         if (keyboard_check_pressed(vk_space)) {
             add_log("[TURN PASSED] Initiative passed to hostile battlegroup.");
@@ -669,12 +676,19 @@ switch (state) {
             } else {
                 // Hostile Phase Complete -> Refresh Next Turn & Process Supply Lines
                 turn_number++;
+                if (check_combat_resolution()) exit;
                 process_turn_supply("ALLIED");
                 process_turn_supply("HOSTILE");
                 for (var u = 0; u < array_length(units); u++) {
                     var _u = units[u];
                     _u.current_ap = _u.max_ap;
                     _u.current_heat = max(0, _u.current_heat - _u.heat_dissipation);
+                    if ((_u[$ "is_overheated"] ?? false) && _u.current_heat < (_u[$ "max_heat"] ?? 100) * 0.75) {
+                        _u.is_overheated = false;
+                    }
+                    _u.skill_acc_buff = 0;
+                    _u.skill_dmg_buff = 0;
+                    _u.skill_eva_buff = 0;
                     _u.braced = false;
                     _u.hits_taken_this_turn = 0;
 

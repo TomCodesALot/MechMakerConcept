@@ -62,6 +62,25 @@ draw_text(_gw * 0.34 + 135, 14, "|");
 draw_set_color(make_color_rgb(255, 90, 80));
 draw_text(_gw * 0.34 + 150, 14, "OPFOR: " + string(_hostile_alive) + " UNITS");
 
+var _obj_lbl = "OBJ: ELIMINATE ALL OPFOR";
+var _obj_col = make_color_rgb(160, 220, 255);
+if (mission_objective_type == "HOLD_LINE") {
+    _obj_lbl = "OBJ: HOLD PERIMETER (TURN " + string(min(turn_number, objective_target_turns)) + "/" + string(objective_target_turns) + ")";
+    _obj_col = make_color_rgb(255, 220, 90);
+} else if (mission_objective_type == "DEMOLITION") {
+    var _dep_left = 0;
+    for (var du = 0; du < array_length(units); du++) {
+        if (!units[du].is_destroyed && (units[du][$ "is_objective_depot"] ?? false)) _dep_left++;
+    }
+    _obj_lbl = "OBJ: DESTROY SUPPLY DEPOTS (" + string(_dep_left) + " LEFT)";
+    _obj_col = make_color_rgb(255, 160, 80);
+} else if (mission_objective_type == "ESCORT") {
+    _obj_lbl = "OBJ: ESCORT VIP SUIT (TURN " + string(min(turn_number, objective_target_turns)) + "/" + string(objective_target_turns) + ")";
+    _obj_col = make_color_rgb(110, 255, 170);
+}
+draw_set_color(_obj_col);
+draw_text_transformed(_gw * 0.34, 30, _obj_lbl, 0.78, 0.78, 0);
+
 // Right: Quick Action Controls Chips (spaced cleanly left of [F7: DEBUG])
 var _btn_y = 8;
 var _btn_h = 32;
@@ -171,8 +190,9 @@ if (_cur_u != undefined) {
     var _tr_x = _heat_x + 152;
     var _u_trait = variable_struct_exists(_cur_u, "alloy_trait") ? string_upper(_cur_u.alloy_trait) : "STANDARD ALLOY";
     var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [BRACED]" : "";
-    draw_set_color(make_color_rgb(100, 240, 160));
-    draw_text_transformed(_tr_x, _stat_y + 8, "[" + _u_trait + "]" + _u_braced, 0.78, 0.78, 0);
+    var _u_overheat = (variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? " | [OVERHEAT!]" : "";
+    draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : make_color_rgb(100, 240, 160));
+    draw_text_transformed(_tr_x, _stat_y + 8, "[" + _u_trait + "]" + _u_braced + _u_overheat, 0.78, 0.78, 0);
     draw_set_color(make_color_rgb(200, 225, 250));
     draw_text_transformed(_tr_x, _stat_y + 27, "HULL: " + string(floor(_cur_u.components.torso.cur)) + "/" + string(floor(_cur_u.components.torso.max)), 0.80, 0.80, 0);
 }
@@ -464,6 +484,7 @@ var _cmd_buttons = [
     { label: "[S] SPLIT", split_toggle: true },
     { label: "[R] REORG", reorg_action: true },
     { label: "[B] BRACE", brace: true },
+    { label: "[K] " + ((_cur_u != undefined) ? get_unit_pilot_skill_name(_cur_u) : "SKILL"), pilot_skill: true },
     { label: "[O] ORBITAL", orbital_strike: true },
     { label: "[SPACE] STANDBY", end_turn: true },
     { label: "[AUTO] SIM", auto_sim: true }
@@ -494,8 +515,13 @@ for (var b = 0; b < _num_btns; b++) {
                 _cur_u.current_ap -= 2;
                 _cur_u.braced = true;
                 _cur_u.current_heat = max(0, _cur_u.current_heat - 25);
+                if ((_cur_u[$ "is_overheated"] ?? false) && _cur_u.current_heat < (_cur_u[$ "max_heat"] ?? 100) * 0.75) {
+                    _cur_u.is_overheated = false;
+                }
                 add_log("[TACTICAL DEFENSE] " + _cur_u.callsign + " braced! +35% Evasion, -25% Heat vented.");
             }
+        } else if (variable_struct_exists(_cmd, "pilot_skill")) {
+            if (_cur_u != undefined) trigger_unit_pilot_skill(_cur_u);
         } else if (variable_struct_exists(_cmd, "end_turn")) {
             add_log("[TURN END] Initiative passed to hostile battlegroup.");
             state = COMBAT_STATE.AI_PHASE;
@@ -568,7 +594,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_text(_mw_x + 30, _mw_y + 85, "* Combat Operations Payout: +180,000 Credits (Cr)");
         draw_text(_mw_x + 30, _mw_y + 110, "* Faction Standing Gain: +15 Standing (The Terran Coalition)");
         draw_set_color(make_color_rgb(100, 255, 140));
-        draw_text(_mw_x + 30, _mw_y + 135, "* PLATOON COMMENDATION: Alpha Squadron awarded Campaign Cross (+3 Accuracy)");
+        draw_text(_mw_x + 30, _mw_y + 135, "* PLATOON COMMENDATION: +40 Pilot Combat XP & Campaign Cross (+3 Accuracy)");
         draw_set_color(make_color_rgb(240, 210, 100));
         draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED (SAVED TO INVENTORY):");
         draw_set_color(make_color_rgb(200, 230, 255));

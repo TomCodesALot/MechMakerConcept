@@ -45,7 +45,14 @@
 | **HQ Top Bar** | `[DBG]` / `F7` | Toggle PMC Debug Hub & QA Proving Lab |
 | **Global** | `ESC` | Close active modal / skip VN dialogue |
 | **Tactical Combat (`rm_combat`)** | Left-Click | Select unit / move / target enemy |
+| **Tactical Combat (`rm_combat`)** | `B` / `K` | Brace (+35% Evasion, vent Heat) / Pilot Active Skill (`OVERDRIVE`, `PINPOINT LOCK`, `ECM SMOKE`, `FIELD PATCH`) |
 | **Tactical Combat (`rm_combat`)** | `C` / `V` | Camera / tactical view controls |
+
+---
+
+## 4. Combat Heat & Mission Objectives
+- **Active Heat & Overheat:** Firing weapons builds reactor heat; exceeding `100%` triggers **`[OVERHEAT!]`** (`-20%` Accuracy and counter-fire locked) until cooled via turn dissipation or **`[B] BRACE`**.
+- **Mission Objectives:** Sorties rotate between **Eliminate OPFOR**, **Hold the Line** (survive 4 turns), **Demolition** (destroy marked Supply Depots), and **Escort** (protect VIP unit for 4 turns).
 
 ---
 

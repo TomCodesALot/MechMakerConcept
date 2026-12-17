@@ -58,4 +58,11 @@ assert "var _mute_x = 1166;" not in hq_draw_gml, "Top bar SAVE/MUTE overlap regr
 assert "_ai_u.braced = true" in bm_step_gml, "Smart AI Tactical Brace missing in BattleManager Step_0"
 print("[PASS] 7. Research Loadouts, War Ops, Save/Load, 5-Stage Assembly, Reverse-Engineering, and Smart AI verified.")
 
+# 8. Active Heat Overheat, Pilot Skills, Mission Objectives & Remaining Research Hooks
+assert "ship_ambush_def" in create_gml and "anti_ship_dmg" in create_gml, "Remaining research node hooks missing in BattleManager"
+assert "is_overheated" in create_gml and "is_overheated" in bm_step_gml, "Active heat overheat threshold missing"
+assert "trigger_unit_pilot_skill" in create_gml and "trigger_unit_pilot_skill" in draw64_gml, "Pilot active skills missing"
+assert "mission_objective_type" in create_gml and "HOLD_LINE" in create_gml and "DEMOLITION" in create_gml and "ESCORT" in create_gml, "Mission objective variety missing"
+print("[PASS] 8. Active Overheat, Pilot Active Skills, 4 Mission Objectives, and Aegis/Anti-Ship Tech verified.")
+
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")
