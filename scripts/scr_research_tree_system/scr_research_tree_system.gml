@@ -1074,24 +1074,27 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
         draw_set_color(_border);
         draw_rectangle(_tx, _ty, _tx + _card_w, _ty + _card_h, true);
 
+        // HOI4 Tech Icon Badge (34x34 on left of card)
+        scr_draw_hoi4_tech_icon(_tx + 6, _ty + 8, 34, _t, _border);
+
         // Tech Title
         draw_set_color(c_white);
-        draw_text_transformed(_tx + 8, _ty + 6, string_copy(_t.name, 1, 20), 0.75, 0.75, 0);
+        draw_text_transformed(_tx + 46, _ty + 6, string_copy(_t.name, 1, 16), 0.72, 0.72, 0);
 
         // Status Ribbon
         draw_set_color(_status_col);
-        draw_text_transformed(_tx + 8, _ty + 22, _status_text, 0.65, 0.65, 0);
+        draw_text_transformed(_tx + 46, _ty + 22, _status_text, 0.62, 0.62, 0);
 
         // Cost & Turns Chip (with FORK badge if divergent)
         draw_set_color(make_color_rgb(180, 200, 225));
         var _cost_str = string(_t.cost_cr) + " Cr";
-        if (_t.alloy_amt > 0) _cost_str += " + " + string(_t.alloy_amt) + "x Alloy";
-        draw_text_transformed(_tx + 8, _ty + 38, _cost_str, 0.60, 0.60, 0);
+        if (_t.alloy_amt > 0) _cost_str += " + " + string(_t.alloy_amt) + "x";
+        draw_text_transformed(_tx + 46, _ty + 38, _cost_str, 0.58, 0.58, 0);
 
         // Mutually exclusive FORK tag
         if (variable_struct_exists(_t, "mutually_exclusive_with") && is_array(_t.mutually_exclusive_with) && array_length(_t.mutually_exclusive_with) > 0) {
             draw_set_color(make_color_rgb(255, 140, 50));
-            draw_text_transformed(_tx + _card_w - 48, _ty + 38, "[FORK]", 0.60, 0.60, 0);
+            draw_text_transformed(_tx + _card_w - 44, _ty + 38, "[FORK]", 0.58, 0.58, 0);
         }
 
         // Summary Snippet
@@ -1325,4 +1328,70 @@ function scr_loadout_cycle(_mech, _field, _list) {
         }
     }
     return _cur;
+}
+
+function scr_draw_hoi4_tech_icon(_ix, _iy, _sz, _tech, _accent_col) {
+    var _cx = _ix + _sz * 0.5;
+    var _cy = _iy + _sz * 0.5;
+    draw_set_color(make_color_rgb(12, 18, 28));
+    draw_rectangle(_ix, _iy, _ix + _sz, _iy + _sz, false);
+    draw_set_color(_accent_col);
+    draw_rectangle(_ix, _iy, _ix + _sz, _iy + _sz, true);
+
+    var _tid = _tech.id;
+    var _cat = _tech.category;
+    if (_cat == "WEAPONS") {
+        if (string_pos("blade", _tid) > 0 || string_pos("saber", _tid) > 0) {
+            draw_set_color(string_pos("saber", _tid) > 0 ? make_color_rgb(90, 235, 255) : make_color_rgb(255, 160, 60));
+            draw_line_width(_ix + 7, _iy + _sz - 7, _ix + _sz - 6, _iy + 6, 3);
+            draw_set_color(make_color_rgb(190, 200, 215));
+            draw_line_width(_ix + 6, _iy + _sz - 12, _ix + 12, _iy + _sz - 6, 2);
+        } else if (string_pos("rocket", _tid) > 0 || string_pos("missile", _tid) > 0 || string_pos("torpedo", _tid) > 0) {
+            draw_set_color(make_color_rgb(255, 140, 60));
+            draw_triangle(_cx - 4, _iy + 6, _cx - 8, _iy + 16, _cx, _iy + 16, false);
+            draw_triangle(_cx + 5, _iy + 9, _cx + 1, _iy + 19, _cx + 9, _iy + 19, false);
+            draw_set_color(make_color_rgb(200, 215, 230));
+            draw_rectangle(_cx - 7, _iy + 16, _cx - 1, _iy + _sz - 7, false);
+            draw_rectangle(_cx + 2, _iy + 19, _cx + 8, _iy + _sz - 6, false);
+        } else if (string_pos("beam", _tid) > 0 || string_pos("tachyon", _tid) > 0) {
+            draw_set_color(make_color_rgb(80, 230, 255));
+            draw_circle(_ix + 12, _cy, 5, true);
+            draw_line_width(_ix + 12, _cy, _ix + _sz - 5, _cy, 3);
+            draw_set_color(c_white);
+            draw_line(_ix + 14, _cy, _ix + _sz - 6, _cy);
+        } else {
+            // Kinetic autocannon / rifle / railgun
+            draw_set_color(make_color_rgb(210, 220, 235));
+            draw_rectangle(_ix + 6, _cy - 3, _ix + 21, _cy + 3, false);
+            draw_line_width(_ix + 21, _cy - 1, _ix + _sz - 5, _cy - 1, 2);
+            draw_rectangle(_ix + 12, _cy + 3, _ix + 17, _cy + 10, false);
+        }
+    } else if (_cat == "REACTORS") {
+        draw_set_color(make_color_rgb(80, 220, 255));
+        draw_circle(_cx, _cy, 10, true);
+        draw_circle(_cx, _cy, 6, true);
+        draw_set_color(make_color_rgb(255, 220, 80));
+        draw_circle(_cx, _cy, 3, false);
+    } else if (_cat == "SHIELDS") {
+        draw_set_color(make_color_rgb(100, 190, 255));
+        draw_triangle(_ix + 7, _iy + 7, _ix + _sz - 7, _iy + 7, _cx, _iy + _sz - 6, true);
+        draw_set_color(make_color_rgb(180, 230, 255));
+        draw_line(_cx, _iy + 9, _cx, _iy + _sz - 9);
+    } else {
+        // UPGRADES: Radome / Thruster / Lab
+        if (string_pos("research", _tid) > 0) {
+            draw_set_color(make_color_rgb(110, 240, 170));
+            draw_triangle(_cx, _iy + 8, _ix + 8, _iy + _sz - 7, _ix + _sz - 8, _iy + _sz - 7, true);
+            draw_rectangle(_cx - 2, _iy + 6, _cx + 2, _iy + 12, false);
+        } else if (string_pos("radome", _tid) > 0) {
+            draw_set_color(make_color_rgb(90, 225, 255));
+            draw_circle(_cx, _cy, 9, true);
+            draw_line(_cx, _cy, _ix + _sz - 7, _iy + 8);
+        } else {
+            draw_set_color(make_color_rgb(255, 195, 70));
+            draw_triangle(_cx, _iy + 6, _ix + 9, _cy + 3, _ix + _sz - 9, _cy + 3, false);
+            draw_set_color(make_color_rgb(90, 220, 255));
+            draw_triangle(_cx - 5, _cy + 4, _cx + 5, _cy + 4, _cx, _iy + _sz - 5, false);
+        }
+    }
 }
