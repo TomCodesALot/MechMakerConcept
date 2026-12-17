@@ -107,7 +107,7 @@ python tools/audit_sprites.py
 ## Phase Q — Next Scheduled Automation Queue (Lore-Locked)
 - [ ] **Q0. Marauder Lore-Accurate Overhaul (`sprites/`):** Re-concept `spr_ms_marauder_idle`, `spr_ms_marauder_fire`, and `spr_ms_marauder_hit_kinetic` per [lore_animation_briefs.md](docs/lore_animation_briefs.md) (Rust Syndicate spiked shoulder rams, bolted scrap-steel mantlets, hydraulic demolition pincer, 90mm shrapnel gun) once internal image-gen quota resets (or via Higgsfield Image).
 - [ ] **Q1. Remaining Faction Fire/Hit Suites (`sprites/`):** Verify & add any missing lore-locked 4-frame fire/hit suites for `Siegebreaker`, `Kamaitachi`, `Muramasa`, and `Aether`.
-- [ ] **Q2. Top-Down Unit Tokens for Remaining Suits (`sprites/`):** Slice `48x48` top-down unit bust tokens (`spr_tok_*`) for `Oberon`, `Bloodhound`, `Marauder`, `Ronin`, `Kage`, and `Siegebreaker`.
+- [x] **Q2. Top-Down Unit Tokens for Remaining Suits (`sprites/`):** Slice `48x48` top-down unit bust tokens (`spr_tok_*`) for `Oberon`, `Bloodhound`, `Marauder`, `Ronin`, `Kage`, and `Siegebreaker`.
 - [x] **Q3. War Map Sector Garrison Preview (`[1] WAR MAP`):** Show enemy squad composition & estimated difficulty badge on hovered contested sectors.
 
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)

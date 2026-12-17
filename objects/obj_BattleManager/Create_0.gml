@@ -2650,11 +2650,15 @@ get_unit_token_sprite = function(_u) {
     if (_type == "trenchcoat") return spr_tok_trenchcoat;
     if (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim") return spr_tok_aether;
     if (_type == "zephyr") return spr_tok_zephyr;
-    if (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper") return spr_tok_hyena;
+    if (_type == "marauder") return spr_tok_marauder;
+    if (_type == "hyena" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper") return spr_tok_hyena;
     if (_type == "kepler") return spr_tok_kepler;
-    if (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "kage" || _type == "shinobi") return spr_tok_muramasa;
+    if (_type == "ronin") return spr_tok_ronin;
+    if (_type == "kage" || _type == "shinobi") return spr_tok_kage;
+    if (_type == "muramasa" || _type == "raiden" || _type == "susanoo" || _type == "ghost") return spr_tok_muramasa;
     if (_type == "oberon") return spr_tok_oberon;
-    if (_type == "gorgon" || _type == "bloodhound" || _type == "vandal") return spr_tok_gorgon;
+    if (_type == "bloodhound") return spr_tok_bloodhound;
+    if (_type == "gorgon" || _type == "vandal") return spr_tok_gorgon;
     if (_type == "siegebreaker" || _type == "behemoth") return spr_tok_siegebreaker;
     if (_type == "titan" || _type == "juggernaut") return spr_tok_titan_proto;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;

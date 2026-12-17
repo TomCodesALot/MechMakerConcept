@@ -2661,6 +2661,30 @@
         "name": "l",
         "path": "sprites/l/l.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_tok_bloodhound",
+        "path": "sprites/spr_tok_bloodhound/spr_tok_bloodhound.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_marauder",
+        "path": "sprites/spr_tok_marauder/spr_tok_marauder.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_ronin",
+        "path": "sprites/spr_tok_ronin/spr_tok_ronin.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_kage",
+        "path": "sprites/spr_tok_kage/spr_tok_kage.yy"
+      }
     }
   ],
   "resourceType": "GMProject",
