@@ -1865,8 +1865,11 @@ else if (active_debug_tab == 3) {
             obj_HQTerminal.show_boot_continue_modal = false;
             obj_HQTerminal.show_commander_modal = false;
             if (instance_exists(obj_GameManager)) {
+                obj_GameManager.has_completed_intro = true;
+                obj_GameManager.has_completed_dossier = true;
                 obj_GameManager.has_completed_prologue = true;
                 obj_GameManager.has_calibrated_foundry = true;
+                obj_GameManager.has_seen_syndicate_standdown = true;
                 obj_GameManager.tutorial_step = 5;
             }
             if (mqi == 0) {
