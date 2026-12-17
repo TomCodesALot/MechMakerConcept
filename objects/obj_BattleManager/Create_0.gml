@@ -2280,6 +2280,11 @@ if (instance_exists(obj_GameManager)) {
                 }
                 if (_sub_def.move_bonus > 0) _au.move_range += _sub_def.move_bonus;
                 if (variable_struct_exists(_dm, "move_bonus") && _dm.move_bonus > 0) _au.move_range += _dm.move_bonus;
+                if (variable_struct_exists(_dm, "reactor_ap_bonus") && _dm.reactor_ap_bonus > 0) {
+                    _au.max_ap += _dm.reactor_ap_bonus;
+                    _au.current_ap += _dm.reactor_ap_bonus;
+                }
+                if (variable_struct_exists(_dm, "wpn_dmg_bonus") && _dm.wpn_dmg_bonus > 0) _au.wpn_dmg_bonus = _dm.wpn_dmg_bonus;
                 if (_sub_def.acc_bonus > 0) _au.accuracy = min(99, _au.accuracy + _sub_def.acc_bonus);
                 if (variable_struct_exists(_dm, "sensor_acc_bonus") && _dm.sensor_acc_bonus > 0) _au.accuracy = min(99, _au.accuracy + _dm.sensor_acc_bonus);
                 if (_sub_def.hp_mult > 1.0 && variable_struct_exists(_au, "components")) {
@@ -3685,6 +3690,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     if (_atk_mun_id != "STD") {
         var _atk_mun = scr_loadout_get_def(scr_loadout_get_munitions(), _atk_mun_id);
         _raw_dmg = floor(_raw_dmg * _atk_mun.dmg_mult);
+    }
+    if (variable_struct_exists(_atk, "wpn_dmg_bonus") && _atk.wpn_dmg_bonus > 0) {
+        _raw_dmg = floor(_raw_dmg * (1.0 + _atk.wpn_dmg_bonus));
     }
 
     // Mitigation Calculation with Brace Stance & Vanguard Screening (Refined Combat System)

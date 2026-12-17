@@ -43,8 +43,8 @@ if (quench_active) {
     }
 }
 
-// 3-Stage Fantasy Life Mech Assembly Minigame Step
-if (weld_active) {
+// 5-Stage Fantasy Life Mech Assembly Minigame Step
+if (weld_active && build_mg_stage < 5) {
     weld_timer--;
     if (build_mg_stage == 1) {
         // Stage 2: Alternating Left/Right Leg Hydraulic Pump ([A]/[D] or Arrow Keys)
@@ -87,11 +87,44 @@ if (weld_active) {
                 }
             }
         }
+    } else if (build_mg_stage == 3) {
+        // Stage 4: Reactor Core Hold-and-Release Critical Charge
+        if (keyboard_check(vk_space)) {
+            build_mg_react_charging = true;
+            build_mg_react_val = min(1.0, build_mg_react_val + 0.016);
+            if (build_mg_react_val >= 1.0) weld_advance_stage(0); // Overheated!
+        } else if (build_mg_react_charging) {
+            build_mg_react_charging = false;
+            var _r3 = (build_mg_react_val >= 0.68 && build_mg_react_val <= 0.86) ? 2 : ((build_mg_react_val >= 0.48 && build_mg_react_val <= 0.94) ? 1 : 0);
+            weld_advance_stage(_r3);
+        }
+    } else if (build_mg_stage == 4) {
+        // Stage 5: Weapon Bore Sighting 4-Key Sequence Memory
+        if (build_mg_seq_show_timer > 0) {
+            build_mg_seq_show_timer--;
+        } else {
+            var _k_num = 0;
+            if (keyboard_check_pressed(ord("1"))) _k_num = 1;
+            else if (keyboard_check_pressed(ord("2"))) _k_num = 2;
+            else if (keyboard_check_pressed(ord("3"))) _k_num = 3;
+            else if (keyboard_check_pressed(ord("4"))) _k_num = 4;
+            if (_k_num > 0) {
+                if (_k_num == build_mg_seq[build_mg_seq_step]) {
+                    build_mg_seq_step++;
+                    scr_audio_play_ui("select");
+                    if (build_mg_seq_step >= 4) weld_advance_stage(2);
+                } else {
+                    scr_audio_play_ui("cancel");
+                    weld_advance_stage((build_mg_seq_step >= 2) ? 1 : 0);
+                }
+            }
+        }
     }
-    if (weld_active && weld_timer <= 0) {
+    if (weld_active && build_mg_stage < 5 && weld_timer <= 0) {
         var _to_r = 0;
         if (build_mg_stage == 1) _to_r = (build_mg_leg_charge >= 70) ? 1 : 0;
         else if (build_mg_stage == 2) _to_r = (build_mg_locks >= 3) ? 1 : 0;
+        else if (build_mg_stage == 4) _to_r = (build_mg_seq_step >= 2) ? 1 : 0;
         weld_advance_stage(_to_r);
     }
 }

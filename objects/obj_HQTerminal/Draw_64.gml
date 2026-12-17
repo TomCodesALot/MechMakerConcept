@@ -5876,41 +5876,51 @@ else if (active_tab == 1) {
             }
         }
 
-        // 3-Stage Fantasy Life Mech Assembly Minigame Modal (Rendered on top of both columns)
+        // 5-Stage Fantasy Life Mech Assembly Minigame Modal + Full Rollout Results Screen
         if (weld_active) {
-            var _mw_x = 320; var _mw_y = 170; var _mw_w = 640; var _mw_h = 340;
-            draw_set_alpha(0.84);
+            var _mw_x = 300; var _mw_y = 140; var _mw_w = 680; var _mw_h = 390;
+            draw_set_alpha(0.86);
             draw_set_color(c_black);
             draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
             draw_set_alpha(1.0);
 
-            scr_draw_snes_panel(_mw_x, _mw_y, _mw_w, _mw_h, "FANTASY-FORGE // 3-STAGE MECH ASSEMBLY", make_color_rgb(255, 200, 70), false, 0.05);
-            var _st_names = ["STAGE 1/3: ALLOY FITTING (WELD 3 SEAMS)", "STAGE 2/3: LEG ACTUATORS (ALTERNATE L/R PUMP)", "STAGE 3/3: EYE SENSORS (5x4 TARGET GRID)"];
+            scr_draw_snes_panel(_mw_x, _mw_y, _mw_w, _mw_h, "FANTASY-FORGE // 5-STAGE MECH ASSEMBLY", make_color_rgb(255, 200, 70), false, 0.05);
+            var _st_names = [
+                "STAGE 1/5: ALLOY FITTING (WELD 3 SEAMS)",
+                "STAGE 2/5: LEG ACTUATORS (ALTERNATE L/R PUMP)",
+                "STAGE 3/5: EYE SENSORS (5x4 TARGET GRID)",
+                "STAGE 4/5: REACTOR CORE (HOLD & RELEASE IN BLUE)",
+                "STAGE 5/5: WEAPON BORE (MEMORIZE 4-KEY SEQUENCE)",
+                "ASSEMBLY COMPLETE // ROLLOUT PERFORMANCE REPORT"
+            ];
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_mw_x + 20, _mw_y + 38, _st_names[build_mg_stage]);
-            draw_set_color(c_yellow);
-            draw_text(_mw_x + _mw_w - 105, _mw_y + 38, "TIME: " + string(ceil(weld_timer / 60)) + "s");
-
-            for (var sp = 0; sp < 3; sp++) {
-                var _spx = _mw_x + 20 + sp * 200;
-                var _spy = _mw_y + 62;
-                var _sp_col = (sp < build_mg_stage) ? make_color_rgb(60, 220, 110) : ((sp == build_mg_stage) ? make_color_rgb(255, 210, 60) : make_color_rgb(55, 70, 90));
-                draw_set_color(make_color_rgb(14, 20, 30));
-                draw_rectangle(_spx, _spy, _spx + 188, _spy + 22, false);
-                draw_set_color(_sp_col);
-                draw_rectangle(_spx, _spy, _spx + 188, _spy + 22, true);
-                var _r_lbls = ["GOOD", "GREAT!", "EXCELLENT!"];
-                var _st_lbl = (sp < build_mg_stage) ? ("DONE: " + _r_lbls[build_mg_results[sp]]) : ((sp == build_mg_stage) ? "ACTIVE" : "PENDING");
-                draw_text(_spx + 8, _spy + 3, _st_lbl);
+            draw_text(_mw_x + 20, _mw_y + 36, _st_names[clamp(build_mg_stage, 0, 5)]);
+            if (build_mg_stage < 5) {
+                draw_set_color(c_yellow);
+                draw_text(_mw_x + _mw_w - 105, _mw_y + 36, "TIME: " + string(ceil(weld_timer / 60)) + "s");
             }
 
+            // 5 Stage progress pills
+            var _p_short = ["ALLOY", "LEGS", "EYES", "CORE", "ARMS"];
+            for (var sp = 0; sp < 5; sp++) {
+                var _spx = _mw_x + 20 + sp * 129;
+                var _spy = _mw_y + 60;
+                var _sp_col = (sp < build_mg_stage) ? make_color_rgb(60, 220, 110) : ((sp == build_mg_stage) ? make_color_rgb(255, 210, 60) : make_color_rgb(55, 70, 90));
+                draw_set_color(make_color_rgb(14, 20, 30));
+                draw_rectangle(_spx, _spy, _spx + 123, _spy + 22, false);
+                draw_set_color(_sp_col);
+                draw_rectangle(_spx, _spy, _spx + 123, _spy + 22, true);
+                var _r_lbls = ["GOOD", "GREAT", "EXCEL!"];
+                var _st_lbl = (sp < build_mg_stage) ? (_p_short[sp] + ":" + _r_lbls[build_mg_results[sp]]) : ((sp == build_mg_stage) ? (_p_short[sp] + ":RUN") : _p_short[sp]);
+                draw_text_transformed(_spx + 6, _spy + 4, _st_lbl, 0.72, 0.72, 0);
+            }
+
+            var _ml_idx = instance_exists(obj_GameManager) ? obj_GameManager.foundry_lineage : 0;
+            var _ml_spr = (_ml_idx == 1) ? spr_ms_pmc_colossus_forge : ((_ml_idx == 2) ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
+
             if (build_mg_stage == 0) {
-                var _ml_idx = instance_exists(obj_GameManager) ? obj_GameManager.foundry_lineage : 0;
-                var _ml_spr = (_ml_idx == 1) ? spr_ms_pmc_colossus_forge : ((_ml_idx == 2) ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
-                if (sprite_exists(_ml_spr)) {
-                    draw_sprite_ext(_ml_spr, 0, _mw_x + 320, _mw_y + 275, 1.0, 1.0, 0, c_white, 1.0);
-                }
-                var _wpts = [[_mw_x + 286, _mw_y + 185], [_mw_x + 320, _mw_y + 205], [_mw_x + 354, _mw_y + 185]];
+                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 340, _mw_y + 295, 1.0, 1.0, 0, c_white, 1.0);
+                var _wpts = [[_mw_x + 306, _mw_y + 205], [_mw_x + 340, _mw_y + 225], [_mw_x + 374, _mw_y + 205]];
                 for (var wi = 0; wi < 3; wi++) {
                     var _pxw = _wpts[wi][0]; var _pyw = _wpts[wi][1];
                     var _wdone = weld_points[wi];
@@ -5919,8 +5929,7 @@ else if (active_tab == 1) {
                         weld_points[wi] = true;
                         scr_audio_play_ui("select");
                         if (weld_points[0] && weld_points[1] && weld_points[2]) {
-                            var _r0 = (weld_timer >= 200) ? 2 : ((weld_timer >= 100) ? 1 : 0);
-                            weld_advance_stage(_r0);
+                            weld_advance_stage((weld_timer >= 200) ? 2 : ((weld_timer >= 100) ? 1 : 0));
                         }
                     }
                     draw_set_color(_wdone ? c_lime : (_whov ? c_yellow : c_aqua));
@@ -5929,10 +5938,9 @@ else if (active_tab == 1) {
                     draw_circle(_pxw, _pyw, _whov ? 13 : 10, true);
                 }
                 draw_set_color(c_white);
-                draw_text(_mw_x + 150, _mw_y + 305, "Click all 3 glowing armor weld seams fast for +12% Hull!");
+                draw_text(_mw_x + 170, _mw_y + 340, "Click all 3 glowing armor weld seams fast for +12% Hull!");
             } else if (build_mg_stage == 1) {
-                // Stage 2: Alternating Twin-Leg Hydraulic Rhythm Pump
-                var _gx = _mw_x + 70; var _gy = _mw_y + 125; var _gw = 500; var _gh = 34;
+                var _gx = _mw_x + 90; var _gy = _mw_y + 135; var _gw = 500; var _gh = 34;
                 draw_set_color(make_color_rgb(16, 22, 34));
                 draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, false);
                 draw_set_color(make_color_rgb(50, 210, 130));
@@ -5942,8 +5950,8 @@ else if (active_tab == 1) {
                 draw_set_color(c_white);
                 draw_text(_gx + 170, _gy + 8, "SERVO PRESSURE: " + string(floor(build_mg_leg_charge)) + "%");
 
-                var _ll_hov = point_in_rectangle(_mx, _my, _mw_x + 90, _mw_y + 195, _mw_x + 290, _mw_y + 255);
-                var _rl_hov = point_in_rectangle(_mx, _my, _mw_x + 350, _mw_y + 195, _mw_x + 550, _mw_y + 255);
+                var _ll_hov = point_in_rectangle(_mx, _my, _mw_x + 110, _mw_y + 205, _mw_x + 310, _mw_y + 265);
+                var _rl_hov = point_in_rectangle(_mx, _my, _mw_x + 370, _mw_y + 205, _mw_x + 570, _mw_y + 265);
                 var _l_nxt = (build_mg_last_leg != 0);
                 var _r_nxt = (build_mg_last_leg != 1);
                 if (_ll_hov && _click) {
@@ -5956,15 +5964,14 @@ else if (active_tab == 1) {
                     else { build_mg_leg_charge = max(0, build_mg_leg_charge - 8); scr_audio_play_ui("cancel"); }
                     if (build_mg_leg_charge >= 100) weld_advance_stage((weld_timer >= 180) ? 2 : 1);
                 }
-                scr_draw_snes_button(_mw_x + 90, _mw_y + 195, 200, 60, "LEFT LEG [A]", _ll_hov, _l_nxt, _l_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
-                scr_draw_snes_button(_mw_x + 350, _mw_y + 195, 200, 60, "RIGHT LEG [D]", _rl_hov, _r_nxt, _r_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
+                scr_draw_snes_button(_mw_x + 110, _mw_y + 205, 200, 60, "LEFT LEG [A]", _ll_hov, _l_nxt, _l_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
+                scr_draw_snes_button(_mw_x + 370, _mw_y + 205, 200, 60, "RIGHT LEG [D]", _rl_hov, _r_nxt, _r_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
                 draw_set_color(make_color_rgb(200, 220, 240));
-                draw_text(_mw_x + 125, _mw_y + 280, "Alternate LEFT [A] and RIGHT [D] fast to reach 100%!");
-            } else {
-                // Stage 3: 5x4 Optic Targeting Grid (Move Reticle Across Grid to Targets)
+                draw_text(_mw_x + 145, _mw_y + 295, "Alternate LEFT [A] and RIGHT [D] fast to reach 100%!");
+            } else if (build_mg_stage == 2) {
                 draw_set_color(make_color_rgb(255, 215, 80));
-                draw_text(_mw_x + 20, _mw_y + 92, "LOCKS: " + string(build_mg_locks) + " / 5   (Use WASD / Arrows or Click Adjacent Cells!)");
-                var _gx0 = _mw_x + 160; var _gy0 = _mw_y + 118; var _cw = 62; var _ch = 44;
+                draw_text(_mw_x + 20, _mw_y + 96, "LOCKS: " + string(build_mg_locks) + " / 5   (Use WASD / Arrows or Click Adjacent Cells!)");
+                var _gx0 = _mw_x + 175; var _gy0 = _mw_y + 124; var _cw = 62; var _ch = 48;
                 for (var gr = 0; gr < 4; gr++) {
                     for (var gc = 0; gc < 5; gc++) {
                         var _cx0 = _gx0 + gc * (_cw + 4);
@@ -5973,28 +5980,24 @@ else if (active_tab == 1) {
                         var _is_tgt = (gc == build_mg_tgt_c && gr == build_mg_tgt_r);
                         var _is_adj = (abs(gc - build_mg_grid_c) + abs(gr - build_mg_grid_r) == 1);
                         var _ghov = point_in_rectangle(_mx, _my, _cx0, _cy0, _cx0 + _cw, _cy0 + _ch);
-
                         if (_ghov && _click && _is_adj) {
                             build_mg_grid_c = gc; build_mg_grid_r = gr;
                             scr_audio_play_ui("click");
                             if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
                                 build_mg_locks++;
                                 scr_audio_play_ui("select");
-                                if (build_mg_locks >= 5) {
-                                    weld_advance_stage(2);
-                                } else {
+                                if (build_mg_locks >= 5) weld_advance_stage(2);
+                                else {
                                     var _nc2 = irandom(4); var _nr2 = irandom(3);
                                     if (_nc2 == build_mg_grid_c && _nr2 == build_mg_grid_r) _nc2 = (_nc2 + 2) mod 5;
                                     build_mg_tgt_c = _nc2; build_mg_tgt_r = _nr2;
                                 }
                             }
                         }
-
                         draw_set_color(_is_tgt ? make_color_rgb(90, 25, 30) : (_is_adj ? make_color_rgb(24, 42, 62) : make_color_rgb(14, 20, 30)));
                         draw_rectangle(_cx0, _cy0, _cx0 + _cw, _cy0 + _ch, false);
                         draw_set_color(_is_ret ? c_lime : (_is_tgt ? make_color_rgb(255, 70, 80) : (_ghov && _is_adj ? c_aqua : make_color_rgb(45, 70, 100))));
                         draw_rectangle(_cx0, _cy0, _cx0 + _cw, _cy0 + _ch, true);
-
                         if (_is_tgt) {
                             draw_set_color(make_color_rgb(255, 80, 90));
                             draw_circle(_cx0 + _cw * 0.5, _cy0 + _ch * 0.5, 11, true);
@@ -6007,6 +6010,83 @@ else if (active_tab == 1) {
                         }
                     }
                 }
+            } else if (build_mg_stage == 3) {
+                // Stage 4: Reactor Core Hold-and-Release Critical Band
+                var _rx_b = _mw_x + 90; var _ry_b = _mw_y + 150; var _rw_b = 500; var _rh_b = 42;
+                draw_set_color(make_color_rgb(14, 20, 32));
+                draw_rectangle(_rx_b, _ry_b, _rx_b + _rw_b, _ry_b + _rh_b, false);
+                draw_set_color(make_color_rgb(140, 100, 25));
+                draw_rectangle(_rx_b + _rw_b * 0.48, _ry_b + 3, _rx_b + _rw_b * 0.94, _ry_b + _rh_b - 3, false);
+                draw_set_color(make_color_rgb(50, 190, 255));
+                draw_rectangle(_rx_b + _rw_b * 0.68, _ry_b + 3, _rx_b + _rw_b * 0.86, _ry_b + _rh_b - 3, false);
+                draw_set_color(make_color_rgb(220, 50, 50));
+                draw_rectangle(_rx_b + _rw_b * 0.94, _ry_b + 3, _rx_b + _rw_b - 2, _ry_b + _rh_b - 3, false);
+                draw_set_color(c_white);
+                draw_rectangle(_rx_b + 2, _ry_b + 8, _rx_b + floor((_rw_b - 4) * build_mg_react_val), _ry_b + _rh_b - 8, false);
+
+                var _cb_hov = point_in_rectangle(_mx, _my, _mw_x + 210, _mw_y + 235, _mw_x + 470, _mw_y + 285);
+                if (_cb_hov && mouse_check_button(mb_left)) {
+                    build_mg_react_charging = true;
+                    build_mg_react_val = min(1.0, build_mg_react_val + 0.016);
+                    if (build_mg_react_val >= 1.0) weld_advance_stage(0);
+                } else if (_cb_hov && mouse_check_button_released(mb_left) && build_mg_react_charging) {
+                    build_mg_react_charging = false;
+                    var _r3c = (build_mg_react_val >= 0.68 && build_mg_react_val <= 0.86) ? 2 : ((build_mg_react_val >= 0.48 && build_mg_react_val <= 0.94) ? 1 : 0);
+                    weld_advance_stage(_r3c);
+                }
+                scr_draw_snes_button(_mw_x + 210, _mw_y + 235, 260, 50, "HOLD [SPACE] / CLICK -> RELEASE", _cb_hov || build_mg_react_charging, build_mg_react_charging, make_color_rgb(70, 200, 255));
+                draw_set_color(make_color_rgb(200, 220, 240));
+                draw_text(_mw_x + 150, _mw_y + 310, "Hold to charge & release in the BLUE band for +1 Max AP!");
+            } else if (build_mg_stage == 4) {
+                // Stage 5: Weapon Bore Sighting 4-Key Sequence Memory
+                if (build_mg_seq_show_timer > 0) {
+                    draw_set_color(make_color_rgb(255, 215, 70));
+                    draw_text(_mw_x + 170, _mw_y + 125, "MEMORIZE FIRING SEQUENCE:  " + string(build_mg_seq[0]) + "  -  " + string(build_mg_seq[1]) + "  -  " + string(build_mg_seq[2]) + "  -  " + string(build_mg_seq[3]));
+                } else {
+                    draw_set_color(c_lime);
+                    draw_text(_mw_x + 185, _mw_y + 125, "ENTER SEQUENCE NOW!  STEP: " + string(build_mg_seq_step + 1) + " / 4");
+                }
+                for (var kb = 1; kb <= 4; kb++) {
+                    var _kbx = _mw_x + 115 + (kb - 1) * 115;
+                    var _kby = _mw_y + 185;
+                    var _khv = point_in_rectangle(_mx, _my, _kbx, _kby, _kbx + 96, _kby + 64);
+                    if (_khv && _click && build_mg_seq_show_timer <= 0) {
+                        if (kb == build_mg_seq[build_mg_seq_step]) {
+                            build_mg_seq_step++;
+                            scr_audio_play_ui("select");
+                            if (build_mg_seq_step >= 4) weld_advance_stage(2);
+                        } else {
+                            scr_audio_play_ui("cancel");
+                            weld_advance_stage((build_mg_seq_step >= 2) ? 1 : 0);
+                        }
+                    }
+                    scr_draw_snes_button(_kbx, _kby, 96, 64, "BORE [" + string(kb) + "]", _khv, false, make_color_rgb(255, 160, 70));
+                }
+                draw_set_color(make_color_rgb(200, 220, 240));
+                draw_text(_mw_x + 150, _mw_y + 290, "Press keys [1-4] or click BORE buttons in exact order for +14% DMG!");
+            } else {
+                // Stage 6 (build_mg_stage == 5): Full Rollout Results Screen
+                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 120, _mw_y + 295, 1.05, 1.05, 0, c_white, 1.0);
+                var _sm = is_struct(build_mg_summary) ? build_mg_summary : { mech_name: "Prototype MS", grade: "A-GRADE", hp_pct: 8, move_bonus: 0, acc_bonus: 5, ap_bonus: 0, dmg_pct: 7 };
+                draw_set_color(make_color_rgb(255, 220, 80));
+                draw_text(_mw_x + 230, _mw_y + 108, "UNIT: " + string(_sm.mech_name));
+                draw_set_color(c_lime);
+                draw_text(_mw_x + 230, _mw_y + 132, "OVERALL ASSEMBLY GRADE: [" + string(_sm.grade) + "]");
+
+                draw_set_color(make_color_rgb(180, 230, 255));
+                draw_text(_mw_x + 230, _mw_y + 166, "1. ALLOY FITTING:   +" + string(_sm.hp_pct) + "% Hull Integrity");
+                draw_text(_mw_x + 230, _mw_y + 190, "2. LEG ACTUATORS:   +" + string(_sm.move_bonus) + " Movement Range");
+                draw_text(_mw_x + 230, _mw_y + 214, "3. EYE SENSORS:     +" + string(_sm.acc_bonus) + "% Targeting Accuracy");
+                draw_text(_mw_x + 230, _mw_y + 238, "4. REACTOR CORE:    +" + string(_sm.ap_bonus) + " Max AP");
+                draw_text(_mw_x + 230, _mw_y + 262, "5. WEAPON BORE:     +" + string(_sm.dmg_pct) + "% Weapon Damage");
+
+                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 230, _mw_y + 312, _mw_x + 520, _mw_y + 356);
+                if (_done_hov && _click) {
+                    weld_active = false;
+                    scr_audio_play_ui("confirm");
+                    show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + "!", c_lime);
+                }
+                scr_draw_snes_button(_mw_x + 230, _mw_y + 312, 290, 44, "[COMMISSION TO HANGAR]", _done_hov, false, make_color_rgb(70, 230, 140));
             }
         }
     }

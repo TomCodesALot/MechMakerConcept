@@ -256,13 +256,13 @@ quench_last_grade = "B";
 quench_bonus_mult = 1.0;
 quench_bonus_yield = 0;
 
-// 3-Stage Fantasy Life Mech Assembly Minigame (Alloy Fitting -> Leg Actuators -> Eye Sensors)
+// 5-Stage Fantasy Life Mech Assembly Minigame + Rollout Results Screen
 weld_active = false;
 weld_points = [false, false, false];
 weld_timer = 0;
 weld_variant_idx = 0;
-build_mg_stage = 0; // 0: Alloy Fitting, 1: Leg Actuators, 2: Head Eye Sensors
-build_mg_results = [0, 0, 0]; // 0=GOOD, 1=GREAT, 2=EXCELLENT
+build_mg_stage = 0; // 0:Alloy, 1:Legs, 2:Sensors, 3:Reactor Hold, 4:Weapon Sequence, 5:Results Screen
+build_mg_results = [0, 0, 0, 0, 0]; // 0=GOOD, 1=GREAT, 2=EXCELLENT
 build_mg_cursor = 0.0;
 build_mg_dir = 1;
 build_mg_eye_phase = 0.0;
@@ -273,6 +273,12 @@ build_mg_grid_r = 1;
 build_mg_tgt_c = 4;
 build_mg_tgt_r = 0;
 build_mg_locks = 0;
+build_mg_react_val = 0.0;
+build_mg_react_charging = false;
+build_mg_seq = [1, 3, 2, 4];
+build_mg_seq_step = 0;
+build_mg_seq_show_timer = 90;
+build_mg_summary = undefined;
 foundry_munition_id = "STD";
 foundry_subsystem_id = "NONE";
 
@@ -710,10 +716,10 @@ crucible_resolve_quench = function() {
 weld_start_calibration = function(_vidx) {
     weld_active = true;
     weld_points = [false, false, false];
-    weld_timer = 360; // 6 seconds per stage
+    weld_timer = 360;
     weld_variant_idx = _vidx;
     build_mg_stage = 0;
-    build_mg_results = [0, 0, 0];
+    build_mg_results = [0, 0, 0, 0, 0];
     build_mg_cursor = 0.0;
     build_mg_dir = 1;
     build_mg_eye_phase = 0.0;
@@ -724,6 +730,12 @@ weld_start_calibration = function(_vidx) {
     build_mg_tgt_c = 4;
     build_mg_tgt_r = 0;
     build_mg_locks = 0;
+    build_mg_react_val = 0.0;
+    build_mg_react_charging = false;
+    build_mg_seq = [1 + irandom(3), 1 + irandom(3), 1 + irandom(3), 1 + irandom(3)];
+    build_mg_seq_step = 0;
+    build_mg_seq_show_timer = 90;
+    build_mg_summary = undefined;
     scr_audio_play_ui("select");
 };
 
@@ -732,12 +744,9 @@ weld_advance_stage = function(_rating) {
     if (_rating == 2) scr_audio_play_ui("confirm");
     else scr_audio_play_ui("select");
 
-    if (build_mg_stage < 2) {
+    if (build_mg_stage < 4) {
         build_mg_stage++;
-        weld_timer = (build_mg_stage == 2) ? 480 : 360; // 8s for 5x4 grid, 6s for leg pump
-        build_mg_cursor = 0.0;
-        build_mg_dir = 1;
-        build_mg_eye_phase = 0.0;
+        weld_timer = (build_mg_stage == 2) ? 480 : 360;
         build_mg_leg_charge = 0.0;
         build_mg_last_leg = -1;
         build_mg_grid_c = 2;
@@ -745,39 +754,59 @@ weld_advance_stage = function(_rating) {
         build_mg_tgt_c = 0;
         build_mg_tgt_r = 0;
         build_mg_locks = 0;
+        build_mg_react_val = 0.0;
+        build_mg_react_charging = false;
+        build_mg_seq = [1 + irandom(3), 1 + irandom(3), 1 + irandom(3), 1 + irandom(3)];
+        build_mg_seq_step = 0;
+        build_mg_seq_show_timer = 90;
     } else {
-        var _tot = build_mg_results[0] + build_mg_results[1] + build_mg_results[2];
-        weld_complete_calibration(_tot >= 4);
+        var _tot = build_mg_results[0] + build_mg_results[1] + build_mg_results[2] + build_mg_results[3] + build_mg_results[4];
+        weld_complete_calibration(_tot >= 7);
     }
 };
 
 weld_complete_calibration = function(_perfect) {
-    weld_active = false;
+    build_mg_stage = 5; // Show Full Results Screen!
     if (!instance_exists(obj_GameManager)) return;
+    var _hp_pct = (build_mg_results[0] + 1) * 4;
+    var _mv_b = (build_mg_results[1] >= 2) ? 1 : 0;
+    var _acc_b = build_mg_results[2] * 5;
+    var _ap_b = (build_mg_results[3] >= 2) ? 1 : 0;
+    var _dmg_pct = build_mg_results[4] * 7;
+    var _tot_sc = build_mg_results[0] + build_mg_results[1] + build_mg_results[2] + build_mg_results[3] + build_mg_results[4];
+    var _grade = (_tot_sc >= 8) ? "S-CALIB" : ((_tot_sc >= 5) ? "A-GRADE" : ((_tot_sc >= 3) ? "B-GRADE" : "C-GRADE"));
+    var _built_name = "Prototype MS";
+
     if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
         if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
             var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
             if (is_struct(_last_m)) {
                 _last_m.munition_id = foundry_munition_id;
                 _last_m.subsystem_id = foundry_subsystem_id;
-                // Stage 0: Alloy Fitting -> Hull Integrity (+4% / +8% / +12%)
-                var _hp_bonus = 1.0 + (build_mg_results[0] + 1) * 0.04;
-                _last_m.max_hp = floor((_last_m.max_hp ?? 800) * _hp_bonus);
+                _last_m.max_hp = floor((_last_m.max_hp ?? 800) * (1.0 + _hp_pct / 100.0));
                 _last_m.hp = _last_m.max_hp;
-                // Stage 1: Leg Actuators -> Movement / Evasion
-                if (build_mg_results[1] >= 2) _last_m.move_bonus = 1;
-                // Stage 2: Eye Sensors -> Accuracy + Masterwork tag
-                if (build_mg_results[2] >= 1) _last_m.sensor_acc_bonus = build_mg_results[2] * 5;
+                if (_mv_b > 0) _last_m.move_bonus = _mv_b;
+                if (_acc_b > 0) _last_m.sensor_acc_bonus = _acc_b;
+                if (_ap_b > 0) _last_m.reactor_ap_bonus = _ap_b;
+                if (_dmg_pct > 0) _last_m.wpn_dmg_bonus = _dmg_pct / 100.0;
                 if (_perfect) {
                     _last_m.is_masterwork = true;
-                    _last_m.name = _last_m.name + " [S-CALIB]";
+                    _last_m.name = _last_m.name + " [" + _grade + "]";
                 }
+                _built_name = _last_m.name;
             }
-            scr_audio_play_ui("confirm");
-            var _grade_lbl = _perfect ? "EXCELLENT S-CALIBRATION!" : "ASSEMBLY COMPLETE!";
-            show_toast(_grade_lbl + " Hull +" + string((build_mg_results[0] + 1) * 4) + "% | Sensors +" + string(build_mg_results[2] * 5) + "% Acc", _perfect ? c_lime : c_aqua);
         }
     }
+    build_mg_summary = {
+        mech_name: _built_name,
+        grade: _grade,
+        hp_pct: _hp_pct,
+        move_bonus: _mv_b,
+        acc_bonus: _acc_b,
+        ap_bonus: _ap_b,
+        dmg_pct: _dmg_pct
+    };
+    scr_audio_play_ui("confirm");
 };
 
 refinery_refine_slag = function() {
