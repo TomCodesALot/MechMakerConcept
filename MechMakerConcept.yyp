@@ -2574,152 +2574,50 @@
     },
     {
       "id": {
-        "name": "s",
-        "path": "sprites/s/s.yy"
+        "name": "spr_ms_tessen_fire",
+        "path": "sprites/spr_ms_tessen_fire/spr_ms_tessen_fire.yy"
       }
     },
     {
       "id": {
-        "name": "p",
-        "path": "sprites/p/p.yy"
+        "name": "spr_ms_tessen_hit_kinetic",
+        "path": "sprites/spr_ms_tessen_hit_kinetic/spr_ms_tessen_hit_kinetic.yy"
       }
     },
     {
       "id": {
-        "name": "r",
-        "path": "sprites/r/r.yy"
+        "name": "spr_ms_vandal_fire",
+        "path": "sprites/spr_ms_vandal_fire/spr_ms_vandal_fire.yy"
       }
     },
     {
       "id": {
-        "name": "_",
-        "path": "sprites/_/_.yy"
+        "name": "spr_ms_vandal_hit_kinetic",
+        "path": "sprites/spr_ms_vandal_hit_kinetic/spr_ms_vandal_hit_kinetic.yy"
       }
     },
     {
       "id": {
-        "name": "t",
-        "path": "sprites/t/t.yy"
+        "name": "spr_tok_tessen",
+        "path": "sprites/spr_tok_tessen/spr_tok_tessen.yy"
       }
     },
     {
       "id": {
-        "name": "o",
-        "path": "sprites/o/o.yy"
+        "name": "spr_tok_vandal",
+        "path": "sprites/spr_tok_vandal/spr_tok_vandal.yy"
       }
     },
     {
       "id": {
-        "name": "k",
-        "path": "sprites/k/k.yy"
+        "name": "spr_tok_kamaitachi",
+        "path": "sprites/spr_tok_kamaitachi/spr_tok_kamaitachi.yy"
       }
     },
     {
       "id": {
-        "name": "_",
-        "path": "sprites/_/_.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "t",
-        "path": "sprites/t/t.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "e",
-        "path": "sprites/e/e.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "s",
-        "path": "sprites/s/s.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "s",
-        "path": "sprites/s/s.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "e",
-        "path": "sprites/e/e.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "n",
-        "path": "sprites/n/n.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "v",
-        "path": "sprites/v/v.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "a",
-        "path": "sprites/a/a.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "d",
-        "path": "sprites/d/d.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "a",
-        "path": "sprites/a/a.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "l",
-        "path": "sprites/l/l.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "m",
-        "path": "sprites/m/m.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "i",
-        "path": "sprites/i/i.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "c",
-        "path": "sprites/c/c.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "h",
-        "path": "sprites/h/h.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "i",
-        "path": "sprites/i/i.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "f",
-        "path": "sprites/f/f.yy"
+        "name": "spr_tech_icons",
+        "path": "sprites/spr_tech_icons/spr_tech_icons.yy"
       }
     }
   ],

@@ -228,6 +228,8 @@ def write_gm_sprite(sname: str, frames_imgs, fps: float):
 
 
 def register_in_yyp(snames):
+    if isinstance(snames, str):
+        snames = [snames]
     raw = open(YYP_PATH, encoding="utf-8").read()
     data = json.loads(re.sub(r",(\s*[}\]])", r"\1", raw))
     existing = {r["id"]["name"] for r in data.get("resources", [])}
