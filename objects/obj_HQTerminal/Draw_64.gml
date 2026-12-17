@@ -2284,6 +2284,20 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             }
             scr_draw_snes_button(_ext_x, _act_y, _half_w, 32, (_cur_ext >= 3) ? "OUTPOST [MAX LVL 3]" : ("OUTPOST L" + string(_cur_ext + 1) + " (+25% ORE)"), _ext_hov, false, make_color_rgb(255, 200, 70));
         } else {
+            // Strategic Pre-Sortie Operations: Orbital Recon (8K) & Supply Sabotage (12K)
+            var _ops_y = _act_y - 38;
+            var _ops_hw = floor((_act_w - 8) * 0.5);
+            var _has_rec = variable_struct_exists(_cur_t, "recon_active") && _cur_t.recon_active;
+            var _has_sab = variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active;
+            var _rec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _ops_hw && _my >= _ops_y && _my <= _ops_y + 30);
+            if (_rec_hov && _click) scr_territory_orbital_recon(_cur_t.id);
+            scr_draw_snes_button(_dos_x + 16, _ops_y, _ops_hw, 30, _has_rec ? "RECON: ACTIVE (+10%)" : "ORBITAL RECON (8K)", _rec_hov, _has_rec, _has_rec ? make_color_rgb(80, 230, 180) : make_color_rgb(90, 190, 255));
+
+            var _sab_x = _dos_x + 16 + _ops_hw + 8;
+            var _sab_hov = (_mx >= _sab_x && _mx <= _sab_x + _ops_hw && _my >= _ops_y && _my <= _ops_y + 30);
+            if (_sab_hov && _click) scr_territory_sabotage_supply(_cur_t.id);
+            scr_draw_snes_button(_sab_x, _ops_y, _ops_hw, 30, _has_sab ? "SABOTAGED (-15% HP)" : "SABOTAGE (12K)", _sab_hov, _has_sab, _has_sab ? make_color_rgb(255, 190, 70) : make_color_rgb(255, 130, 70));
+
             // Hostile Sector Invasion Assault Button with Smart Adjacent Base Routing
             var _raid_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _act_y && _my <= _act_y + 34);
             if (_raid_hov && _click) {
@@ -2315,6 +2329,8 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
                     defense_rating: _cur_t.defense_rating,
                     garrison_unit: _cur_t.garrison_unit,
                     is_invasion: (_cur_t.controlling_faction != "pmc"),
+                    recon_active: (variable_struct_exists(_cur_t, "recon_active") && _cur_t.recon_active),
+                    sabotaged_active: (variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active),
                     origin_base_id: (order_dispatch_mode && order_origin_id != "") ? order_origin_id : scr_territory_get_adjacent_pmc_base(_cur_t.id)
                 };
             }

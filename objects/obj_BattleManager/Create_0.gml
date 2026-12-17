@@ -2328,6 +2328,32 @@ if (instance_exists(obj_GameManager)) {
                 }
             }
         }
+
+        // Strategic Pre-Sortie Operations Effects (Orbital Recon & Supply Sabotage)
+        if (!is_undefined(_combat_ctx)) {
+            if (variable_struct_exists(_combat_ctx, "recon_active") && _combat_ctx.recon_active) {
+                for (var ri = 0; ri < array_length(units); ri++) {
+                    if (units[ri].team == "ALLIED" && !units[ri].is_destroyed) {
+                        units[ri].accuracy = min(99, units[ri].accuracy + 10);
+                    }
+                }
+                add_log("[ORBITAL RECON] Allied targeting link calibrated (+10% Accuracy)!");
+            }
+            if (variable_struct_exists(_combat_ctx, "sabotaged_active") && _combat_ctx.sabotaged_active) {
+                for (var si = 0; si < array_length(units); si++) {
+                    if (units[si].team == "HOSTILE" && !units[si].is_destroyed && variable_struct_exists(units[si], "components")) {
+                        var _sparts = ["torso", "arm_left", "arm_right", "legs", "head"];
+                        for (var spi = 0; spi < array_length(_sparts); spi++) {
+                            if (variable_struct_exists(units[si].components, _sparts[spi])) {
+                                var _sc = variable_struct_get(units[si].components, _sparts[spi]);
+                                _sc.cur = max(1, floor(_sc.cur * 0.85));
+                            }
+                        }
+                    }
+                }
+                add_log("[SUPPLY SABOTAGE] Hostile garrison deployed at 85% structural integrity!");
+            }
+        }
     }
 
     // 5d. Faction Diplomatic Battlefield Intervention Execution (docs/28)

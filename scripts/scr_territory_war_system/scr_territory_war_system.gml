@@ -2437,3 +2437,42 @@ function scr_hex_update_fog_of_war(_fog_grid, _units_array, _terrain_grid) {
     
     return _spotted;
 }
+
+function scr_territory_orbital_recon(_sector_id) {
+    var _fm = instance_exists(obj_FactionManager) ? instance_find(obj_FactionManager, 0) : noone;
+    var _gm = instance_exists(obj_GameManager) ? instance_find(obj_GameManager, 0) : noone;
+    if (_fm == noone || _gm == noone || !variable_struct_exists(_fm.territory_database, _sector_id)) return false;
+    var _t = variable_struct_get(_fm.territory_database, _sector_id);
+    if (variable_struct_exists(_t, "recon_active") && _t.recon_active) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ORBITAL RECON ALREADY ACTIVE ON " + string_upper(_t.name), c_aqua);
+        return false;
+    }
+    if (!_gm.spend_funds(8000)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("RECON REQUIRES 8,000 Cr!", c_orange);
+        return false;
+    }
+    _t.recon_active = true;
+    scr_audio_play_ui("confirm");
+    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ORBITAL RECON: +10% Acc & -20% Ambush Risk on " + _t.name + "!", c_aqua);
+    return true;
+}
+
+function scr_territory_sabotage_supply(_sector_id) {
+    var _fm = instance_exists(obj_FactionManager) ? instance_find(obj_FactionManager, 0) : noone;
+    var _gm = instance_exists(obj_GameManager) ? instance_find(obj_GameManager, 0) : noone;
+    if (_fm == noone || _gm == noone || !variable_struct_exists(_fm.territory_database, _sector_id)) return false;
+    var _t = variable_struct_get(_fm.territory_database, _sector_id);
+    if (variable_struct_exists(_t, "sabotaged_active") && _t.sabotaged_active) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SUPPLY ALREADY SABOTAGED ON " + string_upper(_t.name), c_orange);
+        return false;
+    }
+    if (!_gm.spend_funds(12000)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SABOTAGE REQUIRES 12,000 Cr!", c_orange);
+        return false;
+    }
+    _t.sabotaged_active = true;
+    _t.defense_rating = max(5, _t.defense_rating - 15);
+    scr_audio_play_ui("confirm");
+    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SUPPLY SABOTAGED: Defense -15 & Hostile -15% Hull on " + _t.name + "!", c_lime);
+    return true;
+}
