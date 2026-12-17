@@ -3709,7 +3709,8 @@ if (active_tab == 0) {
                     if (_ss_stk > 2) {
                         var _exc = _ss_stk - 2;
                         if (obj_GameManager.spend_alloy(_ss_it.code, _exc)) {
-                            var _unit_p = 8000 + (_ss_it.tier ?? 1) * 4000;
+                            var _mkt_mult = 1.0 + scr_research_get_bonus("crucible_market");
+                            var _unit_p = floor((8000 + (_ss_it.tier ?? 1) * 4000) * _mkt_mult);
                             _tot_sold += _exc;
                             _tot_cr += _exc * _unit_p;
                         }

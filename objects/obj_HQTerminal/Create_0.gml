@@ -605,18 +605,23 @@ crucible_resolve_quench = function() {
 
     if (quench_mode == "DRILL") {
         if (!instance_exists(obj_GameManager)) return;
+        var _mine_mult = 1.0 + scr_research_get_bonus("mining_yield");
         if (_in_green) {
-            obj_GameManager.add_raw_material("mat_tungsten", 2);
-            obj_GameManager.add_raw_material("mat_silica_carb", 2);
+            var _t_amt = round(2 * _mine_mult);
+            var _s_amt = round(2 * _mine_mult);
+            obj_GameManager.add_raw_material("mat_tungsten", _t_amt);
+            obj_GameManager.add_raw_material("mat_silica_carb", _s_amt);
             var _rare = (irandom(1) == 0) ? "mat_tritium" : "mat_syn_flux";
             obj_GameManager.add_raw_material(_rare, 1);
             scr_audio_play_ui("confirm");
-            show_toast("RESONANCE JACKPOT! +2 Tungsten, +2 Silica, +1 Rare Ore!", c_lime);
+            show_toast("RESONANCE JACKPOT! +" + string(_t_amt) + " Tungsten, +" + string(_s_amt) + " Silica, +1 Rare Ore!", c_lime);
         } else if (_in_yellow) {
-            obj_GameManager.add_raw_material("mat_tungsten", 1);
-            obj_GameManager.add_raw_material("mat_silica_carb", 1);
+            var _t_amt2 = max(1, round(1 * _mine_mult));
+            var _s_amt2 = max(1, round(1 * _mine_mult));
+            obj_GameManager.add_raw_material("mat_tungsten", _t_amt2);
+            obj_GameManager.add_raw_material("mat_silica_carb", _s_amt2);
             scr_audio_play_ui("select");
-            show_toast("GOOD VEIN: +1 Tungsten, +1 Silica extracted.", c_aqua);
+            show_toast("GOOD VEIN: +" + string(_t_amt2) + " Tungsten, +" + string(_s_amt2) + " Silica extracted.", c_aqua);
         } else {
             obj_GameManager.add_raw_material("item_slag", 1);
             show_toast("OFF-RESONANCE: +1 Slag recovered (refine at bench).", c_orange);
