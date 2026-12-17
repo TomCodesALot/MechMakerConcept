@@ -135,7 +135,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("tessen", _sid) > 0) {
         _mx_off = 50; _my_off = -91; _ex_off = 16; _ey_off = -93;
     } else if (string_pos("vandal", _sid) > 0) {
-        _mx_off = 45; _my_off = -74; _ex_off = 14; _ey_off = -78;
+        _mx_off = 56; _my_off = -77; _ex_off = 22; _ey_off = -80;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {
