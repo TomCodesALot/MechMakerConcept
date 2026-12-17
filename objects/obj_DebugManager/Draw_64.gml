@@ -782,7 +782,7 @@ else if (active_debug_tab == 1) {
     }
 
     var _px = _gcx;
-    var _py = _gcy + 45;
+    var _py = _gcy + 145;
     if (_using_unarmed_base && builder_anim_state == "boost") {
         _py += sin(current_time * 0.01) * 4.0;
     }
@@ -838,16 +838,16 @@ else if (active_debug_tab == 1) {
         builder_perspective = _is_rear ? "front" : "rear";
         scr_audio_play_ui("click");
     }
-    scr_draw_snes_button(_hng_x + _hng_w - 384, _qa_y, 118, 24, (_is_rear ? "VIEW: REAR [R]" : "VIEW: FRONT [R]"), _vw_hov || _is_rear, _is_rear, _is_rear ? c_yellow : c_aqua);
+    scr_draw_snes_button(_hng_x + _hng_w - 384, _qa_y, 118, 24, (_is_rear ? "REAR [R]" : "FRONT [R]"), _vw_hov || _is_rear, _is_rear, _is_rear ? c_yellow : c_aqua);
 
     var _bb_hov = (_mx >= _hng_x + _hng_w - 260 && _mx <= _hng_x + _hng_w - 152 && _my >= _qa_y && _my <= _qa_y + 24);
     if (_bb_hov && _click) {
         builder_qa_bbox = !builder_qa_bbox;
         scr_audio_play_ui("click");
     }
-    scr_draw_snes_button(_hng_x + _hng_w - 260, _qa_y, 108, 24, "BBOX/ORG [B]", _bb_hov || builder_qa_bbox, builder_qa_bbox, builder_qa_bbox ? c_lime : c_white);
+    scr_draw_snes_button(_hng_x + _hng_w - 260, _qa_y, 108, 24, "BBOX [B]", _bb_hov || builder_qa_bbox, builder_qa_bbox, builder_qa_bbox ? c_lime : c_white);
 
-    var _sk_lbls = ["SOCKET: OFF [U]", "SOCKET: WPN [U]", "SOCKET: SHD [U]"];
+    var _sk_lbls = ["SOCK: OFF [U]", "SOCK: WPN [U]", "SOCK: SHD [U]"];
     var _sk_hov = (_mx >= _hng_x + _hng_w - 146 && _mx <= _hng_x + _hng_w - 22 && _my >= _qa_y && _my <= _qa_y + 24);
     if (_sk_hov && _click) {
         builder_socket_mode = (builder_socket_mode + 1) % 3;
@@ -1860,6 +1860,7 @@ else if (active_debug_tab == 3) {
         var _mq_hov = (_mx >= _mqx && _mx <= _mqx + _mq_w && _my >= _mq_y && _my <= _mq_y + 28);
         if (_mq_hov && _click && instance_exists(obj_HQTerminal)) {
             is_open = false;
+            obj_HQTerminal.title_screen_active = false;
             obj_HQTerminal.intro_active = false;
             obj_HQTerminal.show_boot_continue_modal = false;
             obj_HQTerminal.show_commander_modal = false;
