@@ -947,19 +947,19 @@ else if (active_debug_tab == 1) {
     draw_text(_hng_x + 470, _ban_y, builder_quality_badges[builder_quality_idx]);
 
     draw_set_color(make_color_rgb(140, 170, 200));
-    draw_text(_hng_x + 20, _ban_y + 24, "FINISH:");
+    draw_text(_hng_x + 20, _ban_y + 22, "FINISH:");
     draw_set_color(_t.glow);
-    draw_text(_hng_x + 85, _ban_y + 24, string_copy(_t.alloy_delta.desc, 1, 55));
+    draw_text(_hng_x + 85, _ban_y + 22, string_copy(_t.alloy_delta.desc, 1, 52));
 
-    var _tune_btn_y = _ban_y + 30;
-    var _at_hov = (_mx >= _hng_x + 20 && _mx <= _hng_x + _hng_w - 20 && _my >= _tune_btn_y && _my <= _tune_btn_y + 44);
+    var _tune_btn_y = _ban_y + 42;
+    var _at_hov = (_mx >= _hng_x + 20 && _mx <= _hng_x + _hng_w - 20 && _my >= _tune_btn_y && _my <= _tune_btn_y + 34);
     if (_at_hov && _click) {
         if (instance_exists(obj_BlueprintManager)) {
             obj_BlueprintManager.auto_tune_prototype();
             scr_audio_play_ui("boot");
         }
     }
-    scr_draw_snes_button(_hng_x + 20, _tune_btn_y, _hng_w - 40, 44, ">> AUTO-TUNE PROTOTYPE BENCHES (S-GRADE MASTERWORK) <<", _at_hov, true, make_color_rgb(255, 200, 50));
+    scr_draw_snes_button(_hng_x + 20, _tune_btn_y, _hng_w - 40, 34, ">> AUTO-TUNE PROTOTYPE BENCHES (S-GRADE) <<", _at_hov, true, make_color_rgb(255, 200, 50));
 
     // ---------------------------------------------------------------------
     // RIGHT 40%: ORDNANCE CONFIGURATION & TELEMETRY DECK (w: 566)
@@ -975,16 +975,16 @@ else if (active_debug_tab == 1) {
     var _sub_w = 130;
     for (var sb = 0; sb < 4; sb++) {
         var _sbx = _eng_x + 18 + (sb * 134);
-        var _sb_hov = (_mx >= _sbx && _mx <= _sbx + _sub_w && _my >= _eng_y + 24 && _my <= _eng_y + 54);
+        var _sb_hov = (_mx >= _sbx && _mx <= _sbx + _sub_w && _my >= _eng_y + 28 && _my <= _eng_y + 56);
         var _sb_act = (builder_subtab == sb);
         if (_sb_hov && _click) {
             builder_subtab = sb;
             scr_audio_play_ui("tab");
         }
-        scr_draw_snes_button(_sbx, _eng_y + 24, _sub_w, 30, _sub_titles[sb], _sb_hov || _sb_act, _sb_act, _sb_act ? make_color_rgb(0, 240, 255) : c_white);
+        scr_draw_snes_button(_sbx, _eng_y + 28, _sub_w, 28, _sub_titles[sb], _sb_hov || _sb_act, _sb_act, _sb_act ? make_color_rgb(0, 240, 255) : c_white);
     }
 
-    var _deck_y = _eng_y + 68;
+    var _deck_y = _eng_y + 64;
 
     // =====================================================================
     // SUBTAB 0: CHASSIS & DOCTRINAL ROLE SELECTION
@@ -1037,25 +1037,25 @@ else if (active_debug_tab == 1) {
         draw_text_transformed(_eng_x + 30, _cc_y + 12, _c.name, 1.15, 1.15, 0);
 
         draw_set_color(make_color_rgb(140, 180, 220));
-        draw_text(_eng_x + 30, _cc_y + 40, "Faction: " + _c.faction_id + " | Movement Locomotion: " + string_upper(_c.chassis));
+        draw_text(_eng_x + 30, _cc_y + 40, string_copy("Faction: " + _c.faction_id + " | Class: " + string_upper(_c.chassis), 1, 46));
 
         var _c_pwr = variable_struct_exists(_c, "power_output") ? _c.power_output : _t.power_output;
         var _c_mass = variable_struct_exists(_c, "weight_tonnes") ? _c.weight_tonnes : floor(38 + (_c.hp / 22));
         var _c_spd = variable_struct_exists(_c, "speed") ? _c.speed : 55;
 
         draw_set_color(c_white);
-        draw_text(_eng_x + 30, _cc_y + 64, "Core Power: " + string(_c_pwr) + " MW | Mass: " + string(_c_mass) + " tonnes | Speed: " + string(_c_spd) + " km/h");
+        draw_text(_eng_x + 30, _cc_y + 64, "Core Power: " + string(_c_pwr) + " MW | Mass: " + string(_c_mass) + "t | Speed: " + string(_c_spd) + " km/h");
 
         draw_set_color(make_color_rgb(180, 220, 255));
-        draw_text(_eng_x + 30, _cc_y + 90, "Standard Issue Doctrine: " + _c.doctrine);
+        draw_text(_eng_x + 30, _cc_y + 90, string_copy("Doctrine: " + _c.doctrine, 1, 48));
 
         draw_set_color(make_color_rgb(255, 180, 60));
-        draw_text(_eng_x + 30, _cc_y + 116, "Signature Armament: " + _c.weapon_name);
+        draw_text(_eng_x + 30, _cc_y + 116, string_copy("Armament: " + _c.weapon_name, 1, 48));
 
         // Prev & Next Chassis Buttons
-        var _pbtn_y = _cc_y + 175;
+        var _pbtn_y = _cc_y + 168;
         // Preset Loadout Bar (Quick Archetypes & Randomize)
-        var _pre_y = _pbtn_y + 52;
+        var _pre_y = _pbtn_y + 46;
         draw_set_color(make_color_rgb(140, 180, 220));
         draw_text(_eng_x + 18, _pre_y, "QUICK ARCHETYPE PRESETS:");
         var _pre_names = ["BRAWLER", "SKIRMISHER", "FIRE SUPP", "RANDOMIZE"];
@@ -1085,8 +1085,8 @@ else if (active_debug_tab == 1) {
         scr_draw_snes_button(_eng_x + 18, _pbtn_y, 242, 40, "< PREVIOUS CHASSIS", _cp_hov, false, c_aqua);
         scr_draw_snes_button(_eng_x + 280, _pbtn_y, 242, 40, "NEXT CHASSIS >", _cn_hov, false, c_aqua);
 
-        // Quick Preset Hot-Select Row
-        var _qp_y = _pbtn_y + 65;
+        // Quick Preset Hot-Select Row (Cleanly below Quick Archetype Presets)
+        var _qp_y = _pre_y + 56;
         draw_set_color(make_color_rgb(0, 240, 255));
         draw_text(_eng_x + 20, _qp_y, (builder_chassis_line == 0) ? "BESPOKE PMC PLATFORMS:" : "CAPTURED FACTION SCHEMATICS:");
 
@@ -1096,14 +1096,14 @@ else if (active_debug_tab == 1) {
         var _qindices = (builder_chassis_line == 0) ? [0, 1, 2, 3, 4] : [0, 6, 1, 7, 12];
 
         for (var q = 0; q < min(5, array_length(_qnames)); q++) {
-            var _qy_pos = _qp_y + 24 + (q * 44);
-            var _qhov = (_mx >= _eng_x + 18 && _mx <= _eng_x + _eng_w - 18 && _my >= _qy_pos && _my <= _qy_pos + 36);
+            var _qy_pos = _qp_y + 22 + (q * 36);
+            var _qhov = (_mx >= _eng_x + 18 && _mx <= _eng_x + _eng_w - 18 && _my >= _qy_pos && _my <= _qy_pos + 32);
             if (_qhov && _click) {
                 builder_chassis_idx = _qindices[q] % array_length(_clist);
                 apply_smart_default_loadout(_clist[builder_chassis_idx]);
                 scr_audio_play_ui("click");
             }
-            scr_draw_snes_button(_eng_x + 18, _qy_pos, _eng_w - 36, 36, _qnames[q], _qhov, false, (builder_chassis_line == 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 180, 50));
+            scr_draw_snes_button(_eng_x + 18, _qy_pos, _eng_w - 36, 32, _qnames[q], _qhov, false, (builder_chassis_line == 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 180, 50));
         }
     }
 
@@ -1860,6 +1860,9 @@ else if (active_debug_tab == 3) {
         var _mq_hov = (_mx >= _mqx && _mx <= _mqx + _mq_w && _my >= _mq_y && _my <= _mq_y + 28);
         if (_mq_hov && _click && instance_exists(obj_HQTerminal)) {
             is_open = false;
+            obj_HQTerminal.intro_active = false;
+            obj_HQTerminal.show_boot_continue_modal = false;
+            obj_HQTerminal.show_commander_modal = false;
             if (mqi == 0) {
                 obj_HQTerminal.active_tab = 0;
                 obj_HQTerminal.rd_subtab = 0;
