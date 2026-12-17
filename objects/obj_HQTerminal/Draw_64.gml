@@ -5058,7 +5058,12 @@ else if (rd_subtab == 1) {
                     var _cond_pct = variable_struct_get(_active_suit, "current_condition_pct") ?? 1.0;
                     var _cond_int = floor(_cond_pct * 100);
                     var _alloy_tag = variable_struct_get(_active_suit, "alloy_id") ?? "alloy_vanguard_comp";
+                    var _b_mv = variable_struct_get(_active_suit, "move_bonus") ?? 0;
+                    var _b_ac = variable_struct_get(_active_suit, "sensor_acc_bonus") ?? 0;
+                    var _b_ap = variable_struct_get(_active_suit, "reactor_ap_bonus") ?? 0;
+                    var _b_dm = floor((variable_struct_get(_active_suit, "wpn_dmg_bonus") ?? 0) * 100);
                     draw_set_color(make_color_rgb(130, 215, 255));
+                    draw_text(_rx, _rep_y - 16, "ASSEMBLY: +" + string(_b_mv) + " MOV | +" + string(_b_ac) + "% ACC | +" + string(_b_ap) + " AP | +" + string(_b_dm) + "% DMG");
                     draw_text(_rx, _rep_y, "CHASSIS ALLOY: " + string_upper(_alloy_tag));
                     draw_set_color(_cond_pct < 0.99 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140));
                     draw_text(_rx, _rep_y + 18, "STRUCTURAL INTEGRITY: " + string(_cond_int) + "%");

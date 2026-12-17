@@ -607,6 +607,15 @@ switch (state) {
                         }
                     }
 
+                    // Smart AI Tactical Brace: Low-HP (<40% torso) or Sniper holding range braces instead of suicidally charging
+                    var _ai_hp_pct = (_ai_u.components.torso.max > 0) ? (_ai_u.components.torso.cur / _ai_u.components.torso.max) : 1.0;
+                    if (!_fired && (_ai_hp_pct < 0.40 || (_ai_role == "SNIPER" && _best_dist <= _max_w_range))) {
+                        _ai_u.braced = true;
+                        _ai_u.current_ap = 0;
+                        add_log("[AI TACTIC] " + _ai_u.callsign + " assumes BRACE STANCE (-40% incoming DMG)!");
+                        _fired = true;
+                    }
+
                     // If couldn't fire, advance closer
                     if (!_fired && _ai_u.current_ap >= 2 && _ai_u.components.legs.intact) {
                         var _step_c = sign(_best_target.grid_c - _ai_u.grid_c);

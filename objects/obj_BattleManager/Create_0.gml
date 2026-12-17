@@ -2700,6 +2700,7 @@ get_unit_sprite = function(_u) {
         if (_type == "kage" || _type == "shinobi") return spr_ms_kage_idle;
         if (_type == "ronin") return spr_ms_ronin_idle;
         if (_type == "tessen") return spr_ms_tessen_idle;
+        if (_type == "iron_reaver") return spr_ms_iron_reaver_idle;
         if (_type == "hephaestus") return spr_ms_hephaestus_avatar;
         if (_type == "titan" || _type == "juggernaut") return spr_ms_titan_proto;
         return spr_ms_ironclad_idle;
@@ -2727,6 +2728,7 @@ get_unit_token_sprite = function(_u) {
     if (_type == "bloodhound") return spr_tok_bloodhound;
     if (_type == "vandal") return spr_tok_vandal;
     if (_type == "gorgon") return spr_tok_gorgon;
+    if (_type == "iron_reaver") return spr_tok_iron_reaver;
     if (_type == "siegebreaker" || _type == "behemoth") return spr_tok_siegebreaker;
     if (_type == "titan" || _type == "juggernaut") return spr_tok_titan_proto;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;

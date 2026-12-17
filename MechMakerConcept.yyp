@@ -2619,6 +2619,12 @@
         "name": "spr_tech_icons",
         "path": "sprites/spr_tech_icons/spr_tech_icons.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_tok_iron_reaver",
+        "path": "sprites/spr_tok_iron_reaver/spr_tok_iron_reaver.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

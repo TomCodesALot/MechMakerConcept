@@ -28,6 +28,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 facilities: obj_GameManager.facilities,
                 research_system: obj_GameManager.research_system,
                 has_completed_intro: obj_GameManager.has_completed_intro,
+                has_completed_prologue: (variable_instance_exists(obj_GameManager, "has_completed_prologue") ? obj_GameManager.has_completed_prologue : false),
+                active_sortie_ids: (variable_instance_exists(obj_GameManager, "active_sortie_ids") ? obj_GameManager.active_sortie_ids : []),
                 has_completed_tutorial: (variable_instance_exists(obj_GameManager, "has_completed_tutorial") ? obj_GameManager.has_completed_tutorial : false),
                 tutorial_step: (variable_instance_exists(obj_GameManager, "tutorial_step") ? obj_GameManager.tutorial_step : 0),
                 tutorial_active: (variable_instance_exists(obj_GameManager, "tutorial_active") ? obj_GameManager.tutorial_active : true),
@@ -48,7 +50,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 faction_standing: obj_FactionManager.faction_standing,
                 factions: obj_FactionManager.factions,
                 active_contracts: obj_FactionManager.active_contracts,
-                available_contracts: obj_FactionManager.available_contracts
+                available_contracts: obj_FactionManager.available_contracts,
+                territory_database: (variable_instance_exists(obj_FactionManager, "territory_database") ? obj_FactionManager.territory_database : undefined)
             };
         }
 
@@ -135,6 +138,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_GameManager.research_system = _gs.research_system;
             }
             if (variable_struct_exists(_gs, "has_completed_intro")) obj_GameManager.has_completed_intro = _gs.has_completed_intro;
+            if (variable_struct_exists(_gs, "has_completed_prologue")) obj_GameManager.has_completed_prologue = _gs.has_completed_prologue;
+            if (variable_struct_exists(_gs, "active_sortie_ids") && is_array(_gs.active_sortie_ids)) obj_GameManager.active_sortie_ids = _gs.active_sortie_ids;
             if (variable_struct_exists(_gs, "has_completed_tutorial")) obj_GameManager.has_completed_tutorial = _gs.has_completed_tutorial;
             if (variable_struct_exists(_gs, "tutorial_step")) obj_GameManager.tutorial_step = _gs.tutorial_step;
             if (variable_struct_exists(_gs, "tutorial_active")) obj_GameManager.tutorial_active = _gs.tutorial_active;
@@ -158,6 +163,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "factions")) obj_FactionManager.factions = _fs.factions;
             if (variable_struct_exists(_fs, "active_contracts")) obj_FactionManager.active_contracts = _fs.active_contracts;
             if (variable_struct_exists(_fs, "available_contracts")) obj_FactionManager.available_contracts = _fs.available_contracts;
+            if (variable_struct_exists(_fs, "territory_database") && is_struct(_fs.territory_database)) obj_FactionManager.territory_database = _fs.territory_database;
         }
 
         // 3. Unpack into obj_BlueprintManager & re-bridge custom discovered alloys
