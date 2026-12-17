@@ -2608,6 +2608,10 @@ get_unit_sprite = function(_u) {
         if (_type == "ronin" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_ronin_hit_kinetic;
         if (_type == "kage" && _act == "fire") return spr_ms_kage_fire;
         if (_type == "kage" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_kage_hit_kinetic;
+        if (_type == "tessen" && _act == "fire") return spr_ms_tessen_fire;
+        if (_type == "tessen" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_tessen_hit_kinetic;
+        if (_type == "vandal" && _act == "fire") return spr_ms_vandal_fire;
+        if (_type == "vandal" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_vandal_hit_kinetic;
 
         if (_act == "fire_siege" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_fire;
         if (_act == "anchor" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_anchor;
@@ -2656,9 +2660,12 @@ get_unit_token_sprite = function(_u) {
     if (_type == "ronin") return spr_tok_ronin;
     if (_type == "kage" || _type == "shinobi") return spr_tok_kage;
     if (_type == "muramasa" || _type == "raiden" || _type == "susanoo" || _type == "ghost") return spr_tok_muramasa;
+    if (_type == "kamaitachi") return spr_tok_kamaitachi;
+    if (_type == "tessen") return spr_tok_tessen;
     if (_type == "oberon") return spr_tok_oberon;
     if (_type == "bloodhound") return spr_tok_bloodhound;
-    if (_type == "gorgon" || _type == "vandal") return spr_tok_gorgon;
+    if (_type == "vandal") return spr_tok_vandal;
+    if (_type == "gorgon") return spr_tok_gorgon;
     if (_type == "siegebreaker" || _type == "behemoth") return spr_tok_siegebreaker;
     if (_type == "titan" || _type == "juggernaut") return spr_tok_titan_proto;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;

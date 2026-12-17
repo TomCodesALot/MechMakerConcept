@@ -110,6 +110,11 @@ python tools/audit_sprites.py
 - [x] **Q2. Top-Down Unit Tokens for Remaining Suits (`sprites/`):** Slice `48x48` top-down unit bust tokens (`spr_tok_*`) for `Oberon`, `Bloodhound`, `Marauder`, `Ronin`, `Kage`, and `Siegebreaker`.
 - [x] **Q3. War Map Sector Garrison Preview (`[1] WAR MAP`):** Show enemy squad composition & estimated difficulty badge on hovered contested sectors.
 
+## Phase R — Lore-Locked Faction Polish & Remaining Boss/Elite Suites
+- [x] **R1. Tessen & Vandal Lore-Locked Kinetic Suites + Tokens (`sprites/`):** Imported & wired `spr_ms_tessen_fire`, `spr_ms_tessen_hit_kinetic`, `spr_ms_vandal_fire`, `spr_ms_vandal_hit_kinetic`, plus `48x48` tokens (`spr_tok_tessen`, `spr_tok_vandal`, `spr_tok_kamaitachi`) and barrel/emitter sockets.
+- [ ] **R2. Iron Reaver Lore Overhaul (`sprites/`):** Replace legacy programmer-art `spr_ms_iron_reaver_idle` and generate `fire`/`hit_kinetic` + `spr_tok_iron_reaver` per `RS-R09 Iron Reaver` lore (210mm warship broadside cannon, dorsal shrapnel pods, spiked battering ram shield & cleaver).
+- [ ] **R3. Chronos, Martian Seeker & Commander Custom Suites (`sprites/`):** Lore-locked `fire`/`hit_kinetic` + `48x48` tokens for `OC-X04 Chronos Sovereign`, `Martian Seeker`, `Cassian Custom`, and `Takahashi Custom`.
+
 ## Phase J — Combat Engine & Kinetic Animation Overhaul (Completed)
 - [x] **J1. Complete Core 5-Suit Hit/Kinetic Suites (`sprites/`):** Generated & imported `spr_ms_centurion_hit_kinetic` (4 frames @ 10 FPS) and wired Centurion's full kinetic suite in `obj_BattleManager` (`tools/audit_sprites.py`: 0 issues across 275 sprites).
 - [x] **J2. Top-Down Tactical Unit Bust Tokens (`sprites/` + `obj_BattleManager/Draw_0.gml`):** Sliced & imported 5 crisp `48x48` top-down unit bust icons (`spr_tok_ironclad`, `spr_tok_centurion`, `spr_tok_pmc_aegis_visor`, `spr_tok_pmc_colossus_forge`, `spr_tok_pmc_stratos_vector`) and wired `get_unit_token_sprite()`.
@@ -143,3 +148,4 @@ python tools/audit_sprites.py
 | 2026-12-16 | **P1 + P2 (partial)** | Imported & wired `spr_ms_titan_proto_fire`, `spr_ms_oberon_fire`, `spr_ms_bloodhound_fire`, `spr_ms_marauder_hit_kinetic` + muzzle sockets; held remaining P2 gens to preserve tokens | PASS (7/7 gates) |
 | 2026-12-16 | **P2 (complete)** | Imported & wired `spr_ms_marauder_fire`, `spr_ms_ronin_fire`, `spr_ms_ronin_hit_kinetic`, `spr_ms_kage_fire`, `spr_ms_kage_hit_kinetic` + muzzle sockets + exported codev GIFs; queued Phase Q | PASS (7/7 gates) |
 | 2026-12-17 | **Q0, Q1, Q2, Q3 + YYP Fix** | Completed all of Phase Q: lore-locked Marauder 4-frame `idle`/`fire`/`hit_kinetic` + refreshed `spr_tok_marauder`; verified Q1 (`Siegebreaker`/`Kamaitachi`/`Muramasa`/`Aether`); sliced & wired Q2 `48x48` tokens (`Bloodhound`/`Marauder`/`Ronin`/`Kage`); added Q3 War Map Garrison & Difficulty tooltip; cleaned `titan_proto_fire` halo (**0/317 audit issues**); purged 30 ghost YYP entries & verified live vertical-slice build (`COMPILE_EXIT=0`, 0 runtime crashes) | PASS (7/7 gates) |
+| 2026-12-17 | **R1** | Imported & wired Lore-Locked `Tessen` (`fire`/`hit_kinetic`) & `Vandal` (`fire`/`hit_kinetic`) + `spr_tok_tessen`/`spr_tok_vandal`/`spr_tok_kamaitachi` + muzzle sockets; queued R2 (`Iron Reaver` overhaul) & R3 | PASS (7/7 gates) |

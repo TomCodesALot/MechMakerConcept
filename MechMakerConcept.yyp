@@ -2571,6 +2571,156 @@
         "name": "spr_ms_titan_proto_fire",
         "path": "sprites/spr_ms_titan_proto_fire/spr_ms_titan_proto_fire.yy"
       }
+    },
+    {
+      "id": {
+        "name": "s",
+        "path": "sprites/s/s.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "p",
+        "path": "sprites/p/p.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "r",
+        "path": "sprites/r/r.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "_",
+        "path": "sprites/_/_.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "t",
+        "path": "sprites/t/t.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "o",
+        "path": "sprites/o/o.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "k",
+        "path": "sprites/k/k.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "_",
+        "path": "sprites/_/_.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "t",
+        "path": "sprites/t/t.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "e",
+        "path": "sprites/e/e.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "s",
+        "path": "sprites/s/s.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "s",
+        "path": "sprites/s/s.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "e",
+        "path": "sprites/e/e.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "n",
+        "path": "sprites/n/n.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "v",
+        "path": "sprites/v/v.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "a",
+        "path": "sprites/a/a.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "d",
+        "path": "sprites/d/d.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "a",
+        "path": "sprites/a/a.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "l",
+        "path": "sprites/l/l.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "m",
+        "path": "sprites/m/m.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "i",
+        "path": "sprites/i/i.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "c",
+        "path": "sprites/c/c.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "h",
+        "path": "sprites/h/h.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "i",
+        "path": "sprites/i/i.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "f",
+        "path": "sprites/f/f.yy"
+      }
     }
   ],
   "resourceType": "GMProject",
