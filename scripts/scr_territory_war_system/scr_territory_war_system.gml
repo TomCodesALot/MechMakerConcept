@@ -851,7 +851,8 @@ function scr_territory_process_daily_logistics() {
             var _sup_pct = scr_territory_get_supply_bonus_pct(_t);
             var _ext_lvl = variable_struct_exists(_t, "extractor_level") ? _t.extractor_level : 0;
             var _ext_pct = _ext_lvl * 25;
-            var _eff_mats = round(_t.daily_materials * (1.0 + ((_sup_pct + _ext_pct) / 100.0)));
+            var _mine_tech_mult = 1.0 + scr_research_get_bonus("mining_yield");
+            var _eff_mats = round(_t.daily_materials * (1.0 + ((_sup_pct + _ext_pct) / 100.0)) * _mine_tech_mult);
             _total_creds += _t.daily_credits;
             _total_mats += _eff_mats;
 

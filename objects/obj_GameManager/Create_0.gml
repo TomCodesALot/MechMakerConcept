@@ -1209,7 +1209,8 @@ repair_deployable_mech = function(_mech_idx) {
     if (_cond >= 0.99) return false;
 
     var _dmg_pct = clamp(1.0 - _cond, 0.01, 1.0);
-    var _cred_cost = max(2500, floor(_dmg_pct * 45000));
+    var _rep_disc = clamp(1.0 - scr_research_get_bonus("ship_repair_disc"), 0.5, 1.0);
+    var _cred_cost = max(2000, floor(_dmg_pct * 45000 * _rep_disc));
     var _tung_cost = max(2, ceil(_dmg_pct * 18));
     var _cur_tung = variable_struct_exists(inventory.raw_materials, "mat_tungsten") ? inventory.raw_materials.mat_tungsten : 0;
     if (funds < _cred_cost || _cur_tung < _tung_cost) return false;

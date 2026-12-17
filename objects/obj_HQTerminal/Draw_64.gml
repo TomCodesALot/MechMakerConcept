@@ -5120,14 +5120,15 @@ else if (rd_subtab == 1) {
 
                     if (_cond_pct < 0.99 && instance_exists(obj_GameManager)) {
                         var _dmg_pct = clamp(1.0 - _cond_pct, 0.01, 1.0);
-                        var _cred_cost = max(2500, floor(_dmg_pct * 45000));
+                        var _rep_disc = clamp(1.0 - scr_research_get_bonus("ship_repair_disc"), 0.5, 1.0);
+                        var _cred_cost = max(2000, floor(_dmg_pct * 45000 * _rep_disc));
                         var _tung_cost = max(2, ceil(_dmg_pct * 18));
                         var _cur_tung = variable_struct_exists(obj_GameManager.inventory.raw_materials, "mat_tungsten") ? obj_GameManager.inventory.raw_materials.mat_tungsten : 0;
                         var _can_rep = (obj_GameManager.funds >= _cred_cost && _cur_tung >= _tung_cost);
 
                         var _rbx1 = _rx;
-                        var _rby1 = _rep_y + 40;
-                        var _rbx2 = _rx + 320;
+                        var _rby1 = _rep_y + 98;
+                        var _rbx2 = _rx + 318;
                         var _rby2 = _rby1 + 28;
                         var _r_hov = point_in_rectangle(_mx, _my, _rbx1, _rby1, _rbx2, _rby2);
                         draw_set_color(_can_rep ? (_r_hov ? make_color_rgb(45, 130, 80) : make_color_rgb(25, 80, 50)) : make_color_rgb(55, 30, 30));
@@ -5155,7 +5156,8 @@ else if (rd_subtab == 1) {
                                 var _fcp = variable_struct_get(_fl_arr[fi], "current_condition_pct") ?? 1.0;
                                 if (_fcp < 0.99) {
                                     _fl_dmg++;
-                                    _fl_cost += max(2500, floor(clamp(1.0 - _fcp, 0.01, 1.0) * 45000));
+                                    var _f_disc = clamp(1.0 - scr_research_get_bonus("ship_repair_disc"), 0.5, 1.0);
+                                    _fl_cost += max(2000, floor(clamp(1.0 - _fcp, 0.01, 1.0) * 45000 * _f_disc));
                                 }
                             }
                         }

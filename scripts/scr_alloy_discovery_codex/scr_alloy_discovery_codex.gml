@@ -160,6 +160,7 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         _density_mod += 0.4;
     }
 
+    _purity_mult = _purity_mult + scr_research_get_bonus("crucible_purity");
     _armor_rating = floor(_armor_rating * _purity_mult);
     _thermal_dissip = round(_thermal_dissip * _purity_mult * 10) / 10;
     _supercon = round(clamp(_supercon * _purity_mult, 0.0, 2.5) * 100) / 100;
