@@ -104,9 +104,9 @@ python tools/audit_sprites.py
 - [x] **P2. Marauder, Ronin & Kage Hit/Fire Suites (`sprites/`):** Imported & wired all 6 4-frame kinetic suites (`spr_ms_marauder_fire`, `spr_ms_marauder_hit_kinetic`, `spr_ms_ronin_fire`, `spr_ms_ronin_hit_kinetic`, `spr_ms_kage_fire`, `spr_ms_kage_hit_kinetic`) + muzzle sockets.
 - [x] **P3. Hangar Repair All Fleet Button (`[2] HANGAR`):** Added 1-click `REPAIR ALL (Cr)` button in Hangar when any fleet suits have `< 100%` hull integrity, plus Chassis Permadeath on `rm_combat` destruction.
 
-## Phase Q — Next Scheduled Automation Queue (Lore-Locked)
-- [ ] **Q0. Marauder Lore-Accurate Overhaul (`sprites/`):** Re-concept `spr_ms_marauder_idle`, `spr_ms_marauder_fire`, and `spr_ms_marauder_hit_kinetic` per [lore_animation_briefs.md](docs/lore_animation_briefs.md) (Rust Syndicate spiked shoulder rams, bolted scrap-steel mantlets, hydraulic demolition pincer, 90mm shrapnel gun) once internal image-gen quota resets (or via Higgsfield Image).
-- [ ] **Q1. Remaining Faction Fire/Hit Suites (`sprites/`):** Verify & add any missing lore-locked 4-frame fire/hit suites for `Siegebreaker`, `Kamaitachi`, `Muramasa`, and `Aether`.
+## Phase Q — Completed Automation Queue (Lore-Locked)
+- [x] **Q0. Marauder Lore-Accurate Overhaul (`sprites/`):** Re-concepted & imported lore-locked `spr_ms_marauder_idle`, `spr_ms_marauder_fire`, and `spr_ms_marauder_hit_kinetic` (plus refreshed `spr_tok_marauder`) per [lore_animation_briefs.md](docs/lore_animation_briefs.md) (Rust Syndicate spiked shoulder rams, bolted scrap-steel mantlets, welded roll-cage, hydraulic demolition pincer, 90mm shrapnel gun; 0 audit issues).
+- [x] **Q1. Remaining Faction Fire/Hit Suites (`sprites/`):** Verified all 4 lore-locked 4-frame fire/hit suites + barrel muzzle sockets for `Siegebreaker`, `Kamaitachi`, `Muramasa`, and `Aether` (`0` audit issues).
 - [x] **Q2. Top-Down Unit Tokens for Remaining Suits (`sprites/`):** Slice `48x48` top-down unit bust tokens (`spr_tok_*`) for `Oberon`, `Bloodhound`, `Marauder`, `Ronin`, `Kage`, and `Siegebreaker`.
 - [x] **Q3. War Map Sector Garrison Preview (`[1] WAR MAP`):** Show enemy squad composition & estimated difficulty badge on hovered contested sectors.
 
@@ -142,3 +142,4 @@ python tools/audit_sprites.py
 | 2026-12-16 | **P3 + Core Lock** | Locked Chassis Permadeath (`rm_combat` -> Hangar/Debrief KIA), Passive Alloy Traits, and Steady Frontline Pressure; added Hangar `[REPAIR ALL]` | PASS (7/7 gates) |
 | 2026-12-16 | **P1 + P2 (partial)** | Imported & wired `spr_ms_titan_proto_fire`, `spr_ms_oberon_fire`, `spr_ms_bloodhound_fire`, `spr_ms_marauder_hit_kinetic` + muzzle sockets; held remaining P2 gens to preserve tokens | PASS (7/7 gates) |
 | 2026-12-16 | **P2 (complete)** | Imported & wired `spr_ms_marauder_fire`, `spr_ms_ronin_fire`, `spr_ms_ronin_hit_kinetic`, `spr_ms_kage_fire`, `spr_ms_kage_hit_kinetic` + muzzle sockets + exported codev GIFs; queued Phase Q | PASS (7/7 gates) |
+| 2026-12-17 | **Q0, Q1, Q2, Q3 + YYP Fix** | Completed all of Phase Q: lore-locked Marauder 4-frame `idle`/`fire`/`hit_kinetic` + refreshed `spr_tok_marauder`; verified Q1 (`Siegebreaker`/`Kamaitachi`/`Muramasa`/`Aether`); sliced & wired Q2 `48x48` tokens (`Bloodhound`/`Marauder`/`Ronin`/`Kage`); added Q3 War Map Garrison & Difficulty tooltip; cleaned `titan_proto_fire` halo (**0/317 audit issues**); purged 30 ghost YYP entries & verified live vertical-slice build (`COMPILE_EXIT=0`, 0 runtime crashes) | PASS (7/7 gates) |
