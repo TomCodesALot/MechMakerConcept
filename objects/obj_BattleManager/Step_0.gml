@@ -288,8 +288,14 @@ switch (state) {
             ai_unit_index = 0;
         }
         if (keyboard_check_pressed(ord("A"))) {
+            state = COMBAT_STATE.TARGET_MODE;
+            scr_audio_play_ui("click");
+            add_log("[TARGET LOCK] Select an enemy hex within weapon range to engage.");
+        }
+        if (keyboard_check_pressed(ord("U"))) {
             auto_combat_enabled = !auto_combat_enabled;
             if (auto_combat_enabled) state = COMBAT_STATE.AUTO_SIM;
+            scr_audio_play_ui("confirm");
             add_log("[AUTO-COMBAT] Autonomous Battle Simulation: " + (auto_combat_enabled ? "ENGAGED" : "DISENGAGED"));
         }
         // Goal G: Flagship Orbital Strike Hotkey [O]
@@ -304,6 +310,11 @@ switch (state) {
     // B. MOVE MODE: Selecting Destination Tile on Isometric Grid
     // ---------------------------------------------------------------------
     case COMBAT_STATE.MOVE_MODE:
+        if (keyboard_check_pressed(ord("A"))) {
+            state = COMBAT_STATE.TARGET_MODE;
+            scr_audio_play_ui("click");
+            exit;
+        }
         if (_rclick) {
             // Milestone 55: Mid-Battle Tactical Radio Incursion
                 if (turn_number >= mid_battle_incursion_turn && !mid_battle_incursion_triggered) {

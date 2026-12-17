@@ -63,14 +63,14 @@ function scr_audio_get_master_volume() {
 function scr_audio_get_bgm_volume() {
     var _mgr = scr_audio_ensure_manager();
     if (_mgr != noone) return _mgr.bgm_volume;
-    return 0.85;
+    return 0.55;
 }
 
 /// @function scr_audio_get_sfx_volume()
 function scr_audio_get_sfx_volume() {
     var _mgr = scr_audio_ensure_manager();
     if (_mgr != noone) return _mgr.sfx_volume;
-    return 0.90;
+    return 0.85;
 }
 
 /// @function scr_audio_is_bgm_muted()
@@ -138,67 +138,51 @@ function scr_audio_stop_bgm(_fade_ms = 600) {
 function scr_audio_play_ui(_action) {
     switch (_action) {
         case "click":
-            scr_audio_play_sfx(snd_ui_click, 0.9, 0.06);
+        case "select":
+            scr_audio_play_sfx(snd_ui_click, 0.85, 0.06);
             break;
         case "hover":
-            scr_audio_play_sfx(snd_ui_hover, 0.6, 0.04);
+            scr_audio_play_sfx(snd_ui_hover, 0.55, 0.04);
             break;
         case "tab":
-            scr_audio_play_sfx(snd_ui_tab, 0.85, 0.04);
+            scr_audio_play_sfx(snd_ui_tab, 0.80, 0.04);
             break;
         case "confirm":
-            scr_audio_play_sfx(snd_ui_confirm, 1.0, 0.02);
+            scr_audio_play_sfx(snd_ui_confirm, 0.90, 0.02);
             break;
         case "cancel":
-            scr_audio_play_sfx(snd_ui_cancel, 0.9, 0.04);
+            scr_audio_play_sfx(snd_ui_cancel, 0.85, 0.04);
             break;
         case "stamp":
-            scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.05);
+            scr_audio_play_sfx(snd_ui_stamp, 0.90, 0.05);
             break;
         case "boot":
-            scr_audio_play_sfx(snd_ui_terminal_boot, 1.0, 0.0);
+            scr_audio_play_sfx(snd_ui_terminal_boot, 0.85, 0.0);
+            break;
+        default:
+            scr_audio_play_sfx(snd_ui_click, 0.75, 0.06);
             break;
     }
 }
 
 /// @function scr_audio_play_weapon(_weapon_type)
-/// @description Dispatches authentic mobile suit ballistic, beam, or ordnance firing Foley.
+/// @description Dispatches authentic mobile suit ballistic, beam, or ordnance firing Foley via substring matching.
 function scr_audio_play_weapon(_weapon_type) {
-    switch (string_lower(_weapon_type)) {
-        case "vulcan":
-        case "chaingun":
-        case "mg":
-            scr_audio_play_sfx(snd_weapon_vulcan, 0.9, 0.12);
-            break;
-        case "cannon":
-        case "120mm":
-        case "artillery":
-            scr_audio_play_sfx(snd_weapon_cannon_120mm, 1.0, 0.06);
-            break;
-        case "missile":
-        case "rocket":
-        case "salvo":
-            scr_audio_play_sfx(snd_weapon_missile_launch, 0.95, 0.08);
-            break;
-        case "beam":
-        case "laser":
-        case "particle":
-            scr_audio_play_sfx(snd_weapon_beam_rifle, 0.95, 0.05);
-            break;
-        case "blade":
-        case "saber":
-        case "claw":
-        case "melee":
-            scr_audio_play_sfx(snd_weapon_plasma_blade, 0.9, 0.08);
-            break;
-        case "railgun":
-        case "sniper":
-        case "hypersonic":
-            scr_audio_play_sfx(snd_weapon_railgun, 1.0, 0.04);
-            break;
-        default:
-            scr_audio_play_sfx(snd_weapon_vulcan, 0.8, 0.10);
-            break;
+    var _w = string_lower(string(_weapon_type));
+    if (string_pos("rail", _w) > 0 || string_pos("sniper", _w) > 0 || string_pos("hypersonic", _w) > 0 || string_pos("gauss", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_railgun, 0.95, 0.05);
+    } else if (string_pos("beam", _w) > 0 || string_pos("laser", _w) > 0 || string_pos("particle", _w) > 0 || string_pos("plasma", _w) > 0 && string_pos("blade", _w) == 0 && string_pos("saber", _w) == 0 && string_pos("axe", _w) == 0) {
+        scr_audio_play_sfx(snd_weapon_beam_rifle, 0.90, 0.06);
+    } else if (string_pos("blade", _w) > 0 || string_pos("saber", _w) > 0 || string_pos("claw", _w) > 0 || string_pos("melee", _w) > 0 || string_pos("gladius", _w) > 0 || string_pos("axe", _w) > 0 || string_pos("katana", _w) > 0 || string_pos("spear", _w) > 0 || string_pos("mace", _w) > 0 || string_pos("pile", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_plasma_blade, 0.90, 0.08);
+    } else if (string_pos("missile", _w) > 0 || string_pos("rocket", _w) > 0 || string_pos("salvo", _w) > 0 || string_pos("pod", _w) > 0 || string_pos("swarm", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_missile_launch, 0.90, 0.08);
+    } else if (string_pos("cannon", _w) > 0 || string_pos("120mm", _w) > 0 || string_pos("artillery", _w) > 0 || string_pos("bazooka", _w) > 0 || string_pos("shotgun", _w) > 0 || string_pos("howitzer", _w) > 0 || string_pos("mortar", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_cannon_120mm, 0.92, 0.07);
+    } else if (string_pos("vulcan", _w) > 0 || string_pos("chain", _w) > 0 || string_pos("mg", _w) > 0 || string_pos("machine", _w) > 0 || string_pos("rifle", _w) > 0 || string_pos("smg", _w) > 0 || string_pos("carbine", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_vulcan, 0.85, 0.12);
+    } else {
+        scr_audio_play_sfx(snd_weapon_vulcan, 0.80, 0.10);
     }
 }
 
@@ -258,22 +242,23 @@ function scr_audio_play_location_bgm(_context) {
 /// @description Dispatches authentic mechanical walking/propulsion Foley with hydraulic whine and pitch variation.
 function scr_audio_play_mech_stride(_unit_type) {
     var _type = string_upper(string(_unit_type));
-    if (string_pos("IRONCLAD", _type) > 0 || string_pos("COMMANDER", _type) > 0 || string_pos("GRUNT", _type) > 0) {
+    if (string_pos("IRONCLAD", _type) > 0 || string_pos("COMMANDER", _type) > 0 || string_pos("GRUNT", _type) > 0 || string_pos("COLOSSUS", _type) > 0 || string_pos("TITAN", _type) > 0 || string_pos("CENTURION", _type) > 0 || string_pos("SIEGEBREAKER", _type) > 0 || string_pos("AEGIS", _type) > 0) {
         // Heavy bipedal frame: deep footfall impact + hydraulic joint whine
-        scr_audio_play_sfx(snd_mech_step, 0.90, 0.10);
-        scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08);
-    } else if (string_pos("AEROSTRIKER", _type) > 0 || string_pos("AERO", _type) > 0) {
-        // Aero-Striker: vernier thruster burn
-        scr_audio_play_sfx(snd_mech_boost, 0.85, 0.06);
+        scr_audio_play_sfx(snd_mech_step, 0.85, 0.10);
+        scr_audio_play_sfx(snd_mech_servo, 0.50, 0.08);
+    } else if (string_pos("AEROSTRIKER", _type) > 0 || string_pos("AERO", _type) > 0 || string_pos("STRATOS", _type) > 0 || string_pos("AETHER", _type) > 0 || string_pos("KAGE", _type) > 0 || string_pos("KAMAITACHI", _type) > 0) {
+        // High-mobility / Aero-Striker: vernier thruster burn
+        scr_audio_play_sfx(snd_mech_boost, 0.78, 0.08);
     } else if (string_pos("TANK", _type) > 0 || string_pos("TECHNICAL", _type) > 0) {
         // Heavy armor tracked tread rumble / engine roar
-        scr_audio_play_sfx(snd_hydraulic_press, 0.80, 0.12);
+        scr_audio_play_sfx(snd_hydraulic_press, 0.75, 0.12);
         scr_audio_play_sfx(snd_mech_servo, 0.40, 0.05);
     } else if (string_pos("EXO", _type) > 0 || string_pos("INF", _type) > 0) {
         // Light exoskeleton power-assisted strides
-        scr_audio_play_sfx(snd_mech_step, 0.65, 0.15);
+        scr_audio_play_sfx(snd_mech_step, 0.60, 0.14);
     } else {
-        scr_audio_play_sfx(snd_mech_step, 0.80, 0.08);
+        scr_audio_play_sfx(snd_mech_step, 0.78, 0.09);
+        scr_audio_play_sfx(snd_mech_servo, 0.35, 0.10);
     }
 }
 

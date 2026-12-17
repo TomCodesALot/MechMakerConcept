@@ -160,8 +160,11 @@ if (!title_screen_active && !show_settings_modal && !intro_active && !show_comma
         launch_crisis_boss_sortie();
     }
 
-    if (keyboard_check_pressed(vk_space)) {
-        var _has_modal_evt = instance_exists(obj_GameManager) && (!is_undefined(obj_GameManager.active_event) || !is_undefined(obj_GameManager.pending_raid));
+    if (keyboard_check_pressed(vk_space) && !show_boot_continue_modal && !scr_vn_is_active()) {
+        var _has_modal_evt = instance_exists(obj_GameManager) && (
+            (variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) ||
+            (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))
+        );
         if (instance_exists(obj_GameManager) && !_has_modal_evt) {
             obj_GameManager.end_turn();
             scr_audio_play_ui("confirm");

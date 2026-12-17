@@ -29,15 +29,16 @@ if (fade_state == 1) {
                 audio_sound_gain(current_bgm_inst, 0.0, 0);
             }
             fade_start_vol = 0.0;
-            fade_target_vol = (master_muted || bgm_muted) ? 0.0 : (bgm_volume * master_volume);
+            fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
         } else {
             fade_state = 0; // IDLE
         }
     }
 } else if (fade_state == 2) {
-    // Fading IN new track
+    // Fading IN new track (live target so unmuting mid-fade works cleanly)
     fade_timer += 1;
     var _progress = clamp(fade_timer / fade_duration_steps, 0.0, 1.0);
+    fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
     var _cur_vol = lerp(fade_start_vol, fade_target_vol, _progress);
     
     if (current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {

@@ -118,7 +118,8 @@ draw_set_color(make_color_rgb(30, 90, 50));
 draw_rectangle(180 + _sx, _top_y + 6 + _sy, 316 + _sx, _top_y + _top_h - 6 + _sy, true);
 draw_set_color(make_color_rgb(80, 240, 140));
 draw_text_transformed(186 + _sx, _top_y + 9 + _sy, _funds_formatted, 0.85, 0.85, 0);
-var _trit_amt = (!is_undefined(_gm) && variable_struct_exists(_gm.inventory.raw_materials, "mat_tritium")) ? _gm.inventory.raw_materials.mat_tritium : 0;
+var _trit_amt = max(0, (!is_undefined(_gm) && variable_struct_exists(_gm.inventory.raw_materials, "mat_tritium")) ? _gm.inventory.raw_materials.mat_tritium : 0);
+if (!is_undefined(_gm) && variable_struct_exists(_gm.inventory.raw_materials, "mat_tritium") && _gm.inventory.raw_materials.mat_tritium < 0) _gm.inventory.raw_materials.mat_tritium = 0;
 draw_set_color(make_color_rgb(130, 210, 255));
 draw_text_transformed(186 + _sx, _top_y + 25 + _sy, "FUEL: " + string(_trit_amt) + "x Tritium", 0.62, 0.62, 0);
 
@@ -2218,12 +2219,14 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         draw_set_color(_is_front ? make_color_rgb(255, 80, 80) : make_color_rgb(80, 220, 140));
         draw_text_transformed(_dos_x + 16, _f_alert_y, _threat_str, 0.70, 0.70, 0);
 
-        // Tactical Lore Brief & Strategic Asset (Ends cleanly by Y: 448, leaving wide buffer before buttons)
+        // Tactical Lore Brief & Strategic Asset (Dynamic height so Strategic Asset never collides with lore)
+        var _lore_wrap_w = floor((_dos_w - 32) / 0.70);
         draw_set_color(make_color_rgb(160, 190, 220));
-        draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 16, _cur_t.lore_brief, 13, floor((_dos_w - 32) / 0.70), 0.70, 0.70, 0);
+        draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 16, _cur_t.lore_brief, 14, _lore_wrap_w, 0.70, 0.70, 0);
+        var _lore_h = ceil(string_height_ext(_cur_t.lore_brief, 14, _lore_wrap_w) * 0.70);
 
         draw_set_color(make_color_rgb(255, 215, 80));
-        draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 54, "Strategic Asset: " + _cur_t.strategic_value, 13, floor((_dos_w - 32) / 0.70), 0.70, 0.70, 0);
+        draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 22 + _lore_h, "Strategic Asset: " + _cur_t.strategic_value, 14, _lore_wrap_w, 0.70, 0.70, 0);
 
         // --- SECTOR DIRECT ACTIONS (Anchored cleanly at bottom, zero collision with lore) ---
         var _act_w = _dos_w - 32;
@@ -3593,10 +3596,10 @@ if (active_tab == 0) {
             draw_text(_met_x + 360, _bw_y + 52, _stat_p_str);
 
             draw_set_color(make_color_rgb(160, 205, 235));
-            draw_text_ext(_met_x + 150, _bw_y + 72, "Ratio: W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux) + " (Total: " + string(_batch_tot) + ") | Hex: " + _cur_hex, 16, _met_w - 165);
+            draw_text_transformed(_met_x + 150, _bw_y + 72, "Ratio: W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux) + " (Tot:" + string(_batch_tot) + ") | " + _cur_hex, 0.76, 0.76, 0);
 
             draw_set_color(make_color_rgb(100, 240, 160));
-            draw_text_ext(_met_x + 150, _bw_y + 92, "PROJECTED YIELD: 1x Ingot (" + string(_tgt_purity) + "% Purity) // " + _tgt_bonus, 16, _met_w - 165);
+            draw_text_transformed(_met_x + 150, _bw_y + 92, "YIELD: 1x Ingot (" + string(_tgt_purity) + "% Purity) // " + string_copy(_tgt_bonus, 1, 26), 0.76, 0.76, 0);
 
             // 3. Known Master Alloy Codex Grid (Expanded to all 8 Canonical Alloys)
             var _cdx_y = _bw_y + 128;
@@ -3645,11 +3648,12 @@ if (active_tab == 0) {
             draw_rectangle(_met_x + 16, _art_note_y, _met_x + _met_w - 16, _met_y + _met_h - 16, true);
 
             draw_set_color(make_color_rgb(220, 180, 80));
-            draw_text(_met_x + 28, _art_note_y + 8, "CRUCIBLE THERMAL SMELTER // OPERATING PROTOCOLS:");
+            draw_text_transformed(_met_x + 28, _art_note_y + 8, "CRUCIBLE THERMAL SMELTER // OPERATING PROTOCOLS:", 0.80, 0.80, 0);
+            var _proto_w = floor((_met_w - 56) / 0.72);
             draw_set_color(make_color_rgb(180, 205, 230));
-            draw_text_ext(_met_x + 28, _art_note_y + 26, "• Stoichiometric Equilibrium: Induction coils must match required temperatures before batch injection.", 14, _met_w - 56);
-            draw_text_ext(_met_x + 28, _art_note_y + 44, "• Pressure Containment: High-tier apex superalloys demand high-pressure inert argon atmospheres.", 14, _met_w - 56);
-            draw_text_ext(_met_x + 28, _art_note_y + 62, "• Crystalline Compaction: Ballistic deflection and energy throughput scale with elemental purity.", 14, _met_w - 56);
+            draw_text_ext_transformed(_met_x + 28, _art_note_y + 26, "• Stoichiometric Equilibrium: Induction coils must match required temperatures before batch injection.", 14, _proto_w, 0.72, 0.72, 0);
+            draw_text_ext_transformed(_met_x + 28, _art_note_y + 52, "• Pressure Containment: High-tier apex superalloys demand high-pressure inert argon atmospheres.", 14, _proto_w, 0.72, 0.72, 0);
+            draw_text_ext_transformed(_met_x + 28, _art_note_y + 78, "• Crystalline Compaction: Ballistic deflection and energy throughput scale with elemental purity.", 14, _proto_w, 0.72, 0.72, 0);
         }
         // --- SUBVIEW 1: DISCOVERED ALLOY CODEX LOG ---
         else if (crucible_subview == 1) {
@@ -10994,8 +10998,8 @@ if (show_settings_modal) {
 // =========================================================================
 // RETRO 16-BIT VISUAL NOVEL WAR ROOM EPISODE ENGINE OVERLAY (DOC 51)
 // =========================================================================
-if (scr_vn_is_active()) {
-    var _vn_click = (title_screen_active || show_settings_modal || show_boot_continue_modal) ? false : _raw_click;
+if (scr_vn_is_active() && !title_screen_active) {
+    var _vn_click = (show_settings_modal || show_boot_continue_modal) ? false : _raw_click;
     scr_vn_draw(_mx, _my, _vn_click);
 }
 

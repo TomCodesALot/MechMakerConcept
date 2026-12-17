@@ -2580,8 +2580,9 @@ function scr_vn_draw(_mx, _my, _click) {
                 var _ch = _choices[c];
                 var _ch_y = _ch_y0 + c * (_ch_h + 6);
                 var _ch_hov = (_mx >= _txt_x && _mx <= _txt_x + _txt_w && _my >= _ch_y && _my <= _ch_y + _ch_h);
+                var _ch_key = (c < 9 && keyboard_check_pressed(ord("1") + c));
 
-                if (_ch_hov && _click) {
+                if ((_ch_hov && _click) || _ch_key) {
                     if (is_method(_ch.action)) {
                         _ch.action();
                     }
@@ -2608,9 +2609,11 @@ function scr_vn_draw(_mx, _my, _click) {
                 draw_set_color(_ch_hov ? c_white : make_color_rgb(200, 225, 245));
                 draw_text_transformed(_txt_x + 10, _ch_y + 17, _ch.text, 0.75, 0.75, 0);
 
-                // Consequence Impact Badge (Right aligned)
+                // Consequence Impact Badge (Right aligned cleanly inside card)
+                draw_set_halign(fa_right);
                 draw_set_color(_ch_hov ? make_color_rgb(100, 255, 180) : make_color_rgb(255, 200, 90));
-                draw_text_transformed(_txt_x + _txt_w - 320, _ch_y + 10, _ch.impact_label, 0.68, 0.68, 0);
+                draw_text_transformed(_txt_x + _txt_w - 10, _ch_y + 4, _ch.impact_label, 0.65, 0.65, 0);
+                draw_set_halign(fa_left);
             }
         }
     }
@@ -2908,7 +2911,7 @@ function scr_vn_draw_combat_intercom() {
     draw_set_color(c_black);
     draw_rectangle(_px, _py, _px + _p_size, _py + _p_size, false);
     if (sprite_exists(_ci.portrait)) {
-        draw_sprite_ext(_ci.portrait, 0, _px, _py, _p_size / 200.0, _p_size / 200.0, 0, c_white, _alpha);
+        draw_sprite_stretched_ext(_ci.portrait, 0, _px + 2, _py + 2, _p_size - 4, _p_size - 4, c_white, _alpha);
     }
     draw_set_color(_ci.color);
     draw_rectangle(_px, _py, _px + _p_size, _py + _p_size, true);

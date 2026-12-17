@@ -15,17 +15,21 @@ var _btn_dbg_y = 6;
 var _dbg_btn_hov = (_mx >= _btn_dbg_x && _mx <= _btn_dbg_x + _btn_dbg_w && _my >= _btn_dbg_y && _my <= _btn_dbg_y + _btn_dbg_h);
 
 if (!is_open && !clash_cinematic.active) {
-    // Render floating trigger badge
-    draw_set_color(_dbg_btn_hov ? make_color_rgb(45, 30, 75) : make_color_rgb(18, 12, 30));
-    draw_rectangle(_btn_dbg_x, _btn_dbg_y, _btn_dbg_x + _btn_dbg_w, _btn_dbg_y + _btn_dbg_h, false);
-    draw_set_color(_dbg_btn_hov ? make_color_rgb(220, 140, 255) : make_color_rgb(140, 80, 190));
-    draw_rectangle(_btn_dbg_x, _btn_dbg_y, _btn_dbg_x + _btn_dbg_w, _btn_dbg_y + _btn_dbg_h, true);
-    draw_set_color(_dbg_btn_hov ? make_color_rgb(255, 230, 255) : make_color_rgb(210, 170, 255));
-    draw_text_transformed(_btn_dbg_x + 8, _btn_dbg_y + 6, "[F7: DEBUG]", 0.75, 0.75, 0);
+    // In HQ Terminal (outside Title Screen), HQ's own [DBG] top-bar button handles launching Debug Hub without overlapping [CFG]/[DBG]
+    var _hide_floating_dbg = (instance_exists(obj_HQTerminal) && (!variable_instance_exists(obj_HQTerminal, "title_screen_active") || !obj_HQTerminal.title_screen_active));
+    if (!_hide_floating_dbg) {
+        // Render floating trigger badge
+        draw_set_color(_dbg_btn_hov ? make_color_rgb(45, 30, 75) : make_color_rgb(18, 12, 30));
+        draw_rectangle(_btn_dbg_x, _btn_dbg_y, _btn_dbg_x + _btn_dbg_w, _btn_dbg_y + _btn_dbg_h, false);
+        draw_set_color(_dbg_btn_hov ? make_color_rgb(220, 140, 255) : make_color_rgb(140, 80, 190));
+        draw_rectangle(_btn_dbg_x, _btn_dbg_y, _btn_dbg_x + _btn_dbg_w, _btn_dbg_y + _btn_dbg_h, true);
+        draw_set_color(_dbg_btn_hov ? make_color_rgb(255, 230, 255) : make_color_rgb(210, 170, 255));
+        draw_text_transformed(_btn_dbg_x + 8, _btn_dbg_y + 6, "[F7: DEBUG]", 0.75, 0.75, 0);
 
-    if (_dbg_btn_hov && _click) {
-        is_open = true;
-        scr_audio_play_ui("boot");
+        if (_dbg_btn_hov && _click) {
+            is_open = true;
+            scr_audio_play_ui("boot");
+        }
     }
     exit;
 }

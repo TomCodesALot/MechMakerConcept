@@ -4,8 +4,8 @@
 
 // Audio Channels & Master State
 master_volume = 1.0;
-bgm_volume = 0.85;
-sfx_volume = 0.90;
+bgm_volume = 0.55;
+sfx_volume = 0.85;
 
 // User Requirement: Default the game as muted
 master_muted = true;
@@ -37,13 +37,17 @@ set_muted = function(_mute) {
     master_muted = _mute;
     if (master_muted) {
         audio_master_gain(0.0);
+        fade_target_vol = 0.0;
         if (current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
             audio_sound_gain(current_bgm_inst, 0.0, 0);
         }
     } else {
         audio_master_gain(master_volume);
+        var _bgm_vol = bgm_muted ? 0.0 : bgm_volume;
+        if (fade_state == 2) {
+            fade_target_vol = _bgm_vol;
+        }
         if (current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
-            var _bgm_vol = bgm_muted ? 0.0 : (bgm_volume * master_volume);
             audio_sound_gain(current_bgm_inst, _bgm_vol, 200);
         }
     }
@@ -66,8 +70,11 @@ set_master_volume = function(_vol) {
 /// @function set_bgm_volume(_vol)
 set_bgm_volume = function(_vol) {
     bgm_volume = clamp(_vol, 0.0, 1.0);
+    if (fade_state == 2) {
+        fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
+    }
     if (!master_muted && !bgm_muted && current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
-        audio_sound_gain(current_bgm_inst, bgm_volume * master_volume, 100);
+        audio_sound_gain(current_bgm_inst, bgm_volume, 100);
     }
 };
 
@@ -79,8 +86,11 @@ set_sfx_volume = function(_vol) {
 /// @function set_bgm_muted(_mute)
 set_bgm_muted = function(_mute) {
     bgm_muted = _mute;
+    var _bgm_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
+    if (fade_state == 2) {
+        fade_target_vol = _bgm_vol;
+    }
     if (current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
-        var _bgm_vol = (master_muted || bgm_muted) ? 0.0 : (bgm_volume * master_volume);
         audio_sound_gain(current_bgm_inst, _bgm_vol, 150);
     }
 };
@@ -116,7 +126,7 @@ play_bgm = function(_asset, _fade_ms = 800, _loop = true) {
             audio_sound_gain(current_bgm_inst, 0.0, 0);
         }
         fade_start_vol = 0.0;
-        fade_target_vol = (master_muted || bgm_muted) ? 0.0 : (bgm_volume * master_volume);
+        fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
     }
 };
 
@@ -153,7 +163,7 @@ play_sfx = function(_asset, _vol_scale = 1.0, _pitch_var = 0.0) {
         _pitch = 1.0 + random_range(-_pitch_var, _pitch_var);
     }
     
-    var _gain = clamp(_vol_scale * sfx_volume * master_volume, 0.0, 1.0);
+    var _gain = clamp(_vol_scale * sfx_volume, 0.0, 1.0);
     var _inst = audio_play_sound(_asset, 5, false);
     if (_inst != noone) {
         audio_sound_pitch(_inst, _pitch);
