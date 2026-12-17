@@ -2279,7 +2279,9 @@ if (instance_exists(obj_GameManager)) {
                     }
                 }
                 if (_sub_def.move_bonus > 0) _au.move_range += _sub_def.move_bonus;
+                if (variable_struct_exists(_dm, "move_bonus") && _dm.move_bonus > 0) _au.move_range += _dm.move_bonus;
                 if (_sub_def.acc_bonus > 0) _au.accuracy = min(99, _au.accuracy + _sub_def.acc_bonus);
+                if (variable_struct_exists(_dm, "sensor_acc_bonus") && _dm.sensor_acc_bonus > 0) _au.accuracy = min(99, _au.accuracy + _dm.sensor_acc_bonus);
                 if (_sub_def.hp_mult > 1.0 && variable_struct_exists(_au, "components")) {
                     var _hparts = ["torso", "arm_left", "arm_right", "legs", "head"];
                     for (var hp_i = 0; hp_i < array_length(_hparts); hp_i++) {

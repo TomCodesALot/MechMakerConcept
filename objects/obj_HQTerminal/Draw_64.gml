@@ -5581,6 +5581,15 @@ else if (active_tab == 1) {
 
             draw_set_color(make_color_rgb(120, 220, 255));
             draw_text(_f_x + 16, _vb_y, "PMC LINEAGE: " + string_upper(_vprev.lineage_name) + " // GRADE: [" + _vprev.quality_grade + "] // CR: " + string(_vprev.combat_rating));
+            // Lineage Switcher + Pre-Config AMMO/MOD Pills
+            var _lin_bx = _f_x + 418; var _lin_by = _vb_y - 2;
+            var _lin_hov = (_mx >= _lin_bx && _mx <= _lin_bx + 128 && _my >= _lin_by && _my <= _lin_by + 18);
+            if (_lin_hov && _click) {
+                _gm.foundry_lineage = (_gm.foundry_lineage + 1) mod 3;
+                scr_audio_play_ui("click");
+            }
+            scr_draw_snes_button(_lin_bx, _lin_by, 128, 18, "[SWAP LINEAGE]", _lin_hov, false, make_color_rgb(100, 200, 255));
+
             draw_set_color(make_color_rgb(190, 200, 210));
             draw_text(_f_x + 16, _vb_y + 18, "ARM:" + string(_vprev.armor_rating) + " PWR:" + string(_vprev.power_output) + " SPD:" + string(_vprev.speed) + " | COST:" + string(_vprev.cost_cr) + " Cr (" + string(_vprev.alloys_req) + "A/" + string(_vprev.tungsten_req) + "T)");
 
@@ -5677,29 +5686,99 @@ else if (active_tab == 1) {
             var _al_col = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
             scr_draw_animated_mobile_suit({ sprite_idle: _lin_spr, name: _vprev.lineage_name }, _f_x + 516, _sv_row_y + 34, 0.42, 1, "idle", -1, _al_col, "front");
 
-            // 3-Point Chassis Weld Calibration Minigame Overlay
+            // 3-Stage Fantasy Life Mech Assembly Minigame Modal
             if (weld_active) {
-                var _wx0 = _f_x + 480;
-                var _wy0 = _sv_row_y - 32;
-                var _wpts = [[_wx0 + 36, _wy0 + 22], [_wx0 + 20, _wy0 + 42], [_wx0 + 44, _wy0 + 56]];
+                var _mw_x = 320; var _mw_y = 170; var _mw_w = 640; var _mw_h = 340;
+                draw_set_alpha(0.75);
+                draw_set_color(c_black);
+                draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
+                draw_set_alpha(1.0);
+
+                scr_draw_snes_panel(_mw_x, _mw_y, _mw_w, _mw_h, "FANTASY-FORGE // 3-STAGE MECH ASSEMBLY", make_color_rgb(255, 200, 70), false, 0.05);
+                var _st_names = ["STAGE 1/3: ALLOY FITTING (WELD 3 SEAMS)", "STAGE 2/3: LEG ACTUATORS (PRESSURE LOCK)", "STAGE 3/3: EYE SENSORS (OPTIC ALIGN)"];
+                draw_set_color(make_color_rgb(100, 220, 255));
+                draw_text(_mw_x + 20, _mw_y + 38, _st_names[build_mg_stage]);
                 draw_set_color(c_yellow);
-                draw_text_transformed(_wx0 - 90, _wy0 - 14, "WELD 3 POINTS! (" + string(ceil(weld_timer / 60)) + "s)", 0.78, 0.78, 0);
-                for (var wi = 0; wi < 3; wi++) {
-                    var _pxw = _wpts[wi][0];
-                    var _pyw = _wpts[wi][1];
-                    var _wdone = weld_points[wi];
-                    var _whov = (point_distance(_mx, _my, _pxw, _pyw) <= 10);
-                    if (!_wdone && _whov && _click) {
-                        weld_points[wi] = true;
-                        scr_audio_play_ui("select");
-                        if (weld_points[0] && weld_points[1] && weld_points[2]) {
-                            weld_complete_calibration(true);
+                draw_text(_mw_x + _mw_w - 105, _mw_y + 38, "TIME: " + string(ceil(weld_timer / 60)) + "s");
+
+                // Stage progress pills
+                for (var sp = 0; sp < 3; sp++) {
+                    var _spx = _mw_x + 20 + sp * 200;
+                    var _spy = _mw_y + 62;
+                    var _sp_col = (sp < build_mg_stage) ? make_color_rgb(60, 220, 110) : ((sp == build_mg_stage) ? make_color_rgb(255, 210, 60) : make_color_rgb(55, 70, 90));
+                    draw_set_color(make_color_rgb(14, 20, 30));
+                    draw_rectangle(_spx, _spy, _spx + 188, _spy + 22, false);
+                    draw_set_color(_sp_col);
+                    draw_rectangle(_spx, _spy, _spx + 188, _spy + 22, true);
+                    var _r_lbls = ["GOOD", "GREAT!", "EXCELLENT!"];
+                    var _st_lbl = (sp < build_mg_stage) ? ("DONE: " + _r_lbls[build_mg_results[sp]]) : ((sp == build_mg_stage) ? "ACTIVE" : "PENDING");
+                    draw_text(_spx + 8, _spy + 3, _st_lbl);
+                }
+
+                // Stage 0: Alloy Fitting (Click 3 glowing seam joints)
+                if (build_mg_stage == 0) {
+                    scr_draw_animated_mobile_suit({ sprite_idle: _lin_spr, name: _vprev.lineage_name }, _mw_x + 320, _mw_y + 275, 1.0, 1, "idle", -1, _al_col, "front");
+                    var _wpts = [[_mw_x + 286, _mw_y + 185], [_mw_x + 320, _mw_y + 205], [_mw_x + 354, _mw_y + 185]];
+                    for (var wi = 0; wi < 3; wi++) {
+                        var _pxw = _wpts[wi][0]; var _pyw = _wpts[wi][1];
+                        var _wdone = weld_points[wi];
+                        var _whov = (point_distance(_mx, _my, _pxw, _pyw) <= 18);
+                        if (!_wdone && _whov && _click) {
+                            weld_points[wi] = true;
+                            scr_audio_play_ui("select");
+                            if (weld_points[0] && weld_points[1] && weld_points[2]) {
+                                var _r0 = (weld_timer >= 200) ? 2 : ((weld_timer >= 100) ? 1 : 0);
+                                weld_advance_stage(_r0);
+                            }
                         }
+                        draw_set_color(_wdone ? c_lime : (_whov ? c_yellow : c_aqua));
+                        draw_circle(_pxw, _pyw, _whov ? 13 : 10, false);
+                        draw_set_color(c_black);
+                        draw_circle(_pxw, _pyw, _whov ? 13 : 10, true);
                     }
-                    draw_set_color(_wdone ? c_lime : (_whov ? c_yellow : c_aqua));
-                    draw_circle(_pxw, _pyw, _whov ? 7 : 5, false);
-                    draw_set_color(c_black);
-                    draw_circle(_pxw, _pyw, _whov ? 7 : 5, true);
+                    draw_set_color(c_white);
+                    draw_text(_mw_x + 175, _mw_y + 305, "Click all 3 glowing armor weld seams fast for +12% Hull!");
+                } else if (build_mg_stage == 1) {
+                    // Stage 1: Leg Actuators Pressure Sweet-Spot
+                    var _gx = _mw_x + 70; var _gy = _mw_y + 165; var _gw = 500; var _gh = 44;
+                    draw_set_color(make_color_rgb(16, 22, 34));
+                    draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, false);
+                    draw_set_color(make_color_rgb(160, 120, 25));
+                    draw_rectangle(_gx + _gw * 0.25, _gy + 3, _gx + _gw * 0.75, _gy + _gh - 3, false);
+                    draw_set_color(make_color_rgb(50, 210, 110));
+                    draw_rectangle(_gx + _gw * 0.40, _gy + 3, _gx + _gw * 0.60, _gy + _gh - 3, false);
+                    draw_set_color(c_white);
+                    draw_rectangle(_gx + _gw * build_mg_cursor - 4, _gy - 4, _gx + _gw * build_mg_cursor + 4, _gy + _gh + 4, false);
+
+                    var _lb_hov = point_in_rectangle(_mx, _my, _mw_x + 200, _mw_y + 240, _mw_x + 440, _mw_y + 282);
+                    if (_lb_hov && _click) {
+                        var _r1c = (build_mg_cursor >= 0.40 && build_mg_cursor <= 0.60) ? 2 : ((build_mg_cursor >= 0.25 && build_mg_cursor <= 0.75) ? 1 : 0);
+                        weld_advance_stage(_r1c);
+                    }
+                    scr_draw_snes_button(_mw_x + 200, _mw_y + 240, 240, 42, "[LOCK ACTUATORS / SPACE]", _lb_hov, false, make_color_rgb(80, 230, 140));
+                } else {
+                    // Stage 2: Head Eye Sensors Optic Reticle Lock
+                    var _ex = _mw_x + 320; var _ey = _mw_y + 185;
+                    draw_set_color(make_color_rgb(16, 22, 34));
+                    draw_rectangle(_mw_x + 120, _ey - 45, _mw_x + 520, _ey + 45, false);
+                    draw_set_color(make_color_rgb(60, 220, 120));
+                    draw_circle(_ex, _ey, 18, true);
+                    draw_line(_ex - 26, _ey, _ex + 26, _ey);
+                    draw_line(_ex, _ey - 26, _ex, _ey + 26);
+
+                    var _rx_e = _ex + sin(build_mg_eye_phase) * 90;
+                    draw_set_color(make_color_rgb(255, 70, 90));
+                    draw_circle(_rx_e, _ey, 10, false);
+                    draw_set_color(c_white);
+                    draw_circle(_rx_e, _ey, 10, true);
+
+                    var _eb_hov = point_in_rectangle(_mx, _my, _mw_x + 200, _mw_y + 248, _mw_x + 440, _mw_y + 290);
+                    if (_eb_hov && _click) {
+                        var _dx_ec = abs(sin(build_mg_eye_phase) * 90);
+                        var _r2c = (_dx_ec <= 18) ? 2 : ((_dx_ec <= 42) ? 1 : 0);
+                        weld_advance_stage(_r2c);
+                    }
+                    scr_draw_snes_button(_mw_x + 200, _mw_y + 248, 240, 42, "[ALIGN SENSORS / SPACE]", _eb_hov, false, make_color_rgb(100, 210, 255));
                 }
             }
         }

@@ -256,11 +256,18 @@ quench_last_grade = "B";
 quench_bonus_mult = 1.0;
 quench_bonus_yield = 0;
 
-// 3-Point Chassis Weld Calibration Minigame (Hangar Foundry Variant Builder)
+// 3-Stage Fantasy Life Mech Assembly Minigame (Alloy Fitting -> Leg Actuators -> Eye Sensors)
 weld_active = false;
 weld_points = [false, false, false];
 weld_timer = 0;
 weld_variant_idx = 0;
+build_mg_stage = 0; // 0: Alloy Fitting, 1: Leg Actuators, 2: Head Eye Sensors
+build_mg_results = [0, 0, 0]; // 0=GOOD, 1=GREAT, 2=EXCELLENT
+build_mg_cursor = 0.0;
+build_mg_dir = 1;
+build_mg_eye_phase = 0.0;
+foundry_munition_id = "STD";
+foundry_subsystem_id = "NONE";
 
 // Discrete Thermal & Pressure Methods (Turn-Based / Step-Based)
 crucible_heat = function(_delta) {
@@ -696,24 +703,58 @@ crucible_resolve_quench = function() {
 weld_start_calibration = function(_vidx) {
     weld_active = true;
     weld_points = [false, false, false];
-    weld_timer = 300; // 5 seconds at 60 FPS
+    weld_timer = 360; // 6 seconds per stage
     weld_variant_idx = _vidx;
+    build_mg_stage = 0;
+    build_mg_results = [0, 0, 0];
+    build_mg_cursor = 0.0;
+    build_mg_dir = 1;
+    build_mg_eye_phase = 0.0;
     scr_audio_play_ui("select");
+};
+
+weld_advance_stage = function(_rating) {
+    build_mg_results[build_mg_stage] = clamp(_rating, 0, 2);
+    if (_rating == 2) scr_audio_play_ui("confirm");
+    else scr_audio_play_ui("select");
+
+    if (build_mg_stage < 2) {
+        build_mg_stage++;
+        weld_timer = 300;
+        build_mg_cursor = 0.0;
+        build_mg_dir = 1;
+        build_mg_eye_phase = 0.0;
+    } else {
+        var _tot = build_mg_results[0] + build_mg_results[1] + build_mg_results[2];
+        weld_complete_calibration(_tot >= 4);
+    }
 };
 
 weld_complete_calibration = function(_perfect) {
     weld_active = false;
     if (!instance_exists(obj_GameManager)) return;
     if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
-        if (_perfect && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+        if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
             var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
             if (is_struct(_last_m)) {
-                _last_m.max_hp = floor((_last_m.max_hp ?? 800) * 1.12);
+                _last_m.munition_id = foundry_munition_id;
+                _last_m.subsystem_id = foundry_subsystem_id;
+                // Stage 0: Alloy Fitting -> Hull Integrity (+4% / +8% / +12%)
+                var _hp_bonus = 1.0 + (build_mg_results[0] + 1) * 0.04;
+                _last_m.max_hp = floor((_last_m.max_hp ?? 800) * _hp_bonus);
                 _last_m.hp = _last_m.max_hp;
-                _last_m.name = _last_m.name + " [S-WELD]";
+                // Stage 1: Leg Actuators -> Movement / Evasion
+                if (build_mg_results[1] >= 2) _last_m.move_bonus = 1;
+                // Stage 2: Eye Sensors -> Accuracy + Masterwork tag
+                if (build_mg_results[2] >= 1) _last_m.sensor_acc_bonus = build_mg_results[2] * 5;
+                if (_perfect) {
+                    _last_m.is_masterwork = true;
+                    _last_m.name = _last_m.name + " [S-CALIB]";
+                }
             }
             scr_audio_play_ui("confirm");
-            show_toast("S-GRADE CHASSIS WELD! +12% Hull Integrity locked in!", c_lime);
+            var _grade_lbl = _perfect ? "EXCELLENT S-CALIBRATION!" : "ASSEMBLY COMPLETE!";
+            show_toast(_grade_lbl + " Hull +" + string((build_mg_results[0] + 1) * 4) + "% | Sensors +" + string(build_mg_results[2] * 5) + "% Acc", _perfect ? c_lime : c_aqua);
         }
     }
 };

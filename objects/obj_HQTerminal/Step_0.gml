@@ -43,11 +43,27 @@ if (quench_active) {
     }
 }
 
-// 3-Point Chassis Weld Calibration Timer
+// 3-Stage Fantasy Life Mech Assembly Minigame Step
 if (weld_active) {
     weld_timer--;
-    if (weld_timer <= 0) {
-        weld_complete_calibration(false);
+    if (build_mg_stage == 1) {
+        build_mg_cursor += 0.024 * build_mg_dir;
+        if (build_mg_cursor >= 1.0) { build_mg_cursor = 1.0; build_mg_dir = -1; }
+        else if (build_mg_cursor <= 0.0) { build_mg_cursor = 0.0; build_mg_dir = 1; }
+        if (keyboard_check_pressed(vk_space)) {
+            var _r1 = (build_mg_cursor >= 0.40 && build_mg_cursor <= 0.60) ? 2 : ((build_mg_cursor >= 0.25 && build_mg_cursor <= 0.75) ? 1 : 0);
+            weld_advance_stage(_r1);
+        }
+    } else if (build_mg_stage == 2) {
+        build_mg_eye_phase += 0.075;
+        if (keyboard_check_pressed(vk_space)) {
+            var _dx_e = abs(sin(build_mg_eye_phase) * 90);
+            var _r2 = (_dx_e <= 18) ? 2 : ((_dx_e <= 42) ? 1 : 0);
+            weld_advance_stage(_r2);
+        }
+    }
+    if (weld_active && weld_timer <= 0) {
+        weld_advance_stage(0);
     }
 }
 
