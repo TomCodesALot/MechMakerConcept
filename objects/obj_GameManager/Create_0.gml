@@ -1752,10 +1752,11 @@ end_turn = function() {
                 array_push(last_turn_events, "* Infirmary: " + _p_name + " in critical recovery (" + string(_rec) + " turns left)");
             }
         } else if ((variable_struct_get(_plt, "status") ?? "ACTIVE") == "ACTIVE" && !(variable_struct_get(_plt, "is_deployed") ?? false)) {
-            // F2: Off-duty Pilot Morale & Fatigue Rest Recovery
+            // F2: Off-duty Pilot Morale & Fatigue Rest Recovery (+ Carrier Medbay bonus)
             var _cur_f = variable_struct_get(_plt, "fatigue") ?? 0;
             var _cur_m = variable_struct_get(_plt, "morale") ?? 80;
-            _plt.fatigue = max(0, _cur_f - 25);
+            var _med_rec = 25 + floor(scr_research_get_bonus("ship_medbay"));
+            _plt.fatigue = max(0, _cur_f - _med_rec);
             _plt.morale = min(100, _cur_m + 5);
             if (_plt.fatigue == 0) {
                 _plt.rested_bonus = true;
