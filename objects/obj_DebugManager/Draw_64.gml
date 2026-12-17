@@ -1850,6 +1850,37 @@ else if (active_debug_tab == 3) {
         scr_audio_play_ui("confirm");
     }
     scr_draw_snes_button(_q4_x + 18, _q4_y + 134, _sec_w - 36, 32, "[?] PRINT CATALOG TELEMETRY TO DEBUG LOG", _d3_hov, false, c_white);
+
+    // QA Minigame 1-Click Jump Launcher
+    var _mq_y = _q4_y + 176;
+    var _mq_w = floor((_sec_w - 48) / 4);
+    var _mq_lbls = ["QA:DRILL", "QA:QUENCH", "QA:PROTO", "QA:3-STAGE"];
+    for (var mqi = 0; mqi < 4; mqi++) {
+        var _mqx = _q4_x + 18 + mqi * (_mq_w + 4);
+        var _mq_hov = (_mx >= _mqx && _mx <= _mqx + _mq_w && _my >= _mq_y && _my <= _mq_y + 28);
+        if (_mq_hov && _click && instance_exists(obj_HQTerminal)) {
+            is_open = false;
+            if (mqi == 0) {
+                obj_HQTerminal.active_tab = 0;
+                obj_HQTerminal.rd_subtab = 0;
+                obj_HQTerminal.drill_start_extraction();
+            } else if (mqi == 1) {
+                obj_HQTerminal.active_tab = 0;
+                obj_HQTerminal.rd_subtab = 0;
+                obj_HQTerminal.crucible_start_quench_cook();
+            } else if (mqi == 2) {
+                obj_HQTerminal.active_tab = 0;
+                obj_HQTerminal.rd_subtab = 1;
+                obj_HQTerminal.active_minigame = (obj_HQTerminal.active_minigame + 1) mod 3;
+            } else {
+                obj_HQTerminal.active_tab = 1;
+                obj_HQTerminal.factory_subtab = 0;
+                obj_HQTerminal.weld_start_calibration(0);
+            }
+            scr_audio_play_ui("confirm");
+        }
+        scr_draw_snes_button(_mqx, _mq_y, _mq_w, 28, _mq_lbls[mqi], _mq_hov, false, make_color_rgb(80, 230, 170));
+    }
 }
 
 // Glowing Notification Toast
