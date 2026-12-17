@@ -1689,7 +1689,7 @@ if (_mars_locked) {
             draw_line(_snx, _sny + 20, _snx, _sny + 28);
         }
 
-        // H3: War Map Frontline Threat & Nemesis Ambush Tooltip
+        // H3 + Q3: War Map Frontline Threat, Garrison Composition & Difficulty Preview Tooltip
         if (!is_undefined(_hov_threat_t)) {
             var _ht = _hov_threat_t;
             var _adj_foe_cnt = 0;
@@ -1707,22 +1707,48 @@ if (_mars_locked) {
             if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "get_incursion_probability")) {
                 _amb_pct = round(obj_NemesisManager.get_incursion_probability());
             }
-            var _ttw = 248;
-            var _tth = 66;
+            var _hg_spec = scr_territory_get_garrison_spec(_ht);
+            var _hg_unit = (is_struct(_hg_spec) && variable_struct_exists(_hg_spec, "unit_label")) ? _hg_spec.unit_label : _ht.garrison_unit;
+            var _hg_cnt = (is_struct(_hg_spec) && variable_struct_exists(_hg_spec, "stack_count")) ? _hg_spec.stack_count : max(1, floor(_ht.defense_rating / 18));
+            var _diff_lbl = "[LOW]";
+            var _diff_col = make_color_rgb(90, 240, 130);
+            if (_ht.defense_rating >= 85) {
+                _diff_lbl = "[EXTREME]";
+                _diff_col = make_color_rgb(255, 70, 70);
+            } else if (_ht.defense_rating >= 70) {
+                _diff_lbl = "[HIGH]";
+                _diff_col = make_color_rgb(255, 145, 50);
+            } else if (_ht.defense_rating >= 45) {
+                _diff_lbl = "[MODERATE]";
+                _diff_col = make_color_rgb(255, 220, 80);
+            }
+
+            var _ttw = 278;
+            var _tth = 102;
             var _ttx = clamp(_hov_threat_x + 34, _rad_x + 8, _rad_x + _rad_w - _ttw - 8);
-            var _tty = clamp(_hov_threat_y - 34, _rad_y + 8, _rad_y + _rad_h - _tth - 8);
-            draw_set_alpha(0.92);
+            var _tty = clamp(_hov_threat_y - 46, _rad_y + 8, _rad_y + _rad_h - _tth - 8);
+            draw_set_alpha(0.94);
             draw_set_color(make_color_rgb(12, 18, 28));
             draw_rectangle(_ttx, _tty, _ttx + _ttw, _tty + _tth, false);
             draw_set_alpha(1.0);
-            draw_set_color(make_color_rgb(255, 110, 80));
+            draw_set_color(_diff_col);
             draw_rectangle(_ttx, _tty, _ttx + _ttw, _tty + _tth, true);
-            draw_set_color(make_color_rgb(255, 200, 80));
-            draw_text_transformed(_ttx + 8, _tty + 6, "FRONTLINE // " + string_upper(_ht.name), 0.72, 0.72, 0);
+
+            draw_set_color(make_color_rgb(255, 210, 90));
+            draw_text_transformed(_ttx + 8, _tty + 6, string_copy(string_upper(_ht.name), 1, 20), 0.72, 0.72, 0);
+            draw_set_halign(fa_right);
+            draw_set_color(_diff_col);
+            draw_text_transformed(_ttx + _ttw - 8, _tty + 6, _diff_lbl, 0.72, 0.72, 0);
+            draw_set_halign(fa_left);
+
+            draw_set_color(make_color_rgb(190, 225, 255));
+            draw_text_transformed(_ttx + 8, _tty + 25, "Garrison: [" + string(_hg_cnt) + "x] " + string_copy(_hg_unit, 1, 24), 0.68, 0.68, 0);
+            draw_set_color(make_color_rgb(160, 190, 215));
+            draw_text_transformed(_ttx + 8, _tty + 43, "Holder: " + string_upper(_ht.controlling_faction) + " | Def: " + string(_ht.defense_rating), 0.68, 0.68, 0);
             draw_set_color(make_color_rgb(255, 140, 120));
-            draw_text_transformed(_ttx + 8, _tty + 24, "Hostile Links: " + string(_adj_foe_cnt) + " (Str: " + string(_adj_foe_str) + ")", 0.70, 0.70, 0);
+            draw_text_transformed(_ttx + 8, _tty + 61, "Hostile Links: " + string(_adj_foe_cnt) + " (Str: " + string(_adj_foe_str) + ")", 0.68, 0.68, 0);
             draw_set_color(_amb_pct > 0 ? make_color_rgb(255, 90, 220) : make_color_rgb(130, 210, 255));
-            draw_text_transformed(_ttx + 8, _tty + 42, "Nemesis Ambush Risk: " + string(_amb_pct) + "%", 0.70, 0.70, 0);
+            draw_text_transformed(_ttx + 8, _tty + 79, "Nemesis Ambush Risk: " + string(_amb_pct) + "%", 0.68, 0.68, 0);
         }
 
         // =========================================================================
