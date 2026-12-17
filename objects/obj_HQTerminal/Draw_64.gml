@@ -220,10 +220,10 @@ draw_rectangle(_ops_x + _sx, _d_y + _sy, _ops_x + _ops_w + _sx, _d_y + _d_h + _s
 draw_set_color(c_white);
 draw_text_transformed(_ops_x + 8 + _sx, _d_y + 11 + _sy, show_advanced_ops ? "[-OPS]" : "[+OPS]", 0.76, 0.76, 0);
 
-// --- TOP RIGHT ACTION BUTTONS ---
+// --- TOP RIGHT ACTION BUTTONS (934 .. 1348, zero overlap) ---
 // 1. Advance Day Button
-var _adv_x = 974;
-var _adv_w = 108;
+var _adv_x = 934;
+var _adv_w = 96;
 var _adv_hov = (_mx >= _adv_x && _mx <= _adv_x + _adv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_adv_hov && _click && !is_undefined(_gm)) {
     _gm.end_turn();
@@ -233,11 +233,11 @@ draw_rectangle(_adv_x + _sx, _d_y + _sy, _adv_x + _adv_w + _sx, _d_y + _d_h + _s
 draw_set_color(_adv_hov ? make_color_rgb(80, 255, 150) : make_color_rgb(45, 190, 100));
 draw_rectangle(_adv_x + _sx, _d_y + _sy, _adv_x + _adv_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
-draw_text_transformed(_adv_x + 6 + _sx, _d_y + 11 + _sy, ">> DAY [SPC]", 0.78, 0.78, 0);
+draw_text_transformed(_adv_x + 5 + _sx, _d_y + 11 + _sy, ">> DAY [SPC]", 0.72, 0.72, 0);
 
 // 2. Sortie Combat Button
-var _sort_x = 1086;
-var _sort_w = 78;
+var _sort_x = 1034;
+var _sort_w = 70;
 var _sort_hov = (_mx >= _sort_x && _mx <= _sort_x + _sort_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sort_hov && _click && room_exists(rm_combat)) {
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
@@ -250,12 +250,17 @@ draw_set_color(_sort_hov ? make_color_rgb(80, 50, 10) : make_color_rgb(38, 24, 8
 draw_rectangle(_sort_x + _sx, _d_y + _sy, _sort_x + _sort_w + _sx, _d_y + _d_h + _sy, false);
 draw_set_color(_sort_hov ? make_color_rgb(255, 210, 60) : make_color_rgb(210, 150, 40));
 draw_rectangle(_sort_x + _sx, _d_y + _sy, _sort_x + _sort_w + _sx, _d_y + _d_h + _sy, true);
+if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+    var _spulse = 0.5 + 0.5 * sin(current_time * 0.008);
+    draw_set_color(make_color_rgb(255, floor(170 + 80 * _spulse), 40));
+    draw_rectangle(_sort_x - 2 + _sx, _d_y - 2 + _sy, _sort_x + _sort_w + 2 + _sx, _d_y + _d_h + 2 + _sy, true);
+}
 draw_set_color(make_color_rgb(255, 225, 120));
-draw_text_transformed(_sort_x + 10 + _sx, _d_y + 11 + _sy, "SORTIE!", 0.80, 0.80, 0);
+draw_text_transformed(_sort_x + 7 + _sx, _d_y + 11 + _sy, "SORTIE!", 0.76, 0.76, 0);
 
-// 3. Save / Load / Audio Toggle Buttons
-var _sv_x = 1168;
-var _sv_w = 56;
+// 3. Save / Load Buttons
+var _sv_x = 1108;
+var _sv_w = 44;
 var _sv_hov = (_mx >= _sv_x && _mx <= _sv_x + _sv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sv_hov && _click) {
     scr_save_game();
@@ -266,10 +271,10 @@ draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, 
 draw_set_color(_sv_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120, 165));
 draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
-draw_text_transformed(_sv_x + 10 + _sx, _d_y + 11 + _sy, "SAVE", 0.76, 0.76, 0);
+draw_text_transformed(_sv_x + 6 + _sx, _d_y + 11 + _sy, "SAVE", 0.70, 0.70, 0);
 
-var _ld_x = 1228;
-var _ld_w = 56;
+var _ld_x = 1156;
+var _ld_w = 44;
 var _ld_hov = (_mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_ld_hov && _click) {
     scr_load_game();
@@ -279,22 +284,7 @@ draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, 
 draw_set_color(_ld_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120, 165));
 draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
-draw_text_transformed(_ld_x + 10 + _sx, _d_y + 11 + _sy, "LOAD", 0.76, 0.76, 0);
-
-var _au_x = 1288;
-var _au_w = 70;
-var _au_muted = (instance_exists(obj_AudioManager) && obj_AudioManager.master_muted);
-var _au_hov = (_mx >= _au_x && _mx <= _au_x + _au_w && _my >= _d_y && _my <= _d_y + _d_h);
-if (_au_hov && _click) {
-    var _now_m = scr_audio_toggle_mute();
-    show_toast(_now_m ? "[AUDIO MUTED]" : "[AUDIO ON]", _now_m ? c_orange : c_lime);
-}
-draw_set_color(_au_hov ? make_color_rgb(40, 50, 70) : (_au_muted ? make_color_rgb(44, 22, 22) : make_color_rgb(18, 44, 32)));
-draw_rectangle(_au_x + _sx, _d_y + _sy, _au_x + _au_w + _sx, _d_y + _d_h + _sy, false);
-draw_set_color(_au_muted ? make_color_rgb(220, 90, 80) : make_color_rgb(80, 230, 150));
-draw_rectangle(_au_x + _sx, _d_y + _sy, _au_x + _au_w + _sx, _d_y + _d_h + _sy, true);
-draw_set_color(_au_muted ? make_color_rgb(255, 140, 120) : make_color_rgb(140, 255, 180));
-draw_text_transformed(_au_x + 7 + _sx, _d_y + 11 + _sy, _au_muted ? "SFX:OFF" : "SFX:ON", 0.72, 0.72, 0);
+draw_text_transformed(_ld_x + 6 + _sx, _d_y + 11 + _sy, "LOAD", 0.70, 0.70, 0);
 
 // --- CAMPAIGN DIRECTIVE TRACKER STRIP (Bottom HUD) ---
 if (!is_undefined(_gm)) {
@@ -323,18 +313,10 @@ if (!is_undefined(_gm)) {
     draw_set_color(make_color_rgb(100, 230, 255));
     draw_text_transformed(26, 745, _dir_txt, 0.80, 0.80, 0);
 }
-draw_rectangle(_sort_x + _sx, _d_y + _sy, _sort_x + _sort_w + _sx, _d_y + _d_h + _sy, true);
-if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
-    var _spulse = 0.5 + 0.5 * sin(current_time * 0.008);
-    draw_set_color(make_color_rgb(255, floor(170 + 80 * _spulse), 40));
-    draw_rectangle(_sort_x - 2 + _sx, _d_y - 2 + _sy, _sort_x + _sort_w + 2 + _sx, _d_y + _d_h + 2 + _sy, true);
-}
-draw_set_color(make_color_rgb(255, 225, 100));
-draw_text_transformed(_sort_x + 8 + _sx, _d_y + 11 + _sy, "SORTIE", 0.85, 0.85, 0);
 
-// 3. Audio Mute Toggle Button
-var _mute_x = 1166;
-var _mute_w = 54;
+// 4. Audio Mute Toggle Button
+var _mute_x = 1204;
+var _mute_w = 48;
 var _is_aud_muted = scr_audio_is_muted();
 var _mute_hov = (_mx >= _mute_x && _mx <= _mute_x + _mute_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_mute_hov && _click) {
@@ -346,11 +328,11 @@ draw_rectangle(_mute_x + _sx, _d_y + _sy, _mute_x + _mute_w + _sx, _d_y + _d_h +
 draw_set_color(_mute_hov ? (_is_aud_muted ? make_color_rgb(255, 100, 100) : make_color_rgb(100, 255, 160)) : (_is_aud_muted ? make_color_rgb(220, 60, 60) : make_color_rgb(50, 190, 100)));
 draw_rectangle(_mute_x + _sx, _d_y + _sy, _mute_x + _mute_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(_is_aud_muted ? make_color_rgb(255, 130, 130) : make_color_rgb(130, 255, 170));
-draw_text_transformed(_mute_x + 6 + _sx, _d_y + 11 + _sy, _is_aud_muted ? "[MUTE]" : "[SFX]", 0.82, 0.82, 0);
+draw_text_transformed(_mute_x + 5 + _sx, _d_y + 11 + _sy, _is_aud_muted ? "[MUTE]" : "[SFX]", 0.74, 0.74, 0);
 
-// 4. Settings Config Button
-var _cfg_x = 1226;
-var _cfg_w = 58;
+// 5. Settings Config Button
+var _cfg_x = 1256;
+var _cfg_w = 44;
 var _cfg_hov = (_mx >= _cfg_x && _mx <= _cfg_x + _cfg_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_cfg_hov && _click) {
     show_settings_modal = !show_settings_modal;
@@ -361,11 +343,11 @@ draw_rectangle(_cfg_x + _sx, _d_y + _sy, _cfg_x + _cfg_w + _sx, _d_y + _d_h + _s
 draw_set_color(_cfg_hov ? make_color_rgb(100, 220, 255) : make_color_rgb(55, 130, 190));
 draw_rectangle(_cfg_x + _sx, _d_y + _sy, _cfg_x + _cfg_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(make_color_rgb(120, 220, 255));
-draw_text_transformed(_cfg_x + 8 + _sx, _d_y + 11 + _sy, "[CFG]", 0.85, 0.85, 0);
+draw_text_transformed(_cfg_x + 6 + _sx, _d_y + 11 + _sy, "[CFG]", 0.74, 0.74, 0);
 
-// 5. Debug Console & Battle Demonstration Button
-var _dbg_x = 1290;
-var _dbg_w = 62;
+// 6. Debug Console & Battle Demonstration Button
+var _dbg_x = 1304;
+var _dbg_w = 48;
 var _dbg_hov = (_mx >= _dbg_x && _mx <= _dbg_x + _dbg_w && _my >= _d_y && _my <= _d_y + _d_h);
 var _dbg_act = (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
 if (_dbg_hov && _click) {
@@ -378,7 +360,7 @@ draw_rectangle(_dbg_x + _sx, _d_y + _sy, _dbg_x + _dbg_w + _sx, _d_y + _d_h + _s
 draw_set_color(_dbg_hov || _dbg_act ? make_color_rgb(210, 140, 255) : make_color_rgb(130, 80, 180));
 draw_rectangle(_dbg_x + _sx, _d_y + _sy, _dbg_x + _dbg_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(_dbg_act ? make_color_rgb(255, 200, 255) : make_color_rgb(200, 150, 255));
-draw_text_transformed(_dbg_x + 8 + _sx, _d_y + 11 + _sy, "[DBG]", 0.82, 0.82, 0);
+draw_text_transformed(_dbg_x + 6 + _sx, _d_y + 11 + _sy, "[DBG]", 0.74, 0.74, 0);
 
 
 if (active_tab == 3) {

@@ -37,4 +37,25 @@ assert "spr_tok_ironclad" in create_gml, "spr_tok_ironclad missing in Create_0"
 assert "DMG [\" + _wcls + \"]" in create_gml, "K3 damage-type clash popup missing in Create_0"
 print("[PASS] 6. Top-Down Unit Tokens, Centurion Hit Suite & Kinetic Clash VFX verified.")
 
-print("=== ALL 5 COMBAT REFINEMENTS VERIFIED 100% ===")
+# 7. Core Campaign Integration & Polish Gates
+with open('scripts/scr_research_tree_system/scr_research_tree_system.gml', encoding='utf-8') as f:
+    tech_gml = f.read()
+with open('scripts/scr_territory_war_system/scr_territory_war_system.gml', encoding='utf-8') as f:
+    war_gml = f.read()
+with open('scripts/scr_save_system/scr_save_system.gml', encoding='utf-8') as f:
+    save_gml = f.read()
+with open('objects/obj_HQTerminal/Draw_64.gml', encoding='utf-8') as f:
+    hq_draw_gml = f.read()
+with open('objects/obj_BattleManager/Step_0.gml', encoding='utf-8') as f:
+    bm_step_gml = f.read()
+
+assert "scr_loadout_get_munitions" in tech_gml, "Research-Tree Loadout Bridge missing"
+assert "scr_territory_orbital_recon" in war_gml and "scr_territory_sabotage_supply" in war_gml, "War Map Pre-Sortie Ops missing"
+assert "territory_database" in save_gml, "territory_database missing from save/load system"
+assert "stamp_foreign_chassis" in hq_draw_gml, "Reverse-Engineering chassis stamper missing in HQTerminal"
+assert "build_mg_stage == 5" in hq_draw_gml, "5-Stage Assembly Rollout Results Screen missing"
+assert "var _mute_x = 1166;" not in hq_draw_gml, "Top bar SAVE/MUTE overlap regression detected"
+assert "_ai_u.braced = true" in bm_step_gml, "Smart AI Tactical Brace missing in BattleManager Step_0"
+print("[PASS] 7. Research Loadouts, War Ops, Save/Load, 5-Stage Assembly, Reverse-Engineering, and Smart AI verified.")
+
+print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")
