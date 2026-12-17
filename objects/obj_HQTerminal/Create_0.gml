@@ -266,6 +266,13 @@ build_mg_results = [0, 0, 0]; // 0=GOOD, 1=GREAT, 2=EXCELLENT
 build_mg_cursor = 0.0;
 build_mg_dir = 1;
 build_mg_eye_phase = 0.0;
+build_mg_leg_charge = 0.0;
+build_mg_last_leg = -1;
+build_mg_grid_c = 2;
+build_mg_grid_r = 1;
+build_mg_tgt_c = 4;
+build_mg_tgt_r = 0;
+build_mg_locks = 0;
 foundry_munition_id = "STD";
 foundry_subsystem_id = "NONE";
 
@@ -710,6 +717,13 @@ weld_start_calibration = function(_vidx) {
     build_mg_cursor = 0.0;
     build_mg_dir = 1;
     build_mg_eye_phase = 0.0;
+    build_mg_leg_charge = 0.0;
+    build_mg_last_leg = -1;
+    build_mg_grid_c = 2;
+    build_mg_grid_r = 1;
+    build_mg_tgt_c = 4;
+    build_mg_tgt_r = 0;
+    build_mg_locks = 0;
     scr_audio_play_ui("select");
 };
 
@@ -720,10 +734,17 @@ weld_advance_stage = function(_rating) {
 
     if (build_mg_stage < 2) {
         build_mg_stage++;
-        weld_timer = 300;
+        weld_timer = (build_mg_stage == 2) ? 480 : 360; // 8s for 5x4 grid, 6s for leg pump
         build_mg_cursor = 0.0;
         build_mg_dir = 1;
         build_mg_eye_phase = 0.0;
+        build_mg_leg_charge = 0.0;
+        build_mg_last_leg = -1;
+        build_mg_grid_c = 2;
+        build_mg_grid_r = 1;
+        build_mg_tgt_c = 0;
+        build_mg_tgt_r = 0;
+        build_mg_locks = 0;
     } else {
         var _tot = build_mg_results[0] + build_mg_results[1] + build_mg_results[2];
         weld_complete_calibration(_tot >= 4);

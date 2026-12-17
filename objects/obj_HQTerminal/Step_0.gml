@@ -47,23 +47,52 @@ if (quench_active) {
 if (weld_active) {
     weld_timer--;
     if (build_mg_stage == 1) {
-        build_mg_cursor += 0.024 * build_mg_dir;
-        if (build_mg_cursor >= 1.0) { build_mg_cursor = 1.0; build_mg_dir = -1; }
-        else if (build_mg_cursor <= 0.0) { build_mg_cursor = 0.0; build_mg_dir = 1; }
-        if (keyboard_check_pressed(vk_space)) {
-            var _r1 = (build_mg_cursor >= 0.40 && build_mg_cursor <= 0.60) ? 2 : ((build_mg_cursor >= 0.25 && build_mg_cursor <= 0.75) ? 1 : 0);
-            weld_advance_stage(_r1);
+        // Stage 2: Alternating Left/Right Leg Hydraulic Pump ([A]/[D] or Arrow Keys)
+        build_mg_leg_charge = max(0, build_mg_leg_charge - 0.14);
+        var _pump = -1;
+        if (keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_left)) _pump = 0;
+        else if (keyboard_check_pressed(ord("D")) || keyboard_check_pressed(vk_right)) _pump = 1;
+        if (_pump != -1) {
+            if (_pump != build_mg_last_leg) {
+                build_mg_leg_charge = min(100, build_mg_leg_charge + 18);
+                build_mg_last_leg = _pump;
+                scr_audio_play_ui("click");
+            } else {
+                build_mg_leg_charge = max(0, build_mg_leg_charge - 8);
+                scr_audio_play_ui("cancel");
+            }
+            if (build_mg_leg_charge >= 100) {
+                var _r1 = (weld_timer >= 180) ? 2 : ((weld_timer >= 90) ? 1 : 0);
+                weld_advance_stage(_r1);
+            }
         }
     } else if (build_mg_stage == 2) {
-        build_mg_eye_phase += 0.075;
-        if (keyboard_check_pressed(vk_space)) {
-            var _dx_e = abs(sin(build_mg_eye_phase) * 90);
-            var _r2 = (_dx_e <= 18) ? 2 : ((_dx_e <= 42) ? 1 : 0);
-            weld_advance_stage(_r2);
+        // Stage 3: 5x4 Optic Targeting Grid (WASD / Arrows rapid-succession target lock)
+        var _dc = (keyboard_check_pressed(ord("D")) || keyboard_check_pressed(vk_right)) - (keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_left));
+        var _dr = (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(vk_down)) - (keyboard_check_pressed(ord("W")) || keyboard_check_pressed(vk_up));
+        if (_dc != 0 || _dr != 0) {
+            build_mg_grid_c = clamp(build_mg_grid_c + _dc, 0, 4);
+            build_mg_grid_r = clamp(build_mg_grid_r + _dr, 0, 3);
+            scr_audio_play_ui("click");
+            if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
+                build_mg_locks++;
+                scr_audio_play_ui("select");
+                if (build_mg_locks >= 5) {
+                    weld_advance_stage(2);
+                } else {
+                    var _nc = irandom(4); var _nr = irandom(3);
+                    if (_nc == build_mg_grid_c && _nr == build_mg_grid_r) _nc = (_nc + 2) mod 5;
+                    build_mg_tgt_c = _nc;
+                    build_mg_tgt_r = _nr;
+                }
+            }
         }
     }
     if (weld_active && weld_timer <= 0) {
-        weld_advance_stage(0);
+        var _to_r = 0;
+        if (build_mg_stage == 1) _to_r = (build_mg_leg_charge >= 70) ? 1 : 0;
+        else if (build_mg_stage == 2) _to_r = (build_mg_locks >= 3) ? 1 : 0;
+        weld_advance_stage(_to_r);
     }
 }
 

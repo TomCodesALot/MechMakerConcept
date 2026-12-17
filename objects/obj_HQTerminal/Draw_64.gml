@@ -5885,7 +5885,7 @@ else if (active_tab == 1) {
             draw_set_alpha(1.0);
 
             scr_draw_snes_panel(_mw_x, _mw_y, _mw_w, _mw_h, "FANTASY-FORGE // 3-STAGE MECH ASSEMBLY", make_color_rgb(255, 200, 70), false, 0.05);
-            var _st_names = ["STAGE 1/3: ALLOY FITTING (WELD 3 SEAMS)", "STAGE 2/3: LEG ACTUATORS (PRESSURE LOCK)", "STAGE 3/3: EYE SENSORS (OPTIC ALIGN)"];
+            var _st_names = ["STAGE 1/3: ALLOY FITTING (WELD 3 SEAMS)", "STAGE 2/3: LEG ACTUATORS (ALTERNATE L/R PUMP)", "STAGE 3/3: EYE SENSORS (5x4 TARGET GRID)"];
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_mw_x + 20, _mw_y + 38, _st_names[build_mg_stage]);
             draw_set_color(c_yellow);
@@ -5931,44 +5931,82 @@ else if (active_tab == 1) {
                 draw_set_color(c_white);
                 draw_text(_mw_x + 150, _mw_y + 305, "Click all 3 glowing armor weld seams fast for +12% Hull!");
             } else if (build_mg_stage == 1) {
-                var _gx = _mw_x + 70; var _gy = _mw_y + 165; var _gw = 500; var _gh = 44;
+                // Stage 2: Alternating Twin-Leg Hydraulic Rhythm Pump
+                var _gx = _mw_x + 70; var _gy = _mw_y + 125; var _gw = 500; var _gh = 34;
                 draw_set_color(make_color_rgb(16, 22, 34));
                 draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, false);
-                draw_set_color(make_color_rgb(160, 120, 25));
-                draw_rectangle(_gx + _gw * 0.25, _gy + 3, _gx + _gw * 0.75, _gy + _gh - 3, false);
-                draw_set_color(make_color_rgb(50, 210, 110));
-                draw_rectangle(_gx + _gw * 0.40, _gy + 3, _gx + _gw * 0.60, _gy + _gh - 3, false);
+                draw_set_color(make_color_rgb(50, 210, 130));
+                draw_rectangle(_gx + 2, _gy + 2, _gx + floor((_gw - 4) * (build_mg_leg_charge / 100.0)), _gy + _gh - 2, false);
+                draw_set_color(make_color_rgb(100, 200, 255));
+                draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, true);
                 draw_set_color(c_white);
-                draw_rectangle(_gx + _gw * build_mg_cursor - 4, _gy - 4, _gx + _gw * build_mg_cursor + 4, _gy + _gh + 4, false);
+                draw_text(_gx + 170, _gy + 8, "SERVO PRESSURE: " + string(floor(build_mg_leg_charge)) + "%");
 
-                var _lb_hov = point_in_rectangle(_mx, _my, _mw_x + 200, _mw_y + 240, _mw_x + 440, _mw_y + 282);
-                if (_lb_hov && _click) {
-                    var _r1c = (build_mg_cursor >= 0.40 && build_mg_cursor <= 0.60) ? 2 : ((build_mg_cursor >= 0.25 && build_mg_cursor <= 0.75) ? 1 : 0);
-                    weld_advance_stage(_r1c);
+                var _ll_hov = point_in_rectangle(_mx, _my, _mw_x + 90, _mw_y + 195, _mw_x + 290, _mw_y + 255);
+                var _rl_hov = point_in_rectangle(_mx, _my, _mw_x + 350, _mw_y + 195, _mw_x + 550, _mw_y + 255);
+                var _l_nxt = (build_mg_last_leg != 0);
+                var _r_nxt = (build_mg_last_leg != 1);
+                if (_ll_hov && _click) {
+                    if (_l_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 18); build_mg_last_leg = 0; scr_audio_play_ui("click"); }
+                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 8); scr_audio_play_ui("cancel"); }
+                    if (build_mg_leg_charge >= 100) weld_advance_stage((weld_timer >= 180) ? 2 : 1);
                 }
-                scr_draw_snes_button(_mw_x + 200, _mw_y + 240, 240, 42, "[LOCK ACTUATORS / SPACE]", _lb_hov, false, make_color_rgb(80, 230, 140));
+                if (_rl_hov && _click) {
+                    if (_r_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 18); build_mg_last_leg = 1; scr_audio_play_ui("click"); }
+                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 8); scr_audio_play_ui("cancel"); }
+                    if (build_mg_leg_charge >= 100) weld_advance_stage((weld_timer >= 180) ? 2 : 1);
+                }
+                scr_draw_snes_button(_mw_x + 90, _mw_y + 195, 200, 60, "LEFT LEG [A]", _ll_hov, _l_nxt, _l_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
+                scr_draw_snes_button(_mw_x + 350, _mw_y + 195, 200, 60, "RIGHT LEG [D]", _rl_hov, _r_nxt, _r_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
+                draw_set_color(make_color_rgb(200, 220, 240));
+                draw_text(_mw_x + 125, _mw_y + 280, "Alternate LEFT [A] and RIGHT [D] fast to reach 100%!");
             } else {
-                var _ex = _mw_x + 320; var _ey = _mw_y + 185;
-                draw_set_color(make_color_rgb(16, 22, 34));
-                draw_rectangle(_mw_x + 120, _ey - 45, _mw_x + 520, _ey + 45, false);
-                draw_set_color(make_color_rgb(60, 220, 120));
-                draw_circle(_ex, _ey, 18, true);
-                draw_line(_ex - 26, _ey, _ex + 26, _ey);
-                draw_line(_ex, _ey - 26, _ex, _ey + 26);
+                // Stage 3: 5x4 Optic Targeting Grid (Move Reticle Across Grid to Targets)
+                draw_set_color(make_color_rgb(255, 215, 80));
+                draw_text(_mw_x + 20, _mw_y + 92, "LOCKS: " + string(build_mg_locks) + " / 5   (Use WASD / Arrows or Click Adjacent Cells!)");
+                var _gx0 = _mw_x + 160; var _gy0 = _mw_y + 118; var _cw = 62; var _ch = 44;
+                for (var gr = 0; gr < 4; gr++) {
+                    for (var gc = 0; gc < 5; gc++) {
+                        var _cx0 = _gx0 + gc * (_cw + 4);
+                        var _cy0 = _gy0 + gr * (_ch + 4);
+                        var _is_ret = (gc == build_mg_grid_c && gr == build_mg_grid_r);
+                        var _is_tgt = (gc == build_mg_tgt_c && gr == build_mg_tgt_r);
+                        var _is_adj = (abs(gc - build_mg_grid_c) + abs(gr - build_mg_grid_r) == 1);
+                        var _ghov = point_in_rectangle(_mx, _my, _cx0, _cy0, _cx0 + _cw, _cy0 + _ch);
 
-                var _rx_e = _ex + sin(build_mg_eye_phase) * 90;
-                draw_set_color(make_color_rgb(255, 70, 90));
-                draw_circle(_rx_e, _ey, 10, false);
-                draw_set_color(c_white);
-                draw_circle(_rx_e, _ey, 10, true);
+                        if (_ghov && _click && _is_adj) {
+                            build_mg_grid_c = gc; build_mg_grid_r = gr;
+                            scr_audio_play_ui("click");
+                            if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
+                                build_mg_locks++;
+                                scr_audio_play_ui("select");
+                                if (build_mg_locks >= 5) {
+                                    weld_advance_stage(2);
+                                } else {
+                                    var _nc2 = irandom(4); var _nr2 = irandom(3);
+                                    if (_nc2 == build_mg_grid_c && _nr2 == build_mg_grid_r) _nc2 = (_nc2 + 2) mod 5;
+                                    build_mg_tgt_c = _nc2; build_mg_tgt_r = _nr2;
+                                }
+                            }
+                        }
 
-                var _eb_hov = point_in_rectangle(_mx, _my, _mw_x + 200, _mw_y + 248, _mw_x + 440, _mw_y + 290);
-                if (_eb_hov && _click) {
-                    var _dx_ec = abs(sin(build_mg_eye_phase) * 90);
-                    var _r2c = (_dx_ec <= 18) ? 2 : ((_dx_ec <= 42) ? 1 : 0);
-                    weld_advance_stage(_r2c);
+                        draw_set_color(_is_tgt ? make_color_rgb(90, 25, 30) : (_is_adj ? make_color_rgb(24, 42, 62) : make_color_rgb(14, 20, 30)));
+                        draw_rectangle(_cx0, _cy0, _cx0 + _cw, _cy0 + _ch, false);
+                        draw_set_color(_is_ret ? c_lime : (_is_tgt ? make_color_rgb(255, 70, 80) : (_ghov && _is_adj ? c_aqua : make_color_rgb(45, 70, 100))));
+                        draw_rectangle(_cx0, _cy0, _cx0 + _cw, _cy0 + _ch, true);
+
+                        if (_is_tgt) {
+                            draw_set_color(make_color_rgb(255, 80, 90));
+                            draw_circle(_cx0 + _cw * 0.5, _cy0 + _ch * 0.5, 11, true);
+                            draw_circle(_cx0 + _cw * 0.5, _cy0 + _ch * 0.5, 4, false);
+                        }
+                        if (_is_ret) {
+                            draw_set_color(c_lime);
+                            draw_line(_cx0 + 8, _cy0 + _ch * 0.5, _cx0 + _cw - 8, _cy0 + _ch * 0.5);
+                            draw_line(_cx0 + _cw * 0.5, _cy0 + 6, _cx0 + _cw * 0.5, _cy0 + _ch - 6);
+                        }
+                    }
                 }
-                scr_draw_snes_button(_mw_x + 200, _mw_y + 248, 240, 42, "[ALIGN SENSORS / SPACE]", _eb_hov, false, make_color_rgb(100, 210, 255));
             }
         }
     }
