@@ -2266,6 +2266,34 @@ if (instance_exists(obj_GameManager)) {
                     add_log("[ALLOY PASSIVE] " + _au.callsign + " Tachyon Superalloy Overdrive (+1 AP)");
                 }
 
+                // Research-Unlocked Munition & Subsystem Loadout Modifiers
+                var _mun_id = variable_struct_exists(_dm, "munition_id") ? _dm.munition_id : "STD";
+                var _sub_id = variable_struct_exists(_dm, "subsystem_id") ? _dm.subsystem_id : "NONE";
+                _au.munition_id = _mun_id;
+                _au.subsystem_id = _sub_id;
+                var _mun_def = scr_loadout_get_def(scr_loadout_get_munitions(), _mun_id);
+                var _sub_def = scr_loadout_get_def(scr_loadout_get_subsystems(), _sub_id);
+                if (_mun_def.range_bonus > 0 && variable_struct_exists(_au, "weapons")) {
+                    for (var wi = 0; wi < array_length(_au.weapons); wi++) {
+                        _au.weapons[wi].range_max += _mun_def.range_bonus;
+                    }
+                }
+                if (_sub_def.move_bonus > 0) _au.move_range += _sub_def.move_bonus;
+                if (_sub_def.acc_bonus > 0) _au.accuracy = min(99, _au.accuracy + _sub_def.acc_bonus);
+                if (_sub_def.hp_mult > 1.0 && variable_struct_exists(_au, "components")) {
+                    var _hparts = ["torso", "arm_left", "arm_right", "legs", "head"];
+                    for (var hp_i = 0; hp_i < array_length(_hparts); hp_i++) {
+                        if (variable_struct_exists(_au.components, _hparts[hp_i])) {
+                            var _hc = variable_struct_get(_au.components, _hparts[hp_i]);
+                            _hc.max = floor(_hc.max * _sub_def.hp_mult);
+                            _hc.cur = floor(_hc.cur * _sub_def.hp_mult);
+                        }
+                    }
+                }
+                if (_mun_def.id != "STD" || _sub_def.id != "NONE") {
+                    add_log("[LOADOUT] " + _au.callsign + " equipped " + _mun_def.label + " / " + _sub_def.label);
+                }
+
                 // Pillar 3: Pre-Battle Hull Attrition Sync
                 var _cond_pct = variable_struct_exists(_dm, "current_condition_pct") ? clamp(_dm.current_condition_pct, 0.25, 1.0) : 1.0;
                 if (_cond_pct < 0.99 && variable_struct_exists(_au, "components")) {
@@ -3650,6 +3678,11 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         _raw_dmg = floor(_raw_dmg * 1.15);
     } else if ((_atk_alloy == "alloy_depleted_actinide" || _atk_alloy == "alloy_solar_crimson") && (_wpn_type == "BALLISTIC" || _wpn_type == "MELEE" || _wpn_type == "ORDNANCE")) {
         _raw_dmg = floor(_raw_dmg * 1.15);
+    }
+    var _atk_mun_id = variable_struct_exists(_atk, "munition_id") ? _atk.munition_id : "STD";
+    if (_atk_mun_id != "STD") {
+        var _atk_mun = scr_loadout_get_def(scr_loadout_get_munitions(), _atk_mun_id);
+        _raw_dmg = floor(_raw_dmg * _atk_mun.dmg_mult);
     }
 
     // Mitigation Calculation with Brace Stance & Vanguard Screening (Refined Combat System)

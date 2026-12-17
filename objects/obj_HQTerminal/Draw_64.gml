@@ -5046,6 +5046,38 @@ else if (rd_subtab == 1) {
                     draw_set_color(_cond_pct < 0.99 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140));
                     draw_text(_rx, _rep_y + 18, "STRUCTURAL INTEGRITY: " + string(_cond_int) + "%");
 
+                    // Research-Unlocked Munition & Subsystem Loadout Toggles
+                    var _muns = scr_loadout_get_munitions();
+                    var _subs = scr_loadout_get_subsystems();
+                    var _cur_mun = scr_loadout_get_def(_muns, variable_struct_exists(_active_suit, "munition_id") ? _active_suit.munition_id : "STD");
+                    var _cur_sub = scr_loadout_get_def(_subs, variable_struct_exists(_active_suit, "subsystem_id") ? _active_suit.subsystem_id : "NONE");
+
+                    var _mx1 = _rx; var _my1 = _rep_y + 40; var _mw = 318; var _mh = 24;
+                    var _mhov = point_in_rectangle(_mx, _my, _mx1, _my1, _mx1 + _mw, _my1 + _mh);
+                    draw_set_color(_mhov ? make_color_rgb(45, 70, 105) : make_color_rgb(22, 32, 48));
+                    draw_rectangle(_mx1, _my1, _mx1 + _mw, _my1 + _mh, false);
+                    draw_set_color(make_color_rgb(100, 200, 255));
+                    draw_rectangle(_mx1, _my1, _mx1 + _mw, _my1 + _mh, true);
+                    draw_set_color(make_color_rgb(220, 240, 255));
+                    draw_text(_mx1 + 8, _my1 + 4, "AMMO: " + _cur_mun.label + " (" + _cur_mun.desc + ")");
+                    if (_mhov && mouse_check_button_pressed(mb_left)) {
+                        scr_loadout_cycle(_active_suit, "munition_id", _muns);
+                        scr_audio_play_ui("click");
+                    }
+
+                    var _sx1 = _rx; var _sy1 = _rep_y + 68;
+                    var _shov = point_in_rectangle(_mx, _my, _sx1, _sy1, _sx1 + _mw, _sy1 + _mh);
+                    draw_set_color(_shov ? make_color_rgb(45, 70, 105) : make_color_rgb(22, 32, 48));
+                    draw_rectangle(_sx1, _sy1, _sx1 + _mw, _sy1 + _mh, false);
+                    draw_set_color(make_color_rgb(130, 230, 170));
+                    draw_rectangle(_sx1, _sy1, _sx1 + _mw, _sy1 + _mh, true);
+                    draw_set_color(make_color_rgb(220, 255, 235));
+                    draw_text(_sx1 + 8, _sy1 + 4, "MOD: " + _cur_sub.label + " (" + _cur_sub.desc + ")");
+                    if (_shov && mouse_check_button_pressed(mb_left)) {
+                        scr_loadout_cycle(_active_suit, "subsystem_id", _subs);
+                        scr_audio_play_ui("click");
+                    }
+
                     // Sortie Deployment Squad Toggle (4-Slot Picker)
                     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_sortie_slot")) {
                         var _s_slot = obj_GameManager.get_sortie_slot(_real_sel_idx);

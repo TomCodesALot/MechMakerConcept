@@ -1271,3 +1271,58 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
         }
     }
 }
+
+// =========================================================================
+// 4. HANGAR MUNITION & SUBSYSTEM LOADOUT BRIDGE (Research Tree -> Combat)
+// =========================================================================
+function scr_loadout_get_munitions() {
+    static _m = [
+        { id: "STD",        label: "STD ROUNDS",   tech_req: "",                               dmg_mult: 1.00, range_bonus: 0, wpn_type: "",          desc: "Baseline factory ammo" },
+        { id: "HE_SWARM",   label: "HE SHRAPNEL",  tech_req: "tech_wpn_hydra_rockets",         dmg_mult: 1.10, range_bonus: 0, wpn_type: "ORDNANCE",  desc: "+10% DMG (Explosive)" },
+        { id: "SABOT",      label: "SABOT AP",     tech_req: "tech_wpn_hyper_velocity_rifle",  dmg_mult: 1.15, range_bonus: 1, wpn_type: "BALLISTIC", desc: "+15% DMG, +1 Range" },
+        { id: "BEAM_PULSE", label: "PULSE CELL",   tech_req: "tech_wpn_beam_carbine",          dmg_mult: 1.18, range_bonus: 0, wpn_type: "ENERGY",    desc: "+18% DMG (Energy)" },
+        { id: "RAIL_SLAG",  label: "DU RAIL SLUG", tech_req: "tech_wpn_electromagnetic_railgun", dmg_mult: 1.25, range_bonus: 0, wpn_type: "BALLISTIC", desc: "+25% Kinetic Pen" }
+    ];
+    return _m;
+}
+
+function scr_loadout_get_subsystems() {
+    static _s = [
+        { id: "NONE",     label: "STD FRAME",      tech_req: "",                           hp_mult: 1.00, move_bonus: 0, acc_bonus: 0,  desc: "No aux module" },
+        { id: "REACTIVE", label: "REACTIVE SKIRT", tech_req: "tech_sld_ballistic_buckler", hp_mult: 1.15, move_bonus: 0, acc_bonus: 0,  desc: "+15% Hull HP" },
+        { id: "VERNIER",  label: "VERNIER GIMBAL", tech_req: "tech_upg_vernier_gimbals",   hp_mult: 1.00, move_bonus: 1, acc_bonus: 0,  desc: "+1 Move Range" },
+        { id: "RADOME",   label: "SENSOR RADOME",  tech_req: "tech_upg_multi_sensor_radome", hp_mult: 1.00, move_bonus: 0, acc_bonus: 10, desc: "+10% Accuracy" }
+    ];
+    return _s;
+}
+
+function scr_loadout_is_unlocked(_tech_req) {
+    if (_tech_req == "" || is_undefined(_tech_req)) return true;
+    var _sys = scr_research_get_system();
+    if (is_undefined(_sys) || !variable_struct_exists(_sys, "unlocked_techs")) return false;
+    return variable_struct_exists(_sys.unlocked_techs, _tech_req) && _sys.unlocked_techs[$ _tech_req];
+}
+
+function scr_loadout_get_def(_list, _id) {
+    for (var i = 0; i < array_length(_list); i++) {
+        if (_list[i].id == _id) return _list[i];
+    }
+    return _list[0];
+}
+
+function scr_loadout_cycle(_mech, _field, _list) {
+    var _cur = variable_struct_exists(_mech, _field) ? variable_struct_get(_mech, _field) : _list[0].id;
+    var _cur_idx = 0;
+    for (var i = 0; i < array_length(_list); i++) {
+        if (_list[i].id == _cur) { _cur_idx = i; break; }
+    }
+    var _n = array_length(_list);
+    for (var step = 1; step <= _n; step++) {
+        var _cand = _list[(_cur_idx + step) % _n];
+        if (scr_loadout_is_unlocked(_cand.tech_req)) {
+            variable_struct_set(_mech, _field, _cand.id);
+            return _cand.id;
+        }
+    }
+    return _cur;
+}
