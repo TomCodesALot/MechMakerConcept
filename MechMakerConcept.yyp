@@ -2484,186 +2484,6 @@
     },
     {
       "id": {
-        "name": "s",
-        "path": "sprites/s/s.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "p",
-        "path": "sprites/p/p.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "r",
-        "path": "sprites/r/r.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "_",
-        "path": "sprites/_/_.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "m",
-        "path": "sprites/m/m.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "s",
-        "path": "sprites/s/s.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "_",
-        "path": "sprites/_/_.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "t",
-        "path": "sprites/t/t.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "i",
-        "path": "sprites/i/i.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "t",
-        "path": "sprites/t/t.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "a",
-        "path": "sprites/a/a.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "n",
-        "path": "sprites/n/n.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "_",
-        "path": "sprites/_/_.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "p",
-        "path": "sprites/p/p.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "r",
-        "path": "sprites/r/r.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "o",
-        "path": "sprites/o/o.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "t",
-        "path": "sprites/t/t.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "o",
-        "path": "sprites/o/o.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "_",
-        "path": "sprites/_/_.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "f",
-        "path": "sprites/f/f.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "i",
-        "path": "sprites/i/i.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "r",
-        "path": "sprites/r/r.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "e",
-        "path": "sprites/e/e.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "u",
-        "path": "sprites/u/u.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "d",
-        "path": "sprites/d/d.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "h",
-        "path": "sprites/h/h.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "k",
-        "path": "sprites/k/k.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "c",
-        "path": "sprites/c/c.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "g",
-        "path": "sprites/g/g.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "l",
-        "path": "sprites/l/l.yy"
-      }
-    },
-    {
-      "id": {
         "name": "spr_tok_bloodhound",
         "path": "sprites/spr_tok_bloodhound/spr_tok_bloodhound.yy"
       }
@@ -2684,6 +2504,72 @@
       "id": {
         "name": "spr_tok_kage",
         "path": "sprites/spr_tok_kage/spr_tok_kage.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_kage_fire",
+        "path": "sprites/spr_ms_kage_fire/spr_ms_kage_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_kage_hit_kinetic",
+        "path": "sprites/spr_ms_kage_hit_kinetic/spr_ms_kage_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_marauder_fire",
+        "path": "sprites/spr_ms_marauder_fire/spr_ms_marauder_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_aegis_visor_hit",
+        "path": "sprites/spr_ms_pmc_aegis_visor_hit/spr_ms_pmc_aegis_visor_hit.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_colossus_forge_destroyed",
+        "path": "sprites/spr_ms_pmc_colossus_forge_destroyed/spr_ms_pmc_colossus_forge_destroyed.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_colossus_forge_hit",
+        "path": "sprites/spr_ms_pmc_colossus_forge_hit/spr_ms_pmc_colossus_forge_hit.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_stratos_vector_destroyed",
+        "path": "sprites/spr_ms_pmc_stratos_vector_destroyed/spr_ms_pmc_stratos_vector_destroyed.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_stratos_vector_hit",
+        "path": "sprites/spr_ms_pmc_stratos_vector_hit/spr_ms_pmc_stratos_vector_hit.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ronin_fire",
+        "path": "sprites/spr_ms_ronin_fire/spr_ms_ronin_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ronin_hit_kinetic",
+        "path": "sprites/spr_ms_ronin_hit_kinetic/spr_ms_ronin_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_titan_proto_fire",
+        "path": "sprites/spr_ms_titan_proto_fire/spr_ms_titan_proto_fire.yy"
       }
     }
   ],
