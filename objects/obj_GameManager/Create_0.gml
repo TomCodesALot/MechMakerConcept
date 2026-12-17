@@ -2552,6 +2552,19 @@ fabricate_mech_advanced = function(_blueprint_id, _name, _days, _cost_cr, _alloy
 };
 
 // 9c. Lineage-Locked PMC Foundry Variant Builder & Fabrication Pipeline (Slice A & B)
+alloy_catalog = {
+    alloy_vanguard_comp:      { name: "Vanguard Composite",  color: make_color_rgb(110, 145, 115), is_custom: false },
+    alloy_hyperion_matrix:    { name: "Hyperion Matrix",     color: make_color_rgb(80, 175, 235),  is_custom: false },
+    alloy_aerosteel_flux:     { name: "AeroSteel Flux",      color: make_color_rgb(165, 210, 235), is_custom: false },
+    alloy_adamantine_carbide: { name: "Adamantine Carbide",  color: make_color_rgb(95, 105, 120),  is_custom: false },
+    alloy_chobham_reactive:   { name: "Chobham Reactive",    color: make_color_rgb(155, 140, 95),  is_custom: false },
+    alloy_scrapper_slag:      { name: "Scrapper Slag",       color: make_color_rgb(140, 95, 70),   is_custom: false },
+    alloy_carbon_nanoweave:   { name: "Carbon Nanoweave",    color: make_color_rgb(55, 60, 72),    is_custom: false },
+    alloy_solar_crimson:      { name: "Solar Crimson",       color: make_color_rgb(210, 70, 65),   is_custom: false },
+    alloy_depleted_actinide:  { name: "Depleted Actinide",   color: make_color_rgb(120, 175, 75),  is_custom: false },
+    alloy_tachyon_superalloy: { name: "Tachyon Superalloy",  color: make_color_rgb(165, 115, 245), is_custom: false }
+};
+
 is_alloy_unlocked = function(_alloy_id) {
     // Tier 1: Unlocked Day 1
     if (_alloy_id == "alloy_vanguard_comp" || _alloy_id == "alloy_scrapper_slag" || _alloy_id == "alloy_aerosteel_flux") return true;
