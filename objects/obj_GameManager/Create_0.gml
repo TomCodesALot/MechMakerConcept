@@ -1199,6 +1199,37 @@ record_chassis_salvage = function(_chassis_key, _display_name) {
     return { count: _cur, unlocked: (_cur >= 3), newly_unlocked: _newly, name: _display_name };
 };
 
+stamp_foreign_chassis = function(_suit_struct, _alloy_id = "alloy_vanguard_comp") {
+    if (!is_struct(_suit_struct)) return false;
+    var _cost_cr = 18000;
+    var _cost_tung = 15;
+    var _cur_tung = variable_struct_exists(inventory.raw_materials, "mat_tungsten") ? inventory.raw_materials.mat_tungsten : 0;
+    if (funds < _cost_cr || _cur_tung < _cost_tung) return false;
+    funds -= _cost_cr;
+    inventory.raw_materials.mat_tungsten = _cur_tung - _cost_tung;
+
+    var _sname = variable_struct_exists(_suit_struct, "name") ? _suit_struct.name : "Captured Chassis";
+    var _sid = variable_struct_exists(_suit_struct, "id") ? _suit_struct.id : "ironclad";
+    var _mtype = variable_struct_exists(_suit_struct, "mech_type") ? _suit_struct.mech_type : _sid;
+    var _new_id = "salv_" + _sid + "_" + string(array_length(inventory.deployable_mechs) + 1);
+    var _new_mech = {
+        id: _new_id,
+        name: _sname + " [RE]",
+        callsign: string_upper(string_copy(_sname, 1, 8)),
+        chassis_id: _sid,
+        mech_type: _mtype,
+        alloy_id: _alloy_id,
+        munition_id: "STD",
+        subsystem_id: "NONE",
+        current_condition_pct: 1.0,
+        status: "READY",
+        armor_rating: variable_struct_exists(_suit_struct, "armor_rating") ? _suit_struct.armor_rating : 700,
+        structure_hp: variable_struct_exists(_suit_struct, "structure_hp") ? _suit_struct.structure_hp : 1800
+    };
+    array_push(inventory.deployable_mechs, _new_mech);
+    return true;
+};
+
 repair_deployable_mech = function(_mech_idx) {
     if (!variable_struct_exists(inventory, "deployable_mechs")) return false;
     var _mechs = inventory.deployable_mechs;

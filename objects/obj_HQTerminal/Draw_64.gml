@@ -5187,7 +5187,7 @@ else if (rd_subtab == 1) {
 
                     // L3: 4-Slot Sortie Squad Preview Strip
                     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_sortie_ids")) {
-                        var _sq_y = _rep_y + 74;
+                        var _sq_y = (_cond_pct < 0.99) ? (_rep_y + 144) : (_rep_y + 114);
                         var _sq_w = 158;
                         draw_set_color(make_color_rgb(100, 220, 255));
                         draw_text_transformed(_rx, _sq_y - 14, "ACTIVE SORTIE SQUADRON (4 SLOTS):", 0.72, 0.72, 0);
@@ -5214,6 +5214,49 @@ else if (rd_subtab == 1) {
                             var _m_lbl = !is_undefined(_found_m) ? string_copy(_found_m.name, 1, 14) : "[EMPTY]";
                             draw_text_transformed(_sqx + 6, _sq_y + 17, _m_lbl, 0.68, 0.68, 0);
                         }
+                    }
+                } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "chassis_salvage_progress")) {
+                    // Salvage Blueprint Reverse-Engineering Panel (bp_archive_source == 1)
+                    var _rev_y = _var_y + 98;
+                    var _bp_key = string(variable_struct_get(_active_suit, "id") ?? "");
+                    var _bp_mtype = string(variable_struct_get(_active_suit, "mech_type") ?? _bp_key);
+                    var _s_prog = 0;
+                    if (variable_struct_exists(obj_GameManager.chassis_salvage_progress, _bp_key)) {
+                        _s_prog = variable_struct_get(obj_GameManager.chassis_salvage_progress, _bp_key);
+                    } else if (variable_struct_exists(obj_GameManager.chassis_salvage_progress, _bp_mtype)) {
+                        _s_prog = variable_struct_get(obj_GameManager.chassis_salvage_progress, _bp_mtype);
+                    }
+                    var _s_unlk = (_s_prog >= 3)
+                        || (variable_struct_exists(obj_GameManager.unlocked_foreign_chassis, _bp_key) && variable_struct_get(obj_GameManager.unlocked_foreign_chassis, _bp_key))
+                        || (variable_struct_exists(obj_GameManager.unlocked_foreign_chassis, _bp_mtype) && variable_struct_get(obj_GameManager.unlocked_foreign_chassis, _bp_mtype));
+
+                    draw_set_color(make_color_rgb(255, 210, 80));
+                    draw_text(_rx, _rev_y, "REVERSE-ENGINEERING SALVAGE INTEL: [" + string(min(3, _s_prog)) + " / 3 WRECK CORES]");
+                    draw_set_color(make_color_rgb(16, 22, 32));
+                    draw_rectangle(_rx, _rev_y + 20, _rx + 320, _rev_y + 34, false);
+                    draw_set_color(_s_unlk ? make_color_rgb(60, 220, 120) : make_color_rgb(64, 190, 255));
+                    draw_rectangle(_rx, _rev_y + 20, _rx + floor(320 * clamp(_s_prog / 3.0, 0, 1)), _rev_y + 34, false);
+                    draw_set_color(make_color_rgb(60, 90, 125));
+                    draw_rectangle(_rx, _rev_y + 20, _rx + 320, _rev_y + 34, true);
+
+                    if (_s_unlk) {
+                        var _cur_tung_r = variable_struct_exists(obj_GameManager.inventory.raw_materials, "mat_tungsten") ? obj_GameManager.inventory.raw_materials.mat_tungsten : 0;
+                        var _can_fab = (obj_GameManager.funds >= 18000 && _cur_tung_r >= 15);
+                        var _fbx1 = _rx; var _fby1 = _rev_y + 42;
+                        var _fb_hov = point_in_rectangle(_mx, _my, _fbx1, _fby1, _fbx1 + 320, _fby1 + 28);
+                        scr_draw_snes_button(_fbx1, _fby1, 320, 28, "FABRICATE CHASSIS (18000 Cr + 15 Tung)", _fb_hov, false, _can_fab ? make_color_rgb(70, 220, 140) : make_color_rgb(160, 80, 80));
+                        if (_fb_hov && mouse_check_button_pressed(mb_left)) {
+                            if (_can_fab && obj_GameManager.stamp_foreign_chassis(_active_suit)) {
+                                scr_audio_play_ui("confirm");
+                                show_toast("FABRICATED: " + string(_active_suit.name) + " [RE] added to Hangar!", c_lime);
+                            } else {
+                                scr_audio_play_ui("cancel");
+                                show_toast("NEED 18,000 Cr + 15 Tungsten!", c_red);
+                            }
+                        }
+                    } else {
+                        draw_set_color(make_color_rgb(150, 170, 195));
+                        draw_text(_rx, _rev_y + 42, "Destroy " + string(max(1, 3 - _s_prog)) + " more matching enemy unit(s) in combat to decode.");
                     }
                 }
             }
