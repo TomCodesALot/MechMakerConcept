@@ -2625,6 +2625,36 @@
         "name": "spr_tok_iron_reaver",
         "path": "sprites/spr_tok_iron_reaver/spr_tok_iron_reaver.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_ms_iron_reaver_fire",
+        "path": "sprites/spr_ms_iron_reaver_fire/spr_ms_iron_reaver_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_iron_reaver_hit_kinetic",
+        "path": "sprites/spr_ms_iron_reaver_hit_kinetic/spr_ms_iron_reaver_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_chronos",
+        "path": "sprites/spr_tok_chronos/spr_tok_chronos.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_chronos_fire",
+        "path": "sprites/spr_ms_chronos_fire/spr_ms_chronos_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_chronos_hit_kinetic",
+        "path": "sprites/spr_ms_chronos_hit_kinetic/spr_ms_chronos_hit_kinetic.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

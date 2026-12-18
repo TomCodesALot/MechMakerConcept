@@ -136,6 +136,10 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 50; _my_off = -91; _ex_off = 16; _ey_off = -93;
     } else if (string_pos("vandal", _sid) > 0) {
         _mx_off = 56; _my_off = -77; _ex_off = 22; _ey_off = -80;
+    } else if (string_pos("iron_reaver", _sid) > 0) {
+        _mx_off = 52; _my_off = -78; _ex_off = 16; _ey_off = -82;
+    } else if (string_pos("chronos", _sid) > 0) {
+        _mx_off = 58; _my_off = -84; _ex_off = 18; _ey_off = -86;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {
