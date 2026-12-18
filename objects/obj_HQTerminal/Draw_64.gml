@@ -2895,7 +2895,7 @@ if (active_tab == 0) {
     if (rd_subtab == 0) {
         var _c_x = _pan_x + 20;
         var _c_y = _pan_y + 44;
-        var _c_w = 640;
+        var _c_w = 680;
         var _c_h = _pan_h - 56;
 
         draw_set_color(make_color_rgb(8, 12, 16));
@@ -3192,8 +3192,19 @@ if (active_tab == 0) {
             scr_draw_snes_button(_syn_btn_x, _exec_y, _syn_btn_w, 38, ">> COOK & QUENCH ALLOY (" + crucible_process_method + ") <<", _syn_hov, false, make_color_rgb(60, 240, 120));
         }
 
+        // Advanced Metallurgy Drawer Toggle (Hides Overclock, Refinery, Process Methods & Presets by default)
+        var _adv_tog_y = _exec_y + 44;
+        var _adv_tog_w = 180;
+        var _adv_tog_hov = (_mx >= _win_x && _mx <= _win_x + _adv_tog_w && _my >= _adv_tog_y && _my <= _adv_tog_y + 24);
+        if (_adv_tog_hov && _click) {
+            crucible_advanced_open = !crucible_advanced_open;
+            scr_audio_play_ui("tab");
+        }
+        scr_draw_snes_button(_win_x, _adv_tog_y, _adv_tog_w, 24, crucible_advanced_open ? "[- HIDE ADVANCED]" : "[+ ADVANCED OPS]", _adv_tog_hov, crucible_advanced_open, make_color_rgb(110, 195, 240));
+
+        if (crucible_advanced_open) {
         // Refinery Purity & Process Method Bar (Schedule 1 Mixing + Extraction Loop)
-        var _pm_y = _exec_y + 44;
+        var _pm_y = _adv_tog_y + 28;
         var _gm_ref = instance_exists(obj_GameManager) ? obj_GameManager : undefined;
         var _ctier = !is_undefined(_gm_ref) ? (_gm_ref.facilities.crucible_tier ?? 1) : 1;
         var _mtier = (!is_undefined(_gm_ref) && variable_struct_exists(_gm_ref, "research_tracks")) ? (_gm_ref.research_tracks.mining_tier ?? 1) : 1;
@@ -3274,6 +3285,7 @@ if (active_tab == 0) {
             }
             scr_draw_snes_button(_prx, _h1_y, 146, 22, "P" + string(pr + 1) + ": " + string_copy(string_upper(_pr_item.name), 1, 11), _pr_hov, false, make_color_rgb(95, 195, 240));
         }
+        } // end crucible_advanced_open
 
         // =========================================================================
         // RIGHT PANEL: CHROMATIC ALLOY METALLURGY CODEX & LIVE COLOR PREVIEW (DOC 14)

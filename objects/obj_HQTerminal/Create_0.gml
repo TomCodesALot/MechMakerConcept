@@ -1296,8 +1296,9 @@ campaign_endless_mode = false;
 // Phase E2: Cosmetic Squadron Formation Role Tags (No combat stat modifiers)
 squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];
 
-// Phase G2: Crucible Catalyst Overclock Toggle
+// Phase G2: Crucible Catalyst Overclock & Advanced Drawer Toggle
 crucible_overclock_enabled = false;
+crucible_advanced_open = false;
 
 // Phase H2: Hangar Fleet Quick-Sort Filter
 hangar_fleet_filter = "ALL"; // "ALL", "READY", "DAMAGED", "SORTIE"
