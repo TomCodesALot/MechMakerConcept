@@ -117,38 +117,43 @@ scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, "[ESC: RETREAT HQ]", _ret_h
 
 // 1b. PROLOGUE AMBUSH DIRECTIVE (DOC 51)
 var _is_prologue_combat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
+var _has_top_ribbon = (_is_prologue_combat || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4));
 if (_is_prologue_combat) {
     var _pb_y = 50;
-    var _pb_w = _gw - 40;
+    var _pb_w = min(_gw - 40, stack_drawer_x - 36);
     var _pb_h = 24;
     draw_set_color(make_color_rgb(18, 28, 42));
     draw_rectangle(20, _pb_y, 20 + _pb_w, _pb_y + _pb_h, false);
     draw_set_color(make_color_rgb(0, 240, 255));
     draw_rectangle(20, _pb_y, 20 + _pb_w, _pb_y + _pb_h, true);
     draw_set_color(make_color_rgb(100, 230, 255));
-    draw_text(28, _pb_y + 4, "★ PROLOGUE SORTIE // DAWN OF THE MOBILE SUIT // PILOT GHA-00 PROTOTYPE // NEUTRALIZE 3 PIRATE RAIDER CRAFT ★");
+    var _pb_txt = "★ PROLOGUE SORTIE // GHA-00 PROTOTYPE // NEUTRALIZE 3 PIRATE RAIDER CRAFT ★";
+    var _pb_sc = min(0.88, (_pb_w - 16) / max(1, string_width(_pb_txt)));
+    draw_text_transformed(28, _pb_y + 5, _pb_txt, _pb_sc, _pb_sc, 0);
 }
 
 // 1b. OPERATION GROUNDWORK // CADRE COMBAT GUIDANCE (DOC 50)
 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4) {
     var _tb_y = 50;
-    var _tb_w = _gw - 40;
+    var _tb_w = min(_gw - 40, stack_drawer_x - 36);
     var _tb_h = 24;
     draw_set_color(make_color_rgb(14, 20, 32));
     draw_rectangle(20, _tb_y, 20 + _tb_w, _tb_y + _tb_h, false);
     draw_set_color(make_color_rgb(255, 180, 40));
     draw_rectangle(20, _tb_y, 20 + _tb_w, _tb_y + _tb_h, true);
     draw_set_color(make_color_rgb(255, 220, 80));
-    draw_text(28, _tb_y + 4, "★ CADRE TACTICAL INSTRUCTION: 1. Click Unit -> 2. Click Cyan Tile to Move -> 3. Click [ATTACK] -> 4. Choose Aimed Limb Shot!");
+    var _tb_txt = "CADRE TACTICAL INSTRUCTION: 1. Click Blue Hex to Move | 2. Click [A] ATTACK then Red Enemy";
+    var _tb_sc = min(0.88, (_tb_w - 16) / max(1, string_width(_tb_txt)));
+    draw_text_transformed(28, _tb_y + 5, _tb_txt, _tb_sc, _tb_sc, 0);
 }
 
 
 // =========================================================================
-// 2. ACTIVE UNIT STATUS & AP/HEAT HUD (Middle-Left, y: 56 to 110)
+// 2. ACTIVE UNIT STATUS & AP/HEAT HUD (Middle-Left)
 // =========================================================================
 if (_cur_u != undefined) {
     var _stat_x = 20;
-    var _stat_y = 56;
+    var _stat_y = _has_top_ribbon ? 78 : 54;
     var _stat_w = min(680, stack_drawer_x - 40);
     scr_draw_snes_panel(_stat_x, _stat_y, _stat_w, 50, "", -1, false, 0.03);
 
@@ -297,8 +302,8 @@ if (_dr_x < _gw - 30) {
     var _tile_stack = (_cur_u != undefined) ? get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team) : [];
     var _stack_cnt = array_length(_tile_stack);
 
-    // Sub-header controls
-    var _btn_reorg_w = 140;
+    // Sub-header controls (dynamic fit inside _dr_w)
+    var _btn_reorg_w = floor((_dr_w - 30) * 0.48);
     var _btn_reorg_h = 24;
     var _btn_reorg_x = _dr_x + 12;
     var _btn_reorg_y = _dr_y + 12;
@@ -306,20 +311,22 @@ if (_dr_x < _gw - 30) {
     if (_rhov && _click && _cur_u != undefined) {
         reorganize_stack(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
     }
-    scr_draw_snes_button(_btn_reorg_x, _btn_reorg_y, _btn_reorg_w, _btn_reorg_h, "[R] SWAP ROWS ⇄", _rhov, false, make_color_rgb(100, 220, 255));
+    scr_draw_snes_button(_btn_reorg_x, _btn_reorg_y, _btn_reorg_w, _btn_reorg_h, "[R] SWAP ROWS", _rhov, false, make_color_rgb(100, 220, 255));
 
-    var _btn_split_w = 148;
-    var _btn_split_x = _btn_reorg_x + _btn_reorg_w + 8;
+    var _btn_split_w = floor((_dr_w - 30) * 0.52);
+    var _btn_split_x = _btn_reorg_x + _btn_reorg_w + 6;
     var _shov = (_mx >= _btn_split_x && _mx <= _btn_split_x + _btn_split_w && _my >= _btn_reorg_y && _my <= _btn_reorg_y + _btn_reorg_h);
     if (_shov && _click) {
         split_mode_active = !split_mode_active;
         scr_audio_play_ui("click");
     }
-    scr_draw_snes_button(_btn_split_x, _btn_reorg_y, _btn_split_w, _btn_reorg_h, split_mode_active ? "[✓] SPLIT ACTIVE" : "[S] SPLIT SQUAD", _shov, split_mode_active, split_mode_active ? make_color_rgb(0, 240, 140) : make_color_rgb(240, 190, 50));
+    scr_draw_snes_button(_btn_split_x, _btn_reorg_y, _btn_split_w, _btn_reorg_h, split_mode_active ? "[OK] SPLIT ON" : "[S] SPLIT", _shov, split_mode_active, split_mode_active ? make_color_rgb(0, 240, 140) : make_color_rgb(240, 190, 50));
 
     // Stack Count Summary Banner
     draw_set_color(make_color_rgb(160, 190, 220));
-    draw_text(_dr_x + 14, _dr_y + 40, "CURRENT CELL OCCUPANCY: [" + string(_stack_cnt) + "/6 UNITS]");
+    var _occ_txt = "CELL OCCUPANCY: [" + string(_stack_cnt) + "/6 UNITS]";
+    var _occ_sc = min(0.90, (_dr_w - 28) / max(1, string_width(_occ_txt)));
+    draw_text_transformed(_dr_x + 14, _dr_y + 40, _occ_txt, _occ_sc, _occ_sc, 0);
 
     // Section 1: Vanguard (Frontline 1-3)
     draw_set_color(make_color_rgb(255, 215, 60));
@@ -334,7 +341,7 @@ if (_dr_x < _gw - 30) {
         var _is_vanguard = (s < 3);
         var _card_y = _is_vanguard ? (_dr_y + 80 + s * 92) : (_dr_y + 385 + (s - 3) * 92);
         var _card_x = _dr_x + 12;
-        var _card_w = 296;
+        var _card_w = _dr_w - 24;
         var _card_h = 86;
 
         if (s < _stack_cnt) {
@@ -476,18 +483,23 @@ var _act_y = 704;
 var _act_w = min(1010, stack_drawer_x - 36);
 var _act_h = 50;
 
+// Plain-English Context Help Strip (y: 682..700)
+var _help_txt = "TIP: Click a BLUE hex to Move  |  Press [A] or click a RED enemy to Attack  |  [SPC] End Turn";
+if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any highlighted BLUE hex to reposition. (E+1 = High Ground cover bonus)";
+else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to engage. Aim for Torso/Head or sever Weapons!";
+
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
 var _cmd_buttons = [
-    { label: "[M] MARCH", mode: COMBAT_STATE.MOVE_MODE },
-    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE },
-    { label: "[S] SPLIT", split_toggle: true },
-    { label: "[R] REORG", reorg_action: true },
-    { label: "[B] BRACE", brace: true },
-    { label: "[K] SKILL", pilot_skill: true },
-    { label: "[O] ORBIT", orbital_strike: true },
-    { label: "[SPC] END", end_turn: true },
-    { label: "[U] AUTO", auto_sim: true }
+    { label: "[M] MARCH", mode: COMBAT_STATE.MOVE_MODE, tip: "MARCH [M]: Highlight movement range and reposition your unit." },
+    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, tip: "ATTACK [A]: Select an enemy in range to fire weapons." },
+    { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Peel individual units out of a stacked hex." },
+    { label: "[R] REORG", reorg_action: true, tip: "REORG [R]: Swap Frontline Vanguard (1-3) and Rear Support (4-6)." },
+    { label: "[B] BRACE", brace: true, tip: "BRACE [B]: Spend 2 AP for +35% Evasion, -40% DMG taken, and vent 25% Heat." },
+    { label: "[K] SKILL", pilot_skill: true, tip: "SKILL [K]: Trigger pilot's once-per-sortie role ability (2 AP)." },
+    { label: "[O] ORBIT", orbital_strike: true, tip: "ORBITAL [O]: Call Hephaestus orbital strike on target grid." },
+    { label: "[SPC] END", end_turn: true, tip: "END TURN [SPACE]: Pass turn to enemy battlegroup and vent heat." },
+    { label: "[U] AUTO", auto_sim: true, tip: "AUTO [U]: Toggle autonomous AI control for your squad." }
 ];
 
 var _num_btns = array_length(_cmd_buttons);
@@ -499,6 +511,7 @@ for (var b = 0; b < _num_btns; b++) {
     var _bx = _act_x + 12 + b * (_cb_w + 6);
     var _by = _act_y + 8;
     var _bhov = (_mx >= _bx && _mx <= _bx + _cb_w && _my >= _by && _my <= _by + _cb_h);
+    if (_bhov && variable_struct_exists(_cmd, "tip")) _help_txt = _cmd.tip;
 
     if (_bhov && _click && state == COMBAT_STATE.PLAYER_PHASE) {
         if (variable_struct_exists(_cmd, "mode")) {
@@ -544,6 +557,13 @@ for (var b = 0; b < _num_btns; b++) {
 
     scr_draw_snes_button(_bx, _by, _cb_w, _cb_h, _cmd.label, _bhov, _is_cmd_act, _is_cmd_act ? make_color_rgb(0, 240, 140) : make_color_rgb(100, 220, 255));
 }
+draw_set_color(make_color_rgb(12, 18, 28));
+draw_rectangle(_act_x, 680, _act_x + _act_w, 700, false);
+draw_set_color(make_color_rgb(35, 70, 105));
+draw_rectangle(_act_x, 680, _act_x + _act_w, 700, true);
+draw_set_color(make_color_rgb(175, 225, 255));
+var _hlp_sc = min(0.78, (_act_w - 16) / max(1, string_width(_help_txt)));
+draw_text_transformed(_act_x + 8, 684, _help_txt, _hlp_sc, _hlp_sc, 0);
 
 // =========================================================================
 // 6. FLOATING COMBAT TEXT LAYER (GUI SPACE)

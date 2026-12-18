@@ -619,17 +619,19 @@ if (_mars_locked) {
             scr_audio_play_ui("cancel");
             scr_audio_play_location_bgm("hq");
         }
-        scr_draw_snes_button(_ret_x, _ret_y, _ret_w, _ret_h, "<< WORLD MAP [ESC]", _ret_hov, false, make_color_rgb(0, 240, 255));
+        scr_draw_snes_button(_ret_x, _ret_y, _ret_w, _ret_h, "<< MAP [ESC]", _ret_hov, false, make_color_rgb(0, 240, 255));
 
         // Stronghold Title Banner
         var _sb_x = _ret_x + _ret_w + 6;
-        var _sb_w = 230;
+        var _sb_w = 210;
         draw_set_color(make_color_rgb(10, 16, 26));
         draw_rectangle(_sb_x, _ret_y, _sb_x + _sb_w, _ret_y + _ret_h, false);
         draw_set_color(make_color_rgb(255, 215, 60));
         draw_rectangle(_sb_x, _ret_y, _sb_x + _sb_w, _ret_y + _ret_h, true);
         draw_set_color(make_color_rgb(255, 230, 100));
-        draw_text(_sb_x + 8, _ret_y + 5, "★ " + string_upper(_sh_layout.stronghold_name));
+        var _sb_txt = "* " + string_upper(_sh_layout.stronghold_name);
+        var _sb_sc = min(0.88, (_sb_w - 14) / max(1, string_width(_sb_txt)));
+        draw_text_transformed(_sb_x + 7, _ret_y + 6, _sb_txt, _sb_sc, _sb_sc, 0);
 
         // Hex Grid Toggle Button [G]
         var _grid_btn_x = _sb_x + _sb_w + 6;
@@ -1929,7 +1931,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             show_toast(">> SUBNODE FORTIFIED (+10 DEF) >>", make_color_rgb(80, 240, 140));
             scr_audio_play_ui("confirm");
         }
-        scr_draw_snes_button(_dos_x + 16, _act_y, _act_w, 32, ">> FORTIFY PERIMETER (+10 DEF: 0K) >>", _fort_hov, false, make_color_rgb(80, 240, 140));
+        scr_draw_snes_button(_dos_x + 16, _act_y, _act_w, 32, "FORTIFY PERIMETER (+10 DEF)", _fort_hov, false, make_color_rgb(80, 240, 140));
 
         // Sortie Combat Squad Here
         var _sort_sec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
@@ -3126,19 +3128,20 @@ if (active_tab == 0) {
         draw_rectangle(_c_x + _sx, _c_y + _sy, _c_x + _c_w + _sx, _c_y + _c_h + _sy, true);
 
         draw_set_color(make_color_rgb(100, 210, 255));
-        draw_text(_c_x + 16 + _sx, _c_y + 12 + _sy, "== R&D THERMAL CRUCIBLE // ALLOY SYNTHESIS ==");
+        draw_text_transformed(_c_x + 16 + _sx, _c_y + 12 + _sy, "CRUCIBLE: 1. LOAD ORE -> 2. MATCH TEMP/PSI -> 3. COOK", 0.88, 0.88, 0);
 
         // Crucible Tutorial Button on Header
-        var _tut_btn_x = _c_x + _c_w - 180;
+        var _tut_btn_w = 104;
+        var _tut_btn_x = _c_x + _c_w - _tut_btn_w - 12;
         var _tut_btn_y = _c_y + 8;
-        var _tut_hov = (_mx >= _tut_btn_x && _mx <= _tut_btn_x + 165 && _my >= _tut_btn_y && _my <= _tut_btn_y + 26);
+        var _tut_hov = (_mx >= _tut_btn_x && _mx <= _tut_btn_x + _tut_btn_w && _my >= _tut_btn_y && _my <= _tut_btn_y + 26);
         if (_tut_hov && _click) active_tutorial_modal = "CRUCIBLE";
         draw_set_color(_tut_hov ? make_color_rgb(80, 55, 20) : make_color_rgb(40, 28, 12));
-        draw_rectangle(_tut_btn_x, _tut_btn_y, _tut_btn_x + 165, _tut_btn_y + 26, false);
+        draw_rectangle(_tut_btn_x, _tut_btn_y, _tut_btn_x + _tut_btn_w, _tut_btn_y + 26, false);
         draw_set_color(make_color_rgb(255, 180, 60));
-        draw_rectangle(_tut_btn_x, _tut_btn_y, _tut_btn_x + 165, _tut_btn_y + 26, true);
+        draw_rectangle(_tut_btn_x, _tut_btn_y, _tut_btn_x + _tut_btn_w, _tut_btn_y + 26, true);
         draw_set_color(c_white);
-        draw_text(_tut_btn_x + 10, _tut_btn_y + 5, "[?] CRUCIBLE TUTORIAL");
+        draw_text_transformed(_tut_btn_x + 10, _tut_btn_y + 6, "[?] GUIDE", 0.88, 0.88, 0);
 
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;
@@ -3268,7 +3271,7 @@ if (active_tab == 0) {
 
         // Discrete Step Thermal & Pressure Controls
         var _act_y = _win_y + _win_h + 18;
-        var _abw = 140;
+        var _abw = 136;
         var _abh = 36;
 
         // + HEAT
@@ -3279,10 +3282,10 @@ if (active_tab == 0) {
         draw_set_color(make_color_rgb(255, 110, 40));
         draw_rectangle(_win_x, _act_y, _win_x + _abw, _act_y + _abh, true);
         draw_set_color(c_white);
-        draw_text(_win_x + 14, _act_y + 10, "[+ HEAT 400°C]");
+        draw_text_transformed(_win_x + 14, _act_y + 10, "+400C HEAT", 0.88, 0.88, 0);
 
         // - COOL
-        var _c1_x = _win_x + _abw + 12;
+        var _c1_x = _win_x + _abw + 10;
         var _c1_hov = (_mx >= _c1_x && _mx <= _c1_x + _abw && _my >= _act_y && _my <= _act_y + _abh);
         if (_c1_hov && _click) crucible_cool(400);
         draw_set_color(_c1_hov ? make_color_rgb(20, 60, 90) : make_color_rgb(14, 30, 48));
@@ -3290,10 +3293,10 @@ if (active_tab == 0) {
         draw_set_color(make_color_rgb(80, 180, 255));
         draw_rectangle(_c1_x, _act_y, _c1_x + _abw, _act_y + _abh, true);
         draw_set_color(c_white);
-        draw_text(_c1_x + 14, _act_y + 10, "[- COOL 400°C]");
+        draw_text_transformed(_c1_x + 14, _act_y + 10, "-400C COOL", 0.88, 0.88, 0);
 
         // + COMPRESS
-        var _p1_x = _c1_x + _abw + 12;
+        var _p1_x = _c1_x + _abw + 10;
         var _p1_hov = (_mx >= _p1_x && _mx <= _p1_x + _abw && _my >= _act_y && _my <= _act_y + _abh);
         if (_p1_hov && _click) crucible_compress(800);
         draw_set_color(_p1_hov ? make_color_rgb(60, 35, 75) : make_color_rgb(30, 18, 42));
@@ -3301,10 +3304,10 @@ if (active_tab == 0) {
         draw_set_color(make_color_rgb(180, 100, 240));
         draw_rectangle(_p1_x, _act_y, _p1_x + _abw, _act_y + _abh, true);
         draw_set_color(c_white);
-        draw_text(_p1_x + 10, _act_y + 10, "[+ COMP 800 PSI]");
+        draw_text_transformed(_p1_x + 18, _act_y + 10, "+800 PSI", 0.88, 0.88, 0);
 
         // - VENT PRESSURE
-        var _v1_x = _p1_x + _abw + 12;
+        var _v1_x = _p1_x + _abw + 10;
         var _v1_hov = (_mx >= _v1_x && _mx <= _v1_x + _abw && _my >= _act_y && _my <= _act_y + _abh);
         if (_v1_hov && _click) crucible_vent();
         draw_set_color(_v1_hov ? make_color_rgb(25, 75, 70) : make_color_rgb(14, 38, 35));
@@ -3312,7 +3315,7 @@ if (active_tab == 0) {
         draw_set_color(make_color_rgb(60, 220, 200));
         draw_rectangle(_v1_x, _act_y, _v1_x + _abw, _act_y + _abh, true);
         draw_set_color(c_white);
-        draw_text(_v1_x + 10, _act_y + 10, "[- VENT VALVES]");
+        draw_text_transformed(_v1_x + 14, _act_y + 10, "VENT VALVES", 0.88, 0.88, 0);
 
         // Raw Material Hopper Section + Drill Resonance Extraction Button
         var _hop_y = _act_y + _abh + 18;
@@ -3509,11 +3512,11 @@ if (active_tab == 0) {
         draw_set_color(make_color_rgb(40, 65, 95));
         draw_rectangle(_met_x + _sx, _met_y + _sy, _met_x + _met_w + _sx, _met_y + _met_h + _sy, true);
 
-        // TOP SUBVIEW SELECTOR: [1. FURNACE PREVIEW] | [2. DISCOVERED ALLOY CODEX] | [3. PERIODIC TABLE (118)]
+        // TOP SUBVIEW SELECTOR: [1. FURNACE] | [2. CODEX] | [3. ELEMENTS (118)]
         var _c_views = [
-            "[1. FURNACE & BATCH PREVIEW]",
-            "[2. DISCOVERED CODEX (" + string(array_length(scr_alloy_codex_get_all())) + ")]",
-            "[3. PERIODIC TABLE (118)]"
+            "[1. FURNACE]",
+            "[2. CODEX (" + string(array_length(scr_alloy_codex_get_all())) + ")]",
+            "[3. ELEMENTS (118)]"
         ];
         var _cv_w = (_met_w - 40) / 3;
         for (var cv = 0; cv < 3; cv++) {
@@ -3527,7 +3530,8 @@ if (active_tab == 0) {
             draw_set_color(_cv_active ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 75, 105));
             draw_rectangle(_cvx, _met_y + 8, _cvx + _cv_w, _met_y + 34, true);
             draw_set_color(_cv_active ? c_white : make_color_rgb(160, 190, 220));
-            draw_text(_cvx + 10, _met_y + 13, _c_views[cv]);
+            var _cv_sc = min(0.86, (_cv_w - 14) / max(1, string_width(_c_views[cv])));
+            draw_text_transformed(_cvx + 8, _met_y + 14, _c_views[cv], _cv_sc, _cv_sc, 0);
         }
 
         // --- SUBVIEW 0: LIVE STOICHIOMETRIC REACTION PREVIEW & 8 MASTER ALLOYS ---
@@ -6652,12 +6656,16 @@ else if (active_tab == 1) {
                 // 3. Mass & Mobility
                 var _m_diag_y = _p_diag_y + (_is_power_stable ? 40 : 58);
                 draw_set_color(make_color_rgb(200, 220, 240));
-                draw_text(_col3_x + 14, _m_diag_y, "3. MOBILITY: " + string(_total_mass) + "t | Walk: " + string(_walk_speed) + " | Boost: " + string(_boost_speed) + " km/h");
+                var _mob_txt = "3. MOBILITY: " + string(_total_mass) + "t | Walk: " + string(_walk_speed) + " | Boost: " + string(_boost_speed) + " km/h";
+                var _mob_sc = min(0.92, (_col3_w - 28) / max(1, string_width(_mob_txt)));
+                draw_text_transformed(_col3_x + 14, _m_diag_y, _mob_txt, _mob_sc, _mob_sc, 0);
 
                 // 4. Armament Firepower
                 var _w_diag_y = _m_diag_y + 24;
                 draw_set_color(make_color_rgb(255, 180, 100));
-                draw_text(_col3_x + 14, _w_diag_y, "4. PRIMARY WEAPON: " + string(_wp.name ?? "None") + " (" + string(_wp.damage) + " Dmg)");
+                var _wp_txt = "4. WEAPON: " + string(_wp.name ?? "None") + " (" + string(_wp.damage) + " Dmg)";
+                var _wp_sc = min(0.92, (_col3_w - 28) / max(1, string_width(_wp_txt)));
+                draw_text_transformed(_col3_x + 14, _w_diag_y, _wp_txt, _wp_sc, _wp_sc, 0);
 
                 // 5. Tactical Rating Banner
                 var _t_diag_y = _w_diag_y + 26;
@@ -6684,9 +6692,13 @@ else if (active_tab == 1) {
                 draw_rectangle(_col3_x + 14, _gg_y, _col3_x + _col3_w - 14, _gg_y + 40, true);
 
                 draw_set_color(make_color_rgb(255, 215, 80));
-                draw_text(_col3_x + 20, _gg_y + 4, "LIMIT: " + string(_lim_disp) + "% | PROPELLANT: " + string(_prop_disp) + " EN | ECM: " + string(_ecm_disp) + "%");
+                var _gg1 = "LIMIT: " + string(_lim_disp) + "% | FUEL: " + string(_prop_disp) + " EN | ECM: " + string(_ecm_disp) + "%";
+                var _gg1_sc = min(0.86, (_col3_w - 40) / max(1, string_width(_gg1)));
+                draw_text_transformed(_col3_x + 20, _gg_y + 4, _gg1, _gg1_sc, _gg1_sc, 0);
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_col3_x + 20, _gg_y + 22, "TERRAIN: G:A S:A U:A T:B // 16-BIT TACTICAL CORE");
+                var _gg2 = "TERRAIN: G:A S:A U:A T:B // TACTICAL CORE";
+                var _gg2_sc = min(0.86, (_col3_w - 40) / max(1, string_width(_gg2)));
+                draw_text_transformed(_col3_x + 20, _gg_y + 22, _gg2, _gg2_sc, _gg2_sc, 0);
 
                 // S-Grade Masterwork Quality Tuning Status & Auto-Tune Controls (Goal D)
                 var _tun_y = _gg_y + 44;
