@@ -87,8 +87,14 @@ draw_rectangle(16 + _sx, _top_y + _sy, 20 + _sx, _top_y + _top_h + _sy, false);
 // Economic & Cycle Ticker
 var _gm = instance_exists(obj_GameManager) ? obj_GameManager : undefined;
 
-// PMC Title
-draw_set_color(make_color_rgb(0, 240, 255));
+// PMC Title (click to open Commander Dossier)
+var _pmc_hdr_hov = (_mx >= 18 && _mx <= 176 && _my >= _top_y && _my <= _top_y + _top_h);
+if (_pmc_hdr_hov && _click) {
+    show_commander_modal = true;
+    intro_page = 1;
+    scr_audio_play_ui("click");
+}
+draw_set_color(_pmc_hdr_hov ? c_white : make_color_rgb(0, 240, 255));
 draw_text_transformed(26 + _sx, _top_y + 8 + _sy, "IRON RIDGE PMC", 0.90, 0.90, 0);
 draw_set_color(make_color_rgb(140, 175, 215));
 draw_text_transformed(26 + _sx, _top_y + 26 + _sy, "COMMAND DECK // HQ", 0.75, 0.75, 0);
@@ -285,34 +291,6 @@ draw_set_color(_ld_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120,
 draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
 draw_text_transformed(_ld_x + 6 + _sx, _d_y + 11 + _sy, "LOAD", 0.70, 0.70, 0);
-
-// --- CAMPAIGN DIRECTIVE TRACKER STRIP (Bottom HUD) ---
-if (!is_undefined(_gm)) {
-    var _dir_txt = "DIRECTIVE: Expand Hangar Fleet, review Contract Theaters, and press SORTIE when ready.";
-    var _has_custom = (variable_struct_exists(_gm, "inventory") && variable_struct_exists(_gm.inventory, "deployable_mechs") && array_length(_gm.inventory.deployable_mechs) > 4);
-    var _has_damaged = false;
-    if (variable_struct_exists(_gm, "inventory") && variable_struct_exists(_gm.inventory, "deployable_mechs")) {
-        for (var dm_i = 0; dm_i < array_length(_gm.inventory.deployable_mechs); dm_i++) {
-            var _dm_c = _gm.inventory.deployable_mechs[dm_i];
-            if (is_struct(_dm_c) && (variable_struct_get(_dm_c, "current_condition_pct") ?? 1.0) < 0.99) {
-                _has_damaged = true; break;
-            }
-        }
-    }
-    if (_has_damaged) {
-        _dir_txt = "DIRECTIVE: Damaged unit in Hangar! Open HANGAR ARCHIVE to REPAIR HULL or swap Sortie Slots before combat.";
-    } else if (!_has_custom) {
-        _dir_txt = "DIRECTIVE: Open MECH FOUNDRY [F2] to forge a custom Mobile Suit tuned for Land, Water, Mountain, Air, or Space.";
-    } else if (instance_exists(obj_FactionManager) && array_length(obj_FactionManager.active_contracts) == 0) {
-        _dir_txt = "DIRECTIVE: Visit CONTRACTS & AI INTEL to accept a theater mission, then deploy your 4-suit Sortie Squad.";
-    }
-    draw_set_color(make_color_rgb(8, 14, 22));
-    draw_rectangle(16, 740, 1350, 764, false);
-    draw_set_color(make_color_rgb(35, 80, 120));
-    draw_rectangle(16, 740, 1350, 764, true);
-    draw_set_color(make_color_rgb(100, 230, 255));
-    draw_text_transformed(26, 745, _dir_txt, 0.80, 0.80, 0);
-}
 
 // 4. Audio Mute Toggle Button
 var _mute_x = 1204;
@@ -2871,215 +2849,13 @@ if (stronghold_defeat_modal_open && !is_undefined(stronghold_defeat_data)) {
 
 }
 else {
-// Commander Profile Dossier Badge
-var _cmd_bx = 16;
-var _cmd_by = 66;
-var _cmd_bw = 196;
-var _cmd_bh = 48;
-var _cmd_hov = (_mx >= _cmd_bx && _mx <= _cmd_bx + _cmd_bw && _my >= _cmd_by && _my <= _cmd_by + _cmd_bh);
-
-if (_cmd_hov && _click) {
-    show_commander_modal = true;
-    intro_page = 1;
-    scr_audio_play_ui("click");
-}
-
-draw_set_color(_cmd_hov ? make_color_rgb(26, 46, 72) : make_color_rgb(14, 22, 34));
-draw_rectangle(_cmd_bx, _cmd_by, _cmd_bx + _cmd_bw, _cmd_by + _cmd_bh, false);
-draw_set_color(_cmd_hov ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 80, 120));
-draw_rectangle(_cmd_bx, _cmd_by, _cmd_bx + _cmd_bw, _cmd_by + _cmd_bh, true);
-
-// Miniature Commander Portrait
-var _c_port = spr_portrait_commander_silhouette;
-var _c_name = "Cmdr [CLASSIFIED]";
-var _c_call = "SHADOW";
-if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "player_commander")) {
-    _c_port = obj_GameManager.player_commander.portrait_asset;
-    _c_name = string_replace(obj_GameManager.player_commander.name, "Commander ", "Cmdr. ");
-    _c_call = obj_GameManager.player_commander.callsign;
-}
-
-if (sprite_exists(_c_port)) {
-    draw_sprite_ext(_c_port, 0, _cmd_bx + 4, _cmd_by + 4, 40.0 / 200.0, 40.0 / 200.0, 0, c_white, 1.0);
-    draw_set_color(make_color_rgb(80, 150, 200));
-    draw_rectangle(_cmd_bx + 4, _cmd_by + 4, _cmd_bx + 44, _cmd_by + 44, true);
-}
-
-draw_set_color(_cmd_hov ? c_white : make_color_rgb(200, 230, 255));
-draw_text(_cmd_bx + 48, _cmd_by + 8, _c_name);
-draw_set_color(make_color_rgb(120, 175, 215));
-draw_text(_cmd_bx + 48, _cmd_by + 26, "[" + _c_call + "] // DOSSIER");
 // =========================================================================
-// 3. FRONT MISSION STYLE LEFT TACTICAL COMMAND DOCK (x: 16 to 212, y: 120 to 720)
+// 4. MAIN WORKSPACE PANELS (Clean Full-Width Gihren's Greed Layout)
 // =========================================================================
-var _dock_x = 16;
-var _dock_y = _cmd_by + _cmd_bh + 6;
-var _dock_w = 196;
-var _has_cadre_ck = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_active") && obj_GameManager.tutorial_active && !obj_GameManager.has_completed_tutorial && !intro_active && !show_commander_modal);
-var _dock_max_bottom = _has_cadre_ck ? 690 : 700;
-var _dock_h = _dock_max_bottom - _dock_y;
-
-// Outer Dock Frame & Backdrop
-scr_draw_snes_panel(_dock_x, _dock_y, _dock_w, _dock_h, "COMMAND DECK", 0, false, 0.06);
-
-// Dock Header Ribbon
-draw_set_color(make_color_rgb(14, 22, 34));
-draw_rectangle(_dock_x + 8, _dock_y + 12, _dock_x + _dock_w - 8, _dock_y + 36, false);
-draw_set_color(make_color_rgb(45, 75, 110));
-draw_rectangle(_dock_x + 8, _dock_y + 12, _dock_x + _dock_w - 8, _dock_y + 36, true);
-draw_set_color(make_color_rgb(0, 220, 255));
-draw_text(_dock_x + 14, _dock_y + 16, "PMC DIRECTIVES");
-
-// Command Menu Items (Front Mission / Gihren's Greed Style)
-var _menu_tabs = [
-    { id: 3, title: "1. WAR ROOM", desc: "Planetary War Map" },
-    { id: 1, title: "2. MECH HANGAR", desc: "Assembly & Upgrades" },
-    { id: 0, title: "3. R&D FORGE", desc: "Alloys & Metallurgy" },
-    { id: 2, title: "4. CONTRACTS", desc: "Bounties & Flyoffs" },
-    { id: 4, title: "5. FLEET & CORPS", desc: "Flagship & Rivals" }
-];
-
-var _btn_y0 = _dock_y + 44;
-var _btn_h = 52;
-var _btn_gap = 8;
-var _bw = _dock_w - 16;
-var _bx = _dock_x + 8;
-
-for (var mi = 0; mi < array_length(_menu_tabs); mi++) {
-    var _m_item = _menu_tabs[mi];
-    var _by = _btn_y0 + mi * (_btn_h + _btn_gap);
-    var _is_act = (active_tab == _m_item.id);
-    var _m_hov = (_mx >= _bx && _mx <= _bx + _bw && _my >= _by && _my <= _by + _btn_h);
-
-    if (_m_hov && _click) {
-        if (active_tab != _m_item.id) {
-            active_tab = _m_item.id;
-            scr_audio_play_ui("click");
-            if (active_tab == 0) {
-                scr_audio_play_location_bgm("prototyping");
-            } else {
-                scr_audio_play_location_bgm("hq");
-            }
-        }
-    }
-
-    // Button Base Fill
-    draw_set_color(_is_act ? make_color_rgb(20, 54, 88) : (_m_hov ? make_color_rgb(18, 36, 56) : make_color_rgb(12, 18, 28)));
-    draw_rectangle(_bx + _sx, _by + _sy, _bx + _bw + _sx, _by + _btn_h + _sy, false);
-
-    // Border
-    draw_set_color(_is_act ? make_color_rgb(0, 240, 255) : (_m_hov ? make_color_rgb(100, 200, 255) : make_color_rgb(40, 65, 95)));
-    draw_rectangle(_bx + _sx, _by + _sy, _bx + _bw + _sx, _by + _btn_h + _sy, true);
-
-    // Left Active Indicator Strip
-    if (_is_act) {
-        draw_set_color(make_color_rgb(0, 240, 255));
-        draw_rectangle(_bx + _sx, _by + _sy, _bx + 5 + _sx, _by + _btn_h + _sy, false);
-    }
-
-    // Text Labels
-    draw_set_color(_is_act ? c_white : (_m_hov ? make_color_rgb(220, 240, 255) : make_color_rgb(160, 190, 220)));
-    draw_text_transformed(_bx + 12 + _sx, _by + 8 + _sy, _m_item.title, 0.90, 0.90, 0);
-
-    draw_set_color(_is_act ? make_color_rgb(120, 220, 255) : make_color_rgb(110, 140, 170));
-    draw_text_transformed(_bx + 12 + _sx, _by + 26 + _sy, _m_item.desc, 0.82, 0.82, 0);
-}
-
-// Tactical Divider Line
-var _div_y = _btn_y0 + 5 * (_btn_h + _btn_gap) + 8;
-draw_set_color(make_color_rgb(32, 54, 82));
-draw_line(_bx, _div_y, _bx + _bw, _div_y);
-
-// --- COMBAT SORTIE BUTTON ---
-var _sort_y = _div_y + 12;
-var _sort_h = 50;
-var _side_sort_hov = (_mx >= _bx && _mx <= _bx + _bw && _my >= _sort_y && _my <= _sort_y + _sort_h);
-if (_side_sort_hov && _click && room_exists(rm_combat)) {
-    scr_audio_play_ui("confirm");
-    room_goto(rm_combat);
-}
-draw_set_color(_side_sort_hov ? make_color_rgb(80, 50, 10) : make_color_rgb(36, 22, 6));
-draw_rectangle(_bx + _sx, _sort_y + _sy, _bx + _bw + _sx, _sort_y + _sort_h + _sy, false);
-draw_set_color(_side_sort_hov ? make_color_rgb(255, 210, 60) : make_color_rgb(220, 160, 40));
-draw_rectangle(_bx + _sx, _sort_y + _sy, _bx + _bw + _sx, _sort_y + _sort_h + _sy, true);
-draw_set_color(make_color_rgb(255, 200, 40));
-draw_rectangle(_bx + _sx, _sort_y + _sy, _bx + 5 + _sx, _sort_y + _sort_h + _sy, false);
-draw_set_color(make_color_rgb(255, 230, 100));
-draw_text(_bx + 12 + _sx, _sort_y + 8 + _sy, ">> SORTIE COMBAT <<");
-draw_set_color(make_color_rgb(200, 170, 100));
-draw_text(_bx + 12 + _sx, _sort_y + 26 + _sy, "Deploy Platoon [S]");
-
-// --- ADVANCE STRATEGIC CYCLE BUTTON ---
-var _adv_y = _sort_y + _sort_h + 10;
-var _adv_h = 50;
-var _side_adv_hov = (_mx >= _bx && _mx <= _bx + _bw && _my >= _adv_y && _my <= _adv_y + _adv_h);
-if (_side_adv_hov && _click && instance_exists(obj_GameManager)) {
-    obj_GameManager.end_turn();
-}
-draw_set_color(_side_adv_hov ? make_color_rgb(18, 64, 36) : make_color_rgb(10, 32, 18));
-draw_rectangle(_bx + _sx, _adv_y + _sy, _bx + _bw + _sx, _adv_y + _adv_h + _sy, false);
-draw_set_color(_side_adv_hov ? make_color_rgb(60, 240, 140) : make_color_rgb(40, 180, 95));
-draw_rectangle(_bx + _sx, _adv_y + _sy, _bx + _bw + _sx, _adv_y + _adv_h + _sy, true);
-draw_set_color(make_color_rgb(0, 240, 120));
-draw_rectangle(_bx + _sx, _adv_y + _sy, _bx + 5 + _sx, _adv_y + _adv_h + _sy, false);
-draw_set_color(make_color_rgb(120, 255, 170));
-draw_text(_bx + 12 + _sx, _adv_y + 8 + _sy, ">> ADVANCE DAY <<");
-draw_set_color(make_color_rgb(100, 200, 140));
-draw_text(_bx + 12 + _sx, _adv_y + 26 + _sy, "Next Strategic Cycle [SPACE]");
-
-// --- APEX CRISIS BOSS SORTIE BUTTON [K] (Goal G & H) ---
-var _boss_y = _adv_y + _adv_h + 8;
-var _boss_h = 44;
-var _show_boss_btn = (instance_exists(obj_GameManager) && (obj_GameManager.timeline_era >= 4 || obj_GameManager.current_turn >= 100 || (variable_struct_exists(obj_GameManager, "crisis_triggered") && obj_GameManager.crisis_triggered)));
-var _is_defeated = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "crisis_defeated") && obj_GameManager.crisis_defeated);
-
-if (_show_boss_btn) {
-    var _boss_hov = (_mx >= _bx && _mx <= _bx + _bw && _my >= _boss_y && _my <= _boss_y + _boss_h);
-    if (!_is_defeated) {
-        if (_boss_hov && _click) {
-            launch_crisis_boss_sortie();
-        }
-        var _pulse = (sin(current_time * 0.006) + 1.0) * 0.5;
-        draw_set_color(_boss_hov ? make_color_rgb(90, 16, 20) : make_color_rgb(45, 10, 14));
-        draw_rectangle(_bx + _sx, _boss_y + _sy, _bx + _bw + _sx, _boss_y + _boss_h + _sy, false);
-        draw_set_color(merge_color(make_color_rgb(255, 50, 50), make_color_rgb(255, 215, 60), _pulse));
-        draw_rectangle(_bx + _sx, _boss_y + _sy, _bx + _bw + _sx, _boss_y + _boss_h + _sy, true);
-        draw_set_color(make_color_rgb(255, 50, 50));
-        draw_rectangle(_bx + _sx, _boss_y + _sy, _bx + 5 + _sx, _boss_y + _boss_h + _sy, false);
-        draw_set_color(merge_color(c_white, make_color_rgb(255, 220, 100), _pulse));
-        draw_text(_bx + 12 + _sx, _boss_y + 6 + _sy, "★ APEX CRISIS [K] ★");
-        draw_set_color(make_color_rgb(255, 180, 180));
-        draw_text(_bx + 12 + _sx, _boss_y + 24 + _sy, "Sortie vs Ouroboros");
-    } else {
-        draw_set_color(make_color_rgb(15, 30, 20));
-        draw_rectangle(_bx + _sx, _boss_y + _sy, _bx + _bw + _sx, _boss_y + _boss_h + _sy, false);
-        draw_set_color(make_color_rgb(60, 180, 90));
-        draw_rectangle(_bx + _sx, _boss_y + _sy, _bx + _bw + _sx, _boss_y + _boss_h + _sy, true);
-        draw_set_color(make_color_rgb(80, 240, 120));
-        draw_rectangle(_bx + _sx, _boss_y + _sy, _bx + 5 + _sx, _boss_y + _boss_h + _sy, false);
-        draw_set_color(make_color_rgb(140, 255, 180));
-        draw_text(_bx + 12 + _sx, _boss_y + 6 + _sy, "★ SOL SAVIOR ★");
-        draw_set_color(make_color_rgb(100, 200, 140));
-        draw_text(_bx + 12 + _sx, _boss_y + 24 + _sy, "Ouroboros Defeated");
-    }
-}
-
-// Dock Footer Status
-var _foot_y = _dock_y + _dock_h - 30;
-draw_set_color(make_color_rgb(14, 20, 30));
-draw_rectangle(_bx, _foot_y, _bx + _bw, _foot_y + 24, false);
-draw_set_color(make_color_rgb(30, 50, 75));
-draw_rectangle(_bx, _foot_y, _bx + _bw, _foot_y + 24, true);
-draw_set_color(make_color_rgb(80, 220, 140));
-draw_text_transformed(_bx + 8, _foot_y + 5, "PMC STATUS: READY", 0.80, 0.80, 0);
-
-// =========================================================================
-// 4. MAIN WORKSPACE PANELS (Gihren's Greed Center Stage)
-// =========================================================================
-var _pan_x = 220;
-var _pan_y = 66;
-var _pan_w = _gw - _pan_x - 16; // 1130 px
-var _pan_h = _gh - _pan_y - 44; // 658 px
+var _pan_x = 16;
+var _pan_y = 64;
+var _pan_w = _gw - 32; // 1334 px
+var _pan_h = _gh - _pan_y - 42; // 662 px
 
 draw_set_color(make_color_rgb(12, 18, 26));
 draw_rectangle(_pan_x + _sx, _pan_y + _sy, _pan_x + _pan_w + _sx, _pan_y + _pan_h + _sy, false);
@@ -5783,8 +5559,8 @@ else if (active_tab == 1) {
                 var _h_hov = (_mx >= _hbtn_x && _mx <= _hbtn_x + 130 && _my >= _hbtn_y && _my <= _hbtn_y + 34);
                 if (_h_hov && _click) {
                     if (_gm.spend_funds(_c_bonus)) {
-                        _cand.name = _c_name;
-                        _cand.callsign = _c_call;
+                        _cand.name = _cand_name;
+                        _cand.callsign = _cand_call;
                         _cand.combat_stat = _c_combat;
                         _cand.tactics_stat = _c_tactics;
                         _cand.accuracy = variable_struct_get(_cand, "accuracy") ?? (_c_combat * 10);
@@ -5798,7 +5574,7 @@ else if (active_tab == 1) {
                         _cand.sorties = variable_struct_get(_cand, "sorties") ?? 0;
                         array_push(_gm.facilities.roster_pilots, _cand);
                         array_delete(_gm.facilities.available_hire_pilots, _real_h_idx, 1);
-                        show_toast("NEW ACE COMMISSIONED: " + _c_name + " joined squad!", c_lime);
+                        show_toast("NEW ACE COMMISSIONED: " + _cand_name + " joined squad!", c_lime);
                         break;
                     } else {
                         show_toast("INSUFFICIENT FUNDS! Need " + string(_c_bonus) + " Cr", c_red);
@@ -10795,7 +10571,7 @@ var _has_cadre = (instance_exists(obj_GameManager) && variable_instance_exists(o
 
 if (_has_cadre) {
     var _cd_x = 16;
-    var _cd_y = 698;
+    var _cd_y = 732;
     var _cd_w = _gw - 32;
     var _cd_h = 28;
 
@@ -10856,11 +10632,11 @@ if (_has_cadre) {
 // =========================================================================
 // BOTTOM GALACTIC INTEL WIRE (TICKER)
 // =========================================================================
-if (!intro_active && !show_commander_modal && !scr_vn_is_active()) {
+if (!_has_cadre && !intro_active && !show_commander_modal && !scr_vn_is_active()) {
     var _tick_x = 16;
-    var _tick_y = _has_cadre ? 730 : 700;
+    var _tick_y = 732;
     var _tick_w = _gw - 32;
-    var _tick_h = 26;
+    var _tick_h = 28;
 
     draw_set_color(make_color_rgb(8, 12, 18));
     draw_rectangle(_tick_x + _sx, _tick_y + _sy, _tick_x + _tick_w + _sx, _tick_y + _tick_h + _sy, false);
