@@ -140,6 +140,12 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 52; _my_off = -78; _ex_off = 16; _ey_off = -82;
     } else if (string_pos("chronos", _sid) > 0) {
         _mx_off = 58; _my_off = -84; _ex_off = 18; _ey_off = -86;
+    } else if (string_pos("seeker", _sid) > 0) {
+        _mx_off = 50; _my_off = -86; _ex_off = 16; _ey_off = -88;
+    } else if (string_pos("cassian", _sid) > 0) {
+        _mx_off = 58; _my_off = -84; _ex_off = 18; _ey_off = -86;
+    } else if (string_pos("takahashi", _sid) > 0) {
+        _mx_off = 54; _my_off = -80; _ex_off = 18; _ey_off = -82;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {

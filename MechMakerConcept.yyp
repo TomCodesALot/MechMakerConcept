@@ -2655,6 +2655,54 @@
         "name": "spr_ms_chronos_hit_kinetic",
         "path": "sprites/spr_ms_chronos_hit_kinetic/spr_ms_chronos_hit_kinetic.yy"
       }
+    },
+    {
+      "id": {
+        "name": "spr_tok_cassian",
+        "path": "sprites/spr_tok_cassian/spr_tok_cassian.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_takahashi",
+        "path": "sprites/spr_tok_takahashi/spr_tok_takahashi.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_tok_martian_seeker",
+        "path": "sprites/spr_tok_martian_seeker/spr_tok_martian_seeker.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_martian_seeker_fire",
+        "path": "sprites/spr_ms_martian_seeker_fire/spr_ms_martian_seeker_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_martian_seeker_hit_kinetic",
+        "path": "sprites/spr_ms_martian_seeker_hit_kinetic/spr_ms_martian_seeker_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_cassian_custom_fire",
+        "path": "sprites/spr_ms_cassian_custom_fire/spr_ms_cassian_custom_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_takahashi_custom_fire",
+        "path": "sprites/spr_ms_takahashi_custom_fire/spr_ms_takahashi_custom_fire.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_takahashi_custom_hit_kinetic",
+        "path": "sprites/spr_ms_takahashi_custom_hit_kinetic/spr_ms_takahashi_custom_hit_kinetic.yy"
+      }
     }
   ],
   "resourceType": "GMProject",

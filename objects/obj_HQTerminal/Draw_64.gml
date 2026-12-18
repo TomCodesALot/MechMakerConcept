@@ -2302,6 +2302,14 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         var _sort_sec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
         if (_sort_sec_hov && _click && room_exists(rm_combat)) {
             if (instance_exists(obj_GameManager)) {
+                var _ctx_obj = (_cur_t.controlling_faction == "pmc") ? "HOLD_LINE" : ((_cur_t.defense_rating >= 75) ? "DEMOLITION" : "ELIMINATE");
+                if (instance_exists(obj_FactionManager) && array_length(obj_FactionManager.active_contracts) > 0) {
+                    var _c0 = obj_FactionManager.active_contracts[0];
+                    var _ctitle = string_upper(_c0[$ "title"] ?? "");
+                    if (string_pos("DEFEN", _ctitle) > 0 || string_pos("HOLD", _ctitle) > 0 || string_pos("GARRISON", _ctitle) > 0) _ctx_obj = "HOLD_LINE";
+                    else if (string_pos("ESCORT", _ctitle) > 0 || string_pos("CONVOY", _ctitle) > 0 || string_pos("VIP", _ctitle) > 0) _ctx_obj = "ESCORT";
+                    else if (string_pos("RAID", _ctitle) > 0 || string_pos("STRIKE", _ctitle) > 0 || string_pos("DEPOT", _ctitle) > 0 || string_pos("SABOTAGE", _ctitle) > 0) _ctx_obj = "DEMOLITION";
+                }
                 obj_GameManager.active_combat_context = {
                     sector_id: _cur_t.id,
                     sector_name: _cur_t.name,
@@ -2311,6 +2319,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
                     defense_rating: _cur_t.defense_rating,
                     garrison_unit: _cur_t.garrison_unit,
                     is_invasion: (_cur_t.controlling_faction != "pmc"),
+                    mission_objective: _ctx_obj,
                     recon_active: (variable_struct_exists(_cur_t, "recon_active") && _cur_t.recon_active),
                     sabotaged_active: (variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active),
                     origin_base_id: (order_dispatch_mode && order_origin_id != "") ? order_origin_id : scr_territory_get_adjacent_pmc_base(_cur_t.id)
@@ -11475,4 +11484,33 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
         }
         scr_draw_snes_button(_dbx0 + 180, _dby0 + 244, 200, 42, "[REPAIR ALL & RETURN]", _ok_hov, false, make_color_rgb(80, 220, 140));
     }
+}
+
+// =========================================================================
+// CAMPAIGN VICTORY / GALACTIC DOMINATION MODAL (>= 75% PMC War Map Control)
+// =========================================================================
+if (!debrief_modal_open && !campaign_victory_shown && !campaign_endless_mode && instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct") && obj_FactionManager.territory_control.pmc_pct >= 75) {
+    var _vw = 580; var _vh = 310;
+    var _vx0 = (_gw - _vw) * 0.5; var _vy0 = (_gh - _vh) * 0.5;
+    draw_set_alpha(0.78); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    draw_set_color(make_color_rgb(12, 20, 30)); draw_rectangle(_vx0, _vy0, _vx0 + _vw, _vy0 + _vh, false);
+    draw_set_color(make_color_rgb(255, 215, 60)); draw_rectangle(_vx0, _vy0, _vx0 + _vw, _vy0 + _vh, true);
+    draw_set_color(make_color_rgb(255, 225, 90));
+    draw_text_transformed(_vx0 + 24, _vy0 + 20, "== GALACTIC DOMINATION // CAMPAIGN VICTORY ==", 1.05, 1.05, 0);
+    draw_set_color(make_color_rgb(180, 230, 255));
+    draw_text(_vx0 + 24, _vy0 + 58, "Iron Ridge PMC has secured " + string(obj_FactionManager.territory_control.pmc_pct) + "% of the Cascadia Theater!");
+    var _v_fleet = (!is_undefined(_gm) && variable_struct_exists(_gm, "inventory")) ? array_length(_gm.inventory.deployable_mechs) : 0;
+    var _v_funds = (!is_undefined(_gm)) ? _gm.funds : 0;
+    draw_set_color(make_color_rgb(120, 255, 170));
+    draw_text(_vx0 + 24, _vy0 + 96, "* Active Mobile Suit Fleet: " + string(_v_fleet) + " Units");
+    draw_text(_vx0 + 24, _vy0 + 122, "* PMC War Chest: " + string(_v_funds) + " Cr");
+    draw_text(_vx0 + 24, _vy0 + 148, "* Strategic Status: Dominant Interstellar Power");
+    var _end_hov = point_in_rectangle(_mx, _my, _vx0 + 110, _vy0 + 230, _vx0 + 470, _vy0 + 274);
+    if (_end_hov && _raw_click) {
+        campaign_victory_shown = true;
+        campaign_endless_mode = true;
+        scr_audio_play_ui("confirm");
+        show_toast("ENDLESS MERCENARY OPERATIONS UNLOCKED!", c_lime);
+    }
+    scr_draw_snes_button(_vx0 + 110, _vy0 + 230, 360, 44, "[CONTINUE ENDLESS MERCENARY OPS]", _end_hov, false, make_color_rgb(255, 215, 60));
 }

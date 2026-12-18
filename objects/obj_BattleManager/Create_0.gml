@@ -2684,6 +2684,11 @@ get_unit_sprite = function(_u) {
         if (_type == "iron_reaver" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_iron_reaver_hit_kinetic;
         if (_type == "chronos" && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_chronos_fire;
         if (_type == "chronos" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_chronos_hit_kinetic;
+        if ((_type == "martian_seeker" || _type == "seeker") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_martian_seeker_fire;
+        if ((_type == "martian_seeker" || _type == "seeker") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_martian_seeker_hit_kinetic;
+        if ((_type == "cassian" || _type == "cassian_custom") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_cassian_custom_fire;
+        if ((_type == "takahashi" || _type == "takahashi_custom") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_takahashi_custom_fire;
+        if ((_type == "takahashi" || _type == "takahashi_custom") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_takahashi_custom_hit_kinetic;
 
         if (_act == "fire_siege" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_fire;
         if (_act == "anchor" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_anchor;
@@ -2713,6 +2718,9 @@ get_unit_sprite = function(_u) {
         if (_type == "tessen") return spr_ms_tessen_idle;
         if (_type == "iron_reaver") return spr_ms_iron_reaver_idle;
         if (_type == "chronos") return spr_ms_chronos_idle;
+        if (_type == "martian_seeker" || _type == "seeker") return spr_ms_martian_seeker_idle;
+        if (_type == "cassian" || _type == "cassian_custom") return spr_ms_cassian_custom_idle;
+        if (_type == "takahashi" || _type == "takahashi_custom") return spr_ms_takahashi_custom_idle;
         if (_type == "hephaestus") return spr_ms_hephaestus_avatar;
         if (_type == "titan" || _type == "juggernaut") return spr_ms_titan_proto;
         return spr_ms_ironclad_idle;
@@ -2742,6 +2750,9 @@ get_unit_token_sprite = function(_u) {
     if (_type == "gorgon") return spr_tok_gorgon;
     if (_type == "iron_reaver") return spr_tok_iron_reaver;
     if (_type == "chronos") return spr_tok_chronos;
+    if (_type == "martian_seeker" || _type == "seeker") return spr_tok_martian_seeker;
+    if (_type == "cassian" || _type == "cassian_custom") return spr_tok_cassian;
+    if (_type == "takahashi" || _type == "takahashi_custom") return spr_tok_takahashi;
     if (_type == "siegebreaker" || _type == "behemoth") return spr_tok_siegebreaker;
     if (_type == "titan" || _type == "juggernaut") return spr_tok_titan_proto;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;
