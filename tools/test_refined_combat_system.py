@@ -64,6 +64,9 @@ assert "is_overheated" in create_gml and "is_overheated" in bm_step_gml, "Active
 assert "trigger_unit_pilot_skill" in create_gml and "trigger_unit_pilot_skill" in draw64_gml, "Pilot active skills missing"
 assert "mission_objective_type" in create_gml and "HOLD_LINE" in create_gml and "DEMOLITION" in create_gml and "ESCORT" in create_gml, "Mission objective variety missing"
 assert "campaign_victory_shown" in hq_draw_gml and "mission_objective: _ctx_obj" in hq_draw_gml, "Contract->Objective bridge or Campaign Victory modal missing"
-print("[PASS] 8. Active Overheat, Pilot Active Skills, 4 Mission Objectives, Contract Bridge, Campaign Victory, and Aegis/Anti-Ship Tech verified.")
+with open('scripts/scr_draw_animated_mobile_suit/scr_draw_animated_mobile_suit.gml', encoding='utf-8') as f:
+    draw_ms_gml = f.read()
+assert "if (!_from_db && _is_back)" in draw_ms_gml, "Step 5 action sprite resolution must run for DB units too"
+print("[PASS] 8. Active Overheat, Pilot Active Skills, 4 Mission Objectives, Contract Bridge, Campaign Victory, Duel Animations, and Aegis/Anti-Ship Tech verified.")
 
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

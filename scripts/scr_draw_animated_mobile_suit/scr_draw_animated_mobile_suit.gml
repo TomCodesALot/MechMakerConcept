@@ -530,25 +530,24 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
 
     // 4. Perspective Resolution (Back View - Only needed for non-DB fallback)
     var _spr_name = sprite_get_name(_spr);
-    if (!_from_db) {
-        if (_is_back) {
-            var _back_name = "";
-            if (string_pos("_idle", _spr_name) > 0) {
-                _back_name = string_replace(_spr_name, "_idle", "_back_idle");
-            } else {
-                _back_name = _spr_name + "_back_idle";
-            }
-            var _b_cand = asset_get_index(_back_name);
-            if (_b_cand != -1 && sprite_exists(_b_cand)) {
-                _spr = _b_cand;
-                _spr_name = _back_name;
-            }
+    if (!_from_db && _is_back) {
+        var _back_name = "";
+        if (string_pos("_idle", _spr_name) > 0) {
+            _back_name = string_replace(_spr_name, "_idle", "_back_idle");
+        } else {
+            _back_name = _spr_name + "_back_idle";
         }
+        var _b_cand = asset_get_index(_back_name);
+        if (_b_cand != -1 && sprite_exists(_b_cand)) {
+            _spr = _b_cand;
+            _spr_name = _back_name;
+        }
+    }
 
-        // 5. Action State Resolution (fire, melee, boost, damaged, destroyed)
-        if (_state != "idle") {
-            _action_spr = -1;
-            var _prefix = string_replace(string_replace(_spr_name, "_back_idle", ""), "_idle", "");
+    // 5. Action State Resolution (ALWAYS run so DB units resolve _fire / _hit_kinetic / _attack_melee strips!)
+    if (_state != "idle") {
+        _action_spr = -1;
+        var _prefix = string_replace(string_replace(string_replace(_spr_name, "_back_idle", ""), "_idle", ""), "_anchor", "");
 
             // Firing actions
             if (string_pos("fire", _state) > 0) {
@@ -629,7 +628,6 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 _spr = _action_spr;
             }
         }
-    }
 
     // 6. Ground Ellipse Contact Shadow
     var _shadow_w = 55 * _scale;

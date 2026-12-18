@@ -4274,6 +4274,7 @@ update_battle_cinematic = function() {
                 battle_cinematic.screen_shake = 16.0;
                 battle_cinematic.flash_alpha = 0.45;
                 battle_cinematic.def_anim_state = "hit";
+                battle_cinematic.def_anim_timer = 0;
                 battle_cinematic.def_expr = "TAKING_HIT";
                 battle_cinematic.def_recoil_x = 28;
                 battle_cinematic.def_recoil_y = -4;
@@ -4524,6 +4525,7 @@ update_battle_cinematic = function() {
         if (battle_cinematic.has_counter && _t == 175) {
             if (battle_cinematic.counter_is_hit) {
                 battle_cinematic.atk_anim_state = "hit";
+                battle_cinematic.atk_anim_timer = 0;
                 battle_cinematic.atk_expr = "TAKING_HIT";
                 battle_cinematic.atk_recoil_x = -18;
                 battle_cinematic.screen_shake = 12.0;
