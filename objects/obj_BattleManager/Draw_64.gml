@@ -484,10 +484,10 @@ var _cmd_buttons = [
     { label: "[S] SPLIT", split_toggle: true },
     { label: "[R] REORG", reorg_action: true },
     { label: "[B] BRACE", brace: true },
-    { label: "[K] " + ((_cur_u != undefined) ? get_unit_pilot_skill_name(_cur_u) : "SKILL"), pilot_skill: true },
-    { label: "[O] ORBITAL", orbital_strike: true },
-    { label: "[SPACE] STANDBY", end_turn: true },
-    { label: "[AUTO] SIM", auto_sim: true }
+    { label: "[K] SKILL", pilot_skill: true },
+    { label: "[O] ORBIT", orbital_strike: true },
+    { label: "[SPC] END", end_turn: true },
+    { label: "[U] AUTO", auto_sim: true }
 ];
 
 var _num_btns = array_length(_cmd_buttons);

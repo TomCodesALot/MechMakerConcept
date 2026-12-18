@@ -4731,7 +4731,9 @@ skip_battle_cinematic = function() {
         if (_atk.current_heat >= _atk_max_h && !(_atk[$ "is_overheated"] ?? false)) {
             _atk.is_overheated = true;
             add_log("[OVERHEAT!] " + _atk.callsign + " reactor thermal threshold exceeded! (-20% Acc, Counter-Fire Locked)");
-            add_floating_text(_atk.x_pos, _atk.y_pos - 42, "OVERHEAT!", c_orange);
+            var _oh_sx = iso_to_screen_x(_atk.grid_c, _atk.grid_r, _atk.elev, cam_x, cam_y, zoom);
+            var _oh_sy = iso_to_screen_y(_atk.grid_c, _atk.grid_r, _atk.elev, cam_x, cam_y, zoom);
+            add_floating_text(_oh_sx, _oh_sy - 42, "OVERHEAT!", c_orange);
         }
     }
     if (battle_cinematic.has_counter && !is_undefined(_def) && !is_undefined(battle_cinematic.counter_weapon)) {
@@ -4826,7 +4828,9 @@ trigger_unit_pilot_skill = function(_u) {
         _u.current_heat = (_u[$ "current_heat"] ?? 0) + 15;
         add_log("[PILOT SKILL: OVERDRIVE] " + _u.callsign + " (+2 AP, +25% DMG this turn, +15 Heat)!");
     }
-    add_floating_text(_u.x_pos, _u.y_pos - 48, _sname + "!", c_aqua);
+    var _sk_sx = iso_to_screen_x(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
+    var _sk_sy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
+    add_floating_text(_sk_sx, _sk_sy - 48, _sname + "!", c_aqua);
     scr_audio_play_ui("confirm");
     recalculate_moves();
     return true;
