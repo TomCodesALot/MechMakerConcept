@@ -5073,7 +5073,7 @@ else if (rd_subtab == 1) {
                     draw_rectangle(_mx1, _my1, _mx1 + _mw, _my1 + _mh, true);
                     draw_set_color(make_color_rgb(220, 240, 255));
                     draw_text(_mx1 + 8, _my1 + 4, "AMMO: " + _cur_mun.label + " (" + _cur_mun.desc + ")");
-                    if (_mhov && mouse_check_button_pressed(mb_left)) {
+                    if (_mhov && _click) {
                         scr_loadout_cycle(_active_suit, "munition_id", _muns);
                         scr_audio_play_ui("click");
                     }
@@ -5086,7 +5086,7 @@ else if (rd_subtab == 1) {
                     draw_rectangle(_sx1, _sy1, _sx1 + _mw, _sy1 + _mh, true);
                     draw_set_color(make_color_rgb(220, 255, 235));
                     draw_text(_sx1 + 8, _sy1 + 4, "MOD: " + _cur_sub.label + " (" + _cur_sub.desc + ")");
-                    if (_shov && mouse_check_button_pressed(mb_left)) {
+                    if (_shov && _click) {
                         scr_loadout_cycle(_active_suit, "subsystem_id", _subs);
                         scr_audio_play_ui("click");
                     }
@@ -5258,7 +5258,7 @@ else if (rd_subtab == 1) {
                         var _fbx1 = _rx; var _fby1 = _rev_y + 42;
                         var _fb_hov = point_in_rectangle(_mx, _my, _fbx1, _fby1, _fbx1 + 320, _fby1 + 28);
                         scr_draw_snes_button(_fbx1, _fby1, 320, 28, "FABRICATE CHASSIS (18000 Cr + 15 Tung)", _fb_hov, false, _can_fab ? make_color_rgb(70, 220, 140) : make_color_rgb(160, 80, 80));
-                        if (_fb_hov && mouse_check_button_pressed(mb_left)) {
+                        if (_fb_hov && _click) {
                             if (_can_fab && obj_GameManager.stamp_foreign_chassis(_active_suit)) {
                                 scr_audio_play_ui("confirm");
                                 show_toast("FABRICATED: " + string(_active_suit.name) + " [RE] added to Hangar!", c_lime);
@@ -8471,22 +8471,24 @@ else if (active_tab == 4) {
                         draw_rectangle(_a2_x, _act_y, _a2_x + _act_w, _act_y + 32, false);
                         draw_set_color(make_color_rgb(255, 215, 80));
                         draw_rectangle(_a2_x, _act_y, _a2_x + _act_w, _act_y + 32, true);
-                        draw_set_color(make_color_rgb(255, 230, 120));
-                        draw_text(_a2_x + 12, _act_y + 9, "[RANSOM: +250k]");
+                        draw_set_color(c_white);
+                        draw_text(_a2_x + 16, _act_y + 9, "[RANSOM]");
 
-                        // Action 3: Recruit
+                        // Action 3: Recruit Ace
                         var _a3_x = _a2_x + _act_w + 6;
                         var _a3_hov = (_mx >= _a3_x && _mx <= _a3_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
                         if (_a3_hov && _click && !is_undefined(_nem_mgr)) {
-                            _nem_mgr.recruit_prisoner(_pr.id);
+                            if (variable_struct_exists(_nem_mgr, "recruit_prisoner")) {
+                                _nem_mgr.recruit_prisoner(_pr.id);
+                            }
                             scr_audio_play_ui("confirm");
                         }
-                        draw_set_color(_a3_hov ? make_color_rgb(20, 80, 45) : make_color_rgb(12, 45, 25));
+                        draw_set_color(_a3_hov ? make_color_rgb(20, 80, 45) : make_color_rgb(10, 45, 24));
                         draw_rectangle(_a3_x, _act_y, _a3_x + _act_w, _act_y + 32, false);
-                        draw_set_color(make_color_rgb(60, 240, 120));
+                        draw_set_color(make_color_rgb(100, 255, 150));
                         draw_rectangle(_a3_x, _act_y, _a3_x + _act_w, _act_y + 32, true);
                         draw_set_color(c_white);
-                        draw_text(_a3_x + 16, _act_y + 9, "[RECRUIT ACE]");
+                        draw_text(_a3_x + 10, _act_y + 9, "[RECRUIT ACE]");
                     }
                 }
             } else {

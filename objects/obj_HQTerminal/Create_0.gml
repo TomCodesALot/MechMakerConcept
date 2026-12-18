@@ -669,7 +669,7 @@ crucible_resolve_quench = function() {
         return;
     }
 
-    if (_in_green || (crucible_overclock_enabled && quench_mode == "ALLOY" && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
+    if (_in_green || (crucible_overclock_enabled && (quench_mode == "ALLOY" || quench_mode == "QUENCH") && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
         quench_last_grade = "S";
         quench_bonus_mult = crucible_overclock_enabled ? 1.35 : 1.20;
         quench_bonus_yield = crucible_overclock_enabled ? 2 : 1;

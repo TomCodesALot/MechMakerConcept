@@ -127,6 +127,7 @@ if (weld_active && build_mg_stage < 5) {
         else if (build_mg_stage == 4) _to_r = (build_mg_seq_step >= 2) ? 1 : 0;
         weld_advance_stage(_to_r);
     }
+    exit;
 }
 
 // Foundry Activation Prologue: Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
@@ -215,7 +216,7 @@ if (!title_screen_active && !show_settings_modal && !intro_active && !show_comma
         else if (active_tab == 5) pilot_deck_subtab = (pilot_deck_subtab - 1 + 3) % 3;
         scr_audio_play_ui("tab");
     }
-    if (keyboard_check_pressed(ord("E"))) {
+    if (keyboard_check_pressed(ord("E")) && !(active_tab == 3 && earth_view_mode == "STRONGHOLD")) {
         if (active_tab == 3) territory_sphere_tab = (territory_sphere_tab + 1) % 3;
         else if (active_tab == 1) factory_subtab = (factory_subtab + 1) % 3;
         else if (active_tab == 0) { rd_subtab = (rd_subtab + 1) % 3; research_subtab = (research_subtab + 1) % 4; }
@@ -240,7 +241,7 @@ if (!title_screen_active && !show_settings_modal && !intro_active && !show_comma
         launch_crisis_boss_sortie();
     }
 
-    if (keyboard_check_pressed(vk_space) && !show_boot_continue_modal && !scr_vn_is_active()) {
+    if (keyboard_check_pressed(vk_space) && !show_boot_continue_modal && !scr_vn_is_active() && !(active_tab == 3 && earth_view_mode == "STRONGHOLD")) {
         var _has_modal_evt = instance_exists(obj_GameManager) && (
             (variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) ||
             (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))

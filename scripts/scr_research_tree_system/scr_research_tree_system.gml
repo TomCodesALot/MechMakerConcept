@@ -25,6 +25,7 @@ function scr_research_init() {
         eureka_boosts: {},   // Battlefield salvage intel discounts (e.g. 0.50 reduction)
         active_category: "WEAPONS", // "WEAPONS", "REACTORS", "SHIELDS", "UPGRADES"
         selected_tech_id: "tech_wpn_heavy_autocannon",
+        dossier_tech_id: "",
         total_techs_researched: 0,
         scroll_x: 0,
         scroll_y: 0

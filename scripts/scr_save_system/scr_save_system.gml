@@ -40,6 +40,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 foundry_variants: (variable_instance_exists(obj_GameManager, "foundry_variants") ? obj_GameManager.foundry_variants : []),
                 foundry_batch_queue: (variable_instance_exists(obj_GameManager, "foundry_batch_queue") ? obj_GameManager.foundry_batch_queue : []),
                 has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
+                has_completed_dossier: (variable_instance_exists(obj_GameManager, "has_completed_dossier") ? obj_GameManager.has_completed_dossier : false),
                 active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined)
             };
         }
@@ -72,7 +73,9 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 refinery_method_idx: obj_HQTerminal.refinery_method_idx,
                 refinery_purity_mult: obj_HQTerminal.refinery_purity_mult,
                 crucible_process_method: obj_HQTerminal.crucible_process_method,
-                squad_slot_roles: obj_HQTerminal.squad_slot_roles
+                squad_slot_roles: obj_HQTerminal.squad_slot_roles,
+                campaign_victory_shown: obj_HQTerminal.campaign_victory_shown,
+                campaign_endless_mode: obj_HQTerminal.campaign_endless_mode
             };
         }
 
@@ -150,6 +153,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "foundry_variants") && is_array(_gs.foundry_variants)) obj_GameManager.foundry_variants = _gs.foundry_variants;
             if (variable_struct_exists(_gs, "foundry_batch_queue") && is_array(_gs.foundry_batch_queue)) obj_GameManager.foundry_batch_queue = _gs.foundry_batch_queue;
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
+            if (variable_struct_exists(_gs, "has_completed_dossier")) obj_GameManager.has_completed_dossier = _gs.has_completed_dossier;
             if (variable_struct_exists(_gs, "active_alloy_bounty") && is_struct(_gs.active_alloy_bounty)) obj_GameManager.active_alloy_bounty = _gs.active_alloy_bounty;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
@@ -163,7 +167,10 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "factions")) obj_FactionManager.factions = _fs.factions;
             if (variable_struct_exists(_fs, "active_contracts")) obj_FactionManager.active_contracts = _fs.active_contracts;
             if (variable_struct_exists(_fs, "available_contracts")) obj_FactionManager.available_contracts = _fs.available_contracts;
-            if (variable_struct_exists(_fs, "territory_database") && is_struct(_fs.territory_database)) obj_FactionManager.territory_database = _fs.territory_database;
+            if (variable_struct_exists(_fs, "territory_database") && is_struct(_fs.territory_database)) {
+                obj_FactionManager.territory_database = _fs.territory_database;
+                scr_territory_recalculate_control_percentages();
+            }
         }
 
         // 3. Unpack into obj_BlueprintManager & re-bridge custom discovered alloys
@@ -199,6 +206,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
             if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
             if (variable_struct_exists(_hs, "squad_slot_roles") && is_array(_hs.squad_slot_roles) && array_length(_hs.squad_slot_roles) == 4) obj_HQTerminal.squad_slot_roles = _hs.squad_slot_roles;
+            if (variable_struct_exists(_hs, "campaign_victory_shown")) obj_HQTerminal.campaign_victory_shown = _hs.campaign_victory_shown;
+            if (variable_struct_exists(_hs, "campaign_endless_mode")) obj_HQTerminal.campaign_endless_mode = _hs.campaign_endless_mode;
         }
 
         show_debug_message("[scr_save_system] Game successfully restored from '" + string(_slot_name) + "'");
