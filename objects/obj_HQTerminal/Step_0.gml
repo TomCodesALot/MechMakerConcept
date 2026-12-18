@@ -174,10 +174,10 @@ if (keyboard_check_pressed(vk_escape)) {
     if (show_settings_modal) {
         show_settings_modal = false;
         scr_audio_play_ui("cancel");
-    } else if (scr_research_get_system() != undefined && scr_research_get_system().dossier_tech_id != "") {
+    } else if (scr_research_get_system() != undefined && variable_struct_exists(scr_research_get_system(), "dossier_tech_id") && scr_research_get_system().dossier_tech_id != "") {
         scr_research_get_system().dossier_tech_id = "";
         scr_audio_play_ui("cancel");
-    } else if (instance_exists(obj_GameManager) && obj_GameManager.show_campaign_victory_modal) {
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") && obj_GameManager.show_campaign_victory_modal) {
         obj_GameManager.show_campaign_victory_modal = false;
         scr_audio_play_ui("cancel");
     } else {

@@ -2273,7 +2273,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             var _has_sab = variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active;
             var _rec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _ops_hw && _my >= _ops_y && _my <= _ops_y + 30);
             if (_rec_hov && _click) scr_territory_orbital_recon(_cur_t.id);
-            scr_draw_snes_button(_dos_x + 16, _ops_y, _ops_hw, 30, _has_rec ? "RECON: ACTIVE (+10%)" : "ORBITAL RECON (8K)", _rec_hov, _has_rec, _has_rec ? make_color_rgb(80, 230, 180) : make_color_rgb(90, 190, 255));
+            scr_draw_snes_button(_dos_x + 16, _ops_y, _ops_hw, 30, _has_rec ? "RECON: ON (+10%)" : "RECON (8K)", _rec_hov, _has_rec, _has_rec ? make_color_rgb(80, 230, 180) : make_color_rgb(90, 190, 255));
 
             var _sab_x = _dos_x + 16 + _ops_hw + 8;
             var _sab_hov = (_mx >= _sab_x && _mx <= _sab_x + _ops_hw && _my >= _ops_y && _my <= _ops_y + 30);

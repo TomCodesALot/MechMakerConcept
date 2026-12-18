@@ -15,6 +15,7 @@ show_debug_message("[obj_GameManager] Initializing Persistent Game Manager Singl
 // 2. Economy & Treasury State
 funds = 100000;         // Current Credits (Cr) - Balanced PMC Seed Capital (100k Cr)
 escrow_funds = 0;       // Escrow withheld for pending operations
+show_campaign_victory_modal = false;
 
 // --- GOAL A: STRATEGIC LOGISTICS & FLEET UPKEEP ---
 supply_starvation = false;        // True when funds < 0 or Tritium depleted
