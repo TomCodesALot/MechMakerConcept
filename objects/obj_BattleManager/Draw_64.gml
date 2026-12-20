@@ -27,19 +27,19 @@ scr_draw_snes_panel(0, 0, _gw, 48, "", -1, false, 0.04);
 draw_set_color(make_color_rgb(100, 220, 255));
 draw_text(16, 6, "SECTOR 04: MINING OUTPOST // THEATER: " + string_upper(map_definitions[current_map_id].theater));
 
-var _phase_str = "[PLAYER COMMAND PHASE]";
+var _phase_str = "YOUR TURN — PICK AN ACTION";
 var _phase_col = make_color_rgb(60, 240, 100);
 if (state == COMBAT_STATE.AI_PHASE) {
-    _phase_str = "[HOSTILE PHASE // ENEMY ADVANCE]";
+    _phase_str = "ENEMY TURN — HOSTILES MOVING";
     _phase_col = make_color_rgb(255, 80, 80);
 } else if (state == COMBAT_STATE.MOVE_MODE) {
-    _phase_str = (split_mode_active ? "[SPLIT SQUAD MARCH // SELECT CELL]" : "[BATTLEGROUP MARCH // SELECT CELL]");
+    _phase_str = (split_mode_active ? "SPLIT MOVE — CLICK A BLUE HEX" : "MOVE MODE — CLICK A BLUE HEX");
     _phase_col = make_color_rgb(100, 220, 255);
 } else if (state == COMBAT_STATE.TARGET_MODE) {
-    _phase_str = "[AUTOMATED MAXIMUM FIREPOWER // SELECT TARGET]";
+    _phase_str = "ATTACK MODE — CLICK A RED ENEMY";
     _phase_col = make_color_rgb(255, 200, 80);
 } else if (state == COMBAT_STATE.AUTO_SIM) {
-    _phase_str = "[AUTONOMOUS SIMULATION ACTIVE]";
+    _phase_str = "AUTO-BATTLE ACTIVE";
     _phase_col = make_color_rgb(210, 140, 255);
 }
 draw_set_color(_phase_col);
@@ -56,13 +56,13 @@ for (var u = 0; u < array_length(units); u++) {
 }
 
 draw_set_color(make_color_rgb(60, 220, 255));
-draw_text(_gw * 0.34, 14, "PMC: " + string(_allied_alive) + " UNITS");
+draw_text(_gw * 0.34, 14, "SQUAD: " + string(_allied_alive) + " UNITS");
 draw_set_color(make_color_rgb(140, 170, 200));
-draw_text(_gw * 0.34 + 135, 14, "|");
+draw_text(_gw * 0.34 + 145, 14, "|");
 draw_set_color(make_color_rgb(255, 90, 80));
-draw_text(_gw * 0.34 + 150, 14, "OPFOR: " + string(_hostile_alive) + " UNITS");
+draw_text(_gw * 0.34 + 160, 14, "ENEMIES: " + string(_hostile_alive) + " UNITS");
 
-var _obj_lbl = "OBJ: ELIMINATE ALL OPFOR";
+var _obj_lbl = "GOAL: DEFEAT ALL ENEMIES";
 var _obj_col = make_color_rgb(160, 220, 255);
 if (mission_objective_type == "HOLD_LINE") {
     _obj_lbl = "OBJ: HOLD PERIMETER (TURN " + string(min(turn_number, objective_target_turns)) + "/" + string(objective_target_turns) + ")";
@@ -154,18 +154,18 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
 if (_cur_u != undefined) {
     var _stat_x = 20;
     var _stat_y = _has_top_ribbon ? 78 : 54;
-    var _stat_w = min(680, stack_drawer_x - 40);
+    var _stat_w = min(760, stack_drawer_x - 36);
     scr_draw_snes_panel(_stat_x, _stat_y, _stat_w, 50, "", -1, false, 0.03);
 
-    var _ap_x = _stat_x + 292;
-    var _max_hud_name_w = max(120, _ap_x - (_stat_x + 12) - 12);
+    var _ap_x = _stat_x + 250;
+    var _max_hud_name_w = max(120, _ap_x - (_stat_x + 12) - 10);
     var _cs_upper = string_upper(_cur_u.callsign);
     var _cs_sc = min(1.0, _max_hud_name_w / max(1, string_width(_cs_upper)));
     draw_set_color(make_color_rgb(100, 220, 255));
     draw_text_transformed(_stat_x + 12, _stat_y + 8, _cs_upper, _cs_sc, _cs_sc, 0);
 
     var _sub_upper = "PILOT: " + _cur_u.pilot_name + " | " + string_upper(_cur_u.mech_type);
-    var _sub_sc = min(0.92, _max_hud_name_w / max(1, string_width(_sub_upper)));
+    var _sub_sc = min(0.88, _max_hud_name_w / max(1, string_width(_sub_upper)));
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_stat_x + 12, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
@@ -184,22 +184,27 @@ if (_cur_u != undefined) {
     }
 
     // Heat Gauge & J3 Alloy Trait Badge
-    var _heat_x = _ap_x + 150;
+    var _heat_x = _ap_x + 120;
     var _heat_y = _stat_y + 8;
     var _h_norm = clamp(_cur_u.current_heat / _cur_u.max_heat, 0, 1);
     var _h_col = (_h_norm > 0.8) ? c_red : ((_h_norm > 0.5) ? c_orange : make_color_rgb(100, 200, 255));
     draw_set_color(c_white);
     draw_text(_heat_x, _heat_y, "HEAT: " + string(floor(_cur_u.current_heat)) + "%");
-    scr_draw_snes_gauge(_heat_x, _heat_y + 18, 140, 12, _cur_u.current_heat, _cur_u.max_heat, _h_col);
+    scr_draw_snes_gauge(_heat_x, _heat_y + 18, 124, 12, _cur_u.current_heat, _cur_u.max_heat, _h_col);
 
-    var _tr_x = _heat_x + 152;
+    var _tr_x = _heat_x + 134;
+    var _tr_max_w = max(80, (_stat_x + _stat_w - 10) - _tr_x);
     var _u_trait = variable_struct_exists(_cur_u, "alloy_trait") ? string_upper(_cur_u.alloy_trait) : "STANDARD ALLOY";
-    var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [BRACED]" : "";
+    var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [DEFEND]" : "";
     var _u_overheat = (variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? " | [OVERHEAT!]" : "";
+    var _tr_full = "[" + _u_trait + "]" + _u_braced + _u_overheat;
+    var _tr_sc = min(0.76, _tr_max_w / max(1, string_width(_tr_full)));
     draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : make_color_rgb(100, 240, 160));
-    draw_text_transformed(_tr_x, _stat_y + 8, "[" + _u_trait + "]" + _u_braced + _u_overheat, 0.78, 0.78, 0);
+    draw_text_transformed(_tr_x, _stat_y + 8, _tr_full, _tr_sc, _tr_sc, 0);
     draw_set_color(make_color_rgb(200, 225, 250));
-    draw_text_transformed(_tr_x, _stat_y + 27, "HULL: " + string(floor(_cur_u.components.torso.cur)) + "/" + string(floor(_cur_u.components.torso.max)), 0.80, 0.80, 0);
+    var _hl_full = "HULL: " + string(floor(_cur_u.components.torso.cur)) + "/" + string(floor(_cur_u.components.torso.max));
+    var _hl_sc = min(0.80, _tr_max_w / max(1, string_width(_hl_full)));
+    draw_text_transformed(_tr_x, _stat_y + 27, _hl_full, _hl_sc, _hl_sc, 0);
 }
 
 
@@ -208,11 +213,11 @@ if (_cur_u != undefined) {
 // =========================================================================
 if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
     var _fc_x = 20;
-    var _fc_y = 114;
-    var _fc_w = min(420, stack_drawer_x - 40);
+    var _fc_y = _has_top_ribbon ? 132 : 108;
+    var _fc_w = min(440, stack_drawer_x - 40);
     var _fc_h = 180;
 
-    scr_draw_snes_panel(_fc_x, _fc_y, _fc_w, _fc_h, "AUTOMATED MAXIMUM FIREPOWER // FORECAST", make_color_rgb(255, 180, 60), true, 0.04);
+    scr_draw_snes_panel(_fc_x, _fc_y, _fc_w, _fc_h, "ATTACK PREVIEW // DAMAGE FORECAST", make_color_rgb(255, 180, 60), true, 0.04);
 
     var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
     var _target_u = (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) ? units[target_unit_idx] : undefined;
@@ -233,22 +238,26 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
 
         var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist);
         draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text(_fc_x + 12, _fc_y + 92, "LEAD ACCURACY: " + string(_hit_est) + "% | [CLICK TARGET TO FIRE]");
+        draw_text_transformed(_fc_x + 12, _fc_y + 92, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK TARGET TO CHOOSE STANCE]", 0.84, 0.84, 0);
 
-        // Goal F: Vector, High Ground & Cover HUD
+        // Goal F: Vector, High Ground & Cover HUD (Auto-scaled to fit _fc_w)
         var _elev_delta = _cur_u.elev - _target_u.elev;
         var _inc_dir = iso_get_facing(_target_u.grid_c, _target_u.grid_r, _cur_u.grid_c, _cur_u.grid_r);
         var _is_rear = (_inc_dir == (_target_u.facing + 2) % 4);
         var _is_flank = (_inc_dir == (_target_u.facing + 1) % 4 || _inc_dir == (_target_u.facing + 3) % 4);
-        var _tact_str = _is_rear ? "REAR AMBUSH (+40% CORE DMG / +30% HIT)" : (_is_flank ? "FLANKING ANGLE (+20% DMG / +15% HIT)" : "FRONTAL CONFRONTATION");
+        var _tact_str = _is_rear ? "REAR AMBUSH (+40% DMG / +30% HIT)" : (_is_flank ? "FLANKING (+20% DMG / +15% HIT)" : "FRONTAL ATTACK");
         var _tact_col = _is_rear ? make_color_rgb(255, 90, 90) : (_is_flank ? make_color_rgb(255, 200, 60) : make_color_rgb(180, 200, 220));
+        var _v_line = "ANGLE: " + _tact_str;
+        var _v_sc = min(0.86, (_fc_w - 24) / max(1, string_width(_v_line)));
         draw_set_color(_tact_col);
-        draw_text(_fc_x + 12, _fc_y + 112, "VECTOR: " + _tact_str);
+        draw_text_transformed(_fc_x + 12, _fc_y + 112, _v_line, _v_sc, _v_sc, 0);
 
-        var _elev_str = (_elev_delta > 0) ? ("HIGH GROUND +" + string(15 * _elev_delta) + "% VELOCITY / +" + string(10 * _elev_delta) + "% HIT") : ((_elev_delta < 0) ? "UPHILL LOW-GROUND PENALTY (-15% DMG / -15% HIT)" : "LEVEL ELEVATION (ELEV " + string(_cur_u.elev) + ")");
+        var _elev_str = (_elev_delta > 0) ? ("HIGH GROUND (+" + string(15 * _elev_delta) + "% DMG / +" + string(10 * _elev_delta) + "% HIT)") : ((_elev_delta < 0) ? "LOW GROUND (-15% DMG / -15% HIT)" : "LEVEL GROUND (ELEV " + string(_cur_u.elev) + ")");
         var _elev_col = (_elev_delta > 0) ? make_color_rgb(100, 240, 255) : ((_elev_delta < 0) ? make_color_rgb(240, 140, 100) : make_color_rgb(160, 180, 200));
+        var _e_line = "TERRAIN: " + _elev_str;
+        var _e_sc = min(0.86, (_fc_w - 24) / max(1, string_width(_e_line)));
         draw_set_color(_elev_col);
-        draw_text(_fc_x + 12, _fc_y + 130, "TERRAIN: " + _elev_str);
+        draw_text_transformed(_fc_x + 12, _fc_y + 130, _e_line, _e_sc, _e_sc, 0);
 
         var _cov_val = grid_cover[_target_u.grid_c][_target_u.grid_r];
         var _is_supp = variable_struct_exists(_target_u, "is_suppressed") && _target_u.is_suppressed;
@@ -483,79 +492,123 @@ var _act_y = 704;
 var _act_w = min(1010, stack_drawer_x - 36);
 var _act_h = 50;
 
-// Plain-English Context Help Strip (y: 682..700)
-var _help_txt = "TIP: Click a BLUE hex to Move  |  Press [A] or click a RED enemy to Attack  |  [SPC] End Turn";
-if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any highlighted BLUE hex to reposition. (E+1 = High Ground cover bonus)";
-else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to engage. Aim for Torso/Head or sever Weapons!";
+// Plain-English Context Help Strip (y: 680..700)
+var _help_txt = "HOW TO PLAY: Click a BLUE hex to Move  |  Click [A] ATTACK then a RED enemy  |  [SPACE] End Turn";
+if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles give bonus accuracy & cover)";
+else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Hover a RED enemy to preview damage, then click to fire!";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
+// Core 5 everyday actions + [+ TACTICS] drawer toggle (UI Redesign Pass 3: Average-user clarity)
+var _tact_has_active = (split_mode_active || auto_combat_enabled);
+var _tact_lbl = combat_tactics_open ? "[- TACTICS]" : (_tact_has_active ? "[+ TACTICS *]" : "[+ TACTICS]");
 var _cmd_buttons = [
-    { label: "[M] MARCH", mode: COMBAT_STATE.MOVE_MODE, tip: "MARCH [M]: Highlight movement range and reposition your unit." },
-    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, tip: "ATTACK [A]: Select an enemy in range to fire weapons." },
-    { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Peel individual units out of a stacked hex." },
-    { label: "[R] REORG", reorg_action: true, tip: "REORG [R]: Swap Frontline Vanguard (1-3) and Rear Support (4-6)." },
-    { label: "[B] BRACE", brace: true, tip: "BRACE [B]: Spend 2 AP for +35% Evasion, -40% DMG taken, and vent 25% Heat." },
-    { label: "[K] SKILL", pilot_skill: true, tip: "SKILL [K]: Trigger pilot's once-per-sortie role ability (2 AP)." },
-    { label: "[O] ORBIT", orbital_strike: true, tip: "ORBITAL [O]: Call Hephaestus orbital strike on target grid." },
-    { label: "[SPC] END", end_turn: true, tip: "END TURN [SPACE]: Pass turn to enemy battlegroup and vent heat." },
-    { label: "[U] AUTO", auto_sim: true, tip: "AUTO [U]: Toggle autonomous AI control for your squad." }
+    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn." },
+    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Target a red enemy in range and fire weapons." },
+    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat." },
+    { label: "[K] SKILL", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SKILL [K]: Use your pilot's special ability (once per battle, 2 AP)." },
+    { label: _tact_lbl, tactics_toggle: true, col: make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Orbital Strike, Auto-Battle)." },
+    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn so the enemy moves and your mechs cool down." }
 ];
 
 var _num_btns = array_length(_cmd_buttons);
-var _cb_w = floor((_act_w - 24 - (_num_btns - 1) * 6) / _num_btns);
+var _cb_w = floor((_act_w - 24 - (_num_btns - 1) * 8) / _num_btns);
 var _cb_h = 34;
 
 for (var b = 0; b < _num_btns; b++) {
     var _cmd = _cmd_buttons[b];
-    var _bx = _act_x + 12 + b * (_cb_w + 6);
+    var _bx = _act_x + 12 + b * (_cb_w + 8);
     var _by = _act_y + 8;
     var _bhov = (_mx >= _bx && _mx <= _bx + _cb_w && _my >= _by && _my <= _by + _cb_h);
     if (_bhov && variable_struct_exists(_cmd, "tip")) _help_txt = _cmd.tip;
 
-    if (_bhov && _click && state == COMBAT_STATE.PLAYER_PHASE) {
-        if (variable_struct_exists(_cmd, "mode")) {
-            if (_cmd.mode == COMBAT_STATE.MOVE_MODE) recalculate_moves();
-            state = _cmd.mode;
-        } else if (variable_struct_exists(_cmd, "split_toggle")) {
-            split_mode_active = !split_mode_active;
-            scr_audio_play_ui("click");
-            add_log("[SPLIT SQUAD] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged."));
-        } else if (variable_struct_exists(_cmd, "reorg_action")) {
-            if (_cur_u != undefined) reorganize_stack(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
-        } else if (variable_struct_exists(_cmd, "brace")) {
-            if (_cur_u != undefined && _cur_u.current_ap >= 2) {
-                _cur_u.current_ap -= 2;
-                _cur_u.braced = true;
-                _cur_u.current_heat = max(0, _cur_u.current_heat - 25);
-                if ((_cur_u[$ "is_overheated"] ?? false) && _cur_u.current_heat < (_cur_u[$ "max_heat"] ?? 100) * 0.75) {
-                    _cur_u.is_overheated = false;
+    if (_bhov && _click) {
+        if (variable_struct_exists(_cmd, "tactics_toggle")) {
+            combat_tactics_open = !combat_tactics_open;
+            scr_audio_play_ui("tab");
+        } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) {
+            if (variable_struct_exists(_cmd, "mode")) {
+                if (_cmd.mode == COMBAT_STATE.MOVE_MODE) recalculate_moves();
+                state = _cmd.mode;
+                scr_audio_play_ui("click");
+            } else if (variable_struct_exists(_cmd, "brace")) {
+                if (_cur_u != undefined && _cur_u.current_ap >= 2) {
+                    _cur_u.current_ap -= 2;
+                    _cur_u.braced = true;
+                    _cur_u.current_heat = max(0, _cur_u.current_heat - 25);
+                    if ((_cur_u[$ "is_overheated"] ?? false) && _cur_u.current_heat < (_cur_u[$ "max_heat"] ?? 100) * 0.75) {
+                        _cur_u.is_overheated = false;
+                    }
+                    state = COMBAT_STATE.PLAYER_PHASE;
+                    add_log("[DEFEND] " + _cur_u.callsign + " braced! -40% DMG, +35% Evasion, -25% Heat.");
+                } else {
+                    scr_audio_play_ui("cancel");
+                    add_log("[DEFEND] Need at least 2 AP to Defend this turn!");
                 }
-                add_log("[TACTICAL DEFENSE] " + _cur_u.callsign + " braced! +35% Evasion, -25% Heat vented.");
+            } else if (variable_struct_exists(_cmd, "pilot_skill")) {
+                if (_cur_u != undefined) trigger_unit_pilot_skill(_cur_u);
+            } else if (variable_struct_exists(_cmd, "end_turn")) {
+                add_log("[TURN END] Initiative passed to hostile battlegroup.");
+                state = COMBAT_STATE.AI_PHASE;
+                ai_action_timer = 0;
+                ai_unit_index = 0;
             }
-        } else if (variable_struct_exists(_cmd, "pilot_skill")) {
-            if (_cur_u != undefined) trigger_unit_pilot_skill(_cur_u);
-        } else if (variable_struct_exists(_cmd, "end_turn")) {
-            add_log("[TURN END] Initiative passed to hostile battlegroup.");
-            state = COMBAT_STATE.AI_PHASE;
-            ai_action_timer = 0;
-            ai_unit_index = 0;
-        } else if (variable_struct_exists(_cmd, "orbital_strike")) {
-            var _tx = (target_unit_idx >= 0 && target_unit_idx < array_length(units)) ? units[target_unit_idx].grid_c : 11;
-            var _ty = (target_unit_idx >= 0 && target_unit_idx < array_length(units)) ? units[target_unit_idx].grid_r : 11;
-            call_flagship_orbital_strike(_tx, _ty);
-        } else if (variable_struct_exists(_cmd, "auto_sim")) {
-            auto_combat_enabled = !auto_combat_enabled;
-            if (auto_combat_enabled) state = COMBAT_STATE.AUTO_SIM;
-            add_log("[AUTO-COMBAT] " + (auto_combat_enabled ? "Autonomous Simulation Engaged!" : "Disengaged."));
         }
     }
 
     var _is_cmd_act = false;
     if (variable_struct_exists(_cmd, "mode") && state == _cmd.mode) _is_cmd_act = true;
-    if (variable_struct_exists(_cmd, "split_toggle") && split_mode_active) _is_cmd_act = true;
+    if (variable_struct_exists(_cmd, "tactics_toggle") && combat_tactics_open) _is_cmd_act = true;
 
-    scr_draw_snes_button(_bx, _by, _cb_w, _cb_h, _cmd.label, _bhov, _is_cmd_act, _is_cmd_act ? make_color_rgb(0, 240, 140) : make_color_rgb(100, 220, 255));
+    scr_draw_snes_button(_bx, _by, _cb_w, _cb_h, _cmd.label, _bhov, _is_cmd_act, _is_cmd_act ? make_color_rgb(0, 240, 140) : _cmd.col);
+}
+
+// Collapsible Advanced Tactics Tray (y: 636..676)
+if (combat_tactics_open) {
+    var _tt_y = 636;
+    var _tt_h = 40;
+    var _tt_w = min(560, _act_w);
+    var _tt_x = _act_x + _act_w - _tt_w;
+    scr_draw_snes_panel(_tt_x, _tt_y, _tt_w, _tt_h, "", make_color_rgb(90, 150, 210), false, 0.04);
+
+    var _adv_cmds = [
+        { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Separate individual mechs out of a stacked hex." },
+        { label: "[R] REORDER", reorg_action: true, tip: "REORDER [R]: Swap front-row Vanguard (1-3) and back-row Support (4-6)." },
+        { label: "[O] ORBITAL", orbital_strike: true, tip: "ORBITAL [O]: Call a flagship strike from orbit on the target area." },
+        { label: auto_combat_enabled ? "[U] AUTO: ON" : "[U] AUTO-BATTLE", auto_sim: true, tip: "AUTO-BATTLE [U]: Let the AI control your squad automatically." }
+    ];
+    var _an = array_length(_adv_cmds);
+    var _ab_w = floor((_tt_w - 20 - (_an - 1) * 6) / _an);
+    for (var ab = 0; ab < _an; ab++) {
+        var _ac = _adv_cmds[ab];
+        var _abx = _tt_x + 10 + ab * (_ab_w + 6);
+        var _aby = _tt_y + 6;
+        var _ahov = (_mx >= _abx && _mx <= _abx + _ab_w && _my >= _aby && _my <= _aby + 28);
+        if (_ahov) _help_txt = _ac.tip;
+        if (_ahov && _click) {
+            if (variable_struct_exists(_ac, "split_toggle")) {
+                split_mode_active = !split_mode_active;
+                scr_audio_play_ui("click");
+                add_log("[SPLIT SQUAD] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged."));
+            } else if (variable_struct_exists(_ac, "reorg_action") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+                if (_cur_u != undefined) reorganize_stack(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
+            } else if (variable_struct_exists(_ac, "orbital_strike") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+                if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
+                    call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
+                } else {
+                    scr_audio_play_ui("cancel");
+                    add_log("[ORBITAL] Hover or target an enemy first before calling an Orbital Strike!");
+                }
+            } else if (variable_struct_exists(_ac, "auto_sim")) {
+                auto_combat_enabled = !auto_combat_enabled;
+                if (auto_combat_enabled) state = COMBAT_STATE.AUTO_SIM;
+                else if (state == COMBAT_STATE.AUTO_SIM) state = COMBAT_STATE.PLAYER_PHASE;
+                add_log("[AUTO-COMBAT] " + (auto_combat_enabled ? "Autonomous Simulation Engaged!" : "Disengaged."));
+            }
+        }
+        var _a_act = (variable_struct_exists(_ac, "split_toggle") && split_mode_active) || (variable_struct_exists(_ac, "auto_sim") && auto_combat_enabled);
+        scr_draw_snes_button(_abx, _aby, _ab_w, 28, _ac.label, _ahov, _a_act, _a_act ? make_color_rgb(255, 200, 70) : make_color_rgb(110, 195, 240));
+    }
 }
 draw_set_color(make_color_rgb(12, 18, 28));
 draw_rectangle(_act_x, 680, _act_x + _act_w, 700, false);
@@ -600,30 +653,30 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
 
     var _is_prologue_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
     draw_set_color(_is_win ? make_color_rgb(80, 255, 120) : make_color_rgb(255, 80, 80));
-    if (_is_prologue_aar) {
-        draw_text(_mw_x + 30, _mw_y + 24, _is_win ? "== PROLOGUE SORTIE VICTORY // GHA-00 PROTOTYPE SECURES DOCKING BAY ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==");
-    } else {
-        draw_text(_mw_x + 30, _mw_y + 24, _is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // VANGUARD BATTERY DESTROYED ==");
-    }
+    var _aar_hdr = _is_prologue_aar
+        ? (_is_win ? "== PROLOGUE VICTORY // DOCKING BAY SECURED ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==")
+        : (_is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // SQUADRON DESTROYED ==");
+    var _aar_sc = min(1.0, (_mw_w - 60) / max(1, string_width(_aar_hdr)));
+    draw_text_transformed(_mw_x + 30, _mw_y + 24, _aar_hdr, _aar_sc, _aar_sc, 0);
 
     draw_set_color(c_white);
-    draw_text(_mw_x + 30, _mw_y + 55, "COMBAT CASUALTIES & AFTER-ACTION SUMMARY:");
+    draw_text(_mw_x + 30, _mw_y + 55, "AFTER-ACTION SUMMARY:");
 
     if (_is_win) {
         draw_set_color(make_color_rgb(180, 220, 255));
-        draw_text(_mw_x + 30, _mw_y + 85, "* Combat Operations Payout: +180,000 Credits (Cr)");
+        draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout: +" + (_is_prologue_aar ? "200,000" : "180,000") + " Credits (Cr)");
         draw_text(_mw_x + 30, _mw_y + 110, "* Faction Standing Gain: +15 Standing (The Terran Coalition)");
         draw_set_color(make_color_rgb(100, 255, 140));
-        draw_text(_mw_x + 30, _mw_y + 135, "* PLATOON COMMENDATION: +40 Pilot Combat XP & Campaign Cross (+3 Accuracy)");
+        draw_text(_mw_x + 30, _mw_y + 135, "* SQUAD COMMENDATION: +40 Pilot XP & Campaign Cross (+3 Accuracy)");
         draw_set_color(make_color_rgb(240, 210, 100));
-        draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED (SAVED TO INVENTORY):");
+        draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED (ADDED TO INVENTORY):");
         draw_set_color(make_color_rgb(200, 230, 255));
-        draw_text(_mw_x + 50, _mw_y + 195, "-> 4x Vanguard Composite Plating (alloy_vanguard_comp)");
-        draw_text(_mw_x + 50, _mw_y + 220, "-> 25x Raw Tungsten Ore (mat_tungsten)");
+        draw_text(_mw_x + 50, _mw_y + 195, "-> 4x Vanguard Composite Plating");
+        draw_text(_mw_x + 50, _mw_y + 220, "-> 25x Raw Tungsten Ore");
         draw_text(_mw_x + 50, _mw_y + 245, "-> 2x Syndicate Reaver Heavy Breech Assemblies");
         if (variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0) {
             draw_set_color(make_color_rgb(120, 240, 255));
-            draw_text(_mw_x + 50, _mw_y + 270, "-> " + string(array_length(captured_pows)) + "x Hostile Ace POWs Secured (Transferred to Flagship Brig)");
+            draw_text(_mw_x + 50, _mw_y + 270, "-> " + string(array_length(captured_pows)) + "x Captured Enemy Pilots (Transferred to Flagship Brig)");
         }
     } else {
         draw_set_color(make_color_rgb(255, 80, 80));
@@ -1233,9 +1286,9 @@ if (show_settings_modal) {
         var _b_muted = scr_audio_is_bgm_muted();
         var _s_muted = scr_audio_is_sfx_muted();
 
-        // 1. PRIMARY MASTER MUTE HERO BUTTON
+        // 1. PRIMARY MASTER MUTE HERO BUTTON (Fixed: anchored to _set_tab_y instead of _tab_y)
         var _hero_x = _mx0 + 24;
-        var _hero_y = _tab_y + 38;
+        var _hero_y = _set_tab_y + 38;
         var _hero_w = _mw - 48;
         var _hero_h = 58;
         var _hero_hov = (_mx >= _hero_x && _mx <= _hero_x + _hero_w && _my >= _hero_y && _my <= _hero_y + _hero_h);
@@ -1257,7 +1310,7 @@ if (show_settings_modal) {
         draw_set_color(_is_muted ? make_color_rgb(255, 140, 140) : make_color_rgb(0, 240, 255));
         draw_text(_hero_x + 24, _hero_y + 10, _is_muted ? "[!] MASTER AUDIO IS CURRENTLY MUTED (DEFAULT)" : "[✓] MASTER AUDIO IS ACTIVE & OPERATIONAL");
         draw_set_color(c_white);
-        draw_text(_hero_x + 24, _hero_y + 30, _is_muted ? ">> CLICK HERE TO UNMUTE ALL AUDIO CHANNELS (Or press [M] on keyboard) <<" : ">> CLICK HERE TO MUTE ALL AUDIO (Silent Running Mode) <<");
+        draw_text(_hero_x + 24, _hero_y + 30, _is_muted ? ">> CLICK HERE TO UNMUTE ALL AUDIO CHANNELS <<" : ">> CLICK HERE TO MUTE ALL AUDIO (Silent Mode) <<");
 
         // 2. MASTER VOLUME CHANNEL
         var _ch_y = _hero_y + _hero_h + 16;
@@ -1412,7 +1465,7 @@ if (show_settings_modal) {
     // =====================================================================
     else if (settings_active_tab == 1) {
         var _dsp_x = _mx0 + 24;
-        var _dsp_y = _tab_y + 40;
+        var _dsp_y = _set_tab_y + 40;
         var _dsp_w = _mw - 48;
 
         // Visual Options Card
@@ -1458,14 +1511,14 @@ if (show_settings_modal) {
         draw_text(_dsp_x + 14, _kb_y + 12, "TACTICAL HOTKEYS & RAPID COMMAND SHORTCUTS:");
 
         var _shortcuts = [
-            { key: "[M]", desc: "Toggle Master Audio Mute (Instant on/off anytime)" },
-            { key: "[O]", desc: "Open / Close this System Settings & Audio Window" },
-            { key: "[ESC]", desc: "Dismiss active modal window or return to command deck" },
-            { key: "[F5]", desc: "Quick Save game state to local persistent memory" },
-            { key: "[F9]", desc: "Quick Load last saved PMC career state" },
-            { key: "[1 - 5]", desc: "Direct switch: 1:R&D, 2:Factory, 3:Board, 4:War Map, 5:Hangar" },
-            { key: "[L]", desc: "Open Turn Ledger & Transaction Briefing modal" },
-            { key: "[?] / [F1]", desc: "Access the Field Manual & Tutorial Codex" }
+            { key: "[M]", desc: "Move Mode — Highlight blue tiles your unit can reach" },
+            { key: "[A]", desc: "Attack Mode — Select a red enemy in range to fire" },
+            { key: "[B]", desc: "Defend (2 AP) — -40% DMG taken, +35% Evasion, cool Heat" },
+            { key: "[K]", desc: "Pilot Skill (2 AP) — Trigger once-per-battle ability" },
+            { key: "[SPACE]", desc: "End Turn — Pass initiative to enemies & cool weapons" },
+            { key: "[C]", desc: "Toggle Cinematic 2D Battle Duels (ON / OFF)" },
+            { key: "[U]", desc: "Toggle Auto-Battle AI control for your squad" },
+            { key: "[ESC]", desc: "Close active menu or Retreat back to HQ" }
         ];
 
         for (var ki = 0; ki < array_length(_shortcuts); ki++) {

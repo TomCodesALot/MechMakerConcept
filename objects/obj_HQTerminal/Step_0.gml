@@ -88,11 +88,15 @@ if (weld_active && build_mg_stage < 5) {
             }
         }
     } else if (build_mg_stage == 3) {
-        // Stage 4: Reactor Core Hold-and-Release Critical Charge
-        if (keyboard_check(vk_space)) {
+        // Stage 4: Reactor Core Hold-and-Release Critical Charge (Supports both [SPACE] and Mouse Hold)
+        var _react_held = keyboard_check(vk_space) || (mouse_check_button(mb_left) && build_mg_react_charging);
+        if (_react_held) {
             build_mg_react_charging = true;
             build_mg_react_val = min(1.0, build_mg_react_val + 0.016);
-            if (build_mg_react_val >= 1.0) weld_advance_stage(0); // Overheated!
+            if (build_mg_react_val >= 1.0) {
+                build_mg_react_charging = false;
+                weld_advance_stage(0); // Overheated!
+            }
         } else if (build_mg_react_charging) {
             build_mg_react_charging = false;
             var _r3 = (build_mg_react_val >= 0.68 && build_mg_react_val <= 0.86) ? 2 : ((build_mg_react_val >= 0.48 && build_mg_react_val <= 0.94) ? 1 : 0);

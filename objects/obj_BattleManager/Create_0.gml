@@ -64,6 +64,7 @@ turn_number = 1;
 screen_shake = 0.0;
 auto_combat_enabled = false;
 auto_combat_timer = 0;
+combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for Split/Reorg/Orbital/Auto
 ai_action_timer = 0;
 ai_unit_index = 0;
 captured_pows = []; // Battlefield captured enemy pilot escape pods (Doc 51)

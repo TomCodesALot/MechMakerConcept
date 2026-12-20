@@ -47,9 +47,9 @@ def test_static_integration():
     assert "[2] HANGAR" in hq_d, "Deck 2 Hangar missing in Draw_64"
     assert "[3] R&D FORGE" in hq_d, "Deck 3 R&D Forge missing in Draw_64"
     assert "[4] CONTRACTS" in hq_d, "Deck 4 Contracts missing in Draw_64"
-    assert "[5] FLEET" in hq_d, "Deck 5 Fleet missing in Draw_64"
+    assert "[5] FLAGSHIP" in hq_d, "Deck 5 Flagship missing in Draw_64"
     assert "CADRE TACTICAL WIRE" in hq_d, "Cadre Tactical Wire banner missing in Draw_64"
-    assert "SKIP CADRE" in hq_d, "Skip cadre button missing in Draw_64"
+    assert "SKIP GUIDE" in hq_d, "Skip guide button missing in Draw_64"
     assert "obj_GameManager.advance_tutorial_step()" in hq_d, "Battle victory return hook missing in Draw_64"
     print("[PASS] obj_HQTerminal Draw_64 deck switcher & Cadre HUD verified.")
 
