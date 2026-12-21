@@ -33,7 +33,7 @@
 * **Economy & Fuel:** Mercenary Standard (Chassis Permadeath ON with Emergency Reserve Frame fallback; Tritium fuel burns ONLY on Battle/Sortie launch, not idle HQ days).
 * **Permadeath Rule:** Merciful Injury First (healthy normal loss → ICU/POW; injured/exhausted or `>30%` overkill → `Resolve` roll vs. Permanent KIA).
 * **Brig Rule:** *Dragon Force*-style (`RECRUIT` with refusal/persuasion conditions, `RELEASE`, `EXECUTE`, plus Escape risk).
-* **Character Art Style:** **GBA Super Robot Taisen (SRW: Original Generation 1 & 2 / SRW J)** + **Classic UC Gundam** — crisp GBA pixel art with 1px dark outlines, punchy saturated 16–32 color palettes, and clean 2–3 tone flat anime cel-shading (no muddy painterly shading) for fast, consistent art production.
+* **Character Art Style:** **GBA Super Robot Taisen (SRW: Original Generation 1 & 2 / SRW J)** + **Classic UC Gundam** — crisp GBA pixel art with 1px dark outlines, punchy saturated 16–32 color palettes, and clean 2–3 tone flat anime cel-shading (no muddy painterly shading) for fast, consistent art production. **Full catalog & hex palettes locked in `docs/67_master_visual_godprint_mechs_and_characters.md`.**
 * **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all 7 Python QA suites before pushing to `master`.
 
 ### 🎯 NEXT PRIORITIZED STAGES (WORK IN THIS EXACT ORDER)

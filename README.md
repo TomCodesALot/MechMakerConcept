@@ -11,6 +11,7 @@ When pulling or cloning this repository on a new PC, start any coding agent sess
 
 Full context, state machine specifications, test scripts, and architectural roadmaps are maintained in:
 📖 **[`docs/65_session_refresher_active_work_and_migration_handover.md`](docs/65_session_refresher_active_work_and_migration_handover.md)**
+🎨 **Master Visual Godprint (All Mechs & Characters — GBA SRW / Gundam Style):** **[`docs/67_master_visual_godprint_mechs_and_characters.md`](docs/67_master_visual_godprint_mechs_and_characters.md)**
 
 ---
 

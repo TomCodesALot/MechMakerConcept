@@ -27,4 +27,5 @@
 4. **Engine & Art QA Standards**:
    - All portraits must be **GameMaker-ready** (`PNG`, clean transparent or dark recessed tactical background matching `scr_draw_composite_portrait`, uniform square framing).
    - Never generate generic western photorealistic portraits or muddy AI airbrushing — keep crisp anime linework, saturated retro palette, and unmistakable SRW/Gundam charisma.
+   - Always consult **`docs/67_master_visual_godprint_mechs_and_characters.md`** before generating or editing any portrait so faction palettes, dress codes, and GBA SRW styling stay 100% consistent across every machine.
    - Coordinate with the **Lead Art Asset Analyst** (`art-asset-analyst.md`) for final `[APPROVED]` / `[REJECTED]` QA before importing into `sprites/` and `MechMakerConcept.yyp`.
