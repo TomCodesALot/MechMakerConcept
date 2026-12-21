@@ -50,8 +50,12 @@
   * Ran all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, SRW Cut-Ins, and Stage 3 Balance; resolved every P0/P1 finding:
     * **HQ / Hangar / Brig:** Modal click-through & Stage 5 hotkey guards, `[ABORT]` button on Prototype Minigame, exact Refit upgrade prices & affordability tints, locked alloy names + Col 1/Col 2 width clamps, human-readable alloy names in error toasts, plain-English Brig labels + 2-click `CONFIRM KIA?` safety confirm + `[3. MEDBAY & BRIG]` shortcut.
     * **Combat (`obj_BattleManager`):** Fixed Prologue defeat falsely awarding victory payout/salvage, fixed `[ACE CUSTOM]` / `Iron Will` free-heal exploit (now scales `torso.cur` proportionally), applied Era 3+ Enemy Ace `+1 AP` after `obj_NemesisManager` pilot sync, prevented duplicate fallback pilot seating, fixed `AUTO_SIM` hostile attacker selection + empty-weapon guards, and polished SRW Cut-In (suppressed overlapping radio intercom, gated behind `clash_prompt`, fixed `_tag_sc` width & portrait fade alpha).
-- [ ] **Stage 5 — Final Release Prep *(Next)*:**
-  * Generate Stage 2B portraits (`spr_portrait_briggs` + 4–5 named Aces when image quota resets), final SFX/BGM balance check, and standalone Windows/Linux export build.
+- [x] **Stage 5A — Audio Mix, Streamed BGM & Standalone Export Hardening:**
+  * Converted all 6 `bgm_*` tracks to compressed streamed audio (`compression: 3`, `preload: false`) per Lead Composer memory rules; balanced default `bgm_volume = 0.48` under `sfx_volume = 0.85`.
+  * Added `audio_prefs.json` persistence (`save_audio_prefs` / `load_audio_prefs` in `obj_AudioManager`), fixed `scr_audio_play_weapon()` operator precedence so Beam Sabers / Plasma Blades play `snd_weapon_plasma_blade`, and wired dedicated `scr_audio_play_cutin(_is_allied)` into SRW Ace Cut-Ins.
+  * Hardened `options/windows/options_windows.yy` & `options/main/options_main.yy` for standalone release (`IronVanguard.exe`, `interpolate_pixels: false` for crisp pixel art, `resize_window: true`, `allow_fullscreen_switching: true`, `4096x4096` texture pages) and added `tools/test_release_readiness.py`.
+- [ ] **Stage 5B — Final Art Wave (Stage 2B Portraits) & Executable Build *(When Image Quota Resets)*:**
+  * Generate & import remaining Wave 1b GBA SRW portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`), then run GameMaker `Build → Create Executable` for Windows/Linux.
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
 ```bash

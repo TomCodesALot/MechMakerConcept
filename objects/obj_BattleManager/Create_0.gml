@@ -61,7 +61,7 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
     srw_cutin.char_ref = _cref;
     srw_cutin.is_allied = _is_al;
     srw_cutin.accent_col = _is_al ? make_color_rgb(255, 220, 75) : make_color_rgb(255, 80, 75);
-    scr_audio_play_sfx(snd_mech_boost, 0.90, 0.04);
+    scr_audio_play_cutin(_is_al);
 };
 
 // Early Tactical Combat Log Initialization (used during unit/theater setup below)

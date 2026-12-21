@@ -169,12 +169,12 @@ function scr_audio_play_ui(_action) {
 /// @description Dispatches authentic mobile suit ballistic, beam, or ordnance firing Foley via substring matching.
 function scr_audio_play_weapon(_weapon_type) {
     var _w = string_lower(string(_weapon_type));
-    if (string_pos("rail", _w) > 0 || string_pos("sniper", _w) > 0 || string_pos("hypersonic", _w) > 0 || string_pos("gauss", _w) > 0) {
-        scr_audio_play_sfx(snd_weapon_railgun, 0.95, 0.05);
-    } else if (string_pos("beam", _w) > 0 || string_pos("laser", _w) > 0 || string_pos("particle", _w) > 0 || string_pos("plasma", _w) > 0 && string_pos("blade", _w) == 0 && string_pos("saber", _w) == 0 && string_pos("axe", _w) == 0) {
-        scr_audio_play_sfx(snd_weapon_beam_rifle, 0.90, 0.06);
-    } else if (string_pos("blade", _w) > 0 || string_pos("saber", _w) > 0 || string_pos("claw", _w) > 0 || string_pos("melee", _w) > 0 || string_pos("gladius", _w) > 0 || string_pos("axe", _w) > 0 || string_pos("katana", _w) > 0 || string_pos("spear", _w) > 0 || string_pos("mace", _w) > 0 || string_pos("pile", _w) > 0) {
+    if (string_pos("blade", _w) > 0 || string_pos("saber", _w) > 0 || string_pos("claw", _w) > 0 || string_pos("melee", _w) > 0 || string_pos("gladius", _w) > 0 || string_pos("axe", _w) > 0 || string_pos("katana", _w) > 0 || string_pos("spear", _w) > 0 || string_pos("mace", _w) > 0 || string_pos("pile", _w) > 0) {
         scr_audio_play_sfx(snd_weapon_plasma_blade, 0.90, 0.08);
+    } else if (string_pos("rail", _w) > 0 || string_pos("sniper", _w) > 0 || string_pos("hypersonic", _w) > 0 || string_pos("gauss", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_railgun, 0.95, 0.05);
+    } else if (string_pos("beam", _w) > 0 || string_pos("laser", _w) > 0 || string_pos("particle", _w) > 0 || string_pos("plasma", _w) > 0) {
+        scr_audio_play_sfx(snd_weapon_beam_rifle, 0.90, 0.06);
     } else if (string_pos("missile", _w) > 0 || string_pos("rocket", _w) > 0 || string_pos("salvo", _w) > 0 || string_pos("pod", _w) > 0 || string_pos("swarm", _w) > 0) {
         scr_audio_play_sfx(snd_weapon_missile_launch, 0.90, 0.08);
     } else if (string_pos("cannon", _w) > 0 || string_pos("120mm", _w) > 0 || string_pos("artillery", _w) > 0 || string_pos("bazooka", _w) > 0 || string_pos("shotgun", _w) > 0 || string_pos("howitzer", _w) > 0 || string_pos("mortar", _w) > 0) {
@@ -310,4 +310,16 @@ function scr_audio_play_facility_capture() {
 function scr_audio_play_phase_horn() {
     scr_audio_play_sfx(snd_ui_terminal_boot, 0.85, 0.04);
     scr_audio_play_sfx(snd_hydraulic_press, 0.60, 0.05);
+}
+
+/// @function scr_audio_play_cutin(_is_allied)
+/// @description Dispatches high-impact SRW Ace Cut-In flash stinger.
+function scr_audio_play_cutin(_is_allied = true) {
+    if (_is_allied) {
+        scr_audio_play_sfx(snd_discovery_fanfare, 0.92, 0.03);
+        scr_audio_play_sfx(snd_mech_boost, 0.55, 0.05);
+    } else {
+        scr_audio_play_sfx(snd_alarm_critical, 0.85, 0.03);
+        scr_audio_play_sfx(snd_mech_boost, 0.70, 0.06);
+    }
 }

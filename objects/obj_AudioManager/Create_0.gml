@@ -2,18 +2,64 @@
 // Central audio director managing BGM streaming, crossfading, pitch variation, and SFX volume channels
 // Follows Lead Audio Engineer & Lead Composer rules: mechanical Foley, tactical soundscapes, and memory streaming
 
-// Audio Channels & Master State
+// Audio Channels & Master State (Stage 5 Mix: BGM sits under punchy mecha Foley & SRW stingers)
 master_volume = 1.0;
-bgm_volume = 0.55;
+bgm_volume = 0.48;
 sfx_volume = 0.85;
 
-// User Requirement: Default the game as muted
+// User Requirement: Default the game as muted on fresh first boot
 master_muted = true;
 bgm_muted = false;
 sfx_muted = false;
 
-// Apply master audio gain 0 to engine listener on boot
-audio_master_gain(0.0);
+/// @function save_audio_prefs()
+save_audio_prefs = function() {
+    try {
+        var _f = file_text_open_write("audio_prefs.json");
+        if (_f != -1) {
+            file_text_write_string(_f, json_stringify({
+                master_volume: master_volume,
+                bgm_volume: bgm_volume,
+                sfx_volume: sfx_volume,
+                master_muted: master_muted,
+                bgm_muted: bgm_muted,
+                sfx_muted: sfx_muted
+            }));
+            file_text_close(_f);
+        }
+    } catch (_err) {
+        show_debug_message("Audio prefs save warning: " + string(_err));
+    }
+};
+
+/// @function load_audio_prefs()
+load_audio_prefs = function() {
+    try {
+        if (file_exists("audio_prefs.json")) {
+            var _f = file_text_open_read("audio_prefs.json");
+            if (_f != -1) {
+                var _raw = file_text_read_string(_f);
+                file_text_close(_f);
+                var _d = json_parse(_raw);
+                if (is_struct(_d)) {
+                    if (variable_struct_exists(_d, "master_volume")) master_volume = clamp(_d.master_volume, 0.0, 1.0);
+                    if (variable_struct_exists(_d, "bgm_volume")) bgm_volume = clamp(_d.bgm_volume, 0.0, 1.0);
+                    if (variable_struct_exists(_d, "sfx_volume")) sfx_volume = clamp(_d.sfx_volume, 0.0, 1.0);
+                    if (variable_struct_exists(_d, "master_muted")) master_muted = _d.master_muted;
+                    if (variable_struct_exists(_d, "bgm_muted")) bgm_muted = _d.bgm_muted;
+                    if (variable_struct_exists(_d, "sfx_muted")) sfx_muted = _d.sfx_muted;
+                }
+            }
+        }
+    } catch (_err) {
+        show_debug_message("Audio prefs load warning: " + string(_err));
+    }
+};
+
+load_audio_prefs();
+
+// Apply initial master audio gain on boot
+audio_master_gain(master_muted ? 0.0 : master_volume);
 audio_stop_all();
 
 // BGM State Machine
@@ -51,6 +97,7 @@ set_muted = function(_mute) {
             audio_sound_gain(current_bgm_inst, _bgm_vol, 200);
         }
     }
+    save_audio_prefs();
     return master_muted;
 };
 
@@ -65,6 +112,7 @@ set_master_volume = function(_vol) {
     if (!master_muted) {
         audio_master_gain(master_volume);
     }
+    save_audio_prefs();
 };
 
 /// @function set_bgm_volume(_vol)
@@ -76,11 +124,13 @@ set_bgm_volume = function(_vol) {
     if (!master_muted && !bgm_muted && current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
         audio_sound_gain(current_bgm_inst, bgm_volume, 100);
     }
+    save_audio_prefs();
 };
 
 /// @function set_sfx_volume(_vol)
 set_sfx_volume = function(_vol) {
     sfx_volume = clamp(_vol, 0.0, 1.0);
+    save_audio_prefs();
 };
 
 /// @function set_bgm_muted(_mute)
@@ -93,11 +143,13 @@ set_bgm_muted = function(_mute) {
     if (current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
         audio_sound_gain(current_bgm_inst, _bgm_vol, 150);
     }
+    save_audio_prefs();
 };
 
 /// @function set_sfx_muted(_mute)
 set_sfx_muted = function(_mute) {
     sfx_muted = _mute;
+    save_audio_prefs();
 };
 
 /// @function play_bgm(_asset, _fade_ms, _loop)
