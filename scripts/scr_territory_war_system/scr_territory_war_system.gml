@@ -856,18 +856,21 @@ function scr_territory_process_daily_logistics() {
             _total_creds += _t.daily_credits;
             _total_mats += _eff_mats;
 
-            if (_t.material_type == "titanium" && variable_instance_exists(_gm, "titanium_reserve")) {
-                _gm.titanium_reserve += _eff_mats;
-                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_tungsten", max(1, floor(_eff_mats / 5)));
-            } else if (_t.material_type == "tungsten" && variable_instance_exists(_gm, "tungsten_reserve")) {
-                _gm.tungsten_reserve += _eff_mats;
-                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_tungsten", max(1, floor(_eff_mats / 5)));
-            } else if (_t.material_type == "composite" && variable_instance_exists(_gm, "composite_reserve")) {
-                _gm.composite_reserve += _eff_mats;
-                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_silica_carb", max(1, floor(_eff_mats / 5)));
-            } else if (variable_instance_exists(_gm, "flux_reserve")) {
-                _gm.flux_reserve += _eff_mats;
-                if (variable_instance_exists(_gm, "add_raw_material")) _gm.add_raw_material("mat_syn_flux", max(1, floor(_eff_mats / 5)));
+            var _ore_gain = max(1, floor(_eff_mats / 5));
+            if (variable_instance_exists(_gm, "add_raw_material")) {
+                if (_t.material_type == "titanium" || _t.material_type == "tungsten") {
+                    _gm.add_raw_material("mat_tungsten", _ore_gain);
+                } else if (_t.material_type == "composite" || _t.material_type == "scrap_alloy") {
+                    _gm.add_raw_material("mat_silica_carb", _ore_gain);
+                } else if (_t.material_type == "tritium" || _t.material_type == "fuel" || _t.material_type == "biomass") {
+                    _gm.add_raw_material("mat_tritium", _ore_gain);
+                } else {
+                    _gm.add_raw_material("mat_syn_flux", _ore_gain);
+                }
+                // Orbital / Space PMC sectors also refine baseline Tritium fuel for fleet upkeep
+                if (_t.region == "SPACE") {
+                    _gm.add_raw_material("mat_tritium", 1);
+                }
             }
         }
     }

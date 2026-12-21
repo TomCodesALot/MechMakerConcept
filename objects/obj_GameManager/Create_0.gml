@@ -88,10 +88,7 @@ flagship_is_in_theater = function(_theater_name) {
 current_turn = 1;           // Strategic Turn Counter
 current_cycle_year = 214;    // Standard Galactic Calendar Year
 current_cycle_day = 1;      // Day within current operational cycle
-last_turn_events = [];
-
-    // Advance Strategic R&D Tech Tree Research Slots (HoI4 Engine)
-    scr_research_advance_turn();       // Historical log of transactions and developments from the latest turn
+last_turn_events = [];       // Historical log of transactions and developments from the latest turn
 show_turn_report = false;    // Modal toggle for turn transition summary
 time_speed = 0;              // Preserved as 0 (turn-based architecture)
 
@@ -1255,6 +1252,27 @@ repair_deployable_mech = function(_mech_idx) {
 };
 
 selected_sortie_indices = [0, 1, 2, 3];
+active_sortie_ids = [];
+
+sync_sortie_ids = function() {
+    active_sortie_ids = [];
+    if (!variable_struct_exists(inventory, "deployable_mechs")) return;
+    var _dml = inventory.deployable_mechs;
+    for (var i = array_length(selected_sortie_indices) - 1; i >= 0; i--) {
+        var _idx = selected_sortie_indices[i];
+        if (_idx < 0 || _idx >= array_length(_dml)) {
+            array_delete(selected_sortie_indices, i, 1);
+        }
+    }
+    if (array_length(selected_sortie_indices) == 0 && array_length(_dml) > 0) {
+        for (var k = 0; k < min(4, array_length(_dml)); k++) array_push(selected_sortie_indices, k);
+    }
+    for (var j = 0; j < array_length(selected_sortie_indices); j++) {
+        var _dm = _dml[selected_sortie_indices[j]];
+        if (is_struct(_dm) && variable_struct_exists(_dm, "id")) array_push(active_sortie_ids, _dm.id);
+    }
+};
+sync_sortie_ids();
 
 get_sortie_slot = function(_mech_idx) {
     for (var i = 0; i < array_length(selected_sortie_indices); i++) {
@@ -1268,6 +1286,7 @@ toggle_sortie_mech = function(_mech_idx) {
     if (_slot != -1) {
         if (array_length(selected_sortie_indices) > 1) {
             array_delete(selected_sortie_indices, _slot, 1);
+            sync_sortie_ids();
             return false;
         }
         return true;
@@ -1276,6 +1295,7 @@ toggle_sortie_mech = function(_mech_idx) {
         array_delete(selected_sortie_indices, 0, 1);
     }
     array_push(selected_sortie_indices, _mech_idx);
+    sync_sortie_ids();
     return true;
 };
 
@@ -1619,31 +1639,7 @@ end_turn = function() {
         supply_starvation = false;
     }
 
-    // Pilot Convalescence & Fatigue Recovery (Goal B)
-    if (variable_struct_exists(facilities, "roster_pilots") && is_array(facilities.roster_pilots)) {
-        var _heal_rate = 1;
-        if (flagship.upgrades.pilot_suite_tier >= 2) _heal_rate = 2; // Accelerated hospital recovery
-
-        for (var p = 0; p < array_length(facilities.roster_pilots); p++) {
-            var _plt = facilities.roster_pilots[p];
-            if (!variable_struct_exists(_plt, "fatigue")) _plt.fatigue = 0;
-            if (!variable_struct_exists(_plt, "recovery_days_left")) _plt.recovery_days_left = 0;
-
-            if (_plt.status == "HOSPITALIZED") {
-                _plt.recovery_days_left = max(0, _plt.recovery_days_left - _heal_rate);
-                if (_plt.recovery_days_left <= 0) {
-                    _plt.status = "ACTIVE";
-                    _plt.fatigue = 0;
-                    array_push(last_turn_events, "* MEDICAL CLEARANCE: " + _plt.name + " (" + _plt.callsign + ") discharged from hospital and cleared for active duty!");
-                    mutate_pilot_trait(p, "Cybernetic Reflex Augment");
-                    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("PILOT DISCHARGED: " + _plt.callsign + " is active!", c_lime);
-                }
-            } else if (_plt.status == "ACTIVE") {
-                // Non-deployed resting pilots dissipate fatigue (-25 fatigue per cycle)
-                _plt.fatigue = max(0, _plt.fatigue - 25);
-            }
-        }
-    }
+    // (Pilot recovery & fatigue recovery consolidated in Step 5 below to prevent double-ticking)
 
     // 2. Resource Mining Node Extractions (docs/06)
     for (var n = 0; n < array_length(nodes); n++) {
@@ -1709,8 +1705,9 @@ end_turn = function() {
             var _fab_wpns = variable_struct_exists(_fab, "weapons") ? _fab.weapons : ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"];
             var _fab_prop = variable_struct_exists(_fab, "propulsion_id") ? _fab.propulsion_id : "prop_std_biped";
 
+            var _new_unit_id = "unit_pmc_" + string(current_turn) + "_" + string(array_length(inventory.deployable_mechs) + 1);
             array_push(inventory.deployable_mechs, {
-                id: "unit_pmc_" + string(current_turn) + "_" + string(array_length(inventory.deployable_mechs) + 1),
+                id: _new_unit_id,
                 blueprint_id: _fab.mech_blueprint,
                 callsign: _fab.name,
                 name: _fab.name,
@@ -1730,6 +1727,10 @@ end_turn = function() {
                 speed: _mech_speed,
                 combat_rating: floor(_mech_armor / 5 + _mech_speed / 2 + _mech_power * 3)
             });
+            // Auto-slot newly completed mech into sortie squad if a slot (< 4) is open
+            var _new_idx = array_length(inventory.deployable_mechs) - 1;
+            if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, _new_idx);
+            if (variable_instance_exists(id, "active_sortie_ids") && array_length(active_sortie_ids) < 4) array_push(active_sortie_ids, _new_unit_id);
             array_push(last_turn_events, "* FACTORY ROLLOUT: " + _fab.name + " finished assembly -> transferred to Hangar!");
             array_delete(facilities.active_fabrications, i, 1);
             if (instance_exists(obj_HQTerminal)) {
@@ -1742,6 +1743,23 @@ end_turn = function() {
     if (variable_instance_exists(id, "drain_foundry_batch_queue")) {
         drain_foundry_batch_queue();
     }
+
+    // Emergency Reserve Frame fallback so permadeath never soft-locks the campaign
+    if (array_length(inventory.deployable_mechs) == 0) {
+        var _em_id = "unit_pmc_reserve_" + string(current_turn);
+        array_push(inventory.deployable_mechs, {
+            id: _em_id, blueprint_id: "bp_ms_ironclad_07", callsign: "IRON-RESERVE", name: "GHA-07 Salvaged Reserve",
+            class: "Medium Assault", lineage_idx: 0, alloy_id: "alloy_vanguard_comp", sprite_asset: spr_ms_pmc_aegis_visor,
+            quality_grade: "C", spec_type: "RESERVE", weapons: ["wp_starter_mg_90", "wp_heat_hawk"], propulsion_id: "prop_std_biped",
+            assigned_pilot: "Unassigned", status: "DAMAGED", current_condition_pct: 0.55,
+            armor_rating: 480, power_output: 120, speed: 50, combat_rating: 210
+        });
+        sync_sortie_ids();
+        array_push(last_turn_events, "* EMERGENCY RESERVE: Hangar crews assembled a salvaged GHA-07 Reserve frame (55% hull)!");
+    }
+
+    // 3b. Advance Strategic R&D Tech Tree Research Slots (Game Master Wiring Pass)
+    scr_research_advance_turn();
 
     // 4. Advance Contract Deadlines (docs/04)
     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "evaluate_faction_contacts")) {
@@ -1765,18 +1783,20 @@ end_turn = function() {
         }
     }
 
-    // 5. Hospitalized Pilot Recovery Cycle (docs/05, 07)
+    // 5. Hospitalized Pilot Recovery & Unified Fatigue Rest Cycle (0..100 scale, single tick)
+    var _heal_rate = (variable_struct_exists(flagship, "upgrades") && flagship.upgrades.pilot_suite_tier >= 2) ? 2 : 1;
     for (var p = 0; p < array_length(facilities.roster_pilots); p++) {
         var _plt = facilities.roster_pilots[p];
         if ((variable_struct_get(_plt, "status") ?? "ACTIVE") == "HOSPITALIZED") {
             var _rec = variable_struct_get(_plt, "recovery_days") ?? (variable_struct_get(_plt, "recovery_days_left") ?? 3);
-            _rec--;
+            _rec = max(0, _rec - _heal_rate);
             _plt.recovery_days = _rec;
             _plt.recovery_days_left = _rec;
             var _p_name = variable_struct_get(_plt, "name") ?? "Pilot";
             if (_rec <= 0) {
                 _plt.status = "ACTIVE";
                 _plt.is_deployed = false;
+                _plt.fatigue = 0;
                 array_push(last_turn_events, "* MEDICAL CLEARANCE: " + _p_name + " discharged from infirmary -> Ready for Sortie!");
                 if (instance_exists(obj_HQTerminal)) {
                     obj_HQTerminal.show_toast("PILOT RECOVERED: " + _p_name + " cleared for active sortie!", c_lime);
@@ -1788,7 +1808,7 @@ end_turn = function() {
             // F2: Off-duty Pilot Morale & Fatigue Rest Recovery (+ Carrier Medbay bonus)
             var _cur_f = variable_struct_get(_plt, "fatigue") ?? 0;
             var _cur_m = variable_struct_get(_plt, "morale") ?? 80;
-            var _med_rec = 25 + floor(scr_research_get_bonus("ship_medbay"));
+            var _med_rec = 20 + floor(scr_research_get_bonus("ship_medbay"));
             _plt.fatigue = max(0, _cur_f - _med_rec);
             _plt.morale = min(100, _cur_m + 5);
             if (_plt.fatigue == 0) {
@@ -1852,9 +1872,9 @@ end_turn = function() {
             array_push(last_turn_events, "* WAR SHIFT: " + obj_FactionManager.territory_control.last_shift_report);
         }
 
-        // D1: Enemy Frontline Counter-Offensive Staging (HOI4 / Gihren's Greed Strategic Pressure)
+        // D1: Enemy Frontline Counter-Offensive Staging (Fixed region keys: EARTH / SPACE / MARS)
         if (is_undefined(pending_sector_defense) && has_completed_prologue && current_turn >= 2 && random(100) < 25) {
-            var _regs = ["Earth Sphere", "Space & Colonies", "Mars Sphere"];
+            var _regs = ["EARTH", "SPACE", "MARS"];
             var _candidates = [];
             for (var ri = 0; ri < 3; ri++) {
                 var _rlist = scr_territory_get_by_region(_regs[ri]);
@@ -2928,6 +2948,7 @@ spend_funds = function(_amount) { if (_amount > 0 && funds >= _amount) { funds -
 
 get_raw_material = function(_mat_id) { return (variable_struct_exists(inventory.raw_materials, _mat_id) ? variable_struct_get(inventory.raw_materials, _mat_id) : 0); };
 add_raw_material = function(_mat_id, _quantity) {
+    if (_mat_id == "mat_titanium") _mat_id = "mat_tungsten"; // Map legacy Titanium rewards to Crucible Tungsten
     if (!variable_struct_exists(inventory.raw_materials, _mat_id)) variable_struct_set(inventory.raw_materials, _mat_id, 0);
     variable_struct_set(inventory.raw_materials, _mat_id, variable_struct_get(inventory.raw_materials, _mat_id) + _quantity);
     return variable_struct_get(inventory.raw_materials, _mat_id);

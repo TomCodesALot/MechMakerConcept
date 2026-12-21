@@ -2260,6 +2260,30 @@ if (instance_exists(obj_GameManager)) {
                 _au.callsign = _dm.callsign;
                 if (variable_struct_exists(_dm, "id")) _au.linked_mech_id = _dm.id;
 
+                // Game Master Wiring: Sync Built Mech Sprite, Armor, Speed & Research Passives
+                if (variable_struct_exists(_dm, "sprite_asset") && !is_undefined(_dm.sprite_asset) && _dm.sprite_asset != -1 && sprite_exists(_dm.sprite_asset)) {
+                    _au.sprite_idle = _dm.sprite_asset;
+                }
+                if (variable_struct_exists(_dm, "armor_rating") && _dm.armor_rating > 0 && variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
+                    var _shield_bon = scr_research_get_bonus("shield_armor");
+                    var _built_torso = max(_au.components.torso.max, floor(_dm.armor_rating * 0.55) + floor(_shield_bon));
+                    _au.components.torso.max = _built_torso;
+                    _au.components.torso.cur = _built_torso;
+                }
+                if (variable_struct_exists(_dm, "speed") && _dm.speed >= 70) {
+                    _au.evasion = min(75, _au.evasion + floor((_dm.speed - 60) * 0.25));
+                }
+                var _res_kin = scr_research_get_bonus("kinetic_pen");
+                var _res_mel = scr_research_get_bonus("melee_base");
+                if ((_res_kin > 0 || _res_mel > 0) && variable_struct_exists(_au, "weapons")) {
+                    for (var rwi = 0; rwi < array_length(_au.weapons); rwi++) {
+                        if (_au.weapons[rwi].type == "MELEE" && _res_mel > 0) _au.weapons[rwi].damage += floor(_res_mel);
+                        else if (_au.weapons[rwi].type == "KINETIC" && _res_kin > 0) _au.weapons[rwi].damage += floor(_res_kin);
+                    }
+                }
+                var _res_heat = scr_research_get_bonus("heat_venting") + scr_research_get_bonus("heat_reduction");
+                if (_res_heat > 0) _au.max_heat += floor(_res_heat);
+
                 // Pillar 2: Sintered Alloy Combat Traits (Movement / AP)
                 var _alloy_id = variable_struct_exists(_dm, "alloy_id") ? _dm.alloy_id : "alloy_vanguard_comp";
                 _au.alloy_id = _alloy_id;

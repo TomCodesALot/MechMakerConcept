@@ -20,15 +20,22 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
             _save_data.game_state = {
                 funds: obj_GameManager.funds,
                 escrow_funds: obj_GameManager.escrow_funds,
+                current_turn: obj_GameManager.current_turn,
                 current_cycle_year: obj_GameManager.current_cycle_year,
                 current_cycle_day: obj_GameManager.current_cycle_day,
+                timeline_era: (variable_instance_exists(obj_GameManager, "timeline_era") ? obj_GameManager.timeline_era : 1),
+                total_sorties_won: (variable_instance_exists(obj_GameManager, "total_sorties_won") ? obj_GameManager.total_sorties_won : 0),
+                supply_starvation: (variable_instance_exists(obj_GameManager, "supply_starvation") ? obj_GameManager.supply_starvation : false),
                 time_speed: obj_GameManager.time_speed,
                 pmc_profile: obj_GameManager.pmc_profile,
                 inventory: obj_GameManager.inventory,
                 facilities: obj_GameManager.facilities,
+                nodes: (variable_instance_exists(obj_GameManager, "nodes") ? obj_GameManager.nodes : []),
+                flagship: (variable_instance_exists(obj_GameManager, "flagship") ? obj_GameManager.flagship : undefined),
                 research_system: obj_GameManager.research_system,
                 has_completed_intro: obj_GameManager.has_completed_intro,
                 has_completed_prologue: (variable_instance_exists(obj_GameManager, "has_completed_prologue") ? obj_GameManager.has_completed_prologue : false),
+                selected_sortie_indices: (variable_instance_exists(obj_GameManager, "selected_sortie_indices") ? obj_GameManager.selected_sortie_indices : [0, 1, 2, 3]),
                 active_sortie_ids: (variable_instance_exists(obj_GameManager, "active_sortie_ids") ? obj_GameManager.active_sortie_ids : []),
                 has_completed_tutorial: (variable_instance_exists(obj_GameManager, "has_completed_tutorial") ? obj_GameManager.has_completed_tutorial : false),
                 tutorial_step: (variable_instance_exists(obj_GameManager, "tutorial_step") ? obj_GameManager.tutorial_step : 0),
@@ -52,8 +59,15 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 factions: obj_FactionManager.factions,
                 active_contracts: obj_FactionManager.active_contracts,
                 available_contracts: obj_FactionManager.available_contracts,
+                mass_production_contracts: (variable_instance_exists(obj_FactionManager, "mass_production_contracts") ? obj_FactionManager.mass_production_contracts : undefined),
+                diplomatic_relations: (variable_instance_exists(obj_FactionManager, "diplomatic_relations") ? obj_FactionManager.diplomatic_relations : undefined),
                 territory_database: (variable_instance_exists(obj_FactionManager, "territory_database") ? obj_FactionManager.territory_database : undefined)
             };
+        }
+
+        // 2b. Pack Captured POWs (obj_NemesisManager)
+        if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "prisoner_list")) {
+            _save_data.prisoner_list = obj_NemesisManager.prisoner_list;
         }
 
         // 3. Pack obj_BlueprintManager state
@@ -128,21 +142,26 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             var _gs = _save_data.game_state;
             if (variable_struct_exists(_gs, "funds")) obj_GameManager.funds = _gs.funds;
             if (variable_struct_exists(_gs, "escrow_funds")) obj_GameManager.escrow_funds = _gs.escrow_funds;
+            if (variable_struct_exists(_gs, "current_turn")) obj_GameManager.current_turn = _gs.current_turn;
             if (variable_struct_exists(_gs, "current_cycle_year")) obj_GameManager.current_cycle_year = _gs.current_cycle_year;
             if (variable_struct_exists(_gs, "current_cycle_day")) obj_GameManager.current_cycle_day = _gs.current_cycle_day;
+            if (variable_struct_exists(_gs, "timeline_era")) obj_GameManager.timeline_era = _gs.timeline_era;
+            if (variable_struct_exists(_gs, "total_sorties_won")) obj_GameManager.total_sorties_won = _gs.total_sorties_won;
+            if (variable_struct_exists(_gs, "supply_starvation")) obj_GameManager.supply_starvation = _gs.supply_starvation;
             if (variable_struct_exists(_gs, "time_speed")) obj_GameManager.time_speed = _gs.time_speed;
             if (variable_struct_exists(_gs, "pmc_profile")) obj_GameManager.pmc_profile = _gs.pmc_profile;
             if (variable_struct_exists(_gs, "inventory")) obj_GameManager.inventory = _gs.inventory;
             if (variable_struct_exists(_gs, "facilities")) obj_GameManager.facilities = _gs.facilities;
-            if (variable_struct_exists(_gs, "research_system") && is_struct(_gs.research_system)) {
-                obj_GameManager.research_system = _gs.research_system;
-            }
+            if (variable_struct_exists(_gs, "nodes") && is_array(_gs.nodes)) obj_GameManager.nodes = _gs.nodes;
+            if (variable_struct_exists(_gs, "flagship") && is_struct(_gs.flagship)) obj_GameManager.flagship = _gs.flagship;
             if (variable_struct_exists(_gs, "research_system") && is_struct(_gs.research_system)) {
                 obj_GameManager.research_system = _gs.research_system;
             }
             if (variable_struct_exists(_gs, "has_completed_intro")) obj_GameManager.has_completed_intro = _gs.has_completed_intro;
             if (variable_struct_exists(_gs, "has_completed_prologue")) obj_GameManager.has_completed_prologue = _gs.has_completed_prologue;
+            if (variable_struct_exists(_gs, "selected_sortie_indices") && is_array(_gs.selected_sortie_indices)) obj_GameManager.selected_sortie_indices = _gs.selected_sortie_indices;
             if (variable_struct_exists(_gs, "active_sortie_ids") && is_array(_gs.active_sortie_ids)) obj_GameManager.active_sortie_ids = _gs.active_sortie_ids;
+            if (variable_instance_exists(obj_GameManager, "sync_sortie_ids")) obj_GameManager.sync_sortie_ids();
             if (variable_struct_exists(_gs, "has_completed_tutorial")) obj_GameManager.has_completed_tutorial = _gs.has_completed_tutorial;
             if (variable_struct_exists(_gs, "tutorial_step")) obj_GameManager.tutorial_step = _gs.tutorial_step;
             if (variable_struct_exists(_gs, "tutorial_active")) obj_GameManager.tutorial_active = _gs.tutorial_active;
@@ -167,10 +186,17 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "factions")) obj_FactionManager.factions = _fs.factions;
             if (variable_struct_exists(_fs, "active_contracts")) obj_FactionManager.active_contracts = _fs.active_contracts;
             if (variable_struct_exists(_fs, "available_contracts")) obj_FactionManager.available_contracts = _fs.available_contracts;
+            if (variable_struct_exists(_fs, "mass_production_contracts") && is_struct(_fs.mass_production_contracts)) obj_FactionManager.mass_production_contracts = _fs.mass_production_contracts;
+            if (variable_struct_exists(_fs, "diplomatic_relations") && is_struct(_fs.diplomatic_relations)) obj_FactionManager.diplomatic_relations = _fs.diplomatic_relations;
             if (variable_struct_exists(_fs, "territory_database") && is_struct(_fs.territory_database)) {
                 obj_FactionManager.territory_database = _fs.territory_database;
                 scr_territory_recalculate_control_percentages();
             }
+        }
+
+        // 2b. Unpack Captured POWs
+        if (instance_exists(obj_NemesisManager) && variable_struct_exists(_save_data, "prisoner_list") && is_array(_save_data.prisoner_list)) {
+            obj_NemesisManager.prisoner_list = _save_data.prisoner_list;
         }
 
         // 3. Unpack into obj_BlueprintManager & re-bridge custom discovered alloys

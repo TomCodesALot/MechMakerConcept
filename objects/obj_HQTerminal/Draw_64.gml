@@ -6904,16 +6904,37 @@ else if (active_tab == 2) {
                     draw_set_color(c_white);
                     draw_text_transformed(_cb_x + 12, _acy + 26, "Remaining: " + string(_acnt.days_remaining) + " Days | Payout: " + string(_acnt.payout_credits) + " Cr", 0.82, 0.82, 0);
 
-                    // Deliver / Fulfill Button
-                    var _ful_w = 130;
+                    // Deliver / Launch Sortie Button (Game Master Wiring: Sortie contracts launch rm_combat!)
+                    var _ful_w = 148;
                     var _ful_h = 34;
                     var _ful_x = _cb_x + _cw - _ful_w - 12;
                     var _ful_y = _acy + 12;
                     var _ful_hov = (_mx >= _ful_x && _mx <= _ful_x + _ful_w && _my >= _ful_y && _my <= _ful_y + _ful_h);
-                    scr_draw_snes_button(_ful_x, _ful_y, _ful_w, _ful_h, "[FULFILL ORDER]", _ful_hov, false, make_color_rgb(80, 255, 140));
+                    var _ctype = variable_struct_get(_acnt, "type") ?? "";
+                    var _is_sortie_cnt = (_ctype == "ESCORT_SORTIE" || _ctype == "INTERCEPTION_SORTIE");
+                    scr_draw_snes_button(_ful_x, _ful_y, _ful_w, _ful_h, _is_sortie_cnt ? "[LAUNCH SORTIE]" : "[FULFILL ORDER]", _ful_hov, false, _is_sortie_cnt ? make_color_rgb(255, 195, 70) : make_color_rgb(80, 255, 140));
                     if (_ful_hov && _click) {
-                        _fm.fulfill_contract(_acnt.id);
-                        break;
+                        if (_is_sortie_cnt && room_exists(rm_combat) && instance_exists(obj_GameManager)) {
+                            obj_GameManager.active_combat_context = {
+                                contract_id: _acnt.id,
+                                sector_id: "",
+                                sector_name: string(_acnt.title ?? "Contract Sortie"),
+                                region: "SPACE",
+                                subregion: "Contract Zone",
+                                controlling_faction: string(_acnt.faction ?? "faction_a"),
+                                defense_rating: 50,
+                                garrison_unit: "Raider Patrol",
+                                is_invasion: true,
+                                is_contract: true,
+                                mission_objective: (_ctype == "ESCORT_SORTIE") ? "ESCORT" : "ELIMINATE"
+                            };
+                            scr_audio_play_ui("confirm");
+                            room_goto(rm_combat);
+                            break;
+                        } else {
+                            _fm.fulfill_contract(_acnt.id);
+                            break;
+                        }
                     }
                 }
             }

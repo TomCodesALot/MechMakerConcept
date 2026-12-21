@@ -666,25 +666,25 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
 
     if (_is_win) {
         draw_set_color(make_color_rgb(180, 220, 255));
-        draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout: +" + (_is_prologue_aar ? "200,000" : "180,000") + " Credits (Cr)");
-        draw_text(_mw_x + 30, _mw_y + 110, "* Faction Standing Gain: +15 Standing (The Terran Coalition)");
+        draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout: +" + (_is_prologue_aar ? "200,000" : "180,000") + " Credits (Cr) (+ Contract Bonus if active)");
         draw_set_color(make_color_rgb(100, 255, 140));
-        draw_text(_mw_x + 30, _mw_y + 135, "* SQUAD COMMENDATION: +40 Pilot XP & Campaign Cross (+3 Accuracy)");
+        draw_text(_mw_x + 30, _mw_y + 110, "* SQUAD COMMENDATION: +40 Pilot XP (Deployed Pilots)");
+        draw_set_color(make_color_rgb(120, 220, 255));
+        draw_text(_mw_x + 30, _mw_y + 135, "* R&D FIELD TELEMETRY: +25% Research Eureka Progress");
         draw_set_color(make_color_rgb(240, 210, 100));
         draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED (ADDED TO INVENTORY):");
         draw_set_color(make_color_rgb(200, 230, 255));
         draw_text(_mw_x + 50, _mw_y + 195, "-> 4x Vanguard Composite Plating");
         draw_text(_mw_x + 50, _mw_y + 220, "-> 25x Raw Tungsten Ore");
-        draw_text(_mw_x + 50, _mw_y + 245, "-> 2x Syndicate Reaver Heavy Breech Assemblies");
         if (variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0) {
             draw_set_color(make_color_rgb(120, 240, 255));
-            draw_text(_mw_x + 50, _mw_y + 270, "-> " + string(array_length(captured_pows)) + "x Captured Enemy Pilots (Transferred to Flagship Brig)");
+            draw_text(_mw_x + 50, _mw_y + 245, "-> " + string(array_length(captured_pows)) + "x Captured Enemy Pilots (Transferred to Flagship Brig)");
         }
     } else {
         draw_set_color(make_color_rgb(255, 80, 80));
-        draw_text(_mw_x + 30, _mw_y + 85, "* CATASTROPHIC DEFEAT: Platoon forces overwhelmed in Sector 4.");
-        draw_text(_mw_x + 30, _mw_y + 110, "* Emergency orbital med-evac deployed. Casualties admitted to ICU.");
-        draw_text(_mw_x + 30, _mw_y + 135, "* PMC Morale reduced by -20 Morale.");
+        draw_text(_mw_x + 30, _mw_y + 85, "* DEFEAT: Squadron forced to withdraw from the theater.");
+        draw_text(_mw_x + 30, _mw_y + 110, "* Emergency med-evac: Lead pilot admitted to ICU (2 days).");
+        draw_text(_mw_x + 30, _mw_y + 135, "* Deployed pilot morale reduced by -20.");
     }
 
     var _btn_p_w = _is_prologue_aar ? 420 : 300;
@@ -699,14 +699,32 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                 obj_GameManager.has_completed_prologue = true;
                 obj_GameManager.has_completed_intro = true;
                 obj_GameManager.prologue_active = false;
+                obj_GameManager.total_sorties_won += 1;
                 obj_GameManager.add_funds(200000);
                 obj_GameManager.add_alloy("alloy_vanguard_comp", 4);
                 obj_GameManager.add_raw_material("mat_tungsten", 25);
                 obj_GameManager.active_combat_context = undefined;
             } else {
+                var _contract_bonus_cr = 0;
                 if (variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context)) {
                     var _ctx = obj_GameManager.active_combat_context;
-                    var _t = scr_territory_get(_ctx.sector_id);
+                    // Complete active sortie contract if launched from Contracts tab
+                    if (_is_win && variable_struct_exists(_ctx, "contract_id") && _ctx.contract_id != "" && instance_exists(obj_FactionManager)) {
+                        for (var ci = array_length(obj_FactionManager.active_contracts) - 1; ci >= 0; ci--) {
+                            var _cc = obj_FactionManager.active_contracts[ci];
+                            if (_cc.id == _ctx.contract_id) {
+                                _contract_bonus_cr = variable_struct_get(_cc, "payout_credits") ?? 80000;
+                                obj_GameManager.add_funds(_contract_bonus_cr);
+                                obj_FactionManager.modify_standing(_cc.faction, variable_struct_get(_cc, "reputation_gain") ?? 15);
+                                var _rmat = variable_struct_get(_cc, "reward_material_id") ?? "";
+                                var _ramt = variable_struct_get(_cc, "reward_material_amount") ?? 0;
+                                if (_rmat != "" && _ramt > 0) obj_GameManager.add_raw_material(_rmat, _ramt);
+                                array_delete(obj_FactionManager.active_contracts, ci, 1);
+                                break;
+                            }
+                        }
+                    }
+                    var _t = (_ctx.sector_id != "") ? scr_territory_get(_ctx.sector_id) : undefined;
                     if (!is_undefined(_t)) {
                         if (_is_win) {
                             var _prev_fac = _t.controlling_faction;
@@ -740,7 +758,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         sector_id: _ctx.sector_id,
                         sector_name: _ctx.sector_name,
                         controlling_faction: _ctx.controlling_faction,
-                        credits_gained: _is_win ? 180000 : 0,
+                        credits_gained: _is_win ? (180000 + _contract_bonus_cr) : 0,
                         alloy_gained: _is_win ? 4 : 0,
                         tungsten_gained: _is_win ? 25 : 0,
                         xp_gained: _is_win ? 40 : 15,
@@ -751,14 +769,26 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                     obj_GameManager.active_combat_context = undefined;
                 }
 
-                // Award Pilot Combat XP & Accumulate Sortie Fatigue (Goal B)
+                // Award Pilot Combat XP & Unified 0..100 Fatigue to Deployed Squad (up to 4 active pilots)
                 if (variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                     var _xp_reward = _is_win ? 40 : 15;
+                    var _dep_applied = 0;
+                    var _icu_applied = false;
                     for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
                         var _plt = obj_GameManager.facilities.roster_pilots[p];
-                        if (_plt.status == "ACTIVE") {
+                        if (_plt.status == "ACTIVE" && _dep_applied < 4) {
+                            _dep_applied++;
                             _plt.sorties = (variable_struct_exists(_plt, "sorties") ? _plt.sorties : 0) + 1;
-                            _plt.fatigue = min(5, (variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0) + 1);
+                            _plt.fatigue = min(100, (variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0) + 25);
+                            if (!_is_win) {
+                                _plt.morale = max(0, (variable_struct_exists(_plt, "morale") ? _plt.morale : 80) - 20);
+                                if (!_icu_applied) {
+                                    _plt.status = "HOSPITALIZED";
+                                    _plt.recovery_days = 2;
+                                    _plt.recovery_days_left = 2;
+                                    _icu_applied = true;
+                                }
+                            }
                             obj_GameManager.pilot_add_xp(_plt.id, _xp_reward);
                         }
                     }
@@ -789,15 +819,18 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             }
                         }
                     }
+                    if (variable_instance_exists(obj_GameManager, "sync_sortie_ids")) obj_GameManager.sync_sortie_ids();
                 }
                 if (!is_undefined(obj_GameManager.last_battle_report)) {
                     obj_GameManager.last_battle_report.lost_count = array_length(_lost_names);
                     obj_GameManager.last_battle_report.lost_names = _lost_names;
                 }
                 if (_is_win) {
+                    obj_GameManager.total_sorties_won += 1;
                     obj_GameManager.add_funds(180000);
                     obj_GameManager.add_alloy("alloy_vanguard_comp", 4);
                     obj_GameManager.add_raw_material("mat_tungsten", 25);
+                    scr_research_add_eureka("weapons_kinetic", 0.25);
                 }
             }
         }
