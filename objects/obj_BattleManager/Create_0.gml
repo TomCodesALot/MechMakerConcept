@@ -18,6 +18,8 @@ scr_audio_play_location_bgm("combat");
 // Modal & UI State Flags
 show_settings_modal = false;
 settings_active_tab = 0;
+settings_crt_scanlines = false;
+settings_screen_shake = true;
 
 // Early Tactical Combat Log Initialization (used during unit/theater setup below)
 combat_log = [
