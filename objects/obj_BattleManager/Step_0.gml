@@ -96,11 +96,16 @@ if (deployment_deck_active) {
     exit;
 }
 
-// 4c. Global Retreat Shortcut to HQ Terminal (ESC / H or click on top-right button)
+// 4c. Global Retreat Shortcut to HQ Terminal (ESC closes Settings first if open!)
+if (show_settings_modal && keyboard_check_pressed(vk_escape)) {
+    show_settings_modal = false;
+    scr_audio_play_ui("cancel");
+    exit;
+}
 var _gui_mx = device_mouse_x_to_gui(0);
 var _gui_my = device_mouse_y_to_gui(0);
-var _retreat_clicked = (mouse_check_button_pressed(mb_left) && _gui_mx >= 1180 && _gui_mx <= 1350 && _gui_my >= 12 && _gui_my <= 48);
-if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("H")) || _retreat_clicked) {
+var _retreat_clicked = (!show_settings_modal && mouse_check_button_pressed(mb_left) && _gui_mx >= 1180 && _gui_mx <= 1350 && _gui_my >= 12 && _gui_my <= 48);
+if (!show_settings_modal && (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("H")) || _retreat_clicked)) {
     if (room_exists(rm_hq_terminal)) {
         room_goto(rm_hq_terminal);
         exit;

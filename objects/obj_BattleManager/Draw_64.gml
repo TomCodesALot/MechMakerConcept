@@ -1637,5 +1637,5 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
     }
 }
 
-// 10. Tactical Radio Comms Intercom Overlay (Doc 52)
-scr_vn_draw_combat_intercom();
+// 10. Tactical Radio Comms Intercom Overlay (Doc 52 — hidden while Settings modal is open)
+if (!show_settings_modal) scr_vn_draw_combat_intercom();
