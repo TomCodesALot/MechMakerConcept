@@ -155,16 +155,19 @@ function scr_draw_snes_button(_x, _y, _w, _h, _text, _hovered, _active, _accent_
         draw_text(_x + 6 + _offset, _y + floor((_h - 16) / 2) + _offset, ">");
     }
 
-    // Text label (shifted +1px when active)
+    // Text label (shifted +1px when active, auto-scaled so labels never overflow button borders)
     var _tx = _hovered ? (_x + 18 + _offset) : (_x + 12 + _offset);
     var _ty = _y + floor((_h - 16) / 2) + _offset;
+    var _max_tw = max(24, _w - (_hovered ? 24 : 18));
+    var _tsc = min(1.0, _max_tw / max(1, string_width(_text)));
 
     draw_set_color(_hovered ? c_white : (_active ? make_color_rgb(220, 240, 255) : make_color_rgb(190, 215, 235)));
-    draw_text(_tx, _ty, _text);
+    draw_text_transformed(_tx, _ty + floor((1.0 - _tsc) * 7), _text, _tsc, _tsc, 0);
 
     if (_subtext != "") {
+        var _ssc = min(1.0, _max_tw / max(1, string_width(_subtext)));
         draw_set_color(make_color_rgb(130, 160, 185));
-        draw_text(_tx, _ty + 14, _subtext);
+        draw_text_transformed(_tx, _ty + 14, _subtext, _ssc, _ssc, 0);
     }
 }
 

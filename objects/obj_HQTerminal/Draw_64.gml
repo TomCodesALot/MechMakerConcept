@@ -2214,6 +2214,12 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         if (warmap_ops_open) {
             var _act_y    = _ops_tog_y - 38;
             var _sh_btn_y = _ops_tog_y - 74;
+            var _ops_top_y = _has_stronghold ? (_sh_btn_y - 42) : (_sh_btn_y - 8);
+            // Opaque dark drawer backdrop so expanded buttons never visually clash with sector lore
+            draw_set_color(make_color_rgb(10, 16, 26));
+            draw_rectangle(_dos_x + 10, _ops_top_y, _dos_x + _dos_w - 10, _ops_tog_y - 2, false);
+            draw_set_color(make_color_rgb(65, 130, 185));
+            draw_rectangle(_dos_x + 10, _ops_top_y, _dos_x + _dos_w - 10, _ops_tog_y - 2, true);
 
             if (_has_stronghold) {
                 var _sh_btn_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sh_btn_y && _my <= _sh_btn_y + 30);
@@ -2336,12 +2342,12 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
 }
 
 // =========================================================================
-// 6. BOTTOM GALACTIC HEGEMONY & BALANCE OF POWER STRIP (y: 662 to 694)
+// 6. BOTTOM TERRITORY CONTROL BAR (y: 660 to 696 — Zero bottom border bleed)
 // =========================================================================
 var _bot_x = 16;
-var _bot_y = 662;
+var _bot_y = 660;
 var _bot_w = _gw - 32;
-var _bot_h = 32;
+var _bot_h = 36;
 
 draw_set_color(make_color_rgb(10, 16, 24));
 draw_rectangle(_bot_x + _sx, _bot_y + _sy, _bot_x + _bot_w + _sx, _bot_y + _bot_h + _sy, false);
@@ -2353,9 +2359,9 @@ if (!is_undefined(_fm)) {
 
     // Multi-Segment Color Bar
     var _bar_x = _bot_x + 14;
-    var _bar_y = _bot_y + 8;
+    var _bar_y = _bot_y + 5;
     var _bar_w = _bot_w - 28;
-    var _bar_h = 14;
+    var _bar_h = 12;
 
     draw_set_color(make_color_rgb(20, 25, 35));
     draw_rectangle(_bar_x, _bar_y, _bar_x + _bar_w, _bar_y + _bar_h, false);
@@ -2383,10 +2389,10 @@ if (!is_undefined(_fm)) {
     draw_set_color(make_color_rgb(50, 80, 120));
     draw_rectangle(_bar_x, _bar_y, _bar_x + _bar_w, _bar_y + _bar_h, true);
 
-    // Faction Readout Legend
+    // Faction Readout Legend (Plain-English MAP CONTROL + YOU)
     draw_set_color(make_color_rgb(180, 210, 240));
-    var _leg_str = "HEGEMONY PARITY: Terran: " + string(_tc.terran_pct) + "%  |  Colony: " + string(_tc.colony_pct) + "%  |  Syndicate: " + string(_tc.syndicate_pct) + "%  |  Zaibatsu: " + string(_tc.zaibatsu_pct) + "%  |  Sidereal: " + string(_tc.astran_pct) + "%  |  Mars: " + string(_tc.martian_pct) + "%  |  PMC: " + string(_tc.pmc_pct) + "%";
-    draw_text_transformed(_bar_x + 4, _bar_y + 14, _leg_str, 0.76, 0.76, 0);
+    var _leg_str = "MAP CONTROL: Earth " + string(_tc.terran_pct) + "%  |  Colony " + string(_tc.colony_pct) + "%  |  Syndicate " + string(_tc.syndicate_pct) + "%  |  Zaibatsu " + string(_tc.zaibatsu_pct) + "%  |  Sidereal " + string(_tc.astran_pct) + "%  |  Mars " + string(_tc.martian_pct) + "%  |  YOU: " + string(_tc.pmc_pct) + "%";
+    draw_text_transformed(_bar_x + 4, _bar_y + 15, _leg_str, 0.76, 0.76, 0);
 }
 
 // =========================================================================
@@ -3435,20 +3441,20 @@ if (active_tab == 0) {
             draw_set_color(make_color_rgb(100, 240, 160));
             draw_text_transformed(_met_x + 150, _bw_y + 92, "YIELD: 1x Ingot (" + string(_tgt_purity) + "% Purity) // " + string_copy(_tgt_bonus, 1, 26), 0.76, 0.76, 0);
 
-            // 3. Known Master Alloy Codex Grid (Expanded to all 8 Canonical Alloys)
+            // 3. Known Master Alloy Codex Grid (Clickable 1-Click Auto-Load Recipes)
             var _cdx_y = _bw_y + 128;
             draw_set_color(make_color_rgb(100, 210, 255));
-            draw_text(_met_x + 16, _cdx_y, "MASTER METALLURGICAL ALLOY CODEX (CANONICAL RECIPES):");
+            draw_text_transformed(_met_x + 16, _cdx_y, "ALLOY RECIPES — CLICK ANY CARD TO AUTO-LOAD HOPPER:", 0.84, 0.84, 0);
 
             var _known_alloys = [
-                { id: "alloy_vanguard_comp", name: "Vanguard Composite", formula: "2W + 1C | 2.4k°C | <1.2k PSI", role: "+30% Kinetic Armor" },
-                { id: "alloy_hyperion_matrix", name: "Hyperion Matrix", formula: "1W + 2Tr + 1Fx | >4k PSI", role: "Tokamak Core" },
-                { id: "alloy_aerosteel_flux", name: "Aerosteel Flux", formula: "1C + 2Fx | 2.0k°C | <1.2k PSI", role: "Lightweight High-G" },
-                { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", formula: "3W + 1C + 1Fx | >3k PSI", role: "Superheavy AP Armor" },
-                { id: "alloy_reactive_damascus", name: "Reactive Damascus", formula: "3W + 2Fx + 1Tr | 3.6k°C", role: "+35% Kinetic Deflect" },
-                { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix", formula: "1W + 2Tr + 2Fx | 4.8k°C", role: "+40% Energy Weapon" },
-                { id: "alloy_lunar_aerogel", name: "Lunar Aerogel", formula: "3C + 2Fx | 1.9k°C | <800 PSI", role: "-40% Mass / Venting" },
-                { id: "alloy_sol_ferrite", name: "Sol Ferrite", formula: "3W + 1C + 2Tr | 4.2k°C", role: "+45% Railgun Pierce" }
+                { id: "alloy_vanguard_comp", name: "Vanguard Composite", formula: "2W+1C | 2.4k°C | <1.2k PSI", role: "+30% Kinetic Armor", w: 2, c: 1, tr: 0, fx: 0 },
+                { id: "alloy_hyperion_matrix", name: "Hyperion Matrix", formula: "1W+2Tr+1Fx | 4.3k°C | >4k PSI", role: "Tokamak Core", w: 1, c: 0, tr: 2, fx: 1 },
+                { id: "alloy_aerosteel_flux", name: "Aerosteel Flux", formula: "1C+2Fx | 2.0k°C | <1.2k PSI", role: "Lightweight High-G", w: 0, c: 1, tr: 0, fx: 2 },
+                { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", formula: "3W+1C+1Fx | 3.3k°C | >3k PSI", role: "Superheavy AP Armor", w: 3, c: 1, tr: 0, fx: 1 },
+                { id: "alloy_reactive_damascus", name: "Reactive Damascus", formula: "3W+2Fx+1Tr | 3.6k°C | >2.5k PSI", role: "+35% Kinetic Deflect", w: 3, c: 0, tr: 1, fx: 2 },
+                { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix", formula: "1W+2Tr+2Fx | 4.8k°C | >4k PSI", role: "+40% Energy Weapon", w: 1, c: 0, tr: 2, fx: 2 },
+                { id: "alloy_lunar_aerogel", name: "Lunar Aerogel", formula: "3C+2Fx | 1.9k°C | <800 PSI", role: "-40% Mass / Venting", w: 0, c: 3, tr: 0, fx: 2 },
+                { id: "alloy_sol_ferrite", name: "Sol Ferrite", formula: "3W+1C+2Tr | 4.2k°C | >3.5k PSI", role: "+45% Railgun Pierce", w: 3, c: 1, tr: 2, fx: 0 }
             ];
 
             var _al_box_w = (_met_w - 48) / 2;
@@ -3458,24 +3464,35 @@ if (active_tab == 0) {
                 var _al = _known_alloys[ai];
                 var _ax = _met_x + 16 + (ai mod 2) * (_al_box_w + 16);
                 var _ay = _cdx_y + 20 + (ai div 2) * (_al_box_h + 6);
+                var _al_hov = (_mx >= _ax && _mx <= _ax + _al_box_w && _my >= _ay && _my <= _ay + _al_box_h);
 
-                draw_set_color(make_color_rgb(12, 18, 26));
+                if (_al_hov && _click && !quench_active) {
+                    crucible_purge_hopper();
+                    repeat (_al.w)  crucible_load_mat("mat_tungsten");
+                    repeat (_al.c)  crucible_load_mat("mat_silica_carb");
+                    repeat (_al.tr) crucible_load_mat("mat_tritium");
+                    repeat (_al.fx) crucible_load_mat("mat_syn_flux");
+                    show_toast("LOADED RECIPE: " + _al.name + " (Now match Temp/PSI & Cook!)", c_lime);
+                    scr_audio_play_ui("select");
+                }
+
+                draw_set_color(_al_hov ? make_color_rgb(22, 38, 56) : make_color_rgb(12, 18, 26));
                 draw_rectangle(_ax, _ay, _ax + _al_box_w, _ay + _al_box_h, false);
-                draw_set_color(make_color_rgb(35, 60, 90));
+                draw_set_color(_al_hov ? make_color_rgb(100, 220, 255) : make_color_rgb(35, 60, 90));
                 draw_rectangle(_ax, _ay, _ax + _al_box_w, _ay + _al_box_h, true);
 
                 scr_draw_alloy_swatch(_ax + 6, _ay + 6, 32, 32, _al.id);
 
                 draw_set_color(make_color_rgb(240, 215, 100));
-                draw_text(_ax + 42, _ay + 4, _al.name);
+                draw_text_transformed(_ax + 42, _ay + 3, _al.name, 0.80, 0.80, 0);
                 draw_set_color(c_white);
-                draw_text(_ax + 42, _ay + 18, _al.formula);
+                draw_text_transformed(_ax + 42, _ay + 16, _al.formula, 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_ax + 42, _ay + 30, _al.role);
+                draw_text_transformed(_ax + 42, _ay + 29, _al.role, 0.74, 0.74, 0);
             }
 
-            // 3. Technical Notes & Art Shader Pipeline Architecture
-            var _art_note_y = _cdx_y + 205;
+            // 3. Technical Notes & Art Shader Pipeline Architecture (Anchored cleanly below Row 3)
+            var _art_note_y = _cdx_y + 224;
             draw_set_color(make_color_rgb(10, 16, 24));
             draw_rectangle(_met_x + 16, _art_note_y, _met_x + _met_w - 16, _met_y + _met_h - 16, false);
             draw_set_color(make_color_rgb(30, 50, 75));
@@ -5415,11 +5432,10 @@ else if (active_tab == 1) {
             var _pr1_w = _col1_w - 32;
             var _h_pr1 = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _pr1_w && _my >= _pr1_y && _my <= _pr1_y + 38);
             if (_h_pr1 && _click && !weld_active) {
-                if (array_length(_gm.foundry_variants) == 0) {
-                    _gm.save_foundry_variant("", _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
-                    foundry_selected_variant_idx = 0;
-                }
-                weld_start_calibration(clamp(foundry_selected_variant_idx, 0, max(0, array_length(_gm.foundry_variants) - 1)));
+                var _custom_lbl_b = (_cur_cname != "") ? (_cur_cname + " " + _vprev.quality_grade) : "";
+                _gm.save_foundry_variant(_custom_lbl_b, _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
+                foundry_selected_variant_idx = max(0, array_length(_gm.foundry_variants) - 1);
+                weld_start_calibration(foundry_selected_variant_idx);
             }
             scr_draw_snes_button(_f_x + 16, _pr1_y, _pr1_w, 38, ">> BUILD NEW MECH (5-STAGE FORGE) <<", _h_pr1, false, make_color_rgb(70, 235, 130));
 
@@ -5947,13 +5963,22 @@ else if (active_tab == 1) {
                 draw_text(_mw_x + 230, _mw_y + 238, "4. REACTOR CORE:    +" + string(_sm.ap_bonus) + " Max AP");
                 draw_text(_mw_x + 230, _mw_y + 262, "5. WEAPON BORE:     +" + string(_sm.dmg_pct) + "% Weapon Damage");
 
-                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 230, _mw_y + 312, _mw_x + 520, _mw_y + 356);
+                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 210, _mw_y + 312, _mw_x + 410, _mw_y + 356);
                 if (_done_hov && _click) {
                     weld_active = false;
                     scr_audio_play_ui("confirm");
                     show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + "!", c_lime);
                 }
-                scr_draw_snes_button(_mw_x + 230, _mw_y + 312, 290, 44, "[COMMISSION TO HANGAR]", _done_hov, false, make_color_rgb(70, 230, 140));
+                scr_draw_snes_button(_mw_x + 210, _mw_y + 312, 200, 44, "[COMMISSION TO HANGAR]", _done_hov, false, make_color_rgb(70, 230, 140));
+
+                var _wmap_hov = point_in_rectangle(_mx, _my, _mw_x + 420, _mw_y + 312, _mw_x + 660, _mw_y + 356);
+                if (_wmap_hov && _click) {
+                    weld_active = false;
+                    active_tab = 3; // Jump straight to War Map
+                    scr_audio_play_ui("confirm");
+                    show_toast("COMMISSIONED! SELECT A SECTOR TO BATTLE!", c_lime);
+                }
+                scr_draw_snes_button(_mw_x + 420, _mw_y + 312, 240, 44, "NEXT: GO TO WAR MAP >>", _wmap_hov, false, make_color_rgb(255, 200, 70));
             }
         }
     }
@@ -9519,9 +9544,9 @@ if (active_tutorial_modal != "") {
         draw_text(_body_x + 60, _ty + _lh * 8.0, "- Keep Volatility below 90% (use VENT VALVES if it climbs too high!).");
         draw_text(_body_x + 60, _ty + _lh * 9.0, "- Click [COOK & QUENCH ALLOY] and strike [SPACE / CLICK] in GREEN for S-Grade!");
 
-        draw_text(_body_x + 40, _ty + _lh * 10.5, "3. BATCH EXECUTION:");
-        draw_text(_body_x + 60, _ty + _lh * 11.5, "- Click [>> EXECUTE ALLOY SYNTHESIS BATCH <<] to forge the batch into your inventory.");
-        draw_text(_body_x + 60, _ty + _lh * 12.5, "- Higher precision yields Masterwork ingots with bonus ballistic and energy deflection!");
+        draw_text(_body_x + 40, _ty + _lh * 10.5, "3. GRADES & BUILDING MECHS:");
+        draw_text(_body_x + 60, _ty + _lh * 11.5, "- Stopping in GREEN gives S-Grade (+1 bonus ingot); YELLOW gives A-Grade.");
+        draw_text(_body_x + 60, _ty + _lh * 12.5, "- Click [NEXT: BUILD MECH IN HANGAR >>] to forge a custom mech with your new alloy!");
     }
     else if (active_tutorial_modal == "REACTOR") {
         draw_set_color(make_color_rgb(255, 200, 80));
@@ -11119,9 +11144,10 @@ if (show_settings_modal) {
             var _ry = _kb_y + 40 + _row * 34;
 
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_rx, _ry, _sc.key);
+            draw_text_transformed(_rx, _ry, _sc.key, 0.82, 0.82, 0);
             draw_set_color(make_color_rgb(200, 220, 240));
-            draw_text(_rx + 74, _ry, _sc.desc);
+            var _dsc_hq = min(0.76, 272 / max(1, string_width(_sc.desc)));
+            draw_text_transformed(_rx + 68, _ry + 1, _sc.desc, _dsc_hq, _dsc_hq, 0);
         }
     }
 

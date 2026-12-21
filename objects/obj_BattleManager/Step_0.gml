@@ -305,11 +305,14 @@ switch (state) {
             scr_audio_play_ui("confirm");
             add_log("[AUTO-COMBAT] Autonomous Battle Simulation: " + (auto_combat_enabled ? "ENGAGED" : "DISENGAGED"));
         }
-        // Goal G: Flagship Orbital Strike Hotkey [O]
+        // Goal G: Flagship Orbital Strike Hotkey [O] (Requires locked target)
         if (keyboard_check_pressed(ord("O"))) {
-            var _tx = (target_unit_idx >= 0 && target_unit_idx < array_length(units)) ? units[target_unit_idx].grid_c : 11;
-            var _ty = (target_unit_idx >= 0 && target_unit_idx < array_length(units)) ? units[target_unit_idx].grid_r : 11;
-            call_flagship_orbital_strike(_tx, _ty);
+            if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
+                call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
+            } else {
+                scr_audio_play_ui("cancel");
+                add_log("[ORBITAL] Hover or target an enemy first before calling an Orbital Strike!");
+            }
         }
         break;
 
@@ -320,6 +323,17 @@ switch (state) {
         if (keyboard_check_pressed(ord("A"))) {
             state = COMBAT_STATE.TARGET_MODE;
             scr_audio_play_ui("click");
+            exit;
+        }
+        if (keyboard_check_pressed(vk_space)) {
+            add_log("[TURN PASSED] Initiative passed to hostile battlegroup.");
+            state = COMBAT_STATE.AI_PHASE;
+            ai_action_timer = 0;
+            ai_unit_index = 0;
+            exit;
+        }
+        if (keyboard_check_pressed(ord("K"))) {
+            trigger_unit_pilot_skill(units[selected_unit_idx]);
             exit;
         }
         if (_rclick) {
@@ -942,7 +956,7 @@ if (keyboard_check_pressed(ord("V"))) {
     var _now_muted = scr_audio_toggle_mute();
     add_log(_now_muted ? "[AUDIO MUTED]" : "[AUDIO UNMUTED - " + string(floor(scr_audio_get_master_volume() * 100)) + "%]");
 }
-if (keyboard_check_pressed(ord("O"))) {
+if (keyboard_check_pressed(vk_f2)) {
     show_settings_modal = !show_settings_modal;
     scr_audio_play_ui("click");
 }

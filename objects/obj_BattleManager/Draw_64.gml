@@ -215,7 +215,7 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
     var _fc_x = 20;
     var _fc_y = _has_top_ribbon ? 132 : 108;
     var _fc_w = min(440, stack_drawer_x - 40);
-    var _fc_h = 180;
+    var _fc_h = 206;
 
     scr_draw_snes_panel(_fc_x, _fc_y, _fc_w, _fc_h, "ATTACK PREVIEW // DAMAGE FORECAST", make_color_rgb(255, 180, 60), true, 0.04);
 
@@ -227,18 +227,18 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
         var _fp = get_stack_max_firepower(_friendly_stack, _target_u, _dist);
 
         draw_set_color(make_color_rgb(255, 90, 80));
-        draw_text(_fc_x + 12, _fc_y + 14, "TARGET: " + string_upper(_target_u.callsign));
+        draw_text(_fc_x + 12, _fc_y + 38, "TARGET: " + string_upper(_target_u.callsign));
         draw_set_color(make_color_rgb(160, 190, 220));
-        draw_text(_fc_x + 12, _fc_y + 32, "DISTANCE: " + string(_dist) + " TILES | EVASION: " + string(_target_u.evasion) + "%");
+        draw_text(_fc_x + 12, _fc_y + 56, "DISTANCE: " + string(_dist) + " TILES | EVASION: " + string(_target_u.evasion) + "%");
 
         draw_set_color(make_color_rgb(255, 215, 60));
-        draw_text(_fc_x + 12, _fc_y + 54, "PARTICIPATING SALVO: [" + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS FIRING]");
+        draw_text(_fc_x + 12, _fc_y + 76, "PARTICIPATING SALVO: [" + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS FIRING]");
         draw_set_color(make_color_rgb(60, 240, 140));
-        draw_text(_fc_x + 12, _fc_y + 72, "ESTIMATED DAMAGE: " + string(_fp.min_dmg) + " - " + string(_fp.max_dmg) + " HP");
+        draw_text(_fc_x + 12, _fc_y + 94, "ESTIMATED DAMAGE: " + string(_fp.min_dmg) + " - " + string(_fp.max_dmg) + " HP");
 
         var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist);
         draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text_transformed(_fc_x + 12, _fc_y + 92, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK TARGET TO CHOOSE STANCE]", 0.84, 0.84, 0);
+        draw_text_transformed(_fc_x + 12, _fc_y + 114, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK TARGET TO CHOOSE STANCE]", 0.84, 0.84, 0);
 
         // Goal F: Vector, High Ground & Cover HUD (Auto-scaled to fit _fc_w)
         var _elev_delta = _cur_u.elev - _target_u.elev;
@@ -250,31 +250,33 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
         var _v_line = "ANGLE: " + _tact_str;
         var _v_sc = min(0.86, (_fc_w - 24) / max(1, string_width(_v_line)));
         draw_set_color(_tact_col);
-        draw_text_transformed(_fc_x + 12, _fc_y + 112, _v_line, _v_sc, _v_sc, 0);
+        draw_text_transformed(_fc_x + 12, _fc_y + 134, _v_line, _v_sc, _v_sc, 0);
 
         var _elev_str = (_elev_delta > 0) ? ("HIGH GROUND (+" + string(15 * _elev_delta) + "% DMG / +" + string(10 * _elev_delta) + "% HIT)") : ((_elev_delta < 0) ? "LOW GROUND (-15% DMG / -15% HIT)" : "LEVEL GROUND (ELEV " + string(_cur_u.elev) + ")");
         var _elev_col = (_elev_delta > 0) ? make_color_rgb(100, 240, 255) : ((_elev_delta < 0) ? make_color_rgb(240, 140, 100) : make_color_rgb(160, 180, 200));
         var _e_line = "TERRAIN: " + _elev_str;
         var _e_sc = min(0.86, (_fc_w - 24) / max(1, string_width(_e_line)));
         draw_set_color(_elev_col);
-        draw_text_transformed(_fc_x + 12, _fc_y + 130, _e_line, _e_sc, _e_sc, 0);
+        draw_text_transformed(_fc_x + 12, _fc_y + 152, _e_line, _e_sc, _e_sc, 0);
 
         var _cov_val = grid_cover[_target_u.grid_c][_target_u.grid_r];
         var _is_supp = variable_struct_exists(_target_u, "is_suppressed") && _target_u.is_suppressed;
         var _stat_str = "";
         if (_cov_val == 2) _stat_str += "[HEAVY BASTION: 40% COV] ";
         else if (_cov_val == 1) _stat_str += "[LIGHT RUBBLE: 25% COV] ";
-        if (_is_supp) _stat_str += "[TARGET PINNED/SUPPRESSED] ";
+        if (_is_supp) _stat_str += "[TARGET PINNED] ";
         if (_stat_str != "") {
+            var _d_line = "DEFENSE: " + _stat_str;
+            var _d_sc = min(0.84, (_fc_w - 24) / max(1, string_width(_d_line)));
             draw_set_color(make_color_rgb(255, 220, 100));
-            draw_text(_fc_x + 12, _fc_y + 148, "DEFENSE: " + _stat_str);
+            draw_text_transformed(_fc_x + 12, _fc_y + 172, _d_line, _d_sc, _d_sc, 0);
         }
     } else {
         draw_set_color(make_color_rgb(200, 210, 225));
-        draw_text(_fc_x + 12, _fc_y + 24, "Hover cursor over enemy tile to lock on.");
+        draw_text(_fc_x + 12, _fc_y + 44, "Hover cursor over an enemy tile to lock on.");
         draw_set_color(make_color_rgb(255, 215, 60));
-        draw_text(_fc_x + 12, _fc_y + 48, "All units in battlegroup with range");
-        draw_text(_fc_x + 12, _fc_y + 66, "will auto-fire maximum damage weapons!");
+        draw_text(_fc_x + 12, _fc_y + 68, "All units in battlegroup with range");
+        draw_text(_fc_x + 12, _fc_y + 86, "will auto-fire maximum damage weapons!");
     }
 }
 
@@ -311,11 +313,11 @@ if (_dr_x < _gw - 30) {
     var _tile_stack = (_cur_u != undefined) ? get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team) : [];
     var _stack_cnt = array_length(_tile_stack);
 
-    // Sub-header controls (dynamic fit inside _dr_w)
+    // Sub-header controls (anchored below scr_draw_snes_panel title bar at _dr_y + 36)
     var _btn_reorg_w = floor((_dr_w - 30) * 0.48);
     var _btn_reorg_h = 24;
     var _btn_reorg_x = _dr_x + 12;
-    var _btn_reorg_y = _dr_y + 12;
+    var _btn_reorg_y = _dr_y + 36;
     var _rhov = (_mx >= _btn_reorg_x && _mx <= _btn_reorg_x + _btn_reorg_w && _my >= _btn_reorg_y && _my <= _btn_reorg_y + _btn_reorg_h);
     if (_rhov && _click && _cur_u != undefined) {
         reorganize_stack(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
@@ -334,24 +336,24 @@ if (_dr_x < _gw - 30) {
     // Stack Count Summary Banner
     draw_set_color(make_color_rgb(160, 190, 220));
     var _occ_txt = "CELL OCCUPANCY: [" + string(_stack_cnt) + "/6 UNITS]";
-    var _occ_sc = min(0.90, (_dr_w - 28) / max(1, string_width(_occ_txt)));
-    draw_text_transformed(_dr_x + 14, _dr_y + 40, _occ_txt, _occ_sc, _occ_sc, 0);
+    var _occ_sc = min(0.86, (_dr_w - 28) / max(1, string_width(_occ_txt)));
+    draw_text_transformed(_dr_x + 14, _dr_y + 64, _occ_txt, _occ_sc, _occ_sc, 0);
 
     // Section 1: Vanguard (Frontline 1-3)
     draw_set_color(make_color_rgb(255, 215, 60));
-    draw_text(_dr_x + 14, _dr_y + 60, "── VANGUARD (FRONTLINE 1–3) ──");
+    draw_text_transformed(_dr_x + 14, _dr_y + 82, "── VANGUARD (FRONTLINE 1–3) ──", 0.88, 0.88, 0);
 
     // Section 2: Support (Rearguard 4-6)
     draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text(_dr_x + 14, _dr_y + 365, "── SUPPORT (REARGUARD 4–6) ──");
+    draw_text_transformed(_dr_x + 14, _dr_y + 372, "── SUPPORT (REARGUARD 4–6) ──", 0.88, 0.88, 0);
 
-    // Render Compact Unit Cards (up to 6 units)
+    // Render Compact Unit Cards (up to 6 units, zero title-bar overlap)
     for (var s = 0; s < 6; s++) {
         var _is_vanguard = (s < 3);
-        var _card_y = _is_vanguard ? (_dr_y + 80 + s * 92) : (_dr_y + 385 + (s - 3) * 92);
+        var _card_y = _is_vanguard ? (_dr_y + 100 + s * 88) : (_dr_y + 390 + (s - 3) * 88);
         var _card_x = _dr_x + 12;
         var _card_w = _dr_w - 24;
-        var _card_h = 86;
+        var _card_h = 84;
 
         if (s < _stack_cnt) {
             var _su = _tile_stack[s];
@@ -1529,9 +1531,10 @@ if (show_settings_modal) {
             var _ry = _kb_y + 40 + _row * 34;
 
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_rx, _ry, _sc.key);
+            draw_text_transformed(_rx, _ry, _sc.key, 0.82, 0.82, 0);
             draw_set_color(make_color_rgb(200, 220, 240));
-            draw_text(_rx + 74, _ry, _sc.desc);
+            var _dsc = min(0.76, 272 / max(1, string_width(_sc.desc)));
+            draw_text_transformed(_rx + 68, _ry + 1, _sc.desc, _dsc, _dsc, 0);
         }
     }
 
@@ -1562,7 +1565,7 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
     draw_set_alpha(1.0);
 
     var _pm_w = 560;
-    var _pm_h = 310;
+    var _pm_h = 334;
     var _pm_x = floor((_gw - _pm_w) / 2);
     var _pm_y = floor((_gh - _pm_h) / 2);
 
@@ -1574,11 +1577,11 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
     var _p_hit = calculate_hit_chance(_pa, _pd, clash_prompt.dist, _pw);
 
     draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text(_pm_x + 20, _pm_y + 22, "STRIKE LEAD: " + string_upper(_pa.callsign) + "  [" + string(array_length(clash_prompt.atk_stack)) + " UNIT STACK]");
+    draw_text(_pm_x + 20, _pm_y + 38, "STRIKE LEAD: " + string_upper(_pa.callsign) + "  [" + string(array_length(clash_prompt.atk_stack)) + " UNIT STACK]");
     draw_set_color(make_color_rgb(255, 100, 90));
-    draw_text(_pm_x + 20, _pm_y + 42, "TARGET LOCK: " + string_upper(_pd.callsign) + "  |  RANGE: " + string(clash_prompt.dist) + " HEX  |  BASE HIT: " + string(_p_hit) + "%");
+    draw_text(_pm_x + 20, _pm_y + 58, "TARGET LOCK: " + string_upper(_pd.callsign) + "  |  RANGE: " + string(clash_prompt.dist) + " HEX  |  BASE HIT: " + string(_p_hit) + "%");
     draw_set_color(make_color_rgb(180, 200, 220));
-    draw_text(_pm_x + 20, _pm_y + 62, "PRIMARY WEAPON: " + string_upper(_pw.name) + " (DMG " + string(_pw.damage) + " / AP " + string(_pw.ap_cost) + ")");
+    draw_text(_pm_x + 20, _pm_y + 78, "PRIMARY WEAPON: " + string_upper(_pw.name) + " (DMG " + string(_pw.damage) + " / AP " + string(_pw.ap_cost) + ")");
 
     var _stances = [
         { id: "CHARGE",  lbl: "[1] CHARGE ASSAULT",  desc: "+20% DMG, +10% HIT | +15% Counter DMG taken", col: make_color_rgb(255, 95, 80) },
@@ -1590,7 +1593,7 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
     for (var si = 0; si < 4; si++) {
         var _st = _stances[si];
         var _sb_x = _pm_x + 20;
-        var _sb_y = _pm_y + 92 + si * 50;
+        var _sb_y = _pm_y + 108 + si * 50;
         var _sb_w = _pm_w - 40;
         var _sb_h = 42;
         var _sb_hov = (_mx >= _sb_x && _mx <= _sb_x + _sb_w && _my >= _sb_y && _my <= _sb_y + _sb_h);
