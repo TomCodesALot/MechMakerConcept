@@ -8911,16 +8911,17 @@ else if (active_tab == 4) {
 }
 
 else if (active_tab == 5) {
-    // 3 Subtabs: Active Squadron & Perks, Cantina Registry, Medical Bay
-    var _csub_w = floor((_pan_w - 48) / 3);
+    // 4 Subtabs: Active Squadron, Cantina Registry, Medical Bay & Brig, Galactic Aces & Memorial Wall
+    var _csub_w = floor((_pan_w - 96) / 4);
     var _csub_y = _pan_y + 8;
     var _csub_names = [
-        "[1. ACTIVE SQUADRON & XP PERK TREES]",
-        "[2. MERCENARY CANTINA REGISTRY]",
-        "[3. MEDICAL BAY & EJECTION RECOVERY]"
+        "[1. ACTIVE SQUADRON]",
+        "[2. CANTINA REGISTRY]",
+        "[3. MEDBAY & BRIG]",
+        "[4. GALACTIC ACES & MEMORIAL]"
     ];
-    for (var pst = 0; pst < 3; pst++) {
-        var _psx = _pan_x + 30 + pst * (_csub_w + 14);
+    for (var pst = 0; pst < 4; pst++) {
+        var _psx = _pan_x + 30 + pst * (_csub_w + 12);
         var _pst_active = (pilot_deck_subtab == pst);
         var _pst_hov = (_mx >= _psx && _mx <= _psx + _csub_w && _my >= _csub_y && _my <= _csub_y + 30);
         if (_pst_hov && _click) { pilot_deck_subtab = pst; scr_audio_play_ui("click"); }
@@ -8930,7 +8931,8 @@ else if (active_tab == 5) {
         draw_set_color(_pst_active ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 75, 110));
         draw_rectangle(_psx, _csub_y, _psx + _csub_w, _csub_y + 30, true);
         draw_set_color(_pst_active ? c_white : make_color_rgb(160, 190, 220));
-        draw_text(_psx + 14, _csub_y + 7, _csub_names[pst]);
+        var _ps_sc = min(0.88, (_csub_w - 16) / max(1, string_width(_csub_names[pst])));
+        draw_text_transformed(_psx + 8, _csub_y + 7, _csub_names[pst], _ps_sc, _ps_sc, 0);
     }
 
     var _p_bx = _pan_x + 30;
@@ -9387,6 +9389,142 @@ else if (active_tab == 5) {
 
         draw_set_color(make_color_rgb(160, 190, 220));
         draw_text_transformed(_brig_x + 16, _brig_y + 112, "Tri-Pillar Outcomes: Mercenary Commission (+Ace Pilot) | Coerce Telemetry (+Tungsten) | Ransom (+45k Cr)", 0.72, 0.72, 0);
+    }
+
+    // -------------------------------------------------------------------------
+    // SUBTAB 3: GALACTIC ACE LEADERBOARD & MEMORIAL WALL (Living Galaxy)
+    // -------------------------------------------------------------------------
+    else if (pilot_deck_subtab == 3) {
+        var _gl_w = floor((_p_bw - 18) * 0.56);
+        var _gr_w = _p_bw - _gl_w - 18;
+        var _gr_x = _p_bx + _gl_w + 18;
+
+        scr_draw_snes_panel(_p_bx, _p_by, _gl_w, _p_bh, "GALACTIC ACE LEADERBOARD (ALL FACTIONS)", make_color_rgb(255, 215, 70), false, 0.04);
+        scr_draw_snes_panel(_gr_x, _p_by, _gr_w, _p_bh, "MEMORIAL WALL & FALLEN PILOTS (KIA)", make_color_rgb(255, 95, 85), false, 0.04);
+
+        // Gather top surviving pilots across PMC + all AI factions
+        var _board = [];
+        var _seen_ids = [];
+        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+            var _rp_b = obj_GameManager.facilities.roster_pilots;
+            for (var rbi = 0; rbi < array_length(_rp_b); rbi++) {
+                var _rpl = _rp_b[rbi];
+                if (!is_struct(_rpl)) continue;
+                scr_pilot_ensure_stats(_rpl);
+                if (_rpl.is_alive) {
+                    var _rid = variable_struct_get(_rpl, "character_id") ?? (variable_struct_get(_rpl, "id") ?? _rpl.name);
+                    array_push(_seen_ids, _rid);
+                    array_push(_board, {
+                        name: _rpl.name, callsign: variable_struct_get(_rpl, "callsign") ?? "PMC",
+                        faction: "PMC", rank: _rpl.rank, rank_idx: _rpl.rank_idx, is_ace: _rpl.is_ace,
+                        kills: _rpl.kills, xp: _rpl.xp, gunnery: _rpl.gunnery, reflex: _rpl.reflex, resolve: _rpl.resolve,
+                        ace_perk: _rpl.ace_perk, score: _rpl.rank_idx * 2000 + _rpl.kills * 150 + _rpl.xp
+                    });
+                }
+            }
+        }
+        var _fallen_ai = [];
+        if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "character_id_list")) {
+            var _nm_b = obj_NemesisManager;
+            for (var ci = 0; ci < array_length(_nm_b.character_id_list); ci++) {
+                var _cid = _nm_b.character_id_list[ci];
+                if (array_get_index(_seen_ids, _cid) != -1) continue;
+                var _ch = _nm_b.get_character(_cid);
+                if (!is_struct(_ch)) continue;
+                scr_pilot_ensure_stats(_ch);
+                var _cf_raw = variable_struct_get(_ch, "current_faction_id") ?? (variable_struct_get(_ch, "faction_id") ?? "independent");
+                var _cf_lbl = (_cf_raw == "faction_terran") ? "TERRAN" : ((_cf_raw == "faction_colony") ? "COLONY" : ((_cf_raw == "faction_syndicate") ? "SYNDICATE" : ((_cf_raw == "faction_zaibatsu") ? "ZAIBATSU" : "INDEP")));
+                if (_ch.is_alive) {
+                    if (_ch.rank_idx >= 2 || _ch.kills >= 2) {
+                        array_push(_board, {
+                            name: _ch.name, callsign: variable_struct_get(_ch, "callsign") ?? "ACE",
+                            faction: _cf_lbl, rank: _ch.rank, rank_idx: _ch.rank_idx, is_ace: _ch.is_ace,
+                            kills: _ch.kills, xp: _ch.xp, gunnery: _ch.gunnery, reflex: _ch.reflex, resolve: _ch.resolve,
+                            ace_perk: _ch.ace_perk, score: _ch.rank_idx * 2000 + _ch.kills * 150 + _ch.xp
+                        });
+                    }
+                } else {
+                    array_push(_fallen_ai, { name: _ch.name, callsign: variable_struct_get(_ch, "callsign") ?? "OPFOR", faction: _cf_lbl, rank: _ch.rank, kills: _ch.kills });
+                }
+            }
+        }
+        // Sort top 10 descending
+        var _top_n = min(10, array_length(_board));
+        for (var sa = 0; sa < _top_n; sa++) {
+            var _best_j = sa;
+            for (var sb = sa + 1; sb < array_length(_board); sb++) {
+                if (_board[sb].score > _board[_best_j].score) _best_j = sb;
+            }
+            if (_best_j != sa) {
+                var _tmp_b = _board[sa];
+                _board[sa] = _board[_best_j];
+                _board[_best_j] = _tmp_b;
+            }
+        }
+
+        // Draw Left Column: Top 10 Galactic Aces
+        for (var bi = 0; bi < _top_n; bi++) {
+            var _be = _board[bi];
+            var _by = _p_by + 38 + bi * 46;
+            draw_set_color((_be.faction == "PMC") ? make_color_rgb(16, 36, 52) : make_color_rgb(14, 20, 30));
+            draw_rectangle(_p_bx + 14, _by, _p_bx + _gl_w - 14, _by + 40, false);
+            draw_set_color(_be.is_ace ? make_color_rgb(255, 215, 70) : ((_be.faction == "PMC") ? make_color_rgb(80, 220, 150) : make_color_rgb(45, 75, 110)));
+            draw_rectangle(_p_bx + 14, _by, _p_bx + _gl_w - 14, _by + 40, true);
+
+            draw_set_color(_be.is_ace ? make_color_rgb(255, 225, 90) : c_white);
+            var _l1 = "#" + string(bi + 1) + " [" + _be.faction + "] " + _be.name + " [" + string_upper(_be.rank) + "] - " + string(_be.kills) + " KILLS";
+            var _l1_sc = min(0.84, (_gl_w - 42) / max(1, string_width(_l1)));
+            draw_text_transformed(_p_bx + 22, _by + 4, _l1, _l1_sc, _l1_sc, 0);
+
+            draw_set_color(make_color_rgb(150, 210, 240));
+            var _l2 = "GUN:" + string(_be.gunnery) + "  REF:" + string(_be.reflex) + "  RES:" + string(_be.resolve) + "  XP:" + string(_be.xp) + (_be.ace_perk != "" ? ("  |  " + _be.ace_perk) : "");
+            var _l2_sc = min(0.74, (_gl_w - 42) / max(1, string_width(_l2)));
+            draw_text_transformed(_p_bx + 22, _by + 22, _l2, _l2_sc, _l2_sc, 0);
+        }
+
+        // Draw Right Column: PMC Memorial Wall + Fallen AI Faction Pilots
+        var _mem_list = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "pmc_memorial_wall")) ? obj_GameManager.facilities.pmc_memorial_wall : [];
+        draw_set_color(make_color_rgb(255, 170, 90));
+        draw_text_transformed(_gr_x + 16, _p_by + 38, "PMC FALLEN HEROES (" + string(array_length(_mem_list)) + " KIA):", 0.84, 0.84, 0);
+
+        if (array_length(_mem_list) == 0) {
+            draw_set_color(make_color_rgb(130, 180, 150));
+            draw_text_transformed(_gr_x + 16, _p_by + 60, "Zero PMC pilots lost in action. Keep your squad rested & repaired!", 0.78, 0.78, 0);
+        } else {
+            for (var mi = 0; mi < min(5, array_length(_mem_list)); mi++) {
+                var _me = _mem_list[mi];
+                var _my2 = _p_by + 60 + mi * 38;
+                draw_set_color(make_color_rgb(28, 16, 20));
+                draw_rectangle(_gr_x + 14, _my2, _gr_x + _gr_w - 14, _my2 + 32, false);
+                draw_set_color(make_color_rgb(180, 65, 65));
+                draw_rectangle(_gr_x + 14, _my2, _gr_x + _gr_w - 14, _my2 + 32, true);
+                draw_set_color(make_color_rgb(255, 180, 170));
+                var _m_txt = "† " + _me.name + " [" + string_upper(_me.rank) + "] " + string(_me.kills) + "K — Turn " + string(_me.turn_lost) + " (" + _me.cause + ")";
+                var _m_sc = min(0.76, (_gr_w - 40) / max(1, string_width(_m_txt)));
+                draw_text_transformed(_gr_x + 22, _my2 + 8, _m_txt, _m_sc, _m_sc, 0);
+            }
+        }
+
+        var _fk_y = _p_by + 275;
+        draw_set_color(make_color_rgb(255, 120, 110));
+        draw_text_transformed(_gr_x + 16, _fk_y, "GALACTIC WAR CASUALTIES — ALL FACTIONS (" + string(array_length(_fallen_ai)) + " KIA):", 0.82, 0.82, 0);
+        if (array_length(_fallen_ai) == 0) {
+            draw_set_color(make_color_rgb(140, 175, 210));
+            draw_text_transformed(_gr_x + 16, _fk_y + 24, "No named enemy faction pilots confirmed KIA yet.\nAdvance turns or defeat Aces in combat to track galactic losses.", 0.76, 0.76, 0);
+        } else {
+            for (var fi = 0; fi < min(6, array_length(_fallen_ai)); fi++) {
+                var _fe = _fallen_ai[fi];
+                var _fy2 = _fk_y + 24 + fi * 32;
+                draw_set_color(make_color_rgb(22, 18, 26));
+                draw_rectangle(_gr_x + 14, _fy2, _gr_x + _gr_w - 14, _fy2 + 26, false);
+                draw_set_color(make_color_rgb(120, 60, 70));
+                draw_rectangle(_gr_x + 14, _fy2, _gr_x + _gr_w - 14, _fy2 + 26, true);
+                draw_set_color(make_color_rgb(210, 170, 175));
+                var _f_txt = "† [" + _fe.faction + "] " + _fe.name + " [" + string_upper(_fe.rank) + "] — " + string(_fe.kills) + " Kills";
+                var _f_sc = min(0.76, (_gr_w - 40) / max(1, string_width(_f_txt)));
+                draw_text_transformed(_gr_x + 22, _fy2 + 6, _f_txt, _f_sc, _f_sc, 0);
+            }
+        }
     }
 }
 

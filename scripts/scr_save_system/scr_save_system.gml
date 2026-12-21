@@ -65,9 +65,44 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
             };
         }
 
-        // 2b. Pack Captured POWs (obj_NemesisManager)
-        if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "prisoner_list")) {
-            _save_data.prisoner_list = obj_NemesisManager.prisoner_list;
+        // 2b. Pack Living Galaxy Pilots, Nemeses & Dragon Force Brig (obj_NemesisManager)
+        if (instance_exists(obj_NemesisManager)) {
+            var _nm = obj_NemesisManager;
+            if (variable_instance_exists(_nm, "prisoner_list")) _save_data.prisoner_list = _nm.prisoner_list;
+            if (variable_instance_exists(_nm, "active_nemeses")) _save_data.active_nemeses = _nm.active_nemeses;
+            if (variable_instance_exists(_nm, "executed_list")) _save_data.executed_list = _nm.executed_list;
+            if (variable_instance_exists(_nm, "characters_map") && is_struct(_nm.characters_map)) {
+                var _pilot_deltas = {};
+                var _cids = _nm.character_id_list;
+                for (var ci = 0; ci < array_length(_cids); ci++) {
+                    var _cid = _cids[ci];
+                    var _ch = variable_struct_get(_nm.characters_map, _cid);
+                    if (!is_struct(_ch)) continue;
+                    variable_struct_set(_pilot_deltas, _cid, {
+                        gunnery: variable_struct_get(_ch, "gunnery") ?? 65,
+                        reflex: variable_struct_get(_ch, "reflex") ?? 65,
+                        resolve: variable_struct_get(_ch, "resolve") ?? 65,
+                        xp: variable_struct_get(_ch, "xp") ?? 0,
+                        kills: variable_struct_get(_ch, "kills") ?? 0,
+                        sorties: variable_struct_get(_ch, "sorties") ?? 0,
+                        rank: variable_struct_get(_ch, "rank") ?? "Rookie",
+                        rank_idx: variable_struct_get(_ch, "rank_idx") ?? 0,
+                        is_ace: variable_struct_get(_ch, "is_ace") ?? false,
+                        ace_perk: variable_struct_get(_ch, "ace_perk") ?? "",
+                        is_alive: variable_struct_get(_ch, "is_alive") ?? true,
+                        is_imprisoned: variable_struct_get(_ch, "is_imprisoned") ?? false,
+                        status: variable_struct_get(_ch, "status") ?? "ACTIVE",
+                        fatigue: variable_struct_get(_ch, "fatigue") ?? 0,
+                        grudge: variable_struct_get(_ch, "grudge") ?? 0,
+                        morale: variable_struct_get(_ch, "morale") ?? 75,
+                        current_faction_id: variable_struct_get(_ch, "current_faction_id") ?? (variable_struct_get(_ch, "faction_id") ?? "independent"),
+                        brig_loyalty: variable_struct_get(_ch, "brig_loyalty") ?? 60,
+                        brig_turns_held: variable_struct_get(_ch, "brig_turns_held") ?? 0,
+                        times_released: variable_struct_get(_ch, "times_released") ?? 0
+                    });
+                }
+                _save_data.nemesis_pilot_states = _pilot_deltas;
+            }
         }
 
         // 3. Pack obj_BlueprintManager state
@@ -194,9 +229,51 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             }
         }
 
-        // 2b. Unpack Captured POWs
-        if (instance_exists(obj_NemesisManager) && variable_struct_exists(_save_data, "prisoner_list") && is_array(_save_data.prisoner_list)) {
-            obj_NemesisManager.prisoner_list = _save_data.prisoner_list;
+        // 2b. Unpack Living Galaxy Pilots, Nemeses & Dragon Force Brig (with backward compatibility)
+        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+            if (!variable_struct_exists(obj_GameManager.facilities, "pmc_memorial_wall")) obj_GameManager.facilities.pmc_memorial_wall = [];
+            for (var rpi = 0; rpi < array_length(obj_GameManager.facilities.roster_pilots); rpi++) {
+                scr_pilot_ensure_stats(obj_GameManager.facilities.roster_pilots[rpi]);
+            }
+            obj_GameManager.player_pilots = obj_GameManager.facilities.roster_pilots;
+        }
+        if (instance_exists(obj_NemesisManager)) {
+            var _nm = obj_NemesisManager;
+            if (variable_struct_exists(_save_data, "active_nemeses") && is_array(_save_data.active_nemeses)) {
+                _nm.active_nemeses = _save_data.active_nemeses;
+            }
+            if (variable_struct_exists(_save_data, "executed_list") && is_array(_save_data.executed_list)) {
+                _nm.executed_list = _save_data.executed_list;
+            }
+            if (variable_struct_exists(_save_data, "nemesis_pilot_states") && is_struct(_save_data.nemesis_pilot_states)) {
+                var _pd = _save_data.nemesis_pilot_states;
+                var _pkeys = variable_struct_get_names(_pd);
+                for (var pk = 0; pk < array_length(_pkeys); pk++) {
+                    var _pid = _pkeys[pk];
+                    var _st = variable_struct_get(_pd, _pid);
+                    var _ch = _nm.get_character(_pid);
+                    if (is_struct(_ch) && is_struct(_st)) {
+                        _ch.gunnery = _st.gunnery; _ch.accuracy = _st.gunnery;
+                        _ch.reflex = _st.reflex;   _ch.reflexes = _st.reflex;
+                        _ch.resolve = _st.resolve; _ch.morale = _st.morale;
+                        _ch.xp = _st.xp; _ch.kills = _st.kills; _ch.sorties = _st.sorties;
+                        _ch.rank = _st.rank; _ch.rank_idx = _st.rank_idx;
+                        _ch.is_ace = _st.is_ace; _ch.ace_perk = _st.ace_perk;
+                        _ch.is_alive = _st.is_alive; _ch.is_imprisoned = _st.is_imprisoned;
+                        _ch.status = _st.status; _ch.fatigue = _st.fatigue; _ch.grudge = _st.grudge;
+                        _ch.current_faction_id = _st.current_faction_id;
+                        _ch.brig_loyalty = _st.brig_loyalty;
+                        _ch.brig_turns_held = _st.brig_turns_held;
+                        _ch.times_released = _st.times_released;
+                    }
+                }
+            }
+            if (variable_struct_exists(_save_data, "prisoner_list") && is_array(_save_data.prisoner_list)) {
+                _nm.prisoner_list = _save_data.prisoner_list;
+                for (var pr_i = 0; pr_i < array_length(_nm.prisoner_list); pr_i++) {
+                    scr_pilot_ensure_stats(_nm.prisoner_list[pr_i]);
+                }
+            }
         }
 
         // 3. Unpack into obj_BlueprintManager & re-bridge custom discovered alloys
