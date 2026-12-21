@@ -365,6 +365,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     var _tint = _custom_blend;
     var _sig_glow = make_color_rgb(255, 120, 40);
     var _is_custom = false;
+    var _is_modular_socket_only = false;
 
     // 1. Resolve struct input or string ID
     if (is_struct(_suit_id)) {
@@ -380,7 +381,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             }
         }
         var _cat = variable_struct_get(_suit_id, "category") ?? "";
-        var _is_modular_socket_only = (_cat == "CUSTOM_MECH" && _spr == -1);
+        _is_modular_socket_only = (_cat == "CUSTOM_MECH" && _spr == -1);
         if (_cat == "CUSTOM_MECH" || string_pos("custom_", _suit_id_str) > 0) {
             _is_custom = true;
         }

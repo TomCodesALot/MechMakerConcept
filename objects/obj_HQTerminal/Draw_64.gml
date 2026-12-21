@@ -8822,24 +8822,24 @@ else if (active_tab == 4) {
                     // Button 2: Buy 25% (25,000 sh)
                     var _b2_x = _cdx + 14 + _btn_w + 5;
                     var _b2_cost = floor(25000 * _cp.share_price_cr);
-                    var _b2_hov = (_mx >= _b2_x && _mx <= _b2_x + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _btn_h);
+                    var _b2_hov = (_mx >= _b2_x && _mx <= _b2_x + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _trade_btn_h);
                     if (_b2_hov && _click) _gm.buy_rival_shares(_cid, 25000);
                     draw_set_color(_b2_hov ? make_color_rgb(20, 55, 80) : make_color_rgb(14, 32, 50));
-                    draw_rectangle(_b2_x, _btn_y1, _b2_x + _btn_w, _btn_y1 + _btn_h, false);
+                    draw_rectangle(_b2_x, _btn_y1, _b2_x + _btn_w, _btn_y1 + _trade_btn_h, false);
                     draw_set_color(make_color_rgb(80, 200, 255));
-                    draw_rectangle(_b2_x, _btn_y1, _b2_x + _btn_w, _btn_y1 + _btn_h, true);
+                    draw_rectangle(_b2_x, _btn_y1, _b2_x + _btn_w, _btn_y1 + _trade_btn_h, true);
                     draw_set_color(c_white);
                     draw_text(_b2_x + 8, _btn_y1 + 6, "[BUY 25%] " + string(_b2_cost) + " Cr");
 
                     // Button 3: Sell 5% (5,000 sh)
                     var _b3_x = _b2_x + _btn_w + 5;
                     var _can_sell = (_cp.player_shares >= 5000);
-                    var _b3_hov = (_mx >= _b3_x && _mx <= _b3_x + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _btn_h && _can_sell);
+                    var _b3_hov = (_mx >= _b3_x && _mx <= _b3_x + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _trade_btn_h && _can_sell);
                     if (_b3_hov && _click) _gm.sell_rival_shares(_cid, 5000);
                     draw_set_color(_b3_hov ? make_color_rgb(60, 25, 25) : (_can_sell ? make_color_rgb(35, 16, 16) : make_color_rgb(18, 14, 14)));
-                    draw_rectangle(_b3_x, _btn_y1, _b3_x + _btn_w, _btn_y1 + _btn_h, false);
+                    draw_rectangle(_b3_x, _btn_y1, _b3_x + _btn_w, _btn_y1 + _trade_btn_h, false);
                     draw_set_color(_can_sell ? make_color_rgb(255, 100, 80) : make_color_rgb(70, 50, 50));
-                    draw_rectangle(_b3_x, _btn_y1, _b3_x + _btn_w, _btn_y1 + _btn_h, true);
+                    draw_rectangle(_b3_x, _btn_y1, _b3_x + _btn_w, _btn_y1 + _trade_btn_h, true);
                     draw_set_color(_can_sell ? c_white : c_gray);
                     draw_text(_b3_x + 10, _btn_y1 + 6, "[SELL 5%] Cash-Out");
 

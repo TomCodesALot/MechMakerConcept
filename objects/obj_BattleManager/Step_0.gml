@@ -915,41 +915,55 @@ switch (state) {
         break;
 
     // ---------------------------------------------------------------------
-    // F. AUTO SIMULATION: Autonomous Test Salvos Between Battlegroups
+    // F. AUTO SIMULATION: Tactical Focus-Fire Auto-Battle
     // ---------------------------------------------------------------------
     case COMBAT_STATE.AUTO_SIM:
         auto_combat_timer++;
-        if (auto_combat_timer >= 35) {
+        if (auto_combat_timer >= 12) {
             auto_combat_timer = 0;
 
-            // Pick random living allied unit
             var _living_allies = [];
             for (var u = 0; u < array_length(units); u++) if (units[u].team == "ALLIED" && !units[u].is_destroyed) array_push(_living_allies, units[u]);
 
-            // Pick random living hostile unit
             var _living_hostiles = [];
             for (var u = 0; u < array_length(units); u++) if (units[u].team == "HOSTILE" && !units[u].is_destroyed) array_push(_living_hostiles, units[u]);
 
             if (array_length(_living_allies) > 0 && array_length(_living_hostiles) > 0) {
                 var _a_unit = _living_allies[irandom(array_length(_living_allies) - 1)];
-                var _h_unit = _living_hostiles[irandom(array_length(_living_hostiles) - 1)];
+                // Focus-fire lowest-HP enemy so battles resolve decisively
+                var _h_unit = _living_hostiles[0];
+                for (var hi = 1; hi < array_length(_living_hostiles); hi++) {
+                    if (_living_hostiles[hi].components.torso.cur < _h_unit.components.torso.cur) _h_unit = _living_hostiles[hi];
+                }
+                var _low_ally = _living_allies[0];
+                for (var ai = 1; ai < array_length(_living_allies); ai++) {
+                    if (_living_allies[ai].components.torso.cur < _low_ally.components.torso.cur) _low_ally = _living_allies[ai];
+                }
 
-                // 50% chance ally attacks hostile, 50% chance hostile attacks ally
-                if (irandom(1) == 0) {
-                    var _w = _a_unit.weapons[irandom(array_length(_a_unit.weapons) - 1)];
+                // 60% ally initiative (player squad tactical edge), 40% hostile counter-salvo
+                if (irandom(99) < 60) {
+                    var _w = _a_unit.weapons[0];
+                    for (var wi = 1; wi < array_length(_a_unit.weapons); wi++) {
+                        if ((variable_struct_get(_a_unit.weapons[wi], "damage") ?? 0) > (variable_struct_get(_w, "damage") ?? 0)) _w = _a_unit.weapons[wi];
+                    }
                     _a_unit.facing = iso_get_facing(_a_unit.grid_c, _a_unit.grid_r, _h_unit.grid_c, _h_unit.grid_r);
-                    _a_unit.anim_state = _w.anim_state;
-                    _a_unit.anim_timer = 28;
+                    _a_unit.anim_state = variable_struct_get(_w, "anim_state") ?? "fire_rifle";
+                    _a_unit.anim_timer = 18;
                     spawn_combat_projectile(_a_unit, _h_unit, _w);
                     state = COMBAT_STATE.ATTACK_EXECUTION;
                 } else {
                     var _w = _h_unit.weapons[irandom(array_length(_h_unit.weapons) - 1)];
-                    _h_unit.facing = iso_get_facing(_h_unit.grid_c, _h_unit.grid_r, _a_unit.grid_c, _a_unit.grid_r);
-                    _h_unit.anim_state = _w.anim_state;
-                    _h_unit.anim_timer = 28;
-                    spawn_combat_projectile(_h_unit, _a_unit, _w);
+                    _h_unit.facing = iso_get_facing(_h_unit.grid_c, _h_unit.grid_r, _low_ally.grid_c, _low_ally.grid_r);
+                    _h_unit.anim_state = variable_struct_get(_w, "anim_state") ?? "fire_rifle";
+                    _h_unit.anim_timer = 18;
+                    spawn_combat_projectile(_h_unit, _low_ally, _w);
                     state = COMBAT_STATE.ATTACK_EXECUTION;
                 }
+                if (irandom(5) == 0) turn_number++;
+            } else if (array_length(_living_hostiles) == 0) {
+                state = COMBAT_STATE.VICTORY_AAR;
+            } else if (array_length(_living_allies) == 0) {
+                state = COMBAT_STATE.DEFEAT_AAR;
             }
         }
         break;

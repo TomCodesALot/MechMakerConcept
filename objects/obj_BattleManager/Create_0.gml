@@ -2296,20 +2296,20 @@ if (instance_exists(obj_GameManager)) {
                     var _cw_name = variable_struct_get(_cw, "name") ?? "Custom Ace Cannon";
                     var _cw_dmg = max(75, floor((variable_struct_get(_cw, "damage") ?? 120) * 0.72));
                     var _cw_is_beam = (string_pos("Beam", _cw_name) > 0 || string_pos("Plasma", _cw_name) > 0 || string_pos("Laser", _cw_name) > 0);
-                    array_push(_built_wpns, { name: _cw_name, dmg_type: _cw_is_beam ? "ENERGY" : "KINETIC", type: _cw_is_beam ? "ENERGY" : "KINETIC", damage: _cw_dmg, range_min: 1, range_max: _cw_is_beam ? 5 : 4, ap_cost: 2, heat: 14, accuracy: 86 });
-                    array_push(_built_wpns, { name: "Ace Beam Saber", dmg_type: "ENERGY_MELEE", type: "MELEE", damage: 130, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, accuracy: 92 });
+                    array_push(_built_wpns, { name: _cw_name, dmg_type: _cw_is_beam ? "ENERGY" : "KINETIC", type: _cw_is_beam ? "ENERGY" : "KINETIC", anim_state: _cw_is_beam ? "fire_beam" : "fire_rifle", damage: _cw_dmg, range_min: 1, range_max: _cw_is_beam ? 5 : 4, ap_cost: 2, heat: 14, accuracy: 86 });
+                    array_push(_built_wpns, { name: "Ace Beam Saber", dmg_type: "ENERGY_MELEE", type: "MELEE", anim_state: "melee", damage: 130, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, accuracy: 92 });
                 } else if (variable_struct_exists(_dm, "weapons") && is_array(_dm.weapons) && array_length(_dm.weapons) > 0) {
                     for (var bwi = 0; bwi < array_length(_dm.weapons); bwi++) {
                         var _wid = _dm.weapons[bwi];
                         if (!is_string(_wid)) continue;
-                        if (_wid == "wp_starter_mg_90")        array_push(_built_wpns, { name: "90mm Machine Gun",  dmg_type: "KINETIC",      type: "KINETIC", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, accuracy: 84 });
-                        else if (_wid == "wp_kinetic_rifle")   array_push(_built_wpns, { name: "120mm Battle Rifle", dmg_type: "KINETIC",      type: "KINETIC", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, accuracy: 86 });
-                        else if (_wid == "wp_heavy_autocannon") array_push(_built_wpns, { name: "Heavy Autocannon",  dmg_type: "KINETIC",      type: "KINETIC", damage: 98,  range_min: 1, range_max: 4, ap_cost: 2, heat: 14, accuracy: 86 });
-                        else if (_wid == "wp_beam_carbine")    array_push(_built_wpns, { name: "Beam Carbine",       dmg_type: "ENERGY",       type: "ENERGY",  damage: 125, range_min: 1, range_max: 5, ap_cost: 2, heat: 15, accuracy: 90 });
-                        else if (_wid == "wp_heat_hawk")       array_push(_built_wpns, { name: "Heat Axe",           dmg_type: "MELEE",        type: "MELEE",   damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  accuracy: 90 });
-                        else if (_wid == "wp_cyber_mace")      array_push(_built_wpns, { name: "Cybernetic Mace",    dmg_type: "MELEE",        type: "MELEE",   damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, accuracy: 90 });
-                        else if (_wid == "wp_thermal_gladius") array_push(_built_wpns, { name: "Thermal Gladius",    dmg_type: "MELEE",        type: "MELEE",   damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, accuracy: 92 });
-                        else if (_wid == "wp_beam_saber")      array_push(_built_wpns, { name: "Beam Saber",         dmg_type: "ENERGY_MELEE", type: "MELEE",   damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, accuracy: 94 });
+                        if (_wid == "wp_starter_mg_90")        array_push(_built_wpns, { name: "90mm Machine Gun",  dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, accuracy: 84 });
+                        else if (_wid == "wp_kinetic_rifle")   array_push(_built_wpns, { name: "120mm Battle Rifle", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, accuracy: 86 });
+                        else if (_wid == "wp_heavy_autocannon") array_push(_built_wpns, { name: "Heavy Autocannon",  dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 98,  range_min: 1, range_max: 4, ap_cost: 2, heat: 14, accuracy: 86 });
+                        else if (_wid == "wp_beam_carbine")    array_push(_built_wpns, { name: "Beam Carbine",       dmg_type: "ENERGY",       type: "ENERGY",  anim_state: "fire_beam",  damage: 125, range_min: 1, range_max: 5, ap_cost: 2, heat: 15, accuracy: 90 });
+                        else if (_wid == "wp_heat_hawk")       array_push(_built_wpns, { name: "Heat Axe",           dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  accuracy: 90 });
+                        else if (_wid == "wp_cyber_mace")      array_push(_built_wpns, { name: "Cybernetic Mace",    dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, accuracy: 90 });
+                        else if (_wid == "wp_thermal_gladius") array_push(_built_wpns, { name: "Thermal Gladius",    dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, accuracy: 92 });
+                        else if (_wid == "wp_beam_saber")      array_push(_built_wpns, { name: "Beam Saber",         dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, accuracy: 94 });
                     }
                 }
                 if (array_length(_built_wpns) > 0) {
