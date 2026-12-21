@@ -2288,14 +2288,74 @@ if (instance_exists(obj_GameManager)) {
                 if (variable_struct_exists(_dm, "speed") && _dm.speed >= 70) {
                     _au.evasion = min(75, _au.evasion + floor((_dm.speed - 60) * 0.25));
                 }
-                var _res_kin = scr_research_get_bonus("kinetic_pen");
-                var _res_mel = scr_research_get_bonus("melee_base");
-                if ((_res_kin > 0 || _res_mel > 0) && variable_struct_exists(_au, "weapons")) {
+                // Game Master Wiring: Translate Built Quick-Build / Custom Ace Weapons into Live Combat Weapons
+                // (Simple Linear Upgrade Ladder: 90mm MG -> 120mm Rifle -> Heavy Autocannon -> Beam Carbine)
+                var _built_wpns = [];
+                if (variable_struct_exists(_dm, "part_composition") && is_struct(_dm.part_composition) && variable_struct_exists(_dm.part_composition, "weapon") && is_struct(_dm.part_composition.weapon)) {
+                    var _cw = _dm.part_composition.weapon;
+                    var _cw_name = variable_struct_get(_cw, "name") ?? "Custom Ace Cannon";
+                    var _cw_dmg = max(75, floor((variable_struct_get(_cw, "damage") ?? 120) * 0.72));
+                    var _cw_is_beam = (string_pos("Beam", _cw_name) > 0 || string_pos("Plasma", _cw_name) > 0 || string_pos("Laser", _cw_name) > 0);
+                    array_push(_built_wpns, { name: _cw_name, dmg_type: _cw_is_beam ? "ENERGY" : "KINETIC", type: _cw_is_beam ? "ENERGY" : "KINETIC", damage: _cw_dmg, range_min: 1, range_max: _cw_is_beam ? 5 : 4, ap_cost: 2, heat: 14, accuracy: 86 });
+                    array_push(_built_wpns, { name: "Ace Beam Saber", dmg_type: "ENERGY_MELEE", type: "MELEE", damage: 130, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, accuracy: 92 });
+                } else if (variable_struct_exists(_dm, "weapons") && is_array(_dm.weapons) && array_length(_dm.weapons) > 0) {
+                    for (var bwi = 0; bwi < array_length(_dm.weapons); bwi++) {
+                        var _wid = _dm.weapons[bwi];
+                        if (!is_string(_wid)) continue;
+                        if (_wid == "wp_starter_mg_90")        array_push(_built_wpns, { name: "90mm Machine Gun",  dmg_type: "KINETIC",      type: "KINETIC", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, accuracy: 84 });
+                        else if (_wid == "wp_kinetic_rifle")   array_push(_built_wpns, { name: "120mm Battle Rifle", dmg_type: "KINETIC",      type: "KINETIC", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, accuracy: 86 });
+                        else if (_wid == "wp_heavy_autocannon") array_push(_built_wpns, { name: "Heavy Autocannon",  dmg_type: "KINETIC",      type: "KINETIC", damage: 98,  range_min: 1, range_max: 4, ap_cost: 2, heat: 14, accuracy: 86 });
+                        else if (_wid == "wp_beam_carbine")    array_push(_built_wpns, { name: "Beam Carbine",       dmg_type: "ENERGY",       type: "ENERGY",  damage: 125, range_min: 1, range_max: 5, ap_cost: 2, heat: 15, accuracy: 90 });
+                        else if (_wid == "wp_heat_hawk")       array_push(_built_wpns, { name: "Heat Axe",           dmg_type: "MELEE",        type: "MELEE",   damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  accuracy: 90 });
+                        else if (_wid == "wp_cyber_mace")      array_push(_built_wpns, { name: "Cybernetic Mace",    dmg_type: "MELEE",        type: "MELEE",   damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, accuracy: 90 });
+                        else if (_wid == "wp_thermal_gladius") array_push(_built_wpns, { name: "Thermal Gladius",    dmg_type: "MELEE",        type: "MELEE",   damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, accuracy: 92 });
+                        else if (_wid == "wp_beam_saber")      array_push(_built_wpns, { name: "Beam Saber",         dmg_type: "ENERGY_MELEE", type: "MELEE",   damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, accuracy: 94 });
+                    }
+                }
+                if (array_length(_built_wpns) > 0) {
+                    _au.weapons = _built_wpns;
+                }
+
+                // Custom 6-Part Ace Frame Payoff (+15% HP/DMG Ceiling + 6-Part Passives + [ACE CUSTOM] Badge)
+                var _is_ace_frame = (variable_struct_exists(_dm, "is_custom_ace") && _dm.is_custom_ace) || ((variable_struct_get(_dm, "spec_type") ?? "") == "COMMANDER_CUSTOM");
+                if (_is_ace_frame) {
+                    _au.is_custom_ace = true;
+                    if (variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
+                        _au.components.torso.max = floor(_au.components.torso.max * 1.15);
+                        _au.components.torso.cur = _au.components.torso.max;
+                    }
+                    if (variable_struct_exists(_au, "weapons")) {
+                        for (var awi = 0; awi < array_length(_au.weapons); awi++) {
+                            if (is_struct(_au.weapons[awi]) && variable_struct_exists(_au.weapons[awi], "damage")) {
+                                _au.weapons[awi].damage = floor(_au.weapons[awi].damage * 1.15);
+                            }
+                        }
+                    }
+                    _au.accuracy = min(99, _au.accuracy + 10); // Head sensor + Arm recoil passives
+                    _au.evasion = min(80, _au.evasion + 10);   // Backpack vernier passive
+                    if ((variable_struct_get(_dm, "power_output") ?? 0) >= 8) { _au.max_ap += 1; _au.current_ap += 1; }
+                    if ((variable_struct_get(_dm, "speed") ?? 0) >= 65) _au.move_range += 1;
+                    add_log("[ACE CUSTOM] " + _au.callsign + " deployed (+15% HP/DMG + 6-Part Ace Passives)!");
+                }
+
+                // Wire Remaining Research Tree Combat Bonuses (Kinetic, Beam, Railgun, Melee, Missile, I-Field)
+                var _res_kin  = scr_research_get_bonus("kinetic_pen") + scr_research_get_bonus("railgun_pierce");
+                var _res_beam = scr_research_get_bonus("beam_cap");
+                var _res_mel  = scr_research_get_bonus("melee_base") + scr_research_get_bonus("beam_melee");
+                var _res_mis  = scr_research_get_bonus("missile_blast");
+                var _res_def  = scr_research_get_bonus("missile_deflect") + scr_research_get_bonus("i_field_beam");
+                if (_res_def > 0 && variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
+                    _au.components.torso.max += floor(_res_def * 2);
+                    _au.components.torso.cur = _au.components.torso.max;
+                }
+                if ((_res_kin > 0 || _res_beam > 0 || _res_mel > 0 || _res_mis > 0) && variable_struct_exists(_au, "weapons")) {
                     for (var rwi = 0; rwi < array_length(_au.weapons); rwi++) {
                         var _rw = _au.weapons[rwi];
                         if (!is_struct(_rw) || !variable_struct_exists(_rw, "damage")) continue;
                         var _rw_t = string_upper(string(variable_struct_get(_rw, "type") ?? (variable_struct_get(_rw, "dmg_type") ?? "KINETIC")));
                         if ((_rw_t == "MELEE" || string_pos("MELEE", _rw_t) > 0) && _res_mel > 0) _rw.damage += floor(_res_mel);
+                        else if ((_rw_t == "ENERGY" || string_pos("BEAM", _rw_t) > 0) && _res_beam > 0) _rw.damage += floor(_res_beam);
+                        else if (string_pos("MISSILE", _rw_t) > 0 && _res_mis > 0) _rw.damage += floor(_res_mis);
                         else if ((_rw_t == "KINETIC" || string_pos("BALLISTIC", _rw_t) > 0) && _res_kin > 0) _rw.damage += floor(_res_kin);
                     }
                 }

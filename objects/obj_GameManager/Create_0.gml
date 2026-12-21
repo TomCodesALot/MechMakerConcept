@@ -3061,6 +3061,9 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
     else if (_total_mass >= 85 && _total_mass < 110) _weight_class = "HEAVY ASSAULT";
     else _weight_class = "SUPERHEAVY SIEGEBREAKER";
 
+    var _ace_spr = (_weight_class == "HEAVY ASSAULT" || _weight_class == "SUPERHEAVY SIEGEBREAKER") ? spr_ms_pmc_colossus_forge : ((_weight_class == "LIGHT SKIRMISHER") ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
+    var _ace_alloy = variable_struct_exists(_tr, "req_alloy") ? _tr.req_alloy : "alloy_vanguard_comp";
+
     var _new_mech = {
         id: "custom_mech_" + string(current_turn) + "_" + string(irandom(9999)),
         blueprint_id: "bp_player_custom",
@@ -3068,6 +3071,10 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
         name: _suit_name,
         class: _weight_class,
         weight_class: _weight_class,
+        sprite_asset: _ace_spr,
+        alloy_id: _ace_alloy,
+        quality_grade: "S",
+        is_custom_ace: true,
         assigned_pilot: "Unassigned",
         status: "READY",
         current_condition_pct: 1.0,
@@ -3101,6 +3108,8 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
         _new_mech = obj_BlueprintManager.apply_tuning_to_custom_mech(_new_mech);
     }
     array_push(inventory.deployable_mechs, _new_mech);
+    if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
+    sync_sortie_ids();
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("COMMISSIONED INTO HANGAR: " + _suit_name + " (Rating: " + string(_combat_rating) + ")!", c_lime);
