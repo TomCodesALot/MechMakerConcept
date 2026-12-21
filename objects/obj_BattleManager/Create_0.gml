@@ -21,6 +21,49 @@ settings_active_tab = 0;
 settings_crt_scanlines = false;
 settings_screen_shake = true;
 
+// Super Robot Taisen (SRW) Style Combat Cut-In Flash Engine (Stage 2)
+srw_cutin = {
+    active: false,
+    timer: 0,
+    max_timer: 78,
+    pilot_name: "",
+    callsign: "",
+    perk_tag: "",
+    shout: "",
+    char_ref: undefined,
+    accent_col: make_color_rgb(255, 215, 70),
+    is_allied: true
+};
+
+trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
+    if (!is_struct(_unit)) return;
+    if (srw_cutin.active && srw_cutin.timer > 35) return; // Don't spam-override active flash
+    var _is_al = (variable_struct_get(_unit, "team") == "ALLIED");
+    var _pname = variable_struct_get(_unit, "pilot_name") ?? "Ace Pilot";
+    var _csign = variable_struct_get(_unit, "callsign") ?? "VANGUARD";
+    var _perk  = variable_struct_get(_unit, "pilot_ace_perk") ?? "";
+    var _cref  = variable_struct_get(_unit, "pilot_struct") ?? (variable_struct_get(_unit, "character_id") ?? _pname);
+
+    if (_shout == "") {
+        if (_is_al) {
+            _shout = choose("Target locked — full output! Here I come!", "I won't miss this shot — firing!", "All systems green! Breakthrough!", "Watch closely — this is an Ace's precision!");
+        } else {
+            _shout = choose("Foolish mercenary! You're in my sights!", "Let me show you the gap in our skill!", "Don't underestimate a seasoned Ace!", "Target acquired — ending this now!");
+        }
+    }
+
+    srw_cutin.active = true;
+    srw_cutin.timer = srw_cutin.max_timer;
+    srw_cutin.pilot_name = _pname;
+    srw_cutin.callsign = _csign;
+    srw_cutin.perk_tag = (_perk != "") ? (_reason_tag + " // " + _perk) : _reason_tag;
+    srw_cutin.shout = _shout;
+    srw_cutin.char_ref = _cref;
+    srw_cutin.is_allied = _is_al;
+    srw_cutin.accent_col = _is_al ? make_color_rgb(255, 220, 75) : make_color_rgb(255, 80, 75);
+    scr_audio_play_sfx(snd_mech_boost, 0.90, 0.04);
+};
+
 // Early Tactical Combat Log Initialization (used during unit/theater setup below)
 combat_log = [
     "GRAND-SCALE ISOMETRIC COMBAT INITIALIZED // SECTOR 4 MINING CLAIM",
@@ -3893,6 +3936,14 @@ spawn_combat_projectile = function(_atk, _def, _wpn) {
 };
 
 start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE.PLAYER_PHASE, _atk_stack_override = undefined, _def_stack_override = undefined) {
+    // Trigger SRW-style Ace Cut-In Flash when an Ace Pilot or Nemesis opens fire!
+    if (is_struct(_atk)) {
+        var _is_ace_atk = (variable_struct_get(_atk, "is_pilot_ace") ?? false) || (variable_struct_get(_atk, "is_custom_ace") ?? false);
+        var _is_nem_atk = (variable_struct_get(_atk, "is_nemesis") ?? false);
+        if (_is_ace_atk || _is_nem_atk) {
+            trigger_srw_cutin(_atk, _is_nem_atk ? "NEMESIS RIVAL" : "ACE CUT-IN", "");
+        }
+    }
     if (!cinematic_combat_enabled) {
         legacy_spawn_combat_projectile(_atk, _def, _wpn);
         return;
@@ -4111,6 +4162,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
 
     var _resolve_pilot_portrait = function(_pname) {
+        if (string_pos("Torval", _pname) > 0) return spr_portrait_torval;
+        if (string_pos("Kuroda", _pname) > 0) return spr_portrait_kuroda;
+        if (string_pos("Elysium", _pname) > 0) return spr_portrait_elysium;
         if (string_pos("Cole", _pname) > 0) return spr_portrait_cole;
         if (string_pos("Nadia", _pname) > 0) return spr_portrait_nadia;
         if (string_pos("Vance", _pname) > 0) return spr_portrait_vance;

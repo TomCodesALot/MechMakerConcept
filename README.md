@@ -30,8 +30,9 @@ Full context, state machine specifications, test scripts, and architectural road
 
 ### 🎯 Active Next Roadmap (Work in Order):
 - [x] **Stage 1:** Hangar 3.0 clean compile & boot check (`2505c2a`).
-- [ ] **Stage 2 (ACTIVE NEXT):** **Character Designer Wave 1 — SRW / Gundam Ace Portraits & Combat Cut-In Flashes** (SRW cut-in banner in `obj_BattleManager` + bespoke `128×128` portraits for Top 8–12 Named Aces & Faction Commanders).
-- [ ] **Stage 3:** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (Turns 1–20+ tuning of Credits/Alloys, enemy wave scaling, and AI Faction War tempo).
+- [x] **Stage 2A:** **SRW Combat Cut-In Flash Engine** (`obj_BattleManager`) + **Wave 1 SRW/Gundam Ace Portraits** (`spr_portrait_torval`, `spr_portrait_kuroda`, `spr_portrait_elysium`).
+- [ ] **Stage 2B:** Remaining Wave 1b Ace Portraits (`spr_portrait_briggs` + 4–5 named Aces once image quota resets).
+- [ ] **Stage 3 (ACTIVE NEXT):** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (Turns 1–20+ tuning of Credits/Alloys, enemy wave scaling, and AI Faction War tempo).
 - [ ] **Stage 4:** **Blind Playtester Round 3 & Ship-Ready Polish** (Cold-boot audit, SFX/BGM mix, standalone Windows/Linux export build).
 
 ---

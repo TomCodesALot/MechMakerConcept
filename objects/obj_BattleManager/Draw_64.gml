@@ -1642,3 +1642,60 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
 
 // 10. Tactical Radio Comms Intercom Overlay (Doc 52 — hidden while Settings modal is open)
 if (!show_settings_modal) scr_vn_draw_combat_intercom();
+
+// 11. Super Robot Taisen (SRW) Style Pilot Cut-In Flash Banner (Stage 2)
+if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active && !show_settings_modal) {
+    var _ci_t = srw_cutin.timer;
+    var _ci_max = max(1, srw_cutin.max_timer);
+    var _ci_elapsed = _ci_max - _ci_t;
+    // Snappy slide-in (first 10 frames) and fade-out (last 14 frames)
+    var _slide = min(1.0, _ci_elapsed / 10.0);
+    var _alpha = (_ci_t < 14) ? (_ci_t / 14.0) : 1.0;
+
+    var _band_h = 128;
+    var _band_y = 148;
+    var _off_x = floor((1.0 - _slide) * (srw_cutin.is_allied ? -420 : 420));
+
+    draw_set_alpha(0.92 * _alpha);
+    draw_set_color(make_color_rgb(10, 14, 24));
+    draw_rectangle(0, _band_y, _gw, _band_y + _band_h, false);
+
+    // Animated SRW Speed-Lines streaking horizontally
+    draw_set_alpha(0.32 * _alpha);
+    draw_set_color(srw_cutin.accent_col);
+    var _sl_shift = (current_time * 0.9) mod 180;
+    for (var sl = 0; sl < 9; sl++) {
+        var _ly = _band_y + 8 + sl * 14;
+        var _lx = ((sl * 213 + floor(_sl_shift)) mod (_gw + 240)) - 240;
+        draw_rectangle(_lx, _ly, _lx + 190 + (sl mod 3) * 70, _ly + 2, false);
+    }
+
+    // Crisp Top & Bottom Neon Slash Borders
+    draw_set_alpha(1.0 * _alpha);
+    draw_set_color(srw_cutin.accent_col);
+    draw_rectangle(0, _band_y, _gw, _band_y + 3, false);
+    draw_rectangle(0, _band_y + _band_h - 3, _gw, _band_y + _band_h, false);
+
+    // Pilot Composite Bust Portrait (112x112)
+    var _px = (srw_cutin.is_allied ? 64 : (_gw - 176)) + _off_x;
+    var _py = _band_y + 8;
+    scr_draw_composite_portrait(srw_cutin.char_ref, _px, _py, 112, true, srw_cutin.is_allied ? "stoic" : "enraged");
+
+    // Text Block (Callsign, Ace Perk Tag, Dramatic Battle Shout)
+    var _tx = (srw_cutin.is_allied ? (_px + 132) : 64) + _off_x;
+    var _tw_max = _gw - 260;
+    draw_set_color(srw_cutin.accent_col);
+    var _tag_sc = min(0.92, _tw_max / max(1, string_width(srw_cutin.perk_tag)));
+    draw_text_transformed(_tx, _band_y + 14, "★ " + string_upper(srw_cutin.perk_tag) + " ★", _tag_sc, _tag_sc, 0);
+
+    draw_set_color(c_white);
+    var _nm_str = string_upper(srw_cutin.pilot_name) + "  [" + string_upper(srw_cutin.callsign) + "]";
+    var _nm_sc = min(1.22, _tw_max / max(1, string_width(_nm_str)));
+    draw_text_transformed(_tx, _band_y + 42, _nm_str, _nm_sc, _nm_sc, 0);
+
+    draw_set_color(make_color_rgb(210, 235, 255));
+    var _sh_str = "\"" + srw_cutin.shout + "\"";
+    var _sh_sc = min(0.95, _tw_max / max(1, string_width(_sh_str)));
+    draw_text_transformed(_tx, _band_y + 84, _sh_str, _sh_sc, _sh_sc, 0);
+    draw_set_alpha(1.0);
+}

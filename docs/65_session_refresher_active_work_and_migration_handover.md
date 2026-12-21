@@ -38,10 +38,12 @@
 
 ### 🎯 NEXT PRIORITIZED STAGES (WORK IN THIS EXACT ORDER)
 - [x] **Stage 1 — Hangar 3.0 Compile & Boot Smoke-Check:** Verified clean compile/boot (`2505c2a`, 0 errors).
-- [ ] **Stage 2 — Character Designer Wave 1: SRW/Gundam Ace Portraits & Combat Cut-Ins *(ACTIVE NEXT)*:**
-  * Build **SRW-style Combat Cut-In Flash Banner** in `obj_BattleManager` (triggers when an Ace triggers an Ace Perk, lands a Critical Hit, or clashes with a Nemesis rival).
-  * Generate & import bespoke SRW/Gundam `128×128` portraits for the Top 8–12 Named Aces & Faction Commanders (updating `scr_draw_composite_portrait` mapping) — QA-gated by `art-asset-analyst.md`.
-- [ ] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass:**
+- [x] **Stage 2A — SRW Combat Cut-In Flash Engine & Wave 1 Ace Portraits (Part 1):**
+  * Built animated **Super Robot Taisen Combat Cut-In Flash Banner** (`srw_cutin` / `trigger_srw_cutin`) in `obj_BattleManager` (speed-lines, 112×112 composite bust, Ace Perk badge, battle shout, SFX stinger).
+  * Generated, QA-approved, imported (`200×200`), and wired 3 SRW/UC Gundam Ace portraits: **`spr_portrait_torval`** (Captain 'Wreckage' Torval), **`spr_portrait_kuroda`** (Senior Board Member Kuroda), and **`spr_portrait_elysium`** (Ace-01 Elysium).
+- [ ] **Stage 2B — Character Designer Portrait Wave 1b *(When Image Quota Resets)*:**
+  * Generate & import **`spr_portrait_briggs`** (General Gregory Briggs — queued on 429 cooldown) + next 4–5 named Aces/Commanders (e.g., *Admiral Helmut Zhao*, *Jin Takahashi-Chen*, *Lt. Marcus Vance Custom*).
+- [ ] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass *(ACTIVE NEXT WHILE IMAGE QUOTA COOLS)*:**
   * Playtest a multi-turn campaign arc (Turns 1–20+), tune Credits/Alloy costs, enemy wave scaling across Eras 0–4, and AI Faction War tempo.
 - [ ] **Stage 4 — Blind Playtester Round 3 & Ship-Ready Polish:**
   * Run fresh audit with all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, and Combat Cut-Ins; polish SFX/BGM mix; test standalone Windows/Linux export build.

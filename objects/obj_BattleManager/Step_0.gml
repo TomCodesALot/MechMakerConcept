@@ -15,8 +15,12 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
-// 1. Screen Shake & Dampening
+// 1. Screen Shake & Dampening + SRW Cut-In Timer
 screen_shake = max(0.0, screen_shake - 0.65);
+if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) {
+    srw_cutin.timer--;
+    if (srw_cutin.timer <= 0) srw_cutin.active = false;
+}
 
 // 2. Update Floating Combat Texts
 for (var i = array_length(floating_texts) - 1; i >= 0; i--) {

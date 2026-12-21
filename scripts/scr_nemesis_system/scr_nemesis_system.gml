@@ -587,14 +587,22 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         }
     }
     if (!_has_explicit_port) {
-        if (_fac == "faction_terran") {
-            _base_spr = (string_pos("vance", _cid) > 0) ? spr_portrait_vance : spr_portrait_cole;
+        var _cname_low = string_lower(string(variable_struct_get(_c, "name") ?? ""));
+        var _cid_low   = string_lower(string(_cid));
+        if (string_pos("torval", _cid_low) > 0 || string_pos("torval", _cname_low) > 0) {
+            _base_spr = spr_portrait_torval;
+        } else if (string_pos("kuroda", _cid_low) > 0 || string_pos("kuroda", _cname_low) > 0) {
+            _base_spr = spr_portrait_kuroda;
+        } else if (string_pos("elysium", _cid_low) > 0 || string_pos("elysium", _cname_low) > 0) {
+            _base_spr = spr_portrait_elysium;
+        } else if (_fac == "faction_terran") {
+            _base_spr = (string_pos("vance", _cid_low) > 0) ? spr_portrait_vance : spr_portrait_cole;
         } else if (_fac == "faction_colony") {
-            _base_spr = (string_pos("cassian", _cid) > 0 || string_pos("vane", _cid) > 0) ? spr_portrait_cassian : spr_portrait_sorren;
+            _base_spr = (string_pos("cassian", _cid_low) > 0 || string_pos("vane", _cid_low) > 0) ? spr_portrait_cassian : spr_portrait_sorren;
         } else if (_fac == "faction_syndicate") {
-            _base_spr = (string_pos("nadia", _cid) > 0 || string_pos("ortiz", _cid) > 0) ? spr_portrait_nadia : spr_portrait_cruz;
+            _base_spr = (string_pos("nadia", _cid_low) > 0 || string_pos("ortiz", _cid_low) > 0) ? spr_portrait_nadia : spr_portrait_cruz;
         } else if (_fac == "faction_zaibatsu") {
-            _base_spr = (string_pos("renzo", _cid) > 0 || string_pos("takahashi", _cid) > 0) ? spr_portrait_renzo : spr_portrait_null07;
+            _base_spr = (string_pos("renzo", _cid_low) > 0 || string_pos("takahashi", _cid_low) > 0) ? spr_portrait_renzo : spr_portrait_null07;
         }
     }
 
