@@ -33,8 +33,8 @@ Full context, state machine specifications, test scripts, and architectural road
 - [x] **Stage 1:** Hangar 3.0 clean compile & boot check (`2505c2a`).
 - [x] **Stage 2A:** **SRW Combat Cut-In Flash Engine** (`obj_BattleManager`) + **Wave 1 SRW/Gundam Ace Portraits** (`spr_portrait_torval`, `spr_portrait_kuroda`, `spr_portrait_elysium`).
 - [ ] **Stage 2B:** Remaining Wave 1b Ace Portraits (`spr_portrait_briggs` + 4–5 named Aces once image quota resets).
-- [ ] **Stage 3 (ACTIVE NEXT):** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (Turns 1–20+ tuning of Credits/Alloys, enemy wave scaling, and AI Faction War tempo).
-- [ ] **Stage 4:** **Blind Playtester Round 3 & Ship-Ready Polish** (Cold-boot audit, SFX/BGM mix, standalone Windows/Linux export build).
+- [x] **Stage 3:** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (45-turn Era curve, Era-scaled enemy HP/DMG/payouts/salvage, territory-scaled retainers, 4-turn AI war shifts).
+- [ ] **Stage 4 (ACTIVE NEXT):** **Blind Playtester Round 3 & Ship-Ready Polish** (Cold-boot audit, SFX/BGM mix, standalone Windows/Linux export build).
 
 ---
 

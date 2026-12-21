@@ -2224,25 +2224,37 @@ if (instance_exists(obj_GameManager)) {
     var _era = _gm[$ "timeline_era"] ?? 1;
     var _era_name = _gm[$ "timeline_era_name"] ?? "Early Solar Skirmishes";
     
-    // Scale hostiles with Solar Tech Era
-    if (_era >= 2) {
-        var _armor_mult = (_era == 2) ? 1.15 : ((_era == 3) ? 1.30 : 1.50);
-        var _dmg_add = (_era == 2) ? 10 : ((_era == 3) ? 25 : 40);
-        var _acc_add = (_era == 2) ? 6 : ((_era == 3) ? 12 : 20);
-        
-        for (var i = 0; i < array_length(units); i++) {
-            if (units[i].team == "HOSTILE") {
-                units[i].accuracy = min(95, units[i].accuracy + _acc_add);
-                if (variable_struct_exists(units[i], "components")) {
-                    if (variable_struct_exists(units[i].components, "torso")) units[i].components.torso.armor = floor(units[i].components.torso.armor * _armor_mult);
-                    if (variable_struct_exists(units[i].components, "arm_left")) units[i].components.arm_left.armor = floor(units[i].components.arm_left.armor * _armor_mult);
-                    if (variable_struct_exists(units[i].components, "arm_right")) units[i].components.arm_right.armor = floor(units[i].components.arm_right.armor * _armor_mult);
-                    if (variable_struct_exists(units[i].components, "legs")) units[i].components.legs.armor = floor(units[i].components.legs.armor * _armor_mult);
-                }
-                if (variable_struct_exists(units[i], "weapons")) {
-                    for (var w = 0; w < array_length(units[i].weapons); w++) {
-                        units[i].weapons[w].damage += _dmg_add;
+    // Stage 3 Balance: Clean Era 0 -> Era 4 Enemy Combat Scaling (HP, Armor, DMG, Accuracy & Elite AP)
+    var _hp_mult    = (_era <= 1) ? 0.85 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.35 : 1.60));
+    var _armor_mult = (_era <= 1) ? 0.90 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.30 : 1.50));
+    var _dmg_add    = (_era <= 1) ? 0    : ((_era == 2) ? 10   : ((_era == 3) ? 22   : 35));
+    var _acc_add    = (_era <= 1) ? 0    : ((_era == 2) ? 5    : ((_era == 3) ? 10   : 15));
+
+    for (var i = 0; i < array_length(units); i++) {
+        if (units[i].team == "HOSTILE") {
+            units[i].accuracy = min(95, units[i].accuracy + _acc_add);
+            if (_era >= 3 && (units[i].id == "HOSTILE_0" || (variable_struct_exists(units[i], "is_pilot_ace") && units[i].is_pilot_ace))) {
+                units[i].max_ap += 1;
+                units[i].current_ap += 1;
+            }
+            if (variable_struct_exists(units[i], "components")) {
+                var _c_keys = ["torso", "arm_left", "arm_right", "legs", "head"];
+                for (var ck = 0; ck < array_length(_c_keys); ck++) {
+                    if (variable_struct_exists(units[i].components, _c_keys[ck])) {
+                        var _cp_s = variable_struct_get(units[i].components, _c_keys[ck]);
+                        if (variable_struct_exists(_cp_s, "max")) {
+                            _cp_s.max = max(60, floor(_cp_s.max * _hp_mult));
+                            _cp_s.cur = _cp_s.max;
+                        }
+                        if (variable_struct_exists(_cp_s, "armor")) {
+                            _cp_s.armor = floor(_cp_s.armor * _armor_mult);
+                        }
                     }
+                }
+            }
+            if (_dmg_add > 0 && variable_struct_exists(units[i], "weapons")) {
+                for (var w = 0; w < array_length(units[i].weapons); w++) {
+                    units[i].weapons[w].damage += _dmg_add;
                 }
             }
         }

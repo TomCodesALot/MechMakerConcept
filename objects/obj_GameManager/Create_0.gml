@@ -738,14 +738,14 @@ evaluate_timeline_progression = function() {
         return;
     }
 
-    // 365-Day Reverse-Engineering Tick across 4 Rival Megacorporations (~0.28% per turn)
+    // Stage 3 Balance: Punchy Reverse-Engineering Tick across 4 Rival Megacorps (~3.5%-5.0% per turn -> Rival MS rollout ~Turn 18-24!)
     if (reverse_engineering_unlocked) {
         var _corps = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
         for (var c = 0; c < 4; c++) {
             var _cid = _corps[c];
             var _cur_prog = variable_struct_get(reverse_engineering_progress, _cid);
             if (_cur_prog < 100.0) {
-                var _delta = 0.28 + random_range(-0.05, 0.08);
+                var _delta = 3.6 + random_range(0.0, 1.4);
                 _cur_prog = min(100.0, _cur_prog + _delta);
                 variable_struct_set(reverse_engineering_progress, _cid, _cur_prog);
                 if (_cur_prog >= 100.0 && variable_struct_exists(rival_corporations, _cid)) {
@@ -759,13 +759,15 @@ evaluate_timeline_progression = function() {
         }
     }
 
-    if (current_turn >= 200 || current_cycle_year >= 220) {
+    // Stage 3 Balance: Tight 45-Turn Era 0 -> Era 4 Escalation Curve (also accelerates with PMC Territory Control!)
+    var _pmc_ctrl = (instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct")) ? obj_FactionManager.territory_control.pmc_pct : 0;
+    if (current_turn >= 42 || _pmc_ctrl >= 60 || current_cycle_year >= 218) {
         timeline_era = 4;
         timeline_era_name = "ERA IV: APEX CRISIS & ARCHEOTECH";
-    } else if (current_turn >= 120 || current_cycle_year >= 217) {
+    } else if (current_turn >= 26 || _pmc_ctrl >= 42 || current_cycle_year >= 216) {
         timeline_era = 3;
         timeline_era_name = "ERA III: TOTAL STRATEGIC WAR";
-    } else if (current_turn >= 60 || current_cycle_year >= 215) {
+    } else if (current_turn >= 12 || _pmc_ctrl >= 24 || current_cycle_year >= 215) {
         timeline_era = 2;
         timeline_era_name = "ERA II: INDUSTRIAL ESCALATION";
     } else {
@@ -1583,8 +1585,9 @@ end_turn = function() {
     last_turn_events = [];
     array_push(last_turn_events, "=== STRATEGIC TURN " + string(current_turn) + " REPORT // CYCLE Y" + string(current_cycle_year) + " D" + string(current_cycle_day) + " ===");
 
-    // 1. Economic Flow: Retainers minus upkeep & payroll
-    var _daily_retainer = 650;
+    // 1. Economic Flow: Retainers (scales with PMC sovereignty) minus upkeep & payroll
+    var _pmc_dom_pct = (instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct")) ? obj_FactionManager.territory_control.pmc_pct : 0;
+    var _daily_retainer = 1200 + (_pmc_dom_pct * 450);
     var _daily_salaries = 0;
     for (var p = 0; p < array_length(facilities.roster_pilots); p++) {
         _daily_salaries += facilities.roster_pilots[p].salary_daily;
@@ -1870,7 +1873,7 @@ end_turn = function() {
             flagship.siege_attacker_name = _siege.faction_name;
             array_push(last_turn_events, "! RED ALERT: " + _siege.faction_name + " launched [OPERATION FORGE BREACH]! Flagship under direct fleet assault!");
         }
-        if (current_turn % 7 == 0) {
+        if (current_turn % 4 == 0) {
             obj_FactionManager.simulate_war_turn();
             array_push(last_turn_events, "* WAR SHIFT: " + obj_FactionManager.territory_control.last_shift_report);
         } else if (current_turn >= 2 && current_turn % 2 == 0) {

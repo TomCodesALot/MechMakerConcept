@@ -43,9 +43,10 @@
   * Generated, QA-approved, imported (`200×200`), and wired 3 SRW/UC Gundam Ace portraits: **`spr_portrait_torval`** (Captain 'Wreckage' Torval), **`spr_portrait_kuroda`** (Senior Board Member Kuroda), and **`spr_portrait_elysium`** (Ace-01 Elysium).
 - [ ] **Stage 2B — Character Designer Portrait Wave 1b *(When Image Quota Resets)*:**
   * Generate & import **`spr_portrait_briggs`** (General Gregory Briggs — queued on 429 cooldown) + next 4–5 named Aces/Commanders (e.g., *Admiral Helmut Zhao*, *Jin Takahashi-Chen*, *Lt. Marcus Vance Custom*).
-- [ ] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass *(ACTIVE NEXT WHILE IMAGE QUOTA COOLS)*:**
-  * Playtest a multi-turn campaign arc (Turns 1–20+), tune Credits/Alloy costs, enemy wave scaling across Eras 0–4, and AI Faction War tempo.
-- [ ] **Stage 4 — Blind Playtester Round 3 & Ship-Ready Polish:**
+- [x] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass:**
+  * Compressed Era 0→4 escalation to a punchy 45-turn war curve (**Era 2 @ Turn 12 / 24% control**, **Era 3 @ Turn 26 / 42%**, **Era 4 @ Turn 42 / 60%**) and bumped Rival Reverse-Engineering to `3.6%–5.0%/turn` (~Turn 20–25 rival MS rollouts).
+  * Scaled Victory payouts (`120k → 180k → 260k → 360k Cr`), salvage (`3x → 6x` Alloy), enemy combat HP/Armor/DMG/Acc/Elite AP across Eras 0–4, territory-scaled daily retainers (`1,200 + pmc_pct * 450 Cr`), and faster AI Faction War shifts (every 4 turns).
+- [ ] **Stage 4 — Blind Playtester Round 3 & Ship-Ready Polish *(ACTIVE NEXT)*:**
   * Run fresh audit with all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, and Combat Cut-Ins; polish SFX/BGM mix; test standalone Windows/Linux export build.
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)

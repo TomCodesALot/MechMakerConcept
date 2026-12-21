@@ -667,9 +667,14 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_set_color(c_white);
     draw_text(_mw_x + 30, _mw_y + 55, "AFTER-ACTION SUMMARY:");
 
+    var _aar_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? max(1, obj_GameManager.timeline_era) : 1;
+    var _era_pay_cr   = (_aar_era == 1) ? 120000 : ((_aar_era == 2) ? 180000 : ((_aar_era == 3) ? 260000 : 360000));
+    var _era_pay_al   = (_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6));
+    var _era_pay_tung = (_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55));
+
     if (_is_win) {
         draw_set_color(make_color_rgb(180, 220, 255));
-        draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout: +" + (_is_prologue_aar ? "200,000" : "180,000") + " Credits (Cr) (+ Contract Bonus if active)");
+        draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout (Era " + string(_aar_era) + "): +" + string(_is_prologue_aar ? 200000 : _era_pay_cr) + " Cr (+ Contract Bonus if active)");
         draw_set_color(make_color_rgb(100, 255, 140));
         draw_text(_mw_x + 30, _mw_y + 110, "* SQUAD COMMENDATION: +40 Pilot XP (Deployed Pilots)");
         draw_set_color(make_color_rgb(120, 220, 255));
@@ -677,8 +682,8 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_set_color(make_color_rgb(240, 210, 100));
         draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED (ADDED TO INVENTORY):");
         draw_set_color(make_color_rgb(200, 230, 255));
-        draw_text(_mw_x + 50, _mw_y + 195, "-> 4x Vanguard Composite Plating");
-        draw_text(_mw_x + 50, _mw_y + 220, "-> 25x Raw Tungsten Ore");
+        draw_text(_mw_x + 50, _mw_y + 195, "-> " + string(_is_prologue_aar ? 4 : _era_pay_al) + "x Vanguard Composite Plating");
+        draw_text(_mw_x + 50, _mw_y + 220, "-> " + string(_is_prologue_aar ? 25 : _era_pay_tung) + "x Raw Tungsten Ore");
         if (variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0) {
             draw_set_color(make_color_rgb(120, 240, 255));
             draw_text(_mw_x + 50, _mw_y + 245, "-> " + string(array_length(captured_pows)) + "x Captured Enemy Pilots (Transferred to Flagship Brig)");
@@ -761,9 +766,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         sector_id: _ctx.sector_id,
                         sector_name: _ctx.sector_name,
                         controlling_faction: _ctx.controlling_faction,
-                        credits_gained: _is_win ? (180000 + _contract_bonus_cr) : 0,
-                        alloy_gained: _is_win ? 4 : 0,
-                        tungsten_gained: _is_win ? 25 : 0,
+                        credits_gained: _is_win ? (_era_pay_cr + _contract_bonus_cr) : 0,
+                        alloy_gained: _is_win ? _era_pay_al : 0,
+                        tungsten_gained: _is_win ? _era_pay_tung : 0,
                         xp_gained: _is_win ? 40 : 15,
                         enemy_kills: _enemy_kills,
                         mvp_callsign: _mvp_name,
@@ -830,9 +835,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                 }
                 if (_is_win) {
                     obj_GameManager.total_sorties_won += 1;
-                    obj_GameManager.add_funds(180000);
-                    obj_GameManager.add_alloy("alloy_vanguard_comp", 4);
-                    obj_GameManager.add_raw_material("mat_tungsten", 25);
+                    obj_GameManager.add_funds(_era_pay_cr);
+                    obj_GameManager.add_alloy("alloy_vanguard_comp", _era_pay_al);
+                    obj_GameManager.add_raw_material("mat_tungsten", _era_pay_tung);
                     scr_research_add_eureka("weapons_kinetic", 0.25);
                 }
             }
