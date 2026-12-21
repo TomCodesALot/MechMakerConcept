@@ -370,11 +370,12 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     if (is_struct(_suit_id)) {
         _suit_id_str = variable_struct_get(_suit_id, "id") ?? "";
         var _cand_spr = variable_struct_get(_suit_id, "sprite_asset");
+        if (is_undefined(_cand_spr)) _cand_spr = variable_struct_get(_suit_id, "sprite_idle");
         if (!is_undefined(_cand_spr)) {
             if (is_string(_cand_spr)) {
                 var _a_idx = asset_get_index(_cand_spr);
                 if (_a_idx != -1 && sprite_exists(_a_idx)) _spr = _a_idx;
-            } else if (sprite_exists(_cand_spr)) {
+            } else if (is_numeric(_cand_spr) && sprite_exists(_cand_spr)) {
                 _spr = _cand_spr;
             }
         }

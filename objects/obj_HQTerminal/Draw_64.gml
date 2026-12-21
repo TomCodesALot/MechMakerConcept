@@ -5478,7 +5478,7 @@ else if (active_tab == 1) {
             // Right Panel: Live Selected Mech Preview + 4-Slot Active Sortie Strip + Quick Actions
             if (_dm_cnt > 0) {
                 var _sel_m = _dmechs[clamp(hangar_fleet_selected_idx, 0, _dm_cnt - 1)];
-                var _s_spr = variable_struct_exists(_sel_m, "sprite_asset") ? _sel_m.sprite_asset : spr_ms_pmc_aegis_visor;
+                var _s_spr = (variable_struct_exists(_sel_m, "sprite_asset") && !is_undefined(_sel_m.sprite_asset) && _sel_m.sprite_asset != -1) ? _sel_m.sprite_asset : ((string_pos("Ironclad", string(_sel_m.name)) > 0) ? spr_ms_ironclad_idle : spr_ms_pmc_aegis_visor);
                 var _s_aid = variable_struct_exists(_sel_m, "alloy_id") ? _sel_m.alloy_id : "alloy_vanguard_comp";
                 var _s_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : c_white;
 
@@ -5486,7 +5486,7 @@ else if (active_tab == 1) {
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, false);
                 draw_set_color(make_color_rgb(45, 85, 130));
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, true);
-                scr_draw_animated_mobile_suit({ sprite_idle: _s_spr, name: _sel_m.name }, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 206, 0.95, 1, "idle", -1, _s_col, "front");
+                scr_draw_animated_mobile_suit({ sprite_asset: _s_spr, name: _sel_m.name }, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 206, 0.95, 1, "idle", -1, _s_col, "front");
                 draw_set_color(make_color_rgb(255, 220, 90));
                 draw_text_transformed(_fl_rx + 26, _fl_y + 46, string_upper(_sel_m.name), 0.90, 0.90, 0);
                 draw_set_color(make_color_rgb(140, 210, 245));
@@ -5498,14 +5498,16 @@ else if (active_tab == 1) {
                 for (var ss = 0; ss < 4; ss++) {
                     var _ssy = _fl_y + 270 + ss * 46;
                     var _has_s = (ss < array_length(_gm.selected_sortie_indices) && _gm.selected_sortie_indices[ss] < _dm_cnt);
-                    var _sname = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]].name : "[EMPTY SLOT — CLICK + ADD SQUAD]";
+                    var _sname = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]].name : "[EMPTY — CLICK + ADD SQUAD]";
                     var _srole = squad_slot_roles[ss];
                     draw_set_color(make_color_rgb(14, 22, 34));
                     draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, false);
                     draw_set_color(_has_s ? make_color_rgb(70, 210, 140) : make_color_rgb(45, 65, 90));
                     draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, true);
                     draw_set_color(c_white);
-                    draw_text_transformed(_fl_rx + 26, _ssy + 11, "SLOT " + string(ss + 1) + ": " + string_copy(_sname, 1, 24), 0.80, 0.80, 0);
+                    var _sl_txt = "SLOT " + string(ss + 1) + ": " + _sname;
+                    var _sl_sc = min(0.80, (_fl_rw - 170) / max(1, string_width(_sl_txt)));
+                    draw_text_transformed(_fl_rx + 26, _ssy + 11, _sl_txt, _sl_sc, _sl_sc, 0);
 
                     var _rb_x = _fl_rx + _fl_rw - 126;
                     var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 6 && _my <= _ssy + 34);
@@ -5817,7 +5819,9 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(240, 210, 100));
                 draw_text(_col2_x + 84, _cy + 8, _cand_name + " [" + _cand_call + "]");
                 draw_set_color(c_white);
-                draw_text(_col2_x + 84, _cy + 26, "Combat Rating: " + string(_c_combat) + " | Tactics: " + string(_c_tactics) + " | Salary: " + string(_c_salary) + " Cr/day");
+                var _fa_stats = "Combat: " + string(_c_combat) + " | Tactics: " + string(_c_tactics) + " | Salary: " + string(_c_salary) + " Cr/d";
+                var _fa_sc = min(0.88, (_col2_w - 246) / max(1, string_width(_fa_stats)));
+                draw_text_transformed(_col2_x + 84, _cy + 27, _fa_stats, _fa_sc, _fa_sc, 0);
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text(_col2_x + 84, _cy + 44, "Signing Bonus: " + string(_c_bonus) + " Cr" + _disc_tag);
 
@@ -6984,8 +6988,10 @@ else if (active_tab == 2) {
 
             // 1. Available Contracts & Player Alignment
             var _align_lbl = variable_instance_exists(_fm, "get_player_alignment_summary") ? _fm.get_player_alignment_summary() : "INDEPENDENT MERCENARY";
+            var _al_hdr = "ALIGNMENT: [" + _align_lbl + "] // CONTRACTS:";
+            var _al_sc = min(0.92, 466 / max(1, string_width(_al_hdr)));
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_cb_x, _c_disp_y, "ALIGNMENT: [" + _align_lbl + "] // AVAILABLE CONTRACTS:");
+            draw_text_transformed(_cb_x, _c_disp_y, _al_hdr, _al_sc, _al_sc, 0);
 
             // E3: Priority Alloy Bounty Strip on Contract Board
             if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_alloy_bounty") && is_struct(obj_GameManager.active_alloy_bounty)) {
@@ -9331,17 +9337,18 @@ else if (active_tab == 5) {
 // =========================================================================
 if (toast_timer > 0) {
     var _t_alpha = clamp(toast_timer / 30.0, 0, 1);
-    var _tw = 580;
-    var _th = 36;
+    var _tw = 620;
+    var _th = 34;
     var _tx = (_gw - _tw) / 2;
-    var _ty = _gh - 54;
+    var _ty = _gh - 82; // Positioned cleanly above bottom tutorial/intel strip (y: 732..760)
 
-    draw_set_alpha(_t_alpha * 0.9);
+    draw_set_alpha(_t_alpha * 0.94);
     draw_set_color(make_color_rgb(10, 16, 24));
     draw_rectangle(_tx, _ty, _tx + _tw, _ty + _th, false);
     draw_set_color(toast_color);
     draw_rectangle(_tx, _ty, _tx + _tw, _ty + _th, true);
-    draw_text(_tx + 20, _ty + 10, toast_message);
+    var _tm_sc = min(0.92, (_tw - 32) / max(1, string_width(toast_message)));
+    draw_text_transformed(_tx + 16, _ty + 9, toast_message, _tm_sc, _tm_sc, 0);
     draw_set_alpha(1.0);
 }
 

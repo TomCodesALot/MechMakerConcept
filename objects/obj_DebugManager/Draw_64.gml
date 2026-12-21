@@ -15,8 +15,8 @@ var _btn_dbg_y = 6;
 var _dbg_btn_hov = (_mx >= _btn_dbg_x && _mx <= _btn_dbg_x + _btn_dbg_w && _my >= _btn_dbg_y && _my <= _btn_dbg_y + _btn_dbg_h);
 
 if (!is_open && !clash_cinematic.active) {
-    // In HQ Terminal (outside Title Screen), HQ's own [DBG] top-bar button handles launching Debug Hub without overlapping [CFG]/[DBG]
-    var _hide_floating_dbg = (instance_exists(obj_HQTerminal) && (!variable_instance_exists(obj_HQTerminal, "title_screen_active") || !obj_HQTerminal.title_screen_active));
+    // Hide floating [F7: DEBUG] badge in HQ (outside Title Screen) and during VN cutscenes so it never intercepts [ESC: CLOSE]
+    var _hide_floating_dbg = scr_vn_is_active() || (instance_exists(obj_HQTerminal) && (!variable_instance_exists(obj_HQTerminal, "title_screen_active") || !obj_HQTerminal.title_screen_active));
     if (!_hide_floating_dbg) {
         // Render floating trigger badge
         draw_set_color(_dbg_btn_hov ? make_color_rgb(45, 30, 75) : make_color_rgb(18, 12, 30));
