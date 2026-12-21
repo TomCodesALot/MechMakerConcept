@@ -29,14 +29,17 @@ function scr_draw_snes_panel(_x, _y, _w, _h, _title = "", _accent_col = -1, _has
     draw_set_color(make_color_rgb(32, 44, 58));
     draw_rectangle(_x + 4, _y + 4, _x + _w - 4, _y + _h - 4, true);
 
-    // 6. CRT Phosphor Horizontal Scanlines
+    // 6. CRT Phosphor Horizontal Scanlines (Batched into 1 single GPU pr_linelist call!)
     if (_scanline_alpha > 0) {
-        draw_set_color(make_color_rgb(4, 8, 12));
-        draw_set_alpha(_scanline_alpha);
-        for (var sl = _y + 4; sl < _y + _h - 4; sl += 2) {
-            draw_line(_x + 4, sl, _x + _w - 4, sl);
+        var _sl_col = make_color_rgb(4, 8, 12);
+        var _sl_x1 = _x + 4;
+        var _sl_x2 = _x + _w - 4;
+        draw_primitive_begin(pr_linelist);
+        for (var sl = _y + 4; sl < _y + _h - 4; sl += 3) {
+            draw_vertex_color(_sl_x1, sl, _sl_col, _scanline_alpha);
+            draw_vertex_color(_sl_x2, sl, _sl_col, _scanline_alpha);
         }
-        draw_set_alpha(1.0);
+        draw_primitive_end();
     }
 
     // 7. Corner Brackets & Hex Rivets
@@ -330,14 +333,17 @@ function scr_draw_snes_faction_crest(_x, _y, _size, _faction_id) {
 }
 
 /// @function scr_draw_snes_crt_overlay(_x, _y, _w, _h, _alpha)
-/// @description Draws an authentic CRT monitor scanline raster overlay.
+/// @description Draws an authentic CRT monitor scanline raster overlay (GPU-batched pr_linelist).
 function scr_draw_snes_crt_overlay(_x, _y, _w, _h, _alpha = 0.06) {
-    draw_set_color(make_color_rgb(0, 4, 8));
-    draw_set_alpha(_alpha);
-    for (var sl = _y; sl < _y + _h; sl += 2) {
-        draw_line(_x, sl, _x + _w, sl);
+    if (_alpha <= 0) return;
+    var _sl_col = make_color_rgb(0, 4, 8);
+    var _x2 = _x + _w;
+    draw_primitive_begin(pr_linelist);
+    for (var sl = _y; sl < _y + _h; sl += 3) {
+        draw_vertex_color(_x, sl, _sl_col, _alpha);
+        draw_vertex_color(_x2, sl, _sl_col, _alpha);
     }
-    draw_set_alpha(1.0);
+    draw_primitive_end();
 }
 
 /// @function scr_draw_snes_window_modal(_x, _y, _w, _h, _title, _subtitle)

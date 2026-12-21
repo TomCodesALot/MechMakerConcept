@@ -52,6 +52,7 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
 
 var _sy = random_range(-crucible_shake, crucible_shake);
 
+if (!title_screen_active) {
 // =========================================================================
 // 1. BACKDROP & COORDINATE GRID
 // =========================================================================
@@ -777,100 +778,124 @@ if (_mars_locked) {
         }
 
         // =====================================================================
-        // PASS 1: DRAW 16x10 HEX GRID CELLS, TERRAIN & PROMETHEUS FLUX FOG OF WAR
+        // PASS 1: DRAW 16x10 HEX GRID CELLS, TERRAIN & PROMETHEUS FLUX FOG OF WAR (GPU-BATCHED)
         // =====================================================================
         if (hex_grid_enabled) {
-            for (var c = 0; c < 16; c++) {
-                for (var r = 0; r < 10; r++) {
-                    var _pos = scr_hex_get_screen_pos(c, r, _rad_x, _rad_y);
-                    var _hx = _pos.x;
-                    var _hy = _pos.y;
-                    var _cell = stronghold_terrain_grid[c][r];
-                    var _vis = 2;
-                    if (fog_of_war_enabled && !is_undefined(stronghold_fog_grid)) {
-                        _vis = stronghold_fog_grid[c][r];
-                    }
+            var _sh_sx = _rad_x + 36;
+            var _sh_sy = _rad_y + 42;
+            var _sh_col_unexp = make_color_rgb(6, 10, 16);
+            var _sh_bd_unexp  = make_color_rgb(20, 32, 48);
+            var _sh_shroud    = make_color_rgb(8, 14, 22);
+            var _sh_r_names   = (!is_undefined(_sel_unit) && _sel_unit.current_mp > 0) ? variable_struct_get_names(reachable_hexes) : [];
+            var _sh_pulse_a   = 0.22 + 0.10 * sin(current_time * 0.008);
 
+            // BATCH 1A: All 160 Terrain Fills + Fog Shrouds + Reachable Fills in ONE pr_trianglelist!
+            draw_primitive_begin(pr_trianglelist);
+            for (var c = 0; c < 16; c++) {
+                var _hx = _sh_sx + c * 42;
+                var _odd_y = ((c & 1) == 1) ? 24 : 0;
+                for (var r = 0; r < 10; r++) {
+                    var _hy = _sh_sy + r * 48 + _odd_y;
+                    var _vis = (fog_of_war_enabled && !is_undefined(stronghold_fog_grid)) ? stronghold_fog_grid[c][r] : 2;
                     if (_vis == 0) {
-                        // UNEXPLORED PROMETHEUS FLUX BLACKOUT
-                        draw_set_color(make_color_rgb(6, 10, 16));
-                        draw_set_alpha(0.88);
-                        scr_draw_hex_cell(_hx, _hy, 26, true);
-                        draw_set_color(make_color_rgb(20, 32, 48));
-                        draw_set_alpha(0.35);
-                        scr_draw_hex_cell(_hx, _hy, 26, false);
-                        // Subtle Radar Static Dot
-                        draw_set_color(make_color_rgb(30, 50, 75));
-                        draw_set_alpha(0.4);
-                        draw_point(_hx, _hy);
-                        draw_set_alpha(1.0);
+                        draw_hex_batch_fill_verts(_hx, _hy, 26, _sh_col_unexp, 0.88);
                     } else {
-                        // Terrain Fill and Border Styling (Visible or Explored Fog)
+                        var _cell = stronghold_terrain_grid[c][r];
                         var _fill_col = make_color_rgb(18, 30, 48);
                         var _fill_alpha = (_vis == 1) ? 0.18 : 0.26;
-                        var _border_col = (_vis == 1) ? make_color_rgb(24, 45, 68) : make_color_rgb(32, 60, 90);
-
                         if (_cell.terrain_type == "WATER") {
                             _fill_col = make_color_rgb(12, 42, 85);
                             _fill_alpha = (_vis == 1) ? 0.32 : 0.48;
-                            _border_col = make_color_rgb(25, 80, 150);
                         } else if (_cell.terrain_type == "FOREST") {
                             _fill_col = make_color_rgb(16, 55, 30);
                             _fill_alpha = (_vis == 1) ? 0.28 : 0.42;
-                            _border_col = make_color_rgb(35, 110, 60);
                         } else if (_cell.terrain_type == "MOUNTAIN") {
                             _fill_col = make_color_rgb(52, 48, 62);
                             _fill_alpha = (_vis == 1) ? 0.35 : 0.50;
-                            _border_col = make_color_rgb(90, 85, 110);
                         } else if (_cell.terrain_type == "CRATER" || _cell.terrain_type == "ROUGH") {
                             _fill_col = make_color_rgb(70, 32, 28);
                             _fill_alpha = (_vis == 1) ? 0.30 : 0.45;
-                            _border_col = make_color_rgb(140, 65, 55);
                         } else if (_cell.terrain_type == "BASE_FACILITY") {
                             _fill_col = make_color_rgb(110, 85, 20);
                             _fill_alpha = 0.45;
-                            _border_col = make_color_rgb(255, 215, 60);
                         }
-
-                        // Draw Hex Cell
-                        draw_set_color(_fill_col);
-                        draw_set_alpha(_fill_alpha);
-                        scr_draw_hex_cell(_hx, _hy, 26, true);
-                        draw_set_color(_border_col);
-                        draw_set_alpha(0.35);
-                        scr_draw_hex_cell(_hx, _hy, 26, false);
-
-                        // If in FOG_OF_WAR (1), draw dimming shroud overlay
+                        draw_hex_batch_fill_verts(_hx, _hy, 26, _fill_col, _fill_alpha);
                         if (_vis == 1) {
-                            draw_set_color(make_color_rgb(8, 14, 22));
-                            draw_set_alpha(0.55);
-                            scr_draw_hex_cell(_hx, _hy, 26, true);
+                            draw_hex_batch_fill_verts(_hx, _hy, 26, _sh_shroud, 0.55);
                         }
+                    }
+                }
+            }
+            var _sh_reach_fill = make_color_rgb(0, 240, 200);
+            for (var ri = 0; ri < array_length(_sh_r_names); ri++) {
+                var _rkey = _sh_r_names[ri];
+                var _under_pos = string_pos("_", _rkey);
+                var _rc = real(string_copy(_rkey, 1, _under_pos - 1));
+                var _rr = real(string_delete(_rkey, 1, _under_pos));
+                draw_hex_batch_fill_verts(_sh_sx + _rc * 42, _sh_sy + _rr * 48 + (((_rc & 1) == 1) ? 24 : 0), 25, _sh_reach_fill, _sh_pulse_a);
+            }
+            draw_primitive_end();
 
-                        draw_set_alpha(1.0);
+            // BATCH 1B: All 160 Hex Outlines + Reachable Outlines in ONE pr_linelist!
+            draw_primitive_begin(pr_linelist);
+            for (var c = 0; c < 16; c++) {
+                var _hx = _sh_sx + c * 42;
+                var _odd_y = ((c & 1) == 1) ? 24 : 0;
+                for (var r = 0; r < 10; r++) {
+                    var _hy = _sh_sy + r * 48 + _odd_y;
+                    var _vis = (fog_of_war_enabled && !is_undefined(stronghold_fog_grid)) ? stronghold_fog_grid[c][r] : 2;
+                    if (_vis == 0) {
+                        draw_hex_batch_line_verts(_hx, _hy, 26, _sh_bd_unexp, 0.35);
+                    } else {
+                        var _cell = stronghold_terrain_grid[c][r];
+                        var _border_col = (_vis == 1) ? make_color_rgb(24, 45, 68) : make_color_rgb(32, 60, 90);
+                        if (_cell.terrain_type == "WATER") _border_col = make_color_rgb(25, 80, 150);
+                        else if (_cell.terrain_type == "FOREST") _border_col = make_color_rgb(35, 110, 60);
+                        else if (_cell.terrain_type == "MOUNTAIN") _border_col = make_color_rgb(90, 85, 110);
+                        else if (_cell.terrain_type == "CRATER" || _cell.terrain_type == "ROUGH") _border_col = make_color_rgb(140, 65, 55);
+                        else if (_cell.terrain_type == "BASE_FACILITY") _border_col = make_color_rgb(255, 215, 60);
+                        draw_hex_batch_line_verts(_hx, _hy, 26, _border_col, 0.35);
+                    }
+                }
+            }
+            var _sh_reach_bd = make_color_rgb(0, 255, 220);
+            for (var ri = 0; ri < array_length(_sh_r_names); ri++) {
+                var _rkey = _sh_r_names[ri];
+                var _under_pos = string_pos("_", _rkey);
+                var _rc = real(string_copy(_rkey, 1, _under_pos - 1));
+                var _rr = real(string_delete(_rkey, 1, _under_pos));
+                draw_hex_batch_line_verts(_sh_sx + _rc * 42, _sh_sy + _rr * 48 + (((_rc & 1) == 1) ? 24 : 0), 25, _sh_reach_bd, 0.75);
+            }
+            draw_primitive_end();
 
-                        // Base Facility Icon & Capture Gauges
-                        if (_cell.terrain_type == "BASE_FACILITY") {
-                            var _is_pmc = (_cell.controlling_faction == "pmc");
-                            draw_set_color(_is_pmc ? make_color_rgb(255, 220, 80) : make_color_rgb(255, 80, 70));
-                            draw_circle(_hx, _hy - 14, 4, false);
-                            draw_set_color(_is_pmc ? make_color_rgb(255, 235, 140) : make_color_rgb(255, 160, 160));
-                            draw_text(_hx - 14, _hy - 24, _is_pmc ? "PMC" : "BASE");
+            // PASS 1C: Base Facility Icons & Capture Gauges (Only on visible BASE_FACILITY tiles)
+            for (var c = 0; c < 16; c++) {
+                var _hx = _sh_sx + c * 42;
+                var _odd_y = ((c & 1) == 1) ? 24 : 0;
+                for (var r = 0; r < 10; r++) {
+                    var _vis = (fog_of_war_enabled && !is_undefined(stronghold_fog_grid)) ? stronghold_fog_grid[c][r] : 2;
+                    if (_vis == 0) continue;
+                    var _cell = stronghold_terrain_grid[c][r];
+                    if (_cell.terrain_type == "BASE_FACILITY") {
+                        var _hy = _sh_sy + r * 48 + _odd_y;
+                        var _is_pmc = (_cell.controlling_faction == "pmc");
+                        draw_set_color(_is_pmc ? make_color_rgb(255, 220, 80) : make_color_rgb(255, 80, 70));
+                        draw_circle(_hx, _hy - 14, 4, false);
+                        draw_set_color(_is_pmc ? make_color_rgb(255, 235, 140) : make_color_rgb(255, 160, 160));
+                        draw_text(_hx - 14, _hy - 24, _is_pmc ? "PMC" : "BASE");
 
-                            // Dynamic Capture Progress Gauge
-                            var _cprog = variable_struct_exists(_cell, "capture_progress") ? _cell.capture_progress : 0;
-                            if (_cprog > 0 && _cprog < 100) {
-                                var _cbar_w = 32;
-                                var _cbar_h = 4;
-                                var _cbar_x = _hx - _cbar_w/2;
-                                var _cbar_y = _hy + 18;
-                                draw_set_color(make_color_rgb(10, 16, 24));
-                                draw_rectangle(_cbar_x, _cbar_y, _cbar_x + _cbar_w, _cbar_y + _cbar_h, false);
-                                draw_set_color(make_color_rgb(255, 215, 60));
-                                draw_rectangle(_cbar_x, _cbar_y, _cbar_x + floor(_cbar_w * (_cprog / 100.0)), _cbar_y + _cbar_h, false);
-                                draw_set_color(make_color_rgb(0, 240, 255));
-                                draw_rectangle(_cbar_x, _cbar_y, _cbar_x + _cbar_w, _cbar_y + _cbar_h, true);
-                            }
+                        var _cprog = variable_struct_exists(_cell, "capture_progress") ? _cell.capture_progress : 0;
+                        if (_cprog > 0 && _cprog < 100) {
+                            var _cbar_w = 32;
+                            var _cbar_h = 4;
+                            var _cbar_x = _hx - _cbar_w * 0.5;
+                            var _cbar_y = _hy + 18;
+                            draw_set_color(make_color_rgb(10, 16, 24));
+                            draw_rectangle(_cbar_x, _cbar_y, _cbar_x + _cbar_w, _cbar_y + _cbar_h, false);
+                            draw_set_color(make_color_rgb(255, 215, 60));
+                            draw_rectangle(_cbar_x, _cbar_y, _cbar_x + floor(_cbar_w * (_cprog / 100.0)), _cbar_y + _cbar_h, false);
+                            draw_set_color(make_color_rgb(0, 240, 255));
+                            draw_rectangle(_cbar_x, _cbar_y, _cbar_x + _cbar_w, _cbar_y + _cbar_h, true);
                         }
                     }
                 }
@@ -881,40 +906,22 @@ if (_mars_locked) {
                 for (var ui = 0; ui < array_length(stronghold_hex_units); ui++) {
                     var _fu = stronghold_hex_units[ui];
                     if (_fu.faction == "pmc" && _fu.hp > 0) {
-                        var _fpos = scr_hex_get_screen_pos(_fu.col, _fu.row, _rad_x, _rad_y);
+                        var _fx_s = _sh_sx + _fu.col * 42;
+                        var _fy_s = _sh_sy + _fu.row * 48 + (((_fu.col & 1) == 1) ? 24 : 0);
                         var _fsr = variable_struct_exists(_fu, "sensor_range") ? _fu.sensor_range : 2;
                         var _s_rad = _fsr * 44;
                         draw_set_color(make_color_rgb(0, 240, 255));
                         draw_set_alpha(0.04 + 0.02 * sin(current_time * 0.005 + ui));
-                        draw_circle(_fpos.x, _fpos.y, _s_rad, false);
+                        draw_circle(_fx_s, _fy_s, _s_rad, false);
                         draw_set_alpha(0.32);
-                        draw_circle(_fpos.x, _fpos.y, _s_rad, true);
+                        draw_circle(_fx_s, _fy_s, _s_rad, true);
                         draw_set_alpha(1.0);
                     }
                 }
             }
 
-            // --- PASS 2: REACHABLE HEXES HIGHLIGHT (DIJKSTRA OVERLAY) ---
+            // --- PASS 2: ROUTE TRAJECTORY LINE & MP BADGE TO HOVERED REACHABLE HEX ---
             if (!is_undefined(_sel_unit) && _sel_unit.current_mp > 0) {
-                var _pulse_a = 0.22 + 0.10 * sin(current_time * 0.008);
-                var _r_names = variable_struct_get_names(reachable_hexes);
-                for (var ri = 0; ri < array_length(_r_names); ri++) {
-                    var _rkey = _r_names[ri];
-                    var _under_pos = string_pos("_", _rkey);
-                    var _rc = real(string_copy(_rkey, 1, _under_pos - 1));
-                    var _rr = real(string_delete(_rkey, 1, _under_pos));
-
-                    var _rpos = scr_hex_get_screen_pos(_rc, _rr, _rad_x, _rad_y);
-                    draw_set_color(make_color_rgb(0, 240, 200));
-                    draw_set_alpha(_pulse_a);
-                    scr_draw_hex_cell(_rpos.x, _rpos.y, 25, true);
-                    draw_set_color(make_color_rgb(0, 255, 220));
-                    draw_set_alpha(0.75);
-                    scr_draw_hex_cell(_rpos.x, _rpos.y, 25, false);
-                    draw_set_alpha(1.0);
-                }
-
-                // Route Trajectory Line & MP Badge to Hovered Reachable Hex
                 if (hovered_hex_c >= 0 && hovered_hex_r >= 0) {
                     var _chk_key = string(hovered_hex_c) + "_" + string(hovered_hex_r);
                     if (variable_struct_exists(reachable_hexes, _chk_key)) {
@@ -3859,25 +3866,23 @@ else if (rd_subtab == 1) {
 
             var _center_y = _osc_y + _scope_h / 2;
 
-            // Target Sine Wave (White)
-            draw_set_color(c_white);
-            for (var px = 0; px < _scope_w - 2; px += 2) {
-                var _t1 = px * (360.0 / _scope_w);
-                var _t2 = (px + 2) * (360.0 / _scope_w);
-                var _y1 = _center_y + wave_target_amp * sin(degtorad(_t1 * wave_target_freq + wave_target_phase));
-                var _y2 = _center_y + wave_target_amp * sin(degtorad(_t2 * wave_target_freq + wave_target_phase));
-                draw_line(_scope_x + px, _y1, _scope_x + px + 2, _y2);
+            // Target Sine Wave (White — GPU-batched pr_linestrip!)
+            var _osc_step_deg = 360.0 / max(1, _scope_w);
+            draw_primitive_begin(pr_linestrip);
+            for (var px = 0; px <= _scope_w; px += 4) {
+                var _wy = _center_y + wave_target_amp * sin(degtorad(px * _osc_step_deg * wave_target_freq + wave_target_phase));
+                draw_vertex_color(_scope_x + px, _wy, c_white, 1.0);
             }
+            draw_primitive_end();
 
-            // Player Containment Wave (Cyan)
-            draw_set_color(make_color_rgb(60, 230, 255));
-            for (var px = 0; px < _scope_w - 2; px += 2) {
-                var _t1 = px * (360.0 / _scope_w);
-                var _t2 = (px + 2) * (360.0 / _scope_w);
-                var _y1 = _center_y + slider_amp * sin(degtorad(_t1 * slider_freq + slider_phase));
-                var _y2 = _center_y + slider_amp * sin(degtorad(_t2 * slider_freq + slider_phase));
-                draw_line(_scope_x + px, _y1, _scope_x + px + 2, _y2);
+            // Player Containment Wave (Cyan — GPU-batched pr_linestrip!)
+            var _osc_cyan = make_color_rgb(60, 230, 255);
+            draw_primitive_begin(pr_linestrip);
+            for (var px = 0; px <= _scope_w; px += 4) {
+                var _wy = _center_y + slider_amp * sin(degtorad(px * _osc_step_deg * slider_freq + slider_phase));
+                draw_vertex_color(_scope_x + px, _wy, _osc_cyan, 1.0);
             }
+            draw_primitive_end();
 
             draw_set_color(c_white);
             draw_text(_scope_x + 16, _osc_y + 12, "OSCILLOSCOPE: TARGET TOKAMAK FLUX (WHITE) vs ACTIVE CONTAINMENT FIELD (CYAN)");
@@ -10701,6 +10706,7 @@ if (!_has_cadre && !intro_active && !show_commander_modal && !scr_vn_is_active()
     draw_set_color(make_color_rgb(200, 230, 255));
     draw_text_transformed(_tick_x + 180 + _sx, _tick_y + 5 + _sy, alerts_feed[alert_index], 0.80, 0.80, 0);
 }
+} // end if (!title_screen_active)
 
 
 // =========================================================================
@@ -10734,7 +10740,7 @@ if (title_screen_active) {
     draw_text_transformed(_gw * 0.5, _tb_y + 84, "BUILD CUSTOM MECHS  |  COMMAND YOUR SQUAD  |  CONQUER THE SOLAR SYSTEM", 0.88, 0.88, 0);
     draw_set_halign(fa_left);
 
-    var _has_save = file_exists("pmc_save_slot_1.json");
+    var _has_save = title_has_save;
     var _ts_btns = [
         { id: "NEW",      lbl: ">> NEW CAMPAIGN (LAUNCH PROLOGUE) <<", col: make_color_rgb(60, 240, 140), enabled: true },
         { id: "CONTINUE", lbl: _has_save ? ">> CONTINUE / LOAD SLOT 1 <<" : "[ NO SAVE SLOT DETECTED ]", col: _has_save ? make_color_rgb(0, 220, 255) : make_color_rgb(90, 100, 115), enabled: _has_save },

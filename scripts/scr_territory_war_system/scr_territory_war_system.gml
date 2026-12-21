@@ -1198,31 +1198,35 @@ function scr_draw_tactical_counter(_cx, _cy, _faction_id, _unit_spr_name, _stack
 }
 
 /// @function scr_draw_hex_cell(_x, _y, _r, _filled)
-/// @description Draws a tactical hex cell or influence polygon in Shin Gihren's Greed style
+/// @description Draws a tactical hex cell or influence polygon in Shin Gihren's Greed style (1-call primitive).
 function scr_draw_hex_cell(_x, _y, _r, _filled) {
     if (is_undefined(_filled)) _filled = true;
-    var _p0_x = _x + _r; var _p0_y = _y;
-    var _p1_x = _x + _r * 0.5; var _p1_y = _y + _r * 0.866;
-    var _p2_x = _x - _r * 0.5; var _p2_y = _y + _r * 0.866;
-    var _p3_x = _x - _r; var _p3_y = _y;
-    var _p4_x = _x - _r * 0.5; var _p4_y = _y - _r * 0.866;
-    var _p5_x = _x + _r * 0.5; var _p5_y = _y - _r * 0.866;
-    
+    var _col = draw_get_color();
+    var _alp = draw_get_alpha();
+    var _hx = _r * 0.5;
+    var _hy = _r * 0.8660254;
     if (_filled) {
-        draw_triangle(_x, _y, _p0_x, _p0_y, _p1_x, _p1_y, false);
-        draw_triangle(_x, _y, _p1_x, _p1_y, _p2_x, _p2_y, false);
-        draw_triangle(_x, _y, _p2_x, _p2_y, _p3_x, _p3_y, false);
-        draw_triangle(_x, _y, _p3_x, _p3_y, _p4_x, _p4_y, false);
-        draw_triangle(_x, _y, _p4_x, _p4_y, _p5_x, _p5_y, false);
-        draw_triangle(_x, _y, _p5_x, _p5_y, _p0_x, _p0_y, false);
+        draw_primitive_begin(pr_trianglefan);
+        draw_vertex_color(_x, _y, _col, _alp);
+        draw_vertex_color(_x + _r, _y, _col, _alp);
+        draw_vertex_color(_x + _hx, _y + _hy, _col, _alp);
+        draw_vertex_color(_x - _hx, _y + _hy, _col, _alp);
+        draw_vertex_color(_x - _r, _y, _col, _alp);
+        draw_vertex_color(_x - _hx, _y - _hy, _col, _alp);
+        draw_vertex_color(_x + _hx, _y - _hy, _col, _alp);
+        draw_vertex_color(_x + _r, _y, _col, _alp);
+        draw_primitive_end();
+    } else {
+        draw_primitive_begin(pr_linestrip);
+        draw_vertex_color(_x + _r, _y, _col, _alp);
+        draw_vertex_color(_x + _hx, _y + _hy, _col, _alp);
+        draw_vertex_color(_x - _hx, _y + _hy, _col, _alp);
+        draw_vertex_color(_x - _r, _y, _col, _alp);
+        draw_vertex_color(_x - _hx, _y - _hy, _col, _alp);
+        draw_vertex_color(_x + _hx, _y - _hy, _col, _alp);
+        draw_vertex_color(_x + _r, _y, _col, _alp);
+        draw_primitive_end();
     }
-    
-    draw_line(_p0_x, _p0_y, _p1_x, _p1_y);
-    draw_line(_p1_x, _p1_y, _p2_x, _p2_y);
-    draw_line(_p2_x, _p2_y, _p3_x, _p3_y);
-    draw_line(_p3_x, _p3_y, _p4_x, _p4_y);
-    draw_line(_p4_x, _p4_y, _p5_x, _p5_y);
-    draw_line(_p5_x, _p5_y, _p0_x, _p0_y);
 }
 
 // =========================================================================

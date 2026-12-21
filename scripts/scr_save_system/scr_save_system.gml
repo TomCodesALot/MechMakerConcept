@@ -137,6 +137,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
             file_text_close(_file);
             show_debug_message("[scr_save_system] Game successfully serialized to '" + string(_slot_name) + "'");
             if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.title_has_save = true;
                 obj_HQTerminal.show_toast("PROGRESS SAVED: '" + string(_slot_name) + "'", c_lime);
             }
             return true;

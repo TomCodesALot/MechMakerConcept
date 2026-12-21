@@ -542,14 +542,6 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         draw_set_color(make_color_rgb(14, 18, 24));
         draw_rectangle(_x, _y, _x + _size, _y + _size, false);
 
-        // Scanlines
-        draw_set_color(make_color_rgb(8, 10, 14));
-        draw_set_alpha(0.35);
-        for (var sl = _y + 2; sl < _y + _size - 2; sl += 4) {
-            draw_line(_x + 2, sl, _x + _size - 2, sl);
-        }
-        draw_set_alpha(1.0);
-
         // 2-pixel beveled metallic frame
         // Outer highlight (Top / Left)
         draw_set_color(make_color_rgb(110, 120, 135));
