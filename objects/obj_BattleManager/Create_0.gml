@@ -2275,9 +2275,13 @@ if (instance_exists(obj_GameManager)) {
                 _au.callsign = _dm.callsign;
                 if (variable_struct_exists(_dm, "id")) _au.linked_mech_id = _dm.id;
 
-                // Game Master Wiring: Sync Built Mech Sprite, Armor, Speed & Research Passives
+                // Game Master Wiring: Sync Built Mech Sprite, Custom Paint, Armor, Speed & Research Passives
                 if (variable_struct_exists(_dm, "sprite_asset") && !is_undefined(_dm.sprite_asset) && _dm.sprite_asset != -1 && sprite_exists(_dm.sprite_asset)) {
                     _au.sprite_idle = _dm.sprite_asset;
+                }
+                if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1) {
+                    _au.custom_paint_color = _dm.custom_paint_color;
+                    _au.image_blend = _dm.custom_paint_color;
                 }
                 if (variable_struct_exists(_dm, "armor_rating") && _dm.armor_rating > 0 && variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
                     var _shield_bon = scr_research_get_bonus("shield_armor");

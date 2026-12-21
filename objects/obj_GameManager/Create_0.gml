@@ -3033,7 +3033,7 @@ remove_part_from_inventory = function(_slot_key, _index) {
 };
 
 // Modular Mobile Suit Assembly & Combinations Bay Method (docs/13)
-assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_idx, _bp_idx, _wp_idx) {
+assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_idx, _bp_idx, _wp_idx, _custom_spr = -1, _paint_id = "paint_alloy", _paint_col = -1) {
     var _pts = inventory.parts;
     if (_head_idx < 0 || _head_idx >= array_length(_pts.heads)) return false;
     if (_torso_idx < 0 || _torso_idx >= array_length(_pts.torsos)) return false;
@@ -3074,7 +3074,7 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
     else if (_total_mass >= 85 && _total_mass < 110) _weight_class = "HEAVY ASSAULT";
     else _weight_class = "SUPERHEAVY SIEGEBREAKER";
 
-    var _ace_spr = (_weight_class == "HEAVY ASSAULT" || _weight_class == "SUPERHEAVY SIEGEBREAKER") ? spr_ms_pmc_colossus_forge : ((_weight_class == "LIGHT SKIRMISHER") ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
+    var _ace_spr = (_custom_spr != -1 && sprite_exists(_custom_spr)) ? _custom_spr : ((_weight_class == "HEAVY ASSAULT" || _weight_class == "SUPERHEAVY SIEGEBREAKER") ? spr_ms_pmc_colossus_forge : ((_weight_class == "LIGHT SKIRMISHER") ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor));
     var _ace_alloy = variable_struct_exists(_tr, "req_alloy") ? _tr.req_alloy : "alloy_vanguard_comp";
 
     var _new_mech = {
@@ -3086,6 +3086,8 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
         weight_class: _weight_class,
         sprite_asset: _ace_spr,
         alloy_id: _ace_alloy,
+        paint_id: _paint_id,
+        custom_paint_color: _paint_col,
         quality_grade: "S",
         is_custom_ace: true,
         assigned_pilot: "Unassigned",

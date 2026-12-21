@@ -98,6 +98,29 @@ assembly_bp_idx = 0;
 assembly_wp_idx = 0;
 assembly_custom_name = "Vanguard Chimera Spec-X";
 assembly_selected_slot = 0;      // 0=Heads, 1=Torsos, 2=Arms, 3=Legs, 4=Backpacks, 5=Weapons
+assembly_frame_idx = 0;          // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector, 3=Ironclad, 4=Centurion
+assembly_paint_idx = 0;          // 0..7 Custom Paint Schemes
+mech_name_edit_active = false;   // Live keyboard typing for Custom Mech Name
+mech_name_edit_target = "assembly"; // "assembly" or "fleet"
+
+mech_paint_schemes = [
+    { id: "paint_alloy",    name: "Alloy Raw",    color: -1 },
+    { id: "paint_crimson",  name: "Crimson Comet", color: make_color_rgb(235, 75, 70) },
+    { id: "paint_midnight", name: "Midnight Ops", color: make_color_rgb(85, 105, 145) },
+    { id: "paint_fedwhite", name: "Fed White",    color: make_color_rgb(235, 240, 250) },
+    { id: "paint_emerald",  name: "Colony Green", color: make_color_rgb(100, 215, 130) },
+    { id: "paint_desert",   name: "Desert Sand",  color: make_color_rgb(225, 195, 125) },
+    { id: "paint_cobalt",   name: "Royal Cobalt", color: make_color_rgb(90, 155, 255) },
+    { id: "paint_gold",     name: "Gold Ace",     color: make_color_rgb(255, 215, 85) }
+];
+
+assembly_frame_catalog = [
+    { id: "aegis",     name: "Aegis Visor",    spr: spr_ms_pmc_aegis_visor },
+    { id: "colossus",  name: "Colossus Forge", spr: spr_ms_pmc_colossus_forge },
+    { id: "stratos",   name: "Stratos Vector", spr: spr_ms_pmc_stratos_vector },
+    { id: "ironclad",  name: "GHA-07 Ironclad", spr: spr_ms_ironclad_idle },
+    { id: "centurion", name: "TH-C02 Centurion", spr: spr_ms_centurion_idle }
+];
 
 save_custom_blueprint = function() {
     if (!instance_exists(obj_GameManager) || !instance_exists(obj_BlueprintManager)) return false;

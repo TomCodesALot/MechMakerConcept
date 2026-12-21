@@ -31,6 +31,45 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
+// Mech Builder 2.0: Live Keyboard Custom Mech Naming (blocks HQ hotkeys while typing)
+if (variable_instance_exists(id, "mech_name_edit_active") && mech_name_edit_active) {
+    if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_escape)) {
+        mech_name_edit_active = false;
+        scr_audio_play_ui("confirm");
+        if (mech_name_edit_target == "fleet" && instance_exists(obj_GameManager)) {
+            var _dm_list = obj_GameManager.inventory.deployable_mechs;
+            if (hangar_fleet_selected_idx >= 0 && hangar_fleet_selected_idx < array_length(_dm_list)) {
+                show_toast("RENAMED MECH: " + _dm_list[hangar_fleet_selected_idx].name, c_aqua);
+            }
+        }
+    } else {
+        var _cur_str = assembly_custom_name;
+        if (mech_name_edit_target == "fleet" && instance_exists(obj_GameManager)) {
+            var _dm_list2 = obj_GameManager.inventory.deployable_mechs;
+            if (hangar_fleet_selected_idx >= 0 && hangar_fleet_selected_idx < array_length(_dm_list2)) {
+                _cur_str = _dm_list2[hangar_fleet_selected_idx].name;
+            }
+        }
+        if (keyboard_check_pressed(vk_backspace)) {
+            if (string_length(_cur_str) > 0) _cur_str = string_delete(_cur_str, string_length(_cur_str), 1);
+        } else if (keyboard_string != "") {
+            var _add = keyboard_string;
+            if (string_length(_cur_str) + string_length(_add) <= 26) _cur_str += _add;
+        }
+        keyboard_string = "";
+        if (mech_name_edit_target == "fleet" && instance_exists(obj_GameManager)) {
+            var _dm_list3 = obj_GameManager.inventory.deployable_mechs;
+            if (hangar_fleet_selected_idx >= 0 && hangar_fleet_selected_idx < array_length(_dm_list3) && string_length(_cur_str) > 0) {
+                _dm_list3[hangar_fleet_selected_idx].name = _cur_str;
+                _dm_list3[hangar_fleet_selected_idx].callsign = _cur_str;
+            }
+        } else {
+            assembly_custom_name = _cur_str;
+        }
+    }
+    exit;
+}
+
 // Thermal Quench / Drill / Centrifuge Timing Minigame Tick
 if (quench_active) {
     var _q_spd = (quench_mode == "DRILL") ? 0.022 : ((quench_mode == "CENTRIFUGE") ? 0.030 : (crucible_overclock_enabled ? 0.038 : 0.026));

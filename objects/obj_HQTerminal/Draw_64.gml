@@ -5520,17 +5520,98 @@ else if (active_tab == 1) {
                 var _sel_m = _dmechs[clamp(hangar_fleet_selected_idx, 0, _dm_cnt - 1)];
                 var _s_spr = (variable_struct_exists(_sel_m, "sprite_asset") && !is_undefined(_sel_m.sprite_asset) && _sel_m.sprite_asset != -1) ? _sel_m.sprite_asset : ((string_pos("Ironclad", string(_sel_m.name)) > 0) ? spr_ms_ironclad_idle : spr_ms_pmc_aegis_visor);
                 var _s_aid = variable_struct_exists(_sel_m, "alloy_id") ? _sel_m.alloy_id : "alloy_vanguard_comp";
-                var _s_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : c_white;
+                var _s_alloy_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : c_white;
+                var _s_pcol = variable_struct_get(_sel_m, "custom_paint_color") ?? -1;
+                var _s_col = (_s_pcol != -1) ? _s_pcol : _s_alloy_col;
 
                 draw_set_color(make_color_rgb(10, 16, 24));
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, false);
                 draw_set_color(make_color_rgb(45, 85, 130));
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, true);
-                scr_draw_animated_mobile_suit({ sprite_asset: _s_spr, name: _sel_m.name }, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 206, 0.95, 1, "idle", -1, _s_col, "front");
+                scr_draw_animated_mobile_suit({ sprite_asset: _s_spr, name: _sel_m.name }, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 188, 0.85, 1, "idle", -1, _s_col, "front");
                 draw_set_color(make_color_rgb(255, 220, 90));
-                draw_text_transformed(_fl_rx + 26, _fl_y + 46, string_upper(_sel_m.name), 0.90, 0.90, 0);
+                var _rn_editing = (mech_name_edit_active && mech_name_edit_target == "fleet");
+                var _sel_title = string_upper(_sel_m.name) + (_rn_editing ? "_" : "");
+                var _st_sc0 = min(0.88, (_fl_rw - 140) / max(1, string_width(_sel_title)));
+                draw_text_transformed(_fl_rx + 26, _fl_y + 44, _sel_title, _st_sc0, _st_sc0, 0);
                 draw_set_color(make_color_rgb(140, 210, 245));
-                draw_text_transformed(_fl_rx + 26, _fl_y + 66, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grade: " + string(_sel_m[$ "quality_grade"] ?? "B"), 0.78, 0.78, 0);
+                draw_text_transformed(_fl_rx + 26, _fl_y + 62, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grade: " + string(_sel_m[$ "quality_grade"] ?? "B"), 0.75, 0.75, 0);
+
+                // Rename Button (top-right of preview card)
+                var _rnb_x = _fl_rx + _fl_rw - 104;
+                var _rnb_y = _fl_y + 44;
+                var _rnb_hov = (_mx >= _rnb_x && _mx <= _rnb_x + 80 && _my >= _rnb_y && _my <= _rnb_y + 22);
+                if (_rnb_hov && _click) {
+                    mech_name_edit_target = "fleet";
+                    mech_name_edit_active = !mech_name_edit_active;
+                    keyboard_string = "";
+                    scr_audio_play_ui("click");
+                }
+                scr_draw_snes_button(_rnb_x, _rnb_y, 80, 22, _rn_editing ? "DONE" : "RENAME", _rnb_hov, _rn_editing, _rn_editing ? c_lime : make_color_rgb(130, 200, 255));
+
+                // Post-Build Refit Bar (3 crisp buttons: Primary Weapon | Melee Weapon | Custom Paint)
+                var _rf_y = _fl_y + 206;
+                var _rf_w = floor((_fl_rw - 56) / 3);
+                var _rf_prim_ids = ["wp_starter_mg_90", "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine"];
+                var _rf_prim_lbl = ["90mm MG", "120mm Rifle", "Autocannon", "Beam Carbine"];
+                var _rf_mel_ids  = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
+                var _rf_mel_lbl  = ["Heat Axe", "Cyber Mace", "Gladius", "Beam Saber"];
+                if (!variable_struct_exists(_sel_m, "weapons") || !is_array(_sel_m.weapons) || array_length(_sel_m.weapons) < 2) {
+                    _sel_m.weapons = ["wp_starter_mg_90", "wp_heat_hawk"];
+                }
+                var _cur_pi = max(0, array_get_index(_rf_prim_ids, _sel_m.weapons[0]));
+                var _cur_mi = max(0, array_get_index(_rf_mel_ids, _sel_m.weapons[1]));
+                var _cur_pid = variable_struct_get(_sel_m, "paint_id") ?? "paint_alloy";
+                var _cur_pidx = 0;
+                for (var pt_i = 0; pt_i < array_length(mech_paint_schemes); pt_i++) {
+                    if (mech_paint_schemes[pt_i].id == _cur_pid) { _cur_pidx = pt_i; break; }
+                }
+
+                // Refit 1: Primary Weapon
+                var _rf1_x = _fl_rx + 22;
+                var _rf1_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
+                if (_rf1_hov && _click) {
+                    var _nxt_pi = (_cur_pi + 1) mod 4;
+                    var _up_cost = (_nxt_pi > _cur_pi) ? 5000 : 0;
+                    if (_up_cost == 0 || _gm.spend_funds(_up_cost)) {
+                        _sel_m.weapons[0] = _rf_prim_ids[_nxt_pi];
+                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_nxt_pi] + (_up_cost > 0 ? " (-5,000 Cr)" : " (Standard)"), c_aqua);
+                        scr_audio_play_ui("confirm");
+                    } else {
+                        show_toast("NEED 5,000 Cr TO UPGRADE WEAPON!", c_red);
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, "WPN: " + _rf_prim_lbl[_cur_pi], _rf1_hov, false, make_color_rgb(255, 195, 70));
+
+                // Refit 2: Melee Weapon
+                var _rf2_x = _rf1_x + _rf_w + 6;
+                var _rf2_hov = (_mx >= _rf2_x && _mx <= _rf2_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
+                if (_rf2_hov && _click) {
+                    var _nxt_mi = (_cur_mi + 1) mod 4;
+                    var _mel_cost = (_nxt_mi > _cur_mi) ? 4000 : 0;
+                    if (_mel_cost == 0 || _gm.spend_funds(_mel_cost)) {
+                        _sel_m.weapons[1] = _rf_mel_ids[_nxt_mi];
+                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_nxt_mi] + (_mel_cost > 0 ? " (-4,000 Cr)" : " (Standard)"), c_aqua);
+                        scr_audio_play_ui("confirm");
+                    } else {
+                        show_toast("NEED 4,000 Cr TO UPGRADE MELEE!", c_red);
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, "MEL: " + _rf_mel_lbl[_cur_mi], _rf2_hov, false, make_color_rgb(130, 220, 255));
+
+                // Refit 3: Custom Paint Scheme (Free instant repaint!)
+                var _rf3_x = _rf2_x + _rf_w + 6;
+                var _rf3_hov = (_mx >= _rf3_x && _mx <= _rf3_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
+                if (_rf3_hov && _click) {
+                    var _nxt_p = (_cur_pidx + 1) mod array_length(mech_paint_schemes);
+                    _sel_m.paint_id = mech_paint_schemes[_nxt_p].id;
+                    _sel_m.custom_paint_color = mech_paint_schemes[_nxt_p].color;
+                    show_toast("PAINT APPLIED: " + mech_paint_schemes[_nxt_p].name, c_lime);
+                    scr_audio_play_ui("click");
+                }
+                scr_draw_snes_button(_rf3_x, _rf_y, _rf_w, 24, "PAINT: " + mech_paint_schemes[_cur_pidx].name, _rf3_hov, (_cur_pidx > 0), (_cur_pidx > 0) ? mech_paint_schemes[_cur_pidx].color : make_color_rgb(160, 190, 220));
 
                 // 4-Slot Active Sortie Squadron Strip + [AUTO-ASSIGN BEST PILOTS]
                 draw_set_color(make_color_rgb(100, 220, 255));
@@ -6604,27 +6685,39 @@ else if (active_tab == 1) {
             for (var cdx = _cad_x + 20; cdx < _cad_x + _cad_w; cdx += 32) draw_line(cdx, _cad_y, cdx, _cad_y + _cad_h);
             for (var cdy = _cad_y + 20; cdy < _cad_y + _cad_h; cdy += 32) draw_line(_cad_x, cdy, _cad_x + _cad_w, cdy);
 
-            // Technical Grid Overlay text
-            draw_set_color(make_color_rgb(80, 140, 190));
-            draw_text(_cad_x + 8, _cad_y + 6, "CAD REF: 07.24 // CHASSIS: COMBINATIONS-MK5");
+            // Technical Grid Overlay + Live Animated Mech Preview with Custom Silhouette & Paint (Mech Builder 2.0)
+            var _af_item = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
+            var _ap_item = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
+            var _ace_preview_col = (_ap_item.color != -1) ? _ap_item.color : ((!is_undefined(_tr) && variable_struct_exists(_tr, "req_alloy")) ? scr_get_alloy_procedural_color(_tr.req_alloy) : c_white);
 
-            // Draw Schematic Sprite Centerfold
+            draw_set_color(make_color_rgb(80, 140, 190));
+            draw_text_transformed(_cad_x + 8, _cad_y + 6, "FRAME: " + string_upper(_af_item.name) + " | PAINT: " + string_upper(_ap_item.name), 0.76, 0.76, 0);
+
             var _schem_cx = _cad_x + _cad_w / 2;
             var _schem_cy = _cad_y + _cad_h / 2;
-            var _sc_scale = 0.38;
-            var _sc_w = 1024 * _sc_scale;
-            var _sc_h = 576 * _sc_scale;
-
             if (sprite_exists(spr_mech_schematic)) {
-                // Base wireframe
-                draw_sprite_ext(spr_mech_schematic, 0, _schem_cx - _sc_w / 2, _schem_cy - _sc_h / 2, _sc_scale, _sc_scale, 0, c_white, 0.40);
-
-                // Procedural alloy armor plating tint from equipped torso
-                if (!is_undefined(_tr) && variable_struct_exists(_tr, "req_alloy")) {
-                    var _torso_col = scr_get_alloy_procedural_color(_tr.req_alloy);
-                    draw_sprite_ext(spr_mech_schematic, 0, _schem_cx - _sc_w / 2, _schem_cy - _sc_h / 2, _sc_scale, _sc_scale, 0, _torso_col, 0.48);
-                }
+                var _sc_scale = 0.34;
+                draw_sprite_ext(spr_mech_schematic, 0, _schem_cx - (1024 * _sc_scale) / 2, _schem_cy - (576 * _sc_scale) / 2, _sc_scale, _sc_scale, 0, make_color_rgb(40, 90, 140), 0.22);
             }
+            scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _schem_cx, _cad_y + 225, 1.05, 1, "idle", -1, _ace_preview_col, "front");
+
+            // Frame Silhouette & Custom Paint Selector Buttons at bottom of CAD Viewport
+            var _fp_y = _cad_y + _cad_h - 32;
+            var _fp_w = floor((_cad_w - 22) / 2);
+            var _fp1_hov = (_mx >= _cad_x + 8 && _mx <= _cad_x + 8 + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
+            if (_fp1_hov && _click) {
+                assembly_frame_idx = (assembly_frame_idx + 1) mod array_length(assembly_frame_catalog);
+                scr_audio_play_ui("click");
+            }
+            scr_draw_snes_button(_cad_x + 8, _fp_y, _fp_w, 24, "FRAME: " + _af_item.name, _fp1_hov, false, make_color_rgb(100, 220, 255));
+
+            var _fp2_x = _cad_x + 14 + _fp_w;
+            var _fp2_hov = (_mx >= _fp2_x && _mx <= _fp2_x + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
+            if (_fp2_hov && _click) {
+                assembly_paint_idx = (assembly_paint_idx + 1) mod array_length(mech_paint_schemes);
+                scr_audio_play_ui("click");
+            }
+            scr_draw_snes_button(_fp2_x, _fp_y, _fp_w, 24, "PAINT: " + _ap_item.name, _fp2_hov, (assembly_paint_idx > 0), (assembly_paint_idx > 0) ? _ap_item.color : make_color_rgb(180, 200, 220));
 
             // Hardpoint Socket Coordinates on Schematic
             var _sock_coords = [
@@ -6734,9 +6827,23 @@ else if (active_tab == 1) {
 
             scr_draw_snes_panel(_col3_x, _deck_y, _col3_w, _deck_h, "ENGINEERING DIAGNOSTICS", make_color_rgb(255, 215, 80), true);
 
-            // Designation & Preset Buttons
-            draw_set_color(c_white);
-            draw_text(_col3_x + 14, _deck_y + 32, "Designation: " + assembly_custom_name);
+            // Designation & Live Keyboard Rename + Preset Buttons
+            var _asm_edit = (mech_name_edit_active && mech_name_edit_target == "assembly");
+            draw_set_color(_asm_edit ? make_color_rgb(120, 255, 160) : c_white);
+            var _des_txt = "Name: " + assembly_custom_name + (_asm_edit ? "_" : "");
+            var _des_sc = min(0.86, (_col3_w - 110) / max(1, string_width(_des_txt)));
+            draw_text_transformed(_col3_x + 14, _deck_y + 32, _des_txt, _des_sc, _des_sc, 0);
+
+            var _ed_bx = _col3_x + _col3_w - 90;
+            var _ed_by = _deck_y + 28;
+            var _ed_hov = (_mx >= _ed_bx && _mx <= _ed_bx + 76 && _my >= _ed_by && _my <= _ed_by + 22);
+            if (_ed_hov && _click) {
+                mech_name_edit_target = "assembly";
+                mech_name_edit_active = !mech_name_edit_active;
+                keyboard_string = "";
+                scr_audio_play_ui("click");
+            }
+            scr_draw_snes_button(_ed_bx, _ed_by, 76, 22, _asm_edit ? "DONE" : "EDIT", _ed_hov, _asm_edit, _asm_edit ? c_lime : make_color_rgb(100, 220, 255));
 
             var _presets = ["CHIMERA-X", "AEGIS-II", "VALKYRIE-S", "COLOSSUS-M"];
             var _pw = floor((_col3_w - 48) / 4);
@@ -6764,10 +6871,14 @@ else if (active_tab == 1) {
                 var _diag_y = _deck_y + 86;
                 var _gw_gauge = _col3_w - 28;
 
-                // 1. Armor Integrity
+                // 1. Armor Integrity (+ Live Green/Red Delta vs Standard 850 HP Baseline)
+                var _d_arm = _total_armor - 850;
+                var _d_arm_str = (_d_arm >= 0 ? " (+" : " (") + string(_d_arm) + ")";
                 draw_set_color(c_white);
-                draw_text(_col3_x + 14, _diag_y, "1. ARMOR INTEGRITY: " + string(_total_armor) + " HP / 2,500 HP");
-                scr_draw_snes_gauge(_col3_x + 14, _diag_y + 18, _gw_gauge, 14, _total_armor, 2500, make_color_rgb(60, 200, 240), -1, 6);
+                var _a_lbl = "1. ARMOR: " + string(_total_armor) + " HP" + _d_arm_str;
+                var _a_sc = min(0.88, _gw_gauge / max(1, string_width(_a_lbl)));
+                draw_text_transformed(_col3_x + 14, _diag_y, _a_lbl, _a_sc, _a_sc, 0);
+                scr_draw_snes_gauge(_col3_x + 14, _diag_y + 18, _gw_gauge, 14, _total_armor, 2500, (_d_arm >= 0) ? make_color_rgb(80, 235, 160) : make_color_rgb(255, 150, 75), -1, 6);
 
                 // 2. Tokamak Power Balance
                 var _p_diag_y = _diag_y + 38;
@@ -6781,18 +6892,20 @@ else if (active_tab == 1) {
                     draw_text(_col3_x + 14, _p_diag_y + 44, "!! REACTOR OVERLOAD: DEFICIT " + string(abs(_net_power)) + " MW !!");
                 }
 
-                // 3. Mass & Mobility
+                // 3. Mass & Mobility (+ Live Speed Delta vs 65 km/h Baseline)
                 var _m_diag_y = _p_diag_y + (_is_power_stable ? 40 : 58);
-                draw_set_color(make_color_rgb(200, 220, 240));
-                var _mob_txt = "3. MOBILITY: " + string(_total_mass) + "t | Walk: " + string(_walk_speed) + " | Boost: " + string(_boost_speed) + " km/h";
-                var _mob_sc = min(0.92, (_col3_w - 28) / max(1, string_width(_mob_txt)));
+                var _d_spd = _boost_speed - 65;
+                draw_set_color((_d_spd >= 0) ? make_color_rgb(110, 245, 175) : make_color_rgb(255, 175, 95));
+                var _mob_txt = "3. SPEED: " + string(_boost_speed) + " km/h (" + (_d_spd >= 0 ? "+" : "") + string(_d_spd) + ") | " + string(_total_mass) + "t";
+                var _mob_sc = min(0.88, (_col3_w - 28) / max(1, string_width(_mob_txt)));
                 draw_text_transformed(_col3_x + 14, _m_diag_y, _mob_txt, _mob_sc, _mob_sc, 0);
 
-                // 4. Armament Firepower
+                // 4. Armament Firepower (+ Live Dmg Delta vs 110 Baseline)
                 var _w_diag_y = _m_diag_y + 24;
-                draw_set_color(make_color_rgb(255, 180, 100));
-                var _wp_txt = "4. WEAPON: " + string(_wp.name ?? "None") + " (" + string(_wp.damage) + " Dmg)";
-                var _wp_sc = min(0.92, (_col3_w - 28) / max(1, string_width(_wp_txt)));
+                var _d_dmg = _wp.damage - 110;
+                draw_set_color((_d_dmg >= 0) ? make_color_rgb(255, 210, 95) : make_color_rgb(255, 140, 100));
+                var _wp_txt = "4. WEAPON: " + string(_wp.name ?? "None") + " (" + string(_wp.damage) + " Dmg, " + (_d_dmg >= 0 ? "+" : "") + string(_d_dmg) + ")";
+                var _wp_sc = min(0.88, (_col3_w - 28) / max(1, string_width(_wp_txt)));
                 draw_text_transformed(_col3_x + 14, _w_diag_y, _wp_txt, _wp_sc, _wp_sc, 0);
 
                 // 5. Tactical Rating Banner
@@ -6878,30 +6991,35 @@ else if (active_tab == 1) {
                 }
                 scr_draw_snes_button(_col3_x + 14 + _at_w1 + 8, _at_btn_y, _at_w2, 26, "[CALIBRATE BENCH]", _at2_hov, false, make_color_rgb(255, 195, 60));
 
-                // Action 1: Commission Custom Combination into Hangar
+                // Action 1 & 2: Commission Custom Ace (with Chosen Silhouette & Paint) + Save Blueprint
                 var _com_y = _at_btn_y + 32;
                 var _com_w = _col3_w - 28;
-                var _com_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _com_w && _my >= _com_y && _my <= _com_y + 36);
+                var _com_w1 = floor((_com_w - 8) * 0.56);
+                var _com_w2 = _com_w - _com_w1 - 8;
+                var _com_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _com_w1 && _my >= _com_y && _my <= _com_y + 36);
 
                 if (_com_hov && _click) {
                     if (!_is_power_stable) {
                         show_toast("ASSEMBLY REJECTED: Resolve Reactor Overload first!", c_red);
                     } else {
-                        _gm.assemble_custom_mech(assembly_custom_name, assembly_head_idx, assembly_torso_idx, assembly_arms_idx, assembly_legs_idx, assembly_bp_idx, assembly_wp_idx);
+                        var _sel_af = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
+                        var _sel_ap = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
+                        _gm.assemble_custom_mech(assembly_custom_name, assembly_head_idx, assembly_torso_idx, assembly_arms_idx, assembly_legs_idx, assembly_bp_idx, assembly_wp_idx, _sel_af.spr, _sel_ap.id, _sel_ap.color);
+                        scr_audio_play_ui("confirm");
                     }
                 }
-                scr_draw_snes_button(_col3_x + 14, _com_y, _com_w, 36, _is_power_stable ? ">> COMMISSION INTO HANGAR <<" : "[OVERLOAD - CANNOT COMMISSION]", _com_hov, false, _is_power_stable ? make_color_rgb(60, 240, 120) : make_color_rgb(180, 50, 50));
+                scr_draw_snes_button(_col3_x + 14, _com_y, _com_w1, 36, "COMMISSION ACE", _com_hov, false, _is_power_stable ? make_color_rgb(70, 240, 140) : make_color_rgb(160, 70, 70));
 
-                // Action 2: Archive as Canonical Blueprint
-                var _arc_y = _com_y + 40;
-                var _arc_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _com_w && _my >= _arc_y && _my <= _arc_y + 30);
-                if (_arc_hov && _click) {
+                var _sb_x = _col3_x + 14 + _com_w1 + 8;
+                var _sb_hov = (_mx >= _sb_x && _mx <= _sb_x + _com_w2 && _my >= _com_y && _my <= _com_y + 36);
+                if (_sb_hov && _click) {
                     save_custom_blueprint();
+                    scr_audio_play_ui("confirm");
                 }
-                scr_draw_snes_button(_col3_x + 14, _arc_y, _com_w, 30, "[★ SAVE AS PMC CANONICAL BLUEPRINT]", _arc_hov, false, make_color_rgb(255, 185, 50));
+                scr_draw_snes_button(_sb_x, _com_y, _com_w2, 36, "SAVE BLUEPRINT", _sb_hov, false, make_color_rgb(100, 210, 255));
 
                 // Action 3: Dual Navigation Shortcuts
-                var _nav_y = _arc_y + 34;
+                var _nav_y = _com_y + 42;
                 var _half_w = floor((_com_w - 8) / 2);
 
                 var _t_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _half_w && _my >= _nav_y && _my <= _nav_y + 26);
