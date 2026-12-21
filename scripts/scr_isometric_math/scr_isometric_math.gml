@@ -69,25 +69,74 @@ function screen_to_iso_row(_sx, _sy, _cam_x, _cam_y, _zoom) {
     return _best_r;
 }
 
+/// @function draw_hex_batch_fill_verts(_cx, _cy, _rad, _col, _alpha)
+/// @description Emits 6 triangles (18 vertices) for a flat-top hex into an active pr_trianglelist batch. Zero trig!
+function draw_hex_batch_fill_verts(_cx, _cy, _rad, _col, _alpha) {
+    var _rx = _rad;
+    var _hx = _rad * 0.5;
+    var _hy = _rad * 0.8660254;
+    var _x0 = _cx + _rx, _y0 = _cy;
+    var _x1 = _cx + _hx, _y1 = _cy + _hy;
+    var _x2 = _cx - _hx, _y2 = _cy + _hy;
+    var _x3 = _cx - _rx, _y3 = _cy;
+    var _x4 = _cx - _hx, _y4 = _cy - _hy;
+    var _x5 = _cx + _hx, _y5 = _cy - _hy;
+
+    draw_vertex_color(_cx, _cy, _col, _alpha); draw_vertex_color(_x0, _y0, _col, _alpha); draw_vertex_color(_x1, _y1, _col, _alpha);
+    draw_vertex_color(_cx, _cy, _col, _alpha); draw_vertex_color(_x1, _y1, _col, _alpha); draw_vertex_color(_x2, _y2, _col, _alpha);
+    draw_vertex_color(_cx, _cy, _col, _alpha); draw_vertex_color(_x2, _y2, _col, _alpha); draw_vertex_color(_x3, _y3, _col, _alpha);
+    draw_vertex_color(_cx, _cy, _col, _alpha); draw_vertex_color(_x3, _y3, _col, _alpha); draw_vertex_color(_x4, _y4, _col, _alpha);
+    draw_vertex_color(_cx, _cy, _col, _alpha); draw_vertex_color(_x4, _y4, _col, _alpha); draw_vertex_color(_x5, _y5, _col, _alpha);
+    draw_vertex_color(_cx, _cy, _col, _alpha); draw_vertex_color(_x5, _y5, _col, _alpha); draw_vertex_color(_x0, _y0, _col, _alpha);
+}
+
+/// @function draw_hex_batch_line_verts(_cx, _cy, _rad, _col, _alpha)
+/// @description Emits 6 edges (12 vertices) for a flat-top hex into an active pr_linelist batch. Zero trig!
+function draw_hex_batch_line_verts(_cx, _cy, _rad, _col, _alpha) {
+    var _rx = _rad;
+    var _hx = _rad * 0.5;
+    var _hy = _rad * 0.8660254;
+    var _x0 = _cx + _rx, _y0 = _cy;
+    var _x1 = _cx + _hx, _y1 = _cy + _hy;
+    var _x2 = _cx - _hx, _y2 = _cy + _hy;
+    var _x3 = _cx - _rx, _y3 = _cy;
+    var _x4 = _cx - _hx, _y4 = _cy - _hy;
+    var _x5 = _cx + _hx, _y5 = _cy - _hy;
+
+    draw_vertex_color(_x0, _y0, _col, _alpha); draw_vertex_color(_x1, _y1, _col, _alpha);
+    draw_vertex_color(_x1, _y1, _col, _alpha); draw_vertex_color(_x2, _y2, _col, _alpha);
+    draw_vertex_color(_x2, _y2, _col, _alpha); draw_vertex_color(_x3, _y3, _col, _alpha);
+    draw_vertex_color(_x3, _y3, _col, _alpha); draw_vertex_color(_x4, _y4, _col, _alpha);
+    draw_vertex_color(_x4, _y4, _col, _alpha); draw_vertex_color(_x5, _y5, _col, _alpha);
+    draw_vertex_color(_x5, _y5, _col, _alpha); draw_vertex_color(_x0, _y0, _col, _alpha);
+}
+
 function draw_hex_polygon(_cx, _cy, _rad, _col, _alpha, _outline) {
-    draw_set_alpha(_alpha);
+    var _rx = _rad;
+    var _hx = _rad * 0.5;
+    var _hy = _rad * 0.8660254;
     if (!_outline) {
         draw_primitive_begin(pr_trianglefan);
         draw_vertex_color(_cx, _cy, _col, _alpha);
-        for (var i = 0; i <= 6; i++) {
-            var _ang = degtorad(i * 60);
-            draw_vertex_color(_cx + cos(_ang) * _rad, _cy + sin(_ang) * _rad, _col, _alpha);
-        }
+        draw_vertex_color(_cx + _rx, _cy, _col, _alpha);
+        draw_vertex_color(_cx + _hx, _cy + _hy, _col, _alpha);
+        draw_vertex_color(_cx - _hx, _cy + _hy, _col, _alpha);
+        draw_vertex_color(_cx - _rx, _cy, _col, _alpha);
+        draw_vertex_color(_cx - _hx, _cy - _hy, _col, _alpha);
+        draw_vertex_color(_cx + _hx, _cy - _hy, _col, _alpha);
+        draw_vertex_color(_cx + _rx, _cy, _col, _alpha);
         draw_primitive_end();
     } else {
-        draw_set_color(_col);
-        for (var i = 0; i < 6; i++) {
-            var _a1 = degtorad(i * 60);
-            var _a2 = degtorad((i + 1) * 60);
-            draw_line(_cx + cos(_a1) * _rad, _cy + sin(_a1) * _rad, _cx + cos(_a2) * _rad, _cy + sin(_a2) * _rad);
-        }
+        draw_primitive_begin(pr_linestrip);
+        draw_vertex_color(_cx + _rx, _cy, _col, _alpha);
+        draw_vertex_color(_cx + _hx, _cy + _hy, _col, _alpha);
+        draw_vertex_color(_cx - _hx, _cy + _hy, _col, _alpha);
+        draw_vertex_color(_cx - _rx, _cy, _col, _alpha);
+        draw_vertex_color(_cx - _hx, _cy - _hy, _col, _alpha);
+        draw_vertex_color(_cx + _hx, _cy - _hy, _col, _alpha);
+        draw_vertex_color(_cx + _rx, _cy, _col, _alpha);
+        draw_primitive_end();
     }
-    draw_set_alpha(1.0);
 }
 
 function iso_get_facing(_from_c, _from_r, _to_c, _to_r) {

@@ -9,82 +9,214 @@ var _sy = random_range(-screen_shake, screen_shake);
 var _cur_map = map_definitions[current_map_id];
 draw_clear(_cur_map.bg_col);
 
+// Performance Optimization: Skip world map rendering while full-screen Battle Clash cinematic covers viewport
+if (variable_instance_exists(id, "battle_cinematic") && battle_cinematic.active) {
+    exit;
+}
+
 // =========================================================================
-// 1. RENDER GIHREN'S GREED TOP-DOWN FLAT-TOP HEX TACTICAL MAP
+// 1. RENDER GIHREN'S GREED TOP-DOWN FLAT-TOP HEX TACTICAL MAP (GPU-BATCHED)
 // =========================================================================
 var _hex_rad = 33.0 * zoom;
-for (var c = 0; c < grid_cols; c++) {
-    for (var r = 0; r < grid_rows; r++) {
+var _hex_dx = 34.0 * 1.5 * zoom;
+var _hex_dy = 34.0 * 1.7320508 * zoom;
+var _cam_px = cam_x + _sx;
+var _cam_py = cam_y + _sy;
+
+// Screen Frustum Culling Bounds
+var _view_w = max(room_width, display_get_gui_width());
+var _view_h = max(room_height, display_get_gui_height());
+var _cull_pad = _hex_rad * 2.0;
+
+var _col_road   = make_color_rgb(44, 54, 68);
+var _col_rubble = make_color_rgb(62, 52, 44);
+var _col_space  = make_color_rgb(8, 12, 22);
+var _col_w1     = make_color_rgb(16, 56, 94);
+var _col_w2     = make_color_rgb(30, 92, 140);
+var _col_l1     = make_color_rgb(160, 48, 16);
+var _col_l2     = make_color_rgb(220, 100, 24);
+var _col_elev3  = merge_color(_cur_map.grid_col_elev2, c_white, 0.25);
+var _col_border = make_color_rgb(42, 66, 92);
+var _col_ering  = make_color_rgb(120, 165, 210);
+var _time_w     = current_time * 0.003;
+var _time_l     = current_time * 0.005;
+
+// Compute tight visible column range from camera frustum
+var _c_min = clamp(floor((-_cull_pad - _cam_px) / max(1, _hex_dx)) - 1, 0, grid_cols - 1);
+var _c_max = clamp(ceil((_view_w + _cull_pad - _cam_px) / max(1, _hex_dx)) + 1, 0, grid_cols - 1);
+var _r_min = clamp(floor((-_cull_pad - _cam_py) / max(1, _hex_dy)) - 1, 0, grid_rows - 1);
+var _r_max = clamp(ceil((_view_h + _cull_pad - _cam_py) / max(1, _hex_dy)) + 1, 0, grid_rows - 1);
+
+// PASS 1A: ALL Visible Filled Hexes + Static Cover/Base Fills in ONE GPU Batch!
+draw_primitive_begin(pr_trianglelist);
+for (var c = _c_min; c <= _c_max; c++) {
+    var _hx = floor(c * _hex_dx + _cam_px);
+    var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+    for (var r = _r_min; r <= _r_max; r++) {
+        var _hy = floor(r * _hex_dy + _odd_off + _cam_py);
         var _elev = grid_elev[c][r];
-        var _hx = iso_to_screen_x(c, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _hy = iso_to_screen_y(c, r, _elev, cam_x + _sx, cam_y + _sy, zoom);
-
-        // Ground terrain color based on theater palette, terrain type and elevation tier
-        var _map_def = map_definitions[current_map_id];
         var _terr = grid_terrain[c][r];
-        var _tile_col = _map_def.grid_col_base;
-        if (_elev == 1) _tile_col = _map_def.grid_col_elev1;
-        else if (_elev == 2) _tile_col = _map_def.grid_col_elev2;
-        else if (_elev >= 3) _tile_col = merge_color(_map_def.grid_col_elev2, c_white, 0.25);
 
-        if (_terr == 1) {
-            _tile_col = make_color_rgb(44, 54, 68); // Road / Runway
-        } else if (_terr == 2) {
-            _tile_col = make_color_rgb(62, 52, 44); // Rubble / Debris
-        } else if (_terr == 3) {
-            var _wave = 0.5 + 0.5 * sin((current_time * 0.003) + (c * 0.5) + (r * 0.7));
-            _tile_col = merge_color(make_color_rgb(16, 56, 94), make_color_rgb(30, 92, 140), _wave);
-        } else if (_terr == 4) {
-            _tile_col = make_color_rgb(8, 12, 22); // Deep Space Sector
-        } else if (_terr == 5) {
-            var _heat = 0.5 + 0.5 * sin((current_time * 0.005) + (c * 0.8) + (r * 0.4));
-            _tile_col = merge_color(make_color_rgb(160, 48, 16), make_color_rgb(220, 100, 24), _heat);
-        }
+        var _tile_col = _cur_map.grid_col_base;
+        if (_elev == 1) _tile_col = _cur_map.grid_col_elev1;
+        else if (_elev == 2) _tile_col = _cur_map.grid_col_elev2;
+        else if (_elev >= 3) _tile_col = _col_elev3;
 
-        // Draw Filled Top-Down Hex & Tactical Border
-        draw_hex_polygon(_hx, _hy, _hex_rad, _tile_col, 1.0, false);
-        draw_hex_polygon(_hx, _hy, _hex_rad, make_color_rgb(42, 66, 92), 0.9, true);
+        if (_terr == 1) _tile_col = _col_road;
+        else if (_terr == 2) _tile_col = _col_rubble;
+        else if (_terr == 3) _tile_col = merge_color(_col_w1, _col_w2, 0.5 + 0.5 * sin(_time_w + c * 0.5 + r * 0.7));
+        else if (_terr == 4) _tile_col = _col_space;
+        else if (_terr == 5) _tile_col = merge_color(_col_l1, _col_l2, 0.5 + 0.5 * sin(_time_l + c * 0.8 + r * 0.4));
 
-        // Subtle Terrain / Elevation Marker inside Hex
-        if (_elev > 0) {
-            draw_hex_polygon(_hx, _hy, _hex_rad * 0.82, make_color_rgb(120, 165, 210), 0.28, true);
-            draw_set_color(make_color_rgb(140, 200, 240));
-            draw_text_transformed(_hx - 10 * zoom, _hy + 14 * zoom, "E+" + string(_elev), 0.52 * zoom, 0.52 * zoom, 0);
-        }
+        draw_hex_batch_fill_verts(_hx, _hy, _hex_rad, _tile_col, 1.0);
 
-        // Highlight Valid Movement Range (Cyan Hex Fill)
-        if (state == COMBAT_STATE.MOVE_MODE) {
-            for (var m = 0; m < array_length(valid_move_tiles); m++) {
-                var _vt = valid_move_tiles[m];
-                if (_vt.col == c && _vt.row == r) {
-                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.94, make_color_rgb(50, 190, 255), 0.32, false);
-                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.94, make_color_rgb(110, 235, 255), 0.95, true);
-                }
+        // Static Cover / Base Fill directly inside same batch
+        var _cv = grid_cover[c][r];
+        if (_cv > 0) {
+            var _fc = make_color_rgb(82, 72, 54);
+            if (_cv == 2) {
+                var _b_own = is_array(grid_base_owner) ? grid_base_owner[c][r] : "NEUTRAL";
+                if (_b_own == "ALLIED") _fc = make_color_rgb(18, 86, 98);
+                else if (_b_own == "HOSTILE") _fc = make_color_rgb(98, 26, 32);
+                else _fc = make_color_rgb(36, 72, 112);
             }
-        }
-
-        // Highlight Weapon Attack Range (Amber / Crimson Hex Fill)
-        if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
-            var _cur_u = units[selected_unit_idx];
-            if (selected_weapon < array_length(_cur_u.weapons)) {
-                var _w = _cur_u.weapons[selected_weapon];
-                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
-                if (_d >= _w.range_min && _d <= _w.range_max) {
-                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.92, make_color_rgb(255, 110, 40), 0.24, false);
-                    draw_hex_polygon(_hx, _hy, _hex_rad * 0.92, make_color_rgb(255, 175, 60), 0.75, true);
-                }
-            }
-        }
-
-        // Hover Reticle (Crisp Gold-White Hex Outline)
-        if (hover_c == c && hover_r == r) {
-            draw_hex_polygon(_hx, _hy, _hex_rad * 0.97, make_color_rgb(255, 235, 120), 1.0, true);
-            draw_hex_polygon(_hx, _hy, _hex_rad * 0.88, c_white, 0.7, true);
+            draw_hex_batch_fill_verts(_hx, _hy, 24.0 * zoom, _fc, 0.55);
         }
     }
 }
 
-// =========================================================================
+// PASS 1A-2: Direct O(K) Movement / Attack Range Fill Overlays in the SAME GPU Batch!
+if (state == COMBAT_STATE.MOVE_MODE) {
+    var _mv_fill = make_color_rgb(50, 190, 255);
+    var _mv_rad = _hex_rad * 0.94;
+    for (var m = 0; m < array_length(valid_move_tiles); m++) {
+        var _vt = valid_move_tiles[m];
+        if (_vt.col < _c_min || _vt.col > _c_max || _vt.row < _r_min || _vt.row > _r_max) continue;
+        var _mx_h = floor(_vt.col * _hex_dx + _cam_px);
+        var _my_h = floor((_vt.row + (((_vt.col & 1) == 1) ? 0.5 : 0.0)) * _hex_dy + _cam_py);
+        draw_hex_batch_fill_verts(_mx_h, _my_h, _mv_rad, _mv_fill, 0.32);
+    }
+} else if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+    var _cur_u = units[selected_unit_idx];
+    if (selected_weapon < array_length(_cur_u.weapons)) {
+        var _w = _cur_u.weapons[selected_weapon];
+        var _atk_fill = make_color_rgb(255, 110, 40);
+        var _atk_rad = _hex_rad * 0.92;
+        var _tc0 = max(_c_min, _cur_u.grid_c - _w.range_max);
+        var _tc1 = min(_c_max, _cur_u.grid_c + _w.range_max);
+        var _tr0 = max(_r_min, _cur_u.grid_r - _w.range_max);
+        var _tr1 = min(_r_max, _cur_u.grid_r + _w.range_max);
+        for (var c = _tc0; c <= _tc1; c++) {
+            var _hx = floor(c * _hex_dx + _cam_px);
+            var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+            for (var r = _tr0; r <= _tr1; r++) {
+                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+                if (_d >= _w.range_min && _d <= _w.range_max) {
+                    draw_hex_batch_fill_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_fill, 0.24);
+                }
+            }
+        }
+    }
+}
+draw_primitive_end();
+
+// PASS 1B: ALL Visible Hex Outlines, Elevation Rings, Cover Borders & Range Outlines in ONE GPU Batch!
+draw_primitive_begin(pr_linelist);
+for (var c = _c_min; c <= _c_max; c++) {
+    var _hx = floor(c * _hex_dx + _cam_px);
+    var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+    for (var r = _r_min; r <= _r_max; r++) {
+        var _hy = floor(r * _hex_dy + _odd_off + _cam_py);
+        draw_hex_batch_line_verts(_hx, _hy, _hex_rad, _col_border, 0.9);
+        if (grid_elev[c][r] > 0) {
+            draw_hex_batch_line_verts(_hx, _hy, _hex_rad * 0.82, _col_ering, 0.28);
+        }
+        var _cv = grid_cover[c][r];
+        if (_cv > 0) {
+            var _fb = make_color_rgb(185, 165, 120);
+            if (_cv == 2) {
+                var _b_own = is_array(grid_base_owner) ? grid_base_owner[c][r] : "NEUTRAL";
+                if (_b_own == "ALLIED") _fb = make_color_rgb(60, 240, 200);
+                else if (_b_own == "HOSTILE") _fb = make_color_rgb(255, 95, 95);
+                else _fb = make_color_rgb(110, 190, 255);
+            }
+            draw_hex_batch_line_verts(_hx, _hy, 24.0 * zoom, _fb, 0.85);
+        }
+    }
+}
+
+if (state == COMBAT_STATE.MOVE_MODE) {
+    var _mv_bd = make_color_rgb(110, 235, 255);
+    var _mv_rad = _hex_rad * 0.94;
+    for (var m = 0; m < array_length(valid_move_tiles); m++) {
+        var _vt = valid_move_tiles[m];
+        if (_vt.col < _c_min || _vt.col > _c_max || _vt.row < _r_min || _vt.row > _r_max) continue;
+        var _mx_h = floor(_vt.col * _hex_dx + _cam_px);
+        var _my_h = floor((_vt.row + (((_vt.col & 1) == 1) ? 0.5 : 0.0)) * _hex_dy + _cam_py);
+        draw_hex_batch_line_verts(_mx_h, _my_h, _mv_rad, _mv_bd, 0.95);
+    }
+} else if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+    var _cur_u = units[selected_unit_idx];
+    if (selected_weapon < array_length(_cur_u.weapons)) {
+        var _w = _cur_u.weapons[selected_weapon];
+        var _atk_bd = make_color_rgb(255, 175, 60);
+        var _atk_rad = _hex_rad * 0.92;
+        var _tc0 = max(_c_min, _cur_u.grid_c - _w.range_max);
+        var _tc1 = min(_c_max, _cur_u.grid_c + _w.range_max);
+        var _tr0 = max(_r_min, _cur_u.grid_r - _w.range_max);
+        var _tr1 = min(_r_max, _cur_u.grid_r + _w.range_max);
+        for (var c = _tc0; c <= _tc1; c++) {
+            var _hx = floor(c * _hex_dx + _cam_px);
+            var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+            for (var r = _tr0; r <= _tr1; r++) {
+                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+                if (_d >= _w.range_min && _d <= _w.range_max) {
+                    draw_hex_batch_line_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_bd, 0.75);
+                }
+            }
+        }
+    }
+}
+
+// Hover Reticle (Crisp Gold-White Hex Outline inside same line batch)
+if (hover_c >= _c_min && hover_c <= _c_max && hover_r >= _r_min && hover_r <= _r_max) {
+    var _hov_x = floor(hover_c * _hex_dx + _cam_px);
+    var _hov_y = floor((hover_r + (((hover_c & 1) == 1) ? 0.5 : 0.0)) * _hex_dy + _cam_py);
+    draw_hex_batch_line_verts(_hov_x, _hov_y, _hex_rad * 0.97, make_color_rgb(255, 235, 120), 1.0);
+    draw_hex_batch_line_verts(_hov_x, _hov_y, _hex_rad * 0.88, c_white, 0.7);
+}
+draw_primitive_end();
+
+// PASS 1C: Batched Text Pass (Elevation & Cover/Base labels — single font texture bind!)
+var _el_col = make_color_rgb(140, 200, 240);
+var _el_sc = 0.52 * zoom;
+var _cv_sc = 0.50 * zoom;
+draw_set_halign(fa_center);
+for (var c = _c_min; c <= _c_max; c++) {
+    var _hx = floor(c * _hex_dx + _cam_px);
+    var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+    for (var r = _r_min; r <= _r_max; r++) {
+        var _hy = floor(r * _hex_dy + _odd_off + _cam_py);
+        var _cv = grid_cover[c][r];
+        if (_cv > 0) {
+            var _fb = make_color_rgb(185, 165, 120);
+            var _lbl = "COVER";
+            if (_cv == 2) {
+                var _b_own = is_array(grid_base_owner) ? grid_base_owner[c][r] : "NEUTRAL";
+                if (_b_own == "ALLIED") { _fb = make_color_rgb(60, 240, 200); _lbl = "BASE [PMC]"; }
+                else if (_b_own == "HOSTILE") { _fb = make_color_rgb(255, 95, 95); _lbl = "BASE [FOE]"; }
+                else { _fb = make_color_rgb(110, 190, 255); _lbl = "BASE"; }
+            }
+            draw_set_color(_fb);
+            draw_text_transformed(_hx, _hy + 11 * zoom, _lbl, _cv_sc, _cv_sc, 0);
+        } else if (grid_elev[c][r] > 0) {
+            draw_set_color(_el_col);
+            draw_text_transformed(_hx, _hy + 14 * zoom, "E+" + string(grid_elev[c][r]), _el_sc, _el_sc, 0);
+        }
+    }
+}
+draw_set_halign(fa_left);
+
 // =========================================================================
 // 1B. GROUND-LEVEL TACTICAL VECTOR MARCH PATH (Dashed March Route)
 // =========================================================================
@@ -127,10 +259,10 @@ if (state == COMBAT_STATE.MOVE_MODE && selected_unit_idx >= 0 && selected_unit_i
 
             var _p = _march_anim;
             while (_p < _dist_px) {
-                var _x1 = _sx + lengthdir_x(_p, _dir_deg);
-                var _y1 = _sy + lengthdir_y(_p, _dir_deg);
-                var _x2 = _sx + lengthdir_x(min(_dist_px, _p + _dash_len), _dir_deg);
-                var _y2 = _sy + lengthdir_y(min(_dist_px, _p + _dash_len), _dir_deg);
+                var _x1 = _src_x + lengthdir_x(_p, _dir_deg);
+                var _y1 = _src_y + lengthdir_y(_p, _dir_deg);
+                var _x2 = _src_x + lengthdir_x(min(_dist_px, _p + _dash_len), _dir_deg);
+                var _y2 = _src_y + lengthdir_y(min(_dist_px, _p + _dash_len), _dir_deg);
 
                 // Contrast Shadow
                 draw_set_color(make_color_rgb(10, 24, 40));
@@ -145,29 +277,14 @@ if (state == COMBAT_STATE.MOVE_MODE && selected_unit_idx >= 0 && selected_unit_i
     }
 }
 
-// 2. ISOMETRIC PAINTERS ALGORITHM DEPTH-SORTED ENTITY RENDERING
+// 2. DEPTH-SORTED DYNAMIC ENTITY RENDERING (Units, Projectiles & FX only)
 // =========================================================================
 var _draw_list = [];
 
-// A. Cover Props / Barricades
-for (var c = 0; c < grid_cols; c++) {
-    for (var r = 0; r < grid_rows; r++) {
-        if (grid_cover[c][r] > 0) {
-            array_push(_draw_list, {
-                type: "COVER",
-                col: c,
-                row: r,
-                elev: grid_elev[c][r],
-                cover_val: grid_cover[c][r],
-                sort_y: (c + r) * 1000 + grid_elev[c][r] * 100 + 20
-            });
-        }
-    }
-}
-
-// B. Mobile Suits
+// A. Mobile Suits
 for (var u = 0; u < array_length(units); u++) {
     var _u = units[u];
+    if (_u.is_destroyed) continue;
     array_push(_draw_list, {
         type: "UNIT",
         unit: _u,
@@ -175,7 +292,7 @@ for (var u = 0; u < array_length(units); u++) {
     });
 }
 
-// C. In-Flight Physical Projectiles
+// B. In-Flight Physical Projectiles
 for (var p = 0; p < array_length(projectiles); p++) {
     var _proj = projectiles[p];
     var _pc = screen_to_iso_col(_proj.cur_x, _proj.cur_y, cam_x, cam_y, zoom);
@@ -187,7 +304,7 @@ for (var p = 0; p < array_length(projectiles); p++) {
     });
 }
 
-// D. Explosions & Sparks FX
+// C. Explosions & Sparks FX
 for (var f = 0; f < array_length(combat_fx); f++) {
     var _fx = combat_fx[f];
     var _fc = screen_to_iso_col(_fx.x, _fx.y, cam_x, cam_y, zoom);
@@ -215,40 +332,8 @@ for (var i = 1; i < _len; i++) {
 for (var i = 0; i < _len; i++) {
     var _item = _draw_list[i];
 
-    // --- Render Tactical Hex Fortification / Cover Markers ---
-    if (_item.type == "COVER") {
-        var _bx = iso_to_screen_x(_item.col, _item.row, _item.elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _by = iso_to_screen_y(_item.col, _item.row, _item.elev, cam_x + _sx, cam_y + _sy, zoom);
-        var _is_bastion = (_item.cover_val == 2);
-        var _b_own = (_is_bastion && is_array(grid_base_owner)) ? grid_base_owner[_item.col][_item.row] : "NEUTRAL";
-        var _fc = make_color_rgb(82, 72, 54);
-        var _fb = make_color_rgb(185, 165, 120);
-        var _lbl = "COVER";
-        if (_is_bastion) {
-            if (_b_own == "ALLIED") {
-                _fc = make_color_rgb(18, 86, 98);
-                _fb = make_color_rgb(60, 240, 200);
-                _lbl = "BASE [PMC]";
-            } else if (_b_own == "HOSTILE") {
-                _fc = make_color_rgb(98, 26, 32);
-                _fb = make_color_rgb(255, 95, 95);
-                _lbl = "BASE [FOE]";
-            } else {
-                _fc = make_color_rgb(36, 72, 112);
-                _fb = make_color_rgb(110, 190, 255);
-                _lbl = "BASE";
-            }
-        }
-        draw_hex_polygon(_bx, _by, 24.0 * zoom, _fc, 0.55, false);
-        draw_hex_polygon(_bx, _by, 24.0 * zoom, _fb, 0.85, true);
-        draw_set_halign(fa_center);
-        draw_set_color(_fb);
-        draw_text_transformed(_bx, _by + 11 * zoom, _lbl, 0.50 * zoom, 0.50 * zoom, 0);
-        draw_set_halign(fa_left);
-    }
-
     // --- Render Gihren's Greed Top-Down Hex Tactical Unit Stack Counter ---
-    else if (_item.type == "UNIT") {
+    if (_item.type == "UNIT") {
         var _u = _item.unit;
         if (_u.is_destroyed) continue;
 
