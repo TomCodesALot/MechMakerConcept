@@ -8329,7 +8329,9 @@ else if (active_tab == 4) {
                     } else {
                         draw_set_color(make_color_rgb(120, 140, 160));
                     }
-                    draw_text(_card_x + 14, _tier_list_y + t * 21, _prefix + _div.tiers[t]);
+                    var _tier_line = _prefix + _div.tiers[t];
+                    var _tl_sc = min(0.86, (_card_w - 28) / max(1, string_width(_tier_line)));
+                    draw_text_transformed(_card_x + 14, _tier_list_y + t * 21, _tier_line, _tl_sc, _tl_sc, 0);
                 }
 
                 // Upgrade Button & Resource Checks
@@ -8549,13 +8551,15 @@ else if (active_tab == 4) {
                 draw_rectangle(_nl_x, _b_y, _nl_x + _b_col_w, _b_y + _b_col_h, true);
 
                 draw_set_color(make_color_rgb(255, 100, 100));
-                draw_text(_nl_x + 14, _b_y + 12, "ACTIVE NEMESIS ACE HIT CONTRACTS (" + string(array_length(_nem_list)) + " ACES TRACKING PMC)");
+                var _nem_hdr = "ACTIVE NEMESIS ACE HIT CONTRACTS (" + string(array_length(_nem_list)) + " ACES TRACKING PMC)";
+                var _nh_sc = min(0.92, (_b_col_w - 28) / max(1, string_width(_nem_hdr)));
+                draw_text_transformed(_nl_x + 14, _b_y + 12, _nem_hdr, _nh_sc, _nh_sc, 0);
                 draw_set_color(make_color_rgb(160, 190, 220));
-                draw_text(_nl_x + 14, _b_y + 30, "Rival megacorporation bounties dispatched to neutralize your prototypes.");
+                draw_text_ext(_nl_x + 14, _b_y + 30, "Rival megacorporation bounties dispatched to neutralize your prototypes.", 16, _b_col_w - 28);
 
                 if (array_length(_nem_list) == 0) {
                     draw_set_color(make_color_rgb(100, 140, 180));
-                    draw_text(_nl_x + 14, _b_y + 80, "No active corporate bounties tracking PMC forces at this time.\nExpand market share or replace mass-production lines to provoke rival syndicates.");
+                    draw_text_ext(_nl_x + 14, _b_y + 80, "No active corporate bounties tracking PMC forces at this time.\nExpand market share or replace mass-production lines to provoke rival syndicates.", 18, _b_col_w - 28);
                 } else {
                     for (var ni = 0; ni < min(4, array_length(_nem_list)); ni++) {
                         var _nem = _nem_list[ni];
@@ -8657,26 +8661,27 @@ else if (active_tab == 4) {
             draw_set_color(make_color_rgb(45, 75, 110));
             draw_rectangle(_rx, _era_y, _rx + _rw, _era_y + 26, true);
 
-            if (_gm.timeline_era == 0) {
-                draw_set_color(make_color_rgb(255, 200, 50));
-                draw_text(_rx + 12, _era_y + 5, "ACTIVE TIMELINE ERA: " + _gm.timeline_era_name + " // THE PROMETHEUS PROTOCOL (NO OTHER MOBILE SUITS EXIST!)");
-            } else {
-                draw_set_color(make_color_rgb(255, 220, 100));
-                draw_text(_rx + 12, _era_y + 5, "ACTIVE TIMELINE ERA: " + _gm.timeline_era_name + " (YEAR " + string(_gm.current_cycle_year) + " // DAY " + string(_gm.current_cycle_day) + ")");
-            }
+            var _era_txt = (_gm.timeline_era == 0)
+                ? ("ACTIVE ERA: " + _gm.timeline_era_name + " (NO OTHER MOBILE SUITS YET)")
+                : ("ACTIVE ERA: " + _gm.timeline_era_name + " (Y" + string(_gm.current_cycle_year) + " D" + string(_gm.current_cycle_day) + ")");
+            draw_set_color(_gm.timeline_era == 0 ? make_color_rgb(255, 200, 50) : make_color_rgb(255, 220, 100));
+            var _et_sc = min(0.86, (_rw - 495) / max(1, string_width(_era_txt)));
+            draw_text_transformed(_rx + 12, _era_y + 6, _era_txt, _et_sc, _et_sc, 0);
 
-            // 4 Segmented Era Status Indicators
-            var _era_w = 110;
+            // 4 Segmented Era Status Indicators (auto-scaled so zero clipping)
+            var _era_w = 112;
             var _era_labels = ["1. EARLY WAR", "2. ESCALATION", "3. TOTAL WAR", "4. APEX CRISIS"];
             for (var er = 0; er < 4; er++) {
-                var _er_x = _rx + _rw - 475 + er * (_era_w + 6);
+                var _er_x = _rx + _rw - 476 + er * (_era_w + 6);
                 var _is_cur = (_gm.timeline_era == (er + 1));
                 var _is_past = (_gm.timeline_era > (er + 1));
                 draw_set_color(_is_cur ? make_color_rgb(20, 60, 85) : (_is_past ? make_color_rgb(12, 36, 20) : make_color_rgb(12, 16, 22)));
                 draw_rectangle(_er_x, _era_y + 3, _er_x + _era_w, _era_y + 23, false);
                 draw_set_color(_is_cur ? make_color_rgb(100, 240, 255) : (_is_past ? c_lime : make_color_rgb(60, 80, 100)));
                 draw_rectangle(_er_x, _era_y + 3, _er_x + _era_w, _era_y + 23, true);
-                draw_text(_er_x + 6, _era_y + 5, _era_labels[er]);
+                draw_set_color(_is_cur ? c_white : (_is_past ? make_color_rgb(150, 245, 170) : make_color_rgb(130, 155, 180)));
+                var _el_sc = min(0.76, (_era_w - 10) / max(1, string_width(_era_labels[er])));
+                draw_text_transformed(_er_x + 5, _era_y + 7, _era_labels[er], _el_sc, _el_sc, 0);
             }
 
             // Sol Market Share & Industrial Monopoly Banner (docs/28)
@@ -8730,49 +8735,69 @@ else if (active_tab == 4) {
                 draw_set_color(_cp.is_acquired ? make_color_rgb(180, 140, 40) : make_color_rgb(30, 50, 75));
                 draw_rectangle(_cdx, _cdy, _cdx + _cd_w, _cdy + _cd_h, true);
 
-                // Line 1: Header & Stock Price
+                // Line 1: Header & Stock Price (non-overlapping)
                 draw_set_color(make_color_rgb(255, 215, 80));
-                draw_text(_cdx + 14, _cdy + 8, _cp.name + " [" + _cp.ticker + "]");
+                var _c_hdr = _cp.name + " [" + _cp.ticker + "]";
+                var _ch_sc = min(0.88, (_cd_w - 270) / max(1, string_width(_c_hdr)));
+                draw_text_transformed(_cdx + 14, _cdy + 7, _c_hdr, _ch_sc, _ch_sc, 0);
 
                 if (_cp.is_acquired) {
                     draw_set_color(c_lime);
-                    draw_text(_cdx + _cd_w - 220, _cdy + 8, "[100% OWNED SUBSIDIARY]");
+                    draw_text_transformed(_cdx + _cd_w - 220, _cdy + 7, "[100% OWNED SUBSIDIARY]", 0.82, 0.82, 0);
                 } else {
                     draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_text(_cdx + _cd_w - 250, _cdy + 8, "Stock: " + string(_cp.share_price_cr) + " Cr/sh | Share: " + string(_cp.market_share_pct) + "%");
+                    var _stk_str = "Stock: " + string(_cp.share_price_cr) + " Cr | Share: " + string(_cp.market_share_pct) + "%";
+                    var _ss_sc = min(0.82, 240 / max(1, string_width(_stk_str)));
+                    draw_text_transformed(_cdx + _cd_w - 246, _cdy + 7, _stk_str, _ss_sc, _ss_sc, 0);
                 }
 
                 var _cp_cat = variable_struct_exists(_gm.competitor_catalog, _cid) ? variable_struct_get(_gm.competitor_catalog, _cid) : undefined;
                 var _b_name = (!is_undefined(_cp_cat)) ? _cp_cat.branch_name : _cp.specialty;
                 var _line_suit = (!is_undefined(_cp_cat) && !is_undefined(_cp_cat.active_line_chassis)) ? _cp_cat.active_line_chassis.name : _cp.flagship_chassis;
+                var _has_real_suit = (is_string(_line_suit) && _line_suit != "" && string_pos("None", _line_suit) == 0 && string_pos("Reverse", _line_suit) == 0);
 
-                // Line 2: CEO & HQ
+                // Line 2: CEO & HQ (auto-scaled left of preview)
                 draw_set_color(make_color_rgb(170, 195, 220));
-                draw_text(_cdx + 14, _cdy + 26, "CEO: " + _cp.ceo + "  |  HQ: " + _cp.hq_location);
+                var _ceo_str = "CEO: " + _cp.ceo + " | HQ: " + _cp.hq_location;
+                var _ceo_sc = min(0.80, (_cd_w - 125) / max(1, string_width(_ceo_str)));
+                draw_text_transformed(_cdx + 14, _cdy + 24, _ceo_str, _ceo_sc, _ceo_sc, 0);
 
                 // Line 3: R&D Doctrine & Active Line Chassis
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_cdx + 14, _cdy + 44, "R&D Doctrine: " + string_copy(_b_name, 1, 14) + " | Active Line Chassis: " + string_copy(_line_suit, 1, 14));
+                var _doc_str = "Doctrine: " + string_copy(_b_name, 1, 16) + " | Chassis: " + (_has_real_suit ? string_copy(_line_suit, 1, 16) : "Developing (Era 0)");
+                var _doc_sc = min(0.78, (_cd_w - 125) / max(1, string_width(_doc_str)));
+                draw_text_transformed(_cdx + 14, _cdy + 40, _doc_str, _doc_sc, _doc_sc, 0);
 
-                // Render Animated Mobile Suit Preview for Corporate Dossier (docs/29)
-                scr_draw_animated_mobile_suit(_line_suit, _cdx + _cd_w - 55, _cdy + 75, 0.45, -1, "idle");
+                // Render Animated Mobile Suit Preview ONLY when real chassis exists (zero pink [MISSING SPRITE] box!)
+                if (_has_real_suit) {
+                    scr_draw_animated_mobile_suit(_line_suit, _cdx + _cd_w - 52, _cdy + 74, 0.42, -1, "idle");
+                } else {
+                    draw_set_color(make_color_rgb(16, 24, 34));
+                    draw_rectangle(_cdx + _cd_w - 102, _cdy + 26, _cdx + _cd_w - 14, _cdy + 78, false);
+                    draw_set_color(make_color_rgb(45, 75, 105));
+                    draw_rectangle(_cdx + _cd_w - 102, _cdy + 26, _cdx + _cd_w - 14, _cdy + 78, true);
+                    draw_set_color(make_color_rgb(130, 165, 200));
+                    draw_text_transformed(_cdx + _cd_w - 94, _cdy + 40, "ERA 0:\nNO RIVAL MS", 0.68, 0.68, 0);
+                }
 
                 // Line 4: Prototype Spec & Player Equity Stake
-                var _x_spec_tag = (!is_undefined(_cp_cat) && _cp_cat.has_rare_x_spec && !is_undefined(_cp_cat.rare_x_chassis)) ? ("[PROTOTYPE X-SPEC: " + _cp_cat.rare_x_chassis.name + "] ") : "";
+                var _x_spec_tag = (!is_undefined(_cp_cat) && _cp_cat.has_rare_x_spec && !is_undefined(_cp_cat.rare_x_chassis)) ? ("[X-SPEC: " + _cp_cat.rare_x_chassis.name + "] ") : "";
                 var _stake_badge = (_cp.player_equity_pct >= 100.0) ? "[ACQUIRED]" :
                                   ((_cp.player_equity_pct >= 51.0) ? "[MAJORITY 51%+]" :
                                   ((_cp.player_equity_pct >= 25.0) ? "[BOARD SEAT]" :
                                   ((_cp.player_equity_pct >= 10.0) ? "[STAKEHOLDER]" : "")));
                 var _stk_col = (_cp.player_equity_pct >= 51.0) ? c_lime : ((_cp.player_equity_pct >= 25.0) ? make_color_rgb(100, 220, 255) : make_color_rgb(255, 215, 100));
                 draw_set_color(_stk_col);
-                draw_text(_cdx + 14, _cdy + 58, _x_spec_tag + "Stake: " + string(_cp.player_shares) + " sh (" + string(_cp.player_equity_pct) + "%) " + _stake_badge + " | +" + string(_cp.dividend_per_turn) + " Cr/T");
+                var _st_line = _x_spec_tag + "Stake: " + string(_cp.player_shares) + " sh (" + string(_cp.player_equity_pct) + "%) " + _stake_badge + " | +" + string(_cp.dividend_per_turn) + " Cr/T";
+                var _st_sc = min(0.76, (_cd_w - 125) / max(1, string_width(_st_line)));
+                draw_text_transformed(_cdx + 14, _cdy + 56, _st_line, _st_sc, _st_sc, 0);
 
                 // Prometheus Reverse-Engineering Progress (doc 38)
                 var _re_prog = (variable_instance_exists(_gm, "reverse_engineering_progress") && variable_struct_exists(_gm.reverse_engineering_progress, _cid)) ? variable_struct_get(_gm.reverse_engineering_progress, _cid) : 0.0;
                 var _re_status = (_re_prog >= 100.0) ? "DEPLOYED" : (_re_prog >= 75.0 ? "Retooling" : (_re_prog >= 50.0 ? "Hybrid" : (_re_prog >= 25.0 ? "Salvage" : "Telemetry")));
                 var _re_col = (_re_prog >= 100.0) ? c_red : ((_re_prog >= 50.0) ? make_color_rgb(255, 170, 40) : make_color_rgb(100, 220, 255));
                 draw_set_color(_re_col);
-                draw_text(_cdx + 14, _cdy + 72, "Reverse-Eng: " + string_format(_re_prog, 1, 1) + "% [" + _re_status + "]");
+                draw_text_transformed(_cdx + 14, _cdy + 70, "Reverse-Eng: " + string_format(_re_prog, 1, 1) + "% [" + _re_status + "]", 0.76, 0.76, 0);
 
                 // Line 5: Corporate Hostility Gauge
                 var _hbar_x = _cdx + 14;
@@ -8874,9 +8899,9 @@ else if (active_tab == 4) {
                     draw_text(_sab_x + 14, _btn_y2 + 9, "[SABOTAGE R&D: -50k Cr]");
 
                     // Button 6: Intercept Rival Contract / Supply Deal (Milestone 54)
-                    var _btn_y3 = _btn_y2 + 38;
+                    var _btn_y3 = _btn_y2 + 37;
                     var _ic_w = _cd_w - 28;
-                    var _ic_hov = (_mx >= _cdx + 14 && _mx <= _cdx + 14 + _ic_w && _my >= _btn_y3 && _my <= _btn_y3 + 24);
+                    var _ic_hov = (_mx >= _cdx + 14 && _mx <= _cdx + 14 + _ic_w && _my >= _btn_y3 && _my <= _btn_y3 + 22);
                     if (_ic_hov && _click) {
                         if (_cid == "corp_vhi") {
                             scr_vn_start_episode("ep_trade_rival_valkyrie_deal");
@@ -8889,20 +8914,16 @@ else if (active_tab == 4) {
                             scr_audio_play_ui("confirm");
                         }
                     }
-                    draw_set_color(_ic_hov ? make_color_rgb(40, 80, 110) : make_color_rgb(18, 36, 52));
-                    draw_rectangle(_cdx + 14, _btn_y3, _cdx + 14 + _ic_w, _btn_y3 + 24, false);
-                    draw_set_color(_ic_hov ? make_color_rgb(100, 240, 255) : make_color_rgb(60, 140, 180));
-                    draw_rectangle(_cdx + 14, _btn_y3, _cdx + 14 + _ic_w, _btn_y3 + 24, true);
-                    draw_set_color(_ic_hov ? c_white : make_color_rgb(200, 235, 255));
-                    draw_text_transformed(_cdx + 24, _btn_y3 + 5, ">> INTERCEPT RIVAL MEGA-CONTRACT // ESPIONAGE <<", 0.75, 0.75, 0);
+                    scr_draw_snes_button(_cdx + 14, _btn_y3, _ic_w, 22, ">> INTERCEPT RIVAL MEGA-CONTRACT // ESPIONAGE <<", _ic_hov, false, make_color_rgb(100, 225, 255));
 
-                    // Line below buttons: Strategic Perks Notice
-                    draw_set_color(make_color_rgb(160, 190, 220));
-                    var _perk_note = (_cp.player_equity_pct >= 51.0) ? "Majority Stake active: 10% gross profit royalty extracted per turn & trial veto enabled!" :
-                                     ((_cp.player_equity_pct >= 25.0) ? "Board Seat active: +8 PTS Fly-Off trial insight bonus & R&D tree unlocked!" :
-                                     ((_cp.player_equity_pct >= 10.0) ? "Stakeholder active: +3 PTS Fly-Off trial insight bonus & steady per-turn dividend!" :
-                                     "Acquire 51%+ controlling interest or submit 100% tender offer to initiate hostile buyout."));
-                    draw_text_ext(_cdx + 14, _btn_y2 + 40, _perk_note, 14, _cd_w - 28);
+                    // Single-line auto-scaled Strategic Perks Notice cleanly BELOW Button 6 (zero overlap!)
+                    draw_set_color(make_color_rgb(150, 185, 220));
+                    var _perk_note = (_cp.player_equity_pct >= 51.0) ? "Majority Stake: 10% royalty/turn + trial veto active!" :
+                                     ((_cp.player_equity_pct >= 25.0) ? "Board Seat: +8 Fly-Off insight & R&D unlocked!" :
+                                     ((_cp.player_equity_pct >= 10.0) ? "Stakeholder: +3 Fly-Off insight & per-turn dividend!" :
+                                     "Reach 51%+ equity or 100% tender offer to launch hostile buyout."));
+                    var _pn_sc = min(0.72, (_cd_w - 28) / max(1, string_width(_perk_note)));
+                    draw_text_transformed(_cdx + 14, _btn_y3 + 25, _perk_note, _pn_sc, _pn_sc, 0);
                 }
             }
             }
