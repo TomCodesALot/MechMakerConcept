@@ -2321,6 +2321,7 @@ if (instance_exists(obj_GameManager)) {
                 add_log("[LOW FUEL] Insufficient Tritium — deploying on reserve power (-2 AP / -25% Eva)!");
             }
         }
+        var _used_allied_pilot_ids = [];
         for (var m = 0; m < min(array_length(_sortie_list), 4); m++) {
             var _dm_idx = _sortie_list[m];
             if (_dm_idx < 0 || _dm_idx >= array_length(_dmechs)) continue;
@@ -2500,16 +2501,23 @@ if (instance_exists(obj_GameManager)) {
                             break;
                         }
                     }
-                    // Fallback: if unassigned, seat a healthy roster pilot matching slot index
-                    if (is_undefined(_matched_plt) && m < array_length(_rplist)) {
-                        var _fb_p = _rplist[m];
-                        if (is_struct(_fb_p)) {
+                    // Fallback: if unassigned, seat the first unused healthy roster pilot
+                    if (is_undefined(_matched_plt)) {
+                        for (var _fbi = 0; _fbi < array_length(_rplist); _fbi++) {
+                            var _fb_p = _rplist[_fbi];
+                            if (!is_struct(_fb_p)) continue;
                             scr_pilot_ensure_stats(_fb_p);
-                            if (_fb_p.is_alive && _fb_p.status == "ACTIVE") _matched_plt = _fb_p;
+                            var _fb_id = variable_struct_get(_fb_p, "character_id") ?? (variable_struct_get(_fb_p, "id") ?? _fb_p.name);
+                            if (_fb_p.is_alive && _fb_p.status == "ACTIVE" && array_get_index(_used_allied_pilot_ids, _fb_id) == -1) {
+                                _matched_plt = _fb_p;
+                                break;
+                            }
                         }
                     }
                 }
                 if (!is_undefined(_matched_plt)) {
+                    var _mp_uid = variable_struct_get(_matched_plt, "character_id") ?? (variable_struct_get(_matched_plt, "id") ?? _matched_plt.name);
+                    array_push(_used_allied_pilot_ids, _mp_uid);
                     _au.pilot_struct   = _matched_plt;
                     _au.pilot_name     = _matched_plt.name;
                     _au.character_id   = variable_struct_get(_matched_plt, "character_id") ?? (variable_struct_get(_matched_plt, "id") ?? _au.id);
@@ -2524,7 +2532,7 @@ if (instance_exists(obj_GameManager)) {
                         _au.is_custom_ace = true;
                         if (variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
                             _au.components.torso.max = floor(_au.components.torso.max * 1.15);
-                            _au.components.torso.cur = _au.components.torso.max;
+                            _au.components.torso.cur = min(_au.components.torso.max, max(1, floor(_au.components.torso.cur * 1.15)));
                         }
                         if (variable_struct_exists(_au, "weapons")) {
                             for (var awi = 0; awi < array_length(_au.weapons); awi++) {
@@ -2538,7 +2546,7 @@ if (instance_exists(obj_GameManager)) {
                         else if (string_pos("Blitzkrieg", _matched_plt.ace_perk) > 0) { _au.max_ap += 1; _au.current_ap += 1; }
                         else if (string_pos("Iron Will", _matched_plt.ace_perk) > 0 && variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
                             _au.components.torso.max = floor(_au.components.torso.max * 1.10);
-                            _au.components.torso.cur = _au.components.torso.max;
+                            _au.components.torso.cur = min(_au.components.torso.max, max(1, floor(_au.components.torso.cur * 1.10)));
                         }
                         add_log("[ACE CUSTOM BOND] " + _matched_plt.name + " tuned " + _au.callsign + " (+15% HP/DMG + " + _matched_plt.ace_perk + ")!");
                     }
@@ -2584,6 +2592,7 @@ if (instance_exists(obj_GameManager)) {
                     _eu.evasion  = clamp(floor(_eu.evasion  * 0.55 + max(0, _ep_pick.reflex - 50) * 0.55), 5, 78);
                     if (_ep_pick.is_ace) {
                         _eu.callsign = _ep_pick.callsign + " [ACE]";
+                        if (_era >= 3 && _eu.id != "HOSTILE_0") { _eu.max_ap += 1; _eu.current_ap += 1; }
                         if (string_pos("Blitzkrieg", _ep_pick.ace_perk) > 0) { _eu.max_ap += 1; _eu.current_ap += 1; }
                         else if (string_pos("Deadeye", _ep_pick.ace_perk) > 0) _eu.accuracy = min(98, _eu.accuracy + 10);
                         else if (string_pos("Phantom", _ep_pick.ace_perk) > 0) _eu.evasion = min(82, _eu.evasion + 12);

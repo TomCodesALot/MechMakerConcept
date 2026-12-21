@@ -945,7 +945,8 @@ switch (state) {
                 }
 
                 // 60% ally initiative (player squad tactical edge), 40% hostile counter-salvo
-                if (irandom(99) < 60) {
+                var _h_atk = _living_hostiles[irandom(array_length(_living_hostiles) - 1)];
+                if (irandom(99) < 60 && array_length(_a_unit.weapons) > 0) {
                     var _w = _a_unit.weapons[0];
                     for (var wi = 1; wi < array_length(_a_unit.weapons); wi++) {
                         if ((variable_struct_get(_a_unit.weapons[wi], "damage") ?? 0) > (variable_struct_get(_w, "damage") ?? 0)) _w = _a_unit.weapons[wi];
@@ -955,12 +956,12 @@ switch (state) {
                     _a_unit.anim_timer = 18;
                     spawn_combat_projectile(_a_unit, _h_unit, _w);
                     state = COMBAT_STATE.ATTACK_EXECUTION;
-                } else {
-                    var _w = _h_unit.weapons[irandom(array_length(_h_unit.weapons) - 1)];
-                    _h_unit.facing = iso_get_facing(_h_unit.grid_c, _h_unit.grid_r, _low_ally.grid_c, _low_ally.grid_r);
-                    _h_unit.anim_state = variable_struct_get(_w, "anim_state") ?? "fire_rifle";
-                    _h_unit.anim_timer = 18;
-                    spawn_combat_projectile(_h_unit, _low_ally, _w);
+                } else if (array_length(_h_atk.weapons) > 0) {
+                    var _w = _h_atk.weapons[irandom(array_length(_h_atk.weapons) - 1)];
+                    _h_atk.facing = iso_get_facing(_h_atk.grid_c, _h_atk.grid_r, _low_ally.grid_c, _low_ally.grid_r);
+                    _h_atk.anim_state = variable_struct_get(_w, "anim_state") ?? "fire_rifle";
+                    _h_atk.anim_timer = 18;
+                    spawn_combat_projectile(_h_atk, _low_ally, _w);
                     state = COMBAT_STATE.ATTACK_EXECUTION;
                 }
                 if (irandom(5) == 0) turn_number++;

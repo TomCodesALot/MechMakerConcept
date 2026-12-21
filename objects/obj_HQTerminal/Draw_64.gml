@@ -171,7 +171,7 @@ for (var di = 0; di < array_length(_decks); di++) {
     var _deck = _decks[di];
     var _bx = _d_x0 + di * (_d_w + _d_gap);
     var _is_cur = (active_tab == _deck.id);
-    var _dhov = (_mx >= _bx && _mx <= _bx + _d_w && _my >= _d_y && _my <= _d_y + _d_h);
+    var _dhov = (!weld_active && _mx >= _bx && _mx <= _bx + _d_w && _my >= _d_y && _my <= _d_y + _d_h);
     
     if (_dhov && _click) {
         if (active_tab != _deck.id) {
@@ -5342,7 +5342,7 @@ else if (active_tab == 1) {
     for (var fst = 0; fst < 3; fst++) {
         var _fsx = _pan_x + 20 + fst * (_fsub_w + 12);
         var _fst_active = (factory_subtab == fst);
-        var _fst_hov = (_mx >= _fsx && _mx <= _fsx + _fsub_w && _my >= _fsub_y && _my <= _fsub_y + 30);
+        var _fst_hov = (!weld_active && _mx >= _fsx && _mx <= _fsx + _fsub_w && _my >= _fsub_y && _my <= _fsub_y + 30);
         if (_fst_hov && _click) { factory_subtab = fst; scr_audio_play_ui("click"); }
 
         draw_set_color(_fst_active ? make_color_rgb(25, 55, 88) : (_fst_hov ? make_color_rgb(18, 38, 60) : make_color_rgb(12, 20, 32)));
@@ -5418,7 +5418,7 @@ else if (active_tab == 1) {
 
             if (array_length(_vis_indices) == 0) {
                 draw_set_color(make_color_rgb(160, 190, 220));
-                draw_text(_fl_x + 20, _fl_y + 92, "No mechs match this filter. Click [2. QUICK BUILD & PILOTS] to forge a new mech!");
+                draw_text(_fl_x + 20, _fl_y + 92, "No mechs match this filter. Click [2. MECH BUILDER] to forge a new mech!");
             } else {
                 hangar_fleet_selected_idx = clamp(hangar_fleet_selected_idx, 0, max(0, _dm_cnt - 1));
                 for (var vi = 0; vi < min(7, array_length(_vis_indices)); vi++) {
@@ -5564,39 +5564,43 @@ else if (active_tab == 1) {
                     if (mech_paint_schemes[pt_i].id == _cur_pid) { _cur_pidx = pt_i; break; }
                 }
 
-                // Refit 1: Primary Weapon
+                // Refit 1: Primary Weapon (shows exact upgrade cost on button!)
                 var _rf1_x = _fl_rx + 22;
+                var _rf1_nxt = (_cur_pi + 1) mod 4;
+                var _rf1_cost = (_rf1_nxt > _cur_pi) ? 5000 : 0;
+                var _rf1_can = (_rf1_cost == 0 || _gm.funds >= _rf1_cost);
                 var _rf1_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf1_hov && _click) {
-                    var _nxt_pi = (_cur_pi + 1) mod 4;
-                    var _up_cost = (_nxt_pi > _cur_pi) ? 5000 : 0;
-                    if (_up_cost == 0 || _gm.spend_funds(_up_cost)) {
-                        _sel_m.weapons[0] = _rf_prim_ids[_nxt_pi];
-                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_nxt_pi] + (_up_cost > 0 ? " (-5,000 Cr)" : " (Standard)"), c_aqua);
+                    if (_rf1_cost == 0 || _gm.spend_funds(_rf1_cost)) {
+                        _sel_m.weapons[0] = _rf_prim_ids[_rf1_nxt];
+                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + (_rf1_cost > 0 ? " (-5,000 Cr)" : " (Reset Free)"), c_aqua);
                         scr_audio_play_ui("confirm");
                     } else {
                         show_toast("NEED 5,000 Cr TO UPGRADE WEAPON!", c_red);
                         scr_audio_play_ui("cancel");
                     }
                 }
-                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, "WPN: " + _rf_prim_lbl[_cur_pi], _rf1_hov, false, make_color_rgb(255, 195, 70));
+                var _rf1_lbl = "WPN: " + _rf_prim_lbl[_cur_pi] + (_rf1_cost > 0 ? " (+5k)" : " (MAX)");
+                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, _rf1_hov, false, _rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75));
 
-                // Refit 2: Melee Weapon
+                // Refit 2: Melee Weapon (shows exact upgrade cost on button!)
                 var _rf2_x = _rf1_x + _rf_w + 6;
+                var _rf2_nxt = (_cur_mi + 1) mod 4;
+                var _rf2_cost = (_rf2_nxt > _cur_mi) ? 4000 : 0;
+                var _rf2_can = (_rf2_cost == 0 || _gm.funds >= _rf2_cost);
                 var _rf2_hov = (_mx >= _rf2_x && _mx <= _rf2_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf2_hov && _click) {
-                    var _nxt_mi = (_cur_mi + 1) mod 4;
-                    var _mel_cost = (_nxt_mi > _cur_mi) ? 4000 : 0;
-                    if (_mel_cost == 0 || _gm.spend_funds(_mel_cost)) {
-                        _sel_m.weapons[1] = _rf_mel_ids[_nxt_mi];
-                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_nxt_mi] + (_mel_cost > 0 ? " (-4,000 Cr)" : " (Standard)"), c_aqua);
+                    if (_rf2_cost == 0 || _gm.spend_funds(_rf2_cost)) {
+                        _sel_m.weapons[1] = _rf_mel_ids[_rf2_nxt];
+                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + (_rf2_cost > 0 ? " (-4,000 Cr)" : " (Reset Free)"), c_aqua);
                         scr_audio_play_ui("confirm");
                     } else {
                         show_toast("NEED 4,000 Cr TO UPGRADE MELEE!", c_red);
                         scr_audio_play_ui("cancel");
                     }
                 }
-                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, "MEL: " + _rf_mel_lbl[_cur_mi], _rf2_hov, false, make_color_rgb(130, 220, 255));
+                var _rf2_lbl = "MEL: " + _rf_mel_lbl[_cur_mi] + (_rf2_cost > 0 ? " (+4k)" : " (MAX)");
+                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, _rf2_lbl, _rf2_hov, false, _rf2_can ? make_color_rgb(130, 220, 255) : make_color_rgb(160, 75, 75));
 
                 // Refit 3: Custom Paint Scheme (Free instant repaint!)
                 var _rf3_x = _rf2_x + _rf_w + 6;
@@ -5831,7 +5835,7 @@ else if (active_tab == 1) {
             var _am_w = floor((_c1_w - 36) / 2);
             var _al_hov = (!weld_active && _mx >= _c1_x + 14 && _mx <= _c1_x + 14 + _am_w && _my >= _am_y && _my <= _am_y + 32);
             if (_al_hov && _click) { assembly_alloy_idx = (assembly_alloy_idx + 1) mod array_length(_all_ids); scr_audio_play_ui("click"); }
-            scr_draw_snes_button(_c1_x + 14, _am_y, _am_w, 32, _alloy_ok ? ("ALLOY: " + _cur_albl) : "LOCKED ALLOY", _al_hov, false, _alloy_ok ? make_color_rgb(255, 195, 70) : make_color_rgb(150, 70, 70));
+            scr_draw_snes_button(_c1_x + 14, _am_y, _am_w, 32, _alloy_ok ? ("ALLOY: " + _cur_albl) : ("LOCKED: " + _cur_albl), _al_hov, false, _alloy_ok ? make_color_rgb(255, 195, 70) : make_color_rgb(150, 70, 70));
 
             var _ml_x = _c1_x + 22 + _am_w;
             var _ml_hov = (!weld_active && _mx >= _ml_x && _mx <= _ml_x + _am_w && _my >= _am_y && _my <= _am_y + 32);
@@ -5839,7 +5843,9 @@ else if (active_tab == 1) {
             scr_draw_snes_button(_ml_x, _am_y, _am_w, 32, "MELEE: " + _cur_mlbl, _ml_hov, false, make_color_rgb(130, 220, 255));
 
             draw_set_color(make_color_rgb(150, 190, 225));
-            draw_text_transformed(_c1_x + 16, _am_y + 40, "Alloy Stock: " + string(_have_al) + "x " + _cur_albl + " (Need " + string(_alloy_req) + "x) — Smelt more in [3] R&D Forge", 0.72, 0.72, 0);
+            var _stk_l = "Stock: " + string(_have_al) + "x " + _cur_albl + " (Need " + string(_alloy_req) + "x) | Smelt in [3] R&D";
+            var _stk_sc = min(0.74, (_c1_w - 32) / max(1, string_width(_stk_l)));
+            draw_text_transformed(_c1_x + 16, _am_y + 40, _stk_l, _stk_sc, _stk_sc, 0);
 
             // -----------------------------------------------------------------
             // COL 2: LIVE VISUAL PREVIEW + CERTIFIED BLUEPRINTS (INSTANT BUILD)
@@ -5866,7 +5872,9 @@ else if (active_tab == 1) {
             for (var gy = _vp_y + 24; gy < _vp_y + _vp_h; gy += 32) draw_line(_vp_x, gy, _vp_x + _vp_w, gy);
 
             draw_set_color(make_color_rgb(120, 200, 245));
-            draw_text_transformed(_vp_x + 10, _vp_y + 6, _wclass + "  |  " + _af_item.name + "  |  " + _ap_item.name, 0.74, 0.74, 0);
+            var _vp_hdr = _wclass + " | " + _af_item.name + " | " + _ap_item.name;
+            var _vph_sc = min(0.74, (_vp_w - 20) / max(1, string_width(_vp_hdr)));
+            draw_text_transformed(_vp_x + 10, _vp_y + 6, _vp_hdr, _vph_sc, _vph_sc, 0);
             scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
 
             // Frame Silhouette & Paint Pickers
@@ -5909,12 +5917,13 @@ else if (active_tab == 1) {
                     draw_text_transformed(_vp_x + 10, _by + 27, _bt2, _bt2_sc, _bt2_sc, 0);
 
                     var _mp_x = _vp_x + _vp_w - 118;
+                    var _mp_can = (_gm.funds >= _cb.cost_cr && _gm.get_alloy(_cb.alloy_id) >= _cb.alloy_req);
                     var _mp_h = (!weld_active && _mx >= _mp_x && _mx <= _mp_x + 110 && _my >= _by + 10 && _my <= _by + 42);
                     if (_mp_h && _click) {
-                        _gm.mass_produce_certified_blueprint(bi);
-                        scr_audio_play_ui("confirm");
+                        if (_gm.mass_produce_certified_blueprint(bi)) scr_audio_play_ui("confirm");
+                        else scr_audio_play_ui("cancel");
                     }
-                    scr_draw_snes_button(_mp_x, _by + 10, 110, 32, "INSTANT BUILD", _mp_h, false, make_color_rgb(80, 240, 145));
+                    scr_draw_snes_button(_mp_x, _by + 10, 110, 32, "INSTANT BUILD", _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
                 }
             }
 
@@ -6020,9 +6029,10 @@ else if (active_tab == 1) {
             var _fp_btn_y = _cost_y + 56;
             var _fp_btn_h = (!weld_active && _mx >= _c3_x + 14 && _mx <= _c3_x + _c3_w - 14 && _my >= _fp_btn_y && _my <= _fp_btn_y + 42);
             if (_fp_btn_h && _click) {
-                if (!_is_power_stable) show_toast("REACTOR OVERLOAD! Pick a stronger Core or lighter parts.", c_red);
-                else if (!_can_pay_cr) show_toast("NEED " + string(_total_cost_cr) + " Cr TO FORGE PROTOTYPE!", c_red);
-                else if (!_can_pay_al) show_toast("NEED " + string(_alloy_req) + "x " + _cur_albl + "!", c_red);
+                if (!_is_power_stable) { show_toast("REACTOR OVERLOAD! Pick a stronger Core or lighter parts.", c_red); scr_audio_play_ui("cancel"); }
+                else if (!_alloy_ok) { show_toast("ALLOY LOCKED (" + _cur_albl + ") — Unlock in [3] R&D Forge!", c_red); scr_audio_play_ui("cancel"); }
+                else if (!_can_pay_cr) { show_toast("NEED " + string(_total_cost_cr) + " Cr TO FORGE PROTOTYPE!", c_red); scr_audio_play_ui("cancel"); }
+                else if (!_can_pay_al) { show_toast("NEED " + string(_alloy_req) + "x " + _cur_albl + "!", c_red); scr_audio_play_ui("cancel"); }
                 else {
                     pending_unified_prototype = _proto_spec;
                     weld_start_calibration(0);
@@ -6038,12 +6048,12 @@ else if (active_tab == 1) {
                 if (_can_build) {
                     _gm.commission_unified_prototype(_proto_spec, "B", false, { hp_pct: 4, move_bonus: 0, acc_bonus: 0, ap_bonus: 0, dmg_pct: 0 });
                     scr_audio_play_ui("confirm");
-                } else {
-                    show_toast("CHECK POWER, CREDITS & ALLOY STOCK!", c_red);
-                    scr_audio_play_ui("cancel");
-                }
+                } else if (!_is_power_stable) { show_toast("REACTOR OVERLOAD! Fix power balance first.", c_red); scr_audio_play_ui("cancel"); }
+                else if (!_alloy_ok) { show_toast("ALLOY LOCKED (" + _cur_albl + ") — Unlock in [3] R&D Forge!", c_red); scr_audio_play_ui("cancel"); }
+                else if (!_can_pay_cr) { show_toast("NEED " + string(_total_cost_cr) + " Cr TO BUILD!", c_red); scr_audio_play_ui("cancel"); }
+                else { show_toast("NEED " + string(_alloy_req) + "x " + _cur_albl + "!", c_red); scr_audio_play_ui("cancel"); }
             }
-            scr_draw_snes_button(_c3_x + 14, _ib_btn_y, _gw_g, 32, "INSTANT BUILD (B-GRADE & SAVE BLUEPRINT)", _ib_btn_h, false, make_color_rgb(100, 200, 255));
+            scr_draw_snes_button(_c3_x + 14, _ib_btn_y, _gw_g, 32, "INSTANT BUILD (B-GRADE & SAVE BLUEPRINT)", _ib_btn_h, false, _can_build ? make_color_rgb(100, 200, 255) : make_color_rgb(130, 80, 80));
         }
 
         if (weld_active) {
@@ -6054,6 +6064,18 @@ else if (active_tab == 1) {
             draw_set_alpha(1.0);
 
             scr_draw_snes_panel(_mw_x, _mw_y, _mw_w, _mw_h, "FANTASY-FORGE // 5-STAGE MECH ASSEMBLY", make_color_rgb(255, 200, 70), false, 0.05);
+            if (build_mg_stage < 5) {
+                var _ab_bx = _mw_x + _mw_w - 110;
+                var _ab_by = _mw_y + 4;
+                var _ab_hov = (_mx >= _ab_bx && _mx <= _ab_bx + 98 && _my >= _ab_by && _my <= _ab_by + 24);
+                if (_ab_hov && _click) {
+                    weld_active = false;
+                    pending_unified_prototype = undefined;
+                    show_toast("PROTOTYPE CALIBRATION ABORTED (NO RESOURCES SPENT)", c_orange);
+                    scr_audio_play_ui("cancel");
+                }
+                scr_draw_snes_button(_ab_bx, _ab_by, 98, 24, "[ABORT]", _ab_hov, false, make_color_rgb(255, 95, 85));
+            }
             var _st_names = [
                 "STAGE 1/5: ALLOY FITTING (WELD 3 SEAMS)",
                 "STAGE 2/5: LEG ACTUATORS (ALTERNATE L/R PUMP)",
@@ -8087,11 +8109,11 @@ else if (active_tab == 4) {
                         draw_text_transformed(_nr_x + 22, _py2 + 5, _pr_hdr, _pr_hsc, _pr_hsc, 0);
 
                         draw_set_color(make_color_rgb(180, 210, 240));
-                        var _pr_sub = "Loyalty: " + string(variable_struct_get(_pr, "brig_loyalty") ?? 60) + "%  |  Held: " + string(variable_struct_get(_pr, "brig_turns_held") ?? 0) + "t  |  Escape Risk: " + string(_esc_risk) + "%/t";
+                        var _pr_sub = "Loyalty: " + string(variable_struct_get(_pr, "brig_loyalty") ?? 60) + "%  |  Held: " + string(variable_struct_get(_pr, "brig_turns_held") ?? 0) + " turns  |  Escape: " + string(_esc_risk) + "%/turn";
                         var _pr_ssc = min(0.78, (_b_col_w - 40) / max(1, string_width(_pr_sub)));
                         draw_text_transformed(_nr_x + 22, _py2 + 22, _pr_sub, _pr_ssc, _pr_ssc, 0);
 
-                        // 3 Dragon Force Brig Actions: [RECRUIT %] | [RELEASE] | [EXECUTE]
+                        // 3 Dragon Force Brig Actions: [RECRUIT %] | [FREE (+REP)] | [EXECUTE (2-Click Confirm)]
                         var _act_w = floor((_b_col_w - 48) / 3);
                         var _act_y = _py2 + 44;
 
@@ -8099,6 +8121,7 @@ else if (active_tab == 4) {
                         var _a1_x = _nr_x + 18;
                         var _a1_hov = (_mx >= _a1_x && _mx <= _a1_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
                         if (_a1_hov && _click && !is_undefined(_nem_mgr)) {
+                            brig_exec_confirm_id = "";
                             _nem_mgr.recruit_prisoner(_pr.id);
                             scr_audio_play_ui("confirm");
                             break;
@@ -8109,21 +8132,30 @@ else if (active_tab == 4) {
                         var _a2_x = _a1_x + _act_w + 6;
                         var _a2_hov = (_mx >= _a2_x && _mx <= _a2_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
                         if (_a2_hov && _click && !is_undefined(_nem_mgr)) {
+                            brig_exec_confirm_id = "";
                             _nem_mgr.release_prisoner(_pr.id);
                             scr_audio_play_ui("confirm");
                             break;
                         }
-                        scr_draw_snes_button(_a2_x, _act_y, _act_w, 32, "RELEASE (+HONOR)", _a2_hov, false, make_color_rgb(100, 210, 255));
+                        scr_draw_snes_button(_a2_x, _act_y, _act_w, 32, "FREE (+FACTION REP)", _a2_hov, false, make_color_rgb(100, 210, 255));
 
-                        // Action 3: Execute (Permanent KIA)
+                        // Action 3: Execute (2-Click Safety Confirm — Permanent KIA)
                         var _a3_x = _a2_x + _act_w + 6;
                         var _a3_hov = (_mx >= _a3_x && _mx <= _a3_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
+                        var _is_ex_arm = (brig_exec_confirm_id == _pr.id);
                         if (_a3_hov && _click && !is_undefined(_nem_mgr)) {
-                            _nem_mgr.execute_prisoner(_pr.id);
-                            scr_audio_play_ui("cancel");
-                            break;
+                            if (_is_ex_arm) {
+                                brig_exec_confirm_id = "";
+                                _nem_mgr.execute_prisoner(_pr.id);
+                                scr_audio_play_ui("cancel");
+                                break;
+                            } else {
+                                brig_exec_confirm_id = _pr.id;
+                                show_toast("CLICK AGAIN TO PERMANENTLY EXECUTE " + _pr.name + " (KIA)!", c_red);
+                                scr_audio_play_ui("click");
+                            }
                         }
-                        scr_draw_snes_button(_a3_x, _act_y, _act_w, 32, "EXECUTE (KIA)", _a3_hov, false, make_color_rgb(255, 95, 85));
+                        scr_draw_snes_button(_a3_x, _act_y, _act_w, 32, _is_ex_arm ? "CONFIRM KIA?" : "EXECUTE (KIA)", _a3_hov, _is_ex_arm, make_color_rgb(255, 95, 85));
                     }
                 }
             } else {
@@ -8881,6 +8913,19 @@ else if (active_tab == 5) {
         }
 
         scr_draw_snes_button(_int_btn_x, _int_btn_y, _int_btn_w, _int_btn_h, ">> [INTERROGATE // CONVERSION CUTSCENE] <<", _int_hov, false, make_color_rgb(255, 170, 50));
+
+        // Direct Shortcut to Live Dragon Force Prisoner Brig (eliminates split-brain hunting!)
+        var _lb_x = _int_btn_x + _int_btn_w + 16;
+        var _lb_w = 340;
+        var _lb_cnt = (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "prisoner_list")) ? array_length(obj_NemesisManager.prisoner_list) : 0;
+        var _lb_hov = (_mx >= _lb_x && _mx <= _lb_x + _lb_w && _my >= _int_btn_y && _my <= _int_btn_y + _int_btn_h);
+        if (_lb_hov && _click) {
+            active_tab = 4;
+            flagship_subtab = 2;
+            espionage_brig_view_mode = true;
+            scr_audio_play_ui("tab");
+        }
+        scr_draw_snes_button(_lb_x, _int_btn_y, _lb_w, _int_btn_h, ">> OPEN LIVE PRISONER BRIG (" + string(_lb_cnt) + " POW) >>", _lb_hov, false, make_color_rgb(80, 235, 145));
 
         draw_set_color(make_color_rgb(160, 190, 220));
         draw_text_transformed(_brig_x + 16, _brig_y + 112, "Tri-Pillar Outcomes: Mercenary Commission (+Ace Pilot) | Coerce Telemetry (+Tungsten) | Ransom (+45k Cr)", 0.72, 0.72, 0);

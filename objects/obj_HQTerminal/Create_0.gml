@@ -79,6 +79,7 @@ showing_retire_modal = false;
 showing_victory_modal = false;
 assembly_autotune_enabled = false;
 espionage_brig_view_mode = false;
+brig_exec_confirm_id = "";
 launch_crisis_boss_sortie = function() {
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.launch_crisis_boss_sortie = true;

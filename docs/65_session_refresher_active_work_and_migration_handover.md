@@ -46,8 +46,12 @@
 - [x] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass:**
   * Compressed Era 0→4 escalation to a punchy 45-turn war curve (**Era 2 @ Turn 12 / 24% control**, **Era 3 @ Turn 26 / 42%**, **Era 4 @ Turn 42 / 60%**) and bumped Rival Reverse-Engineering to `3.6%–5.0%/turn` (~Turn 20–25 rival MS rollouts).
   * Scaled Victory payouts (`120k → 180k → 260k → 360k Cr`), salvage (`3x → 6x` Alloy), enemy combat HP/Armor/DMG/Acc/Elite AP across Eras 0–4, territory-scaled daily retainers (`1,200 + pmc_pct * 450 Cr`), and faster AI Faction War shifts (every 4 turns).
-- [ ] **Stage 4 — Blind Playtester Round 3 & Ship-Ready Polish *(ACTIVE NEXT)*:**
-  * Run fresh audit with all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, and Combat Cut-Ins; polish SFX/BGM mix; test standalone Windows/Linux export build.
+- [x] **Stage 4 — Blind Playtester Round 3 Cold-Boot Audit & P0/P1 Polish:**
+  * Ran all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, SRW Cut-Ins, and Stage 3 Balance; resolved every P0/P1 finding:
+    * **HQ / Hangar / Brig:** Modal click-through & Stage 5 hotkey guards, `[ABORT]` button on Prototype Minigame, exact Refit upgrade prices & affordability tints, locked alloy names + Col 1/Col 2 width clamps, human-readable alloy names in error toasts, plain-English Brig labels + 2-click `CONFIRM KIA?` safety confirm + `[3. MEDBAY & BRIG]` shortcut.
+    * **Combat (`obj_BattleManager`):** Fixed Prologue defeat falsely awarding victory payout/salvage, fixed `[ACE CUSTOM]` / `Iron Will` free-heal exploit (now scales `torso.cur` proportionally), applied Era 3+ Enemy Ace `+1 AP` after `obj_NemesisManager` pilot sync, prevented duplicate fallback pilot seating, fixed `AUTO_SIM` hostile attacker selection + empty-weapon guards, and polished SRW Cut-In (suppressed overlapping radio intercom, gated behind `clash_prompt`, fixed `_tag_sc` width & portrait fade alpha).
+- [ ] **Stage 5 — Final Release Prep *(Next)*:**
+  * Generate Stage 2B portraits (`spr_portrait_briggs` + 4–5 named Aces when image quota resets), final SFX/BGM balance check, and standalone Windows/Linux export build.
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
 ```bash

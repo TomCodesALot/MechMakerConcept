@@ -707,10 +707,14 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                 obj_GameManager.has_completed_prologue = true;
                 obj_GameManager.has_completed_intro = true;
                 obj_GameManager.prologue_active = false;
-                obj_GameManager.total_sorties_won += 1;
-                obj_GameManager.add_funds(200000);
-                obj_GameManager.add_alloy("alloy_vanguard_comp", 4);
-                obj_GameManager.add_raw_material("mat_tungsten", 25);
+                if (_is_win) {
+                    obj_GameManager.total_sorties_won += 1;
+                    obj_GameManager.add_funds(200000);
+                    obj_GameManager.add_alloy("alloy_vanguard_comp", 4);
+                    obj_GameManager.add_raw_material("mat_tungsten", 25);
+                } else {
+                    obj_GameManager.add_funds(50000);
+                }
                 obj_GameManager.active_combat_context = undefined;
             } else {
                 var _contract_bonus_cr = 0;
@@ -1645,11 +1649,12 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
     }
 }
 
-// 10. Tactical Radio Comms Intercom Overlay (Doc 52 — hidden while Settings modal is open)
-if (!show_settings_modal) scr_vn_draw_combat_intercom();
+// 10. Tactical Radio Comms Intercom Overlay (Doc 52 — hidden while Settings modal or SRW Cut-In is open)
+var _srw_active_now = (variable_instance_exists(id, "srw_cutin") && srw_cutin.active && !show_settings_modal && !(variable_instance_exists(id, "clash_prompt") && clash_prompt.active));
+if (!show_settings_modal && !_srw_active_now) scr_vn_draw_combat_intercom();
 
 // 11. Super Robot Taisen (SRW) Style Pilot Cut-In Flash Banner (Stage 2)
-if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active && !show_settings_modal) {
+if (_srw_active_now) {
     var _ci_t = srw_cutin.timer;
     var _ci_max = max(1, srw_cutin.max_timer);
     var _ci_elapsed = _ci_max - _ci_t;
@@ -1685,13 +1690,15 @@ if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active && !show_setti
     var _px = (srw_cutin.is_allied ? 64 : (_gw - 176)) + _off_x;
     var _py = _band_y + 8;
     scr_draw_composite_portrait(srw_cutin.char_ref, _px, _py, 112, true, srw_cutin.is_allied ? "stoic" : "enraged");
+    draw_set_alpha(_alpha);
 
     // Text Block (Callsign, Ace Perk Tag, Dramatic Battle Shout)
     var _tx = (srw_cutin.is_allied ? (_px + 132) : 64) + _off_x;
     var _tw_max = _gw - 260;
     draw_set_color(srw_cutin.accent_col);
-    var _tag_sc = min(0.92, _tw_max / max(1, string_width(srw_cutin.perk_tag)));
-    draw_text_transformed(_tx, _band_y + 14, "★ " + string_upper(srw_cutin.perk_tag) + " ★", _tag_sc, _tag_sc, 0);
+    var _tag_str = "★ " + string_upper(srw_cutin.perk_tag) + " ★";
+    var _tag_sc = min(0.92, _tw_max / max(1, string_width(_tag_str)));
+    draw_text_transformed(_tx, _band_y + 14, _tag_str, _tag_sc, _tag_sc, 0);
 
     draw_set_color(c_white);
     var _nm_str = string_upper(srw_cutin.pilot_name) + "  [" + string_upper(srw_cutin.callsign) + "]";

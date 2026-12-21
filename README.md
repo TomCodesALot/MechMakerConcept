@@ -34,7 +34,8 @@ Full context, state machine specifications, test scripts, and architectural road
 - [x] **Stage 2A:** **SRW Combat Cut-In Flash Engine** (`obj_BattleManager`) + **Wave 1 SRW/Gundam Ace Portraits** (`spr_portrait_torval`, `spr_portrait_kuroda`, `spr_portrait_elysium`).
 - [ ] **Stage 2B:** Remaining Wave 1b Ace Portraits (`spr_portrait_briggs` + 4–5 named Aces once image quota resets).
 - [x] **Stage 3:** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (45-turn Era curve, Era-scaled enemy HP/DMG/payouts/salvage, territory-scaled retainers, 4-turn AI war shifts).
-- [ ] **Stage 4 (ACTIVE NEXT):** **Blind Playtester Round 3 & Ship-Ready Polish** (Cold-boot audit, SFX/BGM mix, standalone Windows/Linux export build).
+- [x] **Stage 4:** **Blind Playtester Round 3 Cold-Boot Audit & P0/P1 Polish** (Fixed all Round 3 HQ/Hangar/Brig/Minigame/Combat/SRW Cut-In P0/P1 bugs: modal click-through, `[ABORT]` minigame button, exact Refit prices, 2-click Brig `CONFIRM KIA?`, Prologue defeat payout gate, `[ACE CUSTOM]` proportional HP scaling, Era 3+ Enemy Ace AP order-of-ops, `AUTO_SIM` attacker & weapon guards, SRW Cut-In intercom/fade polish).
+- [ ] **Stage 5 (NEXT):** **Final Release Prep** (Stage 2B remaining Ace portraits once image quota resets, final SFX/BGM mix, standalone Windows/Linux export build).
 
 ---
 

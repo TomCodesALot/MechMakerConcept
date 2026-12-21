@@ -3155,9 +3155,10 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_cost_cr) + " Cr TO BUILD PROTOTYPE!", c_red);
         return false;
     }
+    var _al_disp = variable_struct_exists(alloy_catalog, _alloy_id) ? variable_struct_get(alloy_catalog, _alloy_id).name : _alloy_id;
     var _have_al = get_alloy(_alloy_id);
     if (_have_al < _alloy_req) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_alloy_req) + "x " + _alloy_id + " (Have " + string(_have_al) + ")!", c_red);
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_alloy_req) + "x " + _al_disp + " (Have " + string(_have_al) + ")!", c_red);
         return false;
     }
 
@@ -3242,9 +3243,10 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.cost_cr) + " Cr TO MASS-PRODUCE " + _bp.name + "!", c_red);
         return false;
     }
+    var _bp_al_disp = variable_struct_exists(alloy_catalog, _bp.alloy_id) ? variable_struct_get(alloy_catalog, _bp.alloy_id).name : _bp.alloy_id;
     var _have_al = get_alloy(_bp.alloy_id);
     if (_have_al < _bp.alloy_req) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.alloy_req) + "x " + _bp.alloy_id + "!", c_red);
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.alloy_req) + "x " + _bp_al_disp + "!", c_red);
         return false;
     }
     funds -= _bp.cost_cr;
