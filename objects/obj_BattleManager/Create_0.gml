@@ -2251,6 +2251,19 @@ if (instance_exists(obj_GameManager)) {
     if (variable_struct_exists(_gm, "inventory") && variable_struct_exists(_gm.inventory, "deployable_mechs")) {
         var _dmechs = _gm.inventory.deployable_mechs;
         var _sortie_list = (variable_instance_exists(_gm, "selected_sortie_indices") && is_array(_gm.selected_sortie_indices) && array_length(_gm.selected_sortie_indices) > 0) ? _gm.selected_sortie_indices : [0, 1, 2, 3];
+
+        // Game Master Decision: Consume Tritium fuel on Battle/Sortie launch (not idle HQ days)
+        var _is_prol_run = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prologue") && _combat_ctx.is_prologue);
+        if (!_is_prol_run && variable_instance_exists(_gm, "spend_raw_material")) {
+            var _sortie_fuel = max(1, ceil(min(array_length(_sortie_list), 4) / 2));
+            if (_gm.spend_raw_material("mat_tritium", _sortie_fuel)) {
+                _gm.supply_starvation = false;
+                add_log("[SORTIE FUEL] Consumed " + string(_sortie_fuel) + "x Tritium for combat launch.");
+            } else {
+                _gm.supply_starvation = true;
+                add_log("[LOW FUEL] Insufficient Tritium — deploying on reserve power (-2 AP / -25% Eva)!");
+            }
+        }
         for (var m = 0; m < min(array_length(_sortie_list), 4); m++) {
             var _dm_idx = _sortie_list[m];
             if (_dm_idx < 0 || _dm_idx >= array_length(_dmechs)) continue;

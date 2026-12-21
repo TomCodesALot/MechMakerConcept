@@ -245,16 +245,39 @@ draw_rectangle(_adv_x + _sx, _d_y + _sy, _adv_x + _adv_w + _sx, _d_y + _d_h + _s
 draw_set_color(c_white);
 draw_text_transformed(_adv_x + 6 + _sx, _d_y + 11 + _sy, "NEXT DAY >", 0.74, 0.74, 0);
 
-// 2. Quick Battle Button
+// 2. Quick Battle Button (Game Master Decision: Launches selected sector with full context, or jumps to War Map)
 var _sort_x = 1034;
-var _sort_w = 70;
+var _sort_w = 78;
 var _sort_hov = (_mx >= _sort_x && _mx <= _sort_x + _sort_w && _my >= _d_y && _my <= _d_y + _d_h);
-if (_sort_hov && _click && room_exists(rm_combat)) {
+if (_sort_hov && _click) {
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
         obj_GameManager.tutorial_step = 4;
     }
-    scr_audio_play_ui("confirm");
-    room_goto(rm_combat);
+    var _sel_t = (selected_territory_id != "") ? scr_territory_get(selected_territory_id) : undefined;
+    if (active_tab == 3 && !is_undefined(_sel_t) && room_exists(rm_combat)) {
+        if (instance_exists(obj_GameManager)) {
+            obj_GameManager.active_combat_context = {
+                sector_id: _sel_t.id,
+                sector_name: _sel_t.name,
+                region: _sel_t.region,
+                subregion: _sel_t.subregion,
+                controlling_faction: _sel_t.controlling_faction,
+                defense_rating: _sel_t.defense_rating,
+                garrison_unit: _sel_t.garrison_unit,
+                is_invasion: (_sel_t.controlling_faction != "pmc"),
+                mission_objective: (_sel_t.controlling_faction == "pmc") ? "HOLD_LINE" : "ELIMINATE",
+                recon_active: (variable_struct_exists(_sel_t, "recon_active") && _sel_t.recon_active),
+                sabotaged_active: (variable_struct_exists(_sel_t, "sabotaged_active") && _sel_t.sabotaged_active),
+                origin_base_id: scr_territory_get_adjacent_pmc_base(_sel_t.id)
+            };
+        }
+        scr_audio_play_ui("confirm");
+        room_goto(rm_combat);
+    } else {
+        active_tab = 3;
+        scr_audio_play_ui("tab");
+        show_toast("SELECT A SECTOR ON WAR MAP, THEN CLICK ATTACK!", make_color_rgb(255, 215, 70));
+    }
 }
 draw_set_color(_sort_hov ? make_color_rgb(80, 50, 10) : make_color_rgb(38, 24, 8));
 draw_rectangle(_sort_x + _sx, _d_y + _sy, _sort_x + _sort_w + _sx, _d_y + _d_h + _sy, false);
@@ -266,11 +289,11 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
     draw_rectangle(_sort_x - 2 + _sx, _d_y - 2 + _sy, _sort_x + _sort_w + 2 + _sx, _d_y + _d_h + 2 + _sy, true);
 }
 draw_set_color(make_color_rgb(255, 225, 120));
-draw_text_transformed(_sort_x + 7 + _sx, _d_y + 11 + _sy, "BATTLE!", 0.76, 0.76, 0);
+draw_text_transformed(_sort_x + 9 + _sx, _d_y + 11 + _sy, "BATTLE!", 0.78, 0.78, 0);
 
-// 3. Save / Load Buttons
-var _sv_x = 1108;
-var _sv_w = 44;
+// 3. Save / Load / Audio / Options Buttons (Clean player-facing HUD; [F7] still opens Debug Hub)
+var _sv_x = 1116;
+var _sv_w = 54;
 var _sv_hov = (_mx >= _sv_x && _mx <= _sv_x + _sv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sv_hov && _click) {
     scr_save_game();
@@ -281,10 +304,10 @@ draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, 
 draw_set_color(_sv_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120, 165));
 draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
-draw_text_transformed(_sv_x + 6 + _sx, _d_y + 11 + _sy, "SAVE", 0.70, 0.70, 0);
+draw_text_transformed(_sv_x + 8 + _sx, _d_y + 11 + _sy, "SAVE", 0.76, 0.76, 0);
 
-var _ld_x = 1156;
-var _ld_w = 44;
+var _ld_x = 1174;
+var _ld_w = 54;
 var _ld_hov = (_mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_ld_hov && _click) {
     scr_load_game();
@@ -294,11 +317,10 @@ draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, 
 draw_set_color(_ld_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(55, 120, 165));
 draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(c_white);
-draw_text_transformed(_ld_x + 6 + _sx, _d_y + 11 + _sy, "LOAD", 0.70, 0.70, 0);
+draw_text_transformed(_ld_x + 8 + _sx, _d_y + 11 + _sy, "LOAD", 0.76, 0.76, 0);
 
-// 4. Audio Mute Toggle Button
-var _mute_x = 1204;
-var _mute_w = 48;
+var _mute_x = 1232;
+var _mute_w = 56;
 var _is_aud_muted = scr_audio_is_muted();
 var _mute_hov = (_mx >= _mute_x && _mx <= _mute_x + _mute_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_mute_hov && _click) {
@@ -310,11 +332,10 @@ draw_rectangle(_mute_x + _sx, _d_y + _sy, _mute_x + _mute_w + _sx, _d_y + _d_h +
 draw_set_color(_mute_hov ? (_is_aud_muted ? make_color_rgb(255, 100, 100) : make_color_rgb(100, 255, 160)) : (_is_aud_muted ? make_color_rgb(220, 60, 60) : make_color_rgb(50, 190, 100)));
 draw_rectangle(_mute_x + _sx, _d_y + _sy, _mute_x + _mute_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(_is_aud_muted ? make_color_rgb(255, 130, 130) : make_color_rgb(130, 255, 170));
-draw_text_transformed(_mute_x + 5 + _sx, _d_y + 11 + _sy, _is_aud_muted ? "[MUTE]" : "[SFX]", 0.74, 0.74, 0);
+draw_text_transformed(_mute_x + 6 + _sx, _d_y + 11 + _sy, _is_aud_muted ? "MUTED" : "AUDIO", 0.76, 0.76, 0);
 
-// 5. Settings Config Button
-var _cfg_x = 1256;
-var _cfg_w = 44;
+var _cfg_x = 1292;
+var _cfg_w = 56;
 var _cfg_hov = (_mx >= _cfg_x && _mx <= _cfg_x + _cfg_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_cfg_hov && _click) {
     show_settings_modal = !show_settings_modal;
@@ -325,24 +346,7 @@ draw_rectangle(_cfg_x + _sx, _d_y + _sy, _cfg_x + _cfg_w + _sx, _d_y + _d_h + _s
 draw_set_color(_cfg_hov ? make_color_rgb(100, 220, 255) : make_color_rgb(55, 130, 190));
 draw_rectangle(_cfg_x + _sx, _d_y + _sy, _cfg_x + _cfg_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(make_color_rgb(120, 220, 255));
-draw_text_transformed(_cfg_x + 6 + _sx, _d_y + 11 + _sy, "[CFG]", 0.74, 0.74, 0);
-
-// 6. Debug Console & Battle Demonstration Button
-var _dbg_x = 1304;
-var _dbg_w = 48;
-var _dbg_hov = (_mx >= _dbg_x && _mx <= _dbg_x + _dbg_w && _my >= _d_y && _my <= _d_y + _d_h);
-var _dbg_act = (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
-if (_dbg_hov && _click) {
-    if (!instance_exists(obj_DebugManager)) instance_create_depth(0, 0, -9999, obj_DebugManager);
-    obj_DebugManager.is_open = !obj_DebugManager.is_open;
-    scr_audio_play_ui("boot");
-}
-draw_set_color(_dbg_hov ? make_color_rgb(45, 30, 70) : make_color_rgb(22, 14, 38));
-draw_rectangle(_dbg_x + _sx, _d_y + _sy, _dbg_x + _dbg_w + _sx, _d_y + _d_h + _sy, false);
-draw_set_color(_dbg_hov || _dbg_act ? make_color_rgb(210, 140, 255) : make_color_rgb(130, 80, 180));
-draw_rectangle(_dbg_x + _sx, _d_y + _sy, _dbg_x + _dbg_w + _sx, _d_y + _d_h + _sy, true);
-draw_set_color(_dbg_act ? make_color_rgb(255, 200, 255) : make_color_rgb(200, 150, 255));
-draw_text_transformed(_dbg_x + 6 + _sx, _d_y + 11 + _sy, "[DBG]", 0.74, 0.74, 0);
+draw_text_transformed(_cfg_x + 7 + _sx, _d_y + 11 + _sy, "MENU", 0.78, 0.78, 0);
 
 
 if (active_tab == 3) {
@@ -3238,7 +3242,7 @@ if (active_tab == 0) {
         var _to_hg_hov = (_mx >= _to_hg_x && _mx <= _to_hg_x + _to_hg_w && _my >= _adv_tog_y && _my <= _adv_tog_y + 24);
         if (_to_hg_hov && _click) {
             active_tab = 1;
-            factory_subtab = 0;
+            factory_subtab = 1; // Jump straight into [2. QUICK BUILD & PILOTS]
             scr_audio_play_ui("tab");
             scr_audio_play_location_bgm("hq");
         }
@@ -5326,16 +5330,17 @@ else if (rd_subtab == 1) {
 
 
 else if (active_tab == 1) {
-    // Triple Subtabs: Plain-English labels for average-player clarity (UI Redesign Pass 3)
+    // 4-Subtab Hangar Architecture (Game Master Decision: Owned Mechs & Repair live FIRST in Hangar!)
     var _fsub_names = [
-        "[1. BUILD MECHS & PILOTS]",
-        "[2. FORGE PARTS]",
-        "[3. CUSTOM ASSEMBLY BAY]"
+        "[1. MY FLEET & REPAIR]",
+        "[2. QUICK BUILD & PILOTS]",
+        "[3. FORGE PARTS]",
+        "[4. CUSTOM ACE BAY (ADV)]"
     ];
-    var _fsub_w = floor((_pan_w - 48) / 3);
+    var _fsub_w = floor((_pan_w - 76) / 4);
     var _fsub_y = _pan_y + 8;
-    for (var fst = 0; fst < 3; fst++) {
-        var _fsx = _pan_x + 20 + fst * (_fsub_w + 14);
+    for (var fst = 0; fst < 4; fst++) {
+        var _fsx = _pan_x + 20 + fst * (_fsub_w + 12);
         var _fst_active = (factory_subtab == fst);
         var _fst_hov = (_mx >= _fsx && _mx <= _fsx + _fsub_w && _my >= _fsub_y && _my <= _fsub_y + 30);
         if (_fst_hov && _click) { factory_subtab = fst; scr_audio_play_ui("click"); }
@@ -5345,13 +5350,192 @@ else if (active_tab == 1) {
         draw_set_color(_fst_active ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 75, 110));
         draw_rectangle(_fsx, _fsub_y, _fsx + _fsub_w, _fsub_y + 30, true);
         draw_set_color(_fst_active ? c_white : make_color_rgb(160, 190, 220));
-        draw_text(_fsx + 14, _fsub_y + 7, _fsub_names[fst]);
+        var _fs_sc = min(0.92, (_fsub_w - 16) / max(1, string_width(_fsub_names[fst])));
+        draw_text_transformed(_fsx + 8, _fsub_y + 7, _fsub_names[fst], _fs_sc, _fs_sc, 0);
     }
 
     // =========================================================================
-    // SUBTAB 0: MECH BUILDER, FACILITY OPS & PERSONNEL ROSTER (UI Redesign Pass 3)
+    // SUBTAB 0: MY FLEET, REPAIR & 4-SLOT SORTIE SQUAD (Game Master Decision 1)
     // =========================================================================
     if (factory_subtab == 0) {
+        var _fl_x = _pan_x + 20;
+        var _fl_y = _pan_y + 44;
+        var _fl_lw = 700;
+        var _fl_rw = _pan_w - _fl_lw - 56;
+        var _fl_rx = _fl_x + _fl_lw + 16;
+
+        scr_draw_snes_panel(_fl_x, _fl_y + 4, _fl_lw, 576, "MY MECH FLEET & MAINTENANCE BAY", make_color_rgb(80, 200, 255), false, 0.04);
+        scr_draw_snes_panel(_fl_rx, _fl_y + 4, _fl_rw, 576, "ACTIVE 4-MECH SORTIE SQUAD & PREVIEW", make_color_rgb(255, 205, 70), false, 0.04);
+
+        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
+            _gm = obj_GameManager;
+            var _dmechs = _gm.inventory.deployable_mechs;
+            var _dm_cnt = array_length(_dmechs);
+
+            // Top Filter Bar + [REPAIR ALL FLEET] Button
+            var _flt_modes = ["ALL", "READY", "DAMAGED", "SORTIE"];
+            for (var fm = 0; fm < 4; fm++) {
+                var _fmx = _fl_x + 16 + fm * 92;
+                var _fmy = _fl_y + 38;
+                var _fm_act = (hangar_fleet_filter == _flt_modes[fm]);
+                var _fm_hov = (_mx >= _fmx && _mx <= _fmx + 86 && _my >= _fmy && _my <= _fmy + 26);
+                if (_fm_hov && _click) { hangar_fleet_filter = _flt_modes[fm]; scr_audio_play_ui("click"); }
+                scr_draw_snes_button(_fmx, _fmy, 86, 26, _flt_modes[fm], _fm_hov, _fm_act, _fm_act ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 180, 240));
+            }
+
+            // Compute Total Repair All Cost
+            var _rep_all_cr = 0;
+            var _dmg_cnt = 0;
+            for (var rd = 0; rd < _dm_cnt; rd++) {
+                var _c_pct = variable_struct_exists(_dmechs[rd], "current_condition_pct") ? _dmechs[rd].current_condition_pct : 1.0;
+                if (_c_pct < 0.99) {
+                    _dmg_cnt++;
+                    _rep_all_cr += max(1500, floor((1.0 - _c_pct) * 20000));
+                }
+            }
+            var _ra_x = _fl_x + 400;
+            var _ra_w = _fl_lw - 416;
+            var _ra_hov = (_dmg_cnt > 0 && _mx >= _ra_x && _mx <= _ra_x + _ra_w && _my >= _fl_y + 38 && _my <= _fl_y + 64);
+            if (_ra_hov && _click) {
+                var _repaired = 0;
+                for (var rp = 0; rp < _dm_cnt; rp++) {
+                    if (_gm.repair_mech(rp)) _repaired++;
+                }
+                show_toast(_repaired > 0 ? ("REPAIRED " + string(_repaired) + " MECH(S) TO 100% HULL!") : "INSUFFICIENT CREDITS OR TUNGSTEN!", _repaired > 0 ? c_lime : c_red);
+                scr_audio_play_ui(_repaired > 0 ? "confirm" : "cancel");
+            }
+            scr_draw_snes_button(_ra_x, _fl_y + 38, _ra_w, 26, _dmg_cnt > 0 ? ("REPAIR ALL (" + string(_dmg_cnt) + " DMG)") : "ALL MECHS 100% READY", _ra_hov, false, _dmg_cnt > 0 ? make_color_rgb(255, 195, 70) : make_color_rgb(70, 160, 110));
+
+            // Filtered Mech List (Up to 7 cards cleanly)
+            var _vis_indices = [];
+            for (var fi = 0; fi < _dm_cnt; fi++) {
+                var _m_it = _dmechs[fi];
+                var _m_pct = variable_struct_exists(_m_it, "current_condition_pct") ? _m_it.current_condition_pct : 1.0;
+                var _in_sq = (_gm.get_sortie_slot(fi) != -1);
+                var _pass = (hangar_fleet_filter == "ALL")
+                    || (hangar_fleet_filter == "READY" && _m_pct >= 0.99)
+                    || (hangar_fleet_filter == "DAMAGED" && _m_pct < 0.99)
+                    || (hangar_fleet_filter == "SORTIE" && _in_sq);
+                if (_pass) array_push(_vis_indices, fi);
+            }
+
+            if (array_length(_vis_indices) == 0) {
+                draw_set_color(make_color_rgb(160, 190, 220));
+                draw_text(_fl_x + 20, _fl_y + 92, "No mechs match this filter. Click [2. QUICK BUILD & PILOTS] to forge a new mech!");
+            } else {
+                hangar_fleet_selected_idx = clamp(hangar_fleet_selected_idx, 0, max(0, _dm_cnt - 1));
+                for (var vi = 0; vi < min(7, array_length(_vis_indices)); vi++) {
+                    var _real_i = _vis_indices[vi];
+                    var _dm = _dmechs[_real_i];
+                    var _cy = _fl_y + 74 + vi * 68;
+                    var _ch = 62;
+                    var _is_sel = (hangar_fleet_selected_idx == _real_i);
+                    var _sq_slot = _gm.get_sortie_slot(_real_i);
+                    var _hp_p = variable_struct_exists(_dm, "current_condition_pct") ? _dm.current_condition_pct : 1.0;
+                    var _card_hov = (_mx >= _fl_x + 16 && _mx <= _fl_x + _fl_lw - 16 && _my >= _cy && _my <= _cy + _ch);
+                    if (_card_hov && _click && _mx < _fl_x + _fl_lw - 230) {
+                        hangar_fleet_selected_idx = _real_i;
+                        scr_audio_play_ui("click");
+                    }
+
+                    draw_set_color(_is_sel ? make_color_rgb(24, 48, 72) : (_card_hov ? make_color_rgb(18, 30, 46) : make_color_rgb(12, 18, 28)));
+                    draw_rectangle(_fl_x + 16, _cy, _fl_x + _fl_lw - 16, _cy + _ch, false);
+                    draw_set_color(_is_sel ? make_color_rgb(0, 230, 255) : (_sq_slot != -1 ? make_color_rgb(80, 210, 130) : make_color_rgb(40, 68, 100)));
+                    draw_rectangle(_fl_x + 16, _cy, _fl_x + _fl_lw - 16, _cy + _ch, true);
+
+                    var _m_name = variable_struct_get(_dm, "name") ?? "Mobile Suit";
+                    var _m_grade = variable_struct_get(_dm, "quality_grade") ?? "B";
+                    var _m_arm = variable_struct_get(_dm, "armor_rating") ?? 500;
+                    var _m_cr = variable_struct_get(_dm, "combat_rating") ?? 250;
+                    draw_set_color(make_color_rgb(255, 220, 90));
+                    draw_text_transformed(_fl_x + 26, _cy + 6, _m_name + "  [" + string(_m_grade) + "]  CR:" + string(_m_cr), 0.86, 0.86, 0);
+                    draw_set_color(_hp_p < 0.99 ? make_color_rgb(255, 140, 70) : make_color_rgb(100, 240, 160));
+                    draw_text_transformed(_fl_x + 26, _cy + 26, "HULL: " + string(floor(_hp_p * 100)) + "%  |  ARMOR: " + string(_m_arm) + "  |  " + (_sq_slot != -1 ? ("SORTIE SLOT #" + string(_sq_slot + 1)) : "RESERVE"), 0.76, 0.76, 0);
+
+                    // Hull Bar
+                    scr_draw_snes_gauge(_fl_x + 26, _cy + 44, 210, 10, floor(_hp_p * 100), 100, _hp_p < 0.5 ? c_red : (_hp_p < 0.99 ? c_orange : c_lime));
+
+                    // Squad Toggle Button
+                    var _sq_bx = _fl_x + _fl_lw - 220;
+                    var _sq_hov = (_mx >= _sq_bx && _mx <= _sq_bx + 104 && _my >= _cy + 14 && _my <= _cy + 46);
+                    if (_sq_hov && _click) {
+                        _gm.toggle_sortie_mech(_real_i);
+                        scr_audio_play_ui("select");
+                    }
+                    scr_draw_snes_button(_sq_bx, _cy + 14, 104, 32, _sq_slot != -1 ? ("IN SQUAD #" + string(_sq_slot + 1)) : "+ ADD SQUAD", _sq_hov, _sq_slot != -1, _sq_slot != -1 ? make_color_rgb(70, 230, 140) : make_color_rgb(100, 190, 245));
+
+                    // Individual Repair Button
+                    var _rp_bx = _fl_x + _fl_lw - 110;
+                    var _rp_hov = (_hp_p < 0.99 && _mx >= _rp_bx && _mx <= _rp_bx + 86 && _my >= _cy + 14 && _my <= _cy + 46);
+                    if (_rp_hov && _click) {
+                        if (_gm.repair_mech(_real_i)) { show_toast("REPAIRED " + _m_name + "!", c_lime); scr_audio_play_ui("confirm"); }
+                        else { show_toast("NEED MORE CREDITS OR TUNGSTEN!", c_red); scr_audio_play_ui("cancel"); }
+                    }
+                    scr_draw_snes_button(_rp_bx, _cy + 14, 86, 32, _hp_p < 0.99 ? "REPAIR" : "100% OK", _rp_hov, false, _hp_p < 0.99 ? make_color_rgb(255, 185, 65) : make_color_rgb(65, 110, 90));
+                }
+            }
+
+            // Right Panel: Live Selected Mech Preview + 4-Slot Active Sortie Strip + Quick Actions
+            if (_dm_cnt > 0) {
+                var _sel_m = _dmechs[clamp(hangar_fleet_selected_idx, 0, _dm_cnt - 1)];
+                var _s_spr = variable_struct_exists(_sel_m, "sprite_asset") ? _sel_m.sprite_asset : spr_ms_pmc_aegis_visor;
+                var _s_aid = variable_struct_exists(_sel_m, "alloy_id") ? _sel_m.alloy_id : "alloy_vanguard_comp";
+                var _s_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : c_white;
+
+                draw_set_color(make_color_rgb(10, 16, 24));
+                draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, false);
+                draw_set_color(make_color_rgb(45, 85, 130));
+                draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, true);
+                scr_draw_animated_mobile_suit({ sprite_idle: _s_spr, name: _sel_m.name }, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 206, 0.95, 1, "idle", -1, _s_col, "front");
+                draw_set_color(make_color_rgb(255, 220, 90));
+                draw_text_transformed(_fl_rx + 26, _fl_y + 46, string_upper(_sel_m.name), 0.90, 0.90, 0);
+                draw_set_color(make_color_rgb(140, 210, 245));
+                draw_text_transformed(_fl_rx + 26, _fl_y + 66, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grade: " + string(_sel_m[$ "quality_grade"] ?? "B"), 0.78, 0.78, 0);
+
+                // 4-Slot Active Sortie Squadron Strip
+                draw_set_color(make_color_rgb(100, 220, 255));
+                draw_text_transformed(_fl_rx + 16, _fl_y + 248, "ACTIVE SORTIE SQUAD (DEPLOYS TO BATTLE):", 0.82, 0.82, 0);
+                for (var ss = 0; ss < 4; ss++) {
+                    var _ssy = _fl_y + 270 + ss * 46;
+                    var _has_s = (ss < array_length(_gm.selected_sortie_indices) && _gm.selected_sortie_indices[ss] < _dm_cnt);
+                    var _sname = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]].name : "[EMPTY SLOT — CLICK + ADD SQUAD]";
+                    var _srole = squad_slot_roles[ss];
+                    draw_set_color(make_color_rgb(14, 22, 34));
+                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, false);
+                    draw_set_color(_has_s ? make_color_rgb(70, 210, 140) : make_color_rgb(45, 65, 90));
+                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, true);
+                    draw_set_color(c_white);
+                    draw_text_transformed(_fl_rx + 26, _ssy + 11, "SLOT " + string(ss + 1) + ": " + string_copy(_sname, 1, 24), 0.80, 0.80, 0);
+
+                    var _rb_x = _fl_rx + _fl_rw - 126;
+                    var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 6 && _my <= _ssy + 34);
+                    if (_rb_hov && _click) {
+                        var _roles = ["VANGUARD", "ASSAULT", "SUPPORT"];
+                        var _ri = (array_get_index(_roles, _srole) + 1) mod 3;
+                        squad_slot_roles[ss] = _roles[_ri];
+                        scr_audio_play_ui("click");
+                    }
+                    scr_draw_snes_button(_rb_x, _ssy + 6, 102, 28, _srole, _rb_hov, false, make_color_rgb(120, 200, 255));
+                }
+            }
+
+            // Bottom Quick Navigation CTAs
+            var _qb_y = _fl_y + 478;
+            var _qb_hov = (_mx >= _fl_rx + 16 && _mx <= _fl_rx + _fl_rw - 16 && _my >= _qb_y && _my <= _qb_y + 38);
+            if (_qb_hov && _click) { factory_subtab = 1; scr_audio_play_ui("tab"); }
+            scr_draw_snes_button(_fl_rx + 16, _qb_y, _fl_rw - 32, 38, "+ BUILD NEW MECH (QUICK 2-STEP FORGE) >>", _qb_hov, false, make_color_rgb(70, 235, 130));
+
+            var _wm_y = _fl_y + 524;
+            var _wm_hov = (_mx >= _fl_rx + 16 && _mx <= _fl_rx + _fl_rw - 16 && _my >= _wm_y && _my <= _wm_y + 38);
+            if (_wm_hov && _click) { active_tab = 3; scr_audio_play_ui("tab"); }
+            scr_draw_snes_button(_fl_rx + 16, _wm_y, _fl_rw - 32, 38, ">> DEPLOY SQUAD ON WAR MAP <<", _wm_hov, false, make_color_rgb(255, 195, 70));
+        }
+    }
+
+    // =========================================================================
+    // SUBTAB 1: QUICK MECH BUILDER, FACILITY OPS & PERSONNEL ROSTER (UI Redesign Pass 3)
+    // =========================================================================
+    else if (factory_subtab == 1) {
         var _f_x = _pan_x + 20;
         var _f_y = _pan_y + 44;
 
@@ -5985,9 +6169,9 @@ else if (active_tab == 1) {
     }
 
     // =========================================================================
-    // SUBTAB 1: MODULAR PART FORGE // ALLOY FABRICATION (docs/13)
+    // SUBTAB 2: MODULAR PART FORGE // ALLOY FABRICATION (docs/13)
     // =========================================================================
-    else if (factory_subtab == 1) {
+    else if (factory_subtab == 2) {
         var _pf_x = _pan_x + 30;
         var _pf_y = _pan_y + 44;
 
@@ -6206,10 +6390,10 @@ else if (active_tab == 1) {
     }
 
     // =========================================================================
-    // SUBTAB 2: CUSTOM MECH COMBINATIONS ASSEMBLY BAY (docs/13)
+    // SUBTAB 3: CUSTOM ACE BAY — 6-PART MODULAR ASSEMBLY (docs/13)
     // 3-COLUMN TACTICAL MECHA ENGINEERING DECK
     // =========================================================================
-    else if (factory_subtab == 2) {
+    else if (factory_subtab == 3) {
         var _ab_x = _pan_x + 30;
         var _ab_y = _pan_y + 44;
 

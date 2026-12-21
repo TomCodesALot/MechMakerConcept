@@ -1302,8 +1302,9 @@ crucible_advanced_open = false;
 warmap_ops_open = false;
 hangar_advanced_open = false;
 
-// Phase H2: Hangar Fleet Quick-Sort Filter
+// Phase H2: Hangar Fleet Quick-Sort Filter & Selection
 hangar_fleet_filter = "ALL"; // "ALL", "READY", "DAMAGED", "SORTIE"
+hangar_fleet_selected_idx = 0;
 
 // Phase I1-I3: Crucible Batch Auto-Repeat, Contract Filter & Fatigue Warning Helper
 crucible_repeat_queue = 0;

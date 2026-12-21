@@ -1585,15 +1585,11 @@ end_turn = function() {
     for (var eg = 0; eg < array_length(facilities.roster_engineers); eg++) {
         _daily_salaries += facilities.roster_engineers[eg].salary_daily;
     }
-    // Fleet Chassis Maintenance & Reactor Tritium Burn (Goal A)
+    // Fleet Chassis Maintenance (Game Master Decision: Tritium fuel only burns on Battle/Sortie launch, not idle days)
     var _num_mechs = (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) ? array_length(inventory.deployable_mechs) : 0;
     total_fleet_upkeep_cr = _num_mechs * mech_upkeep_cr_per_unit;
-    total_fleet_tritium_burn = (_num_mechs > 0) ? max(1, ceil(_num_mechs / mech_upkeep_tritium_ratio)) : 0;
-
-    // Deduct Tritium fuel for Tokamak magnetic bottles
-    if (variable_struct_exists(inventory.raw_materials, "mat_tritium")) {
-        inventory.raw_materials.mat_tritium -= total_fleet_tritium_burn;
-    }
+    total_fleet_tritium_burn = (_num_mechs > 0) ? max(1, ceil(min(4, _num_mechs) / mech_upkeep_tritium_ratio)) : 0;
+    if (get_raw_material("mat_tritium") > 0) supply_starvation = false;
 
     var _daily_maintenance = 150 + (facilities.assembly_lines - 1) * 75 + total_fleet_upkeep_cr;
     var _net_flow = _daily_retainer - _daily_salaries - _daily_maintenance;
