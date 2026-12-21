@@ -100,6 +100,9 @@ assembly_custom_name = "Vanguard Chimera Spec-X";
 assembly_selected_slot = 0;      // 0=Heads, 1=Torsos, 2=Arms, 3=Legs, 4=Backpacks, 5=Weapons
 assembly_frame_idx = 0;          // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector, 3=Ironclad, 4=Centurion
 assembly_paint_idx = 0;          // 0..7 Custom Paint Schemes
+assembly_alloy_idx = 0;          // 0..9 Sintered Alloy selector in Unified Mech Builder
+assembly_melee_idx = 0;          // 0..3 Melee weapon selector in Unified Mech Builder
+pending_unified_prototype = undefined; // Spec waiting for First-Time 5-Stage Prototype Minigame
 mech_name_edit_active = false;   // Live keyboard typing for Custom Mech Name
 mech_name_edit_target = "assembly"; // "assembly" or "fleet"
 
@@ -797,10 +800,17 @@ weld_complete_calibration = function(_perfect) {
     var _ap_b = (build_mg_results[3] >= 2) ? 1 : 0;
     var _dmg_pct = build_mg_results[4] * 7;
     var _tot_sc = build_mg_results[0] + build_mg_results[1] + build_mg_results[2] + build_mg_results[3] + build_mg_results[4];
-    var _grade = (_tot_sc >= 8) ? "S-CALIB" : ((_tot_sc >= 5) ? "A-GRADE" : ((_tot_sc >= 3) ? "B-GRADE" : "C-GRADE"));
+    var _grade = (_tot_sc >= 8) ? "S" : ((_tot_sc >= 5) ? "A" : ((_tot_sc >= 3) ? "B" : "C"));
     var _built_name = "Prototype MS";
 
-    if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
+    if (!is_undefined(pending_unified_prototype)) {
+        // Unified Mech Builder: First-Time Prototype Minigame locks Grade (C/B/A/S) & saves Certified Blueprint!
+        var _bon_struct = { hp_pct: _hp_pct, move_bonus: _mv_b, acc_bonus: _acc_b, ap_bonus: _ap_b, dmg_pct: _dmg_pct };
+        if (obj_GameManager.commission_unified_prototype(pending_unified_prototype, _grade, (_grade == "S"), _bon_struct)) {
+            _built_name = pending_unified_prototype.name + " [" + _grade + "]";
+        }
+        pending_unified_prototype = undefined;
+    } else if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
         if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
             var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
             if (is_struct(_last_m)) {

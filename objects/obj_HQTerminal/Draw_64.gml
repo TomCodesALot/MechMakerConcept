@@ -5330,16 +5330,16 @@ else if (rd_subtab == 1) {
 
 
 else if (active_tab == 1) {
-    // 4-Subtab Hangar Architecture (Game Master Decision: Owned Mechs & Repair live FIRST in Hangar!)
+    // 3-Subtab Unified Hangar Architecture (Hangar 3.0)
+    factory_subtab = clamp(factory_subtab, 0, 2);
     var _fsub_names = [
-        "[1. MY FLEET & REPAIR]",
-        "[2. QUICK BUILD & PILOTS]",
-        "[3. FORGE PARTS]",
-        "[4. CUSTOM ACE BAY (ADV)]"
+        "[1. MY FLEET & REFIT]",
+        "[2. MECH BUILDER]",
+        "[3. PILOTS & HIRING]"
     ];
-    var _fsub_w = floor((_pan_w - 76) / 4);
+    var _fsub_w = floor((_pan_w - 64) / 3);
     var _fsub_y = _pan_y + 8;
-    for (var fst = 0; fst < 4; fst++) {
+    for (var fst = 0; fst < 3; fst++) {
         var _fsx = _pan_x + 20 + fst * (_fsub_w + 12);
         var _fst_active = (factory_subtab == fst);
         var _fst_hov = (_mx >= _fsx && _mx <= _fsx + _fsub_w && _my >= _fsub_y && _my <= _fsub_y + 30);
@@ -5350,13 +5350,10 @@ else if (active_tab == 1) {
         draw_set_color(_fst_active ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 75, 110));
         draw_rectangle(_fsx, _fsub_y, _fsx + _fsub_w, _fsub_y + 30, true);
         draw_set_color(_fst_active ? c_white : make_color_rgb(160, 190, 220));
-        var _fs_sc = min(0.92, (_fsub_w - 16) / max(1, string_width(_fsub_names[fst])));
+        var _fs_sc = min(0.94, (_fsub_w - 16) / max(1, string_width(_fsub_names[fst])));
         draw_text_transformed(_fsx + 8, _fsub_y + 7, _fsub_names[fst], _fs_sc, _fs_sc, 0);
     }
 
-    // =========================================================================
-    // SUBTAB 0: MY FLEET, REPAIR & 4-SLOT SORTIE SQUAD (Game Master Decision 1)
-    // =========================================================================
     if (factory_subtab == 0) {
         var _fl_x = _pan_x + 20;
         var _fl_y = _pan_y + 44;
@@ -5665,7 +5662,7 @@ else if (active_tab == 1) {
             var _qb_y = _fl_y + 478;
             var _qb_hov = (_mx >= _fl_rx + 16 && _mx <= _fl_rx + _fl_rw - 16 && _my >= _qb_y && _my <= _qb_y + 38);
             if (_qb_hov && _click) { factory_subtab = 1; scr_audio_play_ui("tab"); }
-            scr_draw_snes_button(_fl_rx + 16, _qb_y, _fl_rw - 32, 38, "+ BUILD NEW MECH (QUICK 2-STEP FORGE) >>", _qb_hov, false, make_color_rgb(70, 235, 130));
+            scr_draw_snes_button(_fl_rx + 16, _qb_y, _fl_rw - 32, 38, "+ OPEN UNIFIED MECH BUILDER >>", _qb_hov, false, make_color_rgb(70, 235, 130));
 
             var _wm_y = _fl_y + 524;
             var _wm_hov = (_mx >= _fl_rx + 16 && _mx <= _fl_rx + _fl_rw - 16 && _my >= _wm_y && _my <= _wm_y + 38);
@@ -5677,419 +5674,379 @@ else if (active_tab == 1) {
     // =========================================================================
     // SUBTAB 1: QUICK MECH BUILDER, FACILITY OPS & PERSONNEL ROSTER (UI Redesign Pass 3)
     // =========================================================================
+    // =========================================================================
+    // SUBTAB 1: UNIFIED MECH BUILDER & CERTIFIED BLUEPRINTS (Hangar 3.0)
+    // =========================================================================
     else if (factory_subtab == 1) {
-        var _f_x = _pan_x + 20;
-        var _f_y = _pan_y + 44;
-
-        // Left Column: Simple 2-Step Mech Builder + Collapsible Facility/Batch Drawer (640px)
-        var _col1_w = 640;
-        scr_draw_snes_panel(_f_x, _f_y + 4, _col1_w, 576, "MECH BUILDER — 2-STEP ROLLOUT", make_color_rgb(80, 180, 240), false, 0.04);
+        var _ub_x = _pan_x + 20;
+        var _ub_y = _pan_y + 44;
+        var _ub_h = 576;
 
         if (instance_exists(obj_GameManager)) {
             _gm = obj_GameManager;
+            var _pts = _gm.inventory.parts;
 
-            // Prepare Variant Builder Data
-            var _all_ids = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy"];
-            var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine Carb", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Actin", "Tachyon Super"];
-            var _codex_custom = scr_alloy_codex_get_all();
-            for (var cc = 0; cc < array_length(_codex_custom); cc++) {
-                var _cal = _codex_custom[cc];
-                if (is_struct(_cal) && variable_struct_exists(_cal, "code")) {
-                    array_push(_all_ids, _cal.code);
-                    array_push(_all_lbls, string_copy(_cal.name, 1, 14));
-                }
-            }
-            var _all_cnt = array_length(_all_ids);
-            var _prim_ids = ["wp_starter_mg_90", "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine"];
-            var _prim_lbls = ["90mm MG", "120mm Rifle", "Autocannon", "Beam Carbine"];
-            var _mel_ids = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
-            var _mel_lbls = ["Heat Axe", "Cyber Mace", "Gladius", "Beam Saber"];
-            var _prop_ids = ["prop_std_biped", "prop_vernier_space", "prop_hydro_jet", "prop_heavy_servo"];
-            var _prop_lbls = ["Std Biped", "Space Vernier", "Hydro Jet", "Heavy Servo"];
+            assembly_head_idx  = clamp(assembly_head_idx,  0, max(0, array_length(_pts.heads) - 1));
+            assembly_torso_idx = clamp(assembly_torso_idx, 0, max(0, array_length(_pts.torsos) - 1));
+            assembly_arms_idx  = clamp(assembly_arms_idx,  0, max(0, array_length(_pts.arms) - 1));
+            assembly_legs_idx  = clamp(assembly_legs_idx,  0, max(0, array_length(_pts.legs) - 1));
+            assembly_bp_idx    = clamp(assembly_bp_idx,    0, max(0, array_length(_pts.backpacks) - 1));
+            assembly_wp_idx    = clamp(assembly_wp_idx,    0, max(0, array_length(_pts.weapons) - 1));
 
-            var _cur_aid = _all_ids[foundry_alloy_idx mod _all_cnt];
-            var _cur_pid = _prop_ids[foundry_prop_idx % 4];
-            var _vprev = _gm.compute_foundry_variant_stats(_cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _cur_pid);
-            var _name_presets = ["", "Vanguard", "Bastion", "Striker", "Tempest", "Sentinel"];
-            var _cur_cname = _name_presets[foundry_shield_idx mod array_length(_name_presets)];
-            var _wpn_arr = [_prim_ids[foundry_wpn_idx % 4], _mel_ids[foundry_melee_idx % 4], "sld_ballistic_buckler"];
+            var _hd = _pts.heads[assembly_head_idx];
+            var _tr = _pts.torsos[assembly_torso_idx];
+            var _am = _pts.arms[assembly_arms_idx];
+            var _lg = _pts.legs[assembly_legs_idx];
+            var _bp = _pts.backpacks[assembly_bp_idx];
+            var _wp = _pts.weapons[assembly_wp_idx];
 
-            // --- STEP 1: PICK CHASSIS, ALLOY & WEAPON ---
-            var _s1_y = _f_y + 38;
-            draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_f_x + 16, _s1_y, "STEP 1: CUSTOMIZE YOUR MECH");
-            draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text_transformed(_f_x + 16, _s1_y + 20, "FRAME: " + string_upper(_vprev.lineage_name) + "   |   GRADE [" + _vprev.quality_grade + "]   |   POWER: " + string(_vprev.combat_rating), 0.84, 0.84, 0);
+            // Alloy & Melee catalogs
+            var _all_ids  = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy"];
+            var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Act", "Tachyon Super"];
+            var _mel_ids  = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
+            var _mel_lbls = ["Heat Axe", "Cyber Mace", "Thermal Gladius", "Beam Saber"];
 
-            draw_set_color(make_color_rgb(190, 215, 235));
-            draw_text_transformed(_f_x + 16, _s1_y + 38, "Armor: " + string(_vprev.armor_rating) + "   Power: " + string(_vprev.power_output) + "   Speed: " + string(_vprev.speed), 0.82, 0.82, 0);
-            draw_set_color(make_color_rgb(120, 240, 160));
-            draw_text_transformed(_f_x + 16, _s1_y + 56, "Build Cost: " + string(_vprev.cost_cr) + " Cr  (" + string(_vprev.alloys_req) + " Alloy, " + string(_vprev.tungsten_req) + " Tungsten)", 0.82, 0.82, 0);
-
-            // Live Alloy-Tinted Mech Preview Card (top-right of left column)
-            draw_set_color(make_color_rgb(12, 18, 28));
-            draw_rectangle(_f_x + 496, _s1_y, _f_x + _col1_w - 16, _s1_y + 112, false);
-            draw_set_color(make_color_rgb(50, 95, 140));
-            draw_rectangle(_f_x + 496, _s1_y, _f_x + _col1_w - 16, _s1_y + 112, true);
-            var _lin_spr = (_gm.foundry_lineage == 1) ? spr_ms_pmc_colossus_forge : ((_gm.foundry_lineage == 2) ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
-            var _al_col = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
-            scr_draw_animated_mobile_suit({ sprite_idle: _lin_spr, name: _vprev.lineage_name }, _f_x + 560, _s1_y + 98, 0.58, 1, "idle", -1, _al_col, "front");
-
-            // 3 Simple Customization Buttons: Frame | Alloy | Weapon
-            var _cy_y = _s1_y + 80;
-            var _bw = 152;
-            var _lin_hov = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _bw && _my >= _cy_y && _my <= _cy_y + 30);
-            var _h_al    = (_mx >= _f_x + 174 && _mx <= _f_x + 174 + _bw && _my >= _cy_y && _my <= _cy_y + 30);
-            var _h_wp    = (_mx >= _f_x + 332 && _mx <= _f_x + 332 + _bw && _my >= _cy_y && _my <= _cy_y + 30);
-            if (_lin_hov && _click) { _gm.foundry_lineage = (_gm.foundry_lineage + 1) mod 3; scr_audio_play_ui("click"); }
-            if (_h_al && _click) { foundry_alloy_idx = (foundry_alloy_idx + 1) mod _all_cnt; scr_audio_play_ui("click"); }
-            if (_h_wp && _click) { foundry_wpn_idx = (foundry_wpn_idx + 1) mod 4; foundry_melee_idx = (foundry_melee_idx + 1) mod 4; scr_audio_play_ui("click"); }
-
+            var _cur_aid = _all_ids[assembly_alloy_idx mod array_length(_all_ids)];
+            var _cur_albl = _all_lbls[assembly_alloy_idx mod array_length(_all_lbls)];
+            var _cur_mid = _mel_ids[assembly_melee_idx mod 4];
+            var _cur_mlbl = _mel_lbls[assembly_melee_idx mod 4];
             var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid);
-            var _alloy_btn_txt = _alloy_ok ? ("ALLOY: " + string_copy(_all_lbls[foundry_alloy_idx mod _all_cnt], 1, 10)) : ("LOCKED ALLOY");
-            scr_draw_snes_button(_f_x + 16,  _cy_y, _bw, 30, "SWAP FRAME", _lin_hov, false, make_color_rgb(100, 200, 255));
-            scr_draw_snes_button(_f_x + 174, _cy_y, _bw, 30, _alloy_btn_txt, _h_al, false, _alloy_ok ? make_color_rgb(100, 180, 240) : make_color_rgb(200, 80, 80));
-            scr_draw_snes_button(_f_x + 332, _cy_y, _bw, 30, "WPN: " + _prim_lbls[foundry_wpn_idx % 4], _h_wp, false, make_color_rgb(220, 140, 80));
+            var _have_al = _gm.get_alloy(_cur_aid);
+            var _alloy_req = 3;
 
-            // --- STEP 2: PRIMARY BUILD BUTTON ---
-            var _s2_y = _cy_y + 42;
-            draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_f_x + 16, _s2_y, "STEP 2: BUILD & CALIBRATE");
-            var _pr1_y = _s2_y + 22;
-            var _pr1_w = _col1_w - 32;
-            var _h_pr1 = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _pr1_w && _my >= _pr1_y && _my <= _pr1_y + 38);
-            if (_h_pr1 && _click && !weld_active) {
-                var _custom_lbl_b = (_cur_cname != "") ? (_cur_cname + " " + _vprev.quality_grade) : "";
-                _gm.save_foundry_variant(_custom_lbl_b, _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
-                foundry_selected_variant_idx = max(0, array_length(_gm.foundry_variants) - 1);
-                weld_start_calibration(foundry_selected_variant_idx);
-            }
-            scr_draw_snes_button(_f_x + 16, _pr1_y, _pr1_w, 38, ">> BUILD NEW MECH (5-STAGE FORGE) <<", _h_pr1, false, make_color_rgb(70, 235, 130));
+            // Compute Live Engineering Calculus + Direct Pay-on-Build Cost
+            var _total_armor = _hd.armor + _tr.armor + _am.armor + _lg.armor + _bp.armor + _wp.armor;
+            var _power_draw  = _hd.power_draw + _am.power_draw + _lg.power_draw + _bp.power_draw + _wp.power_draw;
+            var _net_power   = _tr.power_output - _power_draw;
+            var _total_mass  = _hd.mass + _tr.mass + _am.mass + _lg.mass + _bp.mass + _wp.mass;
+            var _walk_speed  = max(20, floor(_lg.base_speed * (1.0 - (_total_mass / 220.0))));
+            var _boost_speed = _walk_speed + _bp.boost_bonus;
+            var _combat_rating = floor((_total_armor / 5) + _wp.damage + (_boost_speed / 2) + (_net_power * 3));
+            var _is_power_stable = (_net_power >= 0);
 
-            // Active Fabrication Queue Summary
-            var _fab_y = _pr1_y + 48;
-            draw_set_color(make_color_rgb(240, 210, 100));
-            var _fab_cnt = array_length(_gm.facilities.active_fabrications);
-            draw_text_transformed(_f_x + 16, _fab_y, "IN PRODUCTION (" + string(_fab_cnt) + " / " + string(_gm.facilities.assembly_lines) + " BAYS)  |  Crucible Tier " + string(_gm.facilities.crucible_tier), 0.80, 0.80, 0);
-            if (_fab_cnt == 0) {
-                draw_set_color(make_color_rgb(140, 165, 190));
-                draw_text_transformed(_f_x + 16, _fab_y + 18, "No mechs currently under construction. Click BUILD NEW MECH above to start.", 0.76, 0.76, 0);
-            } else {
-                for (var fb = 0; fb < min(2, _fab_cnt); fb++) {
-                    var _fitem = _gm.facilities.active_fabrications[fb];
-                    draw_set_color(c_white);
-                    draw_text_transformed(_f_x + 16, _fab_y + 18 + fb * 18, string(fb + 1) + ". " + _fitem.name + " (" + string(_fitem.days_remaining) + "/" + string(_fitem.total_days) + " days left)", 0.78, 0.78, 0);
-                }
-            }
+            var _total_cost_cr = (variable_struct_get(_hd, "cost_cr") ?? 6000)
+                + (variable_struct_get(_tr, "cost_cr") ?? 14000)
+                + (variable_struct_get(_am, "cost_cr") ?? 8000)
+                + (variable_struct_get(_lg, "cost_cr") ?? 10000)
+                + (variable_struct_get(_bp, "cost_cr") ?? 7000)
+                + (variable_struct_get(_wp, "cost_cr") ?? 6000)
+                + (assembly_melee_idx * 4000);
 
-            // --- COLLAPSIBLE ADVANCED DRAWER: FACILITY UPGRADES & MASS PRODUCTION ---
-            var _hadv_y = _fab_y + 56;
-            var _hadv_hov = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _pr1_w && _my >= _hadv_y && _my <= _hadv_y + 26);
-            if (_hadv_hov && _click) {
-                hangar_advanced_open = !hangar_advanced_open;
-                scr_audio_play_ui("tab");
-            }
-            scr_draw_snes_button(_f_x + 16, _hadv_y, _pr1_w, 26, hangar_advanced_open ? "[- HIDE UPGRADES & MASS PRODUCTION]" : "[+ BASE UPGRADES, TIER PARTS & MASS PRODUCTION]", _hadv_hov, hangar_advanced_open, make_color_rgb(110, 195, 240));
+            var _wclass = (_total_mass < 55) ? "LIGHT SKIRMISHER" : ((_total_mass < 85) ? "MEDIUM MAINSTAY" : ((_total_mass < 110) ? "HEAVY ASSAULT" : "SUPERHEAVY SIEGE"));
 
-            if (hangar_advanced_open) {
-                // Row A: Tier Parts & Propulsion
-                var _rA_y = _hadv_y + 34;
-                var _hw = floor((_pr1_w - 8) * 0.5);
-                var _h_tr = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _hw && _my >= _rA_y && _my <= _rA_y + 26);
-                var _h_pr = (_mx >= _f_x + 24 + _hw && _mx <= _f_x + 24 + _hw * 2 && _my >= _rA_y && _my <= _rA_y + 26);
-                if (_h_tr && _click) {
-                    foundry_tier_reactor = (foundry_tier_reactor mod 3) + 1;
-                    foundry_tier_hyd = foundry_tier_reactor;
-                    foundry_tier_thruster = foundry_tier_reactor;
-                }
-                if (_h_pr && _click) foundry_prop_idx = (foundry_prop_idx + 1) mod 4;
-                scr_draw_snes_button(_f_x + 16, _rA_y, _hw, 26, "PARTS GRADE: TIER " + string(foundry_tier_reactor), _h_tr, false, make_color_rgb(180, 180, 100));
-                scr_draw_snes_button(_f_x + 24 + _hw, _rA_y, _hw, 26, "ENGINE: " + _prop_lbls[foundry_prop_idx % 4], _h_pr, false, make_color_rgb(120, 220, 160));
+            var _c1_w = 415;
+            var _c2_w = 415;
+            var _c3_w = _pan_w - _c1_w - _c2_w - 64;
+            var _c1_x = _ub_x;
+            var _c2_x = _c1_x + _c1_w + 12;
+            var _c3_x = _c2_x + _c2_w + 12;
 
-                // Row B: Save Variant | Mass Produce 2x | Batch Queue 3x
-                var _ab_y = _rA_y + 32;
-                var _tw3 = floor((_pr1_w - 16) / 3);
-                var _h_sv  = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _tw3 && _my >= _ab_y && _my <= _ab_y + 28);
-                var _h_mp2 = (_mx >= _f_x + 24 + _tw3 && _mx <= _f_x + 24 + _tw3 * 2 && _my >= _ab_y && _my <= _ab_y + 28);
-                var _h_bq3 = (_mx >= _f_x + 32 + _tw3 * 2 && _mx <= _f_x + 32 + _tw3 * 3 && _my >= _ab_y && _my <= _ab_y + 28);
+            // -----------------------------------------------------------------
+            // COL 1: 1-CLICK QUICK LOADOUTS + 6 DIRECT-UNLOCK MODULAR PARTS
+            // -----------------------------------------------------------------
+            scr_draw_snes_panel(_c1_x, _ub_y, _c1_w, _ub_h, "1. PARTS, ALLOY & WEAPONS (PAY ON BUILD)", make_color_rgb(80, 210, 255), false, 0.04);
 
-                if (_h_sv && _click) {
-                    var _custom_lbl = (_cur_cname != "") ? (_cur_cname + " " + _vprev.quality_grade) : "";
-                    _gm.save_foundry_variant(_custom_lbl, _cur_aid, foundry_tier_reactor, foundry_tier_hyd, foundry_tier_thruster, _wpn_arr, _cur_pid, "PROTOTYPE");
-                    foundry_selected_variant_idx = max(0, array_length(_gm.foundry_variants) - 1);
-                }
-                if (_h_mp2 && _click) {
-                    if (array_length(_gm.foundry_variants) > 0) _gm.fabricate_foundry_variant(clamp(foundry_selected_variant_idx, 0, array_length(_gm.foundry_variants) - 1), 2);
-                    else show_toast("SAVE & BUILD 1x PROTOTYPE FIRST!", c_yellow);
-                }
-                if (_h_bq3 && _click) {
-                    if (array_length(_gm.foundry_variants) > 0 && variable_instance_exists(_gm, "queue_foundry_batch")) _gm.queue_foundry_batch(clamp(foundry_selected_variant_idx, 0, array_length(_gm.foundry_variants) - 1), 3);
-                    else show_toast("SAVE & BUILD 1x PROTOTYPE FIRST!", c_yellow);
-                }
-                var _q_len = variable_instance_exists(_gm, "foundry_batch_queue") ? array_length(_gm.foundry_batch_queue) : 0;
-                scr_draw_snes_button(_f_x + 16, _ab_y, _tw3, 28, "[SAVE BLUEPRINT]", _h_sv, false, make_color_rgb(100, 200, 255));
-                scr_draw_snes_button(_f_x + 24 + _tw3, _ab_y, _tw3, 28, "[MASS PROD 2x]", _h_mp2, false, make_color_rgb(240, 170, 60));
-                scr_draw_snes_button(_f_x + 32 + _tw3 * 2, _ab_y, _tw3, 28, _q_len > 0 ? ("[QUEUE " + string(_q_len) + "/3]") : "[BATCH QUEUE 3x]", _h_bq3, false, make_color_rgb(220, 140, 255));
-
-                // Row C: Saved Blueprint Selector & Name Tag
-                var _sv_row_y = _ab_y + 34;
-                var _var_cnt = array_length(_gm.foundry_variants);
-                if (_var_cnt > 0) foundry_selected_variant_idx = clamp(foundry_selected_variant_idx, 0, _var_cnt - 1);
-                var _h_vprev = (_mx >= _f_x + 16 && _mx <= _f_x + 48 && _my >= _sv_row_y && _my <= _sv_row_y + 24);
-                var _h_vnext = (_mx >= _f_x + 420 && _mx <= _f_x + 452 && _my >= _sv_row_y && _my <= _sv_row_y + 24);
-                var _h_cname = (_mx >= _f_x + 460 && _mx <= _f_x + _col1_w - 16 && _my >= _sv_row_y && _my <= _sv_row_y + 24);
-                if (_h_vprev && _click && _var_cnt > 0) foundry_selected_variant_idx = (foundry_selected_variant_idx - 1 + _var_cnt) mod _var_cnt;
-                if (_h_vnext && _click && _var_cnt > 0) foundry_selected_variant_idx = (foundry_selected_variant_idx + 1) mod _var_cnt;
-                if (_h_cname && _click) foundry_shield_idx = (foundry_shield_idx + 1) mod array_length(_name_presets);
-
-                scr_draw_snes_button(_f_x + 16, _sv_row_y, 32, 24, "<", _h_vprev, false, make_color_rgb(100, 160, 210));
-                var _var_lbl = (_var_cnt > 0) ? ("SAVED [" + string(foundry_selected_variant_idx + 1) + "/" + string(_var_cnt) + "]: " + string_copy(_gm.foundry_variants[foundry_selected_variant_idx].name, 1, 24)) : "SAVED BLUEPRINTS: NONE YET";
-                draw_set_color(make_color_rgb(12, 20, 30));
-                draw_rectangle(_f_x + 52, _sv_row_y, _f_x + 416, _sv_row_y + 24, false);
-                draw_set_color(make_color_rgb(45, 85, 130));
-                draw_rectangle(_f_x + 52, _sv_row_y, _f_x + 416, _sv_row_y + 24, true);
-                draw_set_color(make_color_rgb(200, 230, 255));
-                draw_text_transformed(_f_x + 58, _sv_row_y + 5, _var_lbl, 0.78, 0.78, 0);
-                scr_draw_snes_button(_f_x + 420, _sv_row_y, 32, 24, ">", _h_vnext, false, make_color_rgb(100, 160, 210));
-                scr_draw_snes_button(_f_x + 460, _sv_row_y, _col1_w - 476, 24, "TAG: " + ((_cur_cname != "") ? _cur_cname : "AUTO"), _h_cname, false, make_color_rgb(180, 150, 240));
-
-                // Row D: Base Facility Upgrades
-                var _u1_y = _sv_row_y + 34;
-                var _u1_hov = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _pr1_w && _my >= _u1_y && _my <= _u1_y + 30);
-                if (_u1_hov && _click && _gm.facilities.crucible_tier == 1) {
-                    if (_gm.spend_funds(250000)) {
-                        _gm.facilities.crucible_tier = 2;
-                        _gm.facilities.foundry_crucibles = 2;
-                        _gm.facilities.lab_tier = 2;
-                        show_toast("CRUCIBLE UPGRADED TO TIER 2 (6000°C / 10,000 PSI)!", c_lime);
+            // 3 Quick Loadout Preset Buttons
+            var _ql_y = _ub_y + 34;
+            var _ql_w = floor((_c1_w - 40) / 3);
+            var _ql_lbls = ["BALANCED", "HEAVY", "INTERCEPTOR"];
+            for (var q = 0; q < 3; q++) {
+                var _qx = _c1_x + 14 + q * (_ql_w + 6);
+                var _q_hov = (!weld_active && _mx >= _qx && _mx <= _qx + _ql_w && _my >= _ql_y && _my <= _ql_y + 24);
+                if (_q_hov && _click) {
+                    if (q == 0) {
+                        assembly_head_idx = 0; assembly_torso_idx = min(2, array_length(_pts.torsos)-1); assembly_arms_idx = 0; assembly_legs_idx = 0; assembly_bp_idx = 0; assembly_wp_idx = min(1, array_length(_pts.weapons)-1); assembly_frame_idx = 0; assembly_custom_name = "Vanguard Mk-II";
+                    } else if (q == 1) {
+                        assembly_head_idx = 0; assembly_torso_idx = 0; assembly_arms_idx = min(2, array_length(_pts.arms)-1); assembly_legs_idx = min(2, array_length(_pts.legs)-1); assembly_bp_idx = 0; assembly_wp_idx = min(2, array_length(_pts.weapons)-1); assembly_frame_idx = 1; assembly_custom_name = "Colossus Siege";
                     } else {
-                        show_toast("INSUFFICIENT FUNDS! (Requires 250,000 Cr)", c_red);
+                        assembly_head_idx = min(1, array_length(_pts.heads)-1); assembly_torso_idx = min(1, array_length(_pts.torsos)-1); assembly_arms_idx = min(1, array_length(_pts.arms)-1); assembly_legs_idx = min(1, array_length(_pts.legs)-1); assembly_bp_idx = min(1, array_length(_pts.backpacks)-1); assembly_wp_idx = min(3, array_length(_pts.weapons)-1); assembly_frame_idx = 2; assembly_custom_name = "Stratos Ace";
                     }
+                    scr_audio_play_ui("select");
+                    show_toast("PRESET LOADED: " + _ql_lbls[q] + " LOADOUT", c_aqua);
                 }
-                scr_draw_snes_button(_f_x + 16, _u1_y, _pr1_w, 30, _gm.facilities.crucible_tier > 1 ? "[CRUCIBLE TIER 2 INSTALLED]" : "[UPGRADE CRUCIBLE TO TIER 2 — 250,000 Cr]", _u1_hov, false, make_color_rgb(80, 220, 120));
-
-                var _u2_y = _u1_y + 36;
-                var _u2_hov = (_mx >= _f_x + 16 && _mx <= _f_x + 16 + _pr1_w && _my >= _u2_y && _my <= _u2_y + 30);
-                if (_u2_hov && _click && _gm.facilities.assembly_lines < 4) {
-                    if (_gm.spend_funds(300000)) {
-                        _gm.facilities.assembly_lines++;
-                        _gm.facilities.hangar_bays = _gm.facilities.assembly_lines;
-                        show_toast("ASSEMBLY CAPACITY EXPANDED TO " + string(_gm.facilities.assembly_lines) + " BAYS!", c_lime);
-                    } else {
-                        show_toast("INSUFFICIENT FUNDS! (Requires 300,000 Cr)", c_red);
-                    }
-                }
-                scr_draw_snes_button(_f_x + 16, _u2_y, _pr1_w, 30, _gm.facilities.assembly_lines >= 4 ? "[MAX 4 ASSEMBLY BAYS INSTALLED]" : "[ADD ASSEMBLY BAY (" + string(_gm.facilities.assembly_lines) + "/4) — 300,000 Cr]", _u2_hov, false, make_color_rgb(80, 180, 240));
-            }
-        }
-
-        // Right Column: Personnel Roster & Hiring Market (Widened to fill 1334px workspace)
-        var _col2_x = _f_x + _col1_w + 18;
-        var _col2_w = _pan_w - _col1_w - 58;
-
-        scr_draw_snes_panel(_col2_x, _f_y + 4, _col2_w, 576, "PILOT ROSTER & HIRING", make_color_rgb(255, 195, 60), false, 0.04);
-
-        if (instance_exists(obj_GameManager)) {
-            _gm = obj_GameManager;
-            var _py_start = _f_y + 40;
-            var _tot_rp = array_length(_gm.facilities.roster_pilots);
-            var _vis_rp = min(3, _tot_rp);
-            for (var p = 0; p < _vis_rp; p++) {
-                var _plt = _gm.facilities.roster_pilots[p];
-                if (!is_struct(_plt)) continue;
-                scr_pilot_ensure_stats(_plt);
-                var _p_stat = variable_struct_get(_plt, "status") ?? "ACTIVE";
-                var _plt_ref = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? _plt);
-                scr_draw_composite_portrait(_plt_ref, _col2_x + 16, _py_start + p * 30, 24, true, "");
-                draw_set_color(_p_stat == "HOSPITALIZED" ? make_color_rgb(255, 180, 80) : (_plt.is_ace ? make_color_rgb(255, 225, 90) : c_white));
-                var _rec_days = variable_struct_get(_plt, "recovery_days_left") ?? (variable_struct_get(_plt, "recovery_days") ?? 0);
-                var _stat_tag = (_p_stat == "HOSPITALIZED") ? " [ICU " + string(_rec_days) + "d]" : "";
-                var _p_name = variable_struct_get(_plt, "name") ?? "Pilot";
-                var _p_sal = variable_struct_get(_plt, "salary_daily") ?? 150;
-                var _p_line = string(p + 1) + ". " + _p_name + " [" + string_upper(_plt.rank) + "]" + _stat_tag + " G:" + string(_plt.gunnery) + " R:" + string(_plt.reflex) + " V:" + string(_plt.resolve) + " | " + string(_plt.kills) + "K";
-                var _p_sc = min(0.84, (_col2_w - 64) / max(1, string_width(_p_line)));
-                draw_text_transformed(_col2_x + 46, _py_start + p * 30 + 5, _p_line, _p_sc, _p_sc, 0);
-            }
-            if (_tot_rp > 3) {
-                draw_set_color(make_color_rgb(130, 200, 240));
-                draw_text_transformed(_col2_x + 16, _py_start + 3 * 30 + 2, "+ " + string(_tot_rp - 3) + " more pilots (Open +MORE -> [6] PILOTS to rest/level up)", 0.74, 0.74, 0);
+                scr_draw_snes_button(_qx, _ql_y, _ql_w, 24, _ql_lbls[q], _q_hov, false, make_color_rgb(100, 215, 255));
             }
 
-            // Available Hire Candidates (Paged 3 per view — Zero overlap with Active Roster)
-            var _hire_y = _py_start + _vis_rp * 30 + (_tot_rp > 3 ? 22 : 12);
-            var _tot_cands = array_length(_gm.facilities.available_hire_pilots);
-            var _max_vis_hire = 3;
-            var _tot_hire_pages = max(1, ceil(_tot_cands / _max_vis_hire));
-            if (hire_pilot_page >= _tot_hire_pages) hire_pilot_page = max(0, _tot_hire_pages - 1);
+            // 6 Modular Hardpoint Rows
+            var _slot_rows = [
+                { lbl: "HEAD",     part: _hd, list: _pts.heads },
+                { lbl: "CORE",     part: _tr, list: _pts.torsos },
+                { lbl: "ARMS",     part: _am, list: _pts.arms },
+                { lbl: "LEGS",     part: _lg, list: _pts.legs },
+                { lbl: "BOOSTER",  part: _bp, list: _pts.backpacks },
+                { lbl: "PRIMARY",  part: _wp, list: _pts.weapons }
+            ];
+            for (var si = 0; si < 6; si++) {
+                var _sr = _slot_rows[si];
+                var _ry = _ub_y + 68 + si * 70;
+                draw_set_color(make_color_rgb(12, 18, 28));
+                draw_rectangle(_c1_x + 14, _ry, _c1_x + _c1_w - 14, _ry + 64, false);
+                draw_set_color(make_color_rgb(40, 72, 108));
+                draw_rectangle(_c1_x + 14, _ry, _c1_x + _c1_w - 14, _ry + 64, true);
 
-            draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_col2_x + 16, _hire_y, "FREE AGENT PILOT REGISTRY (PAGE " + string(hire_pilot_page + 1) + "/" + string(_tot_hire_pages) + "):");
-
-            var _hovered_cand = undefined;
-            var _start_hire_idx = hire_pilot_page * _max_vis_hire;
-            var _vis_count = min(_max_vis_hire, _tot_cands - _start_hire_idx);
-
-            for (var h = 0; h < _vis_count; h++) {
-                var _real_h_idx = _start_hire_idx + h;
-                var _cand = _gm.facilities.available_hire_pilots[_real_h_idx];
-                if (!is_struct(_cand)) continue;
-                var _cy = _hire_y + 26 + h * 74;
-                var _c_h = 66;
-
-                draw_set_color(make_color_rgb(16, 24, 34));
-                draw_rectangle(_col2_x + 16, _cy, _col2_x + _col2_w - 16, _cy + _c_h, false);
-                draw_set_color(make_color_rgb(45, 75, 110));
-                draw_rectangle(_col2_x + 16, _cy, _col2_x + _col2_w - 16, _cy + _c_h, true);
-
-                // Layered 5-Stack Procedural Portrait Compositor (54x54 px)
-                var _cand_ref = variable_struct_get(_cand, "character_id") ?? (variable_struct_get(_cand, "id") ?? _cand);
-                scr_draw_composite_portrait(_cand_ref, _col2_x + 22, _cy + 6, 54, true, "");
-
-                scr_pilot_ensure_stats(_cand);
-                var _cand_name = variable_struct_get(_cand, "name") ?? "Candidate";
-                var _cand_call = variable_struct_get(_cand, "callsign") ?? "ACE";
-                var _c_bg = variable_struct_get(_cand, "background") ?? (variable_struct_get(_cand, "bio") ?? (variable_struct_get(_cand, "traits") ?? "Mercenary Pilot"));
-                var _c_combat = _cand.combat_stat;
-                var _c_tactics = _cand.tactics_stat;
-                var _c_salary = variable_struct_get(_cand, "salary_daily") ?? 150;
-                var _c_bonus = variable_struct_get(_cand, "signing_bonus") ?? (variable_struct_get(_cand, "bonus_hire") ?? 35000);
-                var _disc = variable_struct_get(_cand, "referral_discount") ?? 0;
-                var _disc_tag = (_disc > 0) ? " [-25% FRIEND]" : "";
-
-                draw_set_color(_cand.is_ace ? make_color_rgb(255, 225, 80) : make_color_rgb(240, 210, 100));
-                var _chdr = _cand_name + " [" + string_upper(_cand.rank) + "]";
-                var _chdr_sc = min(0.88, (_col2_w - 246) / max(1, string_width(_chdr)));
-                draw_text_transformed(_col2_x + 84, _cy + 7, _chdr, _chdr_sc, _chdr_sc, 0);
-                draw_set_color(c_white);
-                var _fa_stats = "GUN:" + string(_cand.gunnery) + "  REF:" + string(_cand.reflex) + "  RES:" + string(_cand.resolve) + "  |  " + string(_c_salary) + " Cr/d";
-                var _fa_sc = min(0.84, (_col2_w - 246) / max(1, string_width(_fa_stats)));
-                draw_text_transformed(_col2_x + 84, _cy + 27, _fa_stats, _fa_sc, _fa_sc, 0);
+                var _p = _sr.part;
                 draw_set_color(make_color_rgb(100, 220, 255));
-                var _cb_txt = "Hire: " + string(_c_bonus) + " Cr" + _disc_tag + (_cand.is_ace ? (" | " + _cand.ace_perk) : "");
-                var _cb_sc = min(0.80, (_col2_w - 246) / max(1, string_width(_cb_txt)));
-                draw_text_transformed(_col2_x + 84, _cy + 45, _cb_txt, _cb_sc, _cb_sc, 0);
+                draw_text_transformed(_c1_x + 22, _ry + 5, _sr.lbl + ": " + _p.name, min(0.84, (_c1_w - 120) / max(1, string_width(_sr.lbl + ": " + _p.name))), min(0.84, (_c1_w - 120) / max(1, string_width(_sr.lbl + ": " + _p.name))), 0);
 
-                // Check Card Hover for floating dossier
-                if (_mx >= _col2_x + 16 && _mx <= _col2_x + _col2_w - 160 && _my >= _cy && _my <= _cy + _c_h) {
-                    _hovered_cand = _cand;
-                }
+                var _pst = "HP:" + string(_p.armor) + " | " + string(_p.mass) + "t | " + (variable_struct_exists(_p, "power_output") ? ("+" + string(_p.power_output) + "MW") : ("-" + string(_p.power_draw) + "MW"));
+                if (variable_struct_exists(_p, "damage")) _pst += " | " + string(_p.damage) + " DMG";
+                draw_set_color(make_color_rgb(180, 205, 230));
+                var _pst_sc = min(0.76, (_c1_w - 120) / max(1, string_width(_pst)));
+                draw_text_transformed(_c1_x + 22, _ry + 24, _pst, _pst_sc, _pst_sc, 0);
 
-                // Hire Button
-                var _hbtn_x = _col2_x + _col2_w - 150;
-                var _hbtn_y = _cy + 16;
-                var _h_hov = (_mx >= _hbtn_x && _mx <= _hbtn_x + 130 && _my >= _hbtn_y && _my <= _hbtn_y + 34);
-                if (_h_hov && _click) {
-                    if (_gm.spend_funds(_c_bonus)) {
-                        _cand.name = _cand_name;
-                        _cand.callsign = _cand_call;
-                        _cand.combat_stat = _c_combat;
-                        _cand.tactics_stat = _c_tactics;
-                        _cand.accuracy = variable_struct_get(_cand, "accuracy") ?? (_c_combat * 10);
-                        _cand.reflexes = variable_struct_get(_cand, "reflexes") ?? (_c_tactics * 10);
-                        _cand.salary_daily = _c_salary;
-                        _cand.status = variable_struct_get(_cand, "status") ?? "ACTIVE";
-                        _cand.is_deployed = variable_struct_get(_cand, "is_deployed") ?? false;
-                        _cand.recovery_days = variable_struct_get(_cand, "recovery_days") ?? 0;
-                        _cand.recovery_days_left = variable_struct_get(_cand, "recovery_days_left") ?? 0;
-                        _cand.kills = variable_struct_get(_cand, "kills") ?? 0;
-                        _cand.sorties = variable_struct_get(_cand, "sorties") ?? 0;
-                        array_push(_gm.facilities.roster_pilots, _cand);
-                        array_delete(_gm.facilities.available_hire_pilots, _real_h_idx, 1);
-                        show_toast("NEW ACE COMMISSIONED: " + _cand_name + " joined squad!", c_lime);
-                        break;
-                    } else {
-                        show_toast("INSUFFICIENT FUNDS! Need " + string(_c_bonus) + " Cr", c_red);
-                    }
-                }
-                draw_set_color(_h_hov ? make_color_rgb(20, 80, 40) : make_color_rgb(12, 45, 22));
-                draw_rectangle(_hbtn_x, _hbtn_y, _hbtn_x + 130, _hbtn_y + 34, false);
-                draw_set_color(make_color_rgb(80, 220, 120));
-                draw_rectangle(_hbtn_x, _hbtn_y, _hbtn_x + 130, _hbtn_y + 34, true);
-                draw_set_color(c_white);
-                draw_text(_hbtn_x + 12, _hbtn_y + 9, "[HIRE PILOT]");
-            }
+                draw_set_color(make_color_rgb(245, 215, 95));
+                var _bon_txt = _p.bonus + "  ($" + string(variable_struct_get(_p, "cost_cr") ?? 8000) + ")";
+                var _bon_sc = min(0.74, (_c1_w - 120) / max(1, string_width(_bon_txt)));
+                draw_text_transformed(_c1_x + 22, _ry + 43, _bon_txt, _bon_sc, _bon_sc, 0);
 
-            // Hire Candidates Paging Controls
-            if (_tot_cands > _max_vis_hire) {
-                var _hp_y = _hire_y + 26 + _vis_count * 74 + 4;
-                var _can_prev_hp = (hire_pilot_page > 0);
-                var _can_next_hp = (hire_pilot_page < _tot_hire_pages - 1);
-
-                var _pbtn_w = 140;
-                var _pbtn_h = 28;
-                var _hp_prev_hov = (_can_prev_hp && _mx >= _col2_x + 16 && _mx <= _col2_x + 16 + _pbtn_w && _my >= _hp_y && _my <= _hp_y + _pbtn_h);
-                if (_hp_prev_hov && _click) {
-                    hire_pilot_page -= 1;
+                var _len = array_length(_sr.list);
+                var _bx1 = _c1_x + _c1_w - 86;
+                var _bx2 = _c1_x + _c1_w - 48;
+                var _h1 = (!weld_active && _mx >= _bx1 && _mx <= _bx1 + 32 && _my >= _ry + 18 && _my <= _ry + 46);
+                var _h2 = (!weld_active && _mx >= _bx2 && _mx <= _bx2 + 32 && _my >= _ry + 18 && _my <= _ry + 46);
+                if (_h1 && _click && _len > 1) {
+                    if (si == 0) assembly_head_idx = (assembly_head_idx - 1 + _len) % _len;
+                    else if (si == 1) assembly_torso_idx = (assembly_torso_idx - 1 + _len) % _len;
+                    else if (si == 2) assembly_arms_idx = (assembly_arms_idx - 1 + _len) % _len;
+                    else if (si == 3) assembly_legs_idx = (assembly_legs_idx - 1 + _len) % _len;
+                    else if (si == 4) assembly_bp_idx = (assembly_bp_idx - 1 + _len) % _len;
+                    else if (si == 5) assembly_wp_idx = (assembly_wp_idx - 1 + _len) % _len;
                     scr_audio_play_ui("click");
                 }
-                scr_draw_snes_button(_col2_x + 16, _hp_y, _pbtn_w, _pbtn_h, "< PREV PILOTS", _hp_prev_hov, false, _can_prev_hp ? make_color_rgb(100, 200, 255) : make_color_rgb(60, 80, 100));
-
-                var _hp_next_hov = (_can_next_hp && _mx >= _col2_x + 166 && _mx <= _col2_x + 166 + _pbtn_w && _my >= _hp_y && _my <= _hp_y + _pbtn_h);
-                if (_hp_next_hov && _click) {
-                    hire_pilot_page += 1;
+                if (_h2 && _click && _len > 1) {
+                    if (si == 0) assembly_head_idx = (assembly_head_idx + 1) % _len;
+                    else if (si == 1) assembly_torso_idx = (assembly_torso_idx + 1) % _len;
+                    else if (si == 2) assembly_arms_idx = (assembly_arms_idx + 1) % _len;
+                    else if (si == 3) assembly_legs_idx = (assembly_legs_idx + 1) % _len;
+                    else if (si == 4) assembly_bp_idx = (assembly_bp_idx + 1) % _len;
+                    else if (si == 5) assembly_wp_idx = (assembly_wp_idx + 1) % _len;
                     scr_audio_play_ui("click");
                 }
-                scr_draw_snes_button(_col2_x + 166, _hp_y, _pbtn_w, _pbtn_h, "NEXT PILOTS >", _hp_next_hov, false, _can_next_hp ? make_color_rgb(100, 200, 255) : make_color_rgb(60, 80, 100));
+                scr_draw_snes_button(_bx1, _ry + 18, 32, 28, "<", _h1, false, make_color_rgb(100, 220, 255));
+                scr_draw_snes_button(_bx2, _ry + 18, 32, 28, ">", _h2, false, make_color_rgb(100, 220, 255));
             }
 
-            // Floating Character Dossier Tooltip
-            if (!is_undefined(_hovered_cand) && instance_exists(obj_NemesisManager)) {
-                var _cand_lookup = variable_struct_get(_hovered_cand, "character_id") ?? (variable_struct_get(_hovered_cand, "id") ?? undefined);
-                var _hov_char = (!is_undefined(_cand_lookup)) ? obj_NemesisManager.get_character(_cand_lookup) : undefined;
-                if (!is_undefined(_hov_char) && is_struct(_hov_char)) {
-                    var _tt_w = 420;
-                    var _tt_h = 130;
-                    var _tt_x = clamp(_mx + 16, 50, _gw - _tt_w - 20);
-                    var _tt_y = clamp(_my - 65, 80, _gh - _tt_h - 20);
+            // Bottom Row of Col 1: Alloy & Melee Selectors
+            var _am_y = _ub_y + 494;
+            var _am_w = floor((_c1_w - 36) / 2);
+            var _al_hov = (!weld_active && _mx >= _c1_x + 14 && _mx <= _c1_x + 14 + _am_w && _my >= _am_y && _my <= _am_y + 32);
+            if (_al_hov && _click) { assembly_alloy_idx = (assembly_alloy_idx + 1) mod array_length(_all_ids); scr_audio_play_ui("click"); }
+            scr_draw_snes_button(_c1_x + 14, _am_y, _am_w, 32, _alloy_ok ? ("ALLOY: " + _cur_albl) : "LOCKED ALLOY", _al_hov, false, _alloy_ok ? make_color_rgb(255, 195, 70) : make_color_rgb(150, 70, 70));
 
-                    draw_set_color(make_color_rgb(8, 12, 18));
-                    draw_rectangle(_tt_x, _tt_y, _tt_x + _tt_w, _tt_y + _tt_h, false);
-                    draw_set_color(make_color_rgb(70, 130, 190));
-                    draw_rectangle(_tt_x, _tt_y, _tt_x + _tt_w, _tt_y + _tt_h, true);
+            var _ml_x = _c1_x + 22 + _am_w;
+            var _ml_hov = (!weld_active && _mx >= _ml_x && _mx <= _ml_x + _am_w && _my >= _am_y && _my <= _am_y + 32);
+            if (_ml_hov && _click) { assembly_melee_idx = (assembly_melee_idx + 1) mod 4; scr_audio_play_ui("click"); }
+            scr_draw_snes_button(_ml_x, _am_y, _am_w, 32, "MELEE: " + _cur_mlbl, _ml_hov, false, make_color_rgb(130, 220, 255));
 
-                    var _h_id = variable_struct_get(_hov_char, "id") ?? _cand_lookup;
-                    scr_draw_composite_portrait(_h_id, _tt_x + 10, _tt_y + 10, 110, true, "stoic");
+            draw_set_color(make_color_rgb(150, 190, 225));
+            draw_text_transformed(_c1_x + 16, _am_y + 40, "Alloy Stock: " + string(_have_al) + "x " + _cur_albl + " (Need " + string(_alloy_req) + "x) — Smelt more in [3] R&D Forge", 0.72, 0.72, 0);
 
-                    var _h_name = variable_struct_get(_hov_char, "name") ?? "Pilot";
-                    var _h_call = variable_struct_get(_hov_char, "callsign") ?? "ACE";
-                    var _h_tier = string(variable_struct_get(_hov_char, "tier") ?? 1);
-                    var _h_grudge = string(variable_struct_get(_hov_char, "grudge") ?? 0);
+            // -----------------------------------------------------------------
+            // COL 2: LIVE VISUAL PREVIEW + CERTIFIED BLUEPRINTS (INSTANT BUILD)
+            // -----------------------------------------------------------------
+            scr_draw_snes_panel(_c2_x, _ub_y, _c2_w, _ub_h, "2. LIVE PREVIEW & CERTIFIED BLUEPRINTS", make_color_rgb(255, 210, 70), false, 0.04);
 
-                    draw_set_color(make_color_rgb(240, 210, 100));
-                    draw_text(_tt_x + 130, _tt_y + 10, _h_name + " [" + _h_call + "]");
-                    draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_text(_tt_x + 130, _tt_y + 30, "Tier: " + _h_tier + " | Grudge: " + _h_grudge);
+            var _af_item = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
+            var _ap_item = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
+            var _al_col_raw = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
+            var _prev_col = (_ap_item.color != -1) ? _ap_item.color : _al_col_raw;
 
-                    var _li = variable_struct_get(_hov_char, "love_interest");
-                    var _li_str = "None";
-                    if (!is_undefined(_li) && is_struct(_li) && (variable_struct_get(_li, "target_id") ?? "") != "") {
-                        var _li_tname = variable_struct_get(_li, "target_name") ?? "Unknown";
-                        var _li_rel = variable_struct_get(_li, "relationship_type") ?? (variable_struct_get(_li, "archetype") ?? "Affiliation");
-                        _li_str = _li_tname + " (" + _li_rel + ")";
+            var _vp_x = _c2_x + 14;
+            var _vp_y = _ub_y + 34;
+            var _vp_w = _c2_w - 28;
+            var _vp_h = 250;
+            draw_set_color(make_color_rgb(8, 12, 18));
+            draw_rectangle(_vp_x, _vp_y, _vp_x + _vp_w, _vp_y + _vp_h, false);
+            draw_set_color(make_color_rgb(40, 75, 115));
+            draw_rectangle(_vp_x, _vp_y, _vp_x + _vp_w, _vp_y + _vp_h, true);
+
+            // Subtle Blueprint Grid
+            draw_set_color(make_color_rgb(16, 26, 40));
+            for (var gx = _vp_x + 24; gx < _vp_x + _vp_w; gx += 32) draw_line(gx, _vp_y, gx, _vp_y + _vp_h);
+            for (var gy = _vp_y + 24; gy < _vp_y + _vp_h; gy += 32) draw_line(_vp_x, gy, _vp_x + _vp_w, gy);
+
+            draw_set_color(make_color_rgb(120, 200, 245));
+            draw_text_transformed(_vp_x + 10, _vp_y + 6, _wclass + "  |  " + _af_item.name + "  |  " + _ap_item.name, 0.74, 0.74, 0);
+            scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
+
+            // Frame Silhouette & Paint Pickers
+            var _fp_y = _vp_y + _vp_h - 32;
+            var _fp_w = floor((_vp_w - 22) / 2);
+            var _fp1_h = (!weld_active && _mx >= _vp_x + 8 && _mx <= _vp_x + 8 + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
+            if (_fp1_h && _click) { assembly_frame_idx = (assembly_frame_idx + 1) mod array_length(assembly_frame_catalog); scr_audio_play_ui("click"); }
+            scr_draw_snes_button(_vp_x + 8, _fp_y, _fp_w, 24, "FRAME: " + _af_item.name, _fp1_h, false, make_color_rgb(100, 220, 255));
+
+            var _fp2_x = _vp_x + 14 + _fp_w;
+            var _fp2_h = (!weld_active && _mx >= _fp2_x && _mx <= _fp2_x + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
+            if (_fp2_h && _click) { assembly_paint_idx = (assembly_paint_idx + 1) mod array_length(mech_paint_schemes); scr_audio_play_ui("click"); }
+            scr_draw_snes_button(_fp2_x, _fp_y, _fp_w, 24, "PAINT: " + _ap_item.name, _fp2_h, (assembly_paint_idx > 0), (assembly_paint_idx > 0) ? _ap_item.color : make_color_rgb(180, 200, 220));
+
+            // Certified Blueprints List (Instant Mass Production — Zero Repeat Minigame!)
+            var _bp_y = _vp_y + _vp_h + 12;
+            draw_set_color(make_color_rgb(255, 220, 90));
+            draw_text_transformed(_vp_x, _bp_y, "CERTIFIED BLUEPRINTS (INSTANT MASS-PRODUCTION):", 0.80, 0.80, 0);
+
+            var _cbps = variable_instance_exists(_gm, "certified_blueprints") ? _gm.certified_blueprints : [];
+            if (array_length(_cbps) == 0) {
+                draw_set_color(make_color_rgb(130, 170, 210));
+                draw_text_ext_transformed(_vp_x + 4, _bp_y + 24, "No Certified Blueprints yet.
+Click [FORGE PROTOTYPE] on the right to calibrate your first design and lock its C/B/A/S Grade for instant mass production!", 18, floor(_vp_w / 0.78), 0.78, 0.78, 0);
+            } else {
+                for (var bi = 0; bi < min(4, array_length(_cbps)); bi++) {
+                    var _cb = _cbps[bi];
+                    var _by = _bp_y + 24 + bi * 58;
+                    draw_set_color(make_color_rgb(14, 22, 34));
+                    draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 52, false);
+                    draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 215, 70) : make_color_rgb(55, 95, 135));
+                    draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 52, true);
+
+                    draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 225, 90) : c_white);
+                    var _bt1 = _cb.name + "  [" + _cb.grade + "]";
+                    var _bt1_sc = min(0.82, (_vp_w - 135) / max(1, string_width(_bt1)));
+                    draw_text_transformed(_vp_x + 10, _by + 6, _bt1, _bt1_sc, _bt1_sc, 0);
+                    draw_set_color(make_color_rgb(150, 215, 240));
+                    var _bt2 = "CR:" + string(_cb.combat_rating) + " | " + string(_cb.cost_cr) + " Cr + " + string(_cb.alloy_req) + " Alloy";
+                    var _bt2_sc = min(0.74, (_vp_w - 135) / max(1, string_width(_bt2)));
+                    draw_text_transformed(_vp_x + 10, _by + 27, _bt2, _bt2_sc, _bt2_sc, 0);
+
+                    var _mp_x = _vp_x + _vp_w - 118;
+                    var _mp_h = (!weld_active && _mx >= _mp_x && _mx <= _mp_x + 110 && _my >= _by + 10 && _my <= _by + 42);
+                    if (_mp_h && _click) {
+                        _gm.mass_produce_certified_blueprint(bi);
+                        scr_audio_play_ui("confirm");
                     }
-                    draw_set_color(make_color_rgb(255, 150, 180));
-                    draw_text(_tt_x + 130, _tt_y + 50, "Romance: " + _li_str);
-
-                    var _fr = variable_struct_get(_hov_char, "friendships");
-                    var _fr_count = 0;
-                    if (is_struct(_fr) && is_array(variable_struct_get(_fr, "friend_ids"))) {
-                        _fr_count = array_length(_fr.friend_ids);
-                    } else if (is_array(_fr)) {
-                        _fr_count = array_length(_fr);
-                    }
-                    draw_set_color(make_color_rgb(130, 220, 150));
-                    draw_text(_tt_x + 130, _tt_y + 70, "Comrades: " + string(_fr_count) + " affiliated pilots");
-
-                    var _def_hook = variable_struct_get(_hov_char, "active_defection_hook") ?? "";
-                    if (_def_hook != "") {
-                        draw_set_color(make_color_rgb(255, 200, 80));
-                        draw_text_ext(_tt_x + 130, _tt_y + 90, "History: " + _def_hook, 14, _tt_w - 140);
-                    }
+                    scr_draw_snes_button(_mp_x, _by + 10, 110, 32, "INSTANT BUILD", _mp_h, false, make_color_rgb(80, 240, 145));
                 }
             }
+
+            // -----------------------------------------------------------------
+            // COL 3: NAME, LIVE DIAGNOSTICS, COST & PROTOTYPE LAUNCH
+            // -----------------------------------------------------------------
+            scr_draw_snes_panel(_c3_x, _ub_y, _c3_w, _ub_h, "3. DIAGNOSTICS & BUILD", make_color_rgb(80, 240, 150), false, 0.04);
+
+            var _asm_edit = (mech_name_edit_active && mech_name_edit_target == "assembly");
+            draw_set_color(_asm_edit ? make_color_rgb(120, 255, 160) : c_white);
+            var _des_txt = "Name: " + assembly_custom_name + (_asm_edit ? "_" : "");
+            var _des_sc = min(0.86, (_c3_w - 110) / max(1, string_width(_des_txt)));
+            draw_text_transformed(_c3_x + 14, _ub_y + 38, _des_txt, _des_sc, _des_sc, 0);
+
+            var _ed_bx = _c3_x + _c3_w - 90;
+            var _ed_by = _ub_y + 34;
+            var _ed_hov = (!weld_active && _mx >= _ed_bx && _mx <= _ed_bx + 76 && _my >= _ed_by && _my <= _ed_by + 24);
+            if (_ed_hov && _click) {
+                mech_name_edit_target = "assembly";
+                mech_name_edit_active = !mech_name_edit_active;
+                keyboard_string = "";
+                scr_audio_play_ui("click");
+            }
+            scr_draw_snes_button(_ed_bx, _ed_by, 76, 24, _asm_edit ? "DONE" : "EDIT", _ed_hov, _asm_edit, _asm_edit ? c_lime : make_color_rgb(100, 220, 255));
+
+            var _gw_g = _c3_w - 28;
+            var _dy = _ub_y + 72;
+
+            // 1. Armor (+ Delta vs 850 baseline)
+            var _d_arm = _total_armor - 850;
+            draw_set_color(c_white);
+            draw_text_transformed(_c3_x + 14, _dy, "ARMOR: " + string(_total_armor) + " HP (" + (_d_arm >= 0 ? "+" : "") + string(_d_arm) + ")", 0.84, 0.84, 0);
+            scr_draw_snes_gauge(_c3_x + 14, _dy + 20, _gw_g, 14, _total_armor, 2000, (_d_arm >= 0) ? make_color_rgb(80, 235, 160) : make_color_rgb(255, 155, 75), -1, 6);
+
+            // 2. Power Balance
+            var _py2 = _dy + 44;
+            draw_set_color(_is_power_stable ? make_color_rgb(100, 255, 140) : make_color_rgb(255, 90, 90));
+            draw_text_transformed(_c3_x + 14, _py2, "POWER: Net " + (_net_power >= 0 ? "+" : "") + string(_net_power) + " MW (+" + string(_tr.power_output) + "/-" + string(_power_draw) + ")", 0.82, 0.82, 0);
+            scr_draw_snes_gauge(_c3_x + 14, _py2 + 20, _gw_g, 14, max(0, _net_power), 40, _is_power_stable ? make_color_rgb(80, 220, 120) : c_red, -1, 6);
+
+            // 3. Speed & Weight (+ Delta vs 65 km/h)
+            var _sy2 = _py2 + 44;
+            var _d_spd = _boost_speed - 65;
+            draw_set_color((_d_spd >= 0) ? make_color_rgb(110, 245, 175) : make_color_rgb(255, 175, 95));
+            draw_text_transformed(_c3_x + 14, _sy2, "SPEED: " + string(_boost_speed) + " km/h (" + (_d_spd >= 0 ? "+" : "") + string(_d_spd) + ")  |  " + string(_total_mass) + "t", 0.82, 0.82, 0);
+
+            // 4. Firepower (+ Delta vs 110)
+            var _wy2 = _sy2 + 26;
+            var _d_dmg = _wp.damage - 110;
+            draw_set_color(make_color_rgb(255, 210, 95));
+            var _wt = "FIREPOWER: " + _wp.name + " (" + string(_wp.damage) + " Dmg, " + (_d_dmg >= 0 ? "+" : "") + string(_d_dmg) + ")";
+            draw_text_transformed(_c3_x + 14, _wy2, _wt, min(0.80, _gw_g / max(1, string_width(_wt))), min(0.80, _gw_g / max(1, string_width(_wt))), 0);
+
+            // 5. Combat Rating Box
+            var _ry3 = _wy2 + 28;
+            draw_set_color(make_color_rgb(16, 26, 38));
+            draw_rectangle(_c3_x + 14, _ry3, _c3_x + _c3_w - 14, _ry3 + 38, false);
+            draw_set_color(make_color_rgb(255, 215, 80));
+            draw_rectangle(_c3_x + 14, _ry3, _c3_x + _c3_w - 14, _ry3 + 38, true);
+            draw_set_color(make_color_rgb(255, 225, 100));
+            draw_text_transformed(_c3_x + 22, _ry3 + 10, "COMBAT RATING: " + string(_combat_rating) + " PTS", 0.88, 0.88, 0);
+
+            // 6. Pilot-Earned Ace Custom Note
+            var _an_y = _ry3 + 46;
+            draw_set_color(make_color_rgb(140, 215, 245));
+            draw_text_ext_transformed(_c3_x + 14, _an_y, "TIP: Nail S-Grade in the Prototype Minigame for Masterwork (+1 AP). Seat any ACE Pilot in Fleet to unlock [ACE CUSTOM] (+15% HP/DMG)!", 16, floor(_gw_g / 0.74), 0.74, 0.74, 0);
+
+            // 7. Total Direct Pay-on-Build Cost Plaque
+            var _cost_y = _an_y + 58;
+            var _can_pay_cr = (_gm.funds >= _total_cost_cr);
+            var _can_pay_al = (_alloy_ok && _have_al >= _alloy_req);
+            var _can_build = (_is_power_stable && _can_pay_cr && _can_pay_al);
+            draw_set_color(make_color_rgb(12, 20, 30));
+            draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 46, false);
+            draw_set_color(_can_build ? make_color_rgb(80, 220, 140) : make_color_rgb(220, 80, 75));
+            draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 46, true);
+            draw_set_color(_can_pay_cr ? make_color_rgb(120, 245, 165) : c_red);
+            draw_text_transformed(_c3_x + 22, _cost_y + 6, "COST: " + string(_total_cost_cr) + " Cr  (Have: " + string(_gm.funds) + ")", 0.80, 0.80, 0);
+            draw_set_color(_can_pay_al ? make_color_rgb(255, 215, 95) : c_red);
+            draw_text_transformed(_c3_x + 22, _cost_y + 24, "ALLOY: " + string(_alloy_req) + "x " + _cur_albl + "  (Have: " + string(_have_al) + ")", 0.78, 0.78, 0);
+
+            // Build Spec Struct
+            var _proto_spec = {
+                name: assembly_custom_name,
+                cost_cr: _total_cost_cr,
+                alloy_id: _cur_aid,
+                alloy_req: _alloy_req,
+                weight_class: _wclass,
+                sprite_asset: _af_item.spr,
+                paint_id: _ap_item.id,
+                custom_paint_color: _ap_item.color,
+                armor_rating: _total_armor,
+                net_power: _net_power,
+                boost_speed: _boost_speed,
+                total_mass: _total_mass,
+                combat_rating: _combat_rating,
+                primary_wpn_id: _wp.id,
+                melee_wpn_id: _cur_mid,
+                part_composition: { head: _hd, torso: _tr, arms: _am, legs: _lg, backpack: _bp, weapon: _wp }
+            };
+
+            // Primary CTA: First-Time Prototype Calibration Minigame
+            var _fp_btn_y = _cost_y + 56;
+            var _fp_btn_h = (!weld_active && _mx >= _c3_x + 14 && _mx <= _c3_x + _c3_w - 14 && _my >= _fp_btn_y && _my <= _fp_btn_y + 42);
+            if (_fp_btn_h && _click) {
+                if (!_is_power_stable) show_toast("REACTOR OVERLOAD! Pick a stronger Core or lighter parts.", c_red);
+                else if (!_can_pay_cr) show_toast("NEED " + string(_total_cost_cr) + " Cr TO FORGE PROTOTYPE!", c_red);
+                else if (!_can_pay_al) show_toast("NEED " + string(_alloy_req) + "x " + _cur_albl + "!", c_red);
+                else {
+                    pending_unified_prototype = _proto_spec;
+                    weld_start_calibration(0);
+                    scr_audio_play_ui("confirm");
+                }
+            }
+            scr_draw_snes_button(_c3_x + 14, _fp_btn_y, _gw_g, 42, ">> FORGE PROTOTYPE (5-STAGE CALIBRATION) <<", _fp_btn_h, false, _can_build ? make_color_rgb(70, 240, 140) : make_color_rgb(130, 80, 80));
+
+            // Secondary CTA: Instant B-Grade Build (skip minigame if desired)
+            var _ib_btn_y = _fp_btn_y + 50;
+            var _ib_btn_h = (!weld_active && _mx >= _c3_x + 14 && _mx <= _c3_x + _c3_w - 14 && _my >= _ib_btn_y && _my <= _ib_btn_y + 32);
+            if (_ib_btn_h && _click) {
+                if (_can_build) {
+                    _gm.commission_unified_prototype(_proto_spec, "B", false, { hp_pct: 4, move_bonus: 0, acc_bonus: 0, ap_bonus: 0, dmg_pct: 0 });
+                    scr_audio_play_ui("confirm");
+                } else {
+                    show_toast("CHECK POWER, CREDITS & ALLOY STOCK!", c_red);
+                    scr_audio_play_ui("cancel");
+                }
+            }
+            scr_draw_snes_button(_c3_x + 14, _ib_btn_y, _gw_g, 32, "INSTANT BUILD (B-GRADE & SAVE BLUEPRINT)", _ib_btn_h, false, make_color_rgb(100, 200, 255));
         }
 
-        // 5-Stage Fantasy Life Mech Assembly Minigame Modal + Full Rollout Results Screen
         if (weld_active) {
             var _mw_x = 300; var _mw_y = 140; var _mw_w = 680; var _mw_h = 390;
             draw_set_alpha(0.86);
@@ -6319,728 +6276,128 @@ else if (active_tab == 1) {
     // =========================================================================
     // SUBTAB 2: MODULAR PART FORGE // ALLOY FABRICATION (docs/13)
     // =========================================================================
+    // SUBTAB 2: PILOTS ROSTER & ROTATING MERCENARY HIRING BOARD (Hangar 3.0)
+    // =========================================================================
     else if (factory_subtab == 2) {
-        var _pf_x = _pan_x + 30;
-        var _pf_y = _pan_y + 44;
+        var _ph_x = _pan_x + 20;
+        var _ph_y = _pan_y + 44;
+        var _ph_lw = 620;
+        var _ph_rw = _pan_w - _ph_lw - 56;
+        var _ph_rx = _ph_x + _ph_lw + 16;
 
-        draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text(_pf_x, _pf_y, "== MODULAR PART FABRICATOR // ALLOY COMPONENT FORGE ==");
-        draw_set_color(make_color_rgb(160, 190, 220));
-        draw_text(_pf_x, _pf_y + 18, "Forge high-performance modular components from synthesized alloys for custom mobile suit combinations!");
-
-        if (instance_exists(obj_GameManager)) {
-            _gm = obj_GameManager;
-
-            // Alloy Stockpile Header Banner (All 8 Canonical Sintered Alloys)
-            var _sb_y = _pf_y + 38;
-            var _sb_w = _pan_w - 60;
-            draw_set_color(make_color_rgb(12, 18, 28));
-            draw_rectangle(_pf_x, _sb_y, _pf_x + _sb_w, _sb_y + 54, false);
-            draw_set_color(make_color_rgb(35, 60, 90));
-            draw_rectangle(_pf_x, _sb_y, _pf_x + _sb_w, _sb_y + 54, true);
-
-            draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text(_pf_x + 14, _sb_y + 8, "ALLOY STOCK:");
-
-            // Row 1 of Alloys
-            scr_draw_alloy_swatch(_pf_x + 120, _sb_y + 6, 18, 14, "alloy_vanguard_comp");
-            draw_set_color(make_color_rgb(180, 210, 235));
-            draw_text(_pf_x + 144, _sb_y + 8, "Vanguard: " + string(_gm.get_alloy("alloy_vanguard_comp")));
-
-            scr_draw_alloy_swatch(_pf_x + 280, _sb_y + 6, 18, 14, "alloy_hyperion_matrix");
-            draw_set_color(make_color_rgb(100, 240, 255));
-            draw_text(_pf_x + 304, _sb_y + 8, "Hyperion: " + string(_gm.get_alloy("alloy_hyperion_matrix")));
-
-            scr_draw_alloy_swatch(_pf_x + 440, _sb_y + 6, 18, 14, "alloy_aerosteel_flux");
-            draw_set_color(make_color_rgb(215, 170, 255));
-            draw_text(_pf_x + 464, _sb_y + 8, "Aerosteel: " + string(_gm.get_alloy("alloy_aerosteel_flux")));
-
-            scr_draw_alloy_swatch(_pf_x + 600, _sb_y + 6, 18, 14, "alloy_adamantine_carbide");
-            draw_set_color(make_color_rgb(255, 170, 80));
-            draw_text(_pf_x + 624, _sb_y + 8, "Adamantine: " + string(_gm.get_alloy("alloy_adamantine_carbide")));
-
-            // Row 2 of Alloys (Canonical Apex Alloys)
-            scr_draw_alloy_swatch(_pf_x + 120, _sb_y + 30, 18, 14, "alloy_reactive_damascus");
-            draw_set_color(make_color_rgb(240, 120, 140));
-            draw_text(_pf_x + 144, _sb_y + 32, "Damascus: " + string(_gm.get_alloy("alloy_reactive_damascus")));
-
-            scr_draw_alloy_swatch(_pf_x + 280, _sb_y + 30, 18, 14, "alloy_tachyon_superalloy");
-            draw_set_color(make_color_rgb(100, 255, 255));
-            draw_text(_pf_x + 304, _sb_y + 32, "Tachyon: " + string(_gm.get_alloy("alloy_tachyon_superalloy")));
-
-            scr_draw_alloy_swatch(_pf_x + 440, _sb_y + 30, 18, 14, "alloy_lunar_aerogel");
-            draw_set_color(make_color_rgb(220, 240, 255));
-            draw_text(_pf_x + 464, _sb_y + 32, "Aerogel: " + string(_gm.get_alloy("alloy_lunar_aerogel")));
-
-            scr_draw_alloy_swatch(_pf_x + 600, _sb_y + 30, 18, 14, "alloy_sol_ferrite");
-            draw_set_color(make_color_rgb(255, 220, 60));
-            draw_text(_pf_x + 624, _sb_y + 32, "Sol Ferrite: " + string(_gm.get_alloy("alloy_sol_ferrite")));
-
-            // Treasury display on right side of stockpile ribbon
-            draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text(_pf_x + _sb_w - 240, _sb_y + 18, "PMC FUNDS: " + string(_gm.funds) + " Cr");
-
-            // Slot Selector Bar (6 slots)
-            var _slot_names = [
-                "[1. HEADS]",
-                "[2. TORSOS]",
-                "[3. ARMS]",
-                "[4. LEGS]",
-                "[5. BOOSTERS]",
-                "[6. WEAPONS]"
-            ];
-            var _sl_w = floor((_sb_w - 50) / 6);
-            var _sl_y = _sb_y + 64;
-
-            for (var sl = 0; sl < 6; sl++) {
-                var _slx = _pf_x + sl * (_sl_w + 10);
-                var _sl_active = (forge_selected_slot == sl);
-                var _sl_hov = (_mx >= _slx && _mx <= _slx + _sl_w && _my >= _sl_y && _my <= _sl_y + 28);
-                if (_sl_hov && _click) forge_selected_slot = sl;
-
-                draw_set_color(_sl_active ? make_color_rgb(35, 75, 120) : (_sl_hov ? make_color_rgb(22, 45, 70) : make_color_rgb(14, 22, 34)));
-                draw_rectangle(_slx, _sl_y, _slx + _sl_w, _sl_y + 28, false);
-                draw_set_color(_sl_active ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 75, 110));
-                draw_rectangle(_slx, _sl_y, _slx + _sl_w, _sl_y + 28, true);
-                draw_set_color(_sl_active ? c_white : make_color_rgb(160, 190, 220));
-                draw_text(_slx + 12, _sl_y + 6, _slot_names[sl]);
-            }
-
-            // 5 Blueprint Cards for the selected slot
-            var _cat_parts = modular_crafting_catalog[forge_selected_slot];
-            var _num_parts = array_length(_cat_parts);
-            var _card_gap = 12;
-            var _card_w = floor((_sb_w - ((_num_parts - 1) * _card_gap)) / max(1, _num_parts));
-            var _card_h = 410;
-            var _card_y = _sl_y + 36;
-
-            for (var ci = 0; ci < _num_parts; ci++) {
-                var _pitem = _cat_parts[ci];
-                var _cx = _pf_x + ci * (_card_w + _card_gap);
-
-                // Card panel
-                scr_draw_snes_panel(_cx, _card_y, _card_w, _card_h, _pitem.id, make_color_rgb(80, 180, 240), false);
-
-                // Part Title
-                draw_set_color(make_color_rgb(240, 215, 100));
-                draw_text(_cx + 12, _card_y + 28, _pitem.name);
-                draw_set_color(make_color_rgb(150, 180, 210));
-                draw_text(_cx + 12, _card_y + 46, "Slot: " + string_upper(_pitem.slot));
-
-                // Stats Box
-                var _st_y = _card_y + 68;
-                var _st_w = _card_w - 20;
-                var _st_h = 160;
-                draw_set_color(make_color_rgb(10, 14, 22));
-                draw_rectangle(_cx + 10, _st_y, _cx + 10 + _st_w, _st_y + _st_h, false);
-                draw_set_color(make_color_rgb(30, 50, 75));
-                draw_rectangle(_cx + 10, _st_y, _cx + 10 + _st_w, _st_y + _st_h, true);
-
-                draw_set_color(c_white);
-                draw_text(_cx + 18, _st_y + 10, "Armor: " + string(_pitem.armor) + " HP");
-                draw_text(_cx + 18, _st_y + 28, "Mass: " + string(_pitem.mass) + " Tonnes");
-
-                if (variable_struct_exists(_pitem, "power_output")) {
-                    draw_set_color(make_color_rgb(100, 255, 140));
-                    draw_text(_cx + 18, _st_y + 46, "Core: +" + string(_pitem.power_output) + " MW Surplus");
-                } else {
-                    draw_set_color(make_color_rgb(255, 180, 100));
-                    draw_text(_cx + 18, _st_y + 46, "Power Draw: -" + string(_pitem.power_draw) + " MW");
-                }
-
-                if (variable_struct_exists(_pitem, "base_speed")) {
-                    draw_set_color(make_color_rgb(200, 240, 255));
-                    draw_text(_cx + 18, _st_y + 64, "Speed: " + string(_pitem.base_speed) + " kph");
-                } else if (variable_struct_exists(_pitem, "boost_bonus")) {
-                    draw_set_color(make_color_rgb(200, 240, 255));
-                    draw_text(_cx + 18, _st_y + 64, "Boost: +" + string(_pitem.boost_bonus) + " kph");
-                } else if (variable_struct_exists(_pitem, "damage")) {
-                    draw_set_color(make_color_rgb(255, 120, 120));
-                    draw_text(_cx + 18, _st_y + 64, "Damage: " + string(_pitem.damage) + " Dmg");
-                }
-
-                draw_set_color(make_color_rgb(255, 215, 80));
-                draw_text(_cx + 18, _st_y + 86, "Tactical Bonus:");
-                draw_set_color(make_color_rgb(240, 240, 180));
-                draw_text_ext(_cx + 18, _st_y + 104, _pitem.bonus, 13, _st_w - 16);
-
-                // Material, Credit & Tech Blueprint License Check
-                var _cost_y = _st_y + _st_h + 12;
-                var _cur_alloy_stock = _gm.get_alloy(_pitem.req_alloy);
-                var _has_alloy = (_cur_alloy_stock >= _pitem.req_alloy_amount);
-                var _has_cr = (_gm.funds >= _pitem.cost_cr);
-
-                var _is_licensed = true;
-                var _req_tname = "";
-                if (variable_struct_exists(_pitem, "req_tech_id") && !is_undefined(_pitem.req_tech_id)) {
-                    var _rdb = scr_research_get_tech_db();
-                    if (is_array(_pitem.req_tech_id)) {
-                        _is_licensed = false;
-                        for (var ri = 0; ri < array_length(_pitem.req_tech_id); ri++) {
-                            if (scr_research_is_unlocked(_pitem.req_tech_id[ri])) {
-                                _is_licensed = true;
-                                break;
-                            }
-                        }
-                        if (!_is_licensed) {
-                            var _f_id = _pitem.req_tech_id[0];
-                            _req_tname = variable_struct_exists(_rdb, _f_id) ? _rdb[$ _f_id].name : _f_id;
-                        }
-                    } else if (string_length(_pitem.req_tech_id) > 0) {
-                        _is_licensed = scr_research_is_unlocked(_pitem.req_tech_id);
-                        if (!_is_licensed) {
-                            _req_tname = variable_struct_exists(_rdb, _pitem.req_tech_id) ? _rdb[$ _pitem.req_tech_id].name : _pitem.req_tech_id;
-                        }
-                    }
-                }
-                var _can_forge = (_has_alloy && _has_cr && _is_licensed);
-
-                draw_set_color(make_color_rgb(160, 190, 220));
-                draw_text(_cx + 14, _cost_y, "REQUIRED ALLOY:");
-                scr_draw_alloy_swatch(_cx + 14, _cost_y + 20, 26, 18, _pitem.req_alloy);
-                draw_set_color(_has_alloy ? c_lime : c_red);
-                var _req_al_clean = string_replace_all(string_replace(_pitem.req_alloy, "alloy_", ""), "_", " ");
-                draw_text(_cx + 46, _cost_y + 20, string(_pitem.req_alloy_amount) + "x " + _req_al_clean);
-
-                if (!_is_licensed) {
-                    draw_set_color(make_color_rgb(255, 80, 80));
-                    draw_text_transformed(_cx + 14, _cost_y + 44, "🔒 REQ R&D: " + string_copy(_req_tname, 1, 18), 0.60, 0.60, 0);
-                } else {
-                    draw_set_color(make_color_rgb(140, 170, 200));
-                    draw_text(_cx + 14, _cost_y + 44, "Stock: " + string(_cur_alloy_stock) + " | Cost: " + string(_pitem.cost_cr) + " Cr");
-                }
-
-                // Forge Button
-                var _f_btn_y = _cost_y + 70;
-                var _f_btn_w = _card_w - 24;
-                var _f_hov = (_mx >= _cx + 12 && _mx <= _cx + 12 + _f_btn_w && _my >= _f_btn_y && _my <= _f_btn_y + 32);
-
-                if (_f_hov && _click) {
-                    if (!_is_licensed) {
-                        scr_audio_play_ui("cancel");
-                        show_toast("BLUEPRINT LOCKED: Requires R&D: " + _req_tname + "!", c_red);
-                    } else if (!_has_cr) {
-                        scr_audio_play_ui("cancel");
-                        show_toast("INSUFFICIENT FUNDS! (Requires " + string(_pitem.cost_cr) + " Cr)", c_red);
-                    } else if (!_has_alloy) {
-                        scr_audio_play_ui("cancel");
-                        show_toast("INSUFFICIENT ALLOYS! (Requires " + string(_pitem.req_alloy_amount) + "x " + _pitem.req_alloy + ")", c_red);
-                    } else {
-                        _gm.craft_modular_part(_pitem, _pitem.req_alloy, _pitem.req_alloy_amount, _pitem.cost_cr);
-                    }
-                }
-
-                var _btn_txt = _is_licensed ? (_can_forge ? "[FORGE PART]" : "[INSUFFICIENT]") : "[R&D LOCKED]";
-                var _btn_col = !_is_licensed ? make_color_rgb(180, 50, 50) : (_can_forge ? make_color_rgb(60, 220, 120) : make_color_rgb(160, 60, 60));
-                scr_draw_snes_button(_cx + 12, _f_btn_y, _f_btn_w, 32, _btn_txt, _f_hov, false, _btn_col);
-            }
-        }
-    }
-
-    // =========================================================================
-    // SUBTAB 3: CUSTOM ACE BAY — 6-PART MODULAR ASSEMBLY (docs/13)
-    // 3-COLUMN TACTICAL MECHA ENGINEERING DECK
-    // =========================================================================
-    else if (factory_subtab == 3) {
-        var _ab_x = _pan_x + 30;
-        var _ab_y = _pan_y + 44;
-
-        draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text(_ab_x, _ab_y, "== CUSTOM MOBILE SUIT COMBINATIONS & ASSEMBLY BAY ==");
-        draw_set_color(make_color_rgb(160, 190, 220));
-        draw_text(_ab_x, _ab_y + 18, "Assemble modular heads, torsos, arms, legs, backpacks, and weapons into a fully operational mobile suit!");
+        scr_draw_snes_panel(_ph_x, _ph_y, _ph_lw, 576, "ACTIVE PMC PILOT ROSTER", make_color_rgb(100, 220, 255), false, 0.04);
+        scr_draw_snes_panel(_ph_rx, _ph_y, _ph_rw, 576, "MERCENARY HIRING BOARD (ROTATES EVERY 3 DAYS)", make_color_rgb(255, 195, 60), false, 0.04);
 
         if (instance_exists(obj_GameManager)) {
             _gm = obj_GameManager;
-            var _pts = _gm.inventory.parts;
+            var _rplist = _gm.facilities.roster_pilots;
+            var _tot_rp = array_length(_rplist);
 
-            // Clamp Indices
-            assembly_head_idx = clamp(assembly_head_idx, 0, max(0, array_length(_pts.heads) - 1));
-            assembly_torso_idx = clamp(assembly_torso_idx, 0, max(0, array_length(_pts.torsos) - 1));
-            assembly_arms_idx = clamp(assembly_arms_idx, 0, max(0, array_length(_pts.arms) - 1));
-            assembly_legs_idx = clamp(assembly_legs_idx, 0, max(0, array_length(_pts.legs) - 1));
-            assembly_bp_idx = clamp(assembly_bp_idx, 0, max(0, array_length(_pts.backpacks) - 1));
-            assembly_wp_idx = clamp(assembly_wp_idx, 0, max(0, array_length(_pts.weapons) - 1));
+            // Left: Active PMC Pilots (up to 7 full cards with portraits, 3 stats, Rank, Kills & Ace Perks)
+            for (var p = 0; p < min(7, _tot_rp); p++) {
+                var _plt = _rplist[p];
+                if (!is_struct(_plt)) continue;
+                scr_pilot_ensure_stats(_plt);
+                var _py = _ph_y + 38 + p * 72;
+                var _p_stat = variable_struct_get(_plt, "status") ?? "ACTIVE";
+                draw_set_color(_plt.is_ace ? make_color_rgb(28, 26, 16) : make_color_rgb(14, 20, 30));
+                draw_rectangle(_ph_x + 14, _py, _ph_x + _ph_lw - 14, _py + 64, false);
+                draw_set_color(_plt.is_ace ? make_color_rgb(255, 215, 70) : (_p_stat == "HOSPITALIZED" ? make_color_rgb(255, 140, 70) : make_color_rgb(45, 80, 115)));
+                draw_rectangle(_ph_x + 14, _py, _ph_x + _ph_lw - 14, _py + 64, true);
 
-            var _hd = (array_length(_pts.heads) > 0) ? _pts.heads[assembly_head_idx] : undefined;
-            var _tr = (array_length(_pts.torsos) > 0) ? _pts.torsos[assembly_torso_idx] : undefined;
-            var _am = (array_length(_pts.arms) > 0) ? _pts.arms[assembly_arms_idx] : undefined;
-            var _lg = (array_length(_pts.legs) > 0) ? _pts.legs[assembly_legs_idx] : undefined;
-            var _bp = (array_length(_pts.backpacks) > 0) ? _pts.backpacks[assembly_bp_idx] : undefined;
-            var _wp = (array_length(_pts.weapons) > 0) ? _pts.weapons[assembly_wp_idx] : undefined;
+                var _plt_ref = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? _plt);
+                scr_draw_composite_portrait(_plt_ref, _ph_x + 20, _py + 6, 52, true, "");
 
-            var _has_all_6 = (!is_undefined(_hd) && !is_undefined(_tr) && !is_undefined(_am) && !is_undefined(_lg) && !is_undefined(_bp) && !is_undefined(_wp));
+                var _rec_days = variable_struct_get(_plt, "recovery_days_left") ?? (variable_struct_get(_plt, "recovery_days") ?? 0);
+                var _st_tag = (_p_stat == "HOSPITALIZED") ? (" [ICU " + string(_rec_days) + "t]") : "";
+                draw_set_color(_plt.is_ace ? make_color_rgb(255, 225, 85) : c_white);
+                var _lh1 = _plt.name + " [" + string_upper(_plt.rank) + "]" + _st_tag + "  |  " + string(_plt.kills) + " KILLS";
+                var _lh1_sc = min(0.86, (_ph_lw - 100) / max(1, string_width(_lh1)));
+                draw_text_transformed(_ph_x + 82, _py + 6, _lh1, _lh1_sc, _lh1_sc, 0);
 
-            var _deck_y = _ab_y + 36;
-            var _deck_h = 516;
+                draw_set_color(make_color_rgb(160, 215, 245));
+                var _lh2 = "GUN:" + string(_plt.gunnery) + "  REF:" + string(_plt.reflex) + "  RES:" + string(_plt.resolve) + "  |  XP:" + string(_plt.xp) + "  |  " + string(_plt.salary_daily) + " Cr/d";
+                var _lh2_sc = min(0.78, (_ph_lw - 100) / max(1, string_width(_lh2)));
+                draw_text_transformed(_ph_x + 82, _py + 26, _lh2, _lh2_sc, _lh2_sc, 0);
 
-            // -----------------------------------------------------------------
-            // COLUMN 1 (LEFT): EQUIPPED MODULAR HARDPOINTS (340px)
-            // -----------------------------------------------------------------
-            var _col1_x = _ab_x;
-            var _col1_w = 340;
-
-            scr_draw_snes_panel(_col1_x, _deck_y, _col1_w, _deck_h, "MODULAR HARDPOINTS", make_color_rgb(100, 220, 255), true);
-
-            var _slot_items = [
-                { title: "SLOT 1: HEAD SENSORS", part: _hd, list: _pts.heads, cur_idx: assembly_head_idx, key: "head" },
-                { title: "SLOT 2: TORSO REACTOR CORE", part: _tr, list: _pts.torsos, cur_idx: assembly_torso_idx, key: "torso" },
-                { title: "SLOT 3: ARMS & ACTUATORS", part: _am, list: _pts.arms, cur_idx: assembly_arms_idx, key: "arms" },
-                { title: "SLOT 4: LEGS & HYDRAULICS", part: _lg, list: _pts.legs, cur_idx: assembly_legs_idx, key: "legs" },
-                { title: "SLOT 5: BACKPACK BOOSTERS", part: _bp, list: _pts.backpacks, cur_idx: assembly_bp_idx, key: "backpack" },
-                { title: "SLOT 6: PRIMARY WEAPON", part: _wp, list: _pts.weapons, cur_idx: assembly_wp_idx, key: "weapon" }
-            ];
-
-            for (var si = 0; si < 6; si++) {
-                var _sitem = _slot_items[si];
-                var _sy_pos = _deck_y + 24 + si * 78;
-                var _is_sel_slot = (assembly_selected_slot == si);
-
-                // Slot Card Hitbox
-                var _card_hov = (_mx >= _col1_x + 12 && _mx <= _col1_x + _col1_w - 12 && _my >= _sy_pos && _my <= _sy_pos + 72);
-                if (_card_hov && _click && _mx < _col1_x + _col1_w - 100) {
-                    assembly_selected_slot = si;
-                }
-
-                draw_set_color(_is_sel_slot ? make_color_rgb(24, 40, 60) : (_card_hov ? make_color_rgb(18, 30, 46) : make_color_rgb(12, 18, 28)));
-                draw_rectangle(_col1_x + 12, _sy_pos, _col1_x + _col1_w - 12, _sy_pos + 78, false);
-                draw_set_color(_is_sel_slot ? make_color_rgb(255, 180, 50) : make_color_rgb(45, 75, 110));
-                draw_rectangle(_col1_x + 12, _sy_pos, _col1_x + _col1_w - 12, _sy_pos + 78, true);
-
-                // Slot Title & Cursor
-                draw_set_color(_is_sel_slot ? make_color_rgb(255, 215, 80) : make_color_rgb(100, 220, 255));
-                draw_text(_col1_x + 20, _sy_pos + 6, (_is_sel_slot ? "> " : "") + _sitem.title);
-
-                var _p = _sitem.part;
-                if (!is_undefined(_p)) {
-                    // Mini Alloy Swatch if part has alloy
-                    if (variable_struct_exists(_p, "req_alloy")) {
-                        scr_draw_alloy_swatch(_col1_x + 20, _sy_pos + 24, 18, 14, _p.req_alloy);
-                        draw_set_color(c_white);
-                        draw_text(_col1_x + 44, _sy_pos + 22, _p.name);
-                    } else {
-                        draw_set_color(c_white);
-                        draw_text(_col1_x + 20, _sy_pos + 22, _p.name);
-                    }
-
-                    draw_set_color(make_color_rgb(160, 190, 220));
-                    var _stat_str = "HP: " + string(_p.armor) + " | " + string(_p.mass) + "t";
-                    if (variable_struct_exists(_p, "power_output")) _stat_str += " | +" + string(_p.power_output) + " MW";
-                    else _stat_str += " | -" + string(_p.power_draw) + " MW";
-                    draw_text(_col1_x + 20, _sy_pos + 40, _stat_str);
-
-                    draw_set_color(make_color_rgb(240, 215, 100));
-                    draw_text(_col1_x + 20, _sy_pos + 56, _p.bonus);
-                } else {
-                    draw_set_color(c_red);
-                    draw_text(_col1_x + 20, _sy_pos + 32, "[NO PART IN INVENTORY - FORGE]");
-                }
-
-                // Cycle Buttons (< and >)
-                var _len = array_length(_sitem.list);
-                var _btn_p_hov = (_mx >= _col1_x + _col1_w - 92 && _mx <= _col1_x + _col1_w - 56 && _my >= _sy_pos + 24 && _my <= _sy_pos + 52);
-                if (_btn_p_hov && _click && _len > 1) {
-                    if (si == 0) assembly_head_idx = (assembly_head_idx - 1 + _len) % _len;
-                    else if (si == 1) assembly_torso_idx = (assembly_torso_idx - 1 + _len) % _len;
-                    else if (si == 2) assembly_arms_idx = (assembly_arms_idx - 1 + _len) % _len;
-                    else if (si == 3) assembly_legs_idx = (assembly_legs_idx - 1 + _len) % _len;
-                    else if (si == 4) assembly_bp_idx = (assembly_bp_idx - 1 + _len) % _len;
-                    else if (si == 5) assembly_wp_idx = (assembly_wp_idx - 1 + _len) % _len;
-                }
-                scr_draw_snes_button(_col1_x + _col1_w - 92, _sy_pos + 24, 34, 28, "<", _btn_p_hov, false, make_color_rgb(100, 220, 255));
-
-                var _btn_n_hov = (_mx >= _col1_x + _col1_w - 52 && _mx <= _col1_x + _col1_w - 16 && _my >= _sy_pos + 24 && _my <= _sy_pos + 52);
-                if (_btn_n_hov && _click && _len > 1) {
-                    if (si == 0) assembly_head_idx = (assembly_head_idx + 1) % _len;
-                    else if (si == 1) assembly_torso_idx = (assembly_torso_idx + 1) % _len;
-                    else if (si == 2) assembly_arms_idx = (assembly_arms_idx + 1) % _len;
-                    else if (si == 3) assembly_legs_idx = (assembly_legs_idx + 1) % _len;
-                    else if (si == 4) assembly_bp_idx = (assembly_bp_idx + 1) % _len;
-                    else if (si == 5) assembly_wp_idx = (assembly_wp_idx + 1) % _len;
-                }
-                scr_draw_snes_button(_col1_x + _col1_w - 52, _sy_pos + 24, 34, 28, ">", _btn_n_hov, false, make_color_rgb(100, 220, 255));
+                draw_set_color(_plt.is_ace ? make_color_rgb(110, 245, 165) : make_color_rgb(140, 175, 205));
+                var _lh3 = _plt.is_ace ? ("ACE PERK: " + _plt.ace_perk + " (Grants [ACE CUSTOM] to assigned mech!)") : ("Reach 800 XP & 5 Kills to promote to ACE | Fatigue: " + string(floor(variable_struct_get(_plt, "fatigue") ?? 0)) + "%");
+                var _lh3_sc = min(0.72, (_ph_lw - 100) / max(1, string_width(_lh3)));
+                draw_text_transformed(_ph_x + 82, _py + 45, _lh3, _lh3_sc, _lh3_sc, 0);
             }
 
-            // -----------------------------------------------------------------
-            // COLUMN 2 (CENTER): WANZER CAD SCHEMATIC WIREFRAME (360px)
-            // -----------------------------------------------------------------
-            var _col2_x = _col1_x + _col1_w + 12;
-            var _col2_w = 360;
+            // Right: Rotating Mercenary Board (4 candidates per page)
+            var _tot_cands = array_length(_gm.facilities.available_hire_pilots);
+            var _max_vis_hire = 5;
+            var _tot_hire_pages = max(1, ceil(_tot_cands / _max_vis_hire));
+            if (hire_pilot_page >= _tot_hire_pages) hire_pilot_page = max(0, _tot_hire_pages - 1);
 
-            scr_draw_snes_panel(_col2_x, _deck_y, _col2_w, _deck_h, "TACTICAL CAD SCHEMATIC", make_color_rgb(100, 220, 255), true);
+            draw_set_color(make_color_rgb(100, 220, 255));
+            draw_text_transformed(_ph_rx + 16, _ph_y + 36, "AVAILABLE FREE AGENTS (PAGE " + string(hire_pilot_page + 1) + "/" + string(_tot_hire_pages) + "):", 0.82, 0.82, 0);
 
-            // CAD Viewport Enclosure
-            var _cad_x = _col2_x + 12;
-            var _cad_y = _deck_y + 32;
-            var _cad_w = _col2_w - 24;
-            var _cad_h = 280;
+            var _start_h = hire_pilot_page * _max_vis_hire;
+            var _vis_c = min(_max_vis_hire, _tot_cands - _start_h);
+            for (var h = 0; h < _vis_c; h++) {
+                var _real_h = _start_h + h;
+                var _cand = _gm.facilities.available_hire_pilots[_real_h];
+                if (!is_struct(_cand)) continue;
+                scr_pilot_ensure_stats(_cand);
+                var _cy = _ph_y + 62 + h * 86;
 
-            draw_set_color(make_color_rgb(8, 12, 18));
-            draw_rectangle(_cad_x, _cad_y, _cad_x + _cad_w, _cad_y + _cad_h, false);
-            draw_set_color(make_color_rgb(30, 48, 70));
-            draw_rectangle(_cad_x, _cad_y, _cad_x + _cad_w, _cad_y + _cad_h, true);
+                draw_set_color(make_color_rgb(16, 24, 34));
+                draw_rectangle(_ph_rx + 14, _cy, _ph_rx + _ph_rw - 14, _cy + 78, false);
+                draw_set_color(_cand.is_ace ? make_color_rgb(255, 215, 70) : make_color_rgb(45, 75, 110));
+                draw_rectangle(_ph_rx + 14, _cy, _ph_rx + _ph_rw - 14, _cy + 78, true);
 
-            // CAD Grid Lines
-            draw_set_color(make_color_rgb(18, 28, 42));
-            for (var cdx = _cad_x + 20; cdx < _cad_x + _cad_w; cdx += 32) draw_line(cdx, _cad_y, cdx, _cad_y + _cad_h);
-            for (var cdy = _cad_y + 20; cdy < _cad_y + _cad_h; cdy += 32) draw_line(_cad_x, cdy, _cad_x + _cad_w, cdy);
+                var _cand_ref = variable_struct_get(_cand, "character_id") ?? (variable_struct_get(_cand, "id") ?? _cand);
+                scr_draw_composite_portrait(_cand_ref, _ph_rx + 20, _cy + 10, 56, true, "");
 
-            // Technical Grid Overlay + Live Animated Mech Preview with Custom Silhouette & Paint (Mech Builder 2.0)
-            var _af_item = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
-            var _ap_item = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
-            var _ace_preview_col = (_ap_item.color != -1) ? _ap_item.color : ((!is_undefined(_tr) && variable_struct_exists(_tr, "req_alloy")) ? scr_get_alloy_procedural_color(_tr.req_alloy) : c_white);
+                var _c_bonus = variable_struct_get(_cand, "signing_bonus") ?? (variable_struct_get(_cand, "bonus_hire") ?? 35000);
+                var _disc = variable_struct_get(_cand, "referral_discount") ?? 0;
+                var _disc_tag = (_disc > 0) ? " [-25% FRIEND]" : "";
 
-            draw_set_color(make_color_rgb(80, 140, 190));
-            draw_text_transformed(_cad_x + 8, _cad_y + 6, "FRAME: " + string_upper(_af_item.name) + " | PAINT: " + string_upper(_ap_item.name), 0.76, 0.76, 0);
+                draw_set_color(_cand.is_ace ? make_color_rgb(255, 225, 80) : make_color_rgb(240, 210, 100));
+                var _ch1 = _cand.name + " [" + string_upper(_cand.rank) + "]";
+                var _ch1_sc = min(0.88, (_ph_rw - 235) / max(1, string_width(_ch1)));
+                draw_text_transformed(_ph_rx + 86, _cy + 8, _ch1, _ch1_sc, _ch1_sc, 0);
 
-            var _schem_cx = _cad_x + _cad_w / 2;
-            var _schem_cy = _cad_y + _cad_h / 2;
-            if (sprite_exists(spr_mech_schematic)) {
-                var _sc_scale = 0.34;
-                draw_sprite_ext(spr_mech_schematic, 0, _schem_cx - (1024 * _sc_scale) / 2, _schem_cy - (576 * _sc_scale) / 2, _sc_scale, _sc_scale, 0, make_color_rgb(40, 90, 140), 0.22);
-            }
-            scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _schem_cx, _cad_y + 225, 1.05, 1, "idle", -1, _ace_preview_col, "front");
-
-            // Frame Silhouette & Custom Paint Selector Buttons at bottom of CAD Viewport
-            var _fp_y = _cad_y + _cad_h - 32;
-            var _fp_w = floor((_cad_w - 22) / 2);
-            var _fp1_hov = (_mx >= _cad_x + 8 && _mx <= _cad_x + 8 + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
-            if (_fp1_hov && _click) {
-                assembly_frame_idx = (assembly_frame_idx + 1) mod array_length(assembly_frame_catalog);
-                scr_audio_play_ui("click");
-            }
-            scr_draw_snes_button(_cad_x + 8, _fp_y, _fp_w, 24, "FRAME: " + _af_item.name, _fp1_hov, false, make_color_rgb(100, 220, 255));
-
-            var _fp2_x = _cad_x + 14 + _fp_w;
-            var _fp2_hov = (_mx >= _fp2_x && _mx <= _fp2_x + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
-            if (_fp2_hov && _click) {
-                assembly_paint_idx = (assembly_paint_idx + 1) mod array_length(mech_paint_schemes);
-                scr_audio_play_ui("click");
-            }
-            scr_draw_snes_button(_fp2_x, _fp_y, _fp_w, 24, "PAINT: " + _ap_item.name, _fp2_hov, (assembly_paint_idx > 0), (assembly_paint_idx > 0) ? _ap_item.color : make_color_rgb(180, 200, 220));
-
-            // Hardpoint Socket Coordinates on Schematic
-            var _sock_coords = [
-                { x: _schem_cx, y: _schem_cy - 72, label: "HEAD" },
-                { x: _schem_cx, y: _schem_cy - 12, label: "CORE" },
-                { x: _schem_cx - 70, y: _schem_cy - 12, label: "ARMS" },
-                { x: _schem_cx, y: _schem_cy + 68, label: "LEGS" },
-                { x: _schem_cx - 48, y: _schem_cy - 48, label: "BOOST" },
-                { x: _schem_cx + 86, y: _schem_cy + 16, label: "WEAPON" }
-            ];
-
-            // Render Socket Connectors & Hitboxes
-            for (var si = 0; si < 6; si++) {
-                var _sc = _sock_coords[si];
-                var _is_sel = (assembly_selected_slot == si);
-
-                // Socket reticle ring
-                draw_set_color(_is_sel ? make_color_rgb(255, 215, 80) : make_color_rgb(80, 200, 255));
-                var _ring_r = _is_sel ? (7 + sin(current_time * 0.006) * 3) : 5;
-                draw_circle(_sc.x, _sc.y, _ring_r, true);
-                draw_circle(_sc.x, _sc.y, 2, false);
-
-                // Targeting brackets if selected
-                if (_is_sel) {
-                    draw_set_color(make_color_rgb(255, 220, 80));
-                    draw_text(_sc.x - 18, _sc.y - 18, "[");
-                    draw_text(_sc.x + 12, _sc.y - 18, "]");
-                    draw_text(_sc.x - 16, _sc.y + 8, _sc.label);
-                }
-
-                // Click on socket
-                var _sock_hov = point_distance(_mx, _my, _sc.x, _sc.y) < 16;
-                if (_sock_hov && _click) {
-                    assembly_selected_slot = si;
-                }
-            }
-
-            // Lower Section: Active Alloy Armor Composition Plaque
-            var _plaq_y = _cad_y + _cad_h + 10;
-            var _plaq_w = _col2_w - 24;
-            var _plaq_h = 135;
-
-            draw_set_color(make_color_rgb(12, 18, 28));
-            draw_rectangle(_cad_x, _plaq_y, _cad_x + _plaq_w, _plaq_y + _plaq_h, false);
-            draw_set_color(make_color_rgb(35, 60, 90));
-            draw_rectangle(_cad_x, _plaq_y, _cad_x + _plaq_w, _plaq_y + _plaq_h, true);
-
-            draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text(_cad_x + 12, _plaq_y + 8, "ACTIVE ALLOY ARMOR COMPOSITION:");
-
-            if (!is_undefined(_tr) && variable_struct_exists(_tr, "req_alloy")) {
-                scr_draw_alloy_swatch(_cad_x + 12, _plaq_y + 30, 48, 48, _tr.req_alloy);
-                var _al_hex = scr_alloy_get_hex(_tr.req_alloy);
                 draw_set_color(c_white);
-                draw_text(_cad_x + 68, _plaq_y + 30, string(_tr.req_alloy) + " (" + string(_al_hex) + ")");
-                draw_set_color(make_color_rgb(160, 205, 235));
-                draw_text(_cad_x + 68, _plaq_y + 48, "Sintered Hull Matrix // " + string(_tr.name));
-                draw_set_color(make_color_rgb(100, 240, 160));
-                draw_text(_cad_x + 68, _plaq_y + 66, "Armor Deflection: " + string(_tr.bonus));
-            } else {
-                draw_set_color(make_color_rgb(160, 190, 220));
-                draw_text(_cad_x + 12, _plaq_y + 32, "Equip a forged Torso to analyze composite metallurgy.");
-            }
+                var _ch2 = "GUN:" + string(_cand.gunnery) + "  REF:" + string(_cand.reflex) + "  RES:" + string(_cand.resolve) + "  |  " + string(_cand.salary_daily) + " Cr/d";
+                var _ch2_sc = min(0.82, (_ph_rw - 235) / max(1, string_width(_ch2)));
+                draw_text_transformed(_ph_rx + 86, _cy + 30, _ch2, _ch2_sc, _ch2_sc, 0);
 
-            // Weight Class Assessment Ribbon
-            var _total_mass_calc = (_has_all_6) ? (_hd.mass + _tr.mass + _am.mass + _lg.mass + _bp.mass + _wp.mass) : 0;
-            var _wclass_name = "MEDIUM MAINSTAY";
-            var _wclass_desc = "Balanced Multi-Role Linebreaker";
-            var _wclass_col = make_color_rgb(100, 220, 255);
-
-            if (_total_mass_calc < 55) {
-                _wclass_name = "LIGHT SKIRMISHER";
-                _wclass_desc = "High Agility // +20% Evasion Rating";
-                _wclass_col = make_color_rgb(120, 255, 160);
-            } else if (_total_mass_calc >= 55 && _total_mass_calc < 85) {
-                _wclass_name = "MEDIUM MAINSTAY";
-                _wclass_desc = "Standard Linebreaker // Tactical Equilibrium";
-                _wclass_col = make_color_rgb(100, 220, 255);
-            } else if (_total_mass_calc >= 85 && _total_mass_calc < 110) {
-                _wclass_name = "HEAVY ASSAULT";
-                _wclass_desc = "Fortified Armor // Heavy Kinetic Ordnance";
-                _wclass_col = make_color_rgb(255, 190, 60);
-            } else {
-                _wclass_name = "SUPERHEAVY SIEGEBREAKER";
-                _wclass_desc = "Impenetrable Trench Fortress // Siege Rail";
-                _wclass_col = make_color_rgb(255, 100, 80);
-            }
-
-            draw_set_color(_wclass_col);
-            draw_text(_cad_x + 12, _plaq_y + 90, "WEIGHT CLASS: [ " + _wclass_name + " ]");
-            draw_set_color(make_color_rgb(180, 210, 235));
-            draw_text(_cad_x + 12, _plaq_y + 110, "R&D Doctrine: " + _wclass_desc);
-
-            // Telemetry Status Ribbon
-            var _link_y = _plaq_y + _plaq_h + 10;
-            draw_set_color(make_color_rgb(10, 16, 24));
-            draw_rectangle(_cad_x, _link_y, _cad_x + _plaq_w, _link_y + 24, false);
-            draw_set_color(_has_all_6 ? make_color_rgb(80, 220, 120) : make_color_rgb(220, 70, 70));
-            draw_rectangle(_cad_x, _link_y, _cad_x + _plaq_w, _link_y + 24, true);
-            draw_text(_cad_x + 12, _link_y + 5, _has_all_6 ? "LINK: 6/6 HARDPOINTS SYNCHRONIZED" : "LINK: HARDPOINTS INCOMPLETE");
-
-            // -----------------------------------------------------------------
-            // COLUMN 3 (RIGHT): REAL-TIME ENGINEERING CALCULUS & ACTIONS (346px)
-            // -----------------------------------------------------------------
-            var _col3_x = _col2_x + _col2_w + 12;
-            var _col3_w = 346;
-
-            scr_draw_snes_panel(_col3_x, _deck_y, _col3_w, _deck_h, "ENGINEERING DIAGNOSTICS", make_color_rgb(255, 215, 80), true);
-
-            // Designation & Live Keyboard Rename + Preset Buttons
-            var _asm_edit = (mech_name_edit_active && mech_name_edit_target == "assembly");
-            draw_set_color(_asm_edit ? make_color_rgb(120, 255, 160) : c_white);
-            var _des_txt = "Name: " + assembly_custom_name + (_asm_edit ? "_" : "");
-            var _des_sc = min(0.86, (_col3_w - 110) / max(1, string_width(_des_txt)));
-            draw_text_transformed(_col3_x + 14, _deck_y + 32, _des_txt, _des_sc, _des_sc, 0);
-
-            var _ed_bx = _col3_x + _col3_w - 90;
-            var _ed_by = _deck_y + 28;
-            var _ed_hov = (_mx >= _ed_bx && _mx <= _ed_bx + 76 && _my >= _ed_by && _my <= _ed_by + 22);
-            if (_ed_hov && _click) {
-                mech_name_edit_target = "assembly";
-                mech_name_edit_active = !mech_name_edit_active;
-                keyboard_string = "";
-                scr_audio_play_ui("click");
-            }
-            scr_draw_snes_button(_ed_bx, _ed_by, 76, 22, _asm_edit ? "DONE" : "EDIT", _ed_hov, _asm_edit, _asm_edit ? c_lime : make_color_rgb(100, 220, 255));
-
-            var _presets = ["CHIMERA-X", "AEGIS-II", "VALKYRIE-S", "COLOSSUS-M"];
-            var _pw = floor((_col3_w - 48) / 4);
-            for (var pr = 0; pr < 4; pr++) {
-                var _px = _col3_x + 14 + pr * (_pw + 6);
-                var _py = _deck_y + 54;
-                var _p_hov = (_mx >= _px && _mx <= _px + _pw && _my >= _py && _my <= _py + 24);
-                if (_p_hov && _click) {
-                    assembly_custom_name = _presets[pr];
-                }
-                scr_draw_snes_button(_px, _py, _pw, 24, _presets[pr], _p_hov, false, make_color_rgb(100, 220, 255));
-            }
-
-            // Real-Time Calculus
-            if (_has_all_6) {
-                var _total_armor = _hd.armor + _tr.armor + _am.armor + _lg.armor + _bp.armor + _wp.armor;
-                var _power_draw = _hd.power_draw + _am.power_draw + _lg.power_draw + _bp.power_draw + _wp.power_draw;
-                var _net_power = _tr.power_output - _power_draw;
-                var _total_mass = _hd.mass + _tr.mass + _am.mass + _lg.mass + _bp.mass + _wp.mass;
-                var _walk_speed = max(20, floor(_lg.base_speed * (1.0 - (_total_mass / 220.0))));
-                var _boost_speed = _walk_speed + _bp.boost_bonus;
-                var _combat_rating = floor((_total_armor / 5) + _wp.damage + (_boost_speed / 2) + (_net_power * 3));
-                var _is_power_stable = (_net_power >= 0);
-
-                var _diag_y = _deck_y + 86;
-                var _gw_gauge = _col3_w - 28;
-
-                // 1. Armor Integrity (+ Live Green/Red Delta vs Standard 850 HP Baseline)
-                var _d_arm = _total_armor - 850;
-                var _d_arm_str = (_d_arm >= 0 ? " (+" : " (") + string(_d_arm) + ")";
-                draw_set_color(c_white);
-                var _a_lbl = "1. ARMOR: " + string(_total_armor) + " HP" + _d_arm_str;
-                var _a_sc = min(0.88, _gw_gauge / max(1, string_width(_a_lbl)));
-                draw_text_transformed(_col3_x + 14, _diag_y, _a_lbl, _a_sc, _a_sc, 0);
-                scr_draw_snes_gauge(_col3_x + 14, _diag_y + 18, _gw_gauge, 14, _total_armor, 2500, (_d_arm >= 0) ? make_color_rgb(80, 235, 160) : make_color_rgb(255, 150, 75), -1, 6);
-
-                // 2. Tokamak Power Balance
-                var _p_diag_y = _diag_y + 38;
-                draw_set_color(_is_power_stable ? make_color_rgb(100, 255, 140) : make_color_rgb(255, 90, 90));
-                draw_text(_col3_x + 14, _p_diag_y, "2. POWER: Net +" + string(_net_power) + " MW (Core: +" + string(_tr.power_output) + " / -" + string(_power_draw) + ")");
-                scr_draw_snes_gauge(_col3_x + 14, _p_diag_y + 18, _gw_gauge, 14, max(0, _net_power), 40, _is_power_stable ? make_color_rgb(80, 220, 120) : c_red, -1, 6);
-
-                if (!_is_power_stable) {
-                    scr_draw_snes_hazard_bar(_col3_x + 14, _p_diag_y + 34, _gw_gauge, 8, true);
-                    draw_set_color(make_color_rgb(255, 70, 70));
-                    draw_text(_col3_x + 14, _p_diag_y + 44, "!! REACTOR OVERLOAD: DEFICIT " + string(abs(_net_power)) + " MW !!");
-                }
-
-                // 3. Mass & Mobility (+ Live Speed Delta vs 65 km/h Baseline)
-                var _m_diag_y = _p_diag_y + (_is_power_stable ? 40 : 58);
-                var _d_spd = _boost_speed - 65;
-                draw_set_color((_d_spd >= 0) ? make_color_rgb(110, 245, 175) : make_color_rgb(255, 175, 95));
-                var _mob_txt = "3. SPEED: " + string(_boost_speed) + " km/h (" + (_d_spd >= 0 ? "+" : "") + string(_d_spd) + ") | " + string(_total_mass) + "t";
-                var _mob_sc = min(0.88, (_col3_w - 28) / max(1, string_width(_mob_txt)));
-                draw_text_transformed(_col3_x + 14, _m_diag_y, _mob_txt, _mob_sc, _mob_sc, 0);
-
-                // 4. Armament Firepower (+ Live Dmg Delta vs 110 Baseline)
-                var _w_diag_y = _m_diag_y + 24;
-                var _d_dmg = _wp.damage - 110;
-                draw_set_color((_d_dmg >= 0) ? make_color_rgb(255, 210, 95) : make_color_rgb(255, 140, 100));
-                var _wp_txt = "4. WEAPON: " + string(_wp.name ?? "None") + " (" + string(_wp.damage) + " Dmg, " + (_d_dmg >= 0 ? "+" : "") + string(_d_dmg) + ")";
-                var _wp_sc = min(0.88, (_col3_w - 28) / max(1, string_width(_wp_txt)));
-                draw_text_transformed(_col3_x + 14, _w_diag_y, _wp_txt, _wp_sc, _wp_sc, 0);
-
-                // 5. Tactical Rating Banner
-                var _t_diag_y = _w_diag_y + 26;
-                draw_set_color(make_color_rgb(16, 26, 38));
-                draw_rectangle(_col3_x + 14, _t_diag_y, _col3_x + _col3_w - 14, _t_diag_y + 38, false);
-                draw_set_color(make_color_rgb(255, 215, 80));
-                draw_rectangle(_col3_x + 14, _t_diag_y, _col3_x + _col3_w - 14, _t_diag_y + 38, true);
-                draw_set_color(make_color_rgb(255, 225, 100));
-                draw_text(_col3_x + 22, _t_diag_y + 10, "TACTICAL COMBAT RATING: " + string(_combat_rating) + " PTS");
-
-                // 6. Gihren's Greed Operational Telemetry
-                var _gg_y = _t_diag_y + 46;
-                var _lim_disp = 125;
-                var _prop_disp = 140;
-                var _ecm_disp = 35;
-                if (instance_exists(obj_BlueprintManager)) {
-                    var _pt = obj_BlueprintManager.active_prototype_tuning;
-                    if (_pt.hydraulics.grade != "UNTESTED") _lim_disp = _pt.hydraulics.pilot_limit_pct;
-                    if (_pt.thrusters.grade != "UNTESTED") _prop_disp = floor(150 * _pt.thrusters.fuel_eff_mult);
-                }
-                draw_set_color(make_color_rgb(10, 16, 24));
-                draw_rectangle(_col3_x + 14, _gg_y, _col3_x + _col3_w - 14, _gg_y + 40, false);
-                draw_set_color(make_color_rgb(45, 75, 110));
-                draw_rectangle(_col3_x + 14, _gg_y, _col3_x + _col3_w - 14, _gg_y + 40, true);
-
-                draw_set_color(make_color_rgb(255, 215, 80));
-                var _gg1 = "LIMIT: " + string(_lim_disp) + "% | FUEL: " + string(_prop_disp) + " EN | ECM: " + string(_ecm_disp) + "%";
-                var _gg1_sc = min(0.86, (_col3_w - 40) / max(1, string_width(_gg1)));
-                draw_text_transformed(_col3_x + 20, _gg_y + 4, _gg1, _gg1_sc, _gg1_sc, 0);
                 draw_set_color(make_color_rgb(100, 220, 255));
-                var _gg2 = "TERRAIN: G:A S:A U:A T:B // TACTICAL CORE";
-                var _gg2_sc = min(0.86, (_col3_w - 40) / max(1, string_width(_gg2)));
-                draw_text_transformed(_col3_x + 20, _gg_y + 22, _gg2, _gg2_sc, _gg2_sc, 0);
+                var _ch3 = "Hire: " + string(_c_bonus) + " Cr" + _disc_tag + (_cand.is_ace ? (" | " + _cand.ace_perk) : "");
+                var _ch3_sc = min(0.78, (_ph_rw - 235) / max(1, string_width(_ch3)));
+                draw_text_transformed(_ph_rx + 86, _cy + 50, _ch3, _ch3_sc, _ch3_sc, 0);
 
-                // S-Grade Masterwork Quality Tuning Status & Auto-Tune Controls (Goal D)
-                var _tun_y = _gg_y + 44;
-                var _pt_r = "UNTESTED"; var _pt_h = "UNTESTED"; var _pt_t = "UNTESTED";
-                var _pt_avg = 0.0;
-                if (instance_exists(obj_BlueprintManager)) {
-                    var _pt_m = obj_BlueprintManager.active_prototype_tuning;
-                    _pt_r = _pt_m.reactor.grade;
-                    _pt_h = _pt_m.hydraulics.grade;
-                    _pt_t = _pt_m.thrusters.grade;
-                    _pt_avg = (_pt_m.reactor.score + _pt_m.hydraulics.score + _pt_m.thrusters.score) / 3.0;
-                }
-                var _is_s_tune = (_pt_r == "S" && _pt_h == "S" && _pt_t == "S") || (_pt_avg >= 88.0) || assembly_autotune_enabled;
-
-                draw_set_color(make_color_rgb(10, 16, 26));
-                draw_rectangle(_col3_x + 14, _tun_y, _col3_x + _col3_w - 14, _tun_y + 36, false);
-                draw_set_color(_is_s_tune ? make_color_rgb(255, 215, 80) : make_color_rgb(45, 75, 110));
-                draw_rectangle(_col3_x + 14, _tun_y, _col3_x + _col3_w - 14, _tun_y + 36, true);
-
-                if (_is_s_tune) {
-                    draw_set_color(make_color_rgb(255, 225, 90));
-                    draw_text(_col3_x + 20, _tun_y + 4, "★ S-GRADE MASTERWORK TUNED ★");
-                    draw_set_color(make_color_rgb(100, 240, 160));
-                    draw_text(_col3_x + 20, _tun_y + 19, "+10% Power | -15% Mass | +1 AP | +25% OSS Pitch Score");
-                } else {
-                    draw_set_color(make_color_rgb(180, 205, 230));
-                    draw_text(_col3_x + 20, _tun_y + 4, "BENCH TUNING: R:[" + _pt_r + "] H:[" + _pt_h + "] T:[" + _pt_t + "] (Avg: " + string(floor(_pt_avg)) + "%)");
-                    draw_set_color(make_color_rgb(120, 160, 190));
-                    draw_text(_col3_x + 20, _tun_y + 19, "Calibrate all 3 to S-Rank or engage Auto-Tune for Masterwork bonuses.");
-                }
-
-                // Auto-Tune Toggle & Bench Roll Buttons
-                var _at_btn_y = _tun_y + 40;
-                var _at_w1 = floor((_col3_w - 36) / 2);
-                var _at_w2 = _col3_w - 28 - _at_w1 - 8;
-
-                var _at1_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _at_w1 && _my >= _at_btn_y && _my <= _at_btn_y + 26);
-                if (_at1_hov && _click) {
-                    assembly_autotune_enabled = !assembly_autotune_enabled;
-                    scr_audio_play_ui("toggle");
-                    show_toast("AUTO-TUNE TOGGLE: " + (assembly_autotune_enabled ? "ENABLED [MASTERWORK FORGE]" : "DISABLED [MANUAL BENCH]"), assembly_autotune_enabled ? c_lime : c_yellow);
-                }
-                scr_draw_snes_button(_col3_x + 14, _at_btn_y, _at_w1, 26, assembly_autotune_enabled ? "[AUTO-TUNE: ON]" : "[AUTO-TUNE: OFF]", _at1_hov, assembly_autotune_enabled, assembly_autotune_enabled ? make_color_rgb(60, 240, 120) : make_color_rgb(140, 160, 180));
-
-                var _at2_hov = (_mx >= _col3_x + 14 + _at_w1 + 8 && _mx <= _col3_x + _col3_w - 14 && _my >= _at_btn_y && _my <= _at_btn_y + 26);
-                if (_at2_hov && _click && instance_exists(obj_BlueprintManager)) {
-                    obj_BlueprintManager.auto_tune_prototype();
-                    scr_audio_play_ui("click");
-                }
-                scr_draw_snes_button(_col3_x + 14 + _at_w1 + 8, _at_btn_y, _at_w2, 26, "[CALIBRATE BENCH]", _at2_hov, false, make_color_rgb(255, 195, 60));
-
-                // Action 1 & 2: Commission Custom Ace (with Chosen Silhouette & Paint) + Save Blueprint
-                var _com_y = _at_btn_y + 32;
-                var _com_w = _col3_w - 28;
-                var _com_w1 = floor((_com_w - 8) * 0.56);
-                var _com_w2 = _com_w - _com_w1 - 8;
-                var _com_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _com_w1 && _my >= _com_y && _my <= _com_y + 36);
-
-                if (_com_hov && _click) {
-                    if (!_is_power_stable) {
-                        show_toast("ASSEMBLY REJECTED: Resolve Reactor Overload first!", c_red);
-                    } else {
-                        var _sel_af = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
-                        var _sel_ap = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
-                        _gm.assemble_custom_mech(assembly_custom_name, assembly_head_idx, assembly_torso_idx, assembly_arms_idx, assembly_legs_idx, assembly_bp_idx, assembly_wp_idx, _sel_af.spr, _sel_ap.id, _sel_ap.color);
+                var _hbx = _ph_rx + _ph_rw - 144;
+                var _hby = _cy + 20;
+                var _hhov = (_mx >= _hbx && _mx <= _hbx + 122 && _my >= _hby && _my <= _hby + 36);
+                if (_hhov && _click) {
+                    if (_gm.spend_funds(_c_bonus)) {
+                        array_push(_gm.facilities.roster_pilots, _cand);
+                        array_delete(_gm.facilities.available_hire_pilots, _real_h, 1);
+                        show_toast("HIRED: " + _cand.name + " [" + _cand.rank + "] joined your PMC!", c_lime);
                         scr_audio_play_ui("confirm");
+                        break;
+                    } else {
+                        show_toast("NEED " + string(_c_bonus) + " Cr TO HIRE!", c_red);
+                        scr_audio_play_ui("cancel");
                     }
                 }
-                scr_draw_snes_button(_col3_x + 14, _com_y, _com_w1, 36, "COMMISSION ACE", _com_hov, false, _is_power_stable ? make_color_rgb(70, 240, 140) : make_color_rgb(160, 70, 70));
+                scr_draw_snes_button(_hbx, _hby, 122, 36, "HIRE PILOT", _hhov, false, make_color_rgb(80, 235, 140));
+            }
 
-                var _sb_x = _col3_x + 14 + _com_w1 + 8;
-                var _sb_hov = (_mx >= _sb_x && _mx <= _sb_x + _com_w2 && _my >= _com_y && _my <= _com_y + 36);
-                if (_sb_hov && _click) {
-                    save_custom_blueprint();
-                    scr_audio_play_ui("confirm");
-                }
-                scr_draw_snes_button(_sb_x, _com_y, _com_w2, 36, "SAVE BLUEPRINT", _sb_hov, false, make_color_rgb(100, 210, 255));
-
-                // Action 3: Dual Navigation Shortcuts
-                var _nav_y = _com_y + 42;
-                var _half_w = floor((_com_w - 8) / 2);
-
-                var _t_hov = (_mx >= _col3_x + 14 && _mx <= _col3_x + 14 + _half_w && _my >= _nav_y && _my <= _nav_y + 26);
-                if (_t_hov && _click) {
-                    active_tab = 0;
-                    rd_subtab = 1;
-                    show_toast("TRANSFERRED TO R&D PROTOTYPING BENCH!", c_aqua);
-                }
-                scr_draw_snes_button(_col3_x + 14, _nav_y, _half_w, 26, "[TUNE IN LAB]", _t_hov, false, make_color_rgb(80, 180, 240));
-
-                var _f_nav_hov = (_mx >= _col3_x + 14 + _half_w + 8 && _mx <= _col3_x + 14 + _com_w && _my >= _nav_y && _my <= _nav_y + 26);
-                if (_f_nav_hov && _click) {
-                    active_tab = 2;
-                    contracts_subtab = 1;
-                    show_toast("TRANSFERRED TO FLY-OFF PROCUREMENT ARENA!", c_aqua);
-                }
-                scr_draw_snes_button(_col3_x + 14 + _half_w + 8, _nav_y, _half_w, 26, "[FLY-OFF ARENA]", _f_nav_hov, false, make_color_rgb(255, 120, 180));
-
-            } else {
-                draw_set_color(c_red);
-                draw_text(_col3_x + 18, _deck_y + 120, "PARTS MISSING: Must equip all 6 component slots to compute diagnostics!");
+            // Paging Controls
+            if (_tot_cands > _max_vis_hire) {
+                var _pg_y = _ph_y + 528;
+                var _p1_h = (hire_pilot_page > 0 && _mx >= _ph_rx + 14 && _mx <= _ph_rx + 154 && _my >= _pg_y && _my <= _pg_y + 30);
+                var _p2_h = (hire_pilot_page < _tot_hire_pages - 1 && _mx >= _ph_rx + 166 && _mx <= _ph_rx + 306 && _my >= _pg_y && _my <= _pg_y + 30);
+                if (_p1_h && _click) { hire_pilot_page--; scr_audio_play_ui("click"); }
+                if (_p2_h && _click) { hire_pilot_page++; scr_audio_play_ui("click"); }
+                scr_draw_snes_button(_ph_rx + 14, _pg_y, 140, 30, "< PREV PAGE", _p1_h, false, hire_pilot_page > 0 ? make_color_rgb(100, 215, 255) : make_color_rgb(70, 85, 100));
+                scr_draw_snes_button(_ph_rx + 166, _pg_y, 140, 30, "NEXT PAGE >", _p2_h, false, hire_pilot_page < _tot_hire_pages - 1 ? make_color_rgb(100, 215, 255) : make_color_rgb(70, 85, 100));
             }
         }
     }

@@ -1126,28 +1126,35 @@ inventory = {
     },
     parts: {
         heads: [
-            { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock", slot: "heads", armor: 120, mass: 4, power_draw: 2, bonus: "+15% Accuracy" },
-            { id: "hd_aether_02", name: "HD-02 Aether EW-Dome", slot: "heads", armor: 90, mass: 2, power_draw: 4, bonus: "+18% Evasion" }
+            { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock", slot: "heads", armor: 120, mass: 4, power_draw: 2, bonus: "+15% Accuracy", cost_cr: 6000 },
+            { id: "hd_aether_02", name: "HD-02 Aether EW-Dome", slot: "heads", armor: 90, mass: 2, power_draw: 4, bonus: "+18% Evasion", cost_cr: 9000 },
+            { id: "hd_sniper_03", name: "HD-03 Long-Range Optics", slot: "heads", armor: 100, mass: 3, power_draw: 5, bonus: "+22% Acc / +1 Rng", cost_cr: 14000 }
         ],
         torsos: [
-            { id: "tr_colossus_01", name: "TR-01 Colossus Heavy Torso", slot: "torsos", armor: 480, mass: 26, power_output: 28, bonus: "Heavy Reactor Core" },
-            { id: "tr_hyperion_02", name: "TR-02 Hyperion Tokamak Torso", slot: "torsos", armor: 360, mass: 20, power_output: 42, bonus: "High-Spec Fusion Core" }
+            { id: "tr_colossus_01", name: "TR-01 Colossus Heavy Core", slot: "torsos", armor: 480, mass: 26, power_output: 28, bonus: "Heavy Armor Core", cost_cr: 14000 },
+            { id: "tr_hyperion_02", name: "TR-02 Hyperion Tokamak", slot: "torsos", armor: 360, mass: 20, power_output: 42, bonus: "High-Output Fusion", cost_cr: 22000 },
+            { id: "tr_aegis_03", name: "TR-03 Aegis Balanced Core", slot: "torsos", armor: 420, mass: 22, power_output: 34, bonus: "Multi-Role Core", cost_cr: 16000 }
         ],
         arms: [
-            { id: "am_colossus_01", name: "AM-01 Colossus Dual Arms", slot: "arms", armor: 260, mass: 16, power_draw: 4, bonus: "+25% Recoil Control" },
-            { id: "am_vernier_02", name: "AM-02 Vernier Fast-Actuators", slot: "arms", armor: 190, mass: 10, power_draw: 5, bonus: "+20% Handling" }
+            { id: "am_colossus_01", name: "AM-01 Colossus Dual Arms", slot: "arms", armor: 260, mass: 16, power_draw: 4, bonus: "+25% Recoil Control", cost_cr: 8000 },
+            { id: "am_vernier_02", name: "AM-02 Vernier Actuators", slot: "arms", armor: 190, mass: 10, power_draw: 5, bonus: "+20% Handling", cost_cr: 10000 },
+            { id: "am_brawler_03", name: "AM-03 Hydraulic Crushers", slot: "arms", armor: 310, mass: 19, power_draw: 4, bonus: "+25% Melee Power", cost_cr: 13000 }
         ],
         legs: [
-            { id: "lg_vanguard_01", name: "LG-01 Vanguard Heavy Walkers", slot: "legs", armor: 340, mass: 24, power_draw: 5, base_speed: 44, bonus: "+30% Stability" },
-            { id: "lg_stratos_02", name: "LG-02 Stratos Vernier Skaters", slot: "legs", armor: 220, mass: 15, power_draw: 7, base_speed: 86, bonus: "+25% Agility" }
+            { id: "lg_vanguard_01", name: "LG-01 Vanguard Walkers", slot: "legs", armor: 340, mass: 24, power_draw: 5, base_speed: 48, bonus: "+30% Stability", cost_cr: 10000 },
+            { id: "lg_stratos_02", name: "LG-02 Stratos Vernier", slot: "legs", armor: 220, mass: 15, power_draw: 7, base_speed: 86, bonus: "+25% Agility", cost_cr: 15000 },
+            { id: "lg_fortress_03", name: "LG-03 Siege Treads", slot: "legs", armor: 460, mass: 32, power_draw: 5, base_speed: 36, bonus: "+45% Brace Def", cost_cr: 16000 }
         ],
         backpacks: [
-            { id: "bp_heavy_01", name: "BP-01 Heavy Booster Pack", slot: "backpacks", armor: 140, mass: 12, power_draw: 3, boost_bonus: 35, bonus: "High Thrust" },
-            { id: "bp_vernier_02", name: "BP-02 Dual-Vector Vernier Rig", slot: "backpacks", armor: 100, mass: 8, power_draw: 6, boost_bonus: 65, bonus: "+15% Evade" }
+            { id: "bp_heavy_01", name: "BP-01 Heavy Booster", slot: "backpacks", armor: 140, mass: 12, power_draw: 3, boost_bonus: 35, bonus: "High Thrust", cost_cr: 7000 },
+            { id: "bp_vernier_02", name: "BP-02 Dual-Vector Rig", slot: "backpacks", armor: 100, mass: 8, power_draw: 6, boost_bonus: 65, bonus: "+15% Evade", cost_cr: 13000 },
+            { id: "bp_coolant_03", name: "BP-03 Cryo-Vent Pack", slot: "backpacks", armor: 130, mass: 10, power_draw: 4, boost_bonus: 42, bonus: "+25% Heat Vent", cost_cr: 11000 }
         ],
         weapons: [
-            { id: "wp_vulcan_01", name: "WP-01 Rotary Vulcan (120mm)", slot: "weapons", armor: 100, mass: 12, power_draw: 3, damage: 180, bonus: "Sustained Fire" },
-            { id: "wp_beam_02", name: "WP-02 Particle Beam Pulse Rifle", slot: "weapons", armor: 80, mass: 8, power_draw: 10, damage: 240, bonus: "Armor Piercing" }
+            { id: "wp_starter_mg_90", name: "90mm Machine Gun", slot: "weapons", armor: 60, mass: 8, power_draw: 2, damage: 110, bonus: "Reliable Kinetic", cost_cr: 4000 },
+            { id: "wp_kinetic_rifle", name: "120mm Battle Rifle", slot: "weapons", armor: 80, mass: 10, power_draw: 3, damage: 150, bonus: "Precision Kinetic", cost_cr: 8000 },
+            { id: "wp_heavy_autocannon", name: "Heavy Autocannon", slot: "weapons", armor: 100, mass: 14, power_draw: 4, damage: 195, bonus: "Sustained Fire", cost_cr: 14000 },
+            { id: "wp_beam_carbine", name: "Particle Beam Carbine", slot: "weapons", armor: 80, mass: 9, power_draw: 10, damage: 245, bonus: "Armor Piercing", cost_cr: 22000 }
         ]
     },
     components: [],        // Spare weapons & masterworks
@@ -3128,6 +3135,158 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("COMMISSIONED INTO HANGAR: " + _suit_name + " (Rating: " + string(_combat_rating) + ")!", c_lime);
+    }
+    return true;
+};
+
+// Unified Mech Builder: Certified Blueprints & First-Time Prototype / Instant Mass Production
+certified_blueprints = [];
+
+commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses) {
+    if (!is_struct(_spec)) return false;
+    var _cost_cr = variable_struct_get(_spec, "cost_cr") ?? 65000;
+    var _alloy_id = variable_struct_get(_spec, "alloy_id") ?? "alloy_vanguard_comp";
+    var _alloy_req = variable_struct_get(_spec, "alloy_req") ?? 3;
+
+    if (funds < _cost_cr) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_cost_cr) + " Cr TO BUILD PROTOTYPE!", c_red);
+        return false;
+    }
+    var _have_al = get_alloy(_alloy_id);
+    if (_have_al < _alloy_req) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_alloy_req) + "x " + _alloy_id + " (Have " + string(_have_al) + ")!", c_red);
+        return false;
+    }
+
+    funds -= _cost_cr;
+    add_alloy(_alloy_id, -_alloy_req);
+
+    var _hp_mult = 1.0 + ((variable_struct_get(_bonuses, "hp_pct") ?? 0) / 100.0);
+    var _final_armor = floor((_spec.armor_rating ?? 900) * _hp_mult);
+    var _sname = (_spec.name != "") ? _spec.name : ("PMC Prototype-" + string(array_length(inventory.deployable_mechs) + 1));
+
+    var _new_mech = {
+        id: "mech_uni_" + string(current_turn) + "_" + string(irandom(99999)),
+        blueprint_id: "bp_cert_" + string(array_length(certified_blueprints) + 1),
+        callsign: _sname,
+        name: _sname,
+        class: _spec.weight_class,
+        weight_class: _spec.weight_class,
+        sprite_asset: _spec.sprite_asset,
+        alloy_id: _alloy_id,
+        paint_id: _spec.paint_id,
+        custom_paint_color: _spec.custom_paint_color,
+        quality_grade: _grade,
+        is_masterwork: _is_masterwork,
+        is_custom_ace: false, // Pilot-Earned Bond: becomes [ACE CUSTOM] when an ACE-rank pilot is assigned!
+        assigned_pilot: "Unassigned",
+        assigned_pilot_id: "",
+        status: "READY",
+        current_condition_pct: 1.0,
+        armor_rating: _final_armor,
+        power_output: _spec.net_power,
+        speed: _spec.boost_speed,
+        weight_tonnes: _spec.total_mass,
+        combat_rating: _spec.combat_rating,
+        weapons: [_spec.primary_wpn_id, _spec.melee_wpn_id],
+        move_bonus: variable_struct_get(_bonuses, "move_bonus") ?? 0,
+        sensor_acc_bonus: variable_struct_get(_bonuses, "acc_bonus") ?? 0,
+        reactor_ap_bonus: variable_struct_get(_bonuses, "ap_bonus") ?? 0,
+        wpn_dmg_bonus: (variable_struct_get(_bonuses, "dmg_pct") ?? 0) / 100.0,
+        part_composition: _spec.part_composition,
+        combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "PROTOTYPE", telemetry_bonus: 0.0 }
+    };
+
+    array_push(inventory.deployable_mechs, _new_mech);
+    if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
+    sync_sortie_ids();
+
+    // Save Certified Blueprint with locked C/B/A/S Grade for future Instant Mass Production!
+    var _bp_entry = {
+        id: _new_mech.blueprint_id,
+        name: _sname,
+        grade: _grade,
+        is_masterwork: _is_masterwork,
+        cost_cr: _cost_cr,
+        alloy_id: _alloy_id,
+        alloy_req: _alloy_req,
+        weight_class: _spec.weight_class,
+        sprite_asset: _spec.sprite_asset,
+        paint_id: _spec.paint_id,
+        custom_paint_color: _spec.custom_paint_color,
+        armor_rating: _final_armor,
+        net_power: _spec.net_power,
+        boost_speed: _spec.boost_speed,
+        total_mass: _spec.total_mass,
+        combat_rating: _spec.combat_rating,
+        primary_wpn_id: _spec.primary_wpn_id,
+        melee_wpn_id: _spec.melee_wpn_id,
+        bonuses: _bonuses,
+        part_composition: _spec.part_composition
+    };
+    array_push(certified_blueprints, _bp_entry);
+
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("PROTOTYPE CERTIFIED [" + _grade + "]: " + _sname + " added to Fleet & Blueprints!", c_lime);
+    }
+    return true;
+};
+
+mass_produce_certified_blueprint = function(_bp_idx) {
+    if (_bp_idx < 0 || _bp_idx >= array_length(certified_blueprints)) return false;
+    var _bp = certified_blueprints[_bp_idx];
+    if (funds < _bp.cost_cr) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.cost_cr) + " Cr TO MASS-PRODUCE " + _bp.name + "!", c_red);
+        return false;
+    }
+    var _have_al = get_alloy(_bp.alloy_id);
+    if (_have_al < _bp.alloy_req) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.alloy_req) + "x " + _bp.alloy_id + "!", c_red);
+        return false;
+    }
+    funds -= _bp.cost_cr;
+    add_alloy(_bp.alloy_id, -_bp.alloy_req);
+
+    var _copy_num = array_length(inventory.deployable_mechs) + 1;
+    var _copy_name = _bp.name + " #" + string(_copy_num);
+    var _b = _bp.bonuses;
+    var _copy_mech = {
+        id: "mech_mp_" + string(current_turn) + "_" + string(irandom(99999)),
+        blueprint_id: _bp.id,
+        callsign: _copy_name,
+        name: _copy_name,
+        class: _bp.weight_class,
+        weight_class: _bp.weight_class,
+        sprite_asset: _bp.sprite_asset,
+        alloy_id: _bp.alloy_id,
+        paint_id: _bp.paint_id,
+        custom_paint_color: _bp.custom_paint_color,
+        quality_grade: _bp.grade,
+        is_masterwork: _bp.is_masterwork,
+        is_custom_ace: false,
+        assigned_pilot: "Unassigned",
+        assigned_pilot_id: "",
+        status: "READY",
+        current_condition_pct: 1.0,
+        armor_rating: _bp.armor_rating,
+        power_output: _bp.net_power,
+        speed: _bp.boost_speed,
+        weight_tonnes: _bp.total_mass,
+        combat_rating: _bp.combat_rating,
+        weapons: [_bp.primary_wpn_id, _bp.melee_wpn_id],
+        move_bonus: variable_struct_get(_b, "move_bonus") ?? 0,
+        sensor_acc_bonus: variable_struct_get(_b, "acc_bonus") ?? 0,
+        reactor_ap_bonus: variable_struct_get(_b, "ap_bonus") ?? 0,
+        wpn_dmg_bonus: (variable_struct_get(_b, "dmg_pct") ?? 0) / 100.0,
+        part_composition: _bp.part_composition,
+        combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "MASS-PROD", telemetry_bonus: 0.0 }
+    };
+    array_push(inventory.deployable_mechs, _copy_mech);
+    if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
+    sync_sortie_ids();
+
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("INSTANT BUILD [" + _bp.grade + "]: " + _copy_name + " commissioned into Hangar!", c_lime);
     }
     return true;
 };

@@ -2320,26 +2320,12 @@ if (instance_exists(obj_GameManager)) {
                     _au.weapons = _built_wpns;
                 }
 
-                // Custom 6-Part Ace Frame Payoff (+15% HP/DMG Ceiling + 6-Part Passives + [ACE CUSTOM] Badge)
-                var _is_ace_frame = (variable_struct_exists(_dm, "is_custom_ace") && _dm.is_custom_ace) || ((variable_struct_get(_dm, "spec_type") ?? "") == "COMMANDER_CUSTOM");
-                if (_is_ace_frame) {
-                    _au.is_custom_ace = true;
-                    if (variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
-                        _au.components.torso.max = floor(_au.components.torso.max * 1.15);
-                        _au.components.torso.cur = _au.components.torso.max;
-                    }
-                    if (variable_struct_exists(_au, "weapons")) {
-                        for (var awi = 0; awi < array_length(_au.weapons); awi++) {
-                            if (is_struct(_au.weapons[awi]) && variable_struct_exists(_au.weapons[awi], "damage")) {
-                                _au.weapons[awi].damage = floor(_au.weapons[awi].damage * 1.15);
-                            }
-                        }
-                    }
-                    _au.accuracy = min(99, _au.accuracy + 10); // Head sensor + Arm recoil passives
-                    _au.evasion = min(80, _au.evasion + 10);   // Backpack vernier passive
+                // 6-Part Modular Passives (Active on any Unified / Modular frame)
+                if (variable_struct_exists(_dm, "part_composition") && is_struct(_dm.part_composition)) {
+                    _au.accuracy = min(99, _au.accuracy + 6);
+                    _au.evasion  = min(80, _au.evasion + 6);
                     if ((variable_struct_get(_dm, "power_output") ?? 0) >= 8) { _au.max_ap += 1; _au.current_ap += 1; }
                     if ((variable_struct_get(_dm, "speed") ?? 0) >= 65) _au.move_range += 1;
-                    add_log("[ACE CUSTOM] " + _au.callsign + " deployed (+15% HP/DMG + 6-Part Ace Passives)!");
                 }
 
                 // Wire Remaining Research Tree Combat Bonuses (Kinetic, Beam, Railgun, Melee, Missile, I-Field)
@@ -2479,6 +2465,19 @@ if (instance_exists(obj_GameManager)) {
                     _au.accuracy = clamp(floor(_au.accuracy * 0.45 + _matched_plt.gunnery * 0.55), 50, 99);
                     _au.evasion  = clamp(floor(_au.evasion  * 0.50 + max(0, _matched_plt.reflex - 45) * 0.65), 8, 82);
                     if (_matched_plt.is_ace) {
+                        // Pilot-Earned [ACE CUSTOM] Bond: An Ace-rank pilot turns ANY mech into an [ACE CUSTOM] (+15% HP/DMG + Ace Perk!)
+                        _au.is_custom_ace = true;
+                        if (variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
+                            _au.components.torso.max = floor(_au.components.torso.max * 1.15);
+                            _au.components.torso.cur = _au.components.torso.max;
+                        }
+                        if (variable_struct_exists(_au, "weapons")) {
+                            for (var awi = 0; awi < array_length(_au.weapons); awi++) {
+                                if (is_struct(_au.weapons[awi]) && variable_struct_exists(_au.weapons[awi], "damage")) {
+                                    _au.weapons[awi].damage = floor(_au.weapons[awi].damage * 1.15);
+                                }
+                            }
+                        }
                         if (string_pos("Deadeye", _matched_plt.ace_perk) > 0) _au.accuracy = min(99, _au.accuracy + 12);
                         else if (string_pos("Phantom", _matched_plt.ace_perk) > 0) _au.evasion = min(85, _au.evasion + 15);
                         else if (string_pos("Blitzkrieg", _matched_plt.ace_perk) > 0) { _au.max_ap += 1; _au.current_ap += 1; }
@@ -2486,7 +2485,7 @@ if (instance_exists(obj_GameManager)) {
                             _au.components.torso.max = floor(_au.components.torso.max * 1.10);
                             _au.components.torso.cur = _au.components.torso.max;
                         }
-                        add_log("[ACE PILOT] " + _matched_plt.name + " [" + _matched_plt.rank + "] deployed (" + _matched_plt.ace_perk + ")!");
+                        add_log("[ACE CUSTOM BOND] " + _matched_plt.name + " tuned " + _au.callsign + " (+15% HP/DMG + " + _matched_plt.ace_perk + ")!");
                     }
                 }
             }
