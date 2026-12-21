@@ -2888,7 +2888,7 @@ function scr_vn_draw_combat_intercom() {
     var _w = min(740, _gw - 80);
     var _h = _has_dirs ? 116 : 76;
     var _x = (_gw - _w) / 2;
-    var _y = 54;
+    var _y = 112; // Anchored cleanly below Active Unit Status Box (y: 54..104)
     
     var _alpha = (_ci.timer < 20) ? (_ci.timer / 20.0) : min(1.0, (_ci.max_timer - _ci.timer) / 10.0);
     draw_set_alpha(_alpha * 0.94);

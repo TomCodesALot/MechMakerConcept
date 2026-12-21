@@ -88,7 +88,7 @@ launch_crisis_boss_sortie = function() {
         room_goto(rm_combat);
     }
 };
-factory_subtab = 2; // Default to Front Mission Style Wanzer Assembly Bay          // 0 = Facilities & Assembly (Doc 07), 1 = Modular Part Forge, 2 = Custom Combinations Assembly Bay (Doc 13)
+factory_subtab = 0; // Default to clean 2-step Mech Builder & Pilot Roster (UI Redesign Pass 5)
 forge_selected_slot = 0;     // 0=Heads, 1=Torsos, 2=Arms, 3=Legs, 4=Backpacks, 5=Weapons
 assembly_head_idx = 0;
 assembly_torso_idx = 0;

@@ -383,7 +383,8 @@ for (var th = 0; th < 3; th++) {
     }
 
     draw_set_color(_is_act ? c_white : make_color_rgb(160, 190, 220));
-    draw_text(_bx + 14 + _sx, _th_y + 8 + _sy, _theaters[th]);
+    var _th_sc = min(0.92, (_th_w - 20) / max(1, string_width(_theaters[th])));
+    draw_text_transformed(_bx + 10 + _sx, _th_y + 9 + _sy, _theaters[th], _th_sc, _th_sc, 0);
 }
 
 // Current Region Key: 0 = EARTH, 1 = SPACE, 2 = MARS
@@ -1361,11 +1362,11 @@ if (_mars_locked) {
         if (_region_str == "MARS") _base_fill = make_color_rgb(28, 12, 16);
         else if (_region_str == "SPACE") _base_fill = make_color_rgb(6, 10, 18);
         draw_set_color(_base_fill);
-        draw_rectangle(_rad_x + 12, _rad_y + 26, _rad_x + _rad_w - 12, _rad_y + _rad_h - 12, false);
+        draw_rectangle(_rad_x + 12, _rad_y + 34, _rad_x + _rad_w - 12, _rad_y + _rad_h - 12, false);
 
         if (_bg_spr != -1 && sprite_exists(_bg_spr)) {
             var _bg_alpha = (_region_str == "EARTH") ? 0.88 : 0.75;
-            draw_sprite_stretched_ext(_bg_spr, 0, _rad_x + 12, _rad_y + 26, _rad_w - 24, _rad_h - 38, c_white, _bg_alpha);
+            draw_sprite_stretched_ext(_bg_spr, 0, _rad_x + 12, _rad_y + 34, _rad_w - 24, _rad_h - 46, c_white, _bg_alpha);
         }
 
         // Tactical Radar Coordinate Grid Lines
