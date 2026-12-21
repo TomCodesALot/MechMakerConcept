@@ -174,7 +174,9 @@ if (weld_active && build_mg_stage < 5) {
 }
 if (weld_active && build_mg_stage >= 5) {
     exit;
-} Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
+}
+
+// Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
 if (!weld_active && !quench_active) {
     if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
         scr_vn_start_episode("ep_foundry_calibration");
