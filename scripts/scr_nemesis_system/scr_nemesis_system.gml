@@ -462,6 +462,7 @@ function scr_prisoner_triage(_prisoner_id, _action) {
             array_push(_gm.player_pilots, _p);
         }
         array_push(_gm.last_turn_events, "★ BRIG DEFECTOR: " + _p.name + " [" + _p.rank + "] swore allegiance to your PMC!");
+        scr_audio_play_sfx(snd_discovery_fanfare, 0.92, 0.03);
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.show_toast("RECRUITED! " + _p.name + " [" + _p.rank + "] joined your active pilot roster!", c_lime);
         }
@@ -931,10 +932,14 @@ function scr_pilot_award_xp(_p, _xp_gain, _kills_gain, _owner_label) {
             if (instance_exists(obj_GameManager)) {
                 array_push(obj_GameManager.last_turn_events, _ace_headline);
             }
-            if (_owner_label == "PMC" && instance_exists(obj_HQTerminal)) {
-                obj_HQTerminal.show_toast(_ace_headline, make_color_rgb(255, 215, 60));
+            if (_owner_label == "PMC") {
+                scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.02);
+                if (instance_exists(obj_HQTerminal)) {
+                    obj_HQTerminal.show_toast(_ace_headline, make_color_rgb(255, 215, 60));
+                }
             }
         } else if (_owner_label == "PMC" && instance_exists(obj_GameManager)) {
+            scr_audio_play_sfx(snd_ui_stamp, 0.85, 0.04);
             array_push(obj_GameManager.last_turn_events, "* PROMOTION: " + _p.name + " promoted to " + string_upper(_p.rank) + " (+4 Gun/Ref, +3 Res)!");
         }
     }
@@ -983,6 +988,7 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
             if (instance_exists(obj_GameManager)) {
                 var _gm = obj_GameManager;
                 if (_is_player) {
+                    scr_audio_play_sfx(snd_alarm_critical, 0.95, 0.03);
                     // Add to PMC Memorial Wall & remove from active roster
                     if (!variable_struct_exists(_gm.facilities, "pmc_memorial_wall")) _gm.facilities.pmc_memorial_wall = [];
                     array_push(_gm.facilities.pmc_memorial_wall, {
@@ -1034,6 +1040,7 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
             _p.brig_turns_held = 0;
             _p.brig_refusal_reason = "";
             obj_NemesisManager.add_prisoner(_ecid, _p.name, variable_struct_get(_p, "current_faction_id") ?? "independent");
+            scr_audio_play_sfx(snd_hydraulic_press, 0.88, 0.04);
             if (instance_exists(obj_GameManager)) {
                 array_push(obj_GameManager.last_turn_events, "! POW CAPTURED: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "CAPTIVE") + "] detained in Flagship Brig!");
             }
@@ -1201,6 +1208,7 @@ function scr_brig_process_turn() {
             array_delete(_nm.prisoner_list, i, 1);
             _pr.is_imprisoned = false;
             var _esc_msg = "! PRISON BREAK: " + _pr.name + " [" + (variable_struct_get(_pr, "callsign") ?? "CAPTIVE") + "] escaped the Flagship Brig and returned to active duty!";
+            scr_audio_play_sfx(snd_alarm_critical, 1.0, 0.02);
             array_push(_gm.last_turn_events, _esc_msg);
             if (instance_exists(obj_HQTerminal)) {
                 obj_HQTerminal.show_toast(_esc_msg, make_color_rgb(255, 110, 70));

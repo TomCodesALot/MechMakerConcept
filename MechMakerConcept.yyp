@@ -190,6 +190,7 @@
     {"id":{"name":"spr_ms_bloodhound_idle","path":"sprites/spr_ms_bloodhound_idle/spr_ms_bloodhound_idle.yy",},},
     {"id":{"name":"spr_ms_cassian_custom_back_idle","path":"sprites/spr_ms_cassian_custom_back_idle/spr_ms_cassian_custom_back_idle.yy",},},
     {"id":{"name":"spr_ms_cassian_custom_fire","path":"sprites/spr_ms_cassian_custom_fire/spr_ms_cassian_custom_fire.yy",},},
+    {"id":{"name":"spr_ms_cassian_custom_hit_kinetic","path":"sprites/spr_ms_cassian_custom_hit_kinetic/spr_ms_cassian_custom_hit_kinetic.yy",},},
     {"id":{"name":"spr_ms_cassian_custom_idle","path":"sprites/spr_ms_cassian_custom_idle/spr_ms_cassian_custom_idle.yy",},},
     {"id":{"name":"spr_ms_centurion_attack_melee","path":"sprites/spr_ms_centurion_attack_melee/spr_ms_centurion_attack_melee.yy",},},
     {"id":{"name":"spr_ms_centurion_back_idle","path":"sprites/spr_ms_centurion_back_idle/spr_ms_centurion_back_idle.yy",},},
