@@ -2290,8 +2290,11 @@ if (instance_exists(obj_GameManager)) {
                 var _res_mel = scr_research_get_bonus("melee_base");
                 if ((_res_kin > 0 || _res_mel > 0) && variable_struct_exists(_au, "weapons")) {
                     for (var rwi = 0; rwi < array_length(_au.weapons); rwi++) {
-                        if (_au.weapons[rwi].type == "MELEE" && _res_mel > 0) _au.weapons[rwi].damage += floor(_res_mel);
-                        else if (_au.weapons[rwi].type == "KINETIC" && _res_kin > 0) _au.weapons[rwi].damage += floor(_res_kin);
+                        var _rw = _au.weapons[rwi];
+                        if (!is_struct(_rw) || !variable_struct_exists(_rw, "damage")) continue;
+                        var _rw_t = string_upper(string(variable_struct_get(_rw, "type") ?? (variable_struct_get(_rw, "dmg_type") ?? "KINETIC")));
+                        if ((_rw_t == "MELEE" || string_pos("MELEE", _rw_t) > 0) && _res_mel > 0) _rw.damage += floor(_res_mel);
+                        else if ((_rw_t == "KINETIC" || string_pos("BALLISTIC", _rw_t) > 0) && _res_kin > 0) _rw.damage += floor(_res_kin);
                     }
                 }
                 var _res_heat = scr_research_get_bonus("heat_venting") + scr_research_get_bonus("heat_reduction");
