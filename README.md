@@ -16,7 +16,27 @@ Full context, state machine specifications, test scripts, and architectural road
 
 ## 📍 Where We Left Off & Next Immediate Tasks
 
-### ✅ Completed & Tested in Engine:
+> **Always check [`docs/65_session_refresher_active_work_and_migration_handover.md`](docs/65_session_refresher_active_work_and_migration_handover.md) Section 0 for the live checklist and locked design decisions!**
+
+### ✅ Completed & Pushed on `master`:
+1. **Hangar 3.0 — Unified Mech Builder (`dfd2858`, `2505c2a`):**
+   * 3-subtab Hangar: **`[1. MY FLEET & REFIT]`** (Post-Build `WPN / MEL / PAINT / RENAME` Refit Bar, 1-click Pilot Picker, `AUTO-ASSIGN BEST PILOTS`, `REPAIR ALL`), **`[2. MECH BUILDER]`** (Direct Pay-on-Build 6-part designer, 1-click Quick Loadouts, 5 Silhouettes, 8 Paint Schemes, Stat Deltas, First-Time 5-Stage Prototype Minigame → Certified Blueprints → Instant Mass Production), and **`[3. PILOTS & HIRING]`**.
+   * **Pilot-Earned `[ACE CUSTOM]` Bond:** Assigning any ACE-rank pilot turns their mech into an `[ACE CUSTOM]` (`+15% HP/DMG`).
+2. **Living Pilots, Rank-to-Ace Progression & *Dragon Force* Flagship Brig (`8cf3c86`, `1fe8e06`, `2f8b720`):**
+   * All 207 relational characters + PMC roster have `Gunnery / Reflex / Resolve`, 5 Ranks (`Rookie → Regular → Veteran → Elite → ACE` with Ace Perks), Living Galaxy off-screen AI clashes, Merciful-First Permadeath + Memorial Wall, *Dragon Force* Brig (`RECRUIT %`, `RELEASE`, `EXECUTE`, Prison Breaks), **Galactic Ace Leaderboard**, full Save/Load persistence, and audio stingers.
+3. **UI Redesign Passes 3–5, Game Master Wiring & 100% Art Production Queue (`c2f8260`, `6fc26fc`, `aa59398`, `f205fa9`, `2f8b720`):**
+   * Decluttered Combat HUD, War Map, Crucible, Flagship Divisions, Rival Arms Conglomerates, and Brig; fixed all 8 Game Master loop handoffs; completed all 340 sprites (`0` unchecked items in `docs/production_queue.md`).
+   * Added permanent specialist rules in `.agents/rules/`: 4 Blind Playtesters, Game Master, and **Character Designer** (Super Robot Taisen & Classic UC Gundam style).
+
+### 🎯 Active Next Roadmap (Work in Order):
+- [x] **Stage 1:** Hangar 3.0 clean compile & boot check (`2505c2a`).
+- [ ] **Stage 2 (ACTIVE NEXT):** **Character Designer Wave 1 — SRW / Gundam Ace Portraits & Combat Cut-In Flashes** (SRW cut-in banner in `obj_BattleManager` + bespoke `128×128` portraits for Top 8–12 Named Aces & Faction Commanders).
+- [ ] **Stage 3:** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (Turns 1–20+ tuning of Credits/Alloys, enemy wave scaling, and AI Faction War tempo).
+- [ ] **Stage 4:** **Blind Playtester Round 3 & Ship-Ready Polish** (Cold-boot audit, SFX/BGM mix, standalone Windows/Linux export build).
+
+---
+
+### 📦 Earlier Historical Milestones (Archived):
 1. **Master Animation Bible & Batch 1 (Combat Choreography & Tooling)**:
    * Established [`docs/66_master_animation_bible.md`](docs/66_master_animation_bible.md) (`160x160`, `(80, 145)` foot anchor, `#FF00FF` edge flood-fill, `0`-issue QA gate).
    * Built [`tools/audit_sprites.py`](tools/audit_sprites.py) to catch missing layer PNGs, interior pinholes, white halos, and frozen frames.

@@ -1,9 +1,55 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 2.0.0 (Updated 2026-11-19)  
-**Role:** Lead Game Developer & Technical Systems Architect  
-**Target Engine:** GameMaker Studio 2 (Modern GML)  
-**System Integrations:** `obj_DebugManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_GameManager`  
-**Purpose:** Ensure seamless, instant context recovery when migrating between PCs or starting fresh AI agent sessions.
+**Document Version:** 3.0.0 (Updated 2026-12-21 — Branch: `master`)  
+**Role:** Lead Game Developer, Game Master & Technical Systems Architect  
+**Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
+**System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
+**Purpose:** Single source of truth so ANY AI instance on ANY machine pulling `origin/master` immediately knows what is built, what design decisions are locked, and what to work on next.
+
+---
+
+## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
+
+### ✅ Completed & Pushed on `origin/master` (as of `2505c2a`)
+1. **UI Redesign Passes 3–5 & Secondary Screens Polish (`c2f8260`, `6fc26fc`, `2697699`, `f205fa9`):**
+   * Simplified Combat HUD (5 core buttons + `[+ TACTICS]` tray), War Map (1 primary CTA + `[+ SECTOR OPS]` drawer), Crucible (clickable recipe cards), global button auto-scaling (`scr_draw_snes_button`), and cleaned up Flagship Divisions, Rival Arms Conglomerates (no Era 0 `[MISSING SPRITE]`), and Brig panels.
+2. **Game Master 6-Step Wiring & Cohesion Passes (`aa59398`, `f321145`, `c78da23`):**
+   * Wired `scr_research_advance_turn()` into `end_turn()`, fixed `"EARTH"/"SPACE"/"MARS"` counter-offensives, wired Sortie Contracts end-to-end, honest Combat AAR, Territory ore/Tritium deliveries, sortie-only Tritium fuel burn, and all Research Tree combat bonuses.
+3. **Living Pilots, Rank-to-Ace Progression, Merciful Permadeath & *Dragon Force* Brig (`8cf3c86`, `1fe8e06`, `2f8b720`):**
+   * All 207 relational characters (`obj_NemesisManager`) + PMC roster have **3 Core Stats** (`Gunnery`, `Reflex`, `Resolve`), **5 Ranks** (`Rookie → Regular → Veteran → Elite → ACE` at `800 XP & 5 kills` unlocking signature **Ace Perks**), and **Living Galaxy** off-screen AI faction clashes.
+   * **Merciful-First Permadeath:** Healthy normal destruction → ICU (player) or POW Capture/Escape (enemy); destruction while injured/exhausted or `>30%` overkill rolls `Resolve` vs. Permanent KIA (Memorial Wall + Nemesis kinship vendettas).
+   * ***Dragon Force* Flagship Brig:** `[RECRUIT (%)]` (loyalty/turns/kinship/faction-weakness persuasion with refusal reasons), `[RELEASE (+HONOR)]`, `[EXECUTE (KIA)]`, plus per-turn Prison Break escape rolls.
+   * **Galactic Ace Leaderboard & Memorial Wall** in `[+MORE] → [6] PILOTS → [4. GALACTIC ACES & MEMORIAL]`, full Save/Load persistence (`nemesis_pilot_states` + `pmc_memorial_wall`), and bespoke audio stingers.
+4. **Hangar 3.0 — Unified Mech Builder (`8e18931`, `dfd2858`, `2505c2a`):**
+   * Unified Hangar into **3 clean subtabs**: **`[1. MY FLEET & REFIT]`** (Post-Build `WPN / MEL / PAINT / RENAME` Refit Bar, 1-click `SWAP PILOT`, `AUTO-ASSIGN BEST PILOTS`, `REPAIR ALL`), **`[2. MECH BUILDER]`** (Direct Unlock & Pay-on-Build 6-part designer, 1-click `BALANCED / HEAVY / INTERCEPTOR` presets, 5 Silhouettes, 8 Paint Schemes, live Stat Deltas, **First-Time 5-Stage Prototype Minigame → Certified Blueprints → Instant Mass Production**), and **`[3. PILOTS & HIRING]`**.
+   * **Pilot-Earned `[ACE CUSTOM]` Bond:** Assigning any **ACE-rank pilot** to *any* mech tunes it into an **`[ACE CUSTOM]`** (`+15% HP/DMG` + gold badge + Ace Perk), stacking with the Blueprint's locked `C / B / A / S` grade.
+5. **Art Production Queue 100% Complete & Permanent Specialist Agents (`2f8b720`, `9448917`):**
+   * Completed final unchecked art item (`spr_ms_cassian_custom_hit_kinetic`, `340` sprites total, `0` unchecked items in `docs/production_queue.md`).
+   * Added permanent rules in `.agents/rules/`: 4 Blind Playtesters (`blind-tester-*.md`), `game-master.md`, and `character-designer.md` (**Super Robot Taisen & Classic UC Gundam** style).
+
+### 🔒 Locked User `/grill-me` Design Decisions (DO NOT REVERT)
+* **Hangar Architecture:** 3 subtabs (`[1. MY FLEET & REFIT]`, `[2. MECH BUILDER]`, `[3. PILOTS & HIRING]`). Direct Unlock & Pay-on-Build (no separate Forge Parts middleman).
+* **Prototype Minigame:** First-Time Prototype Only (locks `C/B/A/S` grade on a Certified Blueprint); subsequent copies build instantly at that locked grade.
+* **Ace Custom Rule:** Pilot-Earned Bond — seating an ACE-rank pilot turns any mech into `[ACE CUSTOM]` (`+15% HP/DMG`).
+* **Economy & Fuel:** Mercenary Standard (Chassis Permadeath ON with Emergency Reserve Frame fallback; Tritium fuel burns ONLY on Battle/Sortie launch, not idle HQ days).
+* **Permadeath Rule:** Merciful Injury First (healthy normal loss → ICU/POW; injured/exhausted or `>30%` overkill → `Resolve` roll vs. Permanent KIA).
+* **Brig Rule:** *Dragon Force*-style (`RECRUIT` with refusal/persuasion conditions, `RELEASE`, `EXECUTE`, plus Escape risk).
+* **Character Art Style:** **Super Robot Taisen (SRW Alpha/OG)** + **Classic UC Gundam** (Yasuhiko/Mikimoto cel-shaded 16-bit/32-bit pixel art).
+* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all 7 Python QA suites before pushing to `master`.
+
+### 🎯 NEXT PRIORITIZED STAGES (WORK IN THIS EXACT ORDER)
+- [x] **Stage 1 — Hangar 3.0 Compile & Boot Smoke-Check:** Verified clean compile/boot (`2505c2a`, 0 errors).
+- [ ] **Stage 2 — Character Designer Wave 1: SRW/Gundam Ace Portraits & Combat Cut-Ins *(ACTIVE NEXT)*:**
+  * Build **SRW-style Combat Cut-In Flash Banner** in `obj_BattleManager` (triggers when an Ace triggers an Ace Perk, lands a Critical Hit, or clashes with a Nemesis rival).
+  * Generate & import bespoke SRW/Gundam `128×128` portraits for the Top 8–12 Named Aces & Faction Commanders (updating `scr_draw_composite_portrait` mapping) — QA-gated by `art-asset-analyst.md`.
+- [ ] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass:**
+  * Playtest a multi-turn campaign arc (Turns 1–20+), tune Credits/Alloy costs, enemy wave scaling across Eras 0–4, and AI Faction War tempo.
+- [ ] **Stage 4 — Blind Playtester Round 3 & Ship-Ready Polish:**
+  * Run fresh audit with all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, and Combat Cut-Ins; polish SFX/BGM mix; test standalone Windows/Linux export build.
+
+### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
+```bash
+python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && python3 tools/test_debug_mech_builder_and_mining.py && python3 tools/test_sortie_flow.py && python3 tools/test_onboarding_tutorial_pipeline.py && python3 tools/test_refined_combat_system.py && python3 tools/test_main_gameplay_loop.py
+```
 
 ---
 
