@@ -2437,6 +2437,101 @@ if (instance_exists(obj_GameManager)) {
                 }
                     _au.accuracy = min(99, _au.accuracy + floor(_tele));
                 }
+
+                // Living Pilot Assignment Sync: Carry assigned pilot's Name, 3 Core Stats, Rank & Ace Perk into Combat
+                var _matched_plt = undefined;
+                if (variable_struct_exists(_gm, "facilities") && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+                    var _rplist = _gm.facilities.roster_pilots;
+                    var _ap_name = variable_struct_get(_dm, "assigned_pilot") ?? "Unassigned";
+                    var _ap_id   = variable_struct_get(_dm, "assigned_pilot_id") ?? "";
+                    for (var _pi = 0; _pi < array_length(_rplist); _pi++) {
+                        var _rp_c = _rplist[_pi];
+                        if (!is_struct(_rp_c)) continue;
+                        scr_pilot_ensure_stats(_rp_c);
+                        if (!_rp_c.is_alive || _rp_c.status != "ACTIVE") continue;
+                        var _rcid = variable_struct_get(_rp_c, "character_id") ?? (variable_struct_get(_rp_c, "id") ?? "");
+                        if ((_ap_id != "" && _rcid == _ap_id) || (_ap_name != "Unassigned" && _rp_c.name == _ap_name)) {
+                            _matched_plt = _rp_c;
+                            break;
+                        }
+                    }
+                    // Fallback: if unassigned, seat a healthy roster pilot matching slot index
+                    if (is_undefined(_matched_plt) && m < array_length(_rplist)) {
+                        var _fb_p = _rplist[m];
+                        if (is_struct(_fb_p)) {
+                            scr_pilot_ensure_stats(_fb_p);
+                            if (_fb_p.is_alive && _fb_p.status == "ACTIVE") _matched_plt = _fb_p;
+                        }
+                    }
+                }
+                if (!is_undefined(_matched_plt)) {
+                    _au.pilot_struct   = _matched_plt;
+                    _au.pilot_name     = _matched_plt.name;
+                    _au.character_id   = variable_struct_get(_matched_plt, "character_id") ?? (variable_struct_get(_matched_plt, "id") ?? _au.id);
+                    _au.pilot_rank     = _matched_plt.rank;
+                    _au.is_pilot_ace   = _matched_plt.is_ace;
+                    _au.pilot_ace_perk = _matched_plt.ace_perk;
+                    _au.battle_kills   = 0;
+                    _au.accuracy = clamp(floor(_au.accuracy * 0.45 + _matched_plt.gunnery * 0.55), 50, 99);
+                    _au.evasion  = clamp(floor(_au.evasion  * 0.50 + max(0, _matched_plt.reflex - 45) * 0.65), 8, 82);
+                    if (_matched_plt.is_ace) {
+                        if (string_pos("Deadeye", _matched_plt.ace_perk) > 0) _au.accuracy = min(99, _au.accuracy + 12);
+                        else if (string_pos("Phantom", _matched_plt.ace_perk) > 0) _au.evasion = min(85, _au.evasion + 15);
+                        else if (string_pos("Blitzkrieg", _matched_plt.ace_perk) > 0) { _au.max_ap += 1; _au.current_ap += 1; }
+                        else if (string_pos("Iron Will", _matched_plt.ace_perk) > 0 && variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
+                            _au.components.torso.max = floor(_au.components.torso.max * 1.10);
+                            _au.components.torso.cur = _au.components.torso.max;
+                        }
+                        add_log("[ACE PILOT] " + _matched_plt.name + " [" + _matched_plt.rank + "] deployed (" + _matched_plt.ace_perk + ")!");
+                    }
+                }
+            }
+        }
+
+        // Living Galaxy Hostile Pilot Sync: Pull surviving AI faction pilots (including earned Veterans & Aces) into combat!
+        if (instance_exists(obj_NemesisManager)) {
+            var _efac_raw = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? string_lower(string(_combat_ctx.faction)) : "faction_syndicate";
+            var _efac_id = "faction_syndicate";
+            if (string_pos("terran", _efac_raw) > 0 || _efac_raw == "faction_a") _efac_id = "faction_terran";
+            else if (string_pos("colony", _efac_raw) > 0 || _efac_raw == "faction_b") _efac_id = "faction_colony";
+            else if (string_pos("zaibatsu", _efac_raw) > 0 || _efac_raw == "faction_d") _efac_id = "faction_zaibatsu";
+
+            var _epool = obj_NemesisManager.get_faction_pilots(_efac_id, false);
+            var _e_used = [];
+            for (var eu_i = 0; eu_i < array_length(units); eu_i++) {
+                var _eu = units[eu_i];
+                if (_eu.team != "HOSTILE" || _eu.is_destroyed) continue;
+                if (array_length(_epool) == 0) break;
+                // Pick an unused living pilot from the enemy faction (higher chance to draw Veterans/Aces for squad leader)
+                var _ep_pick = undefined;
+                for (var tries = 0; tries < 8; tries++) {
+                    var _cand_e = _epool[irandom(array_length(_epool) - 1)];
+                    scr_pilot_ensure_stats(_cand_e);
+                    if (_cand_e.is_alive && _cand_e.status == "ACTIVE" && array_get_index(_e_used, _cand_e.id) == -1) {
+                        _ep_pick = _cand_e;
+                        if (_eu.id == "HOSTILE_0" && _cand_e.rank_idx < 2 && tries < 5) continue;
+                        break;
+                    }
+                }
+                if (!is_undefined(_ep_pick)) {
+                    array_push(_e_used, _ep_pick.id);
+                    _eu.pilot_struct   = _ep_pick;
+                    _eu.pilot_name     = _ep_pick.name;
+                    _eu.character_id   = _ep_pick.id;
+                    _eu.pilot_rank     = _ep_pick.rank;
+                    _eu.is_pilot_ace   = _ep_pick.is_ace;
+                    _eu.pilot_ace_perk = _ep_pick.ace_perk;
+                    _eu.battle_kills   = 0;
+                    _eu.accuracy = clamp(floor(_eu.accuracy * 0.50 + _ep_pick.gunnery * 0.50), 45, 96);
+                    _eu.evasion  = clamp(floor(_eu.evasion  * 0.55 + max(0, _ep_pick.reflex - 50) * 0.55), 5, 78);
+                    if (_ep_pick.is_ace) {
+                        _eu.callsign = _ep_pick.callsign + " [ACE]";
+                        if (string_pos("Blitzkrieg", _ep_pick.ace_perk) > 0) { _eu.max_ap += 1; _eu.current_ap += 1; }
+                        else if (string_pos("Deadeye", _ep_pick.ace_perk) > 0) _eu.accuracy = min(98, _eu.accuracy + 10);
+                        else if (string_pos("Phantom", _ep_pick.ace_perk) > 0) _eu.evasion = min(82, _eu.evasion + 12);
+                        add_log("[ENEMY ACE] " + _ep_pick.name + " [" + _ep_pick.callsign + "] detected on radar (" + _ep_pick.ace_perk + ")!");
+                    }
+                }
             }
         }
 
@@ -3366,8 +3461,22 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance) {
                     obj_BlueprintManager.record_suit_casualty(_vic_chassis, _atk_chassis);
                 }
 
-                // Nemesis System Event Dispatch Hook (Document 19)
-                if (instance_exists(obj_NemesisManager)) {
+                // Living Pilot Kill XP & Merciful-First Permadeath / POW Capture Resolution
+                if (is_struct(_atk) && variable_struct_exists(_atk, "pilot_struct") && is_struct(_atk.pilot_struct)) {
+                    _atk.battle_kills = (variable_struct_get(_atk, "battle_kills") ?? 0) + 1;
+                    var _atk_lbl = (_atk.team == "ALLIED") ? "PMC" : "Hostile";
+                    var _xp_res = scr_pilot_award_xp(_atk.pilot_struct, 80, 1, _atk_lbl);
+                    if (_xp_res.promoted) {
+                        add_log("[RANK UP!] " + _atk.pilot_name + " promoted to " + string_upper(_xp_res.new_rank) + "!");
+                    }
+                }
+                if (variable_struct_exists(_def, "pilot_struct") && is_struct(_def.pilot_struct)) {
+                    var _ovk = max(0, -_limb.cur) / max(1, _limb.max);
+                    var _k_id = (is_struct(_atk)) ? (variable_struct_get(_atk, "character_id") ?? "player") : "player";
+                    var _ctx_sec = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+                    var _dest_res = scr_pilot_resolve_destruction(_def.pilot_struct, (_def.team == "ALLIED"), _ovk, _k_id, _ctx_sec);
+                    add_log("[PILOT FATE] " + _def.pilot_name + ": " + _dest_res.summary);
+                } else if (instance_exists(obj_NemesisManager)) {
                     var _vic_id = _def[$ "character_id"] ?? _def[$ "pilot_name"] ?? _def.id;
                     var _atk_id = _atk[$ "character_id"] ?? _atk[$ "pilot_name"] ?? "player";
                     scr_nemesis_event_dispatch(_vic_id, _atk_id, "combat_kill");
@@ -4745,14 +4854,26 @@ skip_battle_cinematic = function() {
                     grid_cover[_def.grid_c][_def.grid_r] = 2;
                     add_log("[FIELD WRECKAGE] Smoldering chassis created tactical cover on tile (" + string(_def.grid_c) + ", " + string(_def.grid_r) + ")");
 
-                    // 2. Pilot Ejection Survival Roll
-                    var _ej_roll = irandom_range(1, 100);
-                    if (_ej_roll <= 65) {
-                        add_log("[EJECTION SUCCESS] Pilot ejected safely via escape pod.");
-                    } else if (_ej_roll <= 88) {
-                        add_log("[PILOT INJURED] Escape pod damaged during ejection; pilot hospitalized for 3 campaign turns.");
+                    // 2. Living Pilot Kill XP & Merciful-First Permadeath / POW Capture
+                    if (is_struct(_atk) && variable_struct_exists(_atk, "pilot_struct") && is_struct(_atk.pilot_struct)) {
+                        _atk.battle_kills = (variable_struct_get(_atk, "battle_kills") ?? 0) + 1;
+                        var _atk_lbl2 = (_atk.team == "ALLIED") ? "PMC" : "Hostile";
+                        var _xp_res2 = scr_pilot_award_xp(_atk.pilot_struct, 80, 1, _atk_lbl2);
+                        if (_xp_res2.promoted) {
+                            add_log("[RANK UP!] " + _atk.pilot_name + " promoted to " + string_upper(_xp_res2.new_rank) + "!");
+                        }
+                    }
+                    if (variable_struct_exists(_def, "pilot_struct") && is_struct(_def.pilot_struct)) {
+                        var _ovk2 = max(0, -_limb.cur) / max(1, _limb.max);
+                        var _k_id2 = (is_struct(_atk)) ? (variable_struct_get(_atk, "character_id") ?? "player") : "player";
+                        var _ctx_sec2 = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+                        var _dest_res2 = scr_pilot_resolve_destruction(_def.pilot_struct, (_def.team == "ALLIED"), _ovk2, _k_id2, _ctx_sec2);
+                        add_log("[PILOT FATE] " + _def.pilot_name + ": " + _dest_res2.summary);
                     } else {
-                        add_log("[KIA] Catastrophic cockpit breach; pilot lost in action.");
+                        var _ej_roll = irandom_range(1, 100);
+                        if (_ej_roll <= 65) add_log("[EJECTION SUCCESS] Pilot ejected safely via escape pod.");
+                        else if (_ej_roll <= 88) add_log("[PILOT INJURED] Escape pod damaged during ejection; pilot hospitalized for 3 campaign turns.");
+                        else add_log("[KIA] Catastrophic cockpit breach; pilot lost in action.");
                     }
 
                     // Goal G: Apex Crisis Boss Defeat & Campaign Victory Path 4

@@ -1866,6 +1866,19 @@ end_turn = function() {
         if (current_turn % 7 == 0) {
             obj_FactionManager.simulate_war_turn();
             array_push(last_turn_events, "* WAR SHIFT: " + obj_FactionManager.territory_control.last_shift_report);
+        } else if (current_turn >= 2 && current_turn % 2 == 0) {
+            // Living Galaxy: Background faction border skirmishes between major war shifts
+            var _sk_pairs = [["faction_a", "faction_b", "Orbital Corridor"], ["faction_a", "faction_c", "Asteroid Belt"], ["faction_b", "faction_d", "Jovian Rim"]];
+            var _sk = _sk_pairs[irandom(array_length(_sk_pairs) - 1)];
+            scr_pilot_simulate_ai_clash(_sk[0], _sk[1], (irandom(1) == 0), _sk[2]);
+        }
+
+        // Dragon Force Flagship Brig Turn Tick (Loyalty decay + Prison Break escape risk)
+        scr_brig_process_turn();
+
+        // Rotate Mercenary Hiring Board every 3 turns so varied Rookies/Regulars/Veterans cycle in
+        if (current_turn % 3 == 0) {
+            populate_market_from_nemesis();
         }
 
         // D1: Enemy Frontline Counter-Offensive Staging (Fixed region keys: EARTH / SPACE / MARS)
@@ -3557,6 +3570,9 @@ get_mining_nodes_by_sphere = function(_sphere) {
 // 12. Nemesis System & Pilot Relational Roster Integration (Document 19)
 // =============================================================================
 player_pilots = facilities.roster_pilots;
+for (var sp_i = 0; sp_i < array_length(facilities.roster_pilots); sp_i++) {
+    scr_pilot_ensure_stats(facilities.roster_pilots[sp_i]);
+}
 
 populate_market_from_nemesis = function() {
     if (!instance_exists(obj_NemesisManager)) return;
@@ -3565,29 +3581,61 @@ populate_market_from_nemesis = function() {
     if (!variable_instance_exists(_nem, "get_faction_pilots") || !variable_instance_exists(_nem, "characters_map")) return;
     var _hire_candidates = [];
 
+    // Exclude already-hired pilots
+    var _hired_ids = [];
+    for (var hp = 0; hp < array_length(facilities.roster_pilots); hp++) {
+        var _hid = variable_struct_get(facilities.roster_pilots[hp], "character_id") ?? (variable_struct_get(facilities.roster_pilots[hp], "id") ?? "");
+        if (_hid != "") array_push(_hired_ids, _hid);
+    }
+
     var _factions = ["faction_terran", "faction_colony", "faction_syndicate", "faction_zaibatsu", "independent"];
     for (var f = 0; f < array_length(_factions); f++) {
         var _pilots = _nem.get_faction_pilots(_factions[f], true);
-        var _take = min(2, array_length(_pilots));
+        var _avail_f = [];
+        for (var k = 0; k < array_length(_pilots); k++) {
+            var _cp = _pilots[k];
+            if (array_get_index(_hired_ids, _cp.id) == -1 && _cp.is_alive && !_cp.is_imprisoned) {
+                array_push(_avail_f, _cp);
+            }
+        }
+        var _take = min(2, array_length(_avail_f));
         for (var p = 0; p < _take; p++) {
-            var _c = _pilots[p];
+            var _pick_idx = (_take < array_length(_avail_f)) ? ((p + current_turn * 3 + f * 5) mod array_length(_avail_f)) : p;
+            var _c = _avail_f[_pick_idx];
+            scr_pilot_ensure_stats(_c);
             var _disc = scr_get_friendship_referral_discount(_c.id);
-            var _cost = max(10000, floor(_c.hiring_cost_cr * (1.0 - _disc)));
+            var _base_hire = max(12000, 14000 + _c.rank_idx * 16000 + floor((_c.gunnery + _c.reflex - 100) * 350));
+            var _cost = max(8000, floor(_base_hire * (1.0 - _disc)));
             var _cand = {
                 id: _c.id,
                 name: _c.name,
                 callsign: _c.callsign,
                 character_id: _c.id,
                 background: _c.role + (_c.active_defection_hook != "" ? " [" + _c.active_defection_hook + "]" : ""),
-                combat_stat: _c.tier * 3,
-                tactics_stat: _c.tier * 2 + 3,
-                salary_daily: max(150, floor(_c.salary_per_cycle_cr / 30.0)),
+                gunnery: _c.gunnery,
+                reflex: _c.reflex,
+                resolve: _c.resolve,
+                accuracy: _c.gunnery,
+                reflexes: _c.reflex,
+                morale: _c.resolve,
+                combat_stat: _c.combat_stat,
+                tactics_stat: _c.tactics_stat,
+                xp: _c.xp,
+                kills: _c.kills,
+                sorties: _c.sorties,
+                rank: _c.rank,
+                rank_idx: _c.rank_idx,
+                is_ace: _c.is_ace,
+                ace_perk: _c.ace_perk,
+                is_alive: true,
+                status: "ACTIVE",
+                salary_daily: _c.salary_daily,
                 signing_bonus: _cost,
                 referral_discount: _disc,
-                love_interest_info: _c.love_interest,
-                friendship_info: _c.friendships,
+                love_interest_info: variable_struct_get(_c, "love_interest"),
+                friendship_info: variable_struct_get(_c, "friendships"),
                 tier: _c.tier,
-                preferred_chassis: _c.preferred_chassis
+                preferred_chassis: variable_struct_get(_c, "preferred_chassis") ?? "GHA-07"
             };
             array_push(_hire_candidates, _cand);
         }
@@ -3595,7 +3643,7 @@ populate_market_from_nemesis = function() {
 
     if (array_length(_hire_candidates) > 0) {
         facilities.available_hire_pilots = _hire_candidates;
-        show_debug_message("[obj_GameManager] Populated hiring market with " + string(array_length(_hire_candidates)) + " pilots from obj_NemesisManager.");
+        show_debug_message("[obj_GameManager] Populated hiring market with " + string(array_length(_hire_candidates)) + " varied-ability pilots from obj_NemesisManager.");
     }
 };
 

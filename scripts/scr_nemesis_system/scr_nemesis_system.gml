@@ -360,60 +360,110 @@ function scr_prisoner_triage(_prisoner_id, _action) {
         if (_found_idx != -1) array_delete(_mgr.prisoner_list, _found_idx, 1);
         _p.is_alive = false;
         _p.is_imprisoned = false;
+        _p.status = "KIA";
+        array_push(_mgr.executed_list, _prisoner_id);
 
-        // Dispatch execution reaction
+        // Dispatch execution reaction (kinship blood vendetta!)
         scr_nemesis_event_dispatch(_prisoner_id, "player", "executed");
 
-        // Faction Standing Penalty
+        // Faction Standing & Karma Penalty
+        var _pfac = variable_struct_get(_p, "current_faction_id") ?? (variable_struct_get(_p, "faction_id") ?? "independent");
         if (instance_exists(obj_FactionManager)) {
-            obj_FactionManager.modify_standing(_p.current_faction_id, -20);
+            obj_FactionManager.modify_standing(_pfac, -25);
+        }
+        _gm.pmc_karma_profiteer += 15;
+        array_push(_gm.last_turn_events, "! BRIG EXECUTION: " + _p.name + " executed permanently (KIA). Kinship vendetta risk elevated!");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("EXECUTED: " + _p.name + " permanently eliminated (Faction -25, Vendetta Risk!)", c_red);
         }
         show_debug_message("[PRISONER EXECUTION] " + _p.name + " was executed in base brig. Severe diplomatic fallout.");
+        return true;
+    }
+    else if (_action == "release") {
+        // Dragon Force Honorable Release: Returns to faction, boosts standing & softens future recruitment
+        if (_found_idx != -1) array_delete(_mgr.prisoner_list, _found_idx, 1);
+        scr_pilot_ensure_stats(_p);
+        _p.is_imprisoned = false;
+        _p.times_released = (variable_struct_get(_p, "times_released") ?? 0) + 1;
+        _p.brig_loyalty = max(10, (variable_struct_get(_p, "brig_loyalty") ?? 60) - 20);
+        _p.grudge = max(0, (variable_struct_get(_p, "grudge") ?? 0) - 25);
+
+        var _pfac = variable_struct_get(_p, "current_faction_id") ?? (variable_struct_get(_p, "faction_id") ?? "independent");
+        if (instance_exists(obj_FactionManager)) {
+            obj_FactionManager.modify_standing(_pfac, 12);
+        }
+        _gm.pmc_karma_noble += 8;
+        array_push(_gm.last_turn_events, "* HONORABLE RELEASE: " + _p.name + " released from Brig (+12 Faction Standing, future persuasion softened).");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("RELEASED: " + _p.name + " freed honorably (+12 Standing, respects your PMC!)", c_aqua);
+        }
         return true;
     }
     else if (_action == "ransom") {
         if (_found_idx != -1) array_delete(_mgr.prisoner_list, _found_idx, 1);
         _p.is_imprisoned = false;
 
+        var _ptier = variable_struct_get(_p, "tier") ?? 1;
         var _payout = 50000;
-        if (_p.tier == 2) _payout = 120000;
-        else if (_p.tier == 3) _payout = 250000;
-        else if (_p.tier >= 4) _payout = 500000;
+        if (_ptier == 2) _payout = 120000;
+        else if (_ptier == 3) _payout = 250000;
+        else if (_ptier >= 4) _payout = 500000;
 
         _gm.funds += _payout;
+        var _pfac = variable_struct_get(_p, "current_faction_id") ?? (variable_struct_get(_p, "faction_id") ?? "independent");
         if (instance_exists(obj_FactionManager)) {
-            obj_FactionManager.modify_standing(_p.current_faction_id, 10);
+            obj_FactionManager.modify_standing(_pfac, 10);
         }
-        show_debug_message("[PRISONER RANSOM] Ransomed " + _p.name + " to " + _p.current_faction_id + " for +" + string(_payout) + " Cr.");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("RANSOMED: " + _p.name + " returned for +" + string(_payout) + " Cr!", c_yellow);
+        }
+        show_debug_message("[PRISONER RANSOM] Ransomed " + _p.name + " to " + _pfac + " for +" + string(_payout) + " Cr.");
         return true;
     }
     else if (_action == "recruit") {
+        // Dragon Force Persuasion Check: Loyal/diehard pilots may refuse until conditions are met!
+        scr_pilot_ensure_stats(_p);
+        var _chance_info = scr_brig_calc_recruit_chance(_p);
+        var _roll = irandom_range(1, 100);
+        var _attempted_turn = variable_struct_get(_p, "last_recruit_attempt_turn") ?? -1;
+        if (_attempted_turn == _gm.current_turn) {
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast(_p.name + " already refused this turn — wait until next turn!", c_orange);
+            }
+            return false;
+        }
+        _p.last_recruit_attempt_turn = _gm.current_turn;
+
+        if (_roll > _chance_info.chance) {
+            // Refused! Wear down loyalty slightly and give clear Dragon Force feedback
+            _p.brig_loyalty = max(5, _p.brig_loyalty - 8);
+            _p.brig_refusal_reason = _chance_info.reason;
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast("REFUSED (" + string(_chance_info.chance) + "%): " + _p.name + " — " + _chance_info.reason, c_orange);
+            }
+            show_debug_message("[PRISONER RECRUIT REFUSED] " + _p.name + " refused (" + string(_roll) + " > " + string(_chance_info.chance) + "%). Reason: " + _chance_info.reason);
+            return false;
+        }
+
+        // Persuasion Succeeded!
         if (_found_idx != -1) array_delete(_mgr.prisoner_list, _found_idx, 1);
         _p.is_imprisoned = false;
         _p.current_faction_id = "independent";
         _p.morale = 75;
-
-        // Ensure full pilot struct normalization for Tab 6 Pilots Deck (Doc 51)
-        if (!variable_struct_exists(_p, "status")) _p.status = "ACTIVE";
-        if (!variable_struct_exists(_p, "recovery_days")) _p.recovery_days = 0;
-        if (!variable_struct_exists(_p, "recovery_days_left")) _p.recovery_days_left = 0;
-        if (!variable_struct_exists(_p, "is_deployed")) _p.is_deployed = false;
-        if (!variable_struct_exists(_p, "kills")) _p.kills = 0;
-        if (!variable_struct_exists(_p, "sorties")) _p.sorties = 0;
-        if (!variable_struct_exists(_p, "fatigue")) _p.fatigue = 0;
-        if (!variable_struct_exists(_p, "xp")) _p.xp = 60;
-        if (!variable_struct_exists(_p, "rank_perks") || !is_array(_p.rank_perks)) _p.rank_perks = ["Deadly Aim"];
-        if (!variable_struct_exists(_p, "salary_daily")) _p.salary_daily = 220;
-        if (!variable_struct_exists(_p, "rank")) _p.rank = "Defector Ace";
-        if (!variable_struct_exists(_p, "accuracy")) _p.accuracy = 84;
-        if (!variable_struct_exists(_p, "reflexes")) _p.reflexes = 78;
-        if (!variable_struct_exists(_p, "affinity")) _p.affinity = "ironclad";
-        if (!variable_struct_exists(_p, "bio")) _p.bio = "Former hostile operative defected to Iron Ridge PMC after capture.";
+        _p.status = "ACTIVE";
+        _p.is_deployed = false;
+        _p.brig_refusal_reason = "";
+        if (!variable_struct_exists(_p, "character_id")) _p.character_id = _p.id;
+        if (!variable_struct_exists(_p, "bio")) _p.bio = "Former hostile pilot persuaded in the Flagship Brig to join Iron Ridge PMC.";
 
         if (variable_struct_exists(_gm, "facilities") && variable_struct_exists(_gm.facilities, "roster_pilots")) {
             array_push(_gm.facilities.roster_pilots, _p);
         } else {
             array_push(_gm.player_pilots, _p);
+        }
+        array_push(_gm.last_turn_events, "★ BRIG DEFECTOR: " + _p.name + " [" + _p.rank + "] swore allegiance to your PMC!");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("RECRUITED! " + _p.name + " [" + _p.rank + "] joined your active pilot roster!", c_lime);
         }
         show_debug_message("[PRISONER RECRUIT] Turned " + _p.name + " into player PMC roster.");
         return true;
@@ -725,4 +775,490 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
     }
 
     return true;
+}
+
+// =============================================================================
+// LIVING PILOTS, RANK-TO-ACE PROGRESSION & DRAGON FORCE BRIG ENGINE
+// =============================================================================
+
+/// @function scr_pilot_get_rank_info(_xp, _kills)
+/// @description Computes 5-tier pilot rank from XP and confirmed kills.
+function scr_pilot_get_rank_info(_xp, _kills) {
+    if (_xp >= 800 && _kills >= 5) return { rank: "ACE",     rank_idx: 4, is_ace: true,  next_xp: 800, next_kills: 5 };
+    if (_xp >= 500 && _kills >= 4) return { rank: "Elite",   rank_idx: 3, is_ace: false, next_xp: 800, next_kills: 5 };
+    if (_xp >= 250 && _kills >= 2) return { rank: "Veteran", rank_idx: 2, is_ace: false, next_xp: 500, next_kills: 4 };
+    if (_xp >= 100)                return { rank: "Regular", rank_idx: 1, is_ace: false, next_xp: 250, next_kills: 2 };
+    return                                { rank: "Rookie",  rank_idx: 0, is_ace: false, next_xp: 100, next_kills: 0 };
+}
+
+/// @function scr_pilot_pick_ace_perk(_p)
+/// @description Selects a signature Ace Perk based on the pilot's highest core stat.
+function scr_pilot_pick_ace_perk(_p) {
+    var _g = variable_struct_get(_p, "gunnery") ?? 70;
+    var _r = variable_struct_get(_p, "reflex")  ?? 70;
+    var _v = variable_struct_get(_p, "resolve") ?? 70;
+    if (_g >= _r && _g >= _v) return "Deadeye (+12 Acc/+15% Crit)";
+    if (_r >= _g && _r >= _v) return "Phantom (+15 Evasion)";
+    if (_v >= 85)             return "Blitzkrieg (+1 Max AP)";
+    return "Iron Will (+20% Survival/+10% Armor)";
+}
+
+/// @function scr_pilot_ensure_stats(_p)
+/// @description Normalizes any pilot/character struct with 3 core stats (Gunnery, Reflex, Resolve), Rank, XP, Kills & Brig fields.
+function scr_pilot_ensure_stats(_p) {
+    if (!is_struct(_p)) return _p;
+    var _tier = clamp(variable_struct_get(_p, "tier") ?? 1, 1, 4);
+
+    // Deterministic per-pilot variance seed from name/id so abilities naturally vary from Rookies to Rare Veterans
+    var _seed_str = string(variable_struct_get(_p, "id") ?? (variable_struct_get(_p, "name") ?? "pilot"));
+    var _hash = 0;
+    for (var hi = 1; hi <= min(16, string_length(_seed_str)); hi++) {
+        _hash = (_hash * 31 + string_byte_at(_seed_str, hi)) mod 997;
+    }
+    var _var_g = (_hash mod 15) - 5;        // -5..+9
+    var _var_r = ((_hash div 7) mod 15) - 5;
+    var _var_v = ((_hash div 13) mod 15) - 5;
+
+    if (!variable_struct_exists(_p, "gunnery")) {
+        var _base_acc = variable_struct_get(_p, "accuracy");
+        if (!is_undefined(_base_acc) && _base_acc > 0) {
+            _p.gunnery = clamp(floor(_base_acc), 40, 98);
+        } else {
+            var _tg = (_tier == 1) ? 58 : ((_tier == 2) ? 70 : ((_tier == 3) ? 80 : 88));
+            _p.gunnery = clamp(_tg + _var_g, 45, 96);
+        }
+    }
+    if (!variable_struct_exists(_p, "reflex")) {
+        var _base_ref = variable_struct_get(_p, "reflexes");
+        if (!is_undefined(_base_ref) && _base_ref > 0) {
+            _p.reflex = clamp(floor(_base_ref), 40, 98);
+        } else {
+            var _tr = (_tier == 1) ? 54 : ((_tier == 2) ? 67 : ((_tier == 3) ? 77 : 86));
+            _p.reflex = clamp(_tr + _var_r, 42, 96);
+        }
+    }
+    if (!variable_struct_exists(_p, "resolve")) {
+        var _base_mor = variable_struct_get(_p, "morale");
+        if (!is_undefined(_base_mor) && _base_mor > 0) {
+            _p.resolve = clamp(floor(_base_mor), 40, 98);
+        } else {
+            var _tv = (_tier == 1) ? 58 : ((_tier == 2) ? 68 : ((_tier == 3) ? 78 : 86));
+            _p.resolve = clamp(_tv + _var_v, 45, 96);
+        }
+    }
+
+    // Keep legacy fields synchronized
+    _p.accuracy = _p.gunnery;
+    _p.reflexes = _p.reflex;
+    if (!variable_struct_exists(_p, "morale")) _p.morale = _p.resolve;
+    if (!variable_struct_exists(_p, "combat_stat"))  _p.combat_stat  = max(4, round(_p.gunnery / 10));
+    if (!variable_struct_exists(_p, "tactics_stat")) _p.tactics_stat = max(4, round(_p.reflex / 10));
+
+    // XP, Kills & Rank
+    if (!variable_struct_exists(_p, "xp")) {
+        _p.xp = (_tier == 1) ? (_hash mod 55) : ((_tier == 2) ? (110 + (_hash mod 80)) : ((_tier == 3) ? (270 + (_hash mod 120)) : (540 + (_hash mod 320))));
+    }
+    if (!variable_struct_exists(_p, "kills")) {
+        _p.kills = (_tier <= 1) ? 0 : ((_tier == 2) ? (_hash mod 2) : ((_tier == 3) ? (2 + (_hash mod 2)) : (4 + (_hash mod 3))));
+    }
+    if (!variable_struct_exists(_p, "sorties")) _p.sorties = max(_p.kills, _tier);
+
+    var _rinfo = scr_pilot_get_rank_info(_p.xp, _p.kills);
+    _p.rank = _rinfo.rank;
+    _p.rank_idx = _rinfo.rank_idx;
+    _p.is_ace = _rinfo.is_ace;
+    if (_p.is_ace && ((variable_struct_get(_p, "ace_perk") ?? "") == "")) {
+        _p.ace_perk = scr_pilot_pick_ace_perk(_p);
+    } else if (!variable_struct_exists(_p, "ace_perk")) {
+        _p.ace_perk = "";
+    }
+
+    // Lifecycle & Brig Fields
+    if (!variable_struct_exists(_p, "is_alive"))           _p.is_alive = true;
+    if (!variable_struct_exists(_p, "status"))             _p.status = _p.is_alive ? "ACTIVE" : "KIA";
+    if (!variable_struct_exists(_p, "recovery_days"))      _p.recovery_days = 0;
+    if (!variable_struct_exists(_p, "recovery_days_left")) _p.recovery_days_left = _p.recovery_days;
+    if (!variable_struct_exists(_p, "fatigue"))            _p.fatigue = 0;
+    if (!variable_struct_exists(_p, "is_deployed"))        _p.is_deployed = false;
+    if (!variable_struct_exists(_p, "salary_daily"))       _p.salary_daily = max(140, 120 + _p.rank_idx * 45 + floor((_p.gunnery + _p.reflex) * 0.5));
+    if (!variable_struct_exists(_p, "times_released"))     _p.times_released = 0;
+    if (!variable_struct_exists(_p, "brig_turns_held"))    _p.brig_turns_held = 0;
+    if (!variable_struct_exists(_p, "brig_refusal_reason")) _p.brig_refusal_reason = "";
+    if (!variable_struct_exists(_p, "brig_loyalty")) {
+        var _av = variable_struct_get(_p, "allegiance_variance");
+        var _is_purist = (is_struct(_av) && (variable_struct_get(_av, "ideological_loyalty") ?? "") == "diehard_purist");
+        _p.brig_loyalty = clamp(floor(_p.resolve * 0.75) + (_is_purist ? 22 : 0) - (_p.times_released * 18), 15, 95);
+    }
+    if (!variable_struct_exists(_p, "rank_perks") || !is_array(_p.rank_perks)) _p.rank_perks = [];
+    if (!variable_struct_exists(_p, "mutated_traits") || !is_array(_p.mutated_traits)) _p.mutated_traits = [];
+
+    return _p;
+}
+
+/// @function scr_pilot_award_xp(_p, _xp_gain, _kills_gain, _owner_label)
+/// @description Awards XP & kills to a player or AI pilot, promoting Ranks and unlocking Ace status + War News.
+function scr_pilot_award_xp(_p, _xp_gain, _kills_gain, _owner_label) {
+    if (!is_struct(_p)) return { promoted: false, became_ace: false, new_rank: "Rookie" };
+    scr_pilot_ensure_stats(_p);
+    if (!_p.is_alive) return { promoted: false, became_ace: false, new_rank: "KIA" };
+
+    var _old_idx = _p.rank_idx;
+    _p.xp += max(0, floor(_xp_gain));
+    _p.kills += max(0, floor(_kills_gain));
+    _p.sorties += 1;
+
+    var _new_info = scr_pilot_get_rank_info(_p.xp, _p.kills);
+    var _promoted = (_new_info.rank_idx > _old_idx);
+    var _became_ace = (_new_info.is_ace && !_p.is_ace);
+
+    if (_promoted) {
+        var _steps = _new_info.rank_idx - _old_idx;
+        _p.gunnery = min(99, _p.gunnery + _steps * 4 + (_became_ace ? 2 : 0));
+        _p.reflex  = min(99, _p.reflex  + _steps * 4 + (_became_ace ? 2 : 0));
+        _p.resolve = min(99, _p.resolve + _steps * 3 + (_became_ace ? 2 : 0));
+        _p.accuracy = _p.gunnery;
+        _p.reflexes = _p.reflex;
+        _p.combat_stat  = max(4, round(_p.gunnery / 10));
+        _p.tactics_stat = max(4, round(_p.reflex / 10));
+        _p.rank = _new_info.rank;
+        _p.rank_idx = _new_info.rank_idx;
+        _p.is_ace = _new_info.is_ace;
+
+        if (_became_ace) {
+            _p.ace_perk = scr_pilot_pick_ace_perk(_p);
+            if (array_get_index(_p.rank_perks, _p.ace_perk) == -1) array_push(_p.rank_perks, _p.ace_perk);
+            var _ace_headline = "★ ACE BORN: " + string(_owner_label) + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "ACE") + "] promoted to ACE (" + _p.ace_perk + ")!";
+            if (instance_exists(obj_GameManager)) {
+                array_push(obj_GameManager.last_turn_events, _ace_headline);
+            }
+            if (_owner_label == "PMC" && instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast(_ace_headline, make_color_rgb(255, 215, 60));
+            }
+        } else if (_owner_label == "PMC" && instance_exists(obj_GameManager)) {
+            array_push(obj_GameManager.last_turn_events, "* PROMOTION: " + _p.name + " promoted to " + string_upper(_p.rank) + " (+4 Gun/Ref, +3 Res)!");
+        }
+    }
+
+    // Sync stats back to obj_NemesisManager characters_map if linked
+    var _cid = variable_struct_get(_p, "character_id") ?? (variable_struct_get(_p, "id") ?? "");
+    if (_cid != "" && instance_exists(obj_NemesisManager)) {
+        var _nc = obj_NemesisManager.get_character(_cid);
+        if (is_struct(_nc) && _nc != _p) {
+            _nc.gunnery = _p.gunnery; _nc.reflex = _p.reflex; _nc.resolve = _p.resolve;
+            _nc.accuracy = _p.gunnery; _nc.reflexes = _p.reflex;
+            _nc.xp = _p.xp; _nc.kills = _p.kills; _nc.sorties = _p.sorties;
+            _nc.rank = _p.rank; _nc.rank_idx = _p.rank_idx; _nc.is_ace = _p.is_ace; _nc.ace_perk = _p.ace_perk;
+        }
+    }
+
+    return { promoted: _promoted, became_ace: _became_ace, new_rank: _p.rank };
+}
+
+/// @function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_id, _context_label)
+/// @description Merciful-First Permadeath: Healthy normal destruction -> ICU (or Enemy POW/Escape); Injured/Exhausted OR >30% overkill -> Resolve roll vs Permanent KIA!
+function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_id, _context_label) {
+    if (!is_struct(_p)) return { outcome: "ICU", summary: "Pilot ejected safely." };
+    scr_pilot_ensure_stats(_p);
+
+    var _is_already_worn = (_p.status == "HOSPITALIZED" || _p.fatigue >= 60);
+    var _is_massive_overkill = (_overkill_ratio >= 0.30);
+    var _can_die = (_is_already_worn || _is_massive_overkill);
+
+    if (_can_die) {
+        var _perk_bon = (string_pos("Iron Will", _p.ace_perk) > 0) ? 20 : 0;
+        var _surv_chance = clamp(42 + floor((_p.resolve - 50) * 0.6) + _perk_bon - floor(_overkill_ratio * 45) - (_is_already_worn ? 15 : 0), 15, 82);
+        var _roll = irandom_range(1, 100);
+        if (_roll > _surv_chance) {
+            // PERMANENT KIA!
+            _p.is_alive = false;
+            _p.is_imprisoned = false;
+            _p.status = "KIA";
+            _p.is_deployed = false;
+
+            var _cid = variable_struct_get(_p, "character_id") ?? (variable_struct_get(_p, "id") ?? "");
+            if (_cid != "" && instance_exists(obj_NemesisManager)) {
+                scr_nemesis_event_dispatch(_cid, _killer_id, "combat_kill");
+            }
+
+            if (instance_exists(obj_GameManager)) {
+                var _gm = obj_GameManager;
+                if (_is_player) {
+                    // Add to PMC Memorial Wall & remove from active roster
+                    if (!variable_struct_exists(_gm.facilities, "pmc_memorial_wall")) _gm.facilities.pmc_memorial_wall = [];
+                    array_push(_gm.facilities.pmc_memorial_wall, {
+                        name: _p.name,
+                        callsign: variable_struct_get(_p, "callsign") ?? "VANGUARD",
+                        rank: _p.rank,
+                        kills: _p.kills,
+                        turn_lost: _gm.current_turn,
+                        cause: _context_label
+                    });
+                    for (var rp = array_length(_gm.facilities.roster_pilots) - 1; rp >= 0; rp--) {
+                        if (_gm.facilities.roster_pilots[rp] == _p || (variable_struct_get(_gm.facilities.roster_pilots[rp], "id") ?? "") == (variable_struct_get(_p, "id") ?? "__none__")) {
+                            array_delete(_gm.facilities.roster_pilots, rp, 1);
+                            break;
+                        }
+                    }
+                    // Unassign from any deployable mech
+                    if (variable_struct_exists(_gm.inventory, "deployable_mechs")) {
+                        for (var mi = 0; mi < array_length(_gm.inventory.deployable_mechs); mi++) {
+                            if ((variable_struct_get(_gm.inventory.deployable_mechs[mi], "assigned_pilot") ?? "") == _p.name) {
+                                _gm.inventory.deployable_mechs[mi].assigned_pilot = "Unassigned";
+                                _gm.inventory.deployable_mechs[mi].assigned_pilot_id = "";
+                            }
+                        }
+                    }
+                    array_push(_gm.last_turn_events, "† KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed in action at " + _context_label + "!");
+                } else {
+                    array_push(_gm.last_turn_events, "† KIA: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "OPFOR") + "] killed in action (" + _context_label + ")!");
+                }
+            }
+            return { outcome: "KIA", summary: "† KIA: " + _p.name + " lost in cockpit breach!" };
+        }
+    }
+
+    // Survived!
+    if (_is_player) {
+        var _days = irandom_range(2, 4);
+        _p.status = "HOSPITALIZED";
+        _p.recovery_days = _days;
+        _p.recovery_days_left = _days;
+        _p.is_deployed = false;
+        _p.fatigue = min(100, _p.fatigue + 35);
+        return { outcome: "ICU", summary: "EJECTED -> ICU (" + string(_days) + " turns recovery)" };
+    } else {
+        // Enemy survived ejection: 55% Captured into Flagship Brig (POW), 45% Escaped to faction ICU
+        var _cap_roll = irandom_range(1, 100);
+        if (_cap_roll <= 55 && instance_exists(obj_NemesisManager)) {
+            var _ecid = variable_struct_get(_p, "character_id") ?? (variable_struct_get(_p, "id") ?? ("pow_" + string(irandom(99999))));
+            _p.brig_turns_held = 0;
+            _p.brig_refusal_reason = "";
+            obj_NemesisManager.add_prisoner(_ecid, _p.name, variable_struct_get(_p, "current_faction_id") ?? "independent");
+            if (instance_exists(obj_GameManager)) {
+                array_push(obj_GameManager.last_turn_events, "! POW CAPTURED: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "CAPTIVE") + "] detained in Flagship Brig!");
+            }
+            return { outcome: "CAPTURED", summary: "CAPTURED POW -> Detained in Flagship Brig!" };
+        } else {
+            _p.status = "HOSPITALIZED";
+            _p.recovery_days = 2;
+            _p.recovery_days_left = 2;
+            return { outcome: "ESCAPED", summary: "Enemy pilot ejected and escaped to friendly lines." };
+        }
+    }
+}
+
+/// @function scr_pilot_simulate_ai_clash(_fac_a_code, _fac_b_code, _winner_is_a, _sector_name)
+/// @description Living Galaxy: Pulls real roster pilots from two AI factions into off-screen clashes for XP, Ace promotions & Permadeath.
+function scr_pilot_simulate_ai_clash(_fac_a_code, _fac_b_code, _winner_is_a, _sector_name) {
+    if (!instance_exists(obj_NemesisManager)) return;
+    var _nm = obj_NemesisManager;
+
+    // Map faction_a/b/c/d -> faction_terran/colony/syndicate/zaibatsu
+    var _map_fn = function(_fc) {
+        if (_fc == "faction_a" || _fc == "terran"    || _fc == "faction_terran")    return "faction_terran";
+        if (_fc == "faction_b" || _fc == "colony"    || _fc == "faction_colony")    return "faction_colony";
+        if (_fc == "faction_c" || _fc == "syndicate" || _fc == "faction_syndicate") return "faction_syndicate";
+        if (_fc == "faction_d" || _fc == "zaibatsu"  || _fc == "faction_zaibatsu")  return "faction_zaibatsu";
+        return "independent";
+    };
+    var _lbl_fn = function(_fid) {
+        if (_fid == "faction_terran")    return "Terran";
+        if (_fid == "faction_colony")    return "Colony";
+        if (_fid == "faction_syndicate") return "Syndicate";
+        if (_fid == "faction_zaibatsu")  return "Zaibatsu";
+        return "Independent";
+    };
+
+    var _fa = _map_fn(_fac_a_code);
+    var _fb = _map_fn(_fac_b_code);
+    var _win_f = _winner_is_a ? _fa : _fb;
+    var _los_f = _winner_is_a ? _fb : _fa;
+
+    var _win_pool = _nm.get_faction_pilots(_win_f, false);
+    var _los_pool = _nm.get_faction_pilots(_los_f, false);
+
+    // 1-2 Winning Pilots earn XP + 1 Kill
+    var _w_cnt = min(2, array_length(_win_pool));
+    for (var wi = 0; wi < _w_cnt; wi++) {
+        var _wp = _win_pool[irandom(array_length(_win_pool) - 1)];
+        scr_pilot_ensure_stats(_wp);
+        if (_wp.status == "ACTIVE") {
+            scr_pilot_award_xp(_wp, irandom_range(60, 105), 1, _lbl_fn(_win_f));
+        }
+    }
+
+    // 1-2 Losing Pilots earn smaller XP; 18% chance a losing pilot is shot down (Merciful ICU or unlucky KIA!)
+    if (array_length(_los_pool) > 0) {
+        var _lp = _los_pool[irandom(array_length(_los_pool) - 1)];
+        scr_pilot_ensure_stats(_lp);
+        if (_lp.status == "ACTIVE") {
+            scr_pilot_award_xp(_lp, irandom_range(25, 45), 0, _lbl_fn(_los_f));
+            if (irandom_range(1, 100) <= 18) {
+                var _sim_overkill = (irandom_range(1, 100) <= 38) ? 0.42 : 0.12;
+                var _killer_ref = (array_length(_win_pool) > 0) ? _win_pool[0].id : _win_f;
+                // Off-screen AI destruction: never captures into player's brig, only ICU or KIA
+                if (_sim_overkill >= 0.30 || _lp.fatigue >= 60) {
+                    var _surv = clamp(45 + floor((_lp.resolve - 50) * 0.6), 20, 80);
+                    if (irandom_range(1, 100) > _surv) {
+                        _lp.is_alive = false;
+                        _lp.status = "KIA";
+                        scr_nemesis_event_dispatch(_lp.id, _killer_ref, "combat_kill");
+                        if (instance_exists(obj_GameManager)) {
+                            array_push(obj_GameManager.last_turn_events, "† WAR CASUALTY: " + _lbl_fn(_los_f) + " " + _lp.rank + " " + _lp.name + " KIA at " + _sector_name + "!");
+                        }
+                    } else {
+                        _lp.fatigue = min(100, _lp.fatigue + 35);
+                    }
+                } else {
+                    _lp.fatigue = min(100, _lp.fatigue + 30);
+                }
+            }
+        }
+    }
+}
+
+/// @function scr_brig_calc_recruit_chance(_p)
+/// @description Dragon Force Persuasion Calculator: Computes recruitment chance & refusal reason.
+function scr_brig_calc_recruit_chance(_p) {
+    scr_pilot_ensure_stats(_p);
+    var _loy = variable_struct_get(_p, "brig_loyalty") ?? 65;
+    var _turns = variable_struct_get(_p, "brig_turns_held") ?? 0;
+    var _rel_cnt = variable_struct_get(_p, "times_released") ?? 0;
+    var _av = variable_struct_get(_p, "allegiance_variance");
+    var _is_purist = (is_struct(_av) && (variable_struct_get(_av, "ideological_loyalty") ?? "") == "diehard_purist");
+
+    var _chance = 100 - _loy;
+    var _has_ally_on_roster = false;
+    var _faction_weak = false;
+
+    // Bonus 1: Player employs kin, wingman, or close friend (+28%)
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+        var _rp = obj_GameManager.facilities.roster_pilots;
+        var _kin = variable_struct_get(_p, "kinship");
+        var _wm  = variable_struct_get(_p, "wingman_id") ?? "";
+        var _fr  = variable_struct_get(_p, "friendships");
+        var _fids = (is_struct(_fr) && is_array(variable_struct_get(_fr, "friend_ids"))) ? _fr.friend_ids : [];
+        for (var i = 0; i < array_length(_rp); i++) {
+            var _rid = variable_struct_get(_rp[i], "character_id") ?? (variable_struct_get(_rp[i], "id") ?? "");
+            if (_rid == "") continue;
+            if (_rid == _wm || array_get_index(_fids, _rid) != -1) { _has_ally_on_roster = true; break; }
+            if (is_array(_kin)) {
+                for (var k = 0; k < array_length(_kin); k++) {
+                    if (_kin[k].target_id == _rid) { _has_ally_on_roster = true; break; }
+                }
+            }
+            if (_has_ally_on_roster) break;
+        }
+    }
+    if (_has_ally_on_roster) _chance += 28;
+
+    // Bonus 2: Prisoner's home faction is losing the war (<20% territory control -> +18%)
+    if (instance_exists(obj_FactionManager)) {
+        var _tc = obj_FactionManager.territory_control;
+        var _pf = variable_struct_get(_p, "current_faction_id") ?? (variable_struct_get(_p, "faction_id") ?? "independent");
+        var _fpct = 25;
+        if (_pf == "faction_terran") _fpct = _tc.terran_pct;
+        else if (_pf == "faction_colony") _fpct = _tc.colony_pct;
+        else if (_pf == "faction_syndicate") _fpct = _tc.syndicate_pct;
+        else if (_pf == "faction_zaibatsu") _fpct = _tc.zaibatsu_pct;
+        if (_fpct < 20) { _faction_weak = true; _chance += 18; }
+    }
+
+    // Bonus 3: Honorably released previously (+15% per release)
+    _chance += _rel_cnt * 15;
+
+    // Penalty: Diehard Purists refuse early unless softened by captivity or kin
+    if (_is_purist && _turns < 3 && !_has_ally_on_roster && _rel_cnt == 0) {
+        _chance = min(_chance, 10);
+    }
+    _chance = clamp(floor(_chance), 5, 95);
+
+    var _reason = "Loyalty " + string(_loy) + "% — hold in Brig to soften resolve";
+    if (_is_purist && _turns < 3 && !_has_ally_on_roster) {
+        _reason = "Diehard loyalist! Hold 3+ turns, weaken their faction, or recruit kin";
+    } else if (_loy >= 60 && !_faction_weak) {
+        _reason = "Still loyal to faction (" + string(_loy) + "%). Hold longer or weaken faction";
+    }
+    return { chance: _chance, reason: _reason, has_ally: _has_ally_on_roster, faction_weak: _faction_weak };
+}
+
+/// @function scr_brig_process_turn()
+/// @description Dragon Force Turn Tick: Wears down prisoner loyalty & rolls for Prison Break escapes!
+function scr_brig_process_turn() {
+    if (!instance_exists(obj_NemesisManager) || !instance_exists(obj_GameManager)) return;
+    var _nm = obj_NemesisManager;
+    var _gm = obj_GameManager;
+    for (var i = array_length(_nm.prisoner_list) - 1; i >= 0; i--) {
+        var _pr = _nm.prisoner_list[i];
+        if (!is_struct(_pr)) continue;
+        scr_pilot_ensure_stats(_pr);
+        _pr.brig_turns_held = (variable_struct_get(_pr, "brig_turns_held") ?? 0) + 1;
+        _pr.brig_loyalty = max(5, (variable_struct_get(_pr, "brig_loyalty") ?? 60) - irandom_range(6, 12));
+
+        // Escape Roll (higher for high-Reflex / Ace pilots or long captivity)
+        var _esc_chance = clamp(4 + floor((_pr.reflex - 60) * 0.25) + (_pr.is_ace ? 6 : 0) + (_pr.brig_turns_held >= 5 ? 5 : 0), 3, 26);
+        if (irandom_range(1, 100) <= _esc_chance) {
+            array_delete(_nm.prisoner_list, i, 1);
+            _pr.is_imprisoned = false;
+            var _esc_msg = "! PRISON BREAK: " + _pr.name + " [" + (variable_struct_get(_pr, "callsign") ?? "CAPTIVE") + "] escaped the Flagship Brig and returned to active duty!";
+            array_push(_gm.last_turn_events, _esc_msg);
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast(_esc_msg, make_color_rgb(255, 110, 70));
+            }
+        }
+    }
+}
+
+/// @function scr_pilot_auto_assign_squad()
+/// @description Auto-seats the highest-rated healthy PMC pilots into the 4 Sortie Squad mechs.
+function scr_pilot_auto_assign_squad() {
+    if (!instance_exists(obj_GameManager)) return 0;
+    var _gm = obj_GameManager;
+    if (!variable_struct_exists(_gm.inventory, "deployable_mechs") || !variable_struct_exists(_gm.facilities, "roster_pilots")) return 0;
+
+    var _mechs = _gm.inventory.deployable_mechs;
+    var _pilots = _gm.facilities.roster_pilots;
+
+    // Collect healthy pilots sorted by (rank_idx * 40 + gunnery + reflex) descending
+    var _avail = [];
+    for (var p = 0; p < array_length(_pilots); p++) {
+        var _pl = _pilots[p];
+        if (!is_struct(_pl)) continue;
+        scr_pilot_ensure_stats(_pl);
+        if (_pl.is_alive && _pl.status == "ACTIVE") {
+            array_push(_avail, { pilot: _pl, score: _pl.rank_idx * 40 + _pl.gunnery + _pl.reflex });
+        }
+    }
+    // Simple insertion sort descending
+    for (var a = 1; a < array_length(_avail); a++) {
+        var _key = _avail[a];
+        var _b = a - 1;
+        while (_b >= 0 && _avail[_b].score < _key.score) {
+            _avail[_b + 1] = _avail[_b];
+            _b--;
+        }
+        _avail[_b + 1] = _key;
+    }
+
+    // Clear previous assignments on sortie mechs
+    var _sidx = (variable_instance_exists(_gm, "selected_sortie_indices") && is_array(_gm.selected_sortie_indices)) ? _gm.selected_sortie_indices : [0, 1, 2, 3];
+    var _assigned_cnt = 0;
+    for (var s = 0; s < min(4, array_length(_sidx)); s++) {
+        var _mi = _sidx[s];
+        if (_mi < 0 || _mi >= array_length(_mechs)) continue;
+        if (s < array_length(_avail)) {
+            var _best_p = _avail[s].pilot;
+            // Clear this pilot from any other mech first
+            for (var om = 0; om < array_length(_mechs); om++) {
+                if ((variable_struct_get(_mechs[om], "assigned_pilot") ?? "") == _best_p.name) {
+                    _mechs[om].assigned_pilot = "Unassigned";
+                    _mechs[om].assigned_pilot_id = "";
+                }
+            }
+            _mechs[_mi].assigned_pilot = _best_p.name;
+            _mechs[_mi].assigned_pilot_id = variable_struct_get(_best_p, "character_id") ?? (variable_struct_get(_best_p, "id") ?? "");
+            _assigned_cnt++;
+        }
+    }
+    return _assigned_cnt;
 }

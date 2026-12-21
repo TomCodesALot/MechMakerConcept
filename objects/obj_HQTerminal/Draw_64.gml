@@ -5433,7 +5433,7 @@ else if (active_tab == 1) {
                     var _sq_slot = _gm.get_sortie_slot(_real_i);
                     var _hp_p = variable_struct_exists(_dm, "current_condition_pct") ? _dm.current_condition_pct : 1.0;
                     var _card_hov = (_mx >= _fl_x + 16 && _mx <= _fl_x + _fl_lw - 16 && _my >= _cy && _my <= _cy + _ch);
-                    if (_card_hov && _click && _mx < _fl_x + _fl_lw - 230) {
+                    if (_card_hov && _click && _mx < _fl_x + _fl_lw - 336) {
                         hangar_fleet_selected_idx = _real_i;
                         scr_audio_play_ui("click");
                     }
@@ -5447,13 +5447,53 @@ else if (active_tab == 1) {
                     var _m_grade = variable_struct_get(_dm, "quality_grade") ?? "B";
                     var _m_arm = variable_struct_get(_dm, "armor_rating") ?? 500;
                     var _m_cr = variable_struct_get(_dm, "combat_rating") ?? 250;
+                    var _ap_lbl = variable_struct_get(_dm, "assigned_pilot") ?? "Unassigned";
                     draw_set_color(make_color_rgb(255, 220, 90));
-                    draw_text_transformed(_fl_x + 26, _cy + 6, _m_name + "  [" + string(_m_grade) + "]  CR:" + string(_m_cr), 0.86, 0.86, 0);
+                    var _mn_txt = _m_name + "  [" + string(_m_grade) + "]  CR:" + string(_m_cr);
+                    var _mn_sc = min(0.84, (_fl_lw - 355) / max(1, string_width(_mn_txt)));
+                    draw_text_transformed(_fl_x + 26, _cy + 6, _mn_txt, _mn_sc, _mn_sc, 0);
                     draw_set_color(_hp_p < 0.99 ? make_color_rgb(255, 140, 70) : make_color_rgb(100, 240, 160));
-                    draw_text_transformed(_fl_x + 26, _cy + 26, "HULL: " + string(floor(_hp_p * 100)) + "%  |  ARMOR: " + string(_m_arm) + "  |  " + (_sq_slot != -1 ? ("SORTIE SLOT #" + string(_sq_slot + 1)) : "RESERVE"), 0.76, 0.76, 0);
+                    var _mh_txt = "HULL:" + string(floor(_hp_p * 100)) + "% | PILOT: " + _ap_lbl;
+                    var _mh_sc = min(0.75, (_fl_lw - 355) / max(1, string_width(_mh_txt)));
+                    draw_text_transformed(_fl_x + 26, _cy + 25, _mh_txt, _mh_sc, _mh_sc, 0);
 
                     // Hull Bar
                     scr_draw_snes_gauge(_fl_x + 26, _cy + 44, 210, 10, floor(_hp_p * 100), 100, _hp_p < 0.5 ? c_red : (_hp_p < 0.99 ? c_orange : c_lime));
+
+                    // 1-Click Pilot Picker Button (Cycles healthy hired pilots onto this mech)
+                    var _pp_bx = _fl_x + _fl_lw - 328;
+                    var _pp_hov = (_mx >= _pp_bx && _mx <= _pp_bx + 102 && _my >= _cy + 14 && _my <= _cy + 46);
+                    if (_pp_hov && _click && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+                        var _healthy = [];
+                        for (var hp_i = 0; hp_i < array_length(_gm.facilities.roster_pilots); hp_i++) {
+                            var _hpl = _gm.facilities.roster_pilots[hp_i];
+                            if (!is_struct(_hpl)) continue;
+                            scr_pilot_ensure_stats(_hpl);
+                            if (_hpl.is_alive && _hpl.status == "ACTIVE") array_push(_healthy, _hpl);
+                        }
+                        if (array_length(_healthy) > 0) {
+                            var _cur_pi = -1;
+                            for (var hq = 0; hq < array_length(_healthy); hq++) {
+                                if (_healthy[hq].name == _ap_lbl) { _cur_pi = hq; break; }
+                            }
+                            var _next_p = _healthy[(_cur_pi + 1) mod array_length(_healthy)];
+                            // Unseat pilot from any other mech first
+                            for (var om = 0; om < _dm_cnt; om++) {
+                                if ((variable_struct_get(_dmechs[om], "assigned_pilot") ?? "") == _next_p.name) {
+                                    _dmechs[om].assigned_pilot = "Unassigned";
+                                    _dmechs[om].assigned_pilot_id = "";
+                                }
+                            }
+                            _dm.assigned_pilot = _next_p.name;
+                            _dm.assigned_pilot_id = variable_struct_get(_next_p, "character_id") ?? (variable_struct_get(_next_p, "id") ?? "");
+                            show_toast("ASSIGNED: " + _next_p.name + " [" + _next_p.rank + "] -> " + _m_name, c_aqua);
+                            scr_audio_play_ui("confirm");
+                        } else {
+                            show_toast("NO HEALTHY PILOTS AVAILABLE!", c_red);
+                            scr_audio_play_ui("cancel");
+                        }
+                    }
+                    scr_draw_snes_button(_pp_bx, _cy + 14, 102, 32, _ap_lbl == "Unassigned" ? "+ PILOT" : "SWAP PILOT", _pp_hov, _ap_lbl != "Unassigned", _ap_lbl != "Unassigned" ? make_color_rgb(100, 215, 255) : make_color_rgb(180, 190, 210));
 
                     // Squad Toggle Button
                     var _sq_bx = _fl_x + _fl_lw - 220;
@@ -5492,13 +5532,26 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(140, 210, 245));
                 draw_text_transformed(_fl_rx + 26, _fl_y + 66, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grade: " + string(_sel_m[$ "quality_grade"] ?? "B"), 0.78, 0.78, 0);
 
-                // 4-Slot Active Sortie Squadron Strip
+                // 4-Slot Active Sortie Squadron Strip + [AUTO-ASSIGN BEST PILOTS]
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text_transformed(_fl_rx + 16, _fl_y + 248, "ACTIVE SORTIE SQUAD (DEPLOYS TO BATTLE):", 0.82, 0.82, 0);
+                draw_text_transformed(_fl_rx + 16, _fl_y + 246, "ACTIVE SORTIE SQUAD:", 0.82, 0.82, 0);
+                var _aa_w = 196;
+                var _aa_x = _fl_rx + _fl_rw - _aa_w - 16;
+                var _aa_y = _fl_y + 240;
+                var _aa_hov = (_mx >= _aa_x && _mx <= _aa_x + _aa_w && _my >= _aa_y && _my <= _aa_y + 24);
+                if (_aa_hov && _click) {
+                    var _cnt_aa = scr_pilot_auto_assign_squad();
+                    show_toast("AUTO-ASSIGNED TOP " + string(_cnt_aa) + " PILOTS TO SORTIE SQUAD!", c_lime);
+                    scr_audio_play_ui("confirm");
+                }
+                scr_draw_snes_button(_aa_x, _aa_y, _aa_w, 24, "AUTO-ASSIGN BEST PILOTS", _aa_hov, false, make_color_rgb(80, 235, 150));
+
                 for (var ss = 0; ss < 4; ss++) {
                     var _ssy = _fl_y + 270 + ss * 46;
                     var _has_s = (ss < array_length(_gm.selected_sortie_indices) && _gm.selected_sortie_indices[ss] < _dm_cnt);
-                    var _sname = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]].name : "[EMPTY — CLICK + ADD SQUAD]";
+                    var _smech = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]] : undefined;
+                    var _sname = _has_s ? _smech.name : "[EMPTY — CLICK + ADD SQUAD]";
+                    var _spilot = _has_s ? (variable_struct_get(_smech, "assigned_pilot") ?? "Unassigned") : "";
                     var _srole = squad_slot_roles[ss];
                     draw_set_color(make_color_rgb(14, 22, 34));
                     draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, false);
@@ -5506,8 +5559,14 @@ else if (active_tab == 1) {
                     draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, true);
                     draw_set_color(c_white);
                     var _sl_txt = "SLOT " + string(ss + 1) + ": " + _sname;
-                    var _sl_sc = min(0.80, (_fl_rw - 170) / max(1, string_width(_sl_txt)));
-                    draw_text_transformed(_fl_rx + 26, _ssy + 11, _sl_txt, _sl_sc, _sl_sc, 0);
+                    var _sl_sc = min(0.78, (_fl_rw - 160) / max(1, string_width(_sl_txt)));
+                    draw_text_transformed(_fl_rx + 26, _ssy + 5, _sl_txt, _sl_sc, _sl_sc, 0);
+                    if (_has_s) {
+                        draw_set_color(_spilot == "Unassigned" ? make_color_rgb(255, 160, 80) : make_color_rgb(120, 225, 255));
+                        var _sp_txt = "Pilot: " + _spilot;
+                        var _sp_sc = min(0.72, (_fl_rw - 160) / max(1, string_width(_sp_txt)));
+                        draw_text_transformed(_fl_rx + 26, _ssy + 22, _sp_txt, _sp_sc, _sp_sc, 0);
+                    }
 
                     var _rb_x = _fl_rx + _fl_rw - 126;
                     var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 6 && _my <= _ssy + 34);
@@ -5757,18 +5816,17 @@ else if (active_tab == 1) {
             for (var p = 0; p < _vis_rp; p++) {
                 var _plt = _gm.facilities.roster_pilots[p];
                 if (!is_struct(_plt)) continue;
+                scr_pilot_ensure_stats(_plt);
                 var _p_stat = variable_struct_get(_plt, "status") ?? "ACTIVE";
                 var _plt_ref = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? _plt);
                 scr_draw_composite_portrait(_plt_ref, _col2_x + 16, _py_start + p * 30, 24, true, "");
-                draw_set_color(_p_stat == "HOSPITALIZED" ? make_color_rgb(255, 180, 80) : c_white);
+                draw_set_color(_p_stat == "HOSPITALIZED" ? make_color_rgb(255, 180, 80) : (_plt.is_ace ? make_color_rgb(255, 225, 90) : c_white));
                 var _rec_days = variable_struct_get(_plt, "recovery_days_left") ?? (variable_struct_get(_plt, "recovery_days") ?? 0);
                 var _stat_tag = (_p_stat == "HOSPITALIZED") ? " [ICU " + string(_rec_days) + "d]" : "";
                 var _p_name = variable_struct_get(_plt, "name") ?? "Pilot";
-                var _p_call = variable_struct_get(_plt, "callsign") ?? "ACE";
-                var _p_acc = variable_struct_get(_plt, "accuracy") ?? ((variable_struct_get(_plt, "combat_stat") ?? 8) * 10);
                 var _p_sal = variable_struct_get(_plt, "salary_daily") ?? 150;
-                var _p_line = string(p + 1) + ". " + _p_name + " (" + _p_call + ")" + _stat_tag + " - Acc: " + string(_p_acc) + "% | " + string(_p_sal) + " Cr/d";
-                var _p_sc = min(0.88, (_col2_w - 64) / max(1, string_width(_p_line)));
+                var _p_line = string(p + 1) + ". " + _p_name + " [" + string_upper(_plt.rank) + "]" + _stat_tag + " G:" + string(_plt.gunnery) + " R:" + string(_plt.reflex) + " V:" + string(_plt.resolve) + " | " + string(_plt.kills) + "K";
+                var _p_sc = min(0.84, (_col2_w - 64) / max(1, string_width(_p_line)));
                 draw_text_transformed(_col2_x + 46, _py_start + p * 30 + 5, _p_line, _p_sc, _p_sc, 0);
             }
             if (_tot_rp > 3) {
@@ -5806,24 +5864,29 @@ else if (active_tab == 1) {
                 var _cand_ref = variable_struct_get(_cand, "character_id") ?? (variable_struct_get(_cand, "id") ?? _cand);
                 scr_draw_composite_portrait(_cand_ref, _col2_x + 22, _cy + 6, 54, true, "");
 
+                scr_pilot_ensure_stats(_cand);
                 var _cand_name = variable_struct_get(_cand, "name") ?? "Candidate";
                 var _cand_call = variable_struct_get(_cand, "callsign") ?? "ACE";
                 var _c_bg = variable_struct_get(_cand, "background") ?? (variable_struct_get(_cand, "bio") ?? (variable_struct_get(_cand, "traits") ?? "Mercenary Pilot"));
-                var _c_combat = variable_struct_get(_cand, "combat_stat") ?? floor((variable_struct_get(_cand, "accuracy") ?? 80) / 10);
-                var _c_tactics = variable_struct_get(_cand, "tactics_stat") ?? floor((variable_struct_get(_cand, "reflexes") ?? 70) / 10);
+                var _c_combat = _cand.combat_stat;
+                var _c_tactics = _cand.tactics_stat;
                 var _c_salary = variable_struct_get(_cand, "salary_daily") ?? 150;
                 var _c_bonus = variable_struct_get(_cand, "signing_bonus") ?? (variable_struct_get(_cand, "bonus_hire") ?? 35000);
                 var _disc = variable_struct_get(_cand, "referral_discount") ?? 0;
-                var _disc_tag = (_disc > 0) ? " [FRIEND REFERRAL -25%]" : "";
+                var _disc_tag = (_disc > 0) ? " [-25% FRIEND]" : "";
 
-                draw_set_color(make_color_rgb(240, 210, 100));
-                draw_text(_col2_x + 84, _cy + 8, _cand_name + " [" + _cand_call + "]");
+                draw_set_color(_cand.is_ace ? make_color_rgb(255, 225, 80) : make_color_rgb(240, 210, 100));
+                var _chdr = _cand_name + " [" + string_upper(_cand.rank) + "]";
+                var _chdr_sc = min(0.88, (_col2_w - 246) / max(1, string_width(_chdr)));
+                draw_text_transformed(_col2_x + 84, _cy + 7, _chdr, _chdr_sc, _chdr_sc, 0);
                 draw_set_color(c_white);
-                var _fa_stats = "Combat: " + string(_c_combat) + " | Tactics: " + string(_c_tactics) + " | Salary: " + string(_c_salary) + " Cr/d";
-                var _fa_sc = min(0.88, (_col2_w - 246) / max(1, string_width(_fa_stats)));
+                var _fa_stats = "GUN:" + string(_cand.gunnery) + "  REF:" + string(_cand.reflex) + "  RES:" + string(_cand.resolve) + "  |  " + string(_c_salary) + " Cr/d";
+                var _fa_sc = min(0.84, (_col2_w - 246) / max(1, string_width(_fa_stats)));
                 draw_text_transformed(_col2_x + 84, _cy + 27, _fa_stats, _fa_sc, _fa_sc, 0);
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_col2_x + 84, _cy + 44, "Signing Bonus: " + string(_c_bonus) + " Cr" + _disc_tag);
+                var _cb_txt = "Hire: " + string(_c_bonus) + " Cr" + _disc_tag + (_cand.is_ace ? (" | " + _cand.ace_perk) : "");
+                var _cb_sc = min(0.80, (_col2_w - 246) / max(1, string_width(_cb_txt)));
+                draw_text_transformed(_col2_x + 84, _cy + 45, _cb_txt, _cb_sc, _cb_sc, 0);
 
                 // Check Card Hover for floating dossier
                 if (_mx >= _col2_x + 16 && _mx <= _col2_x + _col2_w - 160 && _my >= _cy && _my <= _cy + _c_h) {
@@ -8531,64 +8594,58 @@ else if (active_tab == 4) {
                 } else {
                     for (var _pri_idx = 0; _pri_idx < min(4, array_length(_pris_list)); _pri_idx++) {
                         var _pr = _pris_list[_pri_idx];
+                        scr_pilot_ensure_stats(_pr);
+                        var _rec_info = scr_brig_calc_recruit_chance(_pr);
+                        var _esc_risk = clamp(4 + floor((_pr.reflex - 60) * 0.25) + (_pr.is_ace ? 6 : 0) + ((variable_struct_get(_pr, "brig_turns_held") ?? 0) >= 5 ? 5 : 0), 3, 26);
                         var _py2 = _b_y + 56 + (_pri_idx * 92);
                         draw_set_color(make_color_rgb(18, 26, 36));
                         draw_rectangle(_nr_x + 12, _py2, _nr_x + _b_col_w - 12, _py2 + 84, false);
                         draw_set_color(make_color_rgb(45, 95, 75));
                         draw_rectangle(_nr_x + 12, _py2, _nr_x + _b_col_w - 12, _py2 + 84, true);
 
-                        draw_set_color(make_color_rgb(255, 215, 80));
-                        draw_text(_nr_x + 22, _py2 + 6, "PRISONER: " + _pr.name + " [" + (variable_struct_exists(_pr, "callsign") ? _pr.callsign : "CAPTIVE") + "]");
-                        draw_set_color(make_color_rgb(180, 210, 240));
-                        draw_text(_nr_x + 22, _py2 + 22, "Entity: " + (variable_struct_exists(_pr, "contractor_corp_id") ? string_upper(_pr.contractor_corp_id) : "Independent") + "  |  Role: " + (variable_struct_exists(_pr, "role") ? _pr.role : "Operative"));
+                        draw_set_color(_pr.is_ace ? make_color_rgb(255, 225, 80) : make_color_rgb(255, 215, 80));
+                        var _pr_hdr = _pr.name + " [" + string_upper(_pr.rank) + "]  GUN:" + string(_pr.gunnery) + " REF:" + string(_pr.reflex) + " RES:" + string(_pr.resolve);
+                        var _pr_hsc = min(0.84, (_b_col_w - 40) / max(1, string_width(_pr_hdr)));
+                        draw_text_transformed(_nr_x + 22, _py2 + 5, _pr_hdr, _pr_hsc, _pr_hsc, 0);
 
-                        // 3 Action Buttons per prisoner
+                        draw_set_color(make_color_rgb(180, 210, 240));
+                        var _pr_sub = "Loyalty: " + string(variable_struct_get(_pr, "brig_loyalty") ?? 60) + "%  |  Held: " + string(variable_struct_get(_pr, "brig_turns_held") ?? 0) + "t  |  Escape Risk: " + string(_esc_risk) + "%/t";
+                        var _pr_ssc = min(0.78, (_b_col_w - 40) / max(1, string_width(_pr_sub)));
+                        draw_text_transformed(_nr_x + 22, _py2 + 22, _pr_sub, _pr_ssc, _pr_ssc, 0);
+
+                        // 3 Dragon Force Brig Actions: [RECRUIT %] | [RELEASE] | [EXECUTE]
                         var _act_w = floor((_b_col_w - 48) / 3);
                         var _act_y = _py2 + 44;
 
-                        // Action 1: Interrogate
+                        // Action 1: Recruit (Dragon Force Persuasion)
                         var _a1_x = _nr_x + 18;
                         var _a1_hov = (_mx >= _a1_x && _mx <= _a1_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
                         if (_a1_hov && _click && !is_undefined(_nem_mgr)) {
-                            _nem_mgr.interrogate_corporate_secrets(_pr.id);
+                            _nem_mgr.recruit_prisoner(_pr.id);
                             scr_audio_play_ui("confirm");
+                            break;
                         }
-                        draw_set_color(_a1_hov ? make_color_rgb(20, 70, 95) : make_color_rgb(12, 38, 55));
-                        draw_rectangle(_a1_x, _act_y, _a1_x + _act_w, _act_y + 32, false);
-                        draw_set_color(make_color_rgb(80, 200, 255));
-                        draw_rectangle(_a1_x, _act_y, _a1_x + _act_w, _act_y + 32, true);
-                        draw_set_color(c_white);
-                        draw_text(_a1_x + 6, _act_y + 9, "[INTERROGATE]");
+                        scr_draw_snes_button(_a1_x, _act_y, _act_w, 32, "RECRUIT (" + string(_rec_info.chance) + "%)", _a1_hov, false, make_color_rgb(90, 240, 140));
 
-                        // Action 2: Ransom
+                        // Action 2: Honorable Release
                         var _a2_x = _a1_x + _act_w + 6;
                         var _a2_hov = (_mx >= _a2_x && _mx <= _a2_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
                         if (_a2_hov && _click && !is_undefined(_nem_mgr)) {
-                            _nem_mgr.ransom_to_corporation(_pr.id);
+                            _nem_mgr.release_prisoner(_pr.id);
                             scr_audio_play_ui("confirm");
+                            break;
                         }
-                        draw_set_color(_a2_hov ? make_color_rgb(80, 65, 18) : make_color_rgb(45, 36, 10));
-                        draw_rectangle(_a2_x, _act_y, _a2_x + _act_w, _act_y + 32, false);
-                        draw_set_color(make_color_rgb(255, 215, 80));
-                        draw_rectangle(_a2_x, _act_y, _a2_x + _act_w, _act_y + 32, true);
-                        draw_set_color(c_white);
-                        draw_text(_a2_x + 16, _act_y + 9, "[RANSOM]");
+                        scr_draw_snes_button(_a2_x, _act_y, _act_w, 32, "RELEASE (+HONOR)", _a2_hov, false, make_color_rgb(100, 210, 255));
 
-                        // Action 3: Recruit Ace
+                        // Action 3: Execute (Permanent KIA)
                         var _a3_x = _a2_x + _act_w + 6;
                         var _a3_hov = (_mx >= _a3_x && _mx <= _a3_x + _act_w && _my >= _act_y && _my <= _act_y + 32);
                         if (_a3_hov && _click && !is_undefined(_nem_mgr)) {
-                            if (variable_struct_exists(_nem_mgr, "recruit_prisoner")) {
-                                _nem_mgr.recruit_prisoner(_pr.id);
-                            }
-                            scr_audio_play_ui("confirm");
+                            _nem_mgr.execute_prisoner(_pr.id);
+                            scr_audio_play_ui("cancel");
+                            break;
                         }
-                        draw_set_color(_a3_hov ? make_color_rgb(20, 80, 45) : make_color_rgb(10, 45, 24));
-                        draw_rectangle(_a3_x, _act_y, _a3_x + _act_w, _act_y + 32, false);
-                        draw_set_color(make_color_rgb(100, 255, 150));
-                        draw_rectangle(_a3_x, _act_y, _a3_x + _act_w, _act_y + 32, true);
-                        draw_set_color(c_white);
-                        draw_text(_a3_x + 10, _act_y + 9, "[RECRUIT ACE]");
+                        scr_draw_snes_button(_a3_x, _act_y, _act_w, 32, "EXECUTE (KIA)", _a3_hov, false, make_color_rgb(255, 95, 85));
                     }
                 }
             } else {

@@ -196,11 +196,13 @@ if (_cur_u != undefined) {
     var _tr_max_w = max(80, (_stat_x + _stat_w - 10) - _tr_x);
     var _u_trait = variable_struct_exists(_cur_u, "alloy_trait") ? string_upper(_cur_u.alloy_trait) : "STANDARD ALLOY";
     var _u_ace = (variable_struct_exists(_cur_u, "is_custom_ace") && _cur_u.is_custom_ace) ? "[ACE CUSTOM] | " : "";
+    var _u_prank = variable_struct_get(_cur_u, "pilot_rank") ?? "";
+    var _u_pace = (variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? "[ACE PILOT] | " : (_u_prank != "" ? ("[" + string_upper(_u_prank) + "] | ") : "");
     var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [DEFEND]" : "";
     var _u_overheat = (variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? " | [OVERHEAT!]" : "";
-    var _tr_full = _u_ace + "[" + _u_trait + "]" + _u_braced + _u_overheat;
+    var _tr_full = _u_pace + _u_ace + "[" + _u_trait + "]" + _u_braced + _u_overheat;
     var _tr_sc = min(0.76, _tr_max_w / max(1, string_width(_tr_full)));
-    draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : make_color_rgb(100, 240, 160));
+    draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : ((variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? make_color_rgb(255, 220, 80) : make_color_rgb(100, 240, 160)));
     draw_text_transformed(_tr_x, _stat_y + 8, _tr_full, _tr_sc, _tr_sc, 0);
     draw_set_color(make_color_rgb(200, 225, 250));
     var _hl_full = "HULL: " + string(floor(_cur_u.components.torso.cur)) + "/" + string(floor(_cur_u.components.torso.max));

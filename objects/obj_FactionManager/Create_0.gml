@@ -1313,6 +1313,7 @@ simulate_war_turn = function() {
                 ("Terran Coalition fielding " + mass_production_contracts.faction_a.replacement_name + " captures orbital sector (+ " + string(_shift) + "% control)!") :
                 ("Terran armored line breaches Colony defenses in Sector 4 (+ " + string(_shift) + "% control)!");
             array_push(_clash_reports, _rep);
+            scr_pilot_simulate_ai_clash("faction_a", "faction_b", true, "Sector 4 Orbital");
         } else if (_clash < -4 && territory_control.terran_pct > 5) {
             var _shift = irandom_range(1, 3);
             territory_control.colony_pct = min(75, territory_control.colony_pct + _shift);
@@ -1321,6 +1322,7 @@ simulate_war_turn = function() {
                 ("Colony aces in " + mass_production_contracts.faction_b.replacement_name + " shatter Terran line (+ " + string(_shift) + "% control)!") :
                 ("Outer Colonies space wing seizes Terran staging perimeter (+ " + string(_shift) + "% control)!");
             array_push(_clash_reports, _rep);
+            scr_pilot_simulate_ai_clash("faction_a", "faction_b", false, "Terran Staging Perimeter");
         }
     }
 
@@ -1331,6 +1333,7 @@ simulate_war_turn = function() {
             territory_control.syndicate_pct = min(35, territory_control.syndicate_pct + 1);
             territory_control.terran_pct = max(0, territory_control.terran_pct - 1);
             array_push(_clash_reports, "Rogue Syndicates conduct hit-and-run raids on Terran supply depots (+1% Syndicate)!");
+            scr_pilot_simulate_ai_clash("faction_c", "faction_a", true, "Terran Supply Depot");
         }
     }
 
@@ -1341,6 +1344,7 @@ simulate_war_turn = function() {
             territory_control.zaibatsu_pct = min(35, territory_control.zaibatsu_pct + 1);
             territory_control.colony_pct = max(0, territory_control.colony_pct - 1);
             array_push(_clash_reports, "Apex Zaibatsu cyber-legions seize Jovian mining nodes from Colonies (+1% Zaibatsu)!");
+            scr_pilot_simulate_ai_clash("faction_d", "faction_b", true, "Jovian Mining Node");
         }
     }
 

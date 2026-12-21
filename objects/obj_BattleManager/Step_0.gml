@@ -487,11 +487,16 @@ switch (state) {
                 scr_audio_play_location_bgm("victory");
                 add_log("[SECTOR SECURED] ALL HOSTILE FORCES NEUTRALIZED! Mission accomplished.");
 
-                // Milestone 56: Check surviving pilots with high fatigue (>= 50) for Ghost of Phobos
+                // Living Pilot Mission Completion XP (+55 XP to all surviving allied pilots) & Fatigue Check
                 if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                     for (var u = 0; u < array_length(units); u++) {
                         var _un = units[u];
                         if (_un.team == "ALLIED" && !_un.is_destroyed) {
+                            if (variable_struct_exists(_un, "pilot_struct") && is_struct(_un.pilot_struct)) {
+                                var _mxp = scr_pilot_award_xp(_un.pilot_struct, 55, 0, "PMC");
+                                _un.pilot_struct.fatigue = min(100, (variable_struct_get(_un.pilot_struct, "fatigue") ?? 0) + 15);
+                                if (_mxp.promoted) add_log("[MISSION PROMOTION] " + _un.pilot_name + " promoted to " + string_upper(_mxp.new_rank) + "!");
+                            }
                             if (variable_struct_exists(_un, "fatigue") && _un.fatigue >= 50) {
                                 for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
                                     var _plt = obj_GameManager.facilities.roster_pilots[p];

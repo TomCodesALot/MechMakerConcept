@@ -65,7 +65,7 @@ if (_resolved_path == "") {
 
                 for (var i = 0; i < _count; i++) {
                     var _c = _chars[i];
-                    // Dynamic initialization flags
+                    // Dynamic initialization flags + Living Pilot 3-Stat & Rank Normalization
                     _c.grudge = variable_struct_get(_c, "grudge") ?? 0;
                     _c.combat_trauma_mode = "";
                     _c.current_faction_id = _c.faction_id;
@@ -78,6 +78,7 @@ if (_resolved_path == "") {
                             defection_hooks: {}
                         };
                     }
+                    scr_pilot_ensure_stats(_c);
 
                     variable_struct_set(characters_map, _c.id, _c);
                     array_push(character_id_list, _c.id);
@@ -170,6 +171,10 @@ add_prisoner = function(_pilot_id, _name = "Corporate Operative", _corp_id = "co
 
 execute_prisoner = function(_pilot_id) {
     return scr_prisoner_triage(_pilot_id, "execute");
+};
+
+release_prisoner = function(_pilot_id) {
+    return scr_prisoner_triage(_pilot_id, "release");
 };
 
 ransom_prisoner = function(_pilot_id) {
