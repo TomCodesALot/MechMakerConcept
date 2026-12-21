@@ -5889,8 +5889,7 @@ else if (active_tab == 1) {
             var _cbps = variable_instance_exists(_gm, "certified_blueprints") ? _gm.certified_blueprints : [];
             if (array_length(_cbps) == 0) {
                 draw_set_color(make_color_rgb(130, 170, 210));
-                draw_text_ext_transformed(_vp_x + 4, _bp_y + 24, "No Certified Blueprints yet.
-Click [FORGE PROTOTYPE] on the right to calibrate your first design and lock its C/B/A/S Grade for instant mass production!", 18, floor(_vp_w / 0.78), 0.78, 0.78, 0);
+                draw_text_ext_transformed(_vp_x + 4, _bp_y + 24, "No Certified Blueprints yet.\nClick [FORGE PROTOTYPE] on the right to calibrate your first design and lock its C/B/A/S Grade for instant mass production!", 18, floor(_vp_w / 0.78), 0.78, 0.78, 0);
             } else {
                 for (var bi = 0; bi < min(4, array_length(_cbps)); bi++) {
                     var _cb = _cbps[bi];
