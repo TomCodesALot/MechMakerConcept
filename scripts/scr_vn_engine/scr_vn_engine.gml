@@ -113,9 +113,9 @@ function scr_vn_init() {
                 speaker: "PROMETHEUS-NULL",
                 title: "Central Fabrication Cradle // Bay 1",
                 faction: "Tactical Core",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
-                text: "Hydraulic gantry clamps disengage with a deafening hiss of nitrogen gas. Resting in the cradle is a towering, sealed war machine: The GHA-00 Genesis Prototype. The historic first Mobile Suit ever constructed. Neural cockpit link initialized."
+                faction_badge: "[ERA 0 BREAKTHROUGH]",
+                portrait: spr_portrait_null07,
+                text: "Hydraulic gantry clamps disengage with a hiss of nitrogen. Every superpower and pirate gang in Sol still fights with conventional tanks, armored technicals, and gunships. What stands before you is the GHA-00 Genesis Prototype — the FIRST operational bipedal Mobile Suit in human history. Launch and shatter their conventional raiders!"
             },
             {
                 speaker: "PROMETHEUS-NULL",

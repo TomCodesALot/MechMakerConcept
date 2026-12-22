@@ -448,9 +448,17 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 _spr = _cand_idle;
             }
         }
+        // Player PMC Foundry Lineages (check before generic chassis matches)
+        else if (string_pos("pmc_aegis", _lower_id) > 0 || string_pos("aegis_visor", _lower_id) > 0) {
+            _spr = spr_ms_pmc_aegis_visor;
+        } else if (string_pos("pmc_colossus", _lower_id) > 0 || string_pos("colossus_forge", _lower_id) > 0) {
+            _spr = spr_ms_pmc_colossus_forge;
+        } else if (string_pos("pmc_stratos", _lower_id) > 0 || string_pos("stratos_vector", _lower_id) > 0) {
+            _spr = spr_ms_pmc_stratos_vector;
+        }
         // Custom modular chassis
         else if (string_pos("custom_biped", _lower_id) > 0 || string_pos("vanguard_heavy", _lower_id) > 0) {
-            _spr = spr_ms_custom_biped_heavy_idle;
+            _spr = spr_ms_pmc_aegis_visor;
         } else if (string_pos("custom_hover", _lower_id) > 0 || string_pos("ghost_sniper", _lower_id) > 0) {
             _spr = spr_ms_custom_hover_sniper_idle;
         } else if (string_pos("custom_tread", _lower_id) > 0 || string_pos("scrapper_brawler", _lower_id) > 0) {

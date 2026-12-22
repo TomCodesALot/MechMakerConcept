@@ -1825,7 +1825,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
     units = [];
     var _cmdr_callsign = (instance_exists(obj_GameManager) ? ("Genesis-01 '" + obj_GameManager.player_commander.callsign + "'") : "Genesis-01 'PILOT'");
     var _cmdr_name = (instance_exists(obj_GameManager) ? obj_GameManager.player_commander.name : "Acting Pilot");
-    var _cmdr_spr = spr_ms_custom_biped_heavy_idle;
+    var _cmdr_spr = spr_ms_pmc_aegis_visor;
     
     // Calculate Pilot Stat influence
     var _acc_bonus = 0;
@@ -1836,13 +1836,13 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         _eva_bonus = floor((_c_stats.evasion - 40) * 0.4);
     }
 
-    // Unit 0: Player Commander in the GHA-00 Genesis Prototype
+    // Unit 0: Player Commander in the GHA-00 Genesis Prototype (Bespoke Player PMC Aegis Visor — faces 3/4 FRONT-RIGHT!)
     array_push(units, {
         id: "ALLIED_0",
         callsign: _cmdr_callsign,
         pilot_name: _cmdr_name,
         team: "ALLIED",
-        mech_type: "ironclad",
+        mech_type: "pmc_aegis_visor",
         sprite_asset: _cmdr_spr,
         grid_c: 4, grid_r: 4, elev: 0,
         visual_x: 0, visual_y: 0,
@@ -1852,10 +1852,10 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         accuracy: 86 + _acc_bonus, evasion: 52 + _eva_bonus, braced: false,
         components: _create_components(750, 420, 620, 240, 280, 32),
         weapons: [
-            { name: "120mm Proto-Rail Vulcan", short_name: "RAIL VULCAN", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 5, damage: 135, anim_state: "fire_chaingun", desc: "Experimental pre-war rapid magnetic slug accelerator." },
-            { name: "Hyper-Particle Beam Rifle", short_name: "BEAM RIFLE", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 18, range_min: 1, range_max: 7, damage: 220, anim_state: "fire_beam", desc: "Devastating focused particle beam punch." },
+            { name: "120mm Proto-Rail Rifle", short_name: "RAIL RIFLE", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 5, damage: 135, anim_state: "fire_rifle", desc: "Experimental pre-war rapid magnetic slug accelerator." },
+            { name: "Hyper-Particle Beam Rifle", short_name: "BEAM RIFLE", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 18, range_min: 1, range_max: 7, damage: 220, anim_state: "fire_rifle", desc: "Devastating focused particle beam punch." },
             { name: "Pre-War Plasma Saber", short_name: "PLASMA SABER", proj_type: "MELEE", ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 1, damage: 260, anim_state: "melee", desc: "Superheated plasma cutting blade." },
-            { name: "VLS Micro-Missile Pod", short_name: "VLS MISSILES", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 16, range_min: 2, range_max: 6, damage: 175, anim_state: "fire_missiles", desc: "Multi-target tracking swarm warheads." }
+            { name: "VLS Micro-Missile Pod", short_name: "VLS MISSILES", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 16, range_min: 2, range_max: 6, damage: 175, anim_state: "fire_rifle", desc: "Multi-target tracking swarm warheads." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
@@ -1863,14 +1863,14 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Unit 1: Hephaestus Point-Defense Automated Sentry Frame
+    // Unit 1: Hephaestus Point-Defense Automated Sentry Frame (Bespoke Player PMC Colossus Forge — faces 3/4 FRONT-RIGHT!)
     array_push(units, {
         id: "ALLIED_1",
         callsign: "DEFENSE-01 'SEC-GUARD'",
         pilot_name: "Hephaestus Defense AI",
         team: "ALLIED",
-        mech_type: "custom_hover",
-        sprite_asset: spr_ms_custom_hover_sniper_idle,
+        mech_type: "pmc_colossus_forge",
+        sprite_asset: spr_ms_pmc_colossus_forge,
         grid_c: 3, grid_r: 5, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 0,
@@ -1879,8 +1879,8 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         accuracy: 82, evasion: 40, braced: false,
         components: _create_components(450, 280, 360, 150, 180, 20),
         weapons: [
-            { name: "Flak Intercept Gun", short_name: "FLAK GUN", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 5, damage: 95, anim_state: "fire_flak", desc: "Automated perimeter flak curtain." },
-            { name: "EMP Shock Burst", short_name: "EMP BURST", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 4, damage: 80, anim_state: "fire_beam", desc: "Electromagnetic systems disruptor." }
+            { name: "Flak Intercept Gun", short_name: "FLAK GUN", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 5, damage: 95, anim_state: "fire_rifle", desc: "Automated perimeter flak curtain." },
+            { name: "EMP Shock Burst", short_name: "EMP BURST", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 4, damage: 80, anim_state: "fire_rifle", desc: "Electromagnetic systems disruptor." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
@@ -1888,49 +1888,49 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Hostile 0: Light Corsair Strike Interceptor A
+    // Hostile 0: Era 0 Conventional Rim-Syndicate Armored Technical (NO Enemy Mobile Suits in Era 0!)
     array_push(units, {
         id: "HOSTILE_0",
-        callsign: "Raider-01 'CORSAIR A'",
-        pilot_name: "Hyena Interceptor",
+        callsign: "Raider-01 'RUSTFANG TECH'",
+        pilot_name: "Hyena Gunner Crew",
         team: "HOSTILE",
-        mech_type: "aether",
-        sprite_asset: spr_ms_aether_idle,
+        mech_type: "veh_syndicate_technical",
+        sprite_asset: spr_veh_syndicate_technical_idle,
         grid_c: 7, grid_r: 3, elev: 0,
         visual_x: 0, visual_y: 0,
-        facing: 2,
+        facing: 3,
         max_ap: 6, current_ap: 6,
         current_heat: 0.0, max_heat: 75.0, heat_dissipation: 30.0,
-        accuracy: 68, evasion: 55, braced: false,
-        components: _create_components(280, 140, 240, 90, 120, 14),
+        accuracy: 66, evasion: 42, braced: false,
+        components: _create_components(260, 120, 200, 80, 100, 12),
         weapons: [
-            { name: "Rapid Autoguns", short_name: "AUTOGUNS", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 70, anim_state: "fire_flak", desc: "Light kinetic tracer burst." },
-            { name: "Harpoon Kinetic Tether", short_name: "HARPOON", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 12, range_min: 1, range_max: 4, damage: 95, anim_state: "fire_rifle", desc: "Magnetic cable shot." }
+            { name: "30mm Pintle Autocannon", short_name: "30mm AUTO", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 65, anim_state: "fire_rifle", desc: "Conventional armored gun-truck burst." },
+            { name: "Harpoon Tow-Rocket", short_name: "TOW ROCKET", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 12, range_min: 1, range_max: 4, damage: 85, anim_state: "fire_rifle", desc: "Conventional anti-armor rocket." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.16,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(255, 145, 125),
+        image_blend: make_color_rgb(255, 165, 130),
         is_destroyed: false
     });
 
-    // Hostile 1: Light Corsair Aero Striker B
+    // Hostile 1: Era 0 Conventional Rim-Syndicate Buzzsaw Assault Chopper
     array_push(units, {
         id: "HOSTILE_1",
-        callsign: "Raider-02 'CORSAIR B'",
-        pilot_name: "Hyena Striker",
+        callsign: "Raider-02 'BUZZSAW CHOPPER'",
+        pilot_name: "Hyena Rotor Pilot",
         team: "HOSTILE",
-        mech_type: "custom_aero",
-        sprite_asset: spr_ms_custom_aero_striker_idle,
+        mech_type: "veh_syndicate_chopper",
+        sprite_asset: spr_veh_syndicate_chopper_idle,
         grid_c: 8, grid_r: 4, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 3,
         max_ap: 6, current_ap: 6,
         current_heat: 0.0, max_heat: 75.0, heat_dissipation: 30.0,
-        accuracy: 70, evasion: 58, braced: false,
-        components: _create_components(260, 130, 220, 90, 110, 14),
+        accuracy: 68, evasion: 50, braced: false,
+        components: _create_components(240, 120, 200, 80, 100, 12),
         weapons: [
-            { name: "Twin Autocannons", short_name: "TWIN CANNON", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 75, anim_state: "fire_flak", desc: "Twin kinetic volley." },
-            { name: "Rocket Pod", short_name: "ROCKET POD", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 14, range_min: 2, range_max: 5, damage: 90, anim_state: "fire_missiles", desc: "Unguided rocket pod." }
+            { name: "Door-Mounted Twin Autocannons", short_name: "TWIN 25mm", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 70, anim_state: "fire_rifle", desc: "Gunship strafing burst." },
+            { name: "Unguided Rocket Pod", short_name: "ROCKET POD", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 14, range_min: 2, range_max: 5, damage: 85, anim_state: "fire_rifle", desc: "Conventional rocket pod salvo." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.16,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
@@ -1938,24 +1938,24 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Hostile 2: Heavy Corsair Artillery Walker
+    // Hostile 2: Era 0 Conventional Rim-Syndicate Heavy Scrap Bomber
     array_push(units, {
         id: "HOSTILE_2",
-        callsign: "Raider-03 'CORSAIR HEAVY'",
-        pilot_name: "Hyena Raid Leader",
+        callsign: "Raider-03 'SCRAP BOMBER'",
+        pilot_name: "Hyena Flight Lead",
         team: "HOSTILE",
-        mech_type: "custom_tread",
-        sprite_asset: spr_ms_custom_tread_artillery_idle,
+        mech_type: "veh_syndicate_bomber",
+        sprite_asset: spr_veh_syndicate_bomber_idle,
         grid_c: 7, grid_r: 6, elev: 0,
         visual_x: 0, visual_y: 0,
-        facing: 2,
+        facing: 3,
         max_ap: 6, current_ap: 6,
         current_heat: 0.0, max_heat: 85.0, heat_dissipation: 28.0,
-        accuracy: 74, evasion: 42, braced: false,
-        components: _create_components(440, 220, 380, 140, 180, 22),
+        accuracy: 72, evasion: 38, braced: false,
+        components: _create_components(400, 200, 340, 120, 160, 18),
         weapons: [
-            { name: "Heavy Dual Autocannon", short_name: "HEAVY CANNON", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 6, damage: 130, anim_state: "fire_rifle", desc: "Heavy kinetic artillery slug." },
-            { name: "Shrapnel Torpedo", short_name: "TORPEDO", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 18, range_min: 2, range_max: 5, damage: 145, anim_state: "fire_missiles", desc: "Anti-ship shrapnel warhead." }
+            { name: "Heavy Nose Autocannon", short_name: "NOSE CANNON", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 6, damage: 115, anim_state: "fire_rifle", desc: "Heavy conventional airframe cannon." },
+            { name: "Dumb-Fire Torpedo Rack", short_name: "TORPEDO", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 18, range_min: 2, range_max: 5, damage: 130, anim_state: "fire_rifle", desc: "Conventional anti-ship warhead." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
@@ -1964,6 +1964,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
     });
     // Disable random Nemesis incursion during prologue
     nemesis_incursion_checked = true;
+    add_log("[ERA 0 FIRST CONTACT] Hyena Raiders (Conventional Vehicles): 'WHAT THE HELL IS THAT?! A WALKING TANK?!'");
 }
 
 // Ensure sprite_asset is initialized on every combat unit
@@ -2292,6 +2293,48 @@ if (instance_exists(obj_GameManager)) {
 
         if (variable_struct_exists(_fm.mass_production_contracts, _opp_fk)) {
             var _mp = variable_struct_get(_fm.mass_production_contracts, _opp_fk);
+            // Era 0 / Pre-Reverse-Engineering Lore Gate: Enemy factions use CONVENTIONAL VEHICLES until Era >= 2, Reverse-Engineering >= 100%, or Licensing a Player MS!
+            var _is_prol_chk = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prologue") && _combat_ctx.is_prologue);
+            var _re_corp = (_opp_fk == "faction_a") ? "corp_vhi" : ((_opp_fk == "faction_b") ? "corp_aod" : ((_opp_fk == "faction_d") ? "corp_hats" : "corp_rust"));
+            var _re_prog = (variable_instance_exists(_gm, "reverse_engineering_progress") && variable_struct_exists(_gm.reverse_engineering_progress, _re_corp)) ? variable_struct_get(_gm.reverse_engineering_progress, _re_corp) : 0;
+            var _opp_has_ms = (_era >= 2 || _re_prog >= 100 || _mp.replaced);
+            if (!_is_prol_chk && !_opp_has_ms) {
+                var _conv_pool = [
+                    { mtype: "veh_syndicate_technical", spr: spr_veh_syndicate_technical_idle, cname: "SCR-T01 Rustfang Technical" },
+                    { mtype: "veh_syndicate_chopper",   spr: spr_veh_syndicate_chopper_idle,   cname: "H-09 Buzzsaw Chopper" },
+                    { mtype: "veh_syndicate_bomber",    spr: spr_veh_syndicate_bomber_idle,    cname: "Scrap Strike Bomber" }
+                ];
+                if (_opp_fk == "faction_a") {
+                    _conv_pool = [
+                        { mtype: "veh_terran_mammoth",   spr: spr_veh_terran_mammoth_idle,   cname: "T-720 Mammoth Tank" },
+                        { mtype: "veh_terran_skyhammer", spr: spr_veh_terran_skyhammer_idle, cname: "UH-44 Skyhammer Gunship" },
+                        { mtype: "veh_terran_sabre",     spr: spr_veh_terran_sabre_idle,     cname: "A-14 Sabre Strike Jet" }
+                    ];
+                } else if (_opp_fk == "faction_b") {
+                    _conv_pool = [
+                        { mtype: "veh_colony_stiletto", spr: spr_veh_colony_stiletto_idle, cname: "K-4 Stiletto Skimmer" },
+                        { mtype: "veh_colony_gunship",  spr: spr_veh_colony_gunship_idle,  cname: "V-88 Valkyrie Gunship" },
+                        { mtype: "veh_colony_dart",     spr: spr_veh_colony_dart_idle,     cname: "S-10 Dart Interceptor" }
+                    ];
+                } else if (_opp_fk == "faction_d") {
+                    _conv_pool = [
+                        { mtype: "veh_zaibatsu_kurogane",  spr: spr_veh_zaibatsu_kurogane_idle,  cname: "Kurogane Cyber-Tank" },
+                        { mtype: "veh_zaibatsu_rotor",     spr: spr_veh_zaibatsu_rotor_idle,     cname: "Zaibatsu Security Rotor" },
+                        { mtype: "veh_zaibatsu_drone_jet", spr: spr_veh_zaibatsu_drone_jet_idle, cname: "Zaibatsu Interceptor Drone" }
+                    ];
+                }
+                var _cv_i = 0;
+                for (var u = 0; u < array_length(units); u++) {
+                    if (units[u].team == "HOSTILE" && !(variable_struct_exists(units[u], "is_apex_boss") && units[u].is_apex_boss)) {
+                        var _cpk = _conv_pool[_cv_i % array_length(_conv_pool)];
+                        units[u].mech_type = _cpk.mtype;
+                        units[u].sprite_asset = _cpk.spr;
+                        units[u].callsign = _cpk.cname + " #" + string(_cv_i + 1);
+                        _cv_i++;
+                    }
+                }
+                add_log("[ERA 0/1 CONVENTIONAL ARMOR] " + _opp_tag + " has not reverse-engineered Mobile Suits yet (" + string(floor(_re_prog)) + "%) — engaging conventional armor & air wings!");
+            }
             if (_mp.replaced) {
                 var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? -1;
                 var _exp_g   = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
