@@ -1584,15 +1584,15 @@ if (_mars_locked) {
 
             var _g_spec = scr_territory_get_garrison_spec(_t);
 
-            // Translucent Tactical Hex Influence Cluster
-            draw_set_color(_f_col);
-            draw_set_alpha(_is_front ? 0.24 : 0.14);
-            scr_draw_hex_cell(_nx, _ny - 4, 22, true);
-            scr_draw_hex_cell(_nx - 26, _ny - 18, 18, true);
-            scr_draw_hex_cell(_nx + 26, _ny - 18, 18, true);
-            scr_draw_hex_cell(_nx - 26, _ny + 12, 18, true);
-            scr_draw_hex_cell(_nx + 26, _ny + 12, 18, true);
-            draw_set_alpha(1.0);
+            // Translucent Tactical Hex Influence Cluster (GPU-batched into 1 pr_trianglelist!)
+            var _cl_a = _is_front ? 0.24 : 0.14;
+            draw_primitive_begin(pr_trianglelist);
+            draw_hex_batch_fill_verts(_nx, _ny - 4, 22, _f_col, _cl_a);
+            draw_hex_batch_fill_verts(_nx - 26, _ny - 18, 18, _f_col, _cl_a);
+            draw_hex_batch_fill_verts(_nx + 26, _ny - 18, 18, _f_col, _cl_a);
+            draw_hex_batch_fill_verts(_nx - 26, _ny + 12, 18, _f_col, _cl_a);
+            draw_hex_batch_fill_verts(_nx + 26, _ny + 12, 18, _f_col, _cl_a);
+            draw_primitive_end();
 
             // Living War Map Frontline Threat Ring & Resource Yield Badge (A2)
             if (_is_front && _t.controlling_faction == "pmc") {
@@ -9014,65 +9014,73 @@ else if (active_tab == 5) {
         scr_draw_snes_panel(_p_bx, _p_by, _gl_w, _p_bh, "GALACTIC ACE LEADERBOARD (ALL FACTIONS)", make_color_rgb(255, 215, 70), false, 0.04);
         scr_draw_snes_panel(_gr_x, _p_by, _gr_w, _p_bh, "MEMORIAL WALL & FALLEN PILOTS (KIA)", make_color_rgb(255, 95, 85), false, 0.04);
 
-        // Gather top surviving pilots across PMC + all AI factions
-        var _board = [];
-        var _seen_ids = [];
-        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
-            var _rp_b = obj_GameManager.facilities.roster_pilots;
-            for (var rbi = 0; rbi < array_length(_rp_b); rbi++) {
-                var _rpl = _rp_b[rbi];
-                if (!is_struct(_rpl)) continue;
-                scr_pilot_ensure_stats(_rpl);
-                if (_rpl.is_alive) {
-                    var _rid = variable_struct_get(_rpl, "character_id") ?? (variable_struct_get(_rpl, "id") ?? _rpl.name);
-                    array_push(_seen_ids, _rid);
-                    array_push(_board, {
-                        name: _rpl.name, callsign: variable_struct_get(_rpl, "callsign") ?? "PMC",
-                        faction: "PMC", rank: _rpl.rank, rank_idx: _rpl.rank_idx, is_ace: _rpl.is_ace,
-                        kills: _rpl.kills, xp: _rpl.xp, gunnery: _rpl.gunnery, reflex: _rpl.reflex, resolve: _rpl.resolve,
-                        ace_perk: _rpl.ace_perk, score: _rpl.rank_idx * 2000 + _rpl.kills * 150 + _rpl.xp
-                    });
-                }
-            }
-        }
-        var _fallen_ai = [];
-        if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "character_id_list")) {
-            var _nm_b = obj_NemesisManager;
-            for (var ci = 0; ci < array_length(_nm_b.character_id_list); ci++) {
-                var _cid = _nm_b.character_id_list[ci];
-                if (array_get_index(_seen_ids, _cid) != -1) continue;
-                var _ch = _nm_b.get_character(_cid);
-                if (!is_struct(_ch)) continue;
-                scr_pilot_ensure_stats(_ch);
-                var _cf_raw = variable_struct_get(_ch, "current_faction_id") ?? (variable_struct_get(_ch, "faction_id") ?? "independent");
-                var _cf_lbl = (_cf_raw == "faction_terran") ? "TERRAN" : ((_cf_raw == "faction_colony") ? "COLONY" : ((_cf_raw == "faction_syndicate") ? "SYNDICATE" : ((_cf_raw == "faction_zaibatsu") ? "ZAIBATSU" : "INDEP")));
-                if (_ch.is_alive) {
-                    if (_ch.rank_idx >= 2 || _ch.kills >= 2) {
-                        array_push(_board, {
-                            name: _ch.name, callsign: variable_struct_get(_ch, "callsign") ?? "ACE",
-                            faction: _cf_lbl, rank: _ch.rank, rank_idx: _ch.rank_idx, is_ace: _ch.is_ace,
-                            kills: _ch.kills, xp: _ch.xp, gunnery: _ch.gunnery, reflex: _ch.reflex, resolve: _ch.resolve,
-                            ace_perk: _ch.ace_perk, score: _ch.rank_idx * 2000 + _ch.kills * 150 + _ch.xp
+        // Gather & sort top surviving pilots ONCE per turn (Module 4A Perf Cache)
+        var _cur_t_key = instance_exists(obj_GameManager) ? (obj_GameManager.current_turn * 1000 + obj_GameManager.total_sorties_won) : 0;
+        if (ace_board_cache_turn != _cur_t_key) {
+            ace_board_cache_turn = _cur_t_key;
+            var _new_b = [];
+            var _seen_ids = [];
+            if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+                var _rp_b = obj_GameManager.facilities.roster_pilots;
+                for (var rbi = 0; rbi < array_length(_rp_b); rbi++) {
+                    var _rpl = _rp_b[rbi];
+                    if (!is_struct(_rpl)) continue;
+                    scr_pilot_ensure_stats(_rpl);
+                    if (_rpl.is_alive) {
+                        var _rid = variable_struct_get(_rpl, "character_id") ?? (variable_struct_get(_rpl, "id") ?? _rpl.name);
+                        array_push(_seen_ids, _rid);
+                        array_push(_new_b, {
+                            name: _rpl.name, callsign: variable_struct_get(_rpl, "callsign") ?? "PMC",
+                            faction: "PMC", rank: _rpl.rank, rank_idx: _rpl.rank_idx, is_ace: _rpl.is_ace,
+                            kills: _rpl.kills, xp: _rpl.xp, gunnery: _rpl.gunnery, reflex: _rpl.reflex, resolve: _rpl.resolve,
+                            ace_perk: _rpl.ace_perk, score: _rpl.rank_idx * 2000 + _rpl.kills * 150 + _rpl.xp
                         });
                     }
-                } else {
-                    array_push(_fallen_ai, { name: _ch.name, callsign: variable_struct_get(_ch, "callsign") ?? "OPFOR", faction: _cf_lbl, rank: _ch.rank, kills: _ch.kills });
                 }
             }
+            var _new_f = [];
+            if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "character_id_list")) {
+                var _nm_b = obj_NemesisManager;
+                for (var ci = 0; ci < array_length(_nm_b.character_id_list); ci++) {
+                    var _cid = _nm_b.character_id_list[ci];
+                    if (array_get_index(_seen_ids, _cid) != -1) continue;
+                    var _ch = _nm_b.get_character(_cid);
+                    if (!is_struct(_ch)) continue;
+                    scr_pilot_ensure_stats(_ch);
+                    var _cf_raw = variable_struct_get(_ch, "current_faction_id") ?? (variable_struct_get(_ch, "faction_id") ?? "independent");
+                    var _cf_lbl = (_cf_raw == "faction_terran") ? "TERRAN" : ((_cf_raw == "faction_colony") ? "COLONY" : ((_cf_raw == "faction_syndicate") ? "SYNDICATE" : ((_cf_raw == "faction_zaibatsu") ? "ZAIBATSU" : "INDEP")));
+                    if (_ch.is_alive) {
+                        if (_ch.rank_idx >= 2 || _ch.kills >= 2) {
+                            array_push(_new_b, {
+                                name: _ch.name, callsign: variable_struct_get(_ch, "callsign") ?? "ACE",
+                                faction: _cf_lbl, rank: _ch.rank, rank_idx: _ch.rank_idx, is_ace: _ch.is_ace,
+                                kills: _ch.kills, xp: _ch.xp, gunnery: _ch.gunnery, reflex: _ch.reflex, resolve: _ch.resolve,
+                                ace_perk: _ch.ace_perk, score: _ch.rank_idx * 2000 + _ch.kills * 150 + _ch.xp
+                            });
+                        }
+                    } else {
+                        array_push(_new_f, { name: _ch.name, callsign: variable_struct_get(_ch, "callsign") ?? "OPFOR", faction: _cf_lbl, rank: _ch.rank, kills: _ch.kills });
+                    }
+                }
+            }
+            var _top_n_c = min(10, array_length(_new_b));
+            for (var sa = 0; sa < _top_n_c; sa++) {
+                var _best_j = sa;
+                for (var sb = sa + 1; sb < array_length(_new_b); sb++) {
+                    if (_new_b[sb].score > _new_b[_best_j].score) _best_j = sb;
+                }
+                if (_best_j != sa) {
+                    var _tmp_b = _new_b[sa];
+                    _new_b[sa] = _new_b[_best_j];
+                    _new_b[_best_j] = _tmp_b;
+                }
+            }
+            ace_board_cache = _new_b;
+            ace_fallen_cache = _new_f;
         }
-        // Sort top 10 descending
+        var _board = ace_board_cache;
+        var _fallen_ai = ace_fallen_cache;
         var _top_n = min(10, array_length(_board));
-        for (var sa = 0; sa < _top_n; sa++) {
-            var _best_j = sa;
-            for (var sb = sa + 1; sb < array_length(_board); sb++) {
-                if (_board[sb].score > _board[_best_j].score) _best_j = sb;
-            }
-            if (_best_j != sa) {
-                var _tmp_b = _board[sa];
-                _board[sa] = _board[_best_j];
-                _board[_best_j] = _tmp_b;
-            }
-        }
 
         // Draw Left Column: Top 10 Galactic Aces
         for (var bi = 0; bi < _top_n; bi++) {
@@ -10746,7 +10754,7 @@ if (_has_cadre) {
     if (_sk_hov && _click) {
         obj_GameManager.skip_tutorial();
     }
-    scr_draw_snes_button(_sk_x, _sk_y, _sk_w, 22, "[ESC] SKIP GUIDE", _sk_hov, false, make_color_rgb(200, 150, 100));
+    scr_draw_snes_button(_sk_x, _sk_y, _sk_w, 22, "SKIP GUIDE", _sk_hov, false, make_color_rgb(200, 150, 100));
 }
 
 // =========================================================================

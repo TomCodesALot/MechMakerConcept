@@ -2433,6 +2433,10 @@ function scr_vn_close() {
 
 function scr_vn_draw(_mx, _my, _click) {
     if (!scr_vn_is_active()) return;
+    if (keyboard_check_pressed(vk_escape)) {
+        scr_vn_close();
+        return;
+    }
 
     var _ep = global.vn_state.episodes[$ global.vn_state.episode_id];
     if (is_undefined(_ep)) {

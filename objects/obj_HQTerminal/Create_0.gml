@@ -23,6 +23,9 @@ show_boot_continue_modal = (title_has_save && instance_exists(obj_GameManager) &
 title_difficulty_idx = 1; // 0 = STORY, 1 = MERCENARY STANDARD, 2 = ACE IRONMAN
 save_modal_mode = "";     // "" | "SAVE" | "LOAD"
 save_slot_cache = [];
+ace_board_cache_turn = -1;
+ace_board_cache = [];
+ace_fallen_cache = [];
 open_save_modal = function(_mode) {
     save_modal_mode = _mode;
     save_slot_cache = [

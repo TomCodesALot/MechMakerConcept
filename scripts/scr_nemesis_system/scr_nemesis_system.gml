@@ -625,7 +625,8 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
                 _sub_idx = floor((current_time + _char_seed) / 125) % _num_frames;
             }
         }
-        draw_sprite_stretched_ext(_base_spr, _sub_idx, _x + _pad, _y + _pad, _draw_w, _draw_h, _blend_col, 1.0);
+        var _in_a = draw_get_alpha();
+        draw_sprite_stretched_ext(_base_spr, _sub_idx, _x + _pad, _y + _pad, _draw_w, _draw_h, _blend_col, _in_a);
     }
 
     // -------------------------------------------------------------------------
@@ -648,11 +649,12 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         draw_line_width(_cx + _size * 0.04, _cy - _size * 0.08, _cx + _size * 0.18, _cy - _size * 0.12, max(1.0, _size / 64.0));
 
         // Crimson combat adrenaline eye glint
+        var _pa_e = draw_get_alpha();
         draw_set_color(make_color_rgb(255, 50, 40));
-        draw_set_alpha(0.65);
+        draw_set_alpha(0.65 * _pa_e);
         draw_circle(_cx - _size * 0.10, _cy - _size * 0.05, max(1.5, _size / 40.0), false);
         draw_circle(_cx + _size * 0.10, _cy - _size * 0.05, max(1.5, _size / 40.0), false);
-        draw_set_alpha(1.0);
+        draw_set_alpha(_pa_e);
     } else if (_expr == "defeated") {
         // Forehead field dressing / bandage
         draw_set_color(make_color_rgb(220, 215, 195));
@@ -683,12 +685,13 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
 
         if (string_pos("burn", _scars) > 0 || string_pos("slag", _scars) > 0) {
             // Charred thermal plasma burn patch on collar/jaw
+            var _pa_b = draw_get_alpha();
             draw_set_color(make_color_rgb(45, 20, 32));
-            draw_set_alpha(0.70);
+            draw_set_alpha(0.70 * _pa_b);
             draw_ellipse(_cx + _size * 0.08, _cy + _size * 0.16, _cx + _size * 0.28, _cy + _size * 0.30, false);
             draw_set_color(make_color_rgb(110, 40, 60));
             draw_ellipse(_cx + _size * 0.12, _cy + _size * 0.19, _cx + _size * 0.24, _cy + _size * 0.26, true);
-            draw_set_alpha(1.0);
+            draw_set_alpha(_pa_b);
         }
     }
 
