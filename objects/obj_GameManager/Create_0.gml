@@ -16,6 +16,17 @@ show_debug_message("[obj_GameManager] Initializing Persistent Game Manager Singl
 funds = 100000;         // Current Credits (Cr) - Balanced PMC Seed Capital (100k Cr)
 escrow_funds = 0;       // Escrow withheld for pending operations
 show_campaign_victory_modal = false;
+campaign_difficulty = "STANDARD"; // "STORY" | "STANDARD" | "IRONMAN"
+
+/// @function apply_campaign_difficulty(_diff)
+apply_campaign_difficulty = function(_diff) {
+    campaign_difficulty = _diff;
+    if (_diff == "STORY") {
+        funds = max(funds, 150000);
+    } else if (_diff == "IRONMAN") {
+        funds = 100000;
+    }
+};
 
 // --- GOAL A: STRATEGIC LOGISTICS & FLEET UPKEEP ---
 supply_starvation = false;        // True when funds < 0 or Tritium depleted
@@ -2088,6 +2099,8 @@ end_turn = function() {
 
     // Goal D: 4 Campaign Victory Paths Evaluation
     evaluate_campaign_victory();
+    // Module 5: Automatic background turn autosave
+    scr_save_game("pmc_autosave.json", true);
 
     // Goal E: Corporate Espionage, Shadow Raids & Nemesis Ace Retaliation
     if (instance_exists(obj_NemesisManager)) {

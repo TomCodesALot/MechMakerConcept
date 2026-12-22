@@ -18,8 +18,21 @@ if (!instance_exists(obj_DebugManager)) instance_create_depth(0, 0, -9999, obj_D
 display_set_gui_size(1366, 768);
 active_tab = 3; // Default to Strategic War Room Centerpiece (Gihren's Greed Style)              // 0 = R&D Lab, 1 = Factory Floor, 2 = Contracts, 3 = War Map
 show_advanced_ops = false; // Streamlined 3-Deck Core Loop vs Full 6-Deck Ops
-title_has_save = file_exists("pmc_save_slot_1.json");
+title_has_save = (file_exists("pmc_save_slot_1.json") || file_exists("pmc_save_slot_2.json") || file_exists("pmc_save_slot_3.json") || file_exists("pmc_autosave.json"));
 show_boot_continue_modal = (title_has_save && instance_exists(obj_GameManager) && !obj_GameManager.has_completed_intro && !obj_GameManager.has_completed_dossier);
+title_difficulty_idx = 1; // 0 = STORY, 1 = MERCENARY STANDARD, 2 = ACE IRONMAN
+save_modal_mode = "";     // "" | "SAVE" | "LOAD"
+save_slot_cache = [];
+open_save_modal = function(_mode) {
+    save_modal_mode = _mode;
+    save_slot_cache = [
+        scr_save_get_slot_meta("pmc_autosave.json"),
+        scr_save_get_slot_meta("pmc_save_slot_1.json"),
+        scr_save_get_slot_meta("pmc_save_slot_2.json"),
+        scr_save_get_slot_meta("pmc_save_slot_3.json")
+    ];
+    title_has_save = (save_slot_cache[0].exists || save_slot_cache[1].exists || save_slot_cache[2].exists || save_slot_cache[3].exists);
+};
 intro_active = (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_intro && !obj_GameManager.has_completed_dossier);
 title_screen_active = (instance_exists(obj_GameManager) && (!variable_instance_exists(obj_GameManager, "has_dismissed_title_screen") || !obj_GameManager.has_dismissed_title_screen));
 show_commander_modal = false;

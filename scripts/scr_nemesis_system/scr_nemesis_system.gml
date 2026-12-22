@@ -967,11 +967,13 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
 
     var _is_already_worn = (_p.status == "HOSPITALIZED" || _p.fatigue >= 60);
     var _is_massive_overkill = (_overkill_ratio >= 0.30);
-    var _can_die = (_is_already_worn || _is_massive_overkill);
+    var _diff_cur = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "campaign_difficulty")) ? obj_GameManager.campaign_difficulty : "STANDARD";
+    var _can_die = (_is_already_worn || _is_massive_overkill) && !(_is_player && _diff_cur == "STORY");
 
     if (_can_die) {
         var _perk_bon = (string_pos("Iron Will", _p.ace_perk) > 0) ? 20 : 0;
-        var _surv_chance = clamp(42 + floor((_p.resolve - 50) * 0.6) + _perk_bon - floor(_overkill_ratio * 45) - (_is_already_worn ? 15 : 0), 15, 82);
+        var _iron_pen = (_is_player && _diff_cur == "IRONMAN") ? 15 : 0;
+        var _surv_chance = clamp(42 + floor((_p.resolve - 50) * 0.6) + _perk_bon - floor(_overkill_ratio * 45) - (_is_already_worn ? 15 : 0) - _iron_pen, 10, 82);
         var _roll = irandom_range(1, 100);
         if (_roll > _surv_chance) {
             // PERMANENT KIA!

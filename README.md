@@ -39,7 +39,8 @@ Full context, state machine specifications, test scripts, and architectural road
 - [x] **Module 1 (1.0):** **Arms-Dealer & Mass-Production Fly-Off Loop** (Hangar 3.0 Certified Blueprints in Fly-Off Arena, `[PROVE IN LIVE TRIAL]` combat override, Territory % × Grade-scaled royalties, 18% Playing-Both-Sides Scandal, and opposing factions deploying your exported custom mechs in their livery in `rm_combat`).
 - [x] **Module 2 (1.0):** **Era 2–4 Story Arc, Faction Ultimatums & Campaign Hall of Fame** (3-way strategic Era 2–4 SRW briefings, Interactive Faction Leader Ultimatum modal, Full SRW Campaign Hall of Fame for all 4 victory paths + persistent `hall_of_fame.json` + Endless Sandbox).
 - [x] **Module 3 (1.0):** **Combat Mission Variety, 4 Faction AI Doctrines & 3-Phase Crisis Boss** (Sector-advertised `DEMOLITION / ESCORT / HOLD_LINE / ELIMINATE` + `+30k Cr` bonus, 4 distinct faction AI personalities shown in HUD, 3-phase `BOSS_OUROBOROS` with SRW Cut-Ins & drone reinforcements → `CRISIS_SAVIOR` Hall of Fame).
-- [ ] **Modules 4–5 (NEXT):** Module 4 (Wave 1b GBA SRW Portraits + P1 Visual/Perf Polish) → Module 5 (3 Save Slots + Autosave, Difficulty Presets & Standalone Build).
+- [x] **Module 5 (1.0):** **3 Save Slots + End-of-Turn Autosave & 3 Difficulty Presets** (Save/Load Archive Picker Modal with metadata, `STORY / MERCENARY / ACE IRONMAN` presets wired into starting funds, combat scaling & permadeath).
+- [ ] **Module 4 (FINAL REMAINING):** Module 4A (P1 visual/perf polish) + Module 4B (4 remaining Wave 1b GBA SRW portraits once image quota resets) + standalone Windows/Linux packaging.
 
 ---
 

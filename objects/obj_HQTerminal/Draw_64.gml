@@ -7,7 +7,7 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _raw_click = mouse_check_button_pressed(mb_left);
 var _raw_down = mouse_check_button(mb_left);
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || scr_vn_is_active());
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active());
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -297,8 +297,13 @@ var _sv_x = 1116;
 var _sv_w = 54;
 var _sv_hov = (!weld_active && _mx >= _sv_x && _mx <= _sv_x + _sv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sv_hov && _click) {
-    scr_save_game();
-    show_toast("CAMPAIGN SAVED [SLOT 1]", c_lime);
+    var _is_im = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "campaign_difficulty") && obj_GameManager.campaign_difficulty == "IRONMAN");
+    if (_is_im) {
+        scr_save_game("pmc_autosave.json", false);
+    } else {
+        open_save_modal("SAVE");
+    }
+    scr_audio_play_ui("click");
 }
 draw_set_color(_sv_hov ? make_color_rgb(24, 58, 86) : make_color_rgb(14, 30, 46));
 draw_rectangle(_sv_x + _sx, _d_y + _sy, _sv_x + _sv_w + _sx, _d_y + _d_h + _sy, false);
@@ -311,7 +316,8 @@ var _ld_x = 1174;
 var _ld_w = 54;
 var _ld_hov = (!weld_active && _mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_ld_hov && _click) {
-    scr_load_game();
+    open_save_modal("LOAD");
+    scr_audio_play_ui("click");
 }
 draw_set_color(_ld_hov ? make_color_rgb(24, 58, 86) : make_color_rgb(14, 30, 46));
 draw_rectangle(_ld_x + _sx, _d_y + _sy, _ld_x + _ld_w + _sx, _d_y + _d_h + _sy, false);
@@ -10774,7 +10780,7 @@ if (!_has_cadre && !intro_active && !show_commander_modal && !scr_vn_is_active()
 // 7B. DEDICATED MAIN TITLE SCREEN FLOW (MILESTONE 6)
 // =========================================================================
 if (title_screen_active) {
-    var _ts_click = show_settings_modal ? false : _raw_click;
+    var _ts_click = (show_settings_modal || save_modal_mode != "") ? false : _raw_click;
     draw_set_color(make_color_rgb(6, 10, 16));
     draw_rectangle(0, 0, _gw, _gh, false);
 
@@ -10802,9 +10808,33 @@ if (title_screen_active) {
     draw_set_halign(fa_left);
 
     var _has_save = title_has_save;
+
+    // Module 5: 3-Preset Difficulty Selector Row on Title Screen
+    var _diff_defs = [
+        { id: "STORY",    lbl: "STORY (EASY)",    desc: "+50% Start Cr | -20% Enemy DMG | Permadeath OFF", col: make_color_rgb(90, 225, 160) },
+        { id: "STANDARD", lbl: "MERCENARY (STD)", desc: "Balanced Tactical Experience | Merciful Permadeath", col: make_color_rgb(0, 220, 255) },
+        { id: "IRONMAN",  lbl: "ACE IRONMAN",     desc: "+20% Enemy HP/DMG | Strict KIA | Autosave Only", col: make_color_rgb(255, 110, 80) }
+    ];
+    var _df_y = _tb_y + 110;
+    var _df_w = floor((_tb_w - 220 - 16) / 3);
+    for (var di = 0; di < 3; di++) {
+        var _dfx = _tb_x + 110 + di * (_df_w + 8);
+        var _df_sel = (title_difficulty_idx == di);
+        var _df_hov = (_mx >= _dfx && _mx <= _dfx + _df_w && _my >= _df_y && _my <= _df_y + 28);
+        if (_df_hov && _ts_click) {
+            title_difficulty_idx = di;
+            scr_audio_play_ui("click");
+        }
+        scr_draw_snes_button(_dfx, _df_y, _df_w, 28, _diff_defs[di].lbl, _df_hov, _df_sel, _diff_defs[di].col);
+    }
+    draw_set_halign(fa_center);
+    draw_set_color(_diff_defs[title_difficulty_idx].col);
+    draw_text_transformed(_gw * 0.5, _df_y + 32, _diff_defs[title_difficulty_idx].desc, 0.72, 0.72, 0);
+    draw_set_halign(fa_left);
+
     var _ts_btns = [
-        { id: "NEW",      lbl: ">> NEW CAMPAIGN (LAUNCH PROLOGUE) <<", col: make_color_rgb(60, 240, 140), enabled: true },
-        { id: "CONTINUE", lbl: _has_save ? ">> CONTINUE / LOAD SLOT 1 <<" : "[ NO SAVE SLOT DETECTED ]", col: _has_save ? make_color_rgb(0, 220, 255) : make_color_rgb(90, 100, 115), enabled: _has_save },
+        { id: "NEW",      lbl: ">> NEW CAMPAIGN (" + _diff_defs[title_difficulty_idx].lbl + ") <<", col: make_color_rgb(60, 240, 140), enabled: true },
+        { id: "CONTINUE", lbl: _has_save ? ">> CONTINUE / LOAD CAMPAIGN SLOT <<" : "[ NO SAVE SLOT DETECTED ]", col: _has_save ? make_color_rgb(0, 220, 255) : make_color_rgb(90, 100, 115), enabled: _has_save },
         { id: "SETTINGS", lbl: "SYSTEM SETTINGS & AUDIO MIXER", col: make_color_rgb(255, 200, 70), enabled: true },
         { id: "QUIT",     lbl: "QUIT TO DESKTOP", col: make_color_rgb(240, 90, 85), enabled: true }
     ];
@@ -10812,9 +10842,9 @@ if (title_screen_active) {
     for (var bi = 0; bi < array_length(_ts_btns); bi++) {
         var _tb = _ts_btns[bi];
         var _bx = _tb_x + 110;
-        var _by = _tb_y + 150 + bi * 70;
+        var _by = _tb_y + 168 + bi * 66;
         var _bw = _tb_w - 220;
-        var _bh = 52;
+        var _bh = 50;
         var _bhov = (_tb.enabled && _mx >= _bx && _mx <= _bx + _bw && _my >= _by && _my <= _by + _bh);
 
         if (_bhov && _ts_click) {
@@ -10823,6 +10853,7 @@ if (title_screen_active) {
                 title_screen_active = false;
                 show_boot_continue_modal = false;
                 if (instance_exists(obj_GameManager)) {
+                    obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id);
                     obj_GameManager.has_dismissed_title_screen = true;
                     if (!obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
                         obj_GameManager.has_seen_cabin_intro = true;
@@ -10831,18 +10862,8 @@ if (title_screen_active) {
                 }
                 scr_audio_play_ui("confirm");
             } else if (_tb.id == "CONTINUE") {
-                if (scr_load_game("pmc_save_slot_1.json")) {
-                    title_screen_active = false;
-                    show_boot_continue_modal = false;
-                    intro_active = false;
-                    show_commander_modal = false;
-                    if (instance_exists(obj_GameManager)) obj_GameManager.has_dismissed_title_screen = true;
-                    show_toast("CAMPAIGN LOADED FROM SLOT 1.", make_color_rgb(60, 240, 140));
-                    scr_audio_play_ui("confirm");
-                } else {
-                    show_toast("FAILED TO LOAD SAVE SLOT 1.", make_color_rgb(255, 80, 80));
-                    scr_audio_play_ui("cancel");
-                }
+                open_save_modal("LOAD");
+                scr_audio_play_ui("click");
             } else if (_tb.id == "SETTINGS") {
                 show_settings_modal = true;
                 scr_audio_play_ui("click");
@@ -11571,4 +11592,70 @@ if (!title_screen_active && !debrief_modal_open && !campaign_victory_shown && !c
         show_toast("RECORDED TO HALL OF FAME! ENDLESS SANDBOX UNLOCKED!", c_lime);
     }
     scr_draw_snes_button(_vx0 + 210, _vy0 + 494, 460, 46, ">> RECORD TO HALL OF FAME & CONTINUE ENDLESS SANDBOX <<", _end_hov, false, make_color_rgb(255, 215, 70));
+}
+
+// =========================================================================
+// MODULE 5: 3-SLOT + AUTOSAVE CAMPAIGN SAVE/LOAD PICKER MODAL
+// =========================================================================
+if (save_modal_mode != "") {
+    var _sm_w = 680; var _sm_h = 440;
+    var _sm_x = floor((_gw - _sm_w) * 0.5); var _sm_y = floor((_gh - _sm_h) * 0.5);
+    draw_set_alpha(0.82); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _is_sv_m = (save_modal_mode == "SAVE");
+    scr_draw_snes_panel(_sm_x, _sm_y, _sm_w, _sm_h, _is_sv_m ? "SOVEREIGN ARCHIVE // SAVE CAMPAIGN SLOT" : "SOVEREIGN ARCHIVE // LOAD CAMPAIGN SLOT", _is_sv_m ? make_color_rgb(80, 240, 140) : make_color_rgb(0, 220, 255), true, 0.04);
+
+    var _slot_labels = ["AUTOSAVE (END-OF-TURN)", "MANUAL SLOT 1", "MANUAL SLOT 2", "MANUAL SLOT 3"];
+    var _slot_files  = ["pmc_autosave.json", "pmc_save_slot_1.json", "pmc_save_slot_2.json", "pmc_save_slot_3.json"];
+    var _sm_click = mouse_check_button_pressed(mb_left);
+
+    for (var si = 0; si < 4; si++) {
+        var _sy_b = _sm_y + 54 + si * 76;
+        var _meta = (si < array_length(save_slot_cache)) ? save_slot_cache[si] : { exists: false };
+        var _row_can = _is_sv_m ? (si > 0) : _meta.exists;
+        var _row_hov = (_row_can && point_in_rectangle(_mx, _my, _sm_x + 22, _sy_b, _sm_x + _sm_w - 22, _sy_b + 66));
+
+        draw_set_color(_row_hov ? make_color_rgb(24, 52, 76) : make_color_rgb(14, 22, 32));
+        draw_rectangle(_sm_x + 22, _sy_b, _sm_x + _sm_w - 22, _sy_b + 66, false);
+        draw_set_color(_row_hov ? make_color_rgb(100, 235, 255) : (_meta.exists ? make_color_rgb(65, 115, 160) : make_color_rgb(45, 55, 70)));
+        draw_rectangle(_sm_x + 22, _sy_b, _sm_x + _sm_w - 22, _sy_b + 66, true);
+
+        draw_set_color(si == 0 ? make_color_rgb(255, 215, 75) : c_white);
+        draw_text_transformed(_sm_x + 36, _sy_b + 8, _slot_labels[si], 0.90, 0.90, 0);
+
+        if (_meta.exists) {
+            draw_set_color(make_color_rgb(150, 225, 255));
+            draw_text_transformed(_sm_x + 36, _sy_b + 30, string(_meta.commander) + "  |  Turn " + string(_meta.turn) + " (Era " + string(_meta.era) + ")  |  " + string(_meta.funds) + " Cr  |  [" + string(_meta.difficulty) + "]", 0.78, 0.78, 0);
+        } else {
+            draw_set_color(make_color_rgb(120, 135, 155));
+            draw_text_transformed(_sm_x + 36, _sy_b + 30, _is_sv_m && si == 0 ? "[AUTOMATICALLY UPDATED EVERY TURN]" : "[ EMPTY ARCHIVE SLOT ]", 0.78, 0.78, 0);
+        }
+
+        if (_row_hov && _sm_click) {
+            if (_is_sv_m) {
+                scr_save_game(_slot_files[si], false);
+                save_modal_mode = "";
+                scr_audio_play_ui("confirm");
+            } else {
+                if (scr_load_game(_slot_files[si])) {
+                    save_modal_mode = "";
+                    title_screen_active = false;
+                    show_boot_continue_modal = false;
+                    intro_active = false;
+                    show_commander_modal = false;
+                    if (instance_exists(obj_GameManager)) obj_GameManager.has_dismissed_title_screen = true;
+                    scr_audio_play_ui("confirm");
+                } else {
+                    show_toast("FAILED TO LOAD " + _slot_labels[si] + "!", c_red);
+                    scr_audio_play_ui("cancel");
+                }
+            }
+        }
+    }
+
+    var _sm_cls_hov = point_in_rectangle(_mx, _my, _sm_x + 240, _sm_y + 374, _sm_x + 440, _sm_y + 416);
+    if ((_sm_cls_hov && _sm_click) || keyboard_check_pressed(vk_escape)) {
+        save_modal_mode = "";
+        scr_audio_play_ui("cancel");
+    }
+    scr_draw_snes_button(_sm_x + 240, _sm_y + 374, 200, 42, "[ CLOSE ARCHIVE ]", _sm_cls_hov, false, make_color_rgb(200, 110, 110));
 }

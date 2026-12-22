@@ -2240,8 +2240,11 @@ if (instance_exists(obj_GameManager)) {
     var _era = _gm[$ "timeline_era"] ?? 1;
     var _era_name = _gm[$ "timeline_era_name"] ?? "Early Solar Skirmishes";
     
-    // Stage 3 Balance: Clean Era 0 -> Era 4 Enemy Combat Scaling (HP, Armor, DMG, Accuracy & Elite AP)
-    var _hp_mult    = (_era <= 1) ? 0.85 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.35 : 1.60));
+    // Stage 3 Balance & Module 5 Difficulty Presets: Era 0 -> Era 4 Enemy Combat Scaling
+    var _diff_mode  = variable_instance_exists(_gm, "campaign_difficulty") ? _gm.campaign_difficulty : "STANDARD";
+    var _diff_hp_m  = (_diff_mode == "IRONMAN") ? 1.20 : 1.0;
+    var _diff_dmg_m = (_diff_mode == "STORY") ? 0.80 : ((_diff_mode == "IRONMAN") ? 1.20 : 1.0);
+    var _hp_mult    = ((_era <= 1) ? 0.85 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.35 : 1.60))) * _diff_hp_m;
     var _armor_mult = (_era <= 1) ? 0.90 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.30 : 1.50));
     var _dmg_add    = (_era <= 1) ? 0    : ((_era == 2) ? 10   : ((_era == 3) ? 22   : 35));
     var _acc_add    = (_era <= 1) ? 0    : ((_era == 2) ? 5    : ((_era == 3) ? 10   : 15));
@@ -2268,9 +2271,9 @@ if (instance_exists(obj_GameManager)) {
                     }
                 }
             }
-            if (_dmg_add > 0 && variable_struct_exists(units[i], "weapons")) {
+            if ((_dmg_add > 0 || _diff_dmg_m != 1.0) && variable_struct_exists(units[i], "weapons")) {
                 for (var w = 0; w < array_length(units[i].weapons); w++) {
-                    units[i].weapons[w].damage += _dmg_add;
+                    units[i].weapons[w].damage = max(15, floor((units[i].weapons[w].damage + _dmg_add) * _diff_dmg_m));
                 }
             }
         }

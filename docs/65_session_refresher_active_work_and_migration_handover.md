@@ -67,9 +67,12 @@
   * Added `scr_territory_get_mission_type()` advertising sector-driven mission archetypes (`DEMOLITION`, `ESCORT`, `HOLD_LINE`, `ELIMINATE`) upfront on the War Map with a `+30,000 Cr` tactical bonus on non-standard mission victories.
   * Implemented **4 Distinct Faction AI Doctrines** (`TERRAN PHALANX` braces <55% HP, `COLONY FLANKERS` focus-fire lowest HP, `SYNDICATE SWARM` never braces/point-blank rush, `ZAIBATSU SNIPERS` prioritize Support/Aces & hold range) displayed live in the Combat HUD.
   * Built **3-Phase Era 4 Apex Crisis Boss (`BOSS_OUROBOROS`)** escalation: Phase 2 (<66% HP: SRW Cut-In, `+1 AP`, spawns 2 Archeotech Interceptor Drones), Phase 3 (<33% HP: SRW Cut-In, `+25%` weapon damage), and defeating it triggers the `CRISIS_SAVIOR` Grand Victory Hall of Fame!
-- [ ] **Modules 4–5 (Remaining 1.0 Roadmap — `/grill-me` before each):**
-  * **Module 4 (NEXT):** Remaining Wave 1b GBA SRW Portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin` once image quota resets) + P1 visual/perf polish (SRW Cut-In portrait fade alpha, Global War Map hex batching, Ace Leaderboard caching).
-  * **Module 5:** 3 Save Slots + Autosave, Difficulty Presets & Standalone Windows/Linux Packaging.
+- [x] **Module 5 (1.0) — 3 Save Slots + Autosave & 3 Difficulty Presets:**
+  * Added **3 Manual Save Slots (`pmc_save_slot_1..3.json`) + Automatic End-of-Turn Autosave (`pmc_autosave.json`)** with a zero-disk-lag cached **Save/Load Archive Picker Modal** showing Commander, Turn, Era, Credits & Difficulty.
+  * Added **3 Title-Screen Difficulty Presets**: **`STORY (EASY)`** (`+50%` Start Cr, `-20%` Enemy DMG, Pilot Permadeath OFF), **`MERCENARY (STANDARD)`** (balanced default + Merciful Permadeath), and **`ACE IRONMAN`** (`+20%` Enemy HP/DMG, `-15` Resolve KIA penalty, Autosave-only).
+- [ ] **Module 4 (Final Remaining 1.0 Module):**
+  * **Module 4A (Code Polish — Ready Anytime):** Fix SRW Cut-In portrait fade-out alpha (`scr_draw_composite_portrait`), batch Global War Map 5-hex clusters, and turn-cache Galactic Ace Leaderboard.
+  * **Module 4B (Art — When Image Quota Resets):** Generate & wire the final 4 Wave 1b GBA SRW portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`), then package standalone Windows (`IronVanguard.exe`) / Linux builds!
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
 ```bash

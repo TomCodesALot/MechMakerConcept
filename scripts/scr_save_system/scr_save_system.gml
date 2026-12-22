@@ -2,10 +2,11 @@
 // Comprehensive JSON Save & Load Serialization for PMC Core Managers
 // Adheres strictly to docs/01_core_architecture.md
 
-/// @function scr_save_game(_slot_name)
+/// @function scr_save_game(_slot_name, _silent)
 /// @param {String} [_slot_name] Filename of save slot (default: "pmc_save_slot_1.json")
+/// @param {Bool} [_silent] If true, suppresses toast notification (for automatic turn autosaves)
 /// @returns {Bool} True if save succeeded, false otherwise
-function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
+function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
     try {
         var _save_data = {
             version: "1.0.0",
@@ -24,6 +25,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
                 current_cycle_year: obj_GameManager.current_cycle_year,
                 current_cycle_day: obj_GameManager.current_cycle_day,
                 timeline_era: (variable_instance_exists(obj_GameManager, "timeline_era") ? obj_GameManager.timeline_era : 1),
+                campaign_difficulty: (variable_instance_exists(obj_GameManager, "campaign_difficulty") ? obj_GameManager.campaign_difficulty : "STANDARD"),
                 total_sorties_won: (variable_instance_exists(obj_GameManager, "total_sorties_won") ? obj_GameManager.total_sorties_won : 0),
                 supply_starvation: (variable_instance_exists(obj_GameManager, "supply_starvation") ? obj_GameManager.supply_starvation : false),
                 time_speed: obj_GameManager.time_speed,
@@ -138,7 +140,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json") {
             show_debug_message("[scr_save_system] Game successfully serialized to '" + string(_slot_name) + "'");
             if (instance_exists(obj_HQTerminal)) {
                 obj_HQTerminal.title_has_save = true;
-                obj_HQTerminal.show_toast("PROGRESS SAVED: '" + string(_slot_name) + "'", c_lime);
+                if (!_silent) obj_HQTerminal.show_toast("PROGRESS SAVED: '" + string(_slot_name) + "'", c_lime);
             }
             return true;
         } else {
@@ -316,6 +318,10 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_hs, "campaign_endless_mode")) obj_HQTerminal.campaign_endless_mode = _hs.campaign_endless_mode;
         }
 
+        if (instance_exists(obj_GameManager) && is_struct(variable_struct_get(_save_data, "game_state"))) {
+            var _gs_diff = variable_struct_get(_save_data.game_state, "campaign_difficulty");
+            if (is_string(_gs_diff)) obj_GameManager.campaign_difficulty = _gs_diff;
+        }
         show_debug_message("[scr_save_system] Game successfully restored from '" + string(_slot_name) + "'");
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.show_toast("GAME LOADED: '" + string(_slot_name) + "'", c_cyan);
@@ -324,5 +330,36 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
     } catch (_ex) {
         show_debug_message("[scr_save_system] EXCEPTION during load: " + string(_ex));
         return false;
+    }
+}
+
+/// @function scr_save_get_slot_meta(_slot_name)
+/// @description Reads lightweight save slot header metadata safely (call once on modal open, never per-frame!).
+function scr_save_get_slot_meta(_slot_name) {
+    try {
+        if (!file_exists(_slot_name)) return { exists: false, slot: _slot_name };
+        var _buf = buffer_load(_slot_name);
+        if (_buf == -1) return { exists: false, slot: _slot_name };
+        var _raw = buffer_read(_buf, buffer_string);
+        buffer_delete(_buf);
+        var _d = json_parse(_raw);
+        if (!is_struct(_d)) return { exists: false, slot: _slot_name };
+        var _gs = variable_struct_get(_d, "game_state");
+        var _cmd = "Commander Vance";
+        if (is_struct(_gs) && variable_struct_exists(_gs, "pmc_profile") && is_struct(_gs.pmc_profile)) {
+            _cmd = variable_struct_get(_gs.pmc_profile, "commander_name") ?? "Commander Vance";
+        }
+        return {
+            exists: true,
+            slot: _slot_name,
+            commander: _cmd,
+            turn: is_struct(_gs) ? (variable_struct_get(_gs, "current_turn") ?? 1) : 1,
+            era: is_struct(_gs) ? (variable_struct_get(_gs, "timeline_era") ?? 1) : 1,
+            funds: is_struct(_gs) ? (variable_struct_get(_gs, "funds") ?? 0) : 0,
+            difficulty: is_struct(_gs) ? (variable_struct_get(_gs, "campaign_difficulty") ?? "STANDARD") : "STANDARD",
+            timestamp: variable_struct_get(_d, "timestamp") ?? ""
+        };
+    } catch (_ex) {
+        return { exists: false, slot: _slot_name };
     }
 }
