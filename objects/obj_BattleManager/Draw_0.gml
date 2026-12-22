@@ -15,27 +15,35 @@ if (variable_instance_exists(id, "battle_cinematic") && battle_cinematic.active)
     exit;
 }
 
-// 0B. DEEP SPACE BACKDROP (Nebula, Planetary Limb & GPU-Batched Parallax Starfield)
+// 0B. DEEP SPACE BACKDROP (Soft Nebula Glow, Smooth Planetary Limb & GPU-Batched Parallax Starfield)
 if (_is_space_map) {
     var _bg_w = max(room_width, display_get_gui_width());
     var _bg_h = max(room_height, display_get_gui_height());
+    draw_set_circle_precision(48);
 
-    // Subtle Cosmic Nebula Glow
-    draw_set_alpha(0.22);
-    draw_set_color(make_color_rgb(18, 42, 92));
-    draw_circle(_bg_w * 0.25, _bg_h * 0.32, 340, false);
-    draw_set_color(make_color_rgb(42, 22, 74));
-    draw_circle(_bg_w * 0.72, _bg_h * 0.26, 290, false);
+    // Subtle Multi-Ring Feathered Cosmic Nebula Glow (zero hard polygon edges)
+    var _neb1_x = _bg_w * 0.24; var _neb1_y = _bg_h * 0.34;
+    draw_set_color(make_color_rgb(20, 48, 105));
+    for (var nr = 5; nr >= 1; nr--) {
+        draw_set_alpha(0.032);
+        draw_circle(_neb1_x, _neb1_y, nr * 64, false);
+    }
+    var _neb2_x = _bg_w * 0.74; var _neb2_y = _bg_h * 0.26;
+    draw_set_color(make_color_rgb(56, 26, 94));
+    for (var nr = 5; nr >= 1; nr--) {
+        draw_set_alpha(0.028);
+        draw_circle(_neb2_x, _neb2_y, nr * 54, false);
+    }
 
-    // Distant Planetary Horizon Limb in Lower-Right Void
+    // Smooth Distant Planetary Horizon Limb in Lower-Right Void
     draw_set_alpha(0.45);
-    draw_set_color(make_color_rgb(12, 38, 76));
-    draw_circle(_bg_w * 0.86, _bg_h * 1.12, 390, false);
-    draw_set_alpha(0.55);
-    draw_set_color(make_color_rgb(70, 175, 255));
-    draw_circle(_bg_w * 0.86, _bg_h * 1.12, 392, true);
-    draw_set_alpha(0.22);
-    draw_circle(_bg_w * 0.86, _bg_h * 1.12, 400, true);
+    draw_set_color(make_color_rgb(10, 32, 66));
+    draw_circle(_bg_w * 0.88, _bg_h * 1.15, 380, false);
+    draw_set_alpha(0.50);
+    draw_set_color(make_color_rgb(75, 185, 255));
+    draw_circle(_bg_w * 0.88, _bg_h * 1.15, 382, true);
+    draw_set_alpha(0.18);
+    draw_circle(_bg_w * 0.88, _bg_h * 1.15, 392, true);
     draw_set_alpha(1.0);
 
     // 140 Twinkling Parallax Stars in 1 Single GPU pr_pointlist Batch!
@@ -90,9 +98,9 @@ var _c_max = clamp(ceil((_view_w + _cull_pad - _cam_px) / max(1, _hex_dx)) + 1, 
 var _r_min = clamp(floor((-_cull_pad - _cam_py) / max(1, _hex_dy)) - 1, 0, grid_rows - 1);
 var _r_max = clamp(ceil((_view_h + _cull_pad - _cam_py) / max(1, _hex_dy)) + 1, 0, grid_rows - 1);
 
-// PASS 1A: ALL Visible Filled Hexes + Static Cover/Base Fills in ONE GPU Batch!
-draw_primitive_begin(pr_trianglelist);
+// PASS 1A: Visible Filled Hexes + Static Cover/Base Fills (Flushed per-column to avoid GM immediate-mode vertex cap!)
 for (var c = _c_min; c <= _c_max; c++) {
+    draw_primitive_begin(pr_trianglelist);
     var _hx = floor(c * _hex_dx + _cam_px);
     var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
     for (var r = _r_min; r <= _r_max; r++) {
@@ -105,16 +113,17 @@ for (var c = _c_min; c <= _c_max; c++) {
         else if (_elev == 2) _tile_col = _cur_map.grid_col_elev2;
         else if (_elev >= 3) _tile_col = _col_elev3;
 
-        if (_terr == 1) _tile_col = _col_road;
+        if (_terr == 1 && _elev == 0) _tile_col = _col_road;
+        else if (_terr == 1 && _elev > 0) _tile_col = merge_color(_tile_col, _col_road, 0.35);
         else if (_terr == 2) _tile_col = _col_rubble;
         else if (_terr == 3) _tile_col = merge_color(_col_w1, _col_w2, 0.5 + 0.5 * sin(_time_w + c * 0.5 + r * 0.7));
         else if (_terr == 4) _tile_col = _col_space;
         else if (_terr == 5) _tile_col = merge_color(_col_l1, _col_l2, 0.5 + 0.5 * sin(_time_l + c * 0.8 + r * 0.4));
 
-        var _hex_fill_a = (_is_space_map && _elev == 0 && _terr != 1 && _terr != 2) ? 0.24 : 1.0;
+        var _hex_fill_a = (_is_space_map && _elev == 0 && _terr != 1 && _terr != 2) ? 0.20 : 1.0;
         draw_hex_batch_fill_verts(_hx, _hy, _hex_rad, _tile_col, _hex_fill_a);
 
-        // Static Cover / Base Fill directly inside same batch
+        // Static Cover / Base Fill directly inside same column batch
         var _cv = grid_cover[c][r];
         if (_cv > 0) {
             var _fc = make_color_rgb(82, 72, 54);
@@ -127,9 +136,11 @@ for (var c = _c_min; c <= _c_max; c++) {
             draw_hex_batch_fill_verts(_hx, _hy, 24.0 * zoom, _fc, 0.55);
         }
     }
+    draw_primitive_end();
 }
 
-// PASS 1A-2: Direct O(K) Movement / Attack Range Fill Overlays in the SAME GPU Batch!
+// PASS 1A-2: Direct O(K) Movement / Attack Range Fill Overlays in a clean dedicated batch!
+draw_primitive_begin(pr_trianglelist);
 if (state == COMBAT_STATE.MOVE_MODE) {
     var _mv_fill = make_color_rgb(50, 190, 255);
     var _mv_rad = _hex_rad * 0.94;
@@ -138,7 +149,7 @@ if (state == COMBAT_STATE.MOVE_MODE) {
         if (_vt.col < _c_min || _vt.col > _c_max || _vt.row < _r_min || _vt.row > _r_max) continue;
         var _mx_h = floor(_vt.col * _hex_dx + _cam_px);
         var _my_h = floor((_vt.row + (((_vt.col & 1) == 1) ? 0.5 : 0.0)) * _hex_dy + _cam_py);
-        draw_hex_batch_fill_verts(_mx_h, _my_h, _mv_rad, _mv_fill, 0.32);
+        draw_hex_batch_fill_verts(_mx_h, _my_h, _mv_rad, _mv_fill, 0.34);
     }
 } else if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
@@ -164,16 +175,17 @@ if (state == COMBAT_STATE.MOVE_MODE) {
 }
 draw_primitive_end();
 
-// PASS 1B: ALL Visible Hex Outlines, Elevation Rings, Cover Borders & Range Outlines in ONE GPU Batch!
-draw_primitive_begin(pr_linelist);
+// PASS 1B: Visible Hex Outlines, Elevation Rings & Cover Borders (Flushed per-column to avoid GM vertex cap!)
 for (var c = _c_min; c <= _c_max; c++) {
+    draw_primitive_begin(pr_linelist);
     var _hx = floor(c * _hex_dx + _cam_px);
     var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
     for (var r = _r_min; r <= _r_max; r++) {
         var _hy = floor(r * _hex_dy + _odd_off + _cam_py);
-        draw_hex_batch_line_verts(_hx, _hy, _hex_rad, _col_border, 0.9);
+        var _bd_a = (_is_space_map && grid_elev[c][r] == 0 && grid_terrain[c][r] == 4) ? 0.34 : 0.88;
+        draw_hex_batch_line_verts(_hx, _hy, _hex_rad, _col_border, _bd_a);
         if (grid_elev[c][r] > 0) {
-            draw_hex_batch_line_verts(_hx, _hy, _hex_rad * 0.82, _col_ering, 0.28);
+            draw_hex_batch_line_verts(_hx, _hy, _hex_rad * 0.84, _col_ering, 0.45);
         }
         var _cv = grid_cover[c][r];
         if (_cv > 0) {
@@ -187,7 +199,11 @@ for (var c = _c_min; c <= _c_max; c++) {
             draw_hex_batch_line_verts(_hx, _hy, 24.0 * zoom, _fb, 0.85);
         }
     }
+    draw_primitive_end();
 }
+
+// PASS 1B-2: Range Outlines & Hover Reticle in a clean dedicated batch!
+draw_primitive_begin(pr_linelist);
 
 if (state == COMBAT_STATE.MOVE_MODE) {
     var _mv_bd = make_color_rgb(110, 235, 255);
@@ -255,7 +271,7 @@ for (var c = _c_min; c <= _c_max; c++) {
             draw_text_transformed(_hx, _hy + 11 * zoom, _lbl, _cv_sc, _cv_sc, 0);
         } else if (grid_elev[c][r] > 0) {
             draw_set_color(_el_col);
-            draw_text_transformed(_hx, _hy + 14 * zoom, "E+" + string(grid_elev[c][r]), _el_sc, _el_sc, 0);
+            draw_text_transformed(_hx, _hy + 14 * zoom, "▲" + string(grid_elev[c][r]), _el_sc, _el_sc, 0);
         }
     }
 }
@@ -440,7 +456,7 @@ for (var i = 0; i < _len; i++) {
         draw_text_transformed(_vx, _vy - 26 * zoom, _badge_txt, 0.56 * zoom, 0.56 * zoom, 0);
 
         // G4: Bottom Role / Brace Tag on Top-Down Tactical Token (VGD / AST / SUP / BRACE)
-        var _is_br = (variable_struct_exists(_u, "is_bracing") && _u.is_bracing);
+        var _is_br = (variable_struct_exists(_u, "braced") && _u.braced);
         var _role_code = _is_br ? "BRACE" : ((_u.mech_type == "vanguard") ? "VGD" : ((_u.mech_type == "support") ? "SUP" : "AST"));
         var _role_col = _is_br ? make_color_rgb(100, 235, 255) : (_is_allied ? make_color_rgb(140, 240, 170) : make_color_rgb(255, 160, 140));
         draw_set_color(make_color_rgb(10, 16, 26));
@@ -516,7 +532,7 @@ if (state == COMBAT_STATE.MOVE_MODE && selected_unit_idx >= 0 && selected_unit_i
 
 if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     if (hover_c >= 0 && hover_r >= 0) {
-        var _tgt_stack = get_stack_at_tile(hover_c, hover_r, "ENEMY");
+        var _tgt_stack = get_stack_at_tile(hover_c, hover_r, "HOSTILE");
         if (array_length(_tgt_stack) > 0) {
             var _tgt_u = _tgt_stack[0];
             var _cur_u = units[selected_unit_idx];

@@ -100,7 +100,7 @@ if (deployment_deck_active) {
     exit;
 }
 
-// 4c. Global Retreat Shortcut to HQ Terminal (ESC closes Settings first if open!)
+// 4c. Global Retreat Shortcut to HQ Terminal (ESC cancels Settings/Modes first; only retreats in PLAYER_PHASE!)
 if (show_settings_modal && keyboard_check_pressed(vk_escape)) {
     show_settings_modal = false;
     scr_audio_play_ui("cancel");
@@ -108,13 +108,18 @@ if (show_settings_modal && keyboard_check_pressed(vk_escape)) {
 }
 var _gui_mx = device_mouse_x_to_gui(0);
 var _gui_my = device_mouse_y_to_gui(0);
-var _retreat_clicked = (!show_settings_modal && mouse_check_button_pressed(mb_left) && _gui_mx >= 1180 && _gui_mx <= 1350 && _gui_my >= 12 && _gui_my <= 48);
-if (!show_settings_modal && (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("H")) || _retreat_clicked)) {
+if (!show_settings_modal && state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)) {
     if (room_exists(rm_hq_terminal)) {
         room_goto(rm_hq_terminal);
         exit;
     }
 }
+
+// Responsive Stack Drawer Slide Animation
+var _cur_gw = display_get_gui_width();
+stack_drawer_w = clamp(floor(_cur_gw * 0.24), 260, 310);
+stack_drawer_target_x = stack_drawer_open ? (_cur_gw - stack_drawer_w) : (_cur_gw - 8);
+stack_drawer_x = lerp(stack_drawer_x, stack_drawer_target_x, 0.28);
 
 // 5. Camera Navigation (WASD / Drag / Wheel Zoom)
 var _pan_spd = 14.0 / max(0.5, zoom);
@@ -210,8 +215,9 @@ var _rclick = mouse_check_button_pressed(mb_right);
 hover_c = screen_to_iso_col(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 hover_r = screen_to_iso_row(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 
-// Check if mouse is hovering over interactive HUD regions
-var _hud_blocked = (_gui_my > 570) || (_gui_mx > 930) || (_gui_my < 95);
+// Check if mouse is hovering over interactive HUD regions (Responsive to live _gw/_gh & stack_drawer_x)
+var _cur_gh = display_get_gui_height();
+var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - 88) || (_gui_mx >= stack_drawer_x - 24);
 
 // =========================================================================
 // 8. COMBAT STATE MACHINE
@@ -448,6 +454,7 @@ switch (state) {
                             exit;
                         }
                         open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
+                        clash_prompt.just_opened = true;
                         exit;
                     }
                 }
@@ -809,7 +816,11 @@ switch (state) {
 
                 ai_unit_index = 0;
                 state_timer = 0;
-                select_unit(0);
+                var _first_alive = 0;
+                for (var _fa = 0; _fa < array_length(units); _fa++) {
+                    if (units[_fa].team == "ALLIED" && !units[_fa].is_destroyed) { _first_alive = _fa; break; }
+                }
+                select_unit(_first_alive);
                 add_log("[INITIATIVE RESET // TURN " + string(turn_number) + "] Player Platoon Initiative Restored (+AP)!");
 
                 // Check Procedural Nemesis Drop-Pod Ambush Incursion (Document 19)

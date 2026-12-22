@@ -2405,7 +2405,8 @@ if (instance_exists(obj_GameManager)) {
             }
         }
         var _used_allied_pilot_ids = [];
-        for (var m = 0; m < min(array_length(_sortie_list), 4); m++) {
+        if (!_is_prol_run) for (var m = 0; m < min(array_length(_sortie_list), 4); m++) {
+            if (m >= array_length(units) || units[m].team != "ALLIED") continue;
             var _dm_idx = _sortie_list[m];
             if (_dm_idx < 0 || _dm_idx >= array_length(_dmechs)) continue;
             var _dm = _dmechs[_dm_idx];
@@ -2638,8 +2639,8 @@ if (instance_exists(obj_GameManager)) {
             }
         }
 
-        // Living Galaxy Hostile Pilot Sync: Pull surviving AI faction pilots (including earned Veterans & Aces) into combat!
-        if (instance_exists(obj_NemesisManager)) {
+        // Living Galaxy Hostile Pilot Sync: Pull surviving AI faction pilots (skip during Prologue so Hyena crews stay authentic!)
+        if (!_is_prol_run && instance_exists(obj_NemesisManager)) {
             var _efac_raw = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? string_lower(string(_combat_ctx.faction)) : "faction_syndicate";
             var _efac_id = "faction_syndicate";
             if (string_pos("terran", _efac_raw) > 0 || _efac_raw == "faction_a") _efac_id = "faction_terran";
@@ -2859,26 +2860,11 @@ get_unit_sprite = function(_u) {
     var _type = _u.mech_type;
     var _act = _u.anim_state;
 
-    // Conventional Vehicles (veh_*) & Infantry (inf_*) -> Route to handcrafted 16-bit mecha sprites (no crude geometric placeholders!)
-    if (string_copy(_type, 1, 4) == "veh_" || string_copy(_type, 1, 4) == "inf_") {
-        if (_u.is_destroyed || _act == "destroyed" || _act == "defeat") return spr_ms_ironclad_destroyed;
-        if (string_pos("gunship", _type) > 0 || string_pos("tank", _type) > 0 || string_pos("artillery", _type) > 0 || string_pos("heavy", _type) > 0) {
-            return _is_back ? spr_ms_custom_tread_artillery_back_idle : spr_ms_custom_tread_artillery_idle;
-        }
-        if (string_pos("aero", _type) > 0 || string_pos("stiletto", _type) > 0 || string_pos("fighter", _type) > 0 || string_pos("skyhammer", _type) > 0) {
-            return _is_back ? spr_ms_custom_aero_striker_back_idle : spr_ms_custom_aero_striker_idle;
-        }
-        if (string_pos("sniper", _type) > 0 || string_pos("recon", _type) > 0 || string_pos("turret", _type) > 0) {
-            return _is_back ? spr_ms_custom_hover_sniper_back_idle : spr_ms_custom_hover_sniper_idle;
-        }
-        return _is_back ? spr_ms_aether_back_idle : spr_ms_aether_idle;
-    }
-
     if (_u.is_destroyed) {
         return spr_ms_ironclad_destroyed;
     }
 
-    // 1. Direct sprite asset override if defined on unit (docs/29)
+    // 1. Direct sprite asset override if defined on unit (preserves Era 0 spr_veh_* AND bespoke PMC sprites!)
     if (variable_struct_exists(_u, "sprite_asset") && sprite_exists(_u.sprite_asset)) {
         if (_is_back) {
             var _spr_name = sprite_get_name(_u.sprite_asset);
@@ -2887,9 +2873,8 @@ get_unit_sprite = function(_u) {
             if (_back_asset != -1 && sprite_exists(_back_asset)) {
                 return _back_asset;
             }
-        } else {
-            return _u.sprite_asset;
         }
+        return _u.sprite_asset;
     }
 
     // 2. Dynamic catalog lookup from obj_GameManager (Universal 100-Suit Catalog)
@@ -3081,6 +3066,10 @@ get_unit_sprite = function(_u) {
 get_unit_token_sprite = function(_u) {
     var _type = string_lower(variable_struct_exists(_u, "mech_type") ? _u.mech_type : "ironclad");
     var _lin = variable_struct_exists(_u, "lineage_idx") ? _u.lineage_idx : -1;
+    // Era 0 Conventional Vehicles use their authentic vehicle sprite on the hex counter!
+    if (string_copy(_type, 1, 4) == "veh_" && variable_struct_exists(_u, "sprite_asset") && sprite_exists(_u.sprite_asset)) {
+        return _u.sprite_asset;
+    }
     if (_type == "centurion") return spr_tok_centurion;
     if (_type == "ballista") return spr_tok_ballista;
     if (_type == "trenchcoat") return spr_tok_trenchcoat;
@@ -3752,10 +3741,10 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
 // =========================================================================
 // GIHREN'S GREED + FRONT MISSION BATTLEGROUP STACK & COMMAND BUS STATE
 // =========================================================================
-stack_drawer_open = true;
-stack_drawer_x = 1046.0;
-stack_drawer_target_x = 1046.0;
-stack_drawer_w = 320;
+stack_drawer_open = false; // Start collapsed for maximum clean tactical map visibility (click tab on right edge to expand)
+stack_drawer_w = clamp(floor(display_get_gui_width() * 0.24), 260, 310);
+stack_drawer_x = display_get_gui_width() - 8;
+stack_drawer_target_x = stack_drawer_x;
 
 split_mode_active = false;
 split_selected_units = {};

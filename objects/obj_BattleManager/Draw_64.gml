@@ -182,30 +182,30 @@ if (_cur_u != undefined) {
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_stat_x + 12, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
-    // AP Battery Pips
+    // AP Battery Pips (compact 13px stride so 8-10 AP never collides with Heat bar)
     var _ap_y = _stat_y + 8;
     draw_set_color(c_white);
     draw_text(_ap_x, _ap_y, "AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap));
     for (var p = 0; p < _cur_u.max_ap; p++) {
-        var _px = _ap_x + p * 16;
+        var _px = _ap_x + p * 13;
         var _py = _ap_y + 18;
         var _has_ap = (p < _cur_u.current_ap);
         draw_set_color(_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(26, 38, 30));
-        draw_rectangle(_px, _py, _px + 12, _py + 10, false);
+        draw_rectangle(_px, _py, _px + 10, _py + 10, false);
         draw_set_color(make_color_rgb(80, 255, 140));
-        draw_rectangle(_px, _py, _px + 12, _py + 10, true);
+        draw_rectangle(_px, _py, _px + 10, _py + 10, true);
     }
 
-    // Heat Gauge & J3 Alloy Trait Badge
-    var _heat_x = _ap_x + 120;
+    // Heat Gauge & Hull HP Bar
+    var _heat_x = _ap_x + 142;
     var _heat_y = _stat_y + 8;
-    var _h_norm = clamp(_cur_u.current_heat / _cur_u.max_heat, 0, 1);
+    var _h_norm = clamp(_cur_u.current_heat / max(1, _cur_u.max_heat), 0, 1);
     var _h_col = (_h_norm > 0.8) ? c_red : ((_h_norm > 0.5) ? c_orange : make_color_rgb(100, 200, 255));
     draw_set_color(c_white);
-    draw_text(_heat_x, _heat_y, "HEAT: " + string(floor(_cur_u.current_heat)) + "%");
-    scr_draw_snes_gauge(_heat_x, _heat_y + 18, 124, 12, _cur_u.current_heat, _cur_u.max_heat, _h_col);
+    draw_text(_heat_x, _heat_y, "HEAT: " + string(floor(_h_norm * 100)) + "%");
+    scr_draw_snes_gauge(_heat_x, _heat_y + 18, 118, 12, _cur_u.current_heat, max(1, _cur_u.max_heat), _h_col);
 
-    var _tr_x = _heat_x + 134;
+    var _tr_x = _heat_x + 128;
     var _tr_max_w = max(80, (_stat_x + _stat_w - 10) - _tr_x);
     var _u_trait = variable_struct_exists(_cur_u, "alloy_trait") ? string_upper(_cur_u.alloy_trait) : "STANDARD ALLOY";
     var _u_ace = (variable_struct_exists(_cur_u, "is_custom_ace") && _cur_u.is_custom_ace) ? "[ACE CUSTOM] | " : "";
@@ -216,11 +216,13 @@ if (_cur_u != undefined) {
     var _tr_full = _u_pace + _u_ace + "[" + _u_trait + "]" + _u_braced + _u_overheat;
     var _tr_sc = min(0.76, _tr_max_w / max(1, string_width(_tr_full)));
     draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : ((variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? make_color_rgb(255, 220, 80) : make_color_rgb(100, 240, 160)));
-    draw_text_transformed(_tr_x, _stat_y + 8, _tr_full, _tr_sc, _tr_sc, 0);
+    draw_text_transformed(_tr_x, _stat_y + 6, _tr_full, _tr_sc, _tr_sc, 0);
+    var _hp_c = floor(_cur_u.components.torso.cur);
+    var _hp_m = max(1, floor(_cur_u.components.torso.max));
+    var _hp_col = (_hp_c / _hp_m < 0.35) ? c_red : ((_hp_c / _hp_m < 0.65) ? c_yellow : c_lime);
     draw_set_color(make_color_rgb(200, 225, 250));
-    var _hl_full = "HULL: " + string(floor(_cur_u.components.torso.cur)) + "/" + string(floor(_cur_u.components.torso.max));
-    var _hl_sc = min(0.80, _tr_max_w / max(1, string_width(_hl_full)));
-    draw_text_transformed(_tr_x, _stat_y + 27, _hl_full, _hl_sc, _hl_sc, 0);
+    draw_text_transformed(_tr_x, _stat_y + 22, "HULL: " + string(_hp_c) + "/" + string(_hp_m), 0.72, 0.72, 0);
+    scr_draw_snes_gauge(_tr_x, _stat_y + 36, min(160, _tr_max_w - 4), 8, _hp_c, _hp_m, _hp_col);
 }
 
 
@@ -506,14 +508,14 @@ if (_dr_x < _gw - 30) {
 // 5. BOTTOM COMMAND RIBBON (x: 20 to min(1026, stack_drawer_x - 16), y: 704 to 754)
 // =========================================================================
 var _act_x = 20;
-var _act_y = 704;
-var _act_w = min(1010, stack_drawer_x - 36);
 var _act_h = 50;
+var _act_y = _gh - _act_h - 10;
+var _act_w = min(1010, stack_drawer_x - 36);
 
-// Plain-English Context Help Strip (y: 680..700)
-var _help_txt = "HOW TO PLAY: Click a BLUE hex to Move  |  Click [A] ATTACK then a RED enemy  |  [SPACE] End Turn";
-if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles give bonus accuracy & cover)";
-else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Hover a RED enemy to preview damage, then click to fire!";
+// Plain-English Context Help Strip (anchored cleanly above bottom bar)
+var _help_txt = "HOW TO PLAY: Click [M] MOVE for blue hexes  |  Click [A] ATTACK then a RED enemy  |  [SPACE] End Turn";
+if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles ▲ give +10% Hit & +15% DMG)";
+else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Hover a RED enemy to preview damage, then click to fire! (ESC to cancel)";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
@@ -583,7 +585,7 @@ for (var b = 0; b < _num_btns; b++) {
 
 // Collapsible Advanced Tactics Tray (y: 636..676)
 if (combat_tactics_open) {
-    var _tt_y = 636;
+    var _tt_y = _act_y - 68;
     var _tt_h = 40;
     var _tt_w = min(560, _act_w);
     var _tt_x = _act_x + _act_w - _tt_w;
@@ -629,12 +631,12 @@ if (combat_tactics_open) {
     }
 }
 draw_set_color(make_color_rgb(12, 18, 28));
-draw_rectangle(_act_x, 680, _act_x + _act_w, 700, false);
+draw_rectangle(_act_x, _act_y - 24, _act_x + _act_w, _act_y - 4, false);
 draw_set_color(make_color_rgb(35, 70, 105));
-draw_rectangle(_act_x, 680, _act_x + _act_w, 700, true);
+draw_rectangle(_act_x, _act_y - 24, _act_x + _act_w, _act_y - 4, true);
 draw_set_color(make_color_rgb(175, 225, 255));
 var _hlp_sc = min(0.78, (_act_w - 16) / max(1, string_width(_help_txt)));
-draw_text_transformed(_act_x + 8, 684, _help_txt, _hlp_sc, _hlp_sc, 0);
+draw_text_transformed(_act_x + 8, _act_y - 20, _help_txt, _hlp_sc, _hlp_sc, 0);
 
 // =========================================================================
 // 6. FLOATING COMBAT TEXT LAYER (GUI SPACE)
@@ -1668,6 +1670,7 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
         { id: "RETREAT", lbl: "[4] ABORT / RETREAT", desc: "Cancel engagement and retain full AP", col: make_color_rgb(180, 180, 195) }
     ];
 
+    var _cp_skip = (variable_struct_exists(clash_prompt, "just_opened") && clash_prompt.just_opened);
     for (var si = 0; si < 4; si++) {
         var _st = _stances[si];
         var _sb_x = _pm_x + 20;
@@ -1675,11 +1678,12 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
         var _sb_w = _pm_w - 40;
         var _sb_h = 42;
         var _sb_hov = (_mx >= _sb_x && _mx <= _sb_x + _sb_w && _my >= _sb_y && _my <= _sb_y + _sb_h);
-        if (_sb_hov && _click) {
+        if (!_cp_skip && _sb_hov && _click) {
             resolve_clash_prompt(_st.id);
         }
         scr_draw_snes_button(_sb_x, _sb_y, _sb_w, _sb_h, _st.lbl + "  —  " + _st.desc, _sb_hov, false, _st.col);
     }
+    if (_cp_skip) clash_prompt.just_opened = false;
 }
 
 // 10. Tactical Radio Comms Intercom Overlay (Doc 52 — hidden while Settings modal or SRW Cut-In is open)
