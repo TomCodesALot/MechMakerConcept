@@ -11393,30 +11393,180 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
 }
 
 // =========================================================================
-// CAMPAIGN VICTORY / GALACTIC DOMINATION MODAL (>= 75% PMC War Map Control)
+// MODULE 2: INTERACTIVE FACTION LEADER DIPLOMATIC ULTIMATUM MODAL
 // =========================================================================
-if (!debrief_modal_open && !campaign_victory_shown && !campaign_endless_mode && instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct") && obj_FactionManager.territory_control.pmc_pct >= 75) {
-    var _vw = 580; var _vh = 310;
-    var _vx0 = (_gw - _vw) * 0.5; var _vy0 = (_gh - _vh) * 0.5;
-    draw_set_alpha(0.78); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    draw_set_color(make_color_rgb(12, 20, 30)); draw_rectangle(_vx0, _vy0, _vx0 + _vw, _vy0 + _vh, false);
-    draw_set_color(make_color_rgb(255, 215, 60)); draw_rectangle(_vx0, _vy0, _vx0 + _vw, _vy0 + _vh, true);
+if (!title_screen_active && !debrief_modal_open && !scr_vn_is_active() && !show_settings_modal && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && is_struct(obj_GameManager.pending_ultimatum)) {
+    var _ul = obj_GameManager.pending_ultimatum;
+    var _uw = 700; var _uh = 350;
+    var _ux0 = floor((_gw - _uw) * 0.5); var _uy0 = floor((_gh - _uh) * 0.5);
+    draw_set_alpha(0.80); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    scr_draw_snes_panel(_ux0, _uy0, _uw, _uh, "PRIORITY BRIDGE HAIL // DIPLOMATIC ULTIMATUM", make_color_rgb(255, 85, 75), true, 0.04);
+
+    // Leader Portrait (120x120)
+    var _upx = _ux0 + 22; var _upy = _uy0 + 52;
+    draw_set_color(make_color_rgb(12, 16, 24));
+    draw_rectangle(_upx, _upy, _upx + 120, _upy + 120, false);
+    if (sprite_exists(_ul.portrait_spr)) {
+        draw_sprite_stretched(_ul.portrait_spr, 0, _upx + 2, _upy + 2, 116, 116);
+    }
+    draw_set_color(make_color_rgb(255, 95, 80));
+    draw_rectangle(_upx, _upy, _upx + 120, _upy + 120, true);
+
+    draw_set_color(make_color_rgb(255, 215, 80));
+    draw_text_transformed(_ux0 + 158, _uy0 + 54, string_upper(_ul.leader_name) + "  [" + string_upper(_ul.faction_name) + "]", 0.96, 0.96, 0);
+    draw_set_color(make_color_rgb(255, 120, 110));
+    draw_text_transformed(_ux0 + 158, _uy0 + 76, _ul.leader_title + "  |  Current Standing: " + string(_ul.standing), 0.80, 0.80, 0);
+    draw_set_color(c_white);
+    draw_text_ext(_ux0 + 158, _uy0 + 104, "\"" + _ul.message + "\"", 20, _uw - 180);
+
+    var _u_click = mouse_check_button_pressed(mb_left);
+    var _ub_y = _uy0 + 206;
+    var _ub_w = _uw - 44;
+    var _can_trib = (obj_GameManager.funds >= 60000);
+    var _can_brib = (obj_GameManager.funds >= 35000);
+
+    var _u1_hov = point_in_rectangle(_mx, _my, _ux0 + 22, _ub_y, _ux0 + 22 + _ub_w, _ub_y + 38);
+    var _u2_hov = point_in_rectangle(_mx, _my, _ux0 + 22, _ub_y + 44, _ux0 + 22 + _ub_w, _ub_y + 82);
+    var _u3_hov = point_in_rectangle(_mx, _my, _ux0 + 22, _ub_y + 88, _ux0 + 22 + _ub_w, _ub_y + 126);
+
+    if (_u1_hov && _u_click) {
+        if (obj_GameManager.resolve_ultimatum("TRIBUTE")) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+    } else if (_u2_hov && _u_click) {
+        obj_GameManager.resolve_ultimatum("DEFY");
+        scr_audio_play_ui("stamp");
+    } else if (_u3_hov && _u_click) {
+        if (obj_GameManager.resolve_ultimatum("BRIBE")) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+    }
+
+    scr_draw_snes_button(_ux0 + 22, _ub_y,      _ub_w, 38, "[1] PAY WAR TRIBUTE (-60,000 Cr)  —  Buy Peace (+25 Standing)", _u1_hov, false, _can_trib ? make_color_rgb(255, 200, 70) : make_color_rgb(130, 65, 65));
+    scr_draw_snes_button(_ux0 + 22, _ub_y + 44, _ub_w, 38, "[2] DEFY THEM!  —  +5 Pilot Resolve, +15 Rival Rep, Brace for Retaliation!", _u2_hov, false, make_color_rgb(255, 90, 80));
+    scr_draw_snes_button(_ux0 + 22, _ub_y + 88, _ub_w, 38, "[3] BRIBE LIAISON (-35,000 Cr)  —  Quietly Stall Sanctions (+12 Standing)", _u3_hov, false, _can_brib ? make_color_rgb(80, 210, 255) : make_color_rgb(130, 65, 65));
+}
+
+// =========================================================================
+// MODULE 2: SRW CAMPAIGN HALL OF FAME & GRAND VICTORY MODAL (ALL 4 PATHS)
+// =========================================================================
+var _has_grand_vic = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") && obj_GameManager.show_campaign_victory_modal);
+var _has_dom_vic   = (instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct") && obj_FactionManager.territory_control.pmc_pct >= 75);
+if (!title_screen_active && !debrief_modal_open && !campaign_victory_shown && !campaign_endless_mode && (_has_grand_vic || _has_dom_vic)) {
+    var _vw = 880; var _vh = 560;
+    var _vx0 = floor((_gw - _vw) * 0.5); var _vy0 = floor((_gh - _vh) * 0.5);
+    draw_set_alpha(0.84); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    scr_draw_snes_panel(_vx0, _vy0, _vw, _vh, "IRON VANGUARD // CAMPAIGN HALL OF FAME & VICTORY EPILOGUE", make_color_rgb(255, 215, 70), true, 0.04);
+
+    var _vd = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.campaign_victory_data)) ? obj_GameManager.campaign_victory_data : {
+        path: "WARLORD",
+        title: "GALACTIC DOMINATION",
+        subtitle: "Sovereign PMC Hegemony Across Sol",
+        quote: "\"Steel forged in the belt now commands the stars.\"",
+        chronicle: "Iron Ridge PMC has secured overwhelming strategic dominance over the theater, forcing every superpower to recognize your sovereign charter."
+    };
+
+    // Left Column: Victory Epilogue & Campaign Ledger
+    var _lcx = _vx0 + 24; var _lcw = 390;
     draw_set_color(make_color_rgb(255, 225, 90));
-    draw_text_transformed(_vx0 + 24, _vy0 + 20, "== GALACTIC DOMINATION // CAMPAIGN VICTORY ==", 1.05, 1.05, 0);
-    draw_set_color(make_color_rgb(180, 230, 255));
-    draw_text(_vx0 + 24, _vy0 + 58, "Iron Ridge PMC has secured " + string(obj_FactionManager.territory_control.pmc_pct) + "% of the Cascadia Theater!");
-    var _v_fleet = (!is_undefined(_gm) && variable_struct_exists(_gm, "inventory")) ? array_length(_gm.inventory.deployable_mechs) : 0;
-    var _v_funds = (!is_undefined(_gm)) ? _gm.funds : 0;
-    draw_set_color(make_color_rgb(120, 255, 170));
-    draw_text(_vx0 + 24, _vy0 + 96, "* Active Mobile Suit Fleet: " + string(_v_fleet) + " Units");
-    draw_text(_vx0 + 24, _vy0 + 122, "* PMC War Chest: " + string(_v_funds) + " Cr");
-    draw_text(_vx0 + 24, _vy0 + 148, "* Strategic Status: Dominant Interstellar Power");
-    var _end_hov = point_in_rectangle(_mx, _my, _vx0 + 110, _vy0 + 230, _vx0 + 470, _vy0 + 274);
+    var _v_ttl = "== " + string_upper(variable_struct_get(_vd, "title") ?? "CAMPAIGN VICTORY") + " ==";
+    var _v_sc = min(1.05, _lcw / max(1, string_width(_v_ttl)));
+    draw_text_transformed(_lcx, _vy0 + 52, _v_ttl, _v_sc, _v_sc, 0);
+
+    draw_set_color(make_color_rgb(110, 225, 255));
+    draw_text_transformed(_lcx, _vy0 + 80, "PATH: " + string_upper(variable_struct_get(_vd, "path") ?? "WARLORD") + "  |  " + string(variable_struct_get(_vd, "subtitle") ?? ""), 0.80, 0.80, 0);
+
+    draw_set_color(make_color_rgb(230, 220, 160));
+    draw_text_ext(_lcx, _vy0 + 108, string(variable_struct_get(_vd, "quote") ?? ""), 18, _lcw);
+
+    draw_set_color(make_color_rgb(200, 220, 240));
+    draw_text_ext(_lcx, _vy0 + 158, string(variable_struct_get(_vd, "chronicle") ?? ""), 19, _lcw);
+
+    var _v_turns = instance_exists(obj_GameManager) ? obj_GameManager.current_turn : 1;
+    var _v_era   = instance_exists(obj_GameManager) ? obj_GameManager.timeline_era : 1;
+    var _v_funds = instance_exists(obj_GameManager) ? obj_GameManager.funds : 0;
+    var _v_fleet = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "inventory")) ? array_length(obj_GameManager.inventory.deployable_mechs) : 0;
+    var _v_pct   = (instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct")) ? obj_FactionManager.territory_control.pmc_pct : 0;
+
+    draw_set_color(make_color_rgb(16, 28, 42));
+    draw_rectangle(_lcx, _vy0 + 290, _lcx + _lcw, _vy0 + 474, false);
+    draw_set_color(make_color_rgb(70, 130, 180));
+    draw_rectangle(_lcx, _vy0 + 290, _lcx + _lcw, _vy0 + 474, true);
+    draw_set_color(make_color_rgb(255, 215, 80));
+    draw_text(_lcx + 12, _vy0 + 300, "SOVEREIGN CAMPAIGN TELEMETRY:");
+    draw_set_color(make_color_rgb(130, 255, 175));
+    draw_text(_lcx + 12, _vy0 + 328, "* Campaign Duration: Turn " + string(_v_turns) + " (Era " + string(_v_era) + ")");
+    draw_text(_lcx + 12, _vy0 + 354, "* War Map Control: " + string(_v_pct) + "% of Theater");
+    draw_text(_lcx + 12, _vy0 + 380, "* Sovereign War Chest: " + string(_v_funds) + " Cr");
+    draw_text(_lcx + 12, _vy0 + 406, "* Active Mobile Suit Fleet: " + string(_v_fleet) + " Frames");
+    var _v_bps = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "certified_blueprints")) ? array_length(obj_GameManager.certified_blueprints) : 0;
+    draw_text(_lcx + 12, _vy0 + 432, "* Certified Blueprints Forged: " + string(_v_bps) + " Specs");
+
+    // Right Column: Top Surviving Aces, Memorial Wall & Blueprint Legacy
+    var _rcx = _vx0 + 436; var _rcw = 420;
+    draw_set_color(make_color_rgb(14, 22, 34));
+    draw_rectangle(_rcx, _vy0 + 52, _rcx + _rcw, _vy0 + 224, false);
+    draw_set_color(make_color_rgb(255, 215, 70));
+    draw_rectangle(_rcx, _vy0 + 52, _rcx + _rcw, _vy0 + 224, true);
+    draw_text(_rcx + 12, _vy0 + 60, "TOP SURVIVING SQUADRON ACES:");
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+        var _rpl = obj_GameManager.facilities.roster_pilots;
+        var _shown_a = 0;
+        for (var ai = 0; ai < array_length(_rpl) && _shown_a < 4; ai++) {
+            var _ap = _rpl[ai];
+            if (!is_struct(_ap) || !(variable_struct_get(_ap, "is_alive") ?? true)) continue;
+            scr_pilot_ensure_stats(_ap);
+            var _ay = _vy0 + 86 + _shown_a * 32;
+            draw_set_color(_ap.is_ace ? make_color_rgb(255, 225, 80) : c_white);
+            var _al = (_ap.is_ace ? "[ACE] " : "[" + string(_ap.rank) + "] ") + _ap.name + "  —  " + string(_ap.kills) + " Kills";
+            var _asc = min(0.84, (_rcw - 24) / max(1, string_width(_al)));
+            draw_text_transformed(_rcx + 14, _ay, _al, _asc, _asc, 0);
+            _shown_a++;
+        }
+    }
+
+    // Fallen Memorial Wall Tribute
+    draw_set_color(make_color_rgb(22, 14, 18));
+    draw_rectangle(_rcx, _vy0 + 236, _rcx + _rcw, _vy0 + 350, false);
+    draw_set_color(make_color_rgb(200, 90, 90));
+    draw_rectangle(_rcx, _vy0 + 236, _rcx + _rcw, _vy0 + 350, true);
+    draw_text(_rcx + 12, _vy0 + 244, "IN MEMORIAM // FALLEN PILOTS:");
+    var _mem = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pmc_memorial_wall") && is_array(obj_GameManager.pmc_memorial_wall)) ? obj_GameManager.pmc_memorial_wall : [];
+    if (array_length(_mem) == 0) {
+        draw_set_color(make_color_rgb(130, 235, 160));
+        draw_text_transformed(_rcx + 14, _vy0 + 276, "Zero Permanent Casualties — Every Pilot Returned Home.", 0.82, 0.82, 0);
+    } else {
+        for (var mi = 0; mi < min(3, array_length(_mem)); mi++) {
+            var _mm = _mem[mi];
+            draw_set_color(make_color_rgb(235, 175, 175));
+            draw_text_transformed(_rcx + 14, _vy0 + 270 + mi * 24, "† " + string(_mm.name) + " (" + string(_mm.rank) + ", " + string(_mm.kills) + " Kills)", 0.80, 0.80, 0);
+        }
+    }
+
+    // Certified Blueprint Legacy
+    draw_set_color(make_color_rgb(14, 24, 34));
+    draw_rectangle(_rcx, _vy0 + 362, _rcx + _rcw, _vy0 + 474, false);
+    draw_set_color(make_color_rgb(80, 210, 255));
+    draw_rectangle(_rcx, _vy0 + 362, _rcx + _rcw, _vy0 + 474, true);
+    draw_text(_rcx + 12, _vy0 + 370, "FOUNDRY BLUEPRINT LEGACY:");
+    var _cbps = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "certified_blueprints") && is_array(obj_GameManager.certified_blueprints)) ? obj_GameManager.certified_blueprints : [];
+    if (array_length(_cbps) == 0) {
+        draw_set_color(make_color_rgb(160, 190, 210));
+        draw_text_transformed(_rcx + 14, _vy0 + 402, "Victory won with frontline mercenary refits.", 0.82, 0.82, 0);
+    } else {
+        for (var bi = 0; bi < min(3, array_length(_cbps)); bi++) {
+            var _cbp = _cbps[bi];
+            draw_set_color(make_color_rgb(180, 235, 255));
+            draw_text_transformed(_rcx + 14, _vy0 + 396 + bi * 24, "* [" + string(variable_struct_get(_cbp, "locked_grade") ?? "B") + "] " + string(_cbp.name) + " (CR " + string(variable_struct_get(_cbp, "combat_rating") ?? 500) + ")", 0.80, 0.80, 0);
+        }
+    }
+
+    var _end_hov = point_in_rectangle(_mx, _my, _vx0 + 210, _vy0 + 494, _vx0 + 670, _vy0 + 540);
     if (_end_hov && _raw_click) {
+        if (instance_exists(obj_GameManager)) {
+            obj_GameManager.save_hall_of_fame_entry(_vd);
+            obj_GameManager.show_campaign_victory_modal = false;
+        }
         campaign_victory_shown = true;
         campaign_endless_mode = true;
         scr_audio_play_ui("confirm");
-        show_toast("ENDLESS MERCENARY OPERATIONS UNLOCKED!", c_lime);
+        show_toast("RECORDED TO HALL OF FAME! ENDLESS SANDBOX UNLOCKED!", c_lime);
     }
-    scr_draw_snes_button(_vx0 + 110, _vy0 + 230, 360, 44, "[CONTINUE ENDLESS MERCENARY OPS]", _end_hov, false, make_color_rgb(255, 215, 60));
+    scr_draw_snes_button(_vx0 + 210, _vy0 + 494, 460, 46, ">> RECORD TO HALL OF FAME & CONTINUE ENDLESS SANDBOX <<", _end_hov, false, make_color_rgb(255, 215, 70));
 }

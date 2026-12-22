@@ -105,6 +105,98 @@ crisis_defeated = false;
 
 // 3b-iii. Corporate Espionage & Pilot Poaching State (Goal E)
 pending_poaching_offer = undefined;
+pending_ultimatum = undefined;
+ultimatum_cooldown = 0;
+
+/// @function resolve_ultimatum(_choice)
+/// @description Resolves a Faction Leader Diplomatic Ultimatum ("TRIBUTE", "DEFY", "BRIBE").
+resolve_ultimatum = function(_choice) {
+    if (is_undefined(pending_ultimatum) || !is_struct(pending_ultimatum)) return false;
+    var _u = pending_ultimatum;
+    var _fm = instance_exists(obj_FactionManager) ? obj_FactionManager : undefined;
+    if (_choice == "TRIBUTE") {
+        if (funds < 60000) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED 60,000 Cr TO PAY DIPLOMATIC TRIBUTE!", c_red);
+            return false;
+        }
+        spend_funds(60000);
+        if (!is_undefined(_fm)) _fm.modify_standing(_u.faction_id, 25);
+        array_push(last_turn_events, "* ULTIMATUM SETTLED: Paid 60,000 Cr tribute to " + _u.faction_name + " (+25 Standing).");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TRIBUTE PAID: " + _u.faction_name + " stands down (+25 Rep).", c_yellow);
+    } else if (_choice == "BRIBE") {
+        if (funds < 35000) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED 35,000 Cr TO BRIBE LIAISON!", c_red);
+            return false;
+        }
+        spend_funds(35000);
+        if (!is_undefined(_fm)) _fm.modify_standing(_u.faction_id, 12);
+        array_push(last_turn_events, "* LIAISON BRIBED: Quietly stalled " + _u.faction_name + " sanctions (-35,000 Cr, +12 Standing).");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("LIAISON BRIBED: " + _u.faction_name + " delayed (+12 Rep).", c_aqua);
+    } else {
+        if (variable_struct_exists(facilities, "roster_pilots")) {
+            for (var pi = 0; pi < array_length(facilities.roster_pilots); pi++) {
+                var _rp = facilities.roster_pilots[pi];
+                if (is_struct(_rp) && _rp.is_alive) {
+                    scr_pilot_ensure_stats(_rp);
+                    _rp.resolve = min(99, _rp.resolve + 5);
+                    _rp.morale = min(100, (variable_struct_get(_rp, "morale") ?? 75) + 12);
+                }
+            }
+        }
+        if (!is_undefined(_fm)) {
+            _fm.modify_standing(_u.faction_id, -10);
+            if (_u.rival_id != "") _fm.modify_standing(_u.rival_id, 15);
+        }
+        array_push(last_turn_events, "! DEFIED " + string_upper(_u.leader_name) + ": Squadron Resolve +5! Hostile retaliation fleet mobilized!");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("DEFIED " + _u.faction_name + "! (+5 Pilot Resolve, +15 Rival Rep!)", make_color_rgb(255, 110, 80));
+    }
+    pending_ultimatum = undefined;
+    ultimatum_cooldown = 6;
+    return true;
+};
+
+/// @function save_hall_of_fame_entry(_vdata)
+/// @description Appends a completed campaign record to persistent hall_of_fame.json.
+save_hall_of_fame_entry = function(_vdata) {
+    try {
+        var _entries = [];
+        if (file_exists("hall_of_fame.json")) {
+            var _fr = file_text_open_read("hall_of_fame.json");
+            if (_fr != -1) {
+                var _raw = file_text_read_string(_fr);
+                file_text_close(_fr);
+                var _parsed = json_parse(_raw);
+                if (is_array(_parsed)) _entries = _parsed;
+            }
+        }
+        var _aces_n = 0;
+        if (variable_struct_exists(facilities, "roster_pilots")) {
+            for (var pi = 0; pi < array_length(facilities.roster_pilots); pi++) {
+                if (is_struct(facilities.roster_pilots[pi]) && (variable_struct_get(facilities.roster_pilots[pi], "is_ace") ?? false)) _aces_n++;
+            }
+        }
+        var _entry = {
+            commander: (variable_struct_exists(pmc_profile, "commander_name") ? pmc_profile.commander_name : "Commander Vance"),
+            victory_path: is_struct(_vdata) ? (variable_struct_get(_vdata, "path") ?? "WARLORD") : "WARLORD",
+            victory_title: is_struct(_vdata) ? (variable_struct_get(_vdata, "title") ?? "GALACTIC DOMINATION") : "GALACTIC DOMINATION",
+            turns: current_turn,
+            era: timeline_era,
+            funds: funds,
+            aces: _aces_n,
+            fallen: (variable_instance_exists(self, "pmc_memorial_wall") && is_array(pmc_memorial_wall)) ? array_length(pmc_memorial_wall) : 0,
+            blueprints: (variable_instance_exists(self, "certified_blueprints") && is_array(certified_blueprints)) ? array_length(certified_blueprints) : 0,
+            date: string(current_year) + "-" + string(current_month) + "-" + string(current_day)
+        };
+        array_push(_entries, _entry);
+        var _fw = file_text_open_write("hall_of_fame.json");
+        if (_fw != -1) {
+            file_text_write_string(_fw, json_stringify(_entries));
+            file_text_close(_fw);
+        }
+    } catch (_ex) {
+        show_debug_message("[Hall of Fame] Save warning: " + string(_ex));
+    }
+};
 
 // 3c. Timeline Tech Eras & Progression (docs/27 & doc 38 Prometheus Catalyst)
 timeline_era = 0; // 0 = Conventional Steel & Jet Fuel, 1 = First Mover Catalyst, 2 = Industrial Escalation, 3 = Total War, 4 = Apex Crisis
@@ -1953,6 +2045,36 @@ end_turn = function() {
         // E3: Rotate Daily Custom-Alloy Faction Bounty
         active_alloy_bounty = rotate_alloy_bounty(current_turn);
         array_push(last_turn_events, "* BOUNTY BOARD: " + active_alloy_bounty.faction_name + " requests 2x [" + active_alloy_bounty.req_trait + "] Ingots (+48,000 Cr).");
+
+        // Module 2: Faction Leader Diplomatic Ultimatum Trigger (Standing <= -35, or <= -25 if arming their enemy)
+        if (ultimatum_cooldown > 0) ultimatum_cooldown--;
+        if (ultimatum_cooldown <= 0 && is_undefined(pending_ultimatum) && has_completed_prologue && current_turn >= 5) {
+            var _ul_defs = [
+                { fid: "faction_a", rival: "faction_b", name: "Terran Coalition", leader: "General Deborah Vance", title: "Supreme Director", spr: spr_portrait_vance, msg: "Your mercenary foundry has crossed the Federation's red line. Pay war reparations immediately, or our orbital cruisers will blockade the Hephaestus!" },
+                { fid: "faction_b", rival: "faction_a", name: "Outer Colony League", leader: "Fleet Cmdr. Cassian Vane", title: "Colony Marshal", spr: spr_portrait_cassian, msg: "You profiteer off Spacenoid blood while arming Earth's warlords. Remit an indemnity to the League now — or face our interceptor wings." },
+                { fid: "faction_c", rival: "faction_a", name: "Rim-Syndicate Cartel", leader: "Madame Rosalind Cruz", title: "Queen of Slag", spr: spr_portrait_cruz, msg: "Nobody shorts the Syndicate and keeps their docking bay intact, darling. Cough up the tribute or we'll strip your foundry for scrap." },
+                { fid: "faction_d", rival: "faction_b", name: "Apex Zaibatsu", leader: "Director Renzo Takahashi", title: "Executive Zero", spr: spr_portrait_renzo, msg: "Your unauthorized chassis proliferation violates Zaibatsu patent sovereignty. Settle the licensing penalty now or face hostile corporate liquidation." }
+            ];
+            for (var ui = 0; ui < array_length(_ul_defs); ui++) {
+                var _ud = _ul_defs[ui];
+                var _ustd = obj_FactionManager.get_standing(_ud.fid);
+                var _arming_rival = (variable_struct_exists(obj_FactionManager.mass_production_contracts, _ud.rival) && variable_struct_get(obj_FactionManager.mass_production_contracts, _ud.rival).replaced);
+                if (_ustd <= -35 || (_arming_rival && _ustd <= -25)) {
+                    pending_ultimatum = {
+                        faction_id: _ud.fid,
+                        rival_id: _ud.rival,
+                        faction_name: _ud.name,
+                        leader_name: _ud.leader,
+                        leader_title: _ud.title,
+                        portrait_spr: _ud.spr,
+                        message: _ud.msg,
+                        standing: _ustd
+                    };
+                    array_push(last_turn_events, "! DIPLOMATIC ULTIMATUM: " + _ud.leader + " (" + _ud.name + ") is hailing the bridge!");
+                    break;
+                }
+            }
+        }
     }
 
     // 6b. Dreadnought Flagship & Rival Corporate Evaluation (Doc 23)

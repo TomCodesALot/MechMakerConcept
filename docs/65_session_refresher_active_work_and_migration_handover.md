@@ -59,9 +59,12 @@
   * Added **`[PROVE IN LIVE TRIAL]`** combat override button on Phase 4 rejection — winning the Proving Grounds battle in `rm_combat` overrides rejection and awards the contract + signing bounty.
   * Upgraded per-turn royalties to scale by **live Faction Territory Control %** (`0.55x–1.85x`) × **Exported Blueprint Grade** (`1.0x–1.65x`), plus an **18%/turn Arms-Dealer Diplomatic Scandal** risk when arming both sides of an active war.
   * Fixed combat `mass_production_contracts` key mapping (`faction_a/b/c/d`): hostile factions now deploy **your actual exported custom mech** (exported sprite, faction livery tint, grade-scaled hull, and `blueprint_exploited` Arms-Dealer Paradox bonus) in tactical combat!
-- [ ] **Modules 2–5 (Remaining 1.0 Roadmap — `/grill-me` before each):**
-  * **Module 2 (NEXT):** Era 2–4 Story Arc, Faction Ultimatums & Campaign Hall of Fame (4 Grand Endings).
-  * **Module 3:** Combat Mission Variety (Base Siege, Convoy Escort, Multi-Phase Crisis Boss) & Faction AI Doctrines.
+- [x] **Module 2 (1.0) — Era 2–4 Story Arc, Faction Ultimatums & Campaign Hall of Fame:**
+  * Upgraded all 3 Era escalation VN briefings (`ep_era2_industrial_escalation`, `ep_era3_total_strategic_war`, `ep_era4_apex_crisis`) with faction-leader portraits (`Vance`, `Cassian`, `Node 0-Prime`) and 3-way modern-economy strategic choices.
+  * Added **Interactive Faction Leader Diplomatic Ultimatum Modal** (`pending_ultimatum` / `resolve_ultimatum` in `obj_GameManager` & `obj_HQTerminal/Draw_64.gml`) triggering when a superpower hits `<= -35` standing (or `<= -25` while arming their rival) with `[PAY TRIBUTE]`, `[DEFY THEM!]`, and `[BRIBE LIAISON]`.
+  * Built the **Full SRW Campaign Hall of Fame & Grand Victory Modal** covering all 4 victory paths (`MONOPOLIST`, `WARLORD`, `ARCHEOTECH`, `CRISIS_SAVIOR`), honoring Top Surviving Aces, Fallen Memorial Wall, Certified Blueprint Legacy, persistent `hall_of_fame.json`, and `[CONTINUE ENDLESS SANDBOX]`.
+- [ ] **Modules 3–5 (Remaining 1.0 Roadmap — `/grill-me` before each):**
+  * **Module 3 (NEXT):** Combat Mission Variety (Base Siege, Convoy Escort, Multi-Phase Crisis Boss) & Faction AI Doctrines.
   * **Module 4 (Stage 5B):** Remaining Wave 1b GBA SRW Portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`) + P1 visual/perf polish.
   * **Module 5:** 3 Save Slots + Autosave, Difficulty Presets & Standalone Windows/Linux Packaging.
 
