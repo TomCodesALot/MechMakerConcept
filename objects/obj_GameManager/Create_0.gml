@@ -1835,11 +1835,14 @@ end_turn = function() {
         }
 
         var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d"];
+        var _t_pct_keys = ["terran_pct", "colony_pct", "syndicate_pct", "zaibatsu_pct"];
+        var _licensed_factions = [];
         for (var fk = 0; fk < 4; fk++) {
             var _fid = _f_keys[fk];
             if (variable_struct_exists(_fm.mass_production_contracts, _fid)) {
                 var _mp = variable_struct_get(_fm.mass_production_contracts, _fid);
                 if (_mp.replaced) {
+                    array_push(_licensed_factions, _fid);
                     var _stage = variable_struct_get(_mp, "adoption_stage") ?? "MATURE";
                     if (_stage == "TOOLING") {
                         _mp.tooling_turns_remaining = max(0, (variable_struct_get(_mp, "tooling_turns_remaining") ?? 2) - 1);
@@ -1853,11 +1856,33 @@ end_turn = function() {
                     } else {
                         _mp.active_frontline_units = min(250, (variable_struct_get(_mp, "active_frontline_units") ?? 50) + irandom_range(12, 22));
                         var _unit_multiplier = max(1.0, _mp.active_frontline_units / 50.0);
-                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier);
+                        // Module 1: Scale royalties by Faction Territory Control % & Certified Blueprint Grade (C/B/A/S)
+                        var _terr_pct = variable_struct_exists(_fm.territory_control, _t_pct_keys[fk]) ? variable_struct_get(_fm.territory_control, _t_pct_keys[fk]) : 25;
+                        var _terr_mult = clamp(_terr_pct / 25.0, 0.55, 1.85);
+                        var _eg = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
+                        var _grade_mult = (_eg == "S" || _eg == "S_GRADE_MASTERWORK") ? 1.65 : ((_eg == "A") ? 1.35 : ((_eg == "B") ? 1.15 : 1.0));
+                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult);
                         funds += _royalty;
                         _mp.cumulative_royalties_paid = (variable_struct_get(_mp, "cumulative_royalties_paid") ?? 0) + _royalty;
-                        array_push(last_turn_events, "* Mass-Production Royalty (" + _mp.faction_name + "): +" + string(_royalty) + " Cr (" + string(_mp.active_frontline_units) + " active units in service).");
+                        array_push(last_turn_events, "* Mass-Production Royalty (" + _mp.faction_name + "): +" + string(_royalty) + " Cr [Terr " + string(_terr_pct) + "% | Grade " + string_copy(_eg, 1, 1) + " | " + string(_mp.active_frontline_units) + " units]");
                     }
+                }
+            }
+        }
+
+        // Module 1: Playing Both Sides — Arms-Dealer Diplomatic Scandal Risk (18%/turn if arming 2 warring powers)
+        if (array_length(_licensed_factions) >= 2 && variable_instance_exists(_fm, "diplomatic_relations") && is_struct(_fm.diplomatic_relations)) {
+            var _rel_names = variable_struct_get_names(_fm.diplomatic_relations);
+            for (var rni = 0; rni < array_length(_rel_names); rni++) {
+                var _rel = variable_struct_get(_fm.diplomatic_relations, _rel_names[rni]);
+                if (!is_struct(_rel) || _rel.state != "WAR") continue;
+                var _has_f1 = (array_get_index(_licensed_factions, _rel.f1) != -1);
+                var _has_f2 = (array_get_index(_licensed_factions, _rel.f2) != -1);
+                if (_has_f1 && _has_f2 && irandom(99) < 18) {
+                    _fm.modify_standing(_rel.f1, -10);
+                    _fm.modify_standing(_rel.f2, -10);
+                    array_push(last_turn_events, "! ARMS-DEALER SCANDAL: Leaked manifests caught you arming BOTH " + _rel.name_1 + " & " + _rel.name_2 + " during open war! (-10 Rep with both)");
+                    break;
                 }
             }
         }

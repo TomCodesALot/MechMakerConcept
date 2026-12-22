@@ -720,6 +720,18 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                 var _contract_bonus_cr = 0;
                 if (variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context)) {
                     var _ctx = obj_GameManager.active_combat_context;
+                    // Module 1: Live Fly-Off Combat Trial Override — Winning awards the Procurement Contract!
+                    if (_is_win && variable_struct_exists(_ctx, "is_flyoff_trial") && _ctx.is_flyoff_trial && instance_exists(obj_FactionManager)) {
+                        var _tfid = variable_struct_get(_ctx, "trial_faction_id") ?? "faction_a";
+                        var _tmech = variable_struct_get(_ctx, "trial_mech");
+                        var _tres  = variable_struct_get(_ctx, "trial_result");
+                        if (is_struct(_tmech)) {
+                            if (!is_struct(_tres)) _tres = { composite_score: 88, passed: true, grade: "GRADE A" };
+                            _tres.passed = true;
+                            _tres.composite_score = max(85, variable_struct_get(_tres, "composite_score") ?? 85);
+                            obj_FactionManager.award_procurement_contract(_tfid, _tmech, _tres);
+                        }
+                    }
                     // Complete active sortie contract if launched from Contracts tab
                     if (_is_win && variable_struct_exists(_ctx, "contract_id") && _ctx.contract_id != "" && instance_exists(obj_FactionManager)) {
                         for (var ci = array_length(obj_FactionManager.active_contracts) - 1; ci >= 0; ci--) {

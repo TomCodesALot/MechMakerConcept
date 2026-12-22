@@ -1775,7 +1775,10 @@ run_procurement_trial = function(_faction_id, _mech) {
         _pedigree_rating = variable_struct_get(_mech.combat_pedigree, "pedigree_rating") ?? "UNTESTED";
     }
 
-    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus) * 10.0) / 10.0;
+    // Certified Blueprint Grade Bonus (Hangar 3.0 -> Fly-Off Arena bridge)
+    var _cert_g = string_upper(string(variable_struct_get(_mech, "locked_grade") ?? (variable_struct_get(_mech, "quality_grade") ?? "C")));
+    var _cert_pts = (_cert_g == "S" || _cert_g == "S_GRADE_MASTERWORK") ? 12.0 : ((_cert_g == "A") ? 8.0 : ((_cert_g == "B") ? 4.0 : 0.0));
+    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts) * 10.0) / 10.0;
 
     // S-Grade Masterwork OSS Pitch Score Bonus (+25% multiplier) (Goal D)
     var _oss_bonus_pct = 0.0;
@@ -1848,8 +1851,13 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
 
     _mp.replaced = true;
     _mp.adoption_role = _adopted_role;
+    _mp.adopted_role = _adopted_role;
     _mp.replacement_name = _mech.name;
-    _mp.replacement_blueprint_id = variable_struct_get(_mech, "blueprint_id") ?? "bp_custom";
+    _mp.replacement_blueprint_id = variable_struct_get(_mech, "blueprint_id") ?? (variable_struct_get(_mech, "id") ?? "bp_custom");
+    _mp.exported_grade = variable_struct_get(_mech, "locked_grade") ?? _q_grade;
+    _mp.exported_sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
+    _mp.exported_armor = variable_struct_get(_mech, "armor_rating") ?? 700;
+    _mp.exported_combat_rating = variable_struct_get(_mech, "combat_rating") ?? 500;
     _mp.combat_bonus = max(_is_upgrade ? _mp.combat_bonus + 4 : 18, floor(_trial_result.composite_score / 5));
     _mp.adoption_stage = "TOOLING";
     _mp.tooling_turns_remaining = 2;
@@ -1960,7 +1968,10 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         _pedigree_rating = variable_struct_get(_mech.combat_pedigree, "pedigree_rating") ?? "UNTESTED";
     }
 
-    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus) * 10.0) / 10.0;
+    // Certified Blueprint Grade Bonus (Hangar 3.0 -> Fly-Off Arena bridge)
+    var _cert_g = string_upper(string(variable_struct_get(_mech, "locked_grade") ?? (variable_struct_get(_mech, "quality_grade") ?? "C")));
+    var _cert_pts = (_cert_g == "S" || _cert_g == "S_GRADE_MASTERWORK") ? 12.0 : ((_cert_g == "A") ? 8.0 : ((_cert_g == "B") ? 4.0 : 0.0));
+    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts) * 10.0) / 10.0;
 
     // S-Grade Masterwork OSS Pitch Score Bonus (+25% multiplier) (Goal D)
     var _oss_bonus_pct = 0.0;

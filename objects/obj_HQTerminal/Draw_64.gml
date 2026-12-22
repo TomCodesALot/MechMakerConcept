@@ -6790,12 +6790,38 @@ else if (active_tab == 2) {
             draw_rectangle(_tr_x, _arena_y, _tr_x + _col1_w, _arena_y + _arena_h, true);
 
             draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text(_tr_x + 12, _arena_y + 10, "HANGAR MECHS (CHOOSE CANDIDATE):");
+            draw_text(_tr_x + 12, _arena_y + 10, "CERTIFIED BLUEPRINTS & HANGAR MECHS:");
 
-            var _mechs = _gm.inventory.deployable_mechs;
+            // Module 1: Combine Hangar 3.0 Certified Blueprints (with locked Grade bonus) + Deployable Mechs
+            var _mechs = [];
+            if (variable_instance_exists(_gm, "certified_blueprints") && is_array(_gm.certified_blueprints)) {
+                for (var cbi = 0; cbi < array_length(_gm.certified_blueprints); cbi++) {
+                    var _cb = _gm.certified_blueprints[cbi];
+                    if (!is_struct(_cb)) continue;
+                    var _cb_g = string_upper(string(variable_struct_get(_cb, "locked_grade") ?? "B"));
+                    array_push(_mechs, {
+                        name: _cb.name,
+                        blueprint_id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
+                        locked_grade: _cb_g,
+                        quality_grade: _cb_g,
+                        is_certified_bp: true,
+                        sprite_asset: variable_struct_get(_cb, "sprite_asset") ?? -1,
+                        armor_rating: variable_struct_get(_cb, "armor_rating") ?? 750,
+                        power_output: variable_struct_get(_cb, "power_output") ?? 12,
+                        speed: variable_struct_get(_cb, "speed") ?? 65,
+                        combat_rating: variable_struct_get(_cb, "combat_rating") ?? 520,
+                        cost_cr: variable_struct_get(_cb, "cost_cr") ?? 160000,
+                        status: "CERTIFIED [" + _cb_g + "]"
+                    });
+                }
+            }
+            for (var dmi = 0; dmi < array_length(_gm.inventory.deployable_mechs); dmi++) {
+                array_push(_mechs, _gm.inventory.deployable_mechs[dmi]);
+            }
+
             if (array_length(_mechs) == 0) {
                 draw_set_color(make_color_rgb(160, 180, 200));
-                draw_text(_tr_x + 12, _arena_y + 36, "No deployable suits in hangar! Assemble in Factory.");
+                draw_text(_tr_x + 12, _arena_y + 36, "No blueprints or suits yet! Build in Hangar.");
             } else {
                 for (var m = 0; m < min(5, array_length(_mechs)); m++) {
                     var _mitem = _mechs[m];
@@ -6809,23 +6835,30 @@ else if (active_tab == 2) {
                         trial_phase = 0;
                     }
 
+                    var _is_cert_it = (variable_struct_exists(_mitem, "is_certified_bp") && _mitem.is_certified_bp);
                     draw_set_color(_m_sel ? make_color_rgb(20, 50, 75) : (_m_hov ? make_color_rgb(16, 32, 48) : make_color_rgb(12, 18, 26)));
                     draw_rectangle(_tr_x + 8, _my_box, _tr_x + _col1_w - 8, _my_box + 70, false);
-                    draw_set_color(_m_sel ? make_color_rgb(100, 220, 255) : make_color_rgb(40, 65, 95));
+                    draw_set_color(_m_sel ? make_color_rgb(100, 220, 255) : (_is_cert_it ? make_color_rgb(220, 180, 60) : make_color_rgb(40, 65, 95)));
                     draw_rectangle(_tr_x + 8, _my_box, _tr_x + _col1_w - 8, _my_box + 70, true);
 
-                    draw_set_color(_m_sel ? make_color_rgb(255, 220, 100) : c_white);
-                    draw_text(_tr_x + 14, _my_box + 6, _mitem.name);
+                    draw_set_color(_m_sel ? make_color_rgb(255, 220, 100) : (_is_cert_it ? make_color_rgb(255, 225, 120) : c_white));
+                    var _m_hdr = (_is_cert_it ? "[CERT] " : "") + _mitem.name;
+                    var _m_hsc = min(0.92, (_col1_w - 28) / max(1, string_width(_m_hdr)));
+                    draw_text_transformed(_tr_x + 14, _my_box + 6, _m_hdr, _m_hsc, _m_hsc, 0);
                     var _ped_badge = "UNTESTED";
                     var _ped_bonus = 0.0;
                     if (variable_struct_exists(_mitem, "combat_pedigree") && is_struct(_mitem.combat_pedigree)) {
                         _ped_badge = variable_struct_get(_mitem.combat_pedigree, "pedigree_rating") ?? "UNTESTED";
                         _ped_bonus = variable_struct_get(_mitem.combat_pedigree, "telemetry_bonus") ?? 0.0;
                     }
-                    draw_set_color((_ped_bonus > 0) ? make_color_rgb(255, 215, 80) : make_color_rgb(140, 160, 180));
-                    draw_text(_tr_x + 14, _my_box + 24, "Pedigree: " + _ped_badge + ((_ped_bonus > 0) ? " (+" + string(_ped_bonus) + " pts)" : "") + " | " + _mitem.status);
+                    draw_set_color((_is_cert_it || _ped_bonus > 0) ? make_color_rgb(255, 215, 80) : make_color_rgb(140, 160, 180));
+                    var _sub_l = _is_cert_it ? ("Locked Grade: " + string(_mitem.locked_grade) + " | Royalty Multiplier Ready") : ("Pedigree: " + _ped_badge + ((_ped_bonus > 0) ? " (+" + string(_ped_bonus) + " pts)" : "") + " | " + _mitem.status);
+                    var _sub_sc = min(0.84, (_col1_w - 28) / max(1, string_width(_sub_l)));
+                    draw_text_transformed(_tr_x + 14, _my_box + 25, _sub_l, _sub_sc, _sub_sc, 0);
                     draw_set_color(make_color_rgb(80, 220, 140));
-                    draw_text(_tr_x + 14, _my_box + 44, "Armor: " + string(_mitem.armor_rating) + " | Output: +" + string(_mitem.power_output) + " MW | Spd: " + string(_mitem.speed) + " | CR: " + string(_mitem.combat_rating));
+                    var _st_l = "Armor: " + string(_mitem.armor_rating) + " | Out: +" + string(_mitem.power_output) + " MW | Spd: " + string(_mitem.speed) + " | CR: " + string(_mitem.combat_rating);
+                    var _st_sc = min(0.82, (_col1_w - 28) / max(1, string_width(_st_l)));
+                    draw_text_transformed(_tr_x + 14, _my_box + 45, _st_l, _st_sc, _st_sc, 0);
                 }
             }
 
@@ -7327,7 +7360,7 @@ else if (active_tab == 2) {
                         draw_set_color(_t_pass ? make_color_rgb(140, 255, 180) : make_color_rgb(255, 180, 180));
                         draw_text(_col2_x + 24, _res_y + 92, _t_rep);
 
-                        // Ratification Action Button
+                        // Ratification Action Button OR Live Combat Trial Override (Module 1)
                         if (_t_pass) {
                             var _rat_btn_y = _res_y + 130;
                             var _rat_btn_w = _res_w - 24;
@@ -7340,6 +7373,32 @@ else if (active_tab == 2) {
                             }
                             var _bounty_val = _cur_mp.replaced ? floor(_cur_mp.licensing_bounty * 0.6) : _cur_mp.licensing_bounty;
                             scr_draw_snes_button(_col2_x + 24, _rat_btn_y, _rat_btn_w, _rat_btn_h, ">> RATIFY TENDER TREATY // CLAIM +" + string(_bounty_val) + " Cr & ENTER SHIPYARD TOOLING <<", _rat_hov, false, make_color_rgb(80, 255, 140));
+                        } else if (!is_undefined(_cur_cand) && room_exists(rm_combat)) {
+                            var _lt_btn_y = _res_y + 130;
+                            var _lt_btn_w = _res_w - 24;
+                            var _lt_btn_h = 46;
+                            var _lt_hov = (_mx >= _col2_x + 24 && _mx <= _col2_x + 24 + _lt_btn_w && _my >= _lt_btn_y && _my <= _lt_btn_y + _lt_btn_h);
+                            if (_lt_hov && _click) {
+                                _gm.active_combat_context = {
+                                    sector_id: "",
+                                    sector_name: _inc.faction_name + " PROVING GROUNDS (LIVE FLY-OFF)",
+                                    region: "EARTH",
+                                    subregion: "Proving Grounds",
+                                    faction: trial_selected_faction,
+                                    controlling_faction: trial_selected_faction,
+                                    defense_rating: 60,
+                                    garrison_unit: _inc.name,
+                                    is_invasion: false,
+                                    is_flyoff_trial: true,
+                                    trial_faction_id: trial_selected_faction,
+                                    trial_mech: _cur_cand,
+                                    trial_result: trial_last_result,
+                                    mission_objective: "ELIMINATE"
+                                };
+                                scr_audio_play_ui("confirm");
+                                room_goto(rm_combat);
+                            }
+                            scr_draw_snes_button(_col2_x + 24, _lt_btn_y, _lt_btn_w, _lt_btn_h, ">> PROVE IN LIVE TRIAL (DEFEAT INCUMBENT IN COMBAT TO OVERRIDE!) <<", _lt_hov, false, make_color_rgb(255, 185, 50));
                         }
 
                         // Reset / Return to Phase 0 Button

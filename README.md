@@ -36,7 +36,8 @@ Full context, state machine specifications, test scripts, and architectural road
 - [x] **Stage 3:** **Campaign Pacing, Economy & Era 0→4 Balance Pass** (45-turn Era curve, Era-scaled enemy HP/DMG/payouts/salvage, territory-scaled retainers, 4-turn AI war shifts).
 - [x] **Stage 4:** **Blind Playtester Round 3 Cold-Boot Audit & P0/P1 Polish** (Fixed all Round 3 HQ/Hangar/Brig/Minigame/Combat/SRW Cut-In P0/P1 bugs: modal click-through, `[ABORT]` minigame button, exact Refit prices, 2-click Brig `CONFIRM KIA?`, Prologue defeat payout gate, `[ACE CUSTOM]` proportional HP scaling, Era 3+ Enemy Ace AP order-of-ops, `AUTO_SIM` attacker & weapon guards, SRW Cut-In intercom/fade polish).
 - [x] **Stage 5A:** **Audio Mix, Streamed BGM & Standalone Export Hardening** (All 6 BGM tracks streamed `preload=false`, `audio_prefs.json` persistence, Beam Saber SFX fix, SRW Cut-In stinger, `IronVanguard.exe` crisp pixel-art Windows export config, `tools/test_release_readiness.py`).
-- [ ] **Stage 5B (NEXT — When Image Quota Resets):** **Wave 1b GBA SRW Portraits** (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`) + GameMaker `Create Executable` Windows/Linux packaging.
+- [x] **Module 1 (1.0):** **Arms-Dealer & Mass-Production Fly-Off Loop** (Hangar 3.0 Certified Blueprints in Fly-Off Arena, `[PROVE IN LIVE TRIAL]` combat override, Territory % × Grade-scaled royalties, 18% Playing-Both-Sides Scandal, and opposing factions deploying your exported custom mechs in their livery in `rm_combat`).
+- [ ] **Modules 2–5 (NEXT):** Module 2 (Era 2–4 Story Arc & Hall of Fame) → Module 3 (Mission Variety & Faction AI) → Module 4 (Wave 1b GBA SRW Portraits) → Module 5 (3 Save Slots + Autosave, Difficulty Presets & Standalone Build).
 
 ---
 

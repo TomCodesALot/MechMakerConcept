@@ -2260,24 +2260,44 @@ if (instance_exists(obj_GameManager)) {
         }
     }
     
-    // Check Faction Mass Production & Blueprint Vulnerability Exploitation
+    // Module 1: Full Arms-Dealer Consequences — Opposing Faction Deploys YOUR Licensed Mechs in Their Livery!
     if (instance_exists(obj_FactionManager)) {
         var _fm = obj_FactionManager;
-        var _factions = ["faction_terran", "faction_colony", "faction_syndicate", "faction_zaibatsu"];
-        for (var f = 0; f < array_length(_factions); f++) {
-            var _fid = _factions[f];
-            if (variable_struct_exists(_fm.mass_production_contracts, _fid)) {
-                var _mp = _fm.mass_production_contracts[$ _fid];
-                if (_mp.replaced) {
-                    // Outlaw / Syndicate forces have salvaged or pirated the player's adopted chassis!
-                    for (var u = 0; u < array_length(units); u++) {
-                        if (units[u].team == "HOSTILE" && (u == 5 || u == 6)) {
-                            units[u].callsign = "Pirated " + _mp.replacement_name + " #" + string(u);
-                            units[u].blueprint_exploited = true;
+        var _opp_raw = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "controlling_faction")) ? string_lower(string(_combat_ctx.controlling_faction)) : ((!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? string_lower(string(_combat_ctx.faction)) : "faction_c");
+        var _opp_fk = "faction_c";
+        var _opp_livery = make_color_rgb(230, 165, 65);
+        var _opp_tag = "SYN";
+        if (string_pos("terran", _opp_raw) > 0 || _opp_raw == "faction_a") { _opp_fk = "faction_a"; _opp_livery = make_color_rgb(100, 155, 225); _opp_tag = "TER"; }
+        else if (string_pos("colony", _opp_raw) > 0 || _opp_raw == "faction_b") { _opp_fk = "faction_b"; _opp_livery = make_color_rgb(220, 95, 95); _opp_tag = "COL"; }
+        else if (string_pos("zaibatsu", _opp_raw) > 0 || _opp_raw == "faction_d") { _opp_fk = "faction_d"; _opp_livery = make_color_rgb(90, 215, 225); _opp_tag = "ZAI"; }
+
+        if (variable_struct_exists(_fm.mass_production_contracts, _opp_fk)) {
+            var _mp = variable_struct_get(_fm.mass_production_contracts, _opp_fk);
+            if (_mp.replaced) {
+                var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? -1;
+                var _exp_g   = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
+                var _exp_hp_b = (_exp_g == "S" || _exp_g == "S_GRADE_MASTERWORK") ? 1.25 : ((_exp_g == "A") ? 1.15 : ((_exp_g == "B") ? 1.08 : 1.0));
+                var _deployed_lic = 0;
+                for (var u = 0; u < array_length(units); u++) {
+                    if (units[u].team == "HOSTILE" && (units[u].id == "HOSTILE_1" || units[u].id == "HOSTILE_2" || u == 5 || u == 6)) {
+                        units[u].callsign = _mp.replacement_name + " [" + _opp_tag + " LIC]";
+                        units[u].blueprint_exploited = true;
+                        units[u].image_blend = _opp_livery;
+                        if (_exp_spr != -1 && sprite_exists(_exp_spr)) units[u].sprite_idle = _exp_spr;
+                        if (_exp_hp_b > 1.0 && variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
+                            units[u].components.torso.max = floor(units[u].components.torso.max * _exp_hp_b);
+                            units[u].components.torso.cur = units[u].components.torso.max;
                         }
+                        _deployed_lic++;
                     }
                 }
+                if (_deployed_lic > 0) {
+                    add_log("[ARMS DEALER PARADOX] Hostiles are fielding YOUR licensed " + _mp.replacement_name + " (" + _opp_tag + " livery) — +15% Crit vs known weak spots!");
+                }
             }
+        }
+        if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_flyoff_trial") && _combat_ctx.is_flyoff_trial) {
+            add_log("[LIVE FLY-OFF TRIAL] Defeat the incumbent squadron to override board rejection & win the contract!");
         }
     }
     

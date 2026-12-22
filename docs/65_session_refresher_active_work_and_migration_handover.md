@@ -54,8 +54,16 @@
   * Converted all 6 `bgm_*` tracks to compressed streamed audio (`compression: 3`, `preload: false`) per Lead Composer memory rules; balanced default `bgm_volume = 0.48` under `sfx_volume = 0.85`.
   * Added `audio_prefs.json` persistence (`save_audio_prefs` / `load_audio_prefs` in `obj_AudioManager`), fixed `scr_audio_play_weapon()` operator precedence so Beam Sabers / Plasma Blades play `snd_weapon_plasma_blade`, and wired dedicated `scr_audio_play_cutin(_is_allied)` into SRW Ace Cut-Ins.
   * Hardened `options/windows/options_windows.yy` & `options/main/options_main.yy` for standalone release (`IronVanguard.exe`, `interpolate_pixels: false` for crisp pixel art, `resize_window: true`, `allow_fullscreen_switching: true`, `4096x4096` texture pages) and added `tools/test_release_readiness.py`.
-- [ ] **Stage 5B — Final Art Wave (Stage 2B Portraits) & Executable Build *(When Image Quota Resets)*:**
-  * Generate & import remaining Wave 1b GBA SRW portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`), then run GameMaker `Build → Create Executable` for Windows/Linux.
+- [x] **Module 1 (1.0) — Arms-Dealer & Mass-Production Fly-Off Loop:**
+  * Bridged Hangar 3.0 **Certified Blueprints (`[CERT] S/A/B/C`)** directly into the Faction Procurement Fly-Off Arena with locked grade score bonuses (`+12 / +8 / +4 / +0 pts`).
+  * Added **`[PROVE IN LIVE TRIAL]`** combat override button on Phase 4 rejection — winning the Proving Grounds battle in `rm_combat` overrides rejection and awards the contract + signing bounty.
+  * Upgraded per-turn royalties to scale by **live Faction Territory Control %** (`0.55x–1.85x`) × **Exported Blueprint Grade** (`1.0x–1.65x`), plus an **18%/turn Arms-Dealer Diplomatic Scandal** risk when arming both sides of an active war.
+  * Fixed combat `mass_production_contracts` key mapping (`faction_a/b/c/d`): hostile factions now deploy **your actual exported custom mech** (exported sprite, faction livery tint, grade-scaled hull, and `blueprint_exploited` Arms-Dealer Paradox bonus) in tactical combat!
+- [ ] **Modules 2–5 (Remaining 1.0 Roadmap — `/grill-me` before each):**
+  * **Module 2 (NEXT):** Era 2–4 Story Arc, Faction Ultimatums & Campaign Hall of Fame (4 Grand Endings).
+  * **Module 3:** Combat Mission Variety (Base Siege, Convoy Escort, Multi-Phase Crisis Boss) & Faction AI Doctrines.
+  * **Module 4 (Stage 5B):** Remaining Wave 1b GBA SRW Portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`) + P1 visual/perf polish.
+  * **Module 5:** 3 Save Slots + Autosave, Difficulty Presets & Standalone Windows/Linux Packaging.
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
 ```bash
