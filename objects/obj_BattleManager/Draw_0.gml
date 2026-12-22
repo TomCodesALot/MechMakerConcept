@@ -7,11 +7,54 @@ var _sy = random_range(-screen_shake, screen_shake);
 
 // 0. Active Map Theater Backdrop Fill
 var _cur_map = map_definitions[current_map_id];
-draw_clear(_cur_map.bg_col);
+var _is_space_map = (variable_struct_exists(_cur_map, "theater") && string_upper(string(_cur_map.theater)) == "SPACE");
+draw_clear(_is_space_map ? make_color_rgb(4, 7, 15) : _cur_map.bg_col);
 
 // Performance Optimization: Skip world map rendering while full-screen Battle Clash cinematic covers viewport
 if (variable_instance_exists(id, "battle_cinematic") && battle_cinematic.active) {
     exit;
+}
+
+// 0B. DEEP SPACE BACKDROP (Nebula, Planetary Limb & GPU-Batched Parallax Starfield)
+if (_is_space_map) {
+    var _bg_w = max(room_width, display_get_gui_width());
+    var _bg_h = max(room_height, display_get_gui_height());
+
+    // Subtle Cosmic Nebula Glow
+    draw_set_alpha(0.22);
+    draw_set_color(make_color_rgb(18, 42, 92));
+    draw_circle(_bg_w * 0.25, _bg_h * 0.32, 340, false);
+    draw_set_color(make_color_rgb(42, 22, 74));
+    draw_circle(_bg_w * 0.72, _bg_h * 0.26, 290, false);
+
+    // Distant Planetary Horizon Limb in Lower-Right Void
+    draw_set_alpha(0.45);
+    draw_set_color(make_color_rgb(12, 38, 76));
+    draw_circle(_bg_w * 0.86, _bg_h * 1.12, 390, false);
+    draw_set_alpha(0.55);
+    draw_set_color(make_color_rgb(70, 175, 255));
+    draw_circle(_bg_w * 0.86, _bg_h * 1.12, 392, true);
+    draw_set_alpha(0.22);
+    draw_circle(_bg_w * 0.86, _bg_h * 1.12, 400, true);
+    draw_set_alpha(1.0);
+
+    // 140 Twinkling Parallax Stars in 1 Single GPU pr_pointlist Batch!
+    var _px_off = cam_x * 0.12;
+    var _py_off = cam_y * 0.12;
+    var _st_t = current_time * 0.0022;
+    draw_primitive_begin(pr_pointlist);
+    for (var _si = 0; _si < 140; _si++) {
+        var _stx = ((_si * 211 + 47 + floor(_px_off)) mod _bg_w + _bg_w) mod _bg_w;
+        var _sty = ((_si * 137 + 29 + floor(_py_off)) mod _bg_h + _bg_h) mod _bg_h;
+        var _sta = 0.35 + 0.65 * abs(sin(_st_t + _si * 0.7));
+        var _stc = (_si % 5 == 0) ? make_color_rgb(150, 215, 255) : ((_si % 7 == 0) ? make_color_rgb(255, 230, 180) : c_white);
+        draw_vertex_color(_stx, _sty, _stc, _sta);
+        if (_si % 9 == 0) {
+            draw_vertex_color(_stx + 1, _sty, _stc, _sta * 0.7);
+            draw_vertex_color(_stx, _sty + 1, _stc, _sta * 0.7);
+        }
+    }
+    draw_primitive_end();
 }
 
 // =========================================================================
@@ -68,7 +111,8 @@ for (var c = _c_min; c <= _c_max; c++) {
         else if (_terr == 4) _tile_col = _col_space;
         else if (_terr == 5) _tile_col = merge_color(_col_l1, _col_l2, 0.5 + 0.5 * sin(_time_l + c * 0.8 + r * 0.4));
 
-        draw_hex_batch_fill_verts(_hx, _hy, _hex_rad, _tile_col, 1.0);
+        var _hex_fill_a = (_is_space_map && _elev == 0 && _terr != 1 && _terr != 2) ? 0.24 : 1.0;
+        draw_hex_batch_fill_verts(_hx, _hy, _hex_rad, _tile_col, _hex_fill_a);
 
         // Static Cover / Base Fill directly inside same batch
         var _cv = grid_cover[c][r];

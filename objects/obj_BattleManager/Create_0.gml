@@ -1822,6 +1822,7 @@ array_push(units, {
 // INTERACTIVE PROLOGUE AMBUSH SORTIE OVERRIDE (DOC 51)
 // =========================================================================
 if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prologue") && _combat_ctx.is_prologue) {
+    load_map(10); // Deep Space Orbital Docking Perimeter (theater: "SPACE")
     units = [];
     var _cmdr_callsign = (instance_exists(obj_GameManager) ? ("Genesis-01 '" + obj_GameManager.player_commander.callsign + "'") : "Genesis-01 'PILOT'");
     var _cmdr_name = (instance_exists(obj_GameManager) ? obj_GameManager.player_commander.name : "Acting Pilot");

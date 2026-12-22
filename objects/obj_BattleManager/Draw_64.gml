@@ -23,9 +23,19 @@ if (battle_cinematic.active) {
 // =========================================================================
 scr_draw_snes_panel(0, 0, _gw, 48, "", -1, false, 0.04);
 
-// Left: Sector Classification & Phase Badge
+// Left: Sector Classification & Phase Badge (Dynamic Live Sector Name)
 draw_set_color(make_color_rgb(100, 220, 255));
-draw_text(16, 6, "SECTOR 04: MINING OUTPOST // THEATER: " + string_upper(map_definitions[current_map_id].theater));
+var _hdr_sec_name = map_definitions[current_map_id].name;
+if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) {
+    if (variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue) {
+        _hdr_sec_name = "USN-X HEPHAESTUS // ORBITAL BAY 1";
+    } else if (variable_struct_exists(obj_GameManager.active_combat_context, "sector_name") && obj_GameManager.active_combat_context.sector_name != "") {
+        _hdr_sec_name = string_upper(obj_GameManager.active_combat_context.sector_name);
+    }
+}
+var _hdr_line = _hdr_sec_name + " // THEATER: " + string_upper(map_definitions[current_map_id].theater);
+var _hdr_sc = min(0.92, (_gw * 0.31) / max(1, string_width(_hdr_line)));
+draw_text_transformed(16, 6, _hdr_line, _hdr_sc, _hdr_sc, 0);
 
 var _phase_str = "YOUR TURN — PICK AN ACTION";
 var _phase_col = make_color_rgb(60, 240, 100);
