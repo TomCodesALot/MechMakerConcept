@@ -78,8 +78,11 @@ if (mission_objective_type == "HOLD_LINE") {
     _obj_lbl = "OBJ: ESCORT VIP SUIT (TURN " + string(min(turn_number, objective_target_turns)) + "/" + string(objective_target_turns) + ")";
     _obj_col = make_color_rgb(110, 255, 170);
 }
+var _ai_doc_tag = variable_instance_exists(id, "enemy_ai_doctrine_label") ? ("  |  AI: " + enemy_ai_doctrine_label) : "";
 draw_set_color(_obj_col);
-draw_text_transformed(_gw * 0.34, 30, _obj_lbl, 0.78, 0.78, 0);
+var _obj_full = _obj_lbl + _ai_doc_tag;
+var _obj_sc = min(0.76, (_gw * 0.32) / max(1, string_width(_obj_full)));
+draw_text_transformed(_gw * 0.34, 30, _obj_full, _obj_sc, _obj_sc, 0);
 
 // Right: Quick Action Controls Chips (spaced cleanly left of [F7: DEBUG])
 var _btn_y = 8;
@@ -720,6 +723,14 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                 var _contract_bonus_cr = 0;
                 if (variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context)) {
                     var _ctx = obj_GameManager.active_combat_context;
+                    // Module 3: Tactical Mission Objective Bonus (+30,000 Cr) & Crisis Boss Grand Victory!
+                    if (_is_win && (mission_objective_type == "DEMOLITION" || mission_objective_type == "ESCORT" || mission_objective_type == "HOLD_LINE")) {
+                        obj_GameManager.add_funds(30000);
+                    }
+                    if (_is_win && variable_instance_exists(id, "is_crisis_boss_battle") && is_crisis_boss_battle) {
+                        obj_GameManager.crisis_defeated = true;
+                        obj_GameManager.evaluate_campaign_victory();
+                    }
                     // Module 1: Live Fly-Off Combat Trial Override — Winning awards the Procurement Contract!
                     if (_is_win && variable_struct_exists(_ctx, "is_flyoff_trial") && _ctx.is_flyoff_trial && instance_exists(obj_FactionManager)) {
                         var _tfid = variable_struct_get(_ctx, "trial_faction_id") ?? "faction_a";

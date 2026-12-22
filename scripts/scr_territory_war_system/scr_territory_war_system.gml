@@ -1233,6 +1233,22 @@ function scr_draw_hex_cell(_x, _y, _r, _filled) {
 // TACTICAL ORDER DISPATCH & TRANSIT LOGISTICS (Shin Gihren's Greed System)
 // =========================================================================
 
+/// @function scr_territory_get_mission_type(_sector)
+/// @description Module 3: Deterministically assigns sector-driven mission archetype (HOLD_LINE, DEMOLITION, ESCORT, ELIMINATE).
+function scr_territory_get_mission_type(_sector) {
+    if (!is_struct(_sector)) return "ELIMINATE";
+    if ((variable_struct_get(_sector, "controlling_faction") ?? "") == "pmc") return "HOLD_LINE";
+    var _nm = string_upper(string(variable_struct_get(_sector, "name") ?? ""));
+    var _def = variable_struct_get(_sector, "defense_rating") ?? 50;
+    if (_def >= 75 || string_pos("MINING", _nm) > 0 || string_pos("FOUNDRY", _nm) > 0 || string_pos("REFINERY", _nm) > 0 || string_pos("DEPOT", _nm) > 0 || string_pos("SHIPYARD", _nm) > 0 || string_pos("FACTORY", _nm) > 0) {
+        return "DEMOLITION";
+    }
+    if (string_pos("CORRIDOR", _nm) > 0 || string_pos("BELT", _nm) > 0 || string_pos("TRANSIT", _nm) > 0 || string_pos("LAGRANGE", _nm) > 0 || string_pos("PORT", _nm) > 0 || string_pos("RELAY", _nm) > 0) {
+        return "ESCORT";
+    }
+    return "ELIMINATE";
+}
+
 /// @function scr_territory_get_adjacent_pmc_base(_target_id)
 /// @description Returns an adjacent friendly PMC territory ID if one exists, otherwise empty string
 function scr_territory_get_adjacent_pmc_base(_target_id) {

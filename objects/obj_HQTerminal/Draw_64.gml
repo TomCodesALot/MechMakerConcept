@@ -266,7 +266,7 @@ if (_sort_hov && _click) {
                 defense_rating: _sel_t.defense_rating,
                 garrison_unit: _sel_t.garrison_unit,
                 is_invasion: (_sel_t.controlling_faction != "pmc"),
-                mission_objective: (_sel_t.controlling_faction == "pmc") ? "HOLD_LINE" : "ELIMINATE",
+                mission_objective: scr_territory_get_mission_type(_sel_t),
                 recon_active: (variable_struct_exists(_sel_t, "recon_active") && _sel_t.recon_active),
                 sabotaged_active: (variable_struct_exists(_sel_t, "sabotaged_active") && _sel_t.sabotaged_active),
                 origin_base_id: scr_territory_get_adjacent_pmc_base(_sel_t.id)
@@ -2318,7 +2318,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         var _sort_sec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
         if (_sort_sec_hov && _click && room_exists(rm_combat)) {
             if (instance_exists(obj_GameManager)) {
-                var _ctx_obj = (_cur_t.controlling_faction == "pmc") ? "HOLD_LINE" : ((_cur_t.defense_rating >= 75) ? "DEMOLITION" : "ELIMINATE");
+                var _ctx_obj = scr_territory_get_mission_type(_cur_t);
                 if (instance_exists(obj_FactionManager) && array_length(obj_FactionManager.active_contracts) > 0) {
                     var _c0 = obj_FactionManager.active_contracts[0];
                     var _ctitle = string_upper(_c0[$ "title"] ?? "");
@@ -2345,8 +2345,10 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             room_goto(rm_combat);
         }
         var _fat_cnt = get_fatigued_sortie_count();
-        var _base_dep_lbl = (_cur_t.controlling_faction == "pmc") ? ">> PATROL / DEFEND SECTOR <<" : ">> ATTACK SECTOR (LAUNCH BATTLE) <<";
-        var _dep_lbl = (_fat_cnt > 0) ? (">> DEPLOY SQUAD [" + string(_fat_cnt) + " FATIGUED!] <<") : _base_dep_lbl;
+        var _sec_mtype = scr_territory_get_mission_type(_cur_t);
+        var _m_tag = (_sec_mtype == "DEMOLITION") ? " [DEMOLITION +30k]" : ((_sec_mtype == "ESCORT") ? " [ESCORT +30k]" : ((_sec_mtype == "HOLD_LINE") ? " [HOLD LINE +30k]" : ""));
+        var _base_dep_lbl = (_cur_t.controlling_faction == "pmc") ? (">> DEFEND SECTOR" + _m_tag + " <<") : (">> ATTACK SECTOR" + _m_tag + " <<");
+        var _dep_lbl = (_fat_cnt > 0) ? (">> DEPLOY" + _m_tag + " [" + string(_fat_cnt) + " FATIGUED!] <<") : _base_dep_lbl;
         var _dep_col = (_fat_cnt > 0) ? make_color_rgb(255, 175, 60) : ((_cur_t.controlling_faction == "pmc") ? make_color_rgb(70, 220, 150) : make_color_rgb(255, 100, 90));
         scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, _dep_lbl, _sort_sec_hov, false, _dep_col);
         }

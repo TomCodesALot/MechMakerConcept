@@ -590,9 +590,34 @@ switch (state) {
                 if (_max_w_range >= 5 || _ai_u.mech_type == "siegebreaker") _ai_role = "SNIPER";
                 else if (_has_melee || _max_w_range <= 2 || _ai_u.mech_type == "muramasa") _ai_role = "FLANKER";
 
+                // Module 3: 4 Distinct Faction AI Doctrines (PHALANX / FLANKER / SWARM / SNIPER)
+                var _f_doc = variable_instance_exists(id, "enemy_ai_doctrine") ? enemy_ai_doctrine : "SWARM";
                 if (_best_target == undefined) {
+                    if (_f_doc == "FLANKER") {
+                        // Colony Flankers: focus-fire the lowest-HP wounded allied unit!
+                        var _low_hp = 999999;
+                        for (var u = 0; u < array_length(units); u++) {
+                            var _allied_chk = units[u];
+                            if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed) {
+                                if (_allied_chk.components.torso.cur < _low_hp) {
+                                    _low_hp = _allied_chk.components.torso.cur;
+                                    _best_target = _allied_chk;
+                                    _best_dist = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
+                                }
+                            }
+                        }
+                    } else if (_f_doc == "SNIPER") {
+                        // Zaibatsu Snipers: prioritize Support/high-value units at optimal range!
+                        for (var u = 0; u < array_length(units); u++) {
+                            var _allied_chk = units[u];
+                            if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed && (_allied_chk.mech_type == "support" || (variable_struct_exists(_allied_chk, "is_pilot_ace") && _allied_chk.is_pilot_ace))) {
+                                var _d = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
+                                if (_d < _best_dist) { _best_dist = _d; _best_target = _allied_chk; }
+                            }
+                        }
+                    }
                     // Vanguard AI prioritizes units already under fire to crossfire suppress
-                    if (_ai_role == "VANGUARD") {
+                    if (_best_target == undefined && _ai_role == "VANGUARD") {
                         for (var u = 0; u < array_length(units); u++) {
                             var _allied_chk = units[u];
                             if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed && variable_struct_exists(_allied_chk, "hits_taken_this_turn") && _allied_chk.hits_taken_this_turn > 0) {
@@ -642,12 +667,13 @@ switch (state) {
                         }
                     }
 
-                    // Smart AI Tactical Brace: Low-HP (<40% torso) or Sniper holding range braces instead of suicidally charging
+                    // Smart AI Tactical Brace (Faction Doctrine tuned: Terran Phalanx braces <55% HP, Syndicate Swarm never braces!)
                     var _ai_hp_pct = (_ai_u.components.torso.max > 0) ? (_ai_u.components.torso.cur / _ai_u.components.torso.max) : 1.0;
-                    if (!_fired && (_ai_hp_pct < 0.40 || (_ai_role == "SNIPER" && _best_dist <= _max_w_range))) {
+                    var _brace_thresh = (_f_doc == "PHALANX") ? 0.55 : ((_f_doc == "SWARM") ? 0.0 : 0.40);
+                    if (!_fired && ((_brace_thresh > 0 && _ai_hp_pct < _brace_thresh) || ((_ai_role == "SNIPER" || _f_doc == "SNIPER") && _best_dist <= _max_w_range))) {
                         _ai_u.braced = true;
                         _ai_u.current_ap = 0;
-                        add_log("[AI TACTIC] " + _ai_u.callsign + " assumes BRACE STANCE (-40% incoming DMG)!");
+                        add_log("[AI TACTIC // " + _f_doc + "] " + _ai_u.callsign + " assumes BRACE STANCE (-40% incoming DMG)!");
                         _fired = true;
                     }
 
@@ -727,8 +753,53 @@ switch (state) {
                         add_log("[PINNED RECOVERY] " + _u.callsign + " pinned down (-2 AP applied)!");
                     }
 
-                    // Goal G: Boss Regenerative Phase Barrier Recharge
+                    // Goal G & Module 3: 3-Phase Apex Crisis Boss Escalation + Barrier Recharge
                     if (variable_struct_exists(_u, "is_apex_boss") && _u.is_apex_boss && !_u.is_destroyed) {
+                        var _bhp_pct = _u.components.torso.cur / max(1, _u.components.torso.max);
+                        if (boss_phase == 1 && _bhp_pct < 0.66) {
+                            boss_phase = 2;
+                            _u.max_ap += 1;
+                            _u.current_ap = _u.max_ap;
+                            trigger_srw_cutin(_u, "PHASE II // ARCHEO OVERDRIVE", "SANCTION PROTOCOL ESCALATED — DEPLOYING INTERCEPTOR DRONES!");
+                            add_log("[BOSS PHASE II] Ouroboros Prime enters OVERDRIVE (+1 AP & +2 Archeo Drones)!");
+                            for (var _dr = 0; _dr < 2; _dr++) {
+                                var _dc = clamp(_u.grid_c + ((_dr == 0) ? -1 : 1), 1, grid_cols - 2);
+                                var _drr = clamp(_u.grid_r + 1, 1, grid_rows - 2);
+                                array_push(units, {
+                                    id: "ARCHEO_DRONE_" + string(_dr + 1),
+                                    callsign: "Archeo Drone #" + string(_dr + 1),
+                                    pilot_name: "Autonomous Sub-Core",
+                                    team: "HOSTILE",
+                                    mech_type: "kage",
+                                    squad_type: "GRUNT",
+                                    squad_members_count: 1,
+                                    grid_c: _dc, grid_r: _drr, elev: grid_elev[_dc][_drr],
+                                    visual_x: iso_to_screen_x(_dc, _drr, grid_elev[_dc][_drr], cam_x, cam_y, zoom),
+                                    visual_y: iso_to_screen_y(_dc, _drr, grid_elev[_dc][_drr], cam_x, cam_y, zoom),
+                                    recoil_x: 0, recoil_y: 0, facing: 3, anim_state: "idle", anim_frame: 0, anim_timer: 0,
+                                    image_blend: make_color_rgb(255, 110, 140),
+                                    max_ap: 4, current_ap: 4, move_range: 4, accuracy: 86, evasion: 30,
+                                    current_heat: 0, max_heat: 100, heat_dissipation: 25, is_destroyed: false, braced: false, hits_taken_this_turn: 0,
+                                    components: {
+                                        torso: { cur: 140, max: 140, armor: 18, intact: true },
+                                        arm_left: { cur: 80, max: 80, armor: 12, intact: true },
+                                        arm_right: { cur: 80, max: 80, armor: 12, intact: true },
+                                        legs: { cur: 90, max: 90, armor: 12, intact: true },
+                                        head: { cur: 70, max: 70, armor: 10, intact: true }
+                                    },
+                                    weapons: [
+                                        { name: "Archeo Pulse Laser", short_name: "Pulse Laser", proj_type: "BEAM_PULSE", dmg_type: "ENERGY", type: "ENERGY", anim_state: "fire_beam", damage: 68, range_min: 1, range_max: 4, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 88 }
+                                    ]
+                                });
+                            }
+                        } else if (boss_phase < 3 && _bhp_pct < 0.33) {
+                            boss_phase = 3;
+                            for (var _bw = 0; _bw < array_length(_u.weapons); _bw++) {
+                                _u.weapons[_bw].damage = floor(_u.weapons[_bw].damage * 1.25);
+                            }
+                            trigger_srw_cutin(_u, "PHASE III // OMEGA SANCTION", "ORBITAL BEAM CAPACITORS AT 100% — ALL HOSTILES WILL BE PURGED!");
+                            add_log("[BOSS PHASE III] OMEGA SANCTION ACTIVE (+25% Boss Weapon Damage)!");
+                        }
                         if (variable_struct_exists(_u.components, "backpack") && _u.components.backpack.intact) {
                             _u.barrier_cur = min(_u.barrier_max, _u.barrier_cur + _u.barrier_regen);
                             add_log("[BARRIER RECHARGE] Ouroboros Prime regenerated +" + string(_u.barrier_regen) + " Phase Barrier!");

@@ -64,6 +64,22 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
     scr_audio_play_cutin(_is_al);
 };
 
+// Module 3: Faction AI Doctrines & 3-Phase Apex Crisis Boss State
+boss_phase = 1;
+enemy_ai_doctrine = "SWARM";
+enemy_ai_doctrine_label = "SYNDICATE SWARM";
+if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) {
+    var _doc_raw = string_lower(string(variable_struct_get(obj_GameManager.active_combat_context, "controlling_faction") ?? (variable_struct_get(obj_GameManager.active_combat_context, "faction") ?? "faction_c")));
+    if (string_pos("terran", _doc_raw) > 0 || _doc_raw == "faction_a") { enemy_ai_doctrine = "PHALANX"; enemy_ai_doctrine_label = "TERRAN PHALANX"; }
+    else if (string_pos("colony", _doc_raw) > 0 || _doc_raw == "faction_b") { enemy_ai_doctrine = "FLANKER"; enemy_ai_doctrine_label = "COLONY FLANKERS"; }
+    else if (string_pos("zaibatsu", _doc_raw) > 0 || _doc_raw == "faction_d") { enemy_ai_doctrine = "SNIPER"; enemy_ai_doctrine_label = "ZAIBATSU SNIPERS"; }
+    else { enemy_ai_doctrine = "SWARM"; enemy_ai_doctrine_label = "SYNDICATE SWARM"; }
+}
+if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_crisis_boss_sortie") && obj_GameManager.active_crisis_boss_sortie) {
+    enemy_ai_doctrine = "APEX";
+    enemy_ai_doctrine_label = "OMEGA ARCHEO BOSS";
+}
+
 // Early Tactical Combat Log Initialization (used during unit/theater setup below)
 combat_log = [
     "GRAND-SCALE ISOMETRIC COMBAT INITIALIZED // SECTOR 4 MINING CLAIM",

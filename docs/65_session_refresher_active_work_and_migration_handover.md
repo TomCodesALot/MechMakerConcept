@@ -63,9 +63,12 @@
   * Upgraded all 3 Era escalation VN briefings (`ep_era2_industrial_escalation`, `ep_era3_total_strategic_war`, `ep_era4_apex_crisis`) with faction-leader portraits (`Vance`, `Cassian`, `Node 0-Prime`) and 3-way modern-economy strategic choices.
   * Added **Interactive Faction Leader Diplomatic Ultimatum Modal** (`pending_ultimatum` / `resolve_ultimatum` in `obj_GameManager` & `obj_HQTerminal/Draw_64.gml`) triggering when a superpower hits `<= -35` standing (or `<= -25` while arming their rival) with `[PAY TRIBUTE]`, `[DEFY THEM!]`, and `[BRIBE LIAISON]`.
   * Built the **Full SRW Campaign Hall of Fame & Grand Victory Modal** covering all 4 victory paths (`MONOPOLIST`, `WARLORD`, `ARCHEOTECH`, `CRISIS_SAVIOR`), honoring Top Surviving Aces, Fallen Memorial Wall, Certified Blueprint Legacy, persistent `hall_of_fame.json`, and `[CONTINUE ENDLESS SANDBOX]`.
-- [ ] **Modules 3–5 (Remaining 1.0 Roadmap — `/grill-me` before each):**
-  * **Module 3 (NEXT):** Combat Mission Variety (Base Siege, Convoy Escort, Multi-Phase Crisis Boss) & Faction AI Doctrines.
-  * **Module 4 (Stage 5B):** Remaining Wave 1b GBA SRW Portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`) + P1 visual/perf polish.
+- [x] **Module 3 (1.0) — Combat Mission Variety, 4 Faction AI Doctrines & 3-Phase Crisis Boss:**
+  * Added `scr_territory_get_mission_type()` advertising sector-driven mission archetypes (`DEMOLITION`, `ESCORT`, `HOLD_LINE`, `ELIMINATE`) upfront on the War Map with a `+30,000 Cr` tactical bonus on non-standard mission victories.
+  * Implemented **4 Distinct Faction AI Doctrines** (`TERRAN PHALANX` braces <55% HP, `COLONY FLANKERS` focus-fire lowest HP, `SYNDICATE SWARM` never braces/point-blank rush, `ZAIBATSU SNIPERS` prioritize Support/Aces & hold range) displayed live in the Combat HUD.
+  * Built **3-Phase Era 4 Apex Crisis Boss (`BOSS_OUROBOROS`)** escalation: Phase 2 (<66% HP: SRW Cut-In, `+1 AP`, spawns 2 Archeotech Interceptor Drones), Phase 3 (<33% HP: SRW Cut-In, `+25%` weapon damage), and defeating it triggers the `CRISIS_SAVIOR` Grand Victory Hall of Fame!
+- [ ] **Modules 4–5 (Remaining 1.0 Roadmap — `/grill-me` before each):**
+  * **Module 4 (NEXT):** Remaining Wave 1b GBA SRW Portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin` once image quota resets) + P1 visual/perf polish (SRW Cut-In portrait fade alpha, Global War Map hex batching, Ace Leaderboard caching).
   * **Module 5:** 3 Save Slots + Autosave, Difficulty Presets & Standalone Windows/Linux Packaging.
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
