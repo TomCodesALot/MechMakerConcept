@@ -905,9 +905,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
 // =========================================================================
 if (state == COMBAT_STATE.NEMESIS_INCURSION) {
     // 1. Top Flashing Atmospheric Warning Banner
-    var _banner_w = 900;
+    var _banner_w = min(900, _gw - 40);
     var _banner_h = 52;
-    var _banner_x = (1366 - _banner_w) * 0.5;
+    var _banner_x = (_gw - _banner_w) * 0.5;
     var _banner_y = 18;
 
     var _flash = (current_time mod 400 < 200);
@@ -924,10 +924,10 @@ if (state == COMBAT_STATE.NEMESIS_INCURSION) {
 
     // 2. Substate 3: Front Mission Retro Comms Intercom Dialog Window
     if (nemesis_incursion_state >= 3) {
-        var _box_w = 780;
+        var _box_w = min(780, _gw - 40);
         var _box_h = 210;
-        var _box_x = (1366 - _box_w) * 0.5;
-        var _box_y = 510;
+        var _box_x = (_gw - _box_w) * 0.5;
+        var _box_y = _gh - _box_h - 32;
 
         // Outer Beveled SNES Metallic Frame
         draw_set_color(make_color_rgb(14, 18, 24));
@@ -1317,14 +1317,14 @@ if (show_settings_modal) {
     // 1. Full Screen Backdrop Dimmer
     draw_set_alpha(0.80);
     draw_set_color(c_black);
-    draw_rectangle(0, 0, 1366, 768, false);
+    draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    // 2. Modal Dimensions (800x540 centered on 1366x768 -> x: 283, y: 114)
+    // 2. Modal Dimensions (800x540 centered dynamically)
     var _mw = 800;
     var _mh = 540;
-    var _mx0 = floor((1366 - _mw) / 2);
-    var _my0 = floor((768 - _mh) / 2);
+    var _mx0 = floor((_gw - _mw) / 2);
+    var _my0 = floor((_gh - _mh) / 2);
 
     // Tactical SNES Border Panel
     scr_draw_snes_panel(_mx0, _my0, _mw, _mh, "TERMINAL CONFIGURATION // AUDIO & SYSTEM SETTINGS", 0, true, 0.08);

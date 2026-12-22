@@ -10897,13 +10897,13 @@ if (show_settings_modal) {
     // 1. Full Screen Backdrop Dimmer
     draw_set_alpha(0.80);
     draw_set_color(c_black);
-    draw_rectangle(0, 0, 1366, 768, false);
+    draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    // 2. Modal Dimensions (800x540 centered on 1366x768 -> x: 283, y: 114)
+    // 2. Modal Dimensions (800x540 centered dynamically)
     var _mw = 800;
     var _mh = 540;
-    var _mx0 = floor((1366 - _mw) / 2);
+    var _mx0 = floor((_gw - _mw) / 2);
     var _my0 = floor((768 - _mh) / 2);
 
     // Tactical SNES Border Panel
@@ -11228,13 +11228,13 @@ if (scr_vn_is_active() && !title_screen_active) {
 if (show_boot_continue_modal && !title_screen_active) {
     draw_set_color(c_black);
     draw_set_alpha(0.78);
-    draw_rectangle(0, 0, 1366, 768, false);
+    draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    var _bx0 = 433;
-    var _by0 = 264;
     var _bw = 500;
     var _bh = 220;
+    var _bx0 = floor((_gw - _bw) * 0.5);
+    var _by0 = floor((_gh - _bh) * 0.5);
     scr_draw_snes_panel(_bx0, _by0, _bw, _bh, "SAVED CAMPAIGN DETECTED", make_color_rgb(100, 220, 255), true);
 
     draw_set_color(c_white);
@@ -11265,13 +11265,13 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_se
     var _sd = obj_GameManager.pending_sector_defense;
     draw_set_color(c_black);
     draw_set_alpha(0.75);
-    draw_rectangle(0, 0, 1366, 768, false);
+    draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    var _dx0 = 403;
-    var _dy0 = 244;
     var _dw = 560;
     var _dh = 240;
+    var _dx0 = floor((_gw - _dw) * 0.5);
+    var _dy0 = floor((_gh - _dh) * 0.5);
     scr_draw_snes_panel(_dx0, _dy0, _dw, _dh, "FRONTLINE COUNTER-OFFENSIVE ALERT!", make_color_rgb(255, 80, 70), true);
 
     draw_set_color(make_color_rgb(255, 220, 100));

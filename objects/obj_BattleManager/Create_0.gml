@@ -64,6 +64,9 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
     scr_audio_play_cutin(_is_al);
 };
 
+// Lock logical GUI canvas to 1366x768 (matching obj_HQTerminal) so 1280x720 / 1080p / resized windows scale with zero edge clipping!
+display_set_gui_size(1366, 768);
+
 // Module 3: Faction AI Doctrines & 3-Phase Apex Crisis Boss State
 boss_phase = 1;
 enemy_ai_doctrine = "SWARM";
