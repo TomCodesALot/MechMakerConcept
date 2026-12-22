@@ -134,8 +134,8 @@ resolve_ultimatum = function(_choice) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("LIAISON BRIBED: " + _u.faction_name + " delayed (+12 Rep).", c_aqua);
     } else {
         if (variable_struct_exists(facilities, "roster_pilots")) {
-            for (var pi = 0; pi < array_length(facilities.roster_pilots); pi++) {
-                var _rp = facilities.roster_pilots[pi];
+            for (var _pi = 0; _pi < array_length(facilities.roster_pilots); _pi++) {
+                var _rp = facilities.roster_pilots[_pi];
                 if (is_struct(_rp) && _rp.is_alive) {
                     scr_pilot_ensure_stats(_rp);
                     _rp.resolve = min(99, _rp.resolve + 5);
@@ -171,8 +171,8 @@ save_hall_of_fame_entry = function(_vdata) {
         }
         var _aces_n = 0;
         if (variable_struct_exists(facilities, "roster_pilots")) {
-            for (var pi = 0; pi < array_length(facilities.roster_pilots); pi++) {
-                if (is_struct(facilities.roster_pilots[pi]) && (variable_struct_get(facilities.roster_pilots[pi], "is_ace") ?? false)) _aces_n++;
+            for (var _pi = 0; _pi < array_length(facilities.roster_pilots); _pi++) {
+                if (is_struct(facilities.roster_pilots[_pi]) && (variable_struct_get(facilities.roster_pilots[_pi], "is_ace") ?? false)) _aces_n++;
             }
         }
         var _entry = {

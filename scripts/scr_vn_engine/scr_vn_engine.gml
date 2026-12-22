@@ -2220,11 +2220,11 @@ function scr_vn_init() {
                         action: function() {
                             if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                                 var _pl = obj_GameManager.facilities.roster_pilots;
-                                for (var pi = 0; pi < array_length(_pl); pi++) {
-                                    if (is_struct(_pl[pi]) && _pl[pi].is_alive) {
-                                        scr_pilot_ensure_stats(_pl[pi]);
-                                        _pl[pi].gunnery = min(99, _pl[pi].gunnery + 4);
-                                        scr_pilot_award_xp(_pl[pi], 100);
+                                for (var _pi = 0; _pi < array_length(_pl); _pi++) {
+                                    if (is_struct(_pl[_pi]) && _pl[_pi].is_alive) {
+                                        scr_pilot_ensure_stats(_pl[_pi]);
+                                        _pl[_pi].gunnery = min(99, _pl[_pi].gunnery + 4);
+                                        scr_pilot_award_xp(_pl[_pi], 100);
                                     }
                                 }
                             }
@@ -2293,11 +2293,11 @@ function scr_vn_init() {
                         action: function() {
                             if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                                 var _pl = obj_GameManager.facilities.roster_pilots;
-                                for (var pi = 0; pi < array_length(_pl); pi++) {
-                                    if (is_struct(_pl[pi]) && _pl[pi].is_alive) {
-                                        scr_pilot_ensure_stats(_pl[pi]);
-                                        _pl[pi].reflex = min(99, _pl[pi].reflex + 5);
-                                        scr_pilot_award_xp(_pl[pi], 160);
+                                for (var _pi = 0; _pi < array_length(_pl); _pi++) {
+                                    if (is_struct(_pl[_pi]) && _pl[_pi].is_alive) {
+                                        scr_pilot_ensure_stats(_pl[_pi]);
+                                        _pl[_pi].reflex = min(99, _pl[_pi].reflex + 5);
+                                        scr_pilot_award_xp(_pl[_pi], 160);
                                     }
                                 }
                             }
