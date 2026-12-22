@@ -8044,7 +8044,8 @@ else if (active_tab == 4) {
                 draw_set_color(c_white);
                 draw_text(_nx + 16, _spy + 10, _spd.name);
 
-                var _m_pct = [25, 50, 100, 150, 250][clamp(_fs.upgrades.mining_tier - 1, 0, 4)];
+                var _m_pcts = [25, 50, 100, 150, 250];
+                var _m_pct = _m_pcts[clamp(_fs.upgrades.mining_tier - 1, 0, 4)];
                 if (_fs.specialization_protocol == "forge_titan") _m_pct = floor(_m_pct * 1.5);
                 var _stat_badge = _is_here ? ("[FLAGSHIP STATIONED HERE - +" + string(_m_pct) + "% ORE BOOST ACTIVE]") :
                                   (_is_target ? ("[TRANSIT IN PROGRESS: " + string(_fs.transit_turns_left) + " TURNS REMAINING]") : "[ORBITAL CONCESSION]");

@@ -1563,7 +1563,8 @@ else if (active_debug_tab == 2) {
     draw_set_color(make_color_rgb(0, 240, 255));
     draw_text(_col2_x + 18, _fs_y, "FLAGSHIP REFINERY SILLS:");
     draw_set_color(make_color_rgb(255, 220, 80));
-    draw_text(_col2_x + 230, _fs_y, "TIER " + string(_m_tier) + " (+" + string([25, 50, 100, 150, 250][clamp(_m_tier-1, 0, 4)]) + "% Yield Boost)");
+    var _dbg_m_pcts = [25, 50, 100, 150, 250];
+draw_text(_col2_x + 230, _fs_y, "TIER " + string(_m_tier) + " (+" + string(_dbg_m_pcts[clamp(_m_tier-1, 0, 4)]) + "% Yield Boost)");
 
     var _upg_hov = (_mx >= _col2_x + 18 && _mx <= _col2_x + _col2_w - 18 && _my >= _fs_y + 24 && _my <= _fs_y + 60);
     if (_upg_hov && _click) {
