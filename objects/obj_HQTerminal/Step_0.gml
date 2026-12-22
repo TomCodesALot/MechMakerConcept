@@ -287,7 +287,7 @@ if (!title_screen_active && !show_settings_modal && !intro_active && !show_comma
         launch_crisis_boss_sortie();
     }
 
-    if (keyboard_check_pressed(vk_space) && !show_boot_continue_modal && !scr_vn_is_active() && !(active_tab == 3 && earth_view_mode == "STRONGHOLD")) {
+    if (keyboard_check_pressed(vk_space) && !show_boot_continue_modal && !scr_vn_is_active() && !(active_tab == 3 && earth_view_mode == "STRONGHOLD") && !combat_modal_active && !debrief_modal_open && !order_modal_active && active_tutorial_modal == "" && !show_turn_briefing_modal) {
         var _has_modal_evt = instance_exists(obj_GameManager) && (
             (variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) ||
             (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))
@@ -300,7 +300,7 @@ if (!title_screen_active && !show_settings_modal && !intro_active && !show_comma
 }
 
 // Interactive Intro Modal Keyboard Controls (Space / Enter to proceed)
-if (intro_active || show_commander_modal) {
+if (!title_screen_active && !show_settings_modal && (intro_active || show_commander_modal)) {
     if (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
         if (intro_page == 0) {
             intro_page = 1;

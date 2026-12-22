@@ -217,7 +217,7 @@ for (var di = 0; di < array_length(_decks); di++) {
 // [+ MORE] / [- LESS] Toggle Button right after active deck tabs (Max right edge = 930 < 934)
 var _ops_x = _d_x0 + array_length(_decks) * (_d_w + _d_gap);
 var _ops_w = show_advanced_ops ? 42 : 66;
-var _ops_hov = (_mx >= _ops_x && _mx <= _ops_x + _ops_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _ops_hov = (!weld_active && _mx >= _ops_x && _mx <= _ops_x + _ops_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_ops_hov && _click) {
     show_advanced_ops = !show_advanced_ops;
     scr_audio_play_ui("tab");
@@ -235,7 +235,7 @@ draw_text_transformed(_ops_x + 4 + _sx, _d_y + 11 + _sy, _ops_lbl, _ops_sc, _ops
 // 1. Advance Day Button
 var _adv_x = 934;
 var _adv_w = 96;
-var _adv_hov = (_mx >= _adv_x && _mx <= _adv_x + _adv_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _adv_hov = (!weld_active && _mx >= _adv_x && _mx <= _adv_x + _adv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_adv_hov && _click && !is_undefined(_gm)) {
     _gm.end_turn();
 }
@@ -249,7 +249,7 @@ draw_text_transformed(_adv_x + 6 + _sx, _d_y + 11 + _sy, "NEXT DAY >", 0.74, 0.7
 // 2. Quick Battle Button (Game Master Decision: Launches selected sector with full context, or jumps to War Map)
 var _sort_x = 1034;
 var _sort_w = 78;
-var _sort_hov = (_mx >= _sort_x && _mx <= _sort_x + _sort_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _sort_hov = (!weld_active && _mx >= _sort_x && _mx <= _sort_x + _sort_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sort_hov && _click) {
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
         obj_GameManager.tutorial_step = 4;
@@ -295,7 +295,7 @@ draw_text_transformed(_sort_x + 9 + _sx, _d_y + 11 + _sy, "BATTLE!", 0.78, 0.78,
 // 3. Save / Load / Audio / Options Buttons (Clean player-facing HUD; [F7] still opens Debug Hub)
 var _sv_x = 1116;
 var _sv_w = 54;
-var _sv_hov = (_mx >= _sv_x && _mx <= _sv_x + _sv_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _sv_hov = (!weld_active && _mx >= _sv_x && _mx <= _sv_x + _sv_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_sv_hov && _click) {
     scr_save_game();
     show_toast("CAMPAIGN SAVED [SLOT 1]", c_lime);
@@ -309,7 +309,7 @@ draw_text_transformed(_sv_x + 8 + _sx, _d_y + 11 + _sy, "SAVE", 0.76, 0.76, 0);
 
 var _ld_x = 1174;
 var _ld_w = 54;
-var _ld_hov = (_mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _ld_hov = (!weld_active && _mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_ld_hov && _click) {
     scr_load_game();
 }
@@ -323,7 +323,7 @@ draw_text_transformed(_ld_x + 8 + _sx, _d_y + 11 + _sy, "LOAD", 0.76, 0.76, 0);
 var _mute_x = 1232;
 var _mute_w = 56;
 var _is_aud_muted = scr_audio_is_muted();
-var _mute_hov = (_mx >= _mute_x && _mx <= _mute_x + _mute_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _mute_hov = (!weld_active && _mx >= _mute_x && _mx <= _mute_x + _mute_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_mute_hov && _click) {
     var _nm = scr_audio_toggle_mute();
     show_toast(_nm ? "[AUDIO MUTED]" : "[AUDIO UNMUTED]", _nm ? c_orange : c_lime);
@@ -337,7 +337,7 @@ draw_text_transformed(_mute_x + 6 + _sx, _d_y + 11 + _sy, _is_aud_muted ? "MUTED
 
 var _cfg_x = 1292;
 var _cfg_w = 56;
-var _cfg_hov = (_mx >= _cfg_x && _mx <= _cfg_x + _cfg_w && _my >= _d_y && _my <= _d_y + _d_h);
+var _cfg_hov = (!weld_active && _mx >= _cfg_x && _mx <= _cfg_x + _cfg_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_cfg_hov && _click) {
     show_settings_modal = !show_settings_modal;
     scr_audio_play_ui("click");
@@ -10760,6 +10760,7 @@ if (title_screen_active) {
             _raw_click = false;
             if (_tb.id == "NEW") {
                 title_screen_active = false;
+                show_boot_continue_modal = false;
                 if (instance_exists(obj_GameManager)) {
                     obj_GameManager.has_dismissed_title_screen = true;
                     if (!obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
@@ -10771,6 +10772,7 @@ if (title_screen_active) {
             } else if (_tb.id == "CONTINUE") {
                 if (scr_load_game("pmc_save_slot_1.json")) {
                     title_screen_active = false;
+                    show_boot_continue_modal = false;
                     intro_active = false;
                     show_commander_modal = false;
                     if (instance_exists(obj_GameManager)) obj_GameManager.has_dismissed_title_screen = true;

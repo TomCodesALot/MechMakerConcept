@@ -244,7 +244,7 @@ show_turn_briefing_modal = false; // Modal displaying last strategic turn's tran
 
 // 4b. Settings Modal & Tactical Audio State
 show_settings_modal = false;
-settings_active_tab = 3; // Galactic Map // 0: AUDIO MIXER, 1: CRT DISPLAY & SHORTCUTS
+settings_active_tab = 0; // 0: AUDIO MIXER, 1: CRT DISPLAY & SHORTCUTS
 settings_crt_scanlines = true;
 settings_screen_shake = true;
 
