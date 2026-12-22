@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 3.0.0 (Updated 2026-12-21 — Branch: `master`)  
+**Document Version:** 3.1.0 (Updated 2026-12-22 — Branch: `master`, HEAD after `a07ba08`)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -76,12 +76,32 @@
   * **Pillar 1 (Tactile Juice):** Dynamic BGM sidechain ducking (`scr_audio_duck_bgm` / `obj_AudioManager`) on SRW Cut-Ins & critical hits with 350ms recovery; edge-triggered console hover ticks + corner LED flares on `scr_draw_snes_button()`; Battle Clash 3-frame (normal) / 6-frame (crit/kill) hitstop freeze + additive white hit-flash silhouette; Hangar 3.0 weapon/paint refit mechanical Foley & weld sparks.
   * **Pillar 2 (SRW Pilot Will & Spirit Commands):** Every combat unit tracks `Will` (`50–150`, `+10` on kill, `+5` on dodge, `130+` Overdrive = `+15% DMG` & guaranteed Ace Cut-In) and `SP` (`40–100` by Rank) via the `[K] SPIRIT` 5-button tray (`[1] BULLSEYE` 100% Hit, `[2] MIRAGE` Auto-Dodge, `[3] VALOR` 1.5× DMG, `[4] COOLANT` -40 Heat & +2 AP, `[5] Signature Skill`).
   * **Pillar 3 ("Ghosts of the Hangar"):** Fatal player KIA records rank-voiced Cockpit Last Words onto `pmc_memorial_wall`, stamps the surviving mech as a `[LEGACY CHASSIS]` (`+10 Starting Will` & gold Hangar plaque for successor pilots), and triggers a skippable 2-node Hangar Wake VN (`scr_vn_start_memorial_wake`) on return to HQ for Veterans/Elites/Aces.
-- [ ] **Module 4B (Final Art Wave — When Image Quota Resets):**
-  * Generate & wire the final 4 Wave 1b GBA SRW portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`) + Era 0 conventional vehicle pixel art, then package standalone Windows (`IronVanguard.exe`) / Linux builds!
+- [ ] **Module 4B (Immediate Priority #1 — Final GBA SRW Art Wave, Unblocks after `2026-12-22T15:24Z` / 10:24 AM EST):**
+  * **4 Remaining Wave 1b GBA SRW Portraits (`200×200`):** Generate via `image-generator` (strictly following `docs/67_master_visual_godprint_mechs_and_characters.md` GBA SRW OG / UC Gundam hex palettes & 1px dark outlines), QA-review, import via `import_sprites.py`, and wire into `obj_BattleManager` / `scr_vn_engine`:
+    1. `spr_portrait_briggs` — General Gregory Briggs (Terran Hegemony)
+    2. `spr_portrait_zhao` — Admiral Helmut Zhao (Terran Naval Command)
+    3. `spr_portrait_jackal` — Jax 'Jackal' Vance (Obsidian Syndicate Nemesis Ace)
+    4. `spr_portrait_jin` — Jin Takahashi-Chen (Apex Zaibatsu Elite)
+  * **Era 0 Conventional Vehicle Pixel-Art Pass:** Upgrade/polish Era 0 conventional enemy craft (`veh_*` pirate skiffs, Terran hover-tanks, Colony gunships, Zaibatsu rotorcraft) so Prologue and early Era 0/1 battles look crisp alongside Mobile Suits before rival MS reverse-engineering completes.
+- [ ] **Co-Dev Playtest Package Refresh (Immediate Priority #2 — On Request):**
+  * Rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` via `git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD` whenever the user wants to share a fresh snapshot with their co-dev (**NEVER `git add` the `.zip` file!**).
+- [ ] **Upcoming Feature Wave 2 (Next High-Impact Gameplay & Polish Pillars — Run `/grill-me` Before Coding Each):**
+  1. **SRW Wingman Bonds — Support Attack & Support Defense:** Pilots who sortie together accumulate Bond Affinity (`0–100`). Adjacent bonded allies unlock **Support Attack** (bonus follow-up volley on enemy target) and **Support Defense** (step in to block a lethal hit for a wingman) with bespoke cockpit radio callouts.
+  2. **Black Market Salvage Auctions & Rival Foundry Heists:** Periodic high-stakes War Map events where the player can bid against AI superpowers for captured Ace chassis / Archeotech cores, or launch high-risk extraction contracts against rival R&D facilities.
+  3. **Dynamic Sector Hazards & Destructible Cover:** Theater-driven battlefield modifiers (Ion Storms reducing Beam Acc / raising Heat, Asteroid Debris Drift, Slag Venting) plus heavy bastion hexes that visibly crack and degrade under heavy ordnance fire.
+  4. **Expanded Memorial Wall & Campaign Telemetry Ledger:** Scrollable Barracks Memorial Wall (supporting >5 fallen heroes with full Cockpit Last Words), per-sortie MVP callouts on Combat AAR, and persistent Ace kill-streak records in `hall_of_fame.json`.
+  5. **1.0 Standalone Build & Release Packaging:** Final Windows (`IronVanguard.exe`) & Linux GameMaker export verification, clean fresh-install save/audio-prefs smoke test, and 1.0 launch checklist.
 
-### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
+> [!NOTE]
+> **Standing User Commitments (Preserve Across All Sessions):**
+> - **Quota Check:** After completing each module/component, commit & push cleanly to `origin/master`, update this doc (`docs/65`), and include a brief **Quota Check** prompt so the user can check their Antigravity daily/weekly/monthly credit meter before starting the next chunk.
+> - **Auto-Fix Runtime/QA Errors:** Fix any compile, runtime, or QA errors immediately without asking for confirmation.
+> - **Never Commit Archives:** Never `git add` `MechMakerConcept_1.0_CoDev_Playtest.zip` or any build artifacts.
+> - **Live Playtest Battle Fixes Already Locked (`d879ad4`..`a4c76a8`):** Player sprites face 3/4 FRONT-RIGHT, Era 0 enemies use conventional vehicles (`veh_*`) until reverse-engineered (`>=100%`) or Era 2+, Prologue is in Space theater (`load_map(10)`), Battle hex grid flushes `pr_trianglelist`/`pr_linelist` **per column** (prevents GM ~1,000-vertex cutoff), and `obj_BattleManager` locks GUI to `1366×768` with responsive `_gw`/`_gh` anchoring.
+
+### 🛠️ Mandatory 8-Suite QA Command (Run Before Every Push to `master`)
 ```bash
-python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && python3 tools/test_debug_mech_builder_and_mining.py && python3 tools/test_sortie_flow.py && python3 tools/test_onboarding_tutorial_pipeline.py && python3 tools/test_refined_combat_system.py && python3 tools/test_main_gameplay_loop.py
+python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && python3 tools/test_debug_mech_builder_and_mining.py && python3 tools/test_sortie_flow.py && python3 tools/test_onboarding_tutorial_pipeline.py && python3 tools/test_refined_combat_system.py && python3 tools/test_main_gameplay_loop.py && python3 tools/test_release_readiness.py
 ```
 
 ---
