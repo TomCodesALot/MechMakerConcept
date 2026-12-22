@@ -217,7 +217,18 @@ hover_r = screen_to_iso_row(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 
 // Check if mouse is hovering over interactive HUD regions (Responsive to live _gw/_gh & stack_drawer_x)
 var _cur_gh = display_get_gui_height();
-var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - 88) || (_gui_mx >= stack_drawer_x - 24);
+var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 132 : 88;
+var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24);
+
+// SRW Spirit Command Tray Hotkeys [1-4] when Tray is Open
+if (spirit_tray_open && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+    var _sp_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+    if (keyboard_check_pressed(ord("1"))) { cast_spirit_command(_sp_u, "BULLSEYE"); exit; }
+    if (keyboard_check_pressed(ord("2"))) { cast_spirit_command(_sp_u, "MIRAGE");   exit; }
+    if (keyboard_check_pressed(ord("3"))) { cast_spirit_command(_sp_u, "VALOR");    exit; }
+    if (keyboard_check_pressed(ord("4"))) { cast_spirit_command(_sp_u, "COOLANT");  exit; }
+    if (keyboard_check_pressed(ord("5"))) { if (trigger_unit_pilot_skill(_sp_u)) spirit_tray_open = false; exit; }
+}
 
 // =========================================================================
 // 8. COMBAT STATE MACHINE
@@ -301,7 +312,9 @@ switch (state) {
             }
         }
         if (keyboard_check_pressed(ord("K"))) {
-            trigger_unit_pilot_skill(units[selected_unit_idx]);
+            spirit_tray_open = !spirit_tray_open;
+            if (spirit_tray_open) combat_tactics_open = false;
+            scr_audio_play_ui("tab");
         }
         if (keyboard_check_pressed(vk_space)) {
             add_log("[TURN PASSED] Initiative passed to hostile battlegroup.");
@@ -348,7 +361,9 @@ switch (state) {
             exit;
         }
         if (keyboard_check_pressed(ord("K"))) {
-            trigger_unit_pilot_skill(units[selected_unit_idx]);
+            spirit_tray_open = !spirit_tray_open;
+            if (spirit_tray_open) combat_tactics_open = false;
+            scr_audio_play_ui("tab");
             exit;
         }
         if (_rclick) {

@@ -183,6 +183,10 @@ if (!weld_active && !quench_active) {
     } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
         obj_GameManager.has_seen_syndicate_standdown = true;
         scr_vn_start_episode("ep_syndicate_standdown");
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !show_commander_modal && !title_screen_active) {
+        var _mw_data = obj_GameManager.pending_memorial_wake;
+        obj_GameManager.pending_memorial_wake = undefined;
+        scr_vn_start_memorial_wake(_mw_data);
     }
 }
 

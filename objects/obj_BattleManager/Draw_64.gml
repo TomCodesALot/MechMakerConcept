@@ -211,17 +211,27 @@ if (_cur_u != undefined) {
     var _u_ace = (variable_struct_exists(_cur_u, "is_custom_ace") && _cur_u.is_custom_ace) ? "[ACE CUSTOM] | " : "";
     var _u_prank = variable_struct_get(_cur_u, "pilot_rank") ?? "";
     var _u_pace = (variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? "[ACE PILOT] | " : (_u_prank != "" ? ("[" + string_upper(_u_prank) + "] | ") : "");
+    var _u_leg = ((variable_struct_get(_cur_u, "legacy_pilot_name") ?? "") != "") ? "[LEGACY] | " : "";
     var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [DEFEND]" : "";
     var _u_overheat = (variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? " | [OVERHEAT!]" : "";
-    var _tr_full = _u_pace + _u_ace + "[" + _u_trait + "]" + _u_braced + _u_overheat;
+    var _u_sp_tags = "";
+    if (variable_struct_get(_cur_u, "spirit_bullseye") ?? false) _u_sp_tags += " [BULLSEYE]";
+    if (variable_struct_get(_cur_u, "spirit_mirage") ?? false) _u_sp_tags += " [MIRAGE]";
+    if (variable_struct_get(_cur_u, "spirit_valor") ?? false) _u_sp_tags += " [VALOR]";
+    var _tr_full = _u_leg + _u_pace + _u_ace + "[" + _u_trait + "]" + _u_braced + _u_overheat + _u_sp_tags;
     var _tr_sc = min(0.76, _tr_max_w / max(1, string_width(_tr_full)));
     draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : ((variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? make_color_rgb(255, 220, 80) : make_color_rgb(100, 240, 160)));
     draw_text_transformed(_tr_x, _stat_y + 6, _tr_full, _tr_sc, _tr_sc, 0);
     var _hp_c = floor(_cur_u.components.torso.cur);
     var _hp_m = max(1, floor(_cur_u.components.torso.max));
     var _hp_col = (_hp_c / _hp_m < 0.35) ? c_red : ((_hp_c / _hp_m < 0.65) ? c_yellow : c_lime);
-    draw_set_color(make_color_rgb(200, 225, 250));
-    draw_text_transformed(_tr_x, _stat_y + 22, "HULL: " + string(_hp_c) + "/" + string(_hp_m), 0.72, 0.72, 0);
+    var _u_will = variable_struct_get(_cur_u, "will") ?? 100;
+    var _u_sp_c = variable_struct_get(_cur_u, "sp_cur") ?? 55;
+    var _u_sp_m = variable_struct_get(_cur_u, "sp_max") ?? 55;
+    var _will_str = "HULL:" + string(_hp_c) + "/" + string(_hp_m) + " | WILL:" + string(_u_will) + (_u_will >= 130 ? "[OD]" : "") + " | SP:" + string(_u_sp_c) + "/" + string(_u_sp_m);
+    var _ws_sc = min(0.70, _tr_max_w / max(1, string_width(_will_str)));
+    draw_set_color((_u_will >= 130) ? make_color_rgb(255, 220, 75) : make_color_rgb(200, 225, 250));
+    draw_text_transformed(_tr_x, _stat_y + 22, _will_str, _ws_sc, _ws_sc, 0);
     scr_draw_snes_gauge(_tr_x, _stat_y + 36, min(160, _tr_max_w - 4), 8, _hp_c, _hp_m, _hp_col);
 }
 
@@ -526,7 +536,7 @@ var _cmd_buttons = [
     { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn." },
     { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Target a red enemy in range and fire weapons." },
     { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat." },
-    { label: "[K] SKILL", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SKILL [K]: Use your pilot's special ability (once per battle, 2 AP)." },
+    { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Bullseye, Mirage, Valor, Coolant)." },
     { label: _tact_lbl, tactics_toggle: true, col: make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Orbital Strike, Auto-Battle)." },
     { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn so the enemy moves and your mechs cool down." }
 ];
@@ -545,6 +555,7 @@ for (var b = 0; b < _num_btns; b++) {
     if (_bhov && _click) {
         if (variable_struct_exists(_cmd, "tactics_toggle")) {
             combat_tactics_open = !combat_tactics_open;
+            if (combat_tactics_open) spirit_tray_open = false;
             scr_audio_play_ui("tab");
         } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) {
             if (variable_struct_exists(_cmd, "mode")) {
@@ -566,7 +577,9 @@ for (var b = 0; b < _num_btns; b++) {
                     add_log("[DEFEND] Need at least 2 AP to Defend this turn!");
                 }
             } else if (variable_struct_exists(_cmd, "pilot_skill")) {
-                if (_cur_u != undefined) trigger_unit_pilot_skill(_cur_u);
+                spirit_tray_open = !spirit_tray_open;
+                if (spirit_tray_open) combat_tactics_open = false;
+                scr_audio_play_ui("tab");
             } else if (variable_struct_exists(_cmd, "end_turn")) {
                 add_log("[TURN END] Initiative passed to hostile battlegroup.");
                 state = COMBAT_STATE.AI_PHASE;
@@ -579,8 +592,48 @@ for (var b = 0; b < _num_btns; b++) {
     var _is_cmd_act = false;
     if (variable_struct_exists(_cmd, "mode") && state == _cmd.mode) _is_cmd_act = true;
     if (variable_struct_exists(_cmd, "tactics_toggle") && combat_tactics_open) _is_cmd_act = true;
+    if (variable_struct_exists(_cmd, "pilot_skill") && spirit_tray_open) _is_cmd_act = true;
 
     scr_draw_snes_button(_bx, _by, _cb_w, _cb_h, _cmd.label, _bhov, _is_cmd_act, _is_cmd_act ? make_color_rgb(0, 240, 140) : _cmd.col);
+}
+
+// Collapsible SRW Spirit Command Tray (4-Button Tray toggled by [K] SPIRIT)
+if (spirit_tray_open && _cur_u != undefined) {
+    var _st_y = _act_y - 68;
+    var _st_h = 40;
+    var _st_w = min(720, _act_w);
+    var _st_x = _act_x;
+    scr_draw_snes_panel(_st_x, _st_y, _st_w, _st_h, "", make_color_rgb(200, 140, 255), false, 0.04);
+
+    var _sp_avail = variable_struct_get(_cur_u, "sp_cur") ?? 55;
+    var _sig_used = (_cur_u[$ "skill_used"] ?? false);
+    var _sig_name = get_unit_pilot_skill_name(_cur_u);
+    var _sp_cmds = [
+        { id: "BULLSEYE", label: "[1] BULLSEYE (15)", cost: 15, active: (variable_struct_get(_cur_u, "spirit_bullseye") ?? false), tip: "BULLSEYE (15 SP): Your next attack is a guaranteed 100% HIT." },
+        { id: "MIRAGE",   label: "[2] MIRAGE (20)",   cost: 20, active: (variable_struct_get(_cur_u, "spirit_mirage") ?? false),   tip: "MIRAGE (20 SP): Automatically DODGE the next incoming attack." },
+        { id: "VALOR",    label: "[3] VALOR (30)",    cost: 30, active: (variable_struct_get(_cur_u, "spirit_valor") ?? false),    tip: "VALOR (30 SP): Your next attack deals 1.5x DAMAGE!" },
+        { id: "COOLANT",  label: "[4] COOLANT (15)",  cost: 15, active: false,                                                     tip: "COOLANT (15 SP): Vent -40 Heat immediately & gain +2 AP." },
+        { id: "SIG_SKILL", label: _sig_used ? "[5] USED" : "[5] " + _sig_name, cost: 0, active: _sig_used,                         tip: _sig_name + " (2 AP, 1/battle): Activate pilot's unique tactical skill." }
+    ];
+    var _sn = array_length(_sp_cmds);
+    var _sb_w = floor((_st_w - 20 - (_sn - 1) * 6) / _sn);
+    for (var sb = 0; sb < _sn; sb++) {
+        var _scmd = _sp_cmds[sb];
+        var _sbx = _st_x + 10 + sb * (_sb_w + 6);
+        var _sby = _st_y + 6;
+        var _shov = (_mx >= _sbx && _mx <= _sbx + _sb_w && _my >= _sby && _my <= _sby + 28);
+        if (_shov) _help_txt = _scmd.tip;
+        if (_shov && _click) {
+            if (_scmd.id == "SIG_SKILL") {
+                if (trigger_unit_pilot_skill(_cur_u)) spirit_tray_open = false;
+            } else {
+                cast_spirit_command(_cur_u, _scmd.id);
+            }
+        }
+        var _can_sp = (_scmd.id == "SIG_SKILL") ? (!_sig_used && _cur_u.current_ap >= 2) : ((_sp_avail >= _scmd.cost) && !_scmd.active);
+        var _scol = (_scmd.id == "SIG_SKILL") ? (_can_sp ? make_color_rgb(90, 235, 210) : make_color_rgb(100, 110, 125)) : (_scmd.active ? make_color_rgb(255, 220, 75) : (_can_sp ? make_color_rgb(200, 150, 255) : make_color_rgb(100, 110, 125)));
+        scr_draw_snes_button(_sbx, _sby, _sb_w, 28, _scmd.label, _shov, _scmd.active, _scol);
+    }
 }
 
 // Collapsible Advanced Tactics Tray (y: 636..676)

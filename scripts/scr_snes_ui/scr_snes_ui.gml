@@ -152,10 +152,20 @@ function scr_draw_snes_button(_x, _y, _w, _h, _text, _hovered, _active, _accent_
         draw_rectangle(_x + 2, _y + 2, _x + _w - 2, _y + _h - 2, true);
     }
 
-    // Left Cursor Arrow indicator when hovered
+    // Left Cursor Arrow & Edge-Triggered Console Relay Hover Tick (zero spam!)
     if (_hovered) {
+        static _last_hov_key = "";
+        static _last_hov_frame = -1;
+        var _hkey = string(floor(_x)) + "_" + string(floor(_y)) + "_" + string(_text);
+        if (_hkey != _last_hov_key && current_time - _last_hov_frame > 45) {
+            _last_hov_key = _hkey;
+            _last_hov_frame = current_time;
+            scr_audio_play_ui("hover");
+        }
         draw_set_color(_acc);
         draw_text(_x + 6 + _offset, _y + floor((_h - 16) / 2) + _offset, ">");
+        // Corner LED flare on hovered console button
+        draw_rectangle(_x + _w - 6, _y + 4, _x + _w - 3, _y + 7, false);
     }
 
     // Text label (shifted +1px when active, auto-scaled so labels never overflow button borders)

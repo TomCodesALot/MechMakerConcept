@@ -5546,6 +5546,11 @@ else if (active_tab == 1) {
                 draw_text_transformed(_fl_rx + 26, _fl_y + 44, _sel_title, _st_sc0, _st_sc0, 0);
                 draw_set_color(make_color_rgb(140, 210, 245));
                 draw_text_transformed(_fl_rx + 26, _fl_y + 62, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grade: " + string(_sel_m[$ "quality_grade"] ?? "B"), 0.75, 0.75, 0);
+                var _sel_legacy = variable_struct_get(_sel_m, "legacy_pilot_name") ?? "";
+                if (_sel_legacy != "") {
+                    draw_set_color(make_color_rgb(255, 215, 75));
+                    draw_text_transformed(_fl_rx + 26, _fl_y + 78, "★ LEGACY CHASSIS: " + string_upper(_sel_legacy) + " (+10 WILL)", 0.72, 0.72, 0);
+                }
 
                 // Rename Button (top-right of preview card)
                 var _rnb_x = _fl_rx + _fl_rw - 104;
@@ -5587,7 +5592,8 @@ else if (active_tab == 1) {
                     if (_rf1_cost == 0 || _gm.spend_funds(_rf1_cost)) {
                         _sel_m.weapons[0] = _rf_prim_ids[_rf1_nxt];
                         show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + (_rf1_cost > 0 ? " (-5,000 Cr)" : " (Reset Free)"), c_aqua);
-                        scr_audio_play_ui("confirm");
+                        scr_audio_play_sfx(snd_hydraulic_press, 0.75, 0.08);
+                        for (var _ws = 0; _ws < 8; _ws++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
                     } else {
                         show_toast("NEED 5,000 Cr TO UPGRADE WEAPON!", c_red);
                         scr_audio_play_ui("cancel");
@@ -5606,7 +5612,8 @@ else if (active_tab == 1) {
                     if (_rf2_cost == 0 || _gm.spend_funds(_rf2_cost)) {
                         _sel_m.weapons[1] = _rf_mel_ids[_rf2_nxt];
                         show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + (_rf2_cost > 0 ? " (-4,000 Cr)" : " (Reset Free)"), c_aqua);
-                        scr_audio_play_ui("confirm");
+                        scr_audio_play_sfx(snd_impact_armor, 0.72, 0.08);
+                        for (var _ws2 = 0; _ws2 < 8; _ws2++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
                     } else {
                         show_toast("NEED 4,000 Cr TO UPGRADE MELEE!", c_red);
                         scr_audio_play_ui("cancel");
@@ -5623,7 +5630,7 @@ else if (active_tab == 1) {
                     _sel_m.paint_id = mech_paint_schemes[_nxt_p].id;
                     _sel_m.custom_paint_color = mech_paint_schemes[_nxt_p].color;
                     show_toast("PAINT APPLIED: " + mech_paint_schemes[_nxt_p].name, c_lime);
-                    scr_audio_play_ui("click");
+                    scr_audio_play_sfx(snd_hydraulic_press, 0.55, 0.12);
                 }
                 scr_draw_snes_button(_rf3_x, _rf_y, _rf_w, 24, "PAINT: " + mech_paint_schemes[_cur_pidx].name, _rf3_hov, (_cur_pidx > 0), (_cur_pidx > 0) ? mech_paint_schemes[_cur_pidx].color : make_color_rgb(160, 190, 220));
 
@@ -9114,15 +9121,21 @@ else if (active_tab == 5) {
         } else {
             for (var mi = 0; mi < min(5, array_length(_mem_list)); mi++) {
                 var _me = _mem_list[mi];
-                var _my2 = _p_by + 60 + mi * 38;
+                var _my2 = _p_by + 60 + mi * 42;
                 draw_set_color(make_color_rgb(28, 16, 20));
-                draw_rectangle(_gr_x + 14, _my2, _gr_x + _gr_w - 14, _my2 + 32, false);
+                draw_rectangle(_gr_x + 14, _my2, _gr_x + _gr_w - 14, _my2 + 38, false);
                 draw_set_color(make_color_rgb(180, 65, 65));
-                draw_rectangle(_gr_x + 14, _my2, _gr_x + _gr_w - 14, _my2 + 32, true);
+                draw_rectangle(_gr_x + 14, _my2, _gr_x + _gr_w - 14, _my2 + 38, true);
                 draw_set_color(make_color_rgb(255, 180, 170));
                 var _m_txt = "† " + _me.name + " [" + string_upper(_me.rank) + "] " + string(_me.kills) + "K — Turn " + string(_me.turn_lost) + " (" + _me.cause + ")";
-                var _m_sc = min(0.76, (_gr_w - 40) / max(1, string_width(_m_txt)));
-                draw_text_transformed(_gr_x + 22, _my2 + 8, _m_txt, _m_sc, _m_sc, 0);
+                var _m_sc = min(0.74, (_gr_w - 40) / max(1, string_width(_m_txt)));
+                draw_text_transformed(_gr_x + 22, _my2 + 4, _m_txt, _m_sc, _m_sc, 0);
+                var _m_lw = variable_struct_get(_me, "last_words") ?? "";
+                if (_m_lw != "") {
+                    draw_set_color(make_color_rgb(205, 165, 165));
+                    var _mlw_sc = min(0.64, (_gr_w - 40) / max(1, string_width("\"" + _m_lw + "\"")));
+                    draw_text_transformed(_gr_x + 22, _my2 + 20, "\"" + _m_lw + "\"", _mlw_sc, _mlw_sc, 0);
+                }
             }
         }
 

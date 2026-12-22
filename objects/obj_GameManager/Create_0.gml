@@ -117,6 +117,7 @@ crisis_defeated = false;
 // 3b-iii. Corporate Espionage & Pilot Poaching State (Goal E)
 pending_poaching_offer = undefined;
 pending_ultimatum = undefined;
+pending_memorial_wake = undefined;
 ultimatum_cooldown = 0;
 
 /// @function resolve_ultimatum(_choice)
@@ -162,6 +163,7 @@ resolve_ultimatum = function(_choice) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("DEFIED " + _u.faction_name + "! (+5 Pilot Resolve, +15 Rival Rep!)", make_color_rgb(255, 110, 80));
     }
     pending_ultimatum = undefined;
+pending_memorial_wake = undefined;
     ultimatum_cooldown = 6;
     return true;
 };

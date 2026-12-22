@@ -129,6 +129,7 @@ screen_shake = 0.0;
 auto_combat_enabled = false;
 auto_combat_timer = 0;
 combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for Split/Reorg/Orbital/Auto
+spirit_tray_open = false;    // SRW Spirit Command Tray ([K] SKILL)
 ai_action_timer = 0;
 ai_unit_index = 0;
 captured_pows = []; // Battlefield captured enemy pilot escape pods (Doc 51)
@@ -2639,7 +2640,35 @@ if (instance_exists(obj_GameManager)) {
                         add_log("[ACE CUSTOM BOND] " + _matched_plt.name + " tuned " + _au.callsign + " (+15% HP/DMG + " + _matched_plt.ace_perk + ")!");
                     }
                 }
+                // Ghosts of the Hangar: Legacy Chassis Succession Bonus (+10 Will / +5 Resolve)
+                var _leg_name = variable_struct_get(_dm, "legacy_pilot_name") ?? "";
+                if (_leg_name != "") {
+                    _au.legacy_pilot_name = _leg_name;
+                    _au.will = 110;
+                    if (!is_undefined(_matched_plt)) {
+                        _au.accuracy = min(99, _au.accuracy + 3);
+                    }
+                    add_log("[LEGACY CHASSIS] " + _au.callsign + " carries " + _leg_name + "'s memorial plaque (+10 Starting Will, +5 Resolve)!");
+                }
             }
+        }
+
+        // Ensure every unit has SRW Pilot Will (50-150) & Spirit Points (SP) initialized
+        for (var _su_i = 0; _su_i < array_length(units); _su_i++) {
+            var _su = units[_su_i];
+            if (!variable_struct_exists(_su, "will")) _su.will = 100;
+            var _r_idx = 1;
+            if (variable_struct_exists(_su, "pilot_struct") && is_struct(_su.pilot_struct)) {
+                _r_idx = variable_struct_get(_su.pilot_struct, "rank_idx") ?? 1;
+            } else if (variable_struct_get(_su, "is_pilot_ace") ?? false) {
+                _r_idx = 4;
+            }
+            var _sp_m = clamp(40 + _r_idx * 15, 40, 100);
+            if (!variable_struct_exists(_su, "sp_max")) _su.sp_max = _sp_m;
+            if (!variable_struct_exists(_su, "sp_cur")) _su.sp_cur = _sp_m;
+            if (!variable_struct_exists(_su, "spirit_bullseye")) _su.spirit_bullseye = false;
+            if (!variable_struct_exists(_su, "spirit_mirage")) _su.spirit_mirage = false;
+            if (!variable_struct_exists(_su, "spirit_valor")) _su.spirit_valor = false;
         }
 
         // Living Galaxy Hostile Pilot Sync: Pull surviving AI faction pilots (skip during Prologue so Hyena crews stay authentic!)
@@ -3938,6 +3967,9 @@ battle_cinematic = {
     def_radio_bark: "Incoming fire!",
     limb_flash_timer: 0,
     limb_flash_part: "",
+    hitstop_frames: 0,
+    hit_flash_def: 0,
+    hit_flash_atk: 0,
     melee_cleave_timer: 0,
     shutter_y: 0,
     screen_shake: 0,
@@ -4033,12 +4065,14 @@ spawn_combat_projectile = function(_atk, _def, _wpn) {
 };
 
 start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE.PLAYER_PHASE, _atk_stack_override = undefined, _def_stack_override = undefined) {
-    // Trigger SRW-style Ace Cut-In Flash when an Ace Pilot or Nemesis opens fire!
+    // Trigger SRW-style Ace Cut-In Flash when an Ace Pilot, Nemesis, or 130+ Will Overdrive pilot opens fire!
     if (is_struct(_atk)) {
         var _is_ace_atk = (variable_struct_get(_atk, "is_pilot_ace") ?? false) || (variable_struct_get(_atk, "is_custom_ace") ?? false);
         var _is_nem_atk = (variable_struct_get(_atk, "is_nemesis") ?? false);
-        if (_is_ace_atk || _is_nem_atk) {
-            trigger_srw_cutin(_atk, _is_nem_atk ? "NEMESIS RIVAL" : "ACE CUT-IN", "");
+        var _is_od_will = ((variable_struct_get(_atk, "will") ?? 100) >= 130);
+        if (_is_ace_atk || _is_nem_atk || _is_od_will) {
+            var _ci_tag = _is_nem_atk ? "NEMESIS RIVAL" : (_is_od_will ? "OVERDRIVE // 130+ WILL" : "ACE CUT-IN");
+            trigger_srw_cutin(_atk, _ci_tag, "");
         }
     }
     if (!cinematic_combat_enabled) {
@@ -4053,8 +4087,24 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         if (_stance == "CHARGE") _hit_chance = clamp(_hit_chance + 10, 5, 99);
     }
 
+    // SRW Spirit Commands: BULLSEYE (100% Hit) & MIRAGE (Auto-Dodge)
+    var _used_bullseye = false;
+    var _used_mirage = false;
+    if (variable_struct_get(_atk, "spirit_bullseye") ?? false) {
+        _hit_chance = 100;
+        _atk.spirit_bullseye = false;
+        _used_bullseye = true;
+        add_log("[SPIRIT: BULLSEYE] " + _atk.callsign + " locked firing solution (100% HIT)!");
+    }
+    if (variable_struct_get(_def, "spirit_mirage") ?? false) {
+        _hit_chance = 0;
+        _def.spirit_mirage = false;
+        _used_mirage = true;
+        add_log("[SPIRIT: MIRAGE] " + _def.callsign + " triggered afterimage evasion (AUTO-DODGE)!");
+    }
+
     var _roll = irandom_range(1, 100);
-    var _is_hit = (_roll <= _hit_chance);
+    var _is_hit = _used_mirage ? false : (_used_bullseye ? true : (_roll <= _hit_chance));
 
     // Single Unified HP Bar: all hits route to main hull ("torso")
     var _hit_part = "torso";
@@ -4115,6 +4165,15 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
     if (variable_struct_exists(_atk, "skill_dmg_buff") && _atk.skill_dmg_buff > 0) {
         _raw_dmg = floor(_raw_dmg * (1.0 + _atk.skill_dmg_buff));
+    }
+    // SRW Spirit Command: VALOR (1.5x Damage) & 130+ Will Overdrive (+15% Damage)
+    if (variable_struct_get(_atk, "spirit_valor") ?? false) {
+        _raw_dmg = floor(_raw_dmg * 1.50);
+        _atk.spirit_valor = false;
+        add_log("[SPIRIT: VALOR] " + _atk.callsign + " unleashed 1.5x Full-Power Strike!");
+    }
+    if ((variable_struct_get(_atk, "will") ?? 100) >= 130) {
+        _raw_dmg = floor(_raw_dmg * 1.15);
     }
     // Anti-Ship & Fortified Ordnance Research Hook (tech_wpn_anti_ship_torpedo)
     if (_atk.team == "ALLIED") {
@@ -4221,7 +4280,12 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         if (_has_counter && !is_undefined(_counter_w)) {
             _counter_hit_chance = calculate_hit_chance(_def, _atk, _dist, _counter_w);
             if (_atk.team == "ALLIED" && _stance == "DEFEND") _counter_hit_chance = clamp(_counter_hit_chance - 15, 5, 95);
-            _counter_is_hit = (irandom_range(1, 100) <= _counter_hit_chance);
+            if (variable_struct_get(_atk, "spirit_mirage") ?? false) {
+                _counter_hit_chance = 0;
+                _atk.spirit_mirage = false;
+                add_log("[SPIRIT: MIRAGE] " + _atk.callsign + " evaded counter-fire with afterimage!");
+            }
+            _counter_is_hit = (_counter_hit_chance > 0) && (irandom_range(1, 100) <= _counter_hit_chance);
             var _cpart_roll = irandom_range(1, 100);
             if (_cpart_roll <= 45) _counter_hit_part = "torso";
             else if (_cpart_roll <= 65) _counter_hit_part = "arm_right";
@@ -4342,6 +4406,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.applied_primary = false;
     battle_cinematic.limb_flash_part = "";
     battle_cinematic.limb_flash_timer = 0;
+    battle_cinematic.hitstop_frames = 0;
+    battle_cinematic.hit_flash_def = 0;
+    battle_cinematic.hit_flash_atk = 0;
 
     battle_cinematic.counter_hit_chance = _counter_hit_chance;
     battle_cinematic.counter_is_hit = _counter_is_hit;
@@ -4379,6 +4446,12 @@ update_battle_cinematic = function() {
         return;
     }
 
+    // Tactile Juice: Impact Hitstop Freeze (3 frames normal, 6 frames crit/kill)
+    if (variable_struct_exists(battle_cinematic, "hitstop_frames") && battle_cinematic.hitstop_frames > 0) {
+        battle_cinematic.hitstop_frames--;
+        return;
+    }
+
     battle_cinematic.timer += (variable_struct_exists(battle_cinematic, "is_condensed") && battle_cinematic.is_condensed) ? 2 : 1;
     var _t = battle_cinematic.timer;
 
@@ -4387,6 +4460,8 @@ update_battle_cinematic = function() {
     if (battle_cinematic.flash_alpha > 0) battle_cinematic.flash_alpha = max(0, battle_cinematic.flash_alpha - 0.06);
     if (battle_cinematic.limb_flash_timer > 0) battle_cinematic.limb_flash_timer--;
     if (battle_cinematic.melee_cleave_timer > 0) battle_cinematic.melee_cleave_timer--;
+    if (battle_cinematic.hit_flash_def > 0) battle_cinematic.hit_flash_def--;
+    if (battle_cinematic.hit_flash_atk > 0) battle_cinematic.hit_flash_atk--;
 
     // Update Casings Physics
     for (var i = array_length(battle_cinematic.casings) - 1; i >= 0; i--) {
@@ -4612,14 +4687,17 @@ update_battle_cinematic = function() {
     if (_t > 65 && _t <= 85) {
         battle_cinematic.phase = 2;
 
-        // Evasive Thruster Dodge if Miss
+        // Evasive Thruster Dodge if Miss (+5 Pilot Will!)
         if (!battle_cinematic.is_hit && _t == 72) {
             battle_cinematic.def_recoil_x = 26;
             battle_cinematic.def_expr = "EVADED";
             battle_cinematic.def_radio_bark = "Vernier burn successful! Impact vector cleared!";
+            if (is_struct(battle_cinematic.defender)) {
+                battle_cinematic.defender.will = clamp((variable_struct_get(battle_cinematic.defender, "will") ?? 100) + 5, 50, 150);
+            }
             scr_audio_play_sfx(snd_mech_boost, 1.0, 0.05);
             array_push(battle_cinematic.popups, {
-                text: "EVADED // THRUSTER BURST",
+                text: "EVADED // +5 WILL",
                 x: 1026, y: 430, color: make_color_rgb(80, 240, 255),
                 scale: 1.1, alpha: 1.0, timer: 50
             });
@@ -4647,6 +4725,10 @@ update_battle_cinematic = function() {
                 battle_cinematic.def_recoil_y = -4;
                 battle_cinematic.limb_flash_part = _part;
                 battle_cinematic.limb_flash_timer = 24;
+                var _pre_limb = variable_struct_get(_def.components, _part);
+                var _is_kill_hit = (_part == "torso" && _pre_limb.cur - _dmg <= 0);
+                battle_cinematic.hitstop_frames = (battle_cinematic.is_crushing || _is_kill_hit) ? 6 : 3;
+                battle_cinematic.hit_flash_def = 5;
 
                 // K3: Damage-Type Tag & Braced/Crit Clash Popup
                 var _wcls = variable_struct_exists(battle_cinematic, "weapon_class") ? string_upper(battle_cinematic.weapon_class) : "KINETIC";
@@ -4711,6 +4793,14 @@ update_battle_cinematic = function() {
                         _def.is_destroyed = true;
                         _def.anim_state = "destroyed";
                         _def.anim_timer = 40;
+                        // SRW Pilot Will Surge (+10 Will on Kill!)
+                        if (is_struct(_atk)) {
+                            var _prev_w = variable_struct_get(_atk, "will") ?? 100;
+                            _atk.will = clamp(_prev_w + 10, 50, 150);
+                            if (_prev_w < 130 && _atk.will >= 130) {
+                                add_log("[OVERDRIVE!] " + _atk.pilot_name + " reached 130+ WILL (+15% DMG & Ace Cut-Ins)!");
+                            }
+                        }
                         add_log("[CATASTROPHIC KILL] " + _def.callsign + " REACTOR BREACH! Unit neutralized.");
 
                         // 1. Tactical Battlefield Wreckage Cover (+20% cover on tile)
@@ -4896,6 +4986,8 @@ update_battle_cinematic = function() {
                 battle_cinematic.atk_expr = "TAKING_HIT";
                 battle_cinematic.atk_recoil_x = -18;
                 battle_cinematic.screen_shake = 12.0;
+                battle_cinematic.hitstop_frames = 3;
+                battle_cinematic.hit_flash_atk = 4;
                 scr_audio_play_impact("kinetic", false);
 
                 var _atk = battle_cinematic.attacker;
@@ -5177,6 +5269,64 @@ get_unit_pilot_skill_name = function(_u) {
     return "OVERDRIVE";
 };
 
+cast_spirit_command = function(_u, _cmd_id) {
+    if (is_undefined(_u) || _u.is_destroyed) return false;
+    if (!variable_struct_exists(_u, "sp_cur")) _u.sp_cur = 55;
+    if (!variable_struct_exists(_u, "sp_max")) _u.sp_max = 55;
+    if (!variable_struct_exists(_u, "will")) _u.will = 100;
+
+    var _cost = 15;
+    var _lbl = "BULLSEYE";
+    if (_cmd_id == "BULLSEYE") { _cost = 15; _lbl = "BULLSEYE"; }
+    else if (_cmd_id == "MIRAGE") { _cost = 20; _lbl = "MIRAGE"; }
+    else if (_cmd_id == "VALOR") { _cost = 30; _lbl = "VALOR"; }
+    else if (_cmd_id == "COOLANT") { _cost = 15; _lbl = "COOLANT"; }
+
+    if (_u.sp_cur < _cost) {
+        scr_audio_play_ui("cancel");
+        add_log("[SPIRIT] Need " + string(_cost) + " SP for " + _lbl + " (Have " + string(_u.sp_cur) + " SP).");
+        return false;
+    }
+
+    if (_cmd_id == "BULLSEYE" && (variable_struct_get(_u, "spirit_bullseye") ?? false)) {
+        add_log("[SPIRIT] BULLSEYE already active on " + _u.callsign + "!");
+        return false;
+    }
+    if (_cmd_id == "MIRAGE" && (variable_struct_get(_u, "spirit_mirage") ?? false)) {
+        add_log("[SPIRIT] MIRAGE already active on " + _u.callsign + "!");
+        return false;
+    }
+    if (_cmd_id == "VALOR" && (variable_struct_get(_u, "spirit_valor") ?? false)) {
+        add_log("[SPIRIT] VALOR already active on " + _u.callsign + "!");
+        return false;
+    }
+
+    _u.sp_cur = max(0, _u.sp_cur - _cost);
+    if (_cmd_id == "BULLSEYE") {
+        _u.spirit_bullseye = true;
+        add_log("[SPIRIT: BULLSEYE] " + _u.callsign + " next attack is 100% GUARANTEED HIT! (-" + string(_cost) + " SP)");
+    } else if (_cmd_id == "MIRAGE") {
+        _u.spirit_mirage = true;
+        add_log("[SPIRIT: MIRAGE] " + _u.callsign + " will AUTO-DODGE next incoming attack! (-" + string(_cost) + " SP)");
+    } else if (_cmd_id == "VALOR") {
+        _u.spirit_valor = true;
+        add_log("[SPIRIT: VALOR] " + _u.callsign + " next attack deals 1.5x DAMAGE! (-" + string(_cost) + " SP)");
+    } else if (_cmd_id == "COOLANT") {
+        _u.current_heat = max(0, (_u[$ "current_heat"] ?? 0) - 40);
+        _u.is_overheated = false;
+        _u.current_ap = min(_u.max_ap + 2, _u.current_ap + 2);
+        add_log("[SPIRIT: COOLANT] " + _u.callsign + " vented -40 Heat & gained +2 AP! (-" + string(_cost) + " SP)");
+    }
+
+    var _sp_sx = iso_to_screen_x(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
+    var _sp_sy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
+    add_floating_text(_sp_sx, _sp_sy - 52, "SPIRIT: " + _lbl + "!", make_color_rgb(255, 220, 90));
+    scr_audio_play_ui("confirm");
+    spirit_tray_open = false;
+    recalculate_moves();
+    return true;
+};
+
 trigger_unit_pilot_skill = function(_u) {
     if (is_undefined(_u) || _u.is_destroyed) return false;
     if (_u[$ "skill_used"] ?? false) {
@@ -5339,6 +5489,11 @@ draw_battle_cinematic_stage = function() {
 
     var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
     scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
+    if (battle_cinematic.hit_flash_atk > 0) {
+        gpu_set_blendmode(bm_add);
+        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, c_white, "front");
+        gpu_set_blendmode(bm_normal);
+    }
 
     if (_atk.squad_type == "PLATOON_3") {
         if (_atk.squad_members_count >= 2) {
@@ -5361,6 +5516,11 @@ draw_battle_cinematic_stage = function() {
 
     var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
     scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, battle_cinematic.def_anim_state, _def_sub, _def.image_blend, "front");
+    if (battle_cinematic.hit_flash_def > 0) {
+        gpu_set_blendmode(bm_add);
+        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, battle_cinematic.def_anim_state, _def_sub, c_white, "front");
+        gpu_set_blendmode(bm_normal);
+    }
 
     if (_def.squad_type == "PLATOON_3") {
         if (_def.squad_members_count >= 2) {

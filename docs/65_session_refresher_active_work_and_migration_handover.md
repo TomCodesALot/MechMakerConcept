@@ -72,8 +72,12 @@
   * Added **3 Title-Screen Difficulty Presets**: **`STORY (EASY)`** (`+50%` Start Cr, `-20%` Enemy DMG, Pilot Permadeath OFF), **`MERCENARY (STANDARD)`** (balanced default + Merciful Permadeath), and **`ACE IRONMAN`** (`+20%` Enemy HP/DMG, `-15` Resolve KIA penalty, Autosave-only).
 - [x] **Module 4A (1.0) — Visual/Perf Polish Bundle:**
   * Fixed smooth SRW Cut-In portrait fade-out alpha (`draw_get_alpha()` respected in `scr_draw_composite_portrait`), batched Global War Map 5-hex territory clusters into 1 `pr_trianglelist` call per node, turn-cached the Galactic Ace Leaderboard (zero per-frame 207-character sort), wired `vk_escape` close into `scr_vn_draw()`, and cleaned up the `SKIP GUIDE` button label.
+- [x] **Top 3 Enhancement Pack — Tactile Juice, SRW Pilot Will & Spirit Commands, "Ghosts of the Hangar":**
+  * **Pillar 1 (Tactile Juice):** Dynamic BGM sidechain ducking (`scr_audio_duck_bgm` / `obj_AudioManager`) on SRW Cut-Ins & critical hits with 350ms recovery; edge-triggered console hover ticks + corner LED flares on `scr_draw_snes_button()`; Battle Clash 3-frame (normal) / 6-frame (crit/kill) hitstop freeze + additive white hit-flash silhouette; Hangar 3.0 weapon/paint refit mechanical Foley & weld sparks.
+  * **Pillar 2 (SRW Pilot Will & Spirit Commands):** Every combat unit tracks `Will` (`50–150`, `+10` on kill, `+5` on dodge, `130+` Overdrive = `+15% DMG` & guaranteed Ace Cut-In) and `SP` (`40–100` by Rank) via the `[K] SPIRIT` 5-button tray (`[1] BULLSEYE` 100% Hit, `[2] MIRAGE` Auto-Dodge, `[3] VALOR` 1.5× DMG, `[4] COOLANT` -40 Heat & +2 AP, `[5] Signature Skill`).
+  * **Pillar 3 ("Ghosts of the Hangar"):** Fatal player KIA records rank-voiced Cockpit Last Words onto `pmc_memorial_wall`, stamps the surviving mech as a `[LEGACY CHASSIS]` (`+10 Starting Will` & gold Hangar plaque for successor pilots), and triggers a skippable 2-node Hangar Wake VN (`scr_vn_start_memorial_wake`) on return to HQ for Veterans/Elites/Aces.
 - [ ] **Module 4B (Final Art Wave — When Image Quota Resets):**
-  * Generate & wire the final 4 Wave 1b GBA SRW portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`), then package standalone Windows (`IronVanguard.exe`) / Linux builds!
+  * Generate & wire the final 4 Wave 1b GBA SRW portraits (`spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, `spr_portrait_jin`) + Era 0 conventional vehicle pixel art, then package standalone Windows (`IronVanguard.exe`) / Linux builds!
 
 ### 🛠️ Mandatory QA Command (Run Before Every Push to `master`)
 ```bash

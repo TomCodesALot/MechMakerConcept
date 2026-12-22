@@ -190,6 +190,7 @@ function scr_audio_play_weapon(_weapon_type) {
 /// @description Dispatches kinetic or energy impact Foley and hull damage alarms.
 function scr_audio_play_impact(_type, _is_crit = false) {
     if (_is_crit) {
+        scr_audio_duck_bgm(0.55, 22);
         scr_audio_play_sfx(snd_impact_penetrate, 1.0, 0.05);
         scr_audio_play_sfx(snd_explosion_small, 0.85, 0.10);
         scr_audio_play_sfx(snd_alarm_critical, 0.75, 0.02);
@@ -312,9 +313,19 @@ function scr_audio_play_phase_horn() {
     scr_audio_play_sfx(snd_hydraulic_press, 0.60, 0.05);
 }
 
+/// @function scr_audio_duck_bgm(_factor, _hold_steps)
+/// @description Temporarily ducks BGM gain behind SRW Cut-Ins or critical impacts, then smoothly restores.
+function scr_audio_duck_bgm(_factor = 0.40, _hold_steps = 45) {
+    var _mgr = scr_audio_ensure_manager();
+    if (_mgr != noone && variable_instance_exists(_mgr, "duck_bgm")) {
+        _mgr.duck_bgm(_factor, _hold_steps);
+    }
+}
+
 /// @function scr_audio_play_cutin(_is_allied)
-/// @description Dispatches high-impact SRW Ace Cut-In flash stinger.
+/// @description Dispatches high-impact SRW Ace Cut-In flash stinger with BGM sidechain ducking.
 function scr_audio_play_cutin(_is_allied = true) {
+    scr_audio_duck_bgm(0.38, 52);
     if (_is_allied) {
         scr_audio_play_sfx(snd_discovery_fanfare, 0.92, 0.03);
         scr_audio_play_sfx(snd_mech_boost, 0.55, 0.05);

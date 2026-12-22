@@ -78,6 +78,19 @@ fade_target_vol = 0.0;
 // Sound cooldown / pitch history to prevent audio fatigue (Lead Audio Engineer rule)
 last_played_times = {};
 
+// Dynamic BGM Sidechain Ducking (SRW Cut-Ins & Critical Hits)
+duck_timer = 0;
+duck_factor = 1.0;
+
+/// @function duck_bgm(_factor, _hold_steps)
+duck_bgm = function(_factor = 0.40, _hold_steps = 45) {
+    duck_factor = clamp(_factor, 0.15, 1.0);
+    duck_timer = max(duck_timer, _hold_steps);
+    if (!master_muted && !bgm_muted && current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
+        audio_sound_gain(current_bgm_inst, bgm_volume * duck_factor, 60);
+    }
+};
+
 /// @function set_muted(_mute)
 set_muted = function(_mute) {
     master_muted = _mute;

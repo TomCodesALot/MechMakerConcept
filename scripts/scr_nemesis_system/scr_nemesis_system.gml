@@ -994,15 +994,32 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
                 var _gm = obj_GameManager;
                 if (_is_player) {
                     scr_audio_play_sfx(snd_alarm_critical, 0.95, 0.03);
+                    // Ghosts of the Hangar: Cockpit Last Words Transmission
+                    var _lw_pool = [
+                        "...Reactor's gone critical—keep the lance moving, Commander... *ksshhk*",
+                        "...Canopy's breached... took 'em down with me. Don't scrap my frame... *static*",
+                        "...Tell the rookies to hold the high ground... signing off, Hephaestus... *ksshhk*",
+                        "...Thrusters dead—I'm buying you the flank! Make it count... *static*"
+                    ];
+                    if (_p.is_ace) {
+                        _lw_pool = [
+                            "...Heh—even an Ace runs out of sky eventually. Give my cockpit to someone worthy... *ksshhk*",
+                            "...Core breach at 98%—burn my callsign into the steel, Commander... *static*"
+                        ];
+                    }
+                    var _last_words = _lw_pool[irandom(array_length(_lw_pool) - 1)];
+                    var _cs_fall = variable_struct_get(_p, "callsign") ?? "VANGUARD";
+
                     // Add to PMC Memorial Wall & remove from active roster
                     if (!variable_struct_exists(_gm.facilities, "pmc_memorial_wall")) _gm.facilities.pmc_memorial_wall = [];
                     array_push(_gm.facilities.pmc_memorial_wall, {
                         name: _p.name,
-                        callsign: variable_struct_get(_p, "callsign") ?? "VANGUARD",
+                        callsign: _cs_fall,
                         rank: _p.rank,
                         kills: _p.kills,
                         turn_lost: _gm.current_turn,
-                        cause: _context_label
+                        cause: _context_label,
+                        last_words: _last_words
                     });
                     for (var rp = array_length(_gm.facilities.roster_pilots) - 1; rp >= 0; rp--) {
                         if (_gm.facilities.roster_pilots[rp] == _p || (variable_struct_get(_gm.facilities.roster_pilots[rp], "id") ?? "") == (variable_struct_get(_p, "id") ?? "__none__")) {
@@ -1010,16 +1027,31 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
                             break;
                         }
                     }
-                    // Unassign from any deployable mech
+                    // Unassign from any deployable mech & permanently stamp as [LEGACY CHASSIS]
+                    var _legacy_mech_name = "";
                     if (variable_struct_exists(_gm.inventory, "deployable_mechs")) {
                         for (var mi = 0; mi < array_length(_gm.inventory.deployable_mechs); mi++) {
                             if ((variable_struct_get(_gm.inventory.deployable_mechs[mi], "assigned_pilot") ?? "") == _p.name) {
                                 _gm.inventory.deployable_mechs[mi].assigned_pilot = "Unassigned";
                                 _gm.inventory.deployable_mechs[mi].assigned_pilot_id = "";
+                                _gm.inventory.deployable_mechs[mi].legacy_pilot_name = _p.name;
+                                _legacy_mech_name = variable_struct_get(_gm.inventory.deployable_mechs[mi], "name") ?? "Chassis";
                             }
                         }
                     }
-                    array_push(_gm.last_turn_events, "† KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed in action at " + _context_label + "!");
+                    // Queue quiet 2-node Hangar Wake VN on return to HQ for Veterans, Elites & Aces
+                    if ((variable_struct_get(_p, "rank_idx") ?? 0) >= 2) {
+                        _gm.pending_memorial_wake = {
+                            name: _p.name,
+                            callsign: _cs_fall,
+                            rank: _p.rank,
+                            kills: _p.kills,
+                            cause: _context_label,
+                            last_words: _last_words,
+                            mech_name: _legacy_mech_name
+                        };
+                    }
+                    array_push(_gm.last_turn_events, "† KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed at " + _context_label + " — \"" + _last_words + "\"");
                 } else {
                     array_push(_gm.last_turn_events, "† KIA: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "OPFOR") + "] killed in action (" + _context_label + ")!");
                 }

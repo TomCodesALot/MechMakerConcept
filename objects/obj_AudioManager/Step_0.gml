@@ -1,4 +1,15 @@
 if (master_muted) audio_master_gain(0.0);
+
+// Smooth BGM Sidechain Duck Recovery
+if (duck_timer > 0) {
+    duck_timer--;
+    if (duck_timer == 0) {
+        duck_factor = 1.0;
+        if (!master_muted && !bgm_muted && fade_state == 0 && current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
+            audio_sound_gain(current_bgm_inst, bgm_volume, 350);
+        }
+    }
+}
 /// @description obj_AudioManager Step Event
 // Smooth crossfading logic for background music
 

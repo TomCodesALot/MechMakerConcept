@@ -3026,3 +3026,45 @@ function scr_vn_draw_combat_intercom() {
     
     draw_set_alpha(1.0);
 }
+
+/// @function scr_vn_start_memorial_wake(_wake)
+/// @description Ghosts of the Hangar: Quiet, skippable 2-node Hangar Wake VN when a Veteran/Elite/Ace pilot falls in combat.
+function scr_vn_start_memorial_wake(_wake) {
+    if (!is_struct(_wake)) return false;
+    if (!variable_global_exists("vn_state")) scr_vn_init();
+    var _pname = variable_struct_get(_wake, "name") ?? "Fallen Pilot";
+    var _prank = variable_struct_get(_wake, "rank") ?? "Veteran";
+    var _pkills = variable_struct_get(_wake, "kills") ?? 0;
+    var _pcause = variable_struct_get(_wake, "cause") ?? "Active Sector";
+    var _plw = variable_struct_get(_wake, "last_words") ?? "...Keep the lance moving, Commander... *static*";
+    var _pmech = variable_struct_get(_wake, "mech_name") ?? "";
+    var _plaque_line = (_pmech != "")
+        ? ("Deck crews recovered " + _pmech + " and riveted a gold Memorial Plaque inside the cockpit. Any successor who pilots it will inherit +10 Starting Will in " + _pname + "'s honor.")
+        : ("Their name has been etched onto the Hephaestus Memorial Wall in the Barracks. The hangar crew stands at attention in silence.");
+
+    global.vn_state.episodes[$ "ep_dynamic_memorial_wake"] = {
+        title: "HANGAR WAKE // IN MEMORIAM: " + string_upper(_prank + " " + _pname),
+        bg_scene: spr_loc_hangar_bay,
+        nodes: [
+            {
+                speaker: "PROMETHEUS-NULL",
+                title: "Black-Box Flight Recorder // Hangar Bay 1",
+                faction: "Flagship AI",
+                faction_badge: "[MEMORIAL LOG]",
+                portrait: spr_portrait_cruz,
+                text: "Recovered final cockpit burst from " + _prank + " " + _pname + " (" + string(_pkills) + " confirmed kills, lost at " + _pcause + "): \"" + _plw + "\""
+            },
+            {
+                speaker: "Chief Engineer Vance",
+                title: "Hangar Bay Deck Crew // USN-X Hephaestus",
+                faction: "Iron Vanguard PMC",
+                faction_badge: "[HANGAR WAKE]",
+                portrait: spr_portrait_vance,
+                text: "We powered down the gantry lights for sixty seconds, Commander. " + _plaque_line + " (Press SPACE or ESC to return to Command.)"
+            }
+        ]
+    };
+
+    scr_vn_start_episode("ep_dynamic_memorial_wake");
+    return true;
+}
