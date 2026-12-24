@@ -76,13 +76,12 @@
   * **Pillar 1 (Tactile Juice):** Dynamic BGM sidechain ducking (`scr_audio_duck_bgm` / `obj_AudioManager`) on SRW Cut-Ins & critical hits with 350ms recovery; edge-triggered console hover ticks + corner LED flares on `scr_draw_snes_button()`; Battle Clash 3-frame (normal) / 6-frame (crit/kill) hitstop freeze + additive white hit-flash silhouette; Hangar 3.0 weapon/paint refit mechanical Foley & weld sparks.
   * **Pillar 2 (SRW Pilot Will & Spirit Commands):** Every combat unit tracks `Will` (`50–150`, `+10` on kill, `+5` on dodge, `130+` Overdrive = `+15% DMG` & guaranteed Ace Cut-In) and `SP` (`40–100` by Rank) via the `[K] SPIRIT` 5-button tray (`[1] BULLSEYE` 100% Hit, `[2] MIRAGE` Auto-Dodge, `[3] VALOR` 1.5× DMG, `[4] COOLANT` -40 Heat & +2 AP, `[5] Signature Skill`).
   * **Pillar 3 ("Ghosts of the Hangar"):** Fatal player KIA records rank-voiced Cockpit Last Words onto `pmc_memorial_wall`, stamps the surviving mech as a `[LEGACY CHASSIS]` (`+10 Starting Will` & gold Hangar plaque for successor pilots), and triggers a skippable 2-node Hangar Wake VN (`scr_vn_start_memorial_wake`) on return to HQ for Veterans/Elites/Aces.
-- [ ] **Module 4B (Immediate Priority #1 — Final GBA SRW Art Wave, Unblocks after `2026-12-22T15:24Z` / 10:24 AM EST):**
-  * **4 Remaining Wave 1b GBA SRW Portraits (`200×200`):** Generate via `image-generator` (strictly following `docs/67_master_visual_godprint_mechs_and_characters.md` GBA SRW OG / UC Gundam hex palettes & 1px dark outlines), QA-review, import via `import_sprites.py`, and wire into `obj_BattleManager` / `scr_vn_engine`:
-    1. `spr_portrait_briggs` — General Gregory Briggs (Terran Hegemony)
-    2. `spr_portrait_zhao` — Admiral Helmut Zhao (Terran Naval Command)
-    3. `spr_portrait_jackal` — Jax 'Jackal' Vance (Obsidian Syndicate Nemesis Ace)
-    4. `spr_portrait_jin` — Jin Takahashi-Chen (Apex Zaibatsu Elite)
-  * **Era 0 Conventional Vehicle Pixel-Art Pass:** Upgrade/polish Era 0 conventional enemy craft (`veh_*` pirate skiffs, Terran hover-tanks, Colony gunships, Zaibatsu rotorcraft) so Prologue and early Era 0/1 battles look crisp alongside Mobile Suits before rival MS reverse-engineering completes.
+- [x] **Module 4B (Part 1 — Wave 1b GBA SRW Portraits + Universal GBA SRW Art & Iwatsuki SNES Music Lock):**
+  * Generated, QA-approved, imported (`200×200`), and wired all 4 Wave 1b GBA SRW portraits: **`spr_portrait_briggs`** (General Gregory Briggs), **`spr_portrait_zhao`** (Admiral Helmut Zhao), **`spr_portrait_jackal`** (Jax 'Jackal' Vance), and **`spr_portrait_jin`** (Jin Takahashi-Chen).
+  * Locked **GBA Super Robot Taisen (`SRW: OG / OG2 / J`)** as the universal art & simple-readable 2–4 frame animation standard across `.agents/rules/concept-artist.md`, `technical-animator.md`, `art-generator.md`, and `docs/67_master_visual_godprint_mechs_and_characters.md`.
+  * Locked **Hiroyuki Iwatsuki & Haruo Ohashi (Natsume SNES: *Wild Guns* / *Gundam Wing: Endless Duel*)** as the official SPC700 music direction in `.agents/rules/composer.md` and `docs/68_iwatsuki_snes_soundtrack_direction.md` (with ready-to-use generator/tracker prompts for all 6 BGM tracks).
+- [ ] **Module 4B (Part 2 — Era 0 Conventional Vehicle GBA SRW Pixel-Art Pass):**
+  * Upgrade Era 0 conventional enemy craft (`veh_*` pirate skiffs, Terran hover-tanks, Colony gunships, Zaibatsu rotorcraft) into matching GBA SRW 2-frame pixel art so Prologue & early Era 0/1 battles look crisp alongside Mobile Suits.
 - [ ] **Co-Dev Playtest Package Refresh (Immediate Priority #2 — On Request):**
   * Rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` via `git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD` whenever the user wants to share a fresh snapshot with their co-dev (**NEVER `git add` the `.zip` file!**).
 - [ ] **Upcoming Feature Wave 2 (Next High-Impact Gameplay & Polish Pillars — Run `/grill-me` Before Coding Each):**

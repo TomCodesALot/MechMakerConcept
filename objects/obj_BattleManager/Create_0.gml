@@ -4326,6 +4326,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         if (string_pos("Torval", _pname) > 0) return spr_portrait_torval;
         if (string_pos("Kuroda", _pname) > 0) return spr_portrait_kuroda;
         if (string_pos("Elysium", _pname) > 0) return spr_portrait_elysium;
+        if (string_pos("Briggs", _pname) > 0) return spr_portrait_briggs;
+        if (string_pos("Zhao", _pname) > 0) return spr_portrait_zhao;
+        if (string_pos("Jackal", _pname) > 0 || string_pos("Jax", _pname) > 0) return spr_portrait_jackal;
+        if (string_pos("Jin", _pname) > 0) return spr_portrait_jin;
         if (string_pos("Cole", _pname) > 0) return spr_portrait_cole;
         if (string_pos("Nadia", _pname) > 0) return spr_portrait_nadia;
         if (string_pos("Vance", _pname) > 0) return spr_portrait_vance;

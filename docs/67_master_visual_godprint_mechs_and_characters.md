@@ -12,7 +12,8 @@
 | **Art Style** | Authentic **GBA 32-bit Tactical RPG Pixel Art** (`SRW: OG / OG2 / J` + UC Gundam OVA). Crisp 1px dark outlines (`#141822`), bold **2–3 tone flat anime cel-shading**, zero muddy airbrushing, zero photorealism. |
 | **Lighting** | Consistent **top-left key light** (`45°`), crisp dark specular shadow planes on bottom-right, bright 1px rim highlights on metallic edges and visors. |
 | **Palette Discipline** | Punchy, high-contrast saturated GBA palettes (**16–32 colors per unit/portrait**). Every faction has an unmistakable primary + trim + sensor glow signature. |
-| **Mobile Suit Canvas** | **`160×160` px** transparent RGBA PNG, **3/4 Front-Right** master facing (`xscale = 1` faces right), foot anchor at **`(80, 145)`**, 4-frame horizontal strips (`640×160` for `fire`, `attack_melee`, `hit_kinetic`, `destroyed`). |
+| **Mobile Suit Canvas** | **`160×160` px** transparent RGBA PNG, **3/4 Front-Right** master facing (`xscale = 1` faces right), foot anchor at **`(80, 145)`**. **GBA SRW Simple-Readable Animation Standard:** 2–4 frame horizontal strips (`320–640×160`) — crisp, punchy key poses (idle bob, brace+fire recoil, dash-slash arc, hit flash) rather than over-ambitious multi-angle animations. |
+| **Music Direction (Companion Law)** | **Natsume SNES SPC700 Style — Hiroyuki Iwatsuki & Haruo Ohashi** (*Wild Guns*, *Gundam Wing: Endless Duel*): energetic slap/synth bass, gritty SNES rock guitar leads, bright synth-brass stabs, driving arcade-mecha drums. |
 | **Portrait Canvas** | **`200×200` px** (designed for crisp `64×64` / `96×96` GBA pixel clarity), chest-up 3/4 bust on dark recessed tactical cockpit backdrop (`#101620`), NO baked-in text or borders (`scr_draw_composite_portrait` draws the frame). |
 | **Firearm & Limb QA** | Real gun anatomy (stock → receiver → flush 3D box magazine in magwell → handguard → barrel). Weapons NEVER hidden behind shields; every limb physically joined. |
 

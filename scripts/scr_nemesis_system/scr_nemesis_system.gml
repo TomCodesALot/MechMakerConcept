@@ -587,6 +587,14 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
             _base_spr = spr_portrait_kuroda;
         } else if (string_pos("elysium", _cid_low) > 0 || string_pos("elysium", _cname_low) > 0) {
             _base_spr = spr_portrait_elysium;
+        } else if (string_pos("briggs", _cid_low) > 0 || string_pos("briggs", _cname_low) > 0) {
+            _base_spr = spr_portrait_briggs;
+        } else if (string_pos("zhao", _cid_low) > 0 || string_pos("zhao", _cname_low) > 0) {
+            _base_spr = spr_portrait_zhao;
+        } else if (string_pos("jackal", _cid_low) > 0 || string_pos("jackal", _cname_low) > 0 || string_pos("jax", _cname_low) > 0) {
+            _base_spr = spr_portrait_jackal;
+        } else if (string_pos("jin", _cid_low) > 0 || string_pos("takahashi-chen", _cname_low) > 0) {
+            _base_spr = spr_portrait_jin;
         } else if (_fac == "faction_terran") {
             _base_spr = (string_pos("vance", _cid_low) > 0) ? spr_portrait_vance : spr_portrait_cole;
         } else if (_fac == "faction_colony") {
