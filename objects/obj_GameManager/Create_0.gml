@@ -14,6 +14,13 @@ show_debug_message("[obj_GameManager] Initializing Persistent Game Manager Singl
 
 // 2. Economy & Treasury State
 funds = 100000;         // Current Credits (Cr) - Balanced PMC Seed Capital (100k Cr)
+alloy_patent_royalties = 0;
+licensed_faction_alloy_traits = { faction_a: [], faction_b: [], faction_c: [], faction_d: [] };
+alloy_spec_tenders = [
+    { id: "t_terran_armor", fac_id: "faction_a", fac_lbl: "TERRAN",   title: "HEAVY GLACIS TENDER: Armor >= 1400 + KINETIC_RICOCHET (3x)",   req_trait: "KINETIC_RICOCHET",      req_qty: 3, pay: 165000, rep: 18, bonus_dopant: "mat_076_os", done: false },
+    { id: "t_colony_light", fac_id: "faction_b", fac_lbl: "COLONY",   title: "ZERO-G VERNIER TENDER: Density <= 4.5 + FEATHERWEIGHT (3x)",  req_trait: "FEATHERWEIGHT_VERNIER", req_qty: 3, pay: 145000, rep: 18, bonus_dopant: "mat_002_he", done: false },
+    { id: "t_zai_beam",     fac_id: "faction_d", fac_lbl: "ZAIBATSU", title: "BEAM-CORE TENDER: Supercon >= 1.15 + BEAM_AMPLIFIER (3x)",    req_trait: "BEAM_AMPLIFIER",        req_qty: 3, pay: 195000, rep: 18, bonus_dopant: "mat_060_nd", done: false }
+];
 escrow_funds = 0;       // Escrow withheld for pending operations
 show_campaign_victory_modal = false;
 campaign_difficulty = "STANDARD"; // "STORY" | "STANDARD" | "IRONMAN"
@@ -1845,6 +1852,12 @@ end_turn = function() {
         variable_struct_set(story_episodes_seen, "ep_ceasefire_terran_colony", true);
         scr_vn_start_episode("ep_ceasefire_terran_colony");
     }
+    // Pay passive Patented Alloy Licensing Royalties each turn
+    if (alloy_patent_royalties > 0) {
+        funds += alloy_patent_royalties;
+        array_push(last_turn_events, "* PATENT ROYALTIES: +" + string(alloy_patent_royalties) + " Cr from licensed custom alloys!");
+    }
+
     current_turn++;
     current_cycle_day++;
     if (current_cycle_day > 365) {

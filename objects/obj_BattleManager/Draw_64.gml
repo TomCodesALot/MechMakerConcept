@@ -935,6 +935,12 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             if (instance_exists(obj_FactionManager)) {
                                 obj_FactionManager.modify_standing(_prev_fac, -15);
                             }
+                            // 20% Salvage Chance on Combat Victory to unearth 1x Rare Periodic Element Dopant!
+                            if (irandom(99) < 20) {
+                                var _bd_pool = ["mat_027_co", "mat_022_ti", "mat_060_nd", "mat_039_y", "mat_076_os", "mat_002_he"];
+                                var _bd_id = _bd_pool[irandom(array_length(_bd_pool) - 1)];
+                                obj_GameManager.add_raw_material(_bd_id, 1);
+                            }
                         } else {
                             _t.defense_rating = max(15, _t.defense_rating - 5);
                         }

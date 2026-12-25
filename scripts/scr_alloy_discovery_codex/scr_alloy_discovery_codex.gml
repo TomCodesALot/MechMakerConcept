@@ -3,8 +3,8 @@
 // Synthesizes dynamic physical stats, procedural nomenclature, failure thresholds, and chromatic signatures.
 // Adheres to docs/02_alloy_chemistry.md and docs/14_procedural_materials_and_deep_metallurgy.md
 
-/// @function scr_alloy_discovery_analyze(_input_struct, _opt_temp, _opt_pressure, _method_id, _purity_mult)
-function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_pressure = 1000, _method_id = "ARC_SMELT", _purity_mult = 1.0) {
+/// @function scr_alloy_discovery_analyze(_input_struct, _opt_temp, _opt_pressure, _method_id, _purity_mult, _dopant_id)
+function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_pressure = 1000, _method_id = "OIL_QUENCH", _purity_mult = 1.0, _dopant_id = "") {
     if (!is_struct(_input_struct)) {
         return {
             name: "Unrefined Slag Residue",
@@ -15,6 +15,11 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
             density_g_cm3: 3.5,
             superconductivity: 0.0,
             radar_absorb_pct: 0.05,
+            traits: [],
+            primary_trait: "UNSTABLE SLAG",
+            field_verdict: "Unusable foundry slag.",
+            crystal_type: "BCC",
+            dopant_id: "",
             is_failure: true,
             failure_reason: "Empty or invalid hopper inputs.",
             color: make_color_rgb(65, 55, 50),
@@ -136,41 +141,97 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     var _supercon = clamp((_volatile_ratio * 1.5 + _flux_ratio * 2.0) * (_opt_pressure / 6000.0), 0.0, 2.5);
     var _radar_stealth = clamp(_carbon_ratio * 0.45, 0.0, 0.50);
 
-    // Apply Crucible Process Method & Refinery/Quench Purity Modifiers
+    // Apply 4 Primary Quench Bath Modifiers (Oil / Cryo-LN2 / Plasma-Anneal / Magnetic-Pulse)
     var _trait_name = "Kinetic Hardened";
-    var _m_tag = "ARC";
-    if (_method_id == "VACUUM_INDUCTION") {
-        _armor_rating = floor(_armor_rating * 1.20);
-        _thermal_dissip = _thermal_dissip * 1.15;
-        _trait_name = "Zero-Void Matrix";
-        _m_tag = "VAC";
-    } else if (_method_id == "PLASMA_SINTERING") {
-        _thermal_dissip = _thermal_dissip * 1.30;
-        _supercon = clamp(_supercon + 0.18, 0.0, 2.5);
-        _trait_name = "Plasma Conduit";
+    var _m_tag = "OIL";
+    if (_method_id == "MAGNETIC_PULSE" || _method_id == "VACUUM_INDUCTION") {
+        _armor_rating = floor(_armor_rating * 1.18);
+        _thermal_dissip = _thermal_dissip * 1.12;
+        _supercon = clamp(_supercon + 0.25, 0.0, 2.5);
+        _radar_stealth = clamp(_radar_stealth + 0.18, 0.0, 0.55);
+        _trait_name = "Magnetic Aligned";
+        _m_tag = "MAG";
+    } else if (_method_id == "PLASMA_ANNEAL" || _method_id == "PLASMA_SINTERING") {
+        _thermal_dissip = _thermal_dissip * 1.32;
+        _supercon = clamp(_supercon + 0.22, 0.0, 2.5);
+        _trait_name = "Plasma Annealed";
         _m_tag = "PLS";
-    } else if (_method_id == "CRYO_QUENCH") {
-        _density_mod = max(1.2, _density_mod * 0.82);
-        _supercon = clamp(_supercon + 0.30, 0.0, 2.5);
+    } else if (_method_id == "CRYO_LN2" || _method_id == "CRYO_QUENCH") {
+        _density_mod = max(1.2, _density_mod * 0.80);
+        _supercon = clamp(_supercon + 0.35, 0.0, 2.5);
         _radar_stealth = clamp(_radar_stealth + 0.08, 0.0, 0.55);
         _trait_name = "Cryo-Crystalline";
         _m_tag = "CRY";
     } else {
-        _armor_rating = floor(_armor_rating * 1.15);
-        _density_mod += 0.4;
+        // OIL_QUENCH / ARC_SMELT
+        _armor_rating = floor(_armor_rating * 1.20);
+        _density_mod += 0.6;
+        _trait_name = "Oil-Hardened";
+        _m_tag = "OIL";
+    }
+
+    // Apply Rare Periodic Element Dopant Modifiers (Mined from Planetary Outposts / 118-Element Table!)
+    var _dop_clean = string_lower(string(_dopant_id));
+    var _dop_tag = "";
+    if (_dop_clean != "") {
+        if (string_pos("_os", _dop_clean) > 0 || string_pos("_ir", _dop_clean) > 0 || string_pos("_pt", _dop_clean) > 0) {
+            _armor_rating += 320;
+            _density_mod += 2.8;
+            _dop_tag = "OS";
+        } else if (string_pos("_he", _dop_clean) > 0 || string_pos("_ti", _dop_clean) > 0 || string_pos("_li", _dop_clean) > 0 || string_pos("_al", _dop_clean) > 0) {
+            _density_mod = max(1.1, _density_mod * 0.72);
+            _thermal_dissip += 10.0;
+            _dop_tag = "LT";
+        } else if (string_pos("_nd", _dop_clean) > 0 || string_pos("_y", _dop_clean) > 0 || string_pos("_th", _dop_clean) > 0 || string_pos("_u", _dop_clean) > 0) {
+            _supercon = clamp(_supercon + 0.55, 0.0, 2.5);
+            _thermal_dissip += 12.0;
+            _dop_tag = "SC";
+        } else if (string_pos("_co", _dop_clean) > 0 || string_pos("_mn", _dop_clean) > 0 || string_pos("_cr", _dop_clean) > 0 || string_pos("_ni", _dop_clean) > 0) {
+            _thermal_dissip += 18.0;
+            _armor_rating += 140;
+            _dop_tag = "TH";
+        } else {
+            _armor_rating += 150;
+            _thermal_dissip += 8.0;
+            _supercon = clamp(_supercon + 0.20, 0.0, 2.5);
+            _dop_tag = "DP";
+        }
     }
 
     _purity_mult = _purity_mult + scr_research_get_bonus("crucible_purity");
     _armor_rating = floor(_armor_rating * _purity_mult);
     _thermal_dissip = round(_thermal_dissip * _purity_mult * 10) / 10;
+    _density_mod = round(_density_mod * 10) / 10;
     _supercon = round(clamp(_supercon * _purity_mult, 0.0, 2.5) * 100) / 100;
+
+    // Stat-Threshold Active Battlefield & Trial Trait Synthesizer
+    var _traits = [];
+    if (_armor_rating >= 1450 || _dop_tag == "OS") array_push(_traits, "KINETIC_RICOCHET");
+    if (_density_mod <= 4.5 || _dop_tag == "LT") array_push(_traits, "FEATHERWEIGHT_VERNIER");
+    if (_supercon >= 1.15 || _dop_tag == "SC") array_push(_traits, "BEAM_AMPLIFIER");
+    if (_thermal_dissip >= 46.0 || _dop_tag == "TH") array_push(_traits, "THERMAL_SINK");
+    if (_radar_stealth >= 0.22 || _m_tag == "MAG") array_push(_traits, "STEALTH_RAM");
+    if (array_length(_traits) == 0 && !_is_failure) array_push(_traits, "KINETIC_HARDENED");
+
+    var _prim_trait = (array_length(_traits) > 0) ? _traits[0] : "UNSTABLE_SLAG";
+    var _f_verdict = "Balanced composite armor plating.";
+    if (_prim_trait == "KINETIC_RICOCHET") _f_verdict = "Deflects 120mm tank shells (+25% Ricochet)!";
+    else if (_prim_trait == "FEATHERWEIGHT_VERNIER") _f_verdict = "+1 Move & +12% Evade — outpaces assault gunships!";
+    else if (_prim_trait == "BEAM_AMPLIFIER") _f_verdict = "+20% Beam/Energy DMG & Live-Fire punch!";
+    else if (_prim_trait == "THERMAL_SINK") _f_verdict = "+25 Max Heat & rapid venting under siege!";
+    else if (_prim_trait == "STEALTH_RAM") _f_verdict = "-15% Enemy Lock-On Hit Chance!";
+
+    // Crystal Lattice Geometry Type for Live Isometric Preview
+    var _cryst = "BCC";
+    if (_dominant_key == "mat_silica_carb" || _density_mod <= 4.5) _cryst = "HCP";
+    else if (_dominant_key == "mat_tritium" || _supercon >= 1.0) _cryst = "FCC";
 
     // Procedural Nomenclature Engine
     var _prefix = "Vanguard";
     if (string_pos("ti", _dominant_key) > 0 || string_pos("titanium", _dominant_key) > 0) _prefix = "Aether";
     else if (string_pos("c", _dominant_key) > 0 || string_pos("carbon", _dominant_key) > 0) _prefix = "Obsidian";
     else if (string_pos("tr", _dominant_key) > 0 || string_pos("tritium", _dominant_key) > 0) _prefix = "Hyperion";
-    else if (string_pos("os", _dominant_key) > 0 || string_pos("ir", _dominant_key) > 0) _prefix = "Adamantine";
+    else if (string_pos("os", _dominant_key) > 0 || string_pos("ir", _dominant_key) > 0 || _dop_tag == "OS") _prefix = "Adamantine";
     else if (string_pos("flux", _dominant_key) > 0 || string_pos("y", _dominant_key) > 0) _prefix = "Sol-Flux";
     else if (string_pos("th", _dominant_key) > 0 || string_pos("u", _dominant_key) > 0) _prefix = "Actinide";
 
@@ -178,15 +239,15 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     if (_supercon > 1.0) _suffix = "Tokamak Superconductor Matrix";
     else if (_radar_stealth > 0.25) _suffix = "Stealth Nanomesh Ceramite";
     else if (_density_mod > 14.0) _suffix = "Heavy Osmiridium Bastion Plating";
-    else if (_density_mod < 4.0) _suffix = "Ultra-Light Aerosteel Vernier Laminate";
+    else if (_density_mod < 4.5) _suffix = "Ultra-Light Aerosteel Vernier Laminate";
 
-    var _alloy_name = _is_failure ? "Degraded Slag Slurry" : (_prefix + " " + _suffix + " [" + _m_tag + "]");
+    var _alloy_name = _is_failure ? "Degraded Slag Slurry" : (_prefix + " " + _suffix + " [" + _m_tag + ((_dop_tag != "") ? ("+" + _dop_tag) : "") + "]");
     var _dom_clean = (string_copy(_dominant_key, 1, 4) == "mat_") ? string_delete(_dominant_key, 1, 4) : _dominant_key;
     var _w_n = variable_struct_get(_input_struct, "mat_tungsten") ?? 0;
     var _c_n = variable_struct_get(_input_struct, "mat_silica_carb") ?? 0;
     var _tr_n = variable_struct_get(_input_struct, "mat_tritium") ?? 0;
     var _fx_n = variable_struct_get(_input_struct, "mat_syn_flux") ?? 0;
-    var _code = "AL-" + _m_tag + "-" + string_upper(string_copy(_dom_clean, 1, 3)) + "-" + string(_w_n) + string(_c_n) + string(_tr_n) + string(_fx_n);
+    var _code = "AL-" + _m_tag + ((_dop_tag != "") ? _dop_tag : "") + "-" + string_upper(string_copy(_dom_clean, 1, 3)) + "-" + string(_w_n) + string(_c_n) + string(_tr_n) + string(_fx_n);
 
     // Dynamic Color Signature
     var _alloy_color = _is_failure ? make_color_rgb(70, 55, 48) : scr_get_alloy_procedural_color(_input_struct, _opt_temp, _opt_pressure);
@@ -204,6 +265,7 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
             _form_str += string(_amt) + "x " + string_upper(_k_lbl) + " ";
         }
     }
+    if (_dop_clean != "") _form_str += "+ 1x " + string_upper(_dop_clean);
 
     return {
         name: _alloy_name,
@@ -216,6 +278,13 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         radar_absorb_pct: _radar_stealth,
         process_method: _method_id,
         trait_name: _trait_name,
+        traits: _traits,
+        primary_trait: _prim_trait,
+        field_verdict: _f_verdict,
+        crystal_type: _cryst,
+        dopant_id: _dop_clean,
+        patented: false,
+        licensed_to: [],
         purity_pct: floor(_purity_mult * 100),
         is_failure: _is_failure,
         failure_reason: _failure_reason,
@@ -249,7 +318,12 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
             thermal_rate: _analysis_struct.thermal_rate,
             density_g_cm3: _analysis_struct.density_g_cm3,
             superconductivity: _analysis_struct.superconductivity,
+            radar_absorb_pct: variable_struct_get(_analysis_struct, "radar_absorb_pct") ?? 0.05,
             trait_name: variable_struct_exists(_analysis_struct, "trait_name") ? _analysis_struct.trait_name : "Custom",
+            traits: variable_struct_exists(_analysis_struct, "traits") ? _analysis_struct.traits : [],
+            primary_trait: variable_struct_get(_analysis_struct, "primary_trait") ?? "KINETIC_HARDENED",
+            field_verdict: variable_struct_get(_analysis_struct, "field_verdict") ?? "Custom sintered alloy.",
+            patented: variable_struct_get(_analysis_struct, "patented") ?? false,
             is_custom: true
         });
     }

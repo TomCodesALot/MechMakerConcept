@@ -7,7 +7,7 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _raw_click = mouse_check_button_pressed(mb_left);
 var _raw_down = mouse_check_button(mb_left);
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active));
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)));
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -3106,12 +3106,17 @@ if (active_tab == 0) {
         draw_set_color(make_color_rgb(8, 12, 16));
         draw_rectangle(_qz_x, _qz_y, _qz_x + _qz_w, _qz_y + _qz_h, false);
 
-        // Heat Incandescence Glow Dynamics
+        // Heat Incandescence Glow Dynamics (blended with actual molten alloy hex chemistry!)
         var _temp_norm = clamp((crucible_temp_c - 25.0) / 4975.0, 0, 1);
         var _glow_r = lerp(45, 255, _temp_norm);
         var _glow_g = lerp(20, 200, clamp((_temp_norm - 0.2) * 1.25, 0, 1));
         var _glow_b = lerp(15, 255, clamp((_temp_norm - 0.7) * 3.3, 0, 1));
         var _core_glow_col = make_color_rgb(_glow_r, _glow_g, _glow_b);
+        var _tot_in_qz = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+        if (_tot_in_qz > 0) {
+            var _molten_mix = scr_get_alloy_procedural_color(crucible_batch, crucible_temp_c, crucible_pressure_psi);
+            _core_glow_col = merge_color(_molten_mix, _core_glow_col, 0.45);
+        }
 
         // Convection Molten Magma Bed (Undulating Wave Layer)
         var _bed_h = 32 + (_temp_norm * 40);
@@ -3166,6 +3171,51 @@ if (active_tab == 0) {
             for (var sv = 0; sv < 3; sv++) {
                 var _svx = _qz_x + 20 + sv * 40;
                 draw_line(_svx, _qz_y + 4, _svx + random_range(-4, 4), _qz_y + 24);
+            }
+            draw_set_alpha(1.0);
+        }
+
+        // Live Isometric Crystal Lattice Microstructure Preview (Top-Right of Thermal Core!)
+        if (_tot_in_qz > 0) {
+            var _clx = _qz_x + _qz_w - 30;
+            var _cly = _qz_y + 28;
+            var _cl_jit = (volatility_meter > 40) ? sin(current_time * 0.04) * 2.5 : 0;
+            var _cl_col = (crucible_dopant_id != "") ? crucible_dopant_col : make_color_rgb(100, 235, 255);
+            draw_set_color(make_color_rgb(10, 16, 26));
+            draw_rectangle(_clx - 24, _cly - 22, _clx + 24, _cly + 24, false);
+            draw_set_color(_cl_col);
+            draw_rectangle(_clx - 24, _cly - 22, _clx + 24, _cly + 24, true);
+            // Draw crisp isometric lattice wireframe (BCC / HCP / FCC)
+            var _r_lat = 13;
+            for (var _li = 0; _li < 6; _li++) {
+                var _a1 = _li * 60 + current_time * 0.03;
+                var _a2 = (_li + 1) * 60 + current_time * 0.03;
+                draw_line(_clx + lengthdir_x(_r_lat, _a1) + _cl_jit, _cly + lengthdir_y(_r_lat * 0.65, _a1), _clx + lengthdir_x(_r_lat, _a2) + _cl_jit, _cly + lengthdir_y(_r_lat * 0.65, _a2));
+                draw_circle(_clx + lengthdir_x(_r_lat, _a1) + _cl_jit, _cly + lengthdir_y(_r_lat * 0.65, _a1), 2, false);
+            }
+            draw_set_color(c_white);
+            draw_circle(_clx, _cly, 2, false);
+        }
+
+        // 3-Mode Quench Bath FX Overlay (Oil Smoke / Cryo-LN2 Frost / Plasma Arc / Magnetic Pulse)
+        if (variable_instance_exists(id, "quench_fx_timer") && quench_fx_timer > 0) {
+            var _qfa = clamp(quench_fx_timer / 34.0, 0, 1);
+            if (quench_fx_mode == "CRYO_LN2" || quench_fx_mode == "CRYO_QUENCH") {
+                draw_set_alpha(_qfa * 0.55);
+                draw_set_color(make_color_rgb(120, 235, 255));
+                draw_rectangle(_qz_x, _qz_y, _qz_x + _qz_w, _qz_y + floor(_qz_h * (1.0 - _qfa * 0.4)), false);
+            } else if (quench_fx_mode == "PLASMA_ANNEAL" || quench_fx_mode == "PLASMA_SINTERING") {
+                draw_set_alpha(_qfa * 0.70);
+                draw_set_color(make_color_rgb(205, 110, 255));
+                draw_line_width(_qz_x, _qz_y + _qz_h * _qfa, _qz_x + _qz_w, _qz_y + _qz_h * _qfa, 6);
+            } else if (quench_fx_mode == "MAGNETIC_PULSE" || quench_fx_mode == "VACUUM_INDUCTION") {
+                draw_set_alpha(_qfa * 0.75);
+                draw_set_color(make_color_rgb(90, 245, 215));
+                draw_circle(_qz_x + _qz_w * 0.5, _qz_y + _qz_h * 0.5, (1.0 - _qfa) * 90, true);
+            } else {
+                draw_set_alpha(_qfa * 0.48);
+                draw_set_color(make_color_rgb(255, 175, 70));
+                draw_rectangle(_qz_x, _qz_y, _qz_x + _qz_w, _qz_y + _qz_h, false);
             }
             draw_set_alpha(1.0);
         }
@@ -3366,8 +3416,37 @@ if (active_tab == 0) {
             scr_draw_snes_button(_syn_btn_x, _exec_y, _syn_btn_w, 38, ">> COOK & QUENCH ALLOY (" + crucible_process_method + ") <<", _syn_hov, false, make_color_rgb(60, 240, 120));
         }
 
+        // Primary Quench Bath Bar (4 Tactile Quench Modes) + Rare Element Dopant Socket!
+        var _qb_y = _exec_y + 42;
+        var _q_baths = [
+            { id: "OIL_QUENCH",     lbl: "OIL (+ARM)",  col: make_color_rgb(255, 175, 70) },
+            { id: "CRYO_LN2",       lbl: "CRYO (-WT)",  col: make_color_rgb(95, 235, 255) },
+            { id: "PLASMA_ANNEAL",  lbl: "PLASMA (+HT)",col: make_color_rgb(210, 125, 255) },
+            { id: "MAGNETIC_PULSE", lbl: "MAG (+RAM)",  col: make_color_rgb(95, 245, 185) }
+        ];
+        for (var _qbi = 0; _qbi < 4; _qbi++) {
+            var _qbx = _win_x + _qbi * 102;
+            var _qbe = _q_baths[_qbi];
+            var _qb_sel = (crucible_process_method == _qbe.id);
+            var _qb_hov = (_mx >= _qbx && _mx <= _qbx + 98 && _my >= _qb_y && _my <= _qb_y + 22);
+            if (_qb_hov && _click && !quench_active) {
+                crucible_process_method = _qbe.id;
+                scr_audio_play_ui("select");
+            }
+            scr_draw_snes_button(_qbx, _qb_y, 98, 22, _qbe.lbl, _qb_hov, _qb_sel, _qbe.col);
+        }
+        // Rare Element Dopant Socket (right side of Quench Bar)
+        var _dp_x = _win_x + 412;
+        var _dp_w = 182;
+        var _dp_hov = (_mx >= _dp_x && _mx <= _dp_x + _dp_w && _my >= _qb_y && _my <= _qb_y + 22);
+        if (_dp_hov && _click && !quench_active) {
+            if (crucible_dopant_id != "") crucible_eject_dopant();
+            else { crucible_subview = 2; scr_audio_play_ui("tab"); }
+        }
+        scr_draw_snes_button(_dp_x, _qb_y, _dp_w, 22, (crucible_dopant_id != "") ? ("DOPANT: " + crucible_dopant_label + " [X]") : "[+ LOAD DOPANT (118)]", _dp_hov, (crucible_dopant_id != ""), (crucible_dopant_id != "") ? crucible_dopant_col : make_color_rgb(130, 195, 235));
+
         // Advanced Metallurgy Drawer Toggle + Direct Next-Step Hangar Shortcut
-        var _adv_tog_y = _exec_y + 44;
+        var _adv_tog_y = _qb_y + 26;
         var _adv_tog_w = 180;
         var _adv_tog_hov = (_mx >= _win_x && _mx <= _win_x + _adv_tog_w && _my >= _adv_tog_y && _my <= _adv_tog_y + 24);
         if (_adv_tog_hov && _click) {
@@ -3638,25 +3717,33 @@ if (active_tab == 0) {
             draw_text_transformed(_met_x + 372, _bw_y + 52, _stat_p_str, min(0.76, (_met_w - 392) / max(1, string_width(_stat_p_str))), 0.76, 0);
 
             draw_set_color(make_color_rgb(160, 205, 235));
-            draw_text_transformed(_met_x + 150, _bw_y + 72, "Ratio: W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux) + " (Tot:" + string(_batch_tot) + ") | " + _cur_hex, 0.76, 0.76, 0);
+            draw_text_transformed(_met_x + 150, _bw_y + 72, "Ratio: W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux) + ((crucible_dopant_id != "") ? (" + " + crucible_dopant_label) : "") + " | " + _cur_hex, 0.72, 0.72, 0);
 
-            draw_set_color(make_color_rgb(100, 240, 160));
-            draw_text_transformed(_met_x + 150, _bw_y + 92, "YIELD: 1x Ingot (" + string(_tgt_purity) + "% Purity) // " + string_copy(_tgt_bonus, 1, 26), 0.76, 0.76, 0);
+            // Live Pre-Cook Metallurgy Delta Preview (Shows projected Armor, Density, Vent & Active Trait!)
+            if (_batch_tot > 0) {
+                var _dry = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, refinery_purity_mult, crucible_dopant_id);
+                draw_set_color(_dry.is_failure ? make_color_rgb(255, 110, 85) : make_color_rgb(100, 245, 165));
+                var _prev_txt = _dry.is_failure ? "WARN: UNSTABLE SLAG — ADJUST TEMP/PSI!" : ("ARM:" + string(_dry.armor_hp) + " | DENS:" + string(_dry.density_g_cm3) + " | VENT:" + string(_dry.thermal_rate) + " | [" + string(_dry.primary_trait) + "]");
+                draw_text_transformed(_met_x + 150, _bw_y + 92, _prev_txt, min(0.70, (_met_w - 170) / max(1, string_width(_prev_txt))), 0.70, 0);
+            } else {
+                draw_set_color(make_color_rgb(100, 240, 160));
+                draw_text_transformed(_met_x + 150, _bw_y + 92, "LOAD ORE + PICK QUENCH BATH + OPTIONAL DOPANT TO PREVIEW STATS", 0.70, 0.70, 0);
+            }
 
-            // 3. Known Master Alloy Codex Grid (Clickable 1-Click Auto-Load Recipes)
+            // 3. Pure Discovery Puzzle Master Blueprint Grid (Locked until discovered by hand -> then 1-click [RE-COOK]!)
             var _cdx_y = _bw_y + 128;
             draw_set_color(make_color_rgb(100, 210, 255));
-            draw_text_transformed(_met_x + 16, _cdx_y, "ALLOY RECIPES — CLICK ANY CARD TO AUTO-LOAD HOPPER:", 0.84, 0.84, 0);
+            draw_text_transformed(_met_x + 16, _cdx_y, "MASTER FORMULAS — EXPERIMENT TO DISCOVER (SOLVED CARDS AUTO-LOAD):", 0.78, 0.78, 0);
 
             var _known_alloys = [
-                { id: "alloy_vanguard_comp",      name: "Vanguard Composite", formula: "2W+1C | 2.4k°C | 800 PSI",  role: "+30% Kinetic Armor",  w: 2, c: 1, tr: 0, fx: 0, t_set: 2350, p_set: 800 },
-                { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    formula: "1W+2Tr+1Fx | 4.3k°C | 4.5k", role: "Tokamak Core",        w: 1, c: 0, tr: 2, fx: 1, t_set: 4300, p_set: 4500 },
-                { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     formula: "1C+2Fx | 2.0k°C | 800 PSI",  role: "Lightweight High-G",  w: 0, c: 1, tr: 0, fx: 2, t_set: 2050, p_set: 800 },
-                { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", formula: "3W+1C+1Fx | 3.3k°C | 3.4k",  role: "Superheavy AP Armor", w: 3, c: 1, tr: 0, fx: 1, t_set: 3300, p_set: 3400 },
-                { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  formula: "3W+2Fx+1Tr | 3.6k°C | 3.0k", role: "+35% Kinetic Deflect",w: 3, c: 0, tr: 1, fx: 2, t_set: 3600, p_set: 3000 },
-                { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     formula: "1W+2Tr+2Fx | 4.8k°C | 4.5k", role: "+40% Energy Weapon",  w: 1, c: 0, tr: 2, fx: 2, t_set: 4800, p_set: 4500 },
-                { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      formula: "3C+2Fx | 1.9k°C | 600 PSI",  role: "-40% Mass / Venting", w: 0, c: 3, tr: 0, fx: 2, t_set: 1950, p_set: 600 },
-                { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        formula: "3W+1C+2Tr | 4.2k°C | 4.0k",  role: "+45% Railgun Pierce", w: 3, c: 1, tr: 2, fx: 0, t_set: 4200, p_set: 4000 }
+                { id: "alloy_vanguard_comp",      name: "Vanguard Composite", formula: "2W+1C | 2.4k°C | 800 PSI",  hint: "Hint: 2x Tungsten + Silica, Medium Heat", role: "+30% Kinetic Armor",  w: 2, c: 1, tr: 0, fx: 0, t_set: 2350, p_set: 800 },
+                { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    formula: "1W+2Tr+1Fx | 4.3k°C | 4.5k", hint: "Hint: Tungsten + Heavy Tritium + Flux, High Heat/PSI", role: "Tokamak Core",        w: 1, c: 0, tr: 2, fx: 1, t_set: 4300, p_set: 4500 },
+                { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     formula: "1C+2Fx | 2.0k°C | 800 PSI",  hint: "Hint: Silica + 2x Flux, Low Heat/PSI", role: "Lightweight High-G",  w: 0, c: 1, tr: 0, fx: 2, t_set: 2050, p_set: 800 },
+                { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", formula: "3W+1C+1Fx | 3.3k°C | 3.4k",  hint: "Hint: Heavy Tungsten + Silica + Flux, High PSI", role: "Superheavy AP Armor", w: 3, c: 1, tr: 0, fx: 1, t_set: 3300, p_set: 3400 },
+                { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  formula: "3W+2Fx+1Tr | 3.6k°C | 3.0k", hint: "Hint: 3x Tungsten + Flux + Tritium, Hot", role: "+35% Kinetic Deflect",w: 3, c: 0, tr: 1, fx: 2, t_set: 3600, p_set: 3000 },
+                { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     formula: "1W+2Tr+2Fx | 4.8k°C | 4.5k", hint: "Hint: Balanced Tritium + Flux + W, Extreme Heat", role: "+40% Energy Weapon",  w: 1, c: 0, tr: 2, fx: 2, t_set: 4800, p_set: 4500 },
+                { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      formula: "3C+2Fx | 1.9k°C | 600 PSI",  hint: "Hint: Pure Silica + Flux, Low Vacuum PSI", role: "-40% Mass / Venting", w: 0, c: 3, tr: 0, fx: 2, t_set: 1950, p_set: 600 },
+                { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        formula: "3W+1C+2Tr | 4.2k°C | 4.0k",  hint: "Hint: Heavy Tungsten + Silica + 2x Tritium", role: "+45% Railgun Pierce", w: 3, c: 1, tr: 2, fx: 0, t_set: 4200, p_set: 4000 }
             ];
 
             var _al_box_w = (_met_w - 48) / 2;
@@ -3668,37 +3755,54 @@ if (active_tab == 0) {
                 var _ay = _cdx_y + 20 + (ai div 2) * (_al_box_h + 6);
                 var _al_hov = (_mx >= _ax && _mx <= _ax + _al_box_w && _my >= _ay && _my <= _ay + _al_box_h);
                 var _al_own = instance_exists(obj_GameManager) ? obj_GameManager.get_alloy(_al.id) : 0;
+                var _al_solved = (variable_instance_exists(id, "discovered_master_alloys") && variable_struct_exists(discovered_master_alloys, _al.id));
 
                 if (_al_hov && _click && !quench_active) {
-                    crucible_purge_hopper();
-                    repeat (_al.w)  crucible_load_mat("mat_tungsten");
-                    repeat (_al.c)  crucible_load_mat("mat_silica_carb");
-                    repeat (_al.tr) crucible_load_mat("mat_tritium");
-                    repeat (_al.fx) crucible_load_mat("mat_syn_flux");
-                    // Auto-dial optimal Temp & PSI + stabilize Volatility so 1-click Master Recipes never explode!
-                    crucible_temp_c = _al.t_set;
-                    crucible_pressure_psi = _al.p_set;
-                    volatility_meter = 0.0;
-                    chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
-                    show_toast("PRIMED: " + _al.name + " (" + string(_al.t_set) + "°C / " + string(_al.p_set) + " PSI) — Click COOK & QUENCH!", c_lime);
-                    scr_audio_play_ui("select");
+                    if (_al_solved) {
+                        crucible_purge_hopper();
+                        repeat (_al.w)  crucible_load_mat("mat_tungsten");
+                        repeat (_al.c)  crucible_load_mat("mat_silica_carb");
+                        repeat (_al.tr) crucible_load_mat("mat_tritium");
+                        repeat (_al.fx) crucible_load_mat("mat_syn_flux");
+                        crucible_temp_c = _al.t_set;
+                        crucible_pressure_psi = _al.p_set;
+                        volatility_meter = 0.0;
+                        chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+                        show_toast("RE-COOK PRIMED: " + _al.name + " — Add a Dopant or click COOK!", c_lime);
+                        scr_audio_play_ui("select");
+                    } else {
+                        show_toast("UNDISCOVERED FORMULA — " + _al.hint + "!", make_color_rgb(255, 210, 80));
+                        scr_audio_play_ui("hover");
+                    }
                 }
 
-                draw_set_color(_al_hov ? make_color_rgb(22, 38, 56) : make_color_rgb(12, 18, 26));
+                draw_set_color(_al_hov ? make_color_rgb(22, 38, 56) : (_al_solved ? make_color_rgb(12, 18, 26) : make_color_rgb(14, 15, 22)));
                 draw_rectangle(_ax, _ay, _ax + _al_box_w, _ay + _al_box_h, false);
-                draw_set_color(_al_hov ? make_color_rgb(100, 220, 255) : ((_al_own > 0) ? make_color_rgb(65, 165, 115) : make_color_rgb(35, 60, 90)));
+                draw_set_color(_al_hov ? make_color_rgb(100, 220, 255) : (_al_solved ? make_color_rgb(65, 165, 115) : make_color_rgb(55, 65, 85)));
                 draw_rectangle(_ax, _ay, _ax + _al_box_w, _ay + _al_box_h, true);
 
-                scr_draw_alloy_swatch(_ax + 6, _ay + 6, 32, 32, _al.id);
-
-                draw_set_color(make_color_rgb(240, 215, 100));
-                draw_text_transformed(_ax + 42, _ay + 3, _al.name, 0.78, 0.78, 0);
-                draw_set_color((_al_own > 0) ? make_color_rgb(90, 245, 145) : make_color_rgb(120, 140, 160));
-                draw_text_transformed(_ax + _al_box_w - 56, _ay + 3, "OWN:" + string(_al_own), 0.72, 0.72, 0);
-                draw_set_color(c_white);
-                draw_text_transformed(_ax + 42, _ay + 16, _al.formula, 0.70, 0.70, 0);
-                draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text_transformed(_ax + 42, _ay + 29, _al.role, 0.72, 0.72, 0);
+                if (_al_solved) {
+                    scr_draw_alloy_swatch(_ax + 6, _ay + 6, 32, 32, _al.id);
+                    draw_set_color(make_color_rgb(240, 215, 100));
+                    draw_text_transformed(_ax + 42, _ay + 3, _al.name, 0.78, 0.78, 0);
+                    draw_set_color((_al_own > 0) ? make_color_rgb(90, 245, 145) : make_color_rgb(120, 140, 160));
+                    draw_text_transformed(_ax + _al_box_w - 56, _ay + 3, "OWN:" + string(_al_own), 0.72, 0.72, 0);
+                    draw_set_color(c_white);
+                    draw_text_transformed(_ax + 42, _ay + 16, _al.formula, 0.70, 0.70, 0);
+                    draw_set_color(make_color_rgb(100, 220, 255));
+                    draw_text_transformed(_ax + 42, _ay + 29, _al.role, 0.72, 0.72, 0);
+                } else {
+                    draw_set_color(make_color_rgb(28, 34, 46));
+                    draw_rectangle(_ax + 6, _ay + 6, _ax + 38, _ay + 38, false);
+                    draw_set_color(make_color_rgb(160, 185, 215));
+                    draw_text_transformed(_ax + 15, _ay + 14, "?", 1.1, 1.1, 0);
+                    draw_set_color(make_color_rgb(185, 195, 215));
+                    draw_text_transformed(_ax + 42, _ay + 3, "??? UNDISCOVERED", 0.76, 0.76, 0);
+                    draw_set_color(make_color_rgb(235, 195, 95));
+                    draw_text_transformed(_ax + 42, _ay + 16, _al.hint, min(0.66, (_al_box_w - 48) / max(1, string_width(_al.hint))), 0.66, 0);
+                    draw_set_color(make_color_rgb(115, 175, 215));
+                    draw_text_transformed(_ax + 42, _ay + 29, "Target: " + _al.role, 0.68, 0.68, 0);
+                }
             }
 
             // 3. Persistent LAST FORGE RESULT & Instant Hangar Handoff Card (Replaces static filler text!)
@@ -3752,36 +3856,55 @@ if (active_tab == 0) {
             var _codex_list = scr_alloy_codex_get_all();
             var _cdx_len = array_length(_codex_list);
 
-            // E3: Priority Alloy Bounty Banner in Forge Codex
-            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_alloy_bounty") && is_struct(obj_GameManager.active_alloy_bounty)) {
-                var _ab = obj_GameManager.active_alloy_bounty;
+            // 3 Rotating Spec-Driven Faction Metallurgy Tenders (Engineering Puzzles!)
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_spec_tenders")) {
+                var _t_arr = obj_GameManager.alloy_spec_tenders;
+                if (!variable_instance_exists(id, "codex_tender_idx")) codex_tender_idx = 0;
+                var _td = _t_arr[codex_tender_idx mod array_length(_t_arr)];
                 var _bx1 = _met_x + 16;
                 var _by1 = _met_y + 38;
                 var _bx2 = _met_x + _met_w - 16;
                 var _by2 = _by1 + 26;
-                draw_set_color(_ab.fulfilled ? make_color_rgb(16, 36, 24) : make_color_rgb(38, 28, 14));
+                draw_set_color(_td.done ? make_color_rgb(16, 36, 24) : make_color_rgb(38, 28, 14));
                 draw_rectangle(_bx1, _by1, _bx2, _by2, false);
-                draw_set_color(_ab.fulfilled ? make_color_rgb(80, 220, 140) : make_color_rgb(255, 200, 60));
+                draw_set_color(_td.done ? make_color_rgb(80, 220, 140) : make_color_rgb(255, 200, 60));
                 draw_rectangle(_bx1, _by1, _bx2, _by2, true);
-                var _b_txt = _ab.fulfilled
-                    ? ("PRIORITY BOUNTY FULFILLED (" + _ab.faction_name + " // +" + string(_ab.reward_cr) + " Cr)")
-                    : ("PRIORITY BOUNTY [" + _ab.faction_name + "]: 2x [" + _ab.req_trait + "] -> +" + string(_ab.reward_cr) + " Cr & +" + string(_ab.reward_standing) + " Standing");
-                draw_set_color(_ab.fulfilled ? make_color_rgb(120, 255, 160) : make_color_rgb(255, 225, 120));
-                draw_text_transformed(_bx1 + 8, _by1 + 6, _b_txt, min(0.74, (_bx2 - _bx1 - 160) / max(1, string_width(_b_txt))), 0.74, 0);
-                if (!_ab.fulfilled) {
-                    var _has_match = !is_undefined(obj_GameManager.find_matching_bounty_alloy(_ab.req_trait));
+
+                // Cycle tender button on left ([TERRAN/COLONY/ZAIBATSU])
+                var _tc_hov = (_mx >= _bx1 + 4 && _mx <= _bx1 + 88 && _my >= _by1 + 3 && _my <= _by2 - 3);
+                if (_tc_hov && _click) { codex_tender_idx = (codex_tender_idx + 1) mod array_length(_t_arr); scr_audio_play_ui("tab"); }
+                scr_draw_snes_button(_bx1 + 4, _by1 + 3, 84, 20, _td.fac_lbl + " [>]", _tc_hov, false, make_color_rgb(110, 195, 255));
+
+                var _b_txt = _td.done
+                    ? ("TENDER COMPLETE (" + _td.fac_lbl + " | +" + string(_td.pay) + " Cr)")
+                    : (_td.title + " -> +" + string(_td.pay div 1000) + "k Cr");
+                draw_set_color(_td.done ? make_color_rgb(120, 255, 160) : make_color_rgb(255, 225, 120));
+                draw_text_transformed(_bx1 + 94, _by1 + 6, _b_txt, min(0.70, (_bx2 - _bx1 - 246) / max(1, string_width(_b_txt))), 0.70, 0);
+
+                if (!_td.done) {
+                    var _match_code = "";
+                    for (var _mci = 0; _mci < _cdx_len; _mci++) {
+                        var _mc = _codex_list[_mci];
+                        var _mct = (variable_struct_exists(_mc, "traits") && is_array(_mc.traits)) ? _mc.traits : [];
+                        var _has_t = (array_get_index(_mct, _td.req_trait) != -1);
+                        if (_has_t && obj_GameManager.get_alloy(_mc.code) >= _td.req_qty) { _match_code = _mc.code; break; }
+                    }
                     var _dl_x = _bx2 - 144;
                     var _dl_hov = (_mx >= _dl_x && _mx <= _bx2 - 6 && _my >= _by1 + 3 && _my <= _by2 - 3);
                     if (_dl_hov && _click) {
-                        if (_has_match && obj_GameManager.fulfill_alloy_bounty()) {
-                            scr_audio_play_ui("confirm");
-                            show_toast("BOUNTY DELIVERED: +" + string(_ab.reward_cr) + " Cr & +" + string(_ab.reward_standing) + " Standing!", c_lime);
+                        if (_match_code != "" && obj_GameManager.spend_alloy(_match_code, _td.req_qty)) {
+                            _td.done = true;
+                            obj_GameManager.add_funds(_td.pay);
+                            obj_GameManager.add_raw_material(_td.bonus_dopant, 2);
+                            if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing(_td.fac_id, _td.rep);
+                            scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.0);
+                            show_toast("★ TENDER FULFILLED (" + _td.fac_lbl + "): +" + string(_td.pay) + " Cr, +" + string(_td.rep) + " Rep & +2 Rare Dopant! ★", c_lime);
                         } else {
                             scr_audio_play_ui("cancel");
-                            show_toast("NEED 2x [" + _ab.req_trait + "] INGOTS TO DELIVER!", c_red);
+                            show_toast("FORGE 3x ALLOY WITH [" + _td.req_trait + "] TO FULFILL TENDER!", c_orange);
                         }
                     }
-                    scr_draw_snes_button(_dl_x, _by1 + 3, 138, 20, _has_match ? ">> DELIVER 2x <<" : "[NEED 2x TRAIT]", _dl_hov, false, _has_match ? make_color_rgb(80, 220, 140) : make_color_rgb(130, 110, 80));
+                    scr_draw_snes_button(_dl_x, _by1 + 3, 138, 20, (_match_code != "") ? ">> DELIVER 3x <<" : "[NEED 3x SPEC]", _dl_hov, false, (_match_code != "") ? make_color_rgb(80, 220, 140) : make_color_rgb(130, 110, 80));
                 }
             }
 
@@ -3892,7 +4015,7 @@ if (active_tab == 0) {
                 scr_draw_snes_button(_sl_x, _rc_y, 115, 24, "SELL +" + string(floor(_sell_cr / 1000)) + "k", _sl_hov, false, (_al_stock > 0) ? make_color_rgb(255, 200, 70) : make_color_rgb(100, 100, 110));
 
                 var _th_x = _sl_x + 122;
-                var _th_hov = (_mx >= _th_x && _mx <= _th_x + 135 && _my >= _rc_y && _my <= _rc_y + 24);
+                var _th_hov = (_mx >= _th_x && _mx <= _th_x + 112 && _my >= _rc_y && _my <= _rc_y + 24);
                 if (_th_hov && _click) {
                     pending_builder_alloy_id = _cdx_inv_key;
                     active_tab = 1;
@@ -3900,7 +4023,33 @@ if (active_tab == 0) {
                     scr_audio_play_ui("confirm");
                     show_toast("MECH BUILDER LOADED: " + _al_item.name + "!", c_lime);
                 }
-                scr_draw_snes_button(_th_x, _rc_y, 135, 24, "[USE IN BUILDER]", _th_hov, false, make_color_rgb(100, 190, 255));
+                scr_draw_snes_button(_th_x, _rc_y, 112, 24, "[TO BUILDER]", _th_hov, false, make_color_rgb(100, 190, 255));
+
+                // 4th Action: License Patented Alloy to Superpower (+Upfront Cr + +8k/Turn Royalties + Arms Dealer Trait Risk!)
+                var _lc_x = _th_x + 118;
+                var _lc_w = (_met_x + _met_w - 22) - _lc_x;
+                var _is_lic = (variable_struct_exists(_al_item, "licensed_to") && is_array(_al_item.licensed_to) && array_length(_al_item.licensed_to) > 0);
+                var _lc_hov = (!_is_lic && _lc_w >= 80 && _mx >= _lc_x && _mx <= _lc_x + _lc_w && _my >= _rc_y && _my <= _rc_y + 24);
+                if (_lc_hov && _click && instance_exists(obj_GameManager)) {
+                    var _lic_pay = 85000 + (_al_item.tier ?? 1) * 25000;
+                    var _lic_fac = "faction_a";
+                    var _lic_fn = "Terran Coalition";
+                    var _pt_t = variable_struct_get(_al_item, "primary_trait") ?? "KINETIC_RICOCHET";
+                    if (_pt_t == "FEATHERWEIGHT_VERNIER") { _lic_fac = "faction_b"; _lic_fn = "Outer Colony League"; }
+                    else if (_pt_t == "BEAM_AMPLIFIER" || _pt_t == "STEALTH_RAM") { _lic_fac = "faction_d"; _lic_fn = "Apex Zaibatsu"; }
+                    obj_GameManager.add_funds(_lic_pay);
+                    obj_GameManager.alloy_patent_royalties += 8000;
+                    if (variable_struct_exists(obj_GameManager.licensed_faction_alloy_traits, _lic_fac)) {
+                        array_push(variable_struct_get(obj_GameManager.licensed_faction_alloy_traits, _lic_fac), _pt_t);
+                    }
+                    _al_item.licensed_to = [_lic_fac];
+                    _al_item.patented = true;
+                    scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.0);
+                    show_toast("★ PATENT LICENSED TO " + string_upper(_lic_fn) + ": +" + string(_lic_pay) + " Cr & +8k/Turn (Enemy units gain " + _pt_t + "!) ★", make_color_rgb(255, 210, 70));
+                }
+                if (_lc_w >= 80) {
+                    scr_draw_snes_button(_lc_x, _rc_y, _lc_w, 24, _is_lic ? "[LICENSED ★]" : "[LICENSE +85k+]", _lc_hov, _is_lic, _is_lic ? make_color_rgb(80, 195, 130) : make_color_rgb(235, 155, 255));
+                }
             }
 
             if (_cdx_len > _cdx_per_page) {
@@ -3963,9 +4112,11 @@ if (active_tab == 0) {
                 scr_draw_alloy_swatch(_pt_x + 12, _ey + 8, 26, 24, _elem.base_color_hex);
 
                 draw_set_color(c_white);
-                draw_text(_pt_x + 46, _ey + 6, "#" + string(_elem.atomic_number) + " " + _elem.symbol + " - " + _elem.name);
-                draw_set_color(make_color_rgb(160, 190, 220));
-                draw_text(_pt_x + 46, _ey + 22, _elem.category);
+                var _e_mat_id = "mat_" + string_replace_all(string_format(_elem.atomic_number, 3, 0), " ", "0") + "_" + string_lower(_elem.symbol);
+                var _e_own = instance_exists(obj_GameManager) ? obj_GameManager.get_raw_material(_e_mat_id) : 0;
+                draw_text_transformed(_pt_x + 46, _ey + 5, "#" + string(_elem.atomic_number) + " " + _elem.symbol + " - " + _elem.name, 0.80, 0.80, 0);
+                draw_set_color((_e_own > 0) ? c_lime : make_color_rgb(135, 160, 185));
+                draw_text_transformed(_pt_x + 46, _ey + 22, ((_e_own > 0) ? ("STOCK: " + string(_e_own) + "x | ") : "0x | ") + _elem.category, 0.70, 0.70, 0);
             }
 
             // Element Detail Dossier on Right side of subview
@@ -4006,6 +4157,18 @@ if (active_tab == 0) {
 
                 draw_set_color(make_color_rgb(200, 205, 215));
                 draw_text_ext(_dtl_x + 16, _dtl_y + 270, _sel_elem.lore_description, 16, _dtl_w - 32);
+
+                // Interactive [LOAD AS DOPANT] Action (Strictly Mining-Gated: requires >= 1 stock!)
+                var _sel_mid = "mat_" + string_replace_all(string_format(_sel_elem.atomic_number, 3, 0), " ", "0") + "_" + string_lower(_sel_elem.symbol);
+                var _sel_own = instance_exists(obj_GameManager) ? obj_GameManager.get_raw_material(_sel_mid) : 0;
+                var _ldp_y = _dtl_y + _pt_box_h - 46;
+                var _ldp_hov = (_mx >= _dtl_x + 16 && _mx <= _dtl_x + _dtl_w - 16 && _my >= _ldp_y && _my <= _ldp_y + 34);
+                if (_ldp_hov && _click) {
+                    if (crucible_load_dopant(_sel_mid, _sel_elem.symbol + " (" + _sel_elem.name + ")", make_color_rgb(100, 235, 255))) {
+                        crucible_subview = 0; // Jump straight back to Furnace with dopant armed!
+                    }
+                }
+                scr_draw_snes_button(_dtl_x + 16, _ldp_y, _dtl_w - 32, 34, (_sel_own > 0) ? (">> LOAD " + _sel_elem.symbol + " AS CRUCIBLE DOPANT (HAVE: " + string(_sel_own) + ") <<") : ("MINE / DRILL " + _sel_elem.name + " TO LOAD AS DOPANT (HAVE: 0)"), _ldp_hov, false, (_sel_own > 0) ? make_color_rgb(70, 235, 145) : make_color_rgb(120, 130, 150));
             }
         }
     }
@@ -12918,4 +13081,120 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             scr_draw_snes_button(_vx + 160, _by_v, _vw - 320, 74, "[ RETURN TO HANGAR & COLLECT +15,000 Cr TELEMETRY TO REFIT ]", _rej_hov, false, make_color_rgb(255, 140, 90));
         }
     }
+}
+
+// =========================================================================
+// BREAKTHROUGH / S-GRADE METALLURGICAL SPEC CARD MODAL (GLOWING INGOT + PATENT!)
+// =========================================================================
+if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) {
+    var _as = alloy_spec_modal;
+    draw_set_alpha(0.84); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+
+    var _asw = 640; var _ash = 380;
+    var _asx = floor((_gw - _asw) * 0.5); var _asy = floor((_gh - _ash) * 0.5);
+    var _as_col = (_as.grade == "S") ? make_color_rgb(255, 215, 70) : make_color_rgb(90, 235, 255);
+    scr_draw_snes_panel(_asx, _asy, _asw, _ash, _as.is_new ? "BREAKTHROUGH METALLURGICAL DISCOVERY!" : "S-GRADE MASTERWORK INGOT CERTIFIED!", _as_col, true, 0.04);
+
+    // Glowing Ingot Swatch + Animated Diagonal Specular Sheen
+    var _ix = _asx + 28; var _iy = _asy + 56; var _iw = 160; var _ih = 110;
+    scr_draw_alloy_swatch(_ix, _iy, _iw, _ih, _as.alloy_id);
+    var _sh_p = frac(current_time * 0.0008);
+    var _sh_x = _ix + floor(_sh_p * (_iw - 24));
+    draw_set_alpha(0.35); draw_set_color(c_white);
+    draw_line_width(_sh_x, _iy + 4, _sh_x + 20, _iy + _ih - 4, 8);
+    draw_set_alpha(1.0);
+    draw_set_color(_as_col);
+    draw_rectangle(_ix, _iy, _ix + _iw, _iy + _ih, true);
+
+    // Grade Stamp Badge
+    draw_set_color(make_color_rgb(24, 18, 10));
+    draw_rectangle(_ix, _iy + 120, _ix + _iw, _iy + 168, false);
+    draw_set_color(_as_col);
+    draw_rectangle(_ix, _iy + 120, _ix + _iw, _iy + 168, true);
+    draw_text_transformed(_ix + 14, _iy + 128, "GRADE: [" + string(_as.grade) + "-TIER]", 0.90, 0.90, 0);
+    draw_set_color(c_lime);
+    draw_text_transformed(_ix + 14, _iy + 148, "YIELD: +" + string(_as.qty) + "x INGOTS", 0.76, 0.76, 0);
+
+    // Right Column: Alloy Name, Stats, Active Trait & Field Verdict
+    var _rx = _asx + 208;
+    var _rw = _asw - 228;
+    draw_set_color(make_color_rgb(255, 225, 85));
+    var _disp_nm = alloy_rename_active ? (alloy_rename_buf + "_") : string(_as.name);
+    draw_text_transformed(_rx, _asy + 56, _disp_nm, min(0.95, _rw / max(1, string_width(_disp_nm))), 0.95, 0);
+    draw_set_color(make_color_rgb(100, 240, 255));
+    draw_text_transformed(_rx, _asy + 80, "ACTIVE TRAIT: [" + string(_as.primary_trait) + "]", 0.80, 0.80, 0);
+
+    draw_set_color(make_color_rgb(14, 22, 34));
+    draw_rectangle(_rx, _asy + 104, _rx + _rw, _asy + 196, false);
+    draw_set_color(make_color_rgb(60, 125, 180));
+    draw_rectangle(_rx, _asy + 104, _rx + _rw, _asy + 196, true);
+    draw_set_color(c_lime);
+    draw_text_transformed(_rx + 12, _asy + 112, "ARMOR HP: " + string(_as.armor_hp), 0.78, 0.78, 0);
+    draw_text_transformed(_rx + 210, _asy + 112, "DENSITY: " + string(_as.density_g_cm3) + " g/cm3", 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(120, 225, 255));
+    draw_text_transformed(_rx + 12, _asy + 136, "HEAT VENT: " + string(_as.thermal_rate), 0.78, 0.78, 0);
+    draw_text_transformed(_rx + 210, _asy + 136, "SUPERCON: " + string(_as.superconductivity), 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(255, 225, 115));
+    draw_text_transformed(_rx + 12, _asy + 164, "VERDICT: " + string(_as.field_verdict), min(0.72, (_rw - 24) / max(1, string_width("VERDICT: " + string(_as.field_verdict)))), 0.72, 0);
+
+    // Inline Rename & Patent Row (for custom alloys!)
+    if (_as.is_custom) {
+        var _rn_hov = point_in_rectangle(_mx, _my, _rx, _asy + 208, _rx + 196, _asy + 240);
+        if (_rn_hov && _raw_click) {
+            if (alloy_rename_active) {
+                alloy_rename_active = false;
+                if (string_trim(alloy_rename_buf) != "") {
+                    _as.name = string_trim(alloy_rename_buf);
+                    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.alloy_catalog, _as.alloy_id)) {
+                        variable_struct_get(obj_GameManager.alloy_catalog, _as.alloy_id).name = _as.name;
+                    }
+                    var _cdx_all = scr_alloy_codex_get_all();
+                    for (var _ci2 = 0; _ci2 < array_length(_cdx_all); _ci2++) {
+                        if (_cdx_all[_ci2].code == _as.alloy_id) _cdx_all[_ci2].name = _as.name;
+                    }
+                    show_toast("ALLOY RENAMED: " + _as.name + "!", c_lime);
+                }
+            } else {
+                alloy_rename_active = true;
+                alloy_rename_buf = _as.name;
+                keyboard_lastchar = "";
+            }
+            scr_audio_play_ui("select");
+        }
+        scr_draw_snes_button(_rx, _asy + 208, 196, 32, alloy_rename_active ? "[SAVE CUSTOM NAME]" : "[RENAME ALLOY]", _rn_hov, alloy_rename_active, make_color_rgb(100, 200, 255));
+
+        var _pt_hov = (!_as.patented && point_in_rectangle(_mx, _my, _rx + 206, _asy + 208, _rx + _rw, _asy + 240));
+        if (_pt_hov && _raw_click && instance_exists(obj_GameManager)) {
+            if (obj_GameManager.spend_funds(10000)) {
+                _as.patented = true;
+                obj_GameManager.alloy_patent_royalties += 4000;
+                scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.0);
+                show_toast("★ PATENT REGISTERED: " + _as.name + " (+4,000 Cr/Turn Passive Licensing)! ★", make_color_rgb(255, 215, 70));
+            } else {
+                show_toast("NEED 10,000 Cr TO FILE PATENT!", c_red);
+            }
+        }
+        scr_draw_snes_button(_rx + 206, _asy + 208, _rw - 206, 32, _as.patented ? "[★ PATENTED (+4k/T)]" : "[PATENT ALLOY -10k]", _pt_hov, _as.patented, _as.patented ? c_lime : make_color_rgb(255, 200, 70));
+    }
+
+    // Bottom Actions: Use in Mech Builder OR Close
+    var _ub_hov = point_in_rectangle(_mx, _my, _asx + 28, _asy + 314, _asx + 390, _asy + 358);
+    if (_ub_hov && _raw_click) {
+        pending_builder_alloy_id = _as.alloy_id;
+        alloy_spec_modal = undefined;
+        alloy_rename_active = false;
+        active_tab = 1;
+        factory_subtab = 1;
+        scr_audio_play_ui("confirm");
+        show_toast("LOADED INTO MECH BUILDER: " + _as.name + "!", c_lime);
+    }
+    scr_draw_snes_button(_asx + 28, _asy + 314, 362, 44, ">> USE IN MECH BUILDER <<", _ub_hov, false, make_color_rgb(70, 235, 145));
+
+    var _cl_hov = point_in_rectangle(_mx, _my, _asx + 406, _asy + 314, _asx + _asw - 28, _asy + 358);
+    if ((_cl_hov && _raw_click) || (!alloy_rename_active && keyboard_check_pressed(vk_escape))) {
+        alloy_spec_modal = undefined;
+        alloy_rename_active = false;
+        scr_audio_play_ui("select");
+    }
+    scr_draw_snes_button(_asx + 406, _asy + 314, _asw - 434, 44, "[CONTINUE SMELTING]", _cl_hov, false, make_color_rgb(130, 195, 255));
 }

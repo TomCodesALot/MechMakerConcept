@@ -308,10 +308,49 @@ crucible_batch = {
     mat_tritium: 0
 };
 
-// Schedule 1-Style Refinery, Process Method & Thermal Quench Minigame State
-crucible_process_method = "ARC_SMELT"; // ARC_SMELT, VACUUM_INDUCTION, PLASMA_SINTERING, CRYO_QUENCH
+// Schedule 1-Style Refinery, 4 Quench Baths, Dopant Slot & Thermal Quench Minigame State
+crucible_process_method = "OIL_QUENCH"; // OIL_QUENCH, CRYO_LN2, PLASMA_ANNEAL, MAGNETIC_PULSE
+crucible_dopant_id = "";
+crucible_dopant_label = "";
+crucible_dopant_col = make_color_rgb(100, 225, 255);
+quench_fx_timer = 0;
+quench_fx_mode = "OIL_QUENCH";
+discovered_master_alloys = {}; // Pure Discovery Puzzle: unlocks Master Cards only after cracked by hand!
+alloy_spec_modal = undefined;  // Breakthrough / S-Grade Metallurgical Spec Card modal
+alloy_rename_active = false;
+alloy_rename_buf = "";
 refinery_method_idx = 0;               // 0: Jaw Crusher (1.0x), 1: Acid Leach (1.12x), 2: Centrifuge Purity (1.25x)
 refinery_purity_mult = 1.0;
+
+crucible_load_dopant = function(_mat_id, _lbl, _col) {
+    if (!instance_exists(obj_GameManager)) return false;
+    var _have = obj_GameManager.get_raw_material(_mat_id);
+    if (_have <= 0) {
+        show_toast("NO STOCK: Mine or unearth " + _lbl + " before loading as Dopant!", c_orange);
+        scr_audio_play_ui("cancel");
+        return false;
+    }
+    if (crucible_dopant_id != "") {
+        obj_GameManager.add_raw_material(crucible_dopant_id, 1);
+    }
+    obj_GameManager.add_raw_material(_mat_id, -1);
+    crucible_dopant_id = _mat_id;
+    crucible_dopant_label = _lbl;
+    crucible_dopant_col = _col;
+    scr_audio_play_ui("confirm");
+    show_toast("DOPANT LOADED: " + _lbl + " injected into Crucible Catalyst Socket!", c_aqua);
+    return true;
+};
+
+crucible_eject_dopant = function() {
+    if (crucible_dopant_id != "" && instance_exists(obj_GameManager)) {
+        obj_GameManager.add_raw_material(crucible_dopant_id, 1);
+        show_toast("DOPANT EJECTED: " + crucible_dopant_label + " returned to warehouse.", c_yellow);
+    }
+    crucible_dopant_id = "";
+    crucible_dopant_label = "";
+    scr_audio_play_ui("select");
+};
 quench_active = false;
 quench_mode = "QUENCH"; // "QUENCH", "DRILL", "CENTRIFUGE"
 quench_cursor = 0.0;
@@ -444,9 +483,9 @@ crucible_execute_synthesis = function() {
     var _q_yield = 1 + max(0, quench_bonus_yield);
     var _q_grd = (is_string(quench_last_grade) && quench_last_grade != "") ? quench_last_grade : "A";
 
-    // Recipe 1: Vanguard Composite Plating (docs/02)
+    // Recipe 1: Vanguard Composite Plating (only when no Rare Element Dopant is injected!)
     // 2 Tungsten, 1 Silica-Carbon | Temp 2200°C - 2500°C | Pressure < 1200 PSI
-    if (crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 &&
+    if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 &&
         crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
 
         if (crucible_temp_c < 2200.0) {
@@ -475,8 +514,20 @@ crucible_execute_synthesis = function() {
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         chamber_glow_alpha = 0.0;
+        var _was_new_m1 = !variable_struct_exists(discovered_master_alloys, "alloy_vanguard_comp");
+        variable_struct_set(discovered_master_alloys, "alloy_vanguard_comp", true);
+        quench_fx_timer = 34;
+        quench_fx_mode = crucible_process_method;
         obj_GameManager.add_alloy("alloy_vanguard_comp", _q_yield);
         crucible_record_result(true, "alloy_vanguard_comp", "Vanguard Composite", _q_yield, _q_grd, "+30% Kinetic Armor Plating");
+        if (_was_new_m1 || _q_grd == "S") {
+            alloy_spec_modal = {
+                alloy_id: "alloy_vanguard_comp", name: "Vanguard Composite", grade: _q_grd, qty: _q_yield,
+                armor_hp: 950, thermal_rate: 35, density_g_cm3: 9.2, superconductivity: 0.25,
+                primary_trait: "KINETIC_HARDENED", field_verdict: "+30% Kinetic Armor Plating — proven frontline chassis steel!",
+                color: make_color_rgb(130, 145, 165), is_new: _was_new_m1, is_custom: false, patented: false
+            };
+        }
         quench_bonus_yield = 0;
         quench_bonus_mult = 1.0;
         crucible_shake = 10.0;
@@ -501,7 +552,7 @@ crucible_execute_synthesis = function() {
     ];
     for (var _ci = 0; _ci < array_length(_canon_defs); _ci++) {
         var _cd = _canon_defs[_ci];
-        if (crucible_batch.mat_tungsten == _cd.w && crucible_batch.mat_silica_carb == _cd.c && crucible_batch.mat_tritium == _cd.tr && crucible_batch.mat_syn_flux == _cd.fx) {
+        if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == _cd.w && crucible_batch.mat_silica_carb == _cd.c && crucible_batch.mat_tritium == _cd.tr && crucible_batch.mat_syn_flux == _cd.fx) {
             if (crucible_temp_c < _cd.t0 || crucible_temp_c > _cd.t1) {
                 crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.t0) + "-" + string(_cd.t1) + "°C.");
                 show_toast("TEMP MISALIGNED: " + _cd.name + " needs " + string(_cd.t0) + "-" + string(_cd.t1) + "°C!", c_red);
@@ -520,8 +571,20 @@ crucible_execute_synthesis = function() {
             crucible_pressure_psi = 14.7;
             volatility_meter = 0.0;
             chamber_glow_alpha = 0.0;
+            var _was_new_mc = !variable_struct_exists(discovered_master_alloys, _cd.id);
+            variable_struct_set(discovered_master_alloys, _cd.id, true);
+            quench_fx_timer = 34;
+            quench_fx_mode = crucible_process_method;
             obj_GameManager.add_alloy(_cd.id, _q_yield);
             crucible_record_result(true, _cd.id, _cd.name, _q_yield, _q_grd, _cd.msg);
+            if (_was_new_mc || _q_grd == "S") {
+                alloy_spec_modal = {
+                    alloy_id: _cd.id, name: _cd.name, grade: _q_grd, qty: _q_yield,
+                    armor_hp: 1150, thermal_rate: 44, density_g_cm3: 6.4, superconductivity: 0.95,
+                    primary_trait: string_upper(_cd.name), field_verdict: _cd.msg,
+                    color: make_color_rgb(110, 215, 255), is_new: _was_new_mc, is_custom: false, patented: false
+                };
+            }
             quench_bonus_yield = 0;
             quench_bonus_mult = 1.0;
             crucible_shake = 14.0;
@@ -531,32 +594,49 @@ crucible_execute_synthesis = function() {
         }
     }
 
-    // 5. Procedural Combinatorial Metallurgy Engine (docs/14 + Schedule 1 Process/Purity Loop)
+    // 5. Procedural Combinatorial Metallurgy Engine (Quench Baths + Rare Element Dopants + Trait Synthesizer!)
     var _pmult = refinery_purity_mult * quench_bonus_mult;
-    var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, _pmult);
+    var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, _pmult, crucible_dopant_id);
     if (_discovery.is_failure) {
         crucible_shake = 18.0;
         crucible_purge_hopper();
+        crucible_dopant_id = "";
+        crucible_dopant_label = "";
         obj_GameManager.add_raw_material("item_slag", 2);
         crucible_record_result(false, "", _discovery.name, 0, "F", _discovery.failure_reason);
         show_toast("SYNTHESIS FAILED (" + _discovery.name + "): " + _discovery.failure_reason, c_red);
         return;
     } else {
         crucible_shake = 12.0;
-        scr_alloy_codex_register_discovery(_discovery);
+        quench_fx_timer = 34;
+        quench_fx_mode = crucible_process_method;
+        var _is_brand_new = scr_alloy_codex_register_discovery(_discovery);
         var _yield_qty = 1 + quench_bonus_yield;
         obj_GameManager.add_alloy(_discovery.code, _yield_qty);
-        // Consume loaded raw materials & reset chamber Temp/PSI cleanly after pour
+        // Consume loaded raw materials & dopant, then reset chamber Temp/PSI cleanly after pour
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
         crucible_batch.mat_syn_flux = 0;
         crucible_batch.mat_tritium = 0;
+        crucible_dopant_id = "";
+        crucible_dopant_label = "";
         crucible_temp_c = 25.0;
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         chamber_glow_alpha = 0.0;
-        crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, quench_last_grade, _discovery.trait_name);
-        show_toast("FORGED [" + quench_last_grade + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.trait_name + ")", c_lime);
+        crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, quench_last_grade, _discovery.primary_trait + " | " + _discovery.field_verdict);
+        if (_is_brand_new || quench_last_grade == "S") {
+            alloy_spec_modal = {
+                alloy_id: _discovery.code, name: _discovery.name, grade: quench_last_grade, qty: _yield_qty,
+                armor_hp: _discovery.armor_hp, thermal_rate: _discovery.thermal_rate,
+                density_g_cm3: _discovery.density_g_cm3, superconductivity: _discovery.superconductivity,
+                primary_trait: _discovery.primary_trait, field_verdict: _discovery.field_verdict,
+                color: _discovery.color, is_new: _is_brand_new, is_custom: true, patented: false
+            };
+            alloy_rename_active = false;
+            alloy_rename_buf = _discovery.name;
+        }
+        show_toast("FORGED [" + quench_last_grade + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.primary_trait + ")", c_lime);
         quench_bonus_mult = 1.0;
         quench_bonus_yield = 0;
         return;
@@ -601,12 +681,29 @@ centrifuge_start_purge = function() {
 crucible_resolve_quench = function() {
     if (!quench_active) return;
     quench_active = false;
-    var _in_green = (quench_cursor >= 0.42 && quench_cursor <= 0.58);
+    var _g_lo = (crucible_process_method == "OIL_QUENCH") ? 0.38 : ((crucible_process_method == "CRYO_LN2") ? 0.45 : 0.42);
+    var _g_hi = (crucible_process_method == "OIL_QUENCH") ? 0.62 : ((crucible_process_method == "CRYO_LN2") ? 0.55 : 0.58);
+    var _in_green = (quench_cursor >= _g_lo && quench_cursor <= _g_hi);
     var _in_yellow = (quench_cursor >= 0.28 && quench_cursor <= 0.72);
 
     if (quench_mode == "DRILL") {
         if (!instance_exists(obj_GameManager)) return;
         var _mine_mult = 1.0 + scr_research_get_bonus("mining_yield");
+        var _rare_dop_msg = "";
+        // 20% chance on Drill Resonance to unearth 1x Rare Periodic Element Dopant!
+        if ((_in_green || _in_yellow) && irandom(99) < 20) {
+            var _dop_pool = [
+                { id: "mat_027_co", lbl: "Cobalt (Co)" },
+                { id: "mat_022_ti", lbl: "Titanium (Ti)" },
+                { id: "mat_060_nd", lbl: "Neodymium (Nd)" },
+                { id: "mat_039_y",  lbl: "Yttrium (Y)" },
+                { id: "mat_076_os", lbl: "Osmium (Os)" },
+                { id: "mat_002_he", lbl: "Helium-3 (He)" }
+            ];
+            var _dpk = _dop_pool[irandom(array_length(_dop_pool) - 1)];
+            obj_GameManager.add_raw_material(_dpk.id, 1);
+            _rare_dop_msg = " + RARE DOPANT: 1x " + _dpk.lbl + "!";
+        }
         if (_in_green) {
             var _t_amt = round(2 * _mine_mult);
             var _s_amt = round(2 * _mine_mult);
@@ -615,14 +712,14 @@ crucible_resolve_quench = function() {
             var _rare = (irandom(1) == 0) ? "mat_tritium" : "mat_syn_flux";
             obj_GameManager.add_raw_material(_rare, 1);
             scr_audio_play_ui("confirm");
-            show_toast("RESONANCE JACKPOT! +" + string(_t_amt) + " Tungsten, +" + string(_s_amt) + " Silica, +1 Rare Ore!", c_lime);
+            show_toast("RESONANCE JACKPOT! +" + string(_t_amt) + "W, +" + string(_s_amt) + "C, +1 Rare" + _rare_dop_msg, c_lime);
         } else if (_in_yellow) {
             var _t_amt2 = max(1, round(1 * _mine_mult));
             var _s_amt2 = max(1, round(1 * _mine_mult));
             obj_GameManager.add_raw_material("mat_tungsten", _t_amt2);
             obj_GameManager.add_raw_material("mat_silica_carb", _s_amt2);
             scr_audio_play_ui("select");
-            show_toast("GOOD VEIN: +" + string(_t_amt2) + " Tungsten, +" + string(_s_amt2) + " Silica extracted.", c_aqua);
+            show_toast("GOOD VEIN: +" + string(_t_amt2) + "W, +" + string(_s_amt2) + "C" + _rare_dop_msg, c_aqua);
         } else {
             obj_GameManager.add_raw_material("item_slag", 1);
             show_toast("OFF-RESONANCE: +1 Slag recovered (refine at bench).", c_orange);
@@ -1132,6 +1229,20 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     var _s_spd = clamp(24 + floor(_fs * 0.92) + _gb, 25, 100);
     var _s_dur = clamp(30 + floor(_fh / 21.0) + (_fa * 2) + _gb, 25, 100);
     var _s_cmb = clamp(26 + floor(_fd * 0.36) + floor((_facc - 80) * 0.6) + _gb, 25, 100);
+
+    // Custom Synthesized Alloy Traits directly boost Military Adoption Trial performance!
+    var _sm_aid = string(variable_struct_get(_sm, "alloy_id") ?? "");
+    if (_sm_aid != "" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _sm_aid)) {
+        var _t_ac = variable_struct_get(obj_GameManager.alloy_catalog, _sm_aid);
+        var _t_tr = (variable_struct_exists(_t_ac, "traits") && is_array(_t_ac.traits)) ? _t_ac.traits : [];
+        for (var _tti = 0; _tti < array_length(_t_tr); _tti++) {
+            if (_t_tr[_tti] == "KINETIC_RICOCHET") _s_arm = clamp(_s_arm + 10, 25, 100);
+            else if (_t_tr[_tti] == "FEATHERWEIGHT_VERNIER") _s_spd = clamp(_s_spd + 10, 25, 100);
+            else if (_t_tr[_tti] == "BEAM_AMPLIFIER") _s_cmb = clamp(_s_cmb + 10, 25, 100);
+            else if (_t_tr[_tti] == "THERMAL_SINK") _s_dur = clamp(_s_dur + 10, 25, 100);
+            else if (_t_tr[_tti] == "STEALTH_RAM") { _s_spd = clamp(_s_spd + 6, 25, 100); _s_dur = clamp(_s_dur + 6, 25, 100); }
+        }
+    }
 
     // Era-Accurate Competitor Platform Progression:
     // Era 0 (before ANY superpower adopts a Mobile Suit) = Conventional War Machines!

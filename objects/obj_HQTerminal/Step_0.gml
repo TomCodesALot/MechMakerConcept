@@ -28,8 +28,23 @@ if (alert_timer >= 320) {
     alert_index = (alert_index + 1) % array_length(alerts_feed);
 }
 
-// 2. Camera / UI Screen Shake Recovery
+// 2. Camera / UI Screen Shake Recovery & Quench Bath FX Timer
 crucible_shake = max(0.0, crucible_shake - 0.7);
+if (variable_instance_exists(id, "quench_fx_timer") && quench_fx_timer > 0) quench_fx_timer--;
+
+// Custom Alloy Spec Card Live Renaming Input
+if (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active) {
+    if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_escape)) {
+        alloy_rename_active = false;
+        scr_audio_play_ui("confirm");
+    } else if (keyboard_check_pressed(vk_backspace)) {
+        if (string_length(alloy_rename_buf) > 0) alloy_rename_buf = string_delete(alloy_rename_buf, string_length(alloy_rename_buf), 1);
+    } else if (keyboard_lastchar != "" && ord(keyboard_lastchar) >= 32 && ord(keyboard_lastchar) <= 126) {
+        if (string_length(alloy_rename_buf) < 28) alloy_rename_buf += keyboard_lastchar;
+        keyboard_lastchar = "";
+    }
+    exit;
+}
 
 // 3. Update Spark Particles
 for (var i = array_length(spark_particles) - 1; i >= 0; i--) {

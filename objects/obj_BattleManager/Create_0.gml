@@ -2445,6 +2445,24 @@ if (instance_exists(obj_GameManager)) {
                     add_log("[ARMS DEALER PARADOX] Hostiles are fielding YOUR licensed " + _mp.replacement_name + " (" + _opp_tag + " livery) — +15% Crit vs known weak spots!");
                 }
             }
+            // Arms-Dealer Risk/Reward: Superpowers that licensed your Patented Custom Alloy field its combat trait!
+            if (variable_instance_exists(_gm, "licensed_faction_alloy_traits") && variable_struct_exists(_gm.licensed_faction_alloy_traits, _opp_fk)) {
+                var _lic_trs = variable_struct_get(_gm.licensed_faction_alloy_traits, _opp_fk);
+                if (is_array(_lic_trs) && array_length(_lic_trs) > 0) {
+                    for (var _lu = 0; _lu < array_length(units); _lu++) {
+                        if (units[_lu].team == "HOSTILE") {
+                            for (var _lti = 0; _lti < array_length(_lic_trs); _lti++) {
+                                var _ltr = _lic_trs[_lti];
+                                if (_ltr == "KINETIC_RICOCHET") units[_lu].ricochet_bonus = (variable_struct_get(units[_lu], "ricochet_bonus") ?? 0) + 18;
+                                else if (_ltr == "FEATHERWEIGHT_VERNIER") units[_lu].evasion = min(75, units[_lu].evasion + 10);
+                                else if (_ltr == "BEAM_AMPLIFIER") units[_lu].wpn_dmg_bonus = (variable_struct_get(units[_lu], "wpn_dmg_bonus") ?? 0) + 15;
+                                else if (_ltr == "STEALTH_RAM") units[_lu].evasion = min(75, units[_lu].evasion + 12);
+                            }
+                        }
+                    }
+                    add_log("[PATENTED ALLOY PARADOX] " + _opp_tag + " forces are armored with YOUR licensed alloy (" + string(_lic_trs[0]) + ")!");
+                }
+            }
         }
         if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_flyoff_trial") && _combat_ctx.is_flyoff_trial) {
             add_log("[LIVE FLY-OFF TRIAL] Defeat the incumbent squadron to override board rejection & win the contract!");
@@ -2594,6 +2612,31 @@ if (instance_exists(obj_GameManager)) {
                     _au.max_ap += 1;
                     _au.current_ap += 1;
                     add_log("[ALLOY PASSIVE] " + _au.callsign + " Tachyon Superalloy Overdrive (+1 AP)");
+                }
+                // Custom Synthesized Alloy Traits from Crucible (Stat-Threshold Trait Synthesizer!)
+                if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _alloy_id)) {
+                    var _ac_def = variable_struct_get(obj_GameManager.alloy_catalog, _alloy_id);
+                    var _ac_traits = variable_struct_exists(_ac_def, "traits") && is_array(_ac_def.traits) ? _ac_def.traits : [];
+                    for (var _ti = 0; _ti < array_length(_ac_traits); _ti++) {
+                        var _tr = _ac_traits[_ti];
+                        if (_tr == "KINETIC_RICOCHET") {
+                            _au.ricochet_bonus = (variable_struct_get(_au, "ricochet_bonus") ?? 0) + 25;
+                            add_log("[CUSTOM ALLOY] " + _au.callsign + " KINETIC RICOCHET (+25% Shell Deflect!)");
+                        } else if (_tr == "FEATHERWEIGHT_VERNIER") {
+                            _au.move_range += 1;
+                            _au.evasion = min(85, _au.evasion + 12);
+                            add_log("[CUSTOM ALLOY] " + _au.callsign + " FEATHERWEIGHT VERNIER (+1 Move, +12 Evade!)");
+                        } else if (_tr == "BEAM_AMPLIFIER") {
+                            _au.wpn_dmg_bonus = (variable_struct_get(_au, "wpn_dmg_bonus") ?? 0) + 20;
+                            add_log("[CUSTOM ALLOY] " + _au.callsign + " BEAM AMPLIFIER (+20% Weapon DMG!)");
+                        } else if (_tr == "THERMAL_SINK") {
+                            _au.max_heat = (variable_struct_get(_au, "max_heat") ?? 100) + 25;
+                            add_log("[CUSTOM ALLOY] " + _au.callsign + " THERMAL SINK (+25 Max Heat!)");
+                        } else if (_tr == "STEALTH_RAM") {
+                            _au.evasion = min(85, _au.evasion + 15);
+                            add_log("[CUSTOM ALLOY] " + _au.callsign + " STEALTH RAM COATING (-15% Enemy Hit!)");
+                        }
+                    }
                 }
 
                 // Research-Unlocked Munition & Subsystem Loadout Modifiers
