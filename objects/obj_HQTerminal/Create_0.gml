@@ -364,23 +364,36 @@ quench_bonus_yield = 0;
 
 // 5-Stage Fantasy Life Mech Assembly Minigame + Rollout Results Screen
 weld_active = false;
-weld_points = [false, false, false];
+weld_points = [false, false, false, false];
 weld_timer = 0;
 weld_variant_idx = 0;
-build_mg_stage = 0; // 0:Alloy, 1:Legs, 2:Sensors, 3:Reactor Hold, 4:Weapon Sequence, 5:Results Screen
+build_mg_stage = 0; // 0:Alloy Arc Weld, 1:Leg Gyro Balance, 2:Optic Lock+Decoy, 3:Reactor Surge, 4:3-Shot Bore Zero, 5:Results Screen
 build_mg_results = [0, 0, 0, 0, 0]; // 0=GOOD, 1=GREAT, 2=EXCELLENT
 build_mg_cursor = 0.0;
 build_mg_dir = 1;
 build_mg_eye_phase = 0.0;
+build_mg_weld_idx = 0;
+build_mg_weld_ring_r = 44.0;
+build_mg_weld_score = 0;
+build_mg_weld_flash = 0;
 build_mg_leg_charge = 0.0;
 build_mg_last_leg = -1;
+build_mg_gyro_hold = 0;
 build_mg_grid_c = 2;
 build_mg_grid_r = 1;
 build_mg_tgt_c = 4;
 build_mg_tgt_r = 0;
+build_mg_decoy_c = 0;
+build_mg_decoy_r = 3;
+build_mg_tgt_ttl = 170;
 build_mg_locks = 0;
 build_mg_react_val = 0.0;
 build_mg_react_charging = false;
+build_mg_bore_phase = 0.0;
+build_mg_bore_shots = 0;
+build_mg_bore_score = 0;
+build_mg_bore_last_txt = "";
+build_mg_bore_marks = [];
 build_mg_seq = [1, 3, 2, 4];
 build_mg_seq_step = 0;
 build_mg_seq_show_timer = 90;
@@ -821,26 +834,44 @@ crucible_resolve_quench = function() {
 
 weld_start_calibration = function(_vidx) {
     weld_active = true;
-    weld_points = [false, false, false];
-    weld_timer = 360;
+    weld_points = [false, false, false, false];
+    weld_timer = 420;
     weld_variant_idx = _vidx;
     build_mg_stage = 0;
     build_mg_results = [0, 0, 0, 0, 0];
     build_mg_cursor = 0.0;
     build_mg_dir = 1;
     build_mg_eye_phase = 0.0;
-    build_mg_leg_charge = 0.0;
+    // Stage 1: Contracting Arc-Weld Ring (4 chassis seams)
+    build_mg_weld_idx = 0;
+    build_mg_weld_ring_r = 44.0;
+    build_mg_weld_score = 0;
+    build_mg_weld_flash = 0;
+    // Stage 2: Hydraulic Gyro Balance
+    build_mg_leg_charge = 25.0;
     build_mg_last_leg = -1;
+    build_mg_gyro_hold = 0;
+    // Stage 3: Optic Target Lock + Decoy Ghost
     build_mg_grid_c = 2;
     build_mg_grid_r = 1;
     build_mg_tgt_c = 4;
     build_mg_tgt_r = 0;
+    build_mg_decoy_c = 0;
+    build_mg_decoy_r = 3;
+    build_mg_tgt_ttl = 170;
     build_mg_locks = 0;
+    // Stage 4: Reactor Thermal Surge
     build_mg_react_val = 0.0;
     build_mg_react_charging = false;
-    build_mg_seq = [1 + irandom(3), 1 + irandom(3), 1 + irandom(3), 1 + irandom(3)];
+    // Stage 5: 3-Shot Moving Crosshair Bore Zeroing
+    build_mg_bore_phase = 0.0;
+    build_mg_bore_shots = 0;
+    build_mg_bore_score = 0;
+    build_mg_bore_last_txt = "";
+    build_mg_bore_marks = [];
+    build_mg_seq = [1, 2, 3, 4];
     build_mg_seq_step = 0;
-    build_mg_seq_show_timer = 90;
+    build_mg_seq_show_timer = 0;
     build_mg_summary = undefined;
     scr_audio_play_ui("select");
 };
@@ -852,19 +883,25 @@ weld_advance_stage = function(_rating) {
 
     if (build_mg_stage < 4) {
         build_mg_stage++;
-        weld_timer = (build_mg_stage == 2) ? 480 : 360;
-        build_mg_leg_charge = 0.0;
+        weld_timer = (build_mg_stage == 2) ? 540 : ((build_mg_stage == 1) ? 480 : 420);
+        build_mg_leg_charge = 25.0;
         build_mg_last_leg = -1;
+        build_mg_gyro_hold = 0;
         build_mg_grid_c = 2;
         build_mg_grid_r = 1;
         build_mg_tgt_c = 0;
         build_mg_tgt_r = 0;
+        build_mg_decoy_c = 4;
+        build_mg_decoy_r = 3;
+        build_mg_tgt_ttl = 170;
         build_mg_locks = 0;
         build_mg_react_val = 0.0;
         build_mg_react_charging = false;
-        build_mg_seq = [1 + irandom(3), 1 + irandom(3), 1 + irandom(3), 1 + irandom(3)];
-        build_mg_seq_step = 0;
-        build_mg_seq_show_timer = 90;
+        build_mg_bore_phase = 0.0;
+        build_mg_bore_shots = 0;
+        build_mg_bore_score = 0;
+        build_mg_bore_last_txt = "";
+        build_mg_bore_marks = [];
     } else {
         var _tot = build_mg_results[0] + build_mg_results[1] + build_mg_results[2] + build_mg_results[3] + build_mg_results[4];
         weld_complete_calibration(_tot >= 7);

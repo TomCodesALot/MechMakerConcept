@@ -5945,7 +5945,8 @@ else if (active_tab == 1) {
                         if (_gm.mass_produce_certified_blueprint(bi)) scr_audio_play_ui("confirm");
                         else scr_audio_play_ui("cancel");
                     }
-                    scr_draw_snes_button(_mp_x, _by + 10, 110, 32, "INSTANT BUILD", _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
+                    var _mp_lbl = (_cb.grade == "S") ? "MASS PROD [A]" : ("BUILD [" + _cb.grade + "]");
+                    scr_draw_snes_button(_mp_x, _by + 10, 110, 32, _mp_lbl, _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
                 }
             }
 
@@ -6101,11 +6102,11 @@ else if (active_tab == 1) {
                 scr_draw_snes_button(_ab_bx, _ab_by, 98, 24, "[ABORT]", _ab_hov, false, make_color_rgb(255, 95, 85));
             }
             var _st_names = [
-                "STAGE 1/5: ALLOY FITTING (WELD 3 SEAMS)",
-                "STAGE 2/5: LEG ACTUATORS (ALTERNATE L/R PUMP)",
-                "STAGE 3/5: EYE SENSORS (5x4 TARGET GRID)",
-                "STAGE 4/5: REACTOR CORE (HOLD & RELEASE IN BLUE)",
-                "STAGE 5/5: WEAPON BORE (MEMORIZE 4-KEY SEQUENCE)",
+                "STAGE 1/5: ALLOY ARC WELD (TIMED GOLD RING x4)",
+                "STAGE 2/5: LEG GYRO BALANCE (HOLD GREEN BAND 2.5s)",
+                "STAGE 3/5: EYE SENSORS (LOCK 4 REAL — AVOID DECOY)",
+                "STAGE 4/5: REACTOR IGNITION (THERMAL SURGE RELEASE)",
+                "STAGE 5/5: WEAPON BORE ZEROING (3-SHOT CROSSHAIR)",
                 "ASSEMBLY COMPLETE // ROLLOUT PERFORMANCE REPORT"
             ];
             draw_set_color(make_color_rgb(100, 220, 255));
@@ -6134,59 +6135,97 @@ else if (active_tab == 1) {
             var _ml_spr = (_ml_idx == 1) ? spr_ms_pmc_colossus_forge : ((_ml_idx == 2) ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
 
             if (build_mg_stage == 0) {
+                // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams!
                 if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 340, _mw_y + 295, 1.0, 1.0, 0, c_white, 1.0);
-                var _wpts = [[_mw_x + 306, _mw_y + 205], [_mw_x + 340, _mw_y + 225], [_mw_x + 374, _mw_y + 205]];
-                for (var wi = 0; wi < 3; wi++) {
+                var _wpts = [[_mw_x + 300, _mw_y + 195], [_mw_x + 340, _mw_y + 215], [_mw_x + 380, _mw_y + 195], [_mw_x + 340, _mw_y + 255]];
+                for (var wi = 0; wi < 4; wi++) {
                     var _pxw = _wpts[wi][0]; var _pyw = _wpts[wi][1];
-                    var _wdone = weld_points[wi];
-                    var _whov = (point_distance(_mx, _my, _pxw, _pyw) <= 18);
-                    if (!_wdone && _whov && _click) {
-                        weld_points[wi] = true;
-                        scr_audio_play_ui("select");
-                        if (weld_points[0] && weld_points[1] && weld_points[2]) {
-                            weld_advance_stage((weld_timer >= 200) ? 2 : ((weld_timer >= 100) ? 1 : 0));
+                    var _wdone = (wi < build_mg_weld_idx);
+                    var _is_cur_w = (wi == build_mg_weld_idx);
+                    if (_is_cur_w) {
+                        var _in_gold = (build_mg_weld_ring_r >= 12.0 && build_mg_weld_ring_r <= 22.0);
+                        // Target white-hot gold ring (12..22px)
+                        draw_set_color(make_color_rgb(255, 210, 60));
+                        draw_circle(_pxw, _pyw, 22, true);
+                        draw_circle(_pxw, _pyw, 12, true);
+                        // Contracting arc ring
+                        draw_set_color(_in_gold ? c_white : make_color_rgb(0, 235, 255));
+                        draw_circle(_pxw, _pyw, build_mg_weld_ring_r, true);
+                        draw_circle(_pxw, _pyw, max(1, build_mg_weld_ring_r - 1), true);
+                        if (_click && point_in_rectangle(_mx, _my, _mw_x + 120, _mw_y + 95, _mw_x + 560, _mw_y + 340)) {
+                            if (_in_gold) {
+                                build_mg_weld_score += 2;
+                                build_mg_weld_flash = 12;
+                                scr_audio_play_sfx(snd_plasma_weld, 0.90, 0.06, 1.15);
+                            } else if (build_mg_weld_ring_r >= 8.0 && build_mg_weld_ring_r <= 28.0) {
+                                build_mg_weld_score += 1;
+                                build_mg_weld_flash = 6;
+                                scr_audio_play_sfx(snd_plasma_weld, 0.70, 0.08, 0.92);
+                            } else {
+                                scr_audio_play_ui("cancel");
+                            }
+                            weld_points[build_mg_weld_idx] = true;
+                            build_mg_weld_idx++;
+                            build_mg_weld_ring_r = 44.0;
+                            if (build_mg_weld_idx >= 4) {
+                                weld_advance_stage((build_mg_weld_score >= 7) ? 2 : ((build_mg_weld_score >= 4) ? 1 : 0));
+                            }
                         }
                     }
-                    draw_set_color(_wdone ? c_lime : (_whov ? c_yellow : c_aqua));
-                    draw_circle(_pxw, _pyw, _whov ? 14 : 11, false);
+                    draw_set_color(_wdone ? c_lime : (_is_cur_w ? make_color_rgb(255, 220, 70) : make_color_rgb(70, 95, 120)));
+                    draw_circle(_pxw, _pyw, _is_cur_w ? 9 : 7, false);
                     draw_set_color(c_black);
-                    draw_circle(_pxw, _pyw, _whov ? 14 : 11, true);
-                    draw_text_transformed(_pxw - 4, _pyw - 7, string(wi + 1), 0.80, 0.80, 0);
+                    draw_circle(_pxw, _pyw, _is_cur_w ? 9 : 7, true);
                 }
-                draw_set_color(c_white);
-                draw_text(_mw_x + 150, _mw_y + 340, "Click all 3 numbered glowing weld points fast for +12% Hull!");
+                draw_set_color(build_mg_weld_flash > 0 ? c_yellow : c_white);
+                draw_text(_mw_x + 110, _mw_y + 332, "Press [SPACE] or CLICK when the CYAN ring hits the GOLD band! (Score: " + string(build_mg_weld_score) + "/8)");
             } else if (build_mg_stage == 1) {
-                var _gx = _mw_x + 90; var _gy = _mw_y + 135; var _gw = 500; var _gh = 34;
+                // Stage 2: Leg Actuator Hydraulic Gyro Balance (Hold 62%-84% Green Band for 2.5s; >=92% Blowout!)
+                var _gx = _mw_x + 90; var _gy = _mw_y + 128; var _gw = 500; var _gh = 36;
                 draw_set_color(make_color_rgb(16, 22, 34));
                 draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, false);
-                draw_set_color(make_color_rgb(50, 210, 130));
-                draw_rectangle(_gx + 2, _gy + 2, _gx + floor((_gw - 4) * (build_mg_leg_charge / 100.0)), _gy + _gh - 2, false);
+                // Green Torque Band (62%..84%) + Red Blowout Zone (92%..100%)
+                draw_set_color(make_color_rgb(30, 120, 70));
+                draw_rectangle(_gx + floor(_gw * 0.62), _gy + 2, _gx + floor(_gw * 0.84), _gy + _gh - 2, false);
+                draw_set_color(make_color_rgb(185, 40, 45));
+                draw_rectangle(_gx + floor(_gw * 0.92), _gy + 2, _gx + _gw - 2, _gy + _gh - 2, false);
+                // Current Servo Pressure Fill
+                var _in_trq = (build_mg_leg_charge >= 62 && build_mg_leg_charge <= 84);
+                draw_set_color(_in_trq ? c_lime : ((build_mg_leg_charge >= 85) ? make_color_rgb(255, 90, 80) : make_color_rgb(80, 200, 255)));
+                draw_rectangle(_gx + 2, _gy + 9, _gx + floor((_gw - 4) * (build_mg_leg_charge / 100.0)), _gy + _gh - 9, false);
                 draw_set_color(make_color_rgb(100, 200, 255));
                 draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, true);
                 draw_set_color(c_white);
-                draw_text(_gx + 170, _gy + 8, "SERVO PRESSURE: " + string(floor(build_mg_leg_charge)) + "%");
+                draw_text(_gx + 10, _gy - 20, "TORQUE: " + string(floor(build_mg_leg_charge)) + "%  |  GREEN BAND: 62-84%  |  BLOWOUT: 92%+");
+                // Gyro Lock Hold Bar
+                var _hy = _gy + 46;
+                draw_set_color(make_color_rgb(14, 20, 30));
+                draw_rectangle(_gx, _hy, _gx + _gw, _hy + 16, false);
+                draw_set_color(make_color_rgb(255, 215, 65));
+                draw_rectangle(_gx + 2, _hy + 2, _gx + floor((_gw - 4) * (build_mg_gyro_hold / 150.0)), _hy + 14, false);
+                draw_set_color(make_color_rgb(90, 130, 175));
+                draw_rectangle(_gx, _hy, _gx + _gw, _hy + 16, true);
+                draw_text_transformed(_gx + 175, _hy + 2, "GYRO SYNC LOCK: " + string(floor((build_mg_gyro_hold / 150.0) * 100)) + "%", 0.72, 0.72, 0);
 
-                var _ll_hov = point_in_rectangle(_mx, _my, _mw_x + 110, _mw_y + 205, _mw_x + 310, _mw_y + 265);
-                var _rl_hov = point_in_rectangle(_mx, _my, _mw_x + 370, _mw_y + 205, _mw_x + 570, _mw_y + 265);
+                var _ll_hov = point_in_rectangle(_mx, _my, _mw_x + 110, _mw_y + 210, _mw_x + 310, _mw_y + 270);
+                var _rl_hov = point_in_rectangle(_mx, _my, _mw_x + 370, _mw_y + 210, _mw_x + 570, _mw_y + 270);
                 var _l_nxt = (build_mg_last_leg != 0);
                 var _r_nxt = (build_mg_last_leg != 1);
                 if (_ll_hov && _click) {
-                    if (_l_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 18); build_mg_last_leg = 0; scr_audio_play_ui("click"); }
-                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 8); scr_audio_play_ui("cancel"); }
-                    if (build_mg_leg_charge >= 100) weld_advance_stage((weld_timer >= 180) ? 2 : 1);
+                    if (_l_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 14); build_mg_last_leg = 0; scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08); }
+                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 9); scr_audio_play_ui("cancel"); }
                 }
                 if (_rl_hov && _click) {
-                    if (_r_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 18); build_mg_last_leg = 1; scr_audio_play_ui("click"); }
-                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 8); scr_audio_play_ui("cancel"); }
-                    if (build_mg_leg_charge >= 100) weld_advance_stage((weld_timer >= 180) ? 2 : 1);
+                    if (_r_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 14); build_mg_last_leg = 1; scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08); }
+                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 9); scr_audio_play_ui("cancel"); }
                 }
-                scr_draw_snes_button(_mw_x + 110, _mw_y + 205, 200, 60, "LEFT LEG [A]", _ll_hov, _l_nxt, _l_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
-                scr_draw_snes_button(_mw_x + 370, _mw_y + 205, 200, 60, "RIGHT LEG [D]", _rl_hov, _r_nxt, _r_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
+                scr_draw_snes_button(_mw_x + 110, _mw_y + 210, 200, 60, "LEFT LEG [A]", _ll_hov, _l_nxt, _l_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
+                scr_draw_snes_button(_mw_x + 370, _mw_y + 210, 200, 60, "RIGHT LEG [D]", _rl_hov, _r_nxt, _r_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
                 draw_set_color(make_color_rgb(200, 220, 240));
-                draw_text(_mw_x + 85, _mw_y + 295, "Alternate LEFT [A] & RIGHT [D] fast (don't hit the same side twice or pressure drops!).");
+                draw_text(_mw_x + 80, _mw_y + 298, "Feather [A]/[D] to hold torque in GREEN (62-84%) without hitting RED blowout!");
             } else if (build_mg_stage == 2) {
                 draw_set_color(make_color_rgb(255, 215, 80));
-                draw_text_transformed(_mw_x + 20, _mw_y + 96, "LOCKS: " + string(build_mg_locks) + "/5 — Move GREEN crosshair onto RED target! (WASD/Arrows or click glowing adjacent tiles)", 0.78, 0.78, 0);
+                draw_text_transformed(_mw_x + 20, _mw_y + 96, "LOCKS: " + string(build_mg_locks) + "/4 — Lock RED target before it jumps! Avoid PURPLE decoy ghost! (WASD/Arrows/Click)", 0.75, 0.75, 0);
                 var _gx0 = _mw_x + 175; var _gy0 = _mw_y + 124; var _cw = 62; var _ch = 48;
                 for (var gr = 0; gr < 4; gr++) {
                     for (var gc = 0; gc < 5; gc++) {
@@ -6194,30 +6233,40 @@ else if (active_tab == 1) {
                         var _cy0 = _gy0 + gr * (_ch + 4);
                         var _is_ret = (gc == build_mg_grid_c && gr == build_mg_grid_r);
                         var _is_tgt = (gc == build_mg_tgt_c && gr == build_mg_tgt_r);
+                        var _is_dec = (gc == build_mg_decoy_c && gr == build_mg_decoy_r);
                         var _is_adj = (abs(gc - build_mg_grid_c) + abs(gr - build_mg_grid_r) == 1);
                         var _ghov = point_in_rectangle(_mx, _my, _cx0, _cy0, _cx0 + _cw, _cy0 + _ch);
                         if (_ghov && _click && _is_adj) {
                             build_mg_grid_c = gc; build_mg_grid_r = gr;
                             scr_audio_play_ui("click");
-                            if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
+                            if (_is_dec) {
+                                weld_timer = max(1, weld_timer - 35);
+                                build_mg_decoy_c = (build_mg_decoy_c + 3) mod 5;
+                                scr_audio_play_ui("cancel");
+                            } else if (_is_tgt) {
                                 build_mg_locks++;
                                 scr_audio_play_ui("select");
-                                if (build_mg_locks >= 5) weld_advance_stage(2);
+                                if (build_mg_locks >= 4) weld_advance_stage(2);
                                 else {
                                     var _nc2 = irandom(4); var _nr2 = irandom(3);
                                     if (_nc2 == build_mg_grid_c && _nr2 == build_mg_grid_r) _nc2 = (_nc2 + 2) mod 5;
                                     build_mg_tgt_c = _nc2; build_mg_tgt_r = _nr2;
+                                    build_mg_decoy_c = (_nc2 + 2) mod 5; build_mg_decoy_r = (_nr2 + 1) mod 4;
+                                    build_mg_tgt_ttl = 165;
                                 }
                             }
                         }
-                        draw_set_color(_is_tgt ? make_color_rgb(90, 25, 30) : (_is_adj ? make_color_rgb(24, 42, 62) : make_color_rgb(14, 20, 30)));
+                        draw_set_color(_is_tgt ? make_color_rgb(90, 25, 30) : (_is_dec ? make_color_rgb(65, 25, 85) : (_is_adj ? make_color_rgb(24, 42, 62) : make_color_rgb(14, 20, 30))));
                         draw_rectangle(_cx0, _cy0, _cx0 + _cw, _cy0 + _ch, false);
-                        draw_set_color(_is_ret ? c_lime : (_is_tgt ? make_color_rgb(255, 70, 80) : (_ghov && _is_adj ? c_aqua : make_color_rgb(45, 70, 100))));
+                        draw_set_color(_is_ret ? c_lime : (_is_tgt ? make_color_rgb(255, 70, 80) : (_is_dec ? make_color_rgb(200, 90, 255) : (_ghov && _is_adj ? c_aqua : make_color_rgb(45, 70, 100)))));
                         draw_rectangle(_cx0, _cy0, _cx0 + _cw, _cy0 + _ch, true);
                         if (_is_tgt) {
                             draw_set_color(make_color_rgb(255, 80, 90));
                             draw_circle(_cx0 + _cw * 0.5, _cy0 + _ch * 0.5, 11, true);
                             draw_circle(_cx0 + _cw * 0.5, _cy0 + _ch * 0.5, 4, false);
+                        } else if (_is_dec) {
+                            draw_set_color(make_color_rgb(210, 100, 255));
+                            draw_text_transformed(_cx0 + 16, _cy0 + 16, "ECM", 0.72, 0.72, 0);
                         }
                         if (_is_ret) {
                             draw_set_color(c_lime);
@@ -6227,12 +6276,12 @@ else if (active_tab == 1) {
                     }
                 }
             } else if (build_mg_stage == 3) {
-                // Stage 4: Reactor Core Hold-and-Release Critical Band (Zone Labels + Fixed Mouse Hold)
+                // Stage 4: Reactor Core Nonlinear Thermal Surge Hold-and-Release
                 var _rx_b = _mw_x + 90; var _ry_b = _mw_y + 150; var _rw_b = 500; var _rh_b = 42;
                 draw_set_color(make_color_rgb(220, 175, 70));
                 draw_text_transformed(_rx_b + _rw_b * 0.48, _ry_b - 18, "GOOD (GOLD)", 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(80, 215, 255));
-                draw_text_transformed(_rx_b + _rw_b * 0.68, _ry_b - 18, "BEST: +1 AP", 0.72, 0.72, 0);
+                draw_text_transformed(_rx_b + _rw_b * 0.66, _ry_b - 18, "BEST: +1 AP", 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(255, 90, 90));
                 draw_text_transformed(_rx_b + _rw_b * 0.90, _ry_b - 18, "OVERHEAT!", 0.72, 0.72, 0);
 
@@ -6241,7 +6290,7 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(140, 100, 25));
                 draw_rectangle(_rx_b + _rw_b * 0.48, _ry_b + 3, _rx_b + _rw_b * 0.94, _ry_b + _rh_b - 3, false);
                 draw_set_color(make_color_rgb(50, 190, 255));
-                draw_rectangle(_rx_b + _rw_b * 0.68, _ry_b + 3, _rx_b + _rw_b * 0.86, _ry_b + _rh_b - 3, false);
+                draw_rectangle(_rx_b + _rw_b * 0.66, _ry_b + 3, _rx_b + _rw_b * 0.84, _ry_b + _rh_b - 3, false);
                 draw_set_color(make_color_rgb(220, 50, 50));
                 draw_rectangle(_rx_b + _rw_b * 0.94, _ry_b + 3, _rx_b + _rw_b - 2, _ry_b + _rh_b - 3, false);
                 draw_set_color(c_white);
@@ -6251,37 +6300,56 @@ else if (active_tab == 1) {
                 if (_cb_hov && _click) {
                     build_mg_react_charging = true;
                 }
-                scr_draw_snes_button(_mw_x + 190, _mw_y + 235, 300, 50, build_mg_react_charging ? "CHARGING... RELEASE IN BLUE!" : "HOLD [SPACE] OR HOLD CLICK HERE", _cb_hov || build_mg_react_charging, build_mg_react_charging, make_color_rgb(70, 200, 255));
+                scr_draw_snes_button(_mw_x + 190, _mw_y + 235, 300, 50, build_mg_react_charging ? "SURGING... RELEASE IN BLUE!" : "HOLD [SPACE] OR HOLD CLICK HERE", _cb_hov || build_mg_react_charging, build_mg_react_charging, make_color_rgb(70, 200, 255));
                 draw_set_color(make_color_rgb(200, 220, 240));
-                draw_text(_mw_x + 95, _mw_y + 310, "Hold [SPACE] or hold the button, then let go in BLUE (don't hit RED!).");
+                draw_text(_mw_x + 85, _mw_y + 310, "Charge accelerates nonlinearly! Release cleanly inside the BLUE core band.");
             } else if (build_mg_stage == 4) {
-                // Stage 5: Weapon Bore Sighting 4-Key Sequence Memory
-                var _seq_locked = (build_mg_seq_show_timer > 0);
-                if (_seq_locked) {
-                    draw_set_color(make_color_rgb(255, 215, 70));
-                    draw_text(_mw_x + 100, _mw_y + 125, "MEMORIZE (READY IN " + string(ceil(build_mg_seq_show_timer / 60)) + "s):  " + string(build_mg_seq[0]) + "  -  " + string(build_mg_seq[1]) + "  -  " + string(build_mg_seq[2]) + "  -  " + string(build_mg_seq[3]));
-                } else {
-                    draw_set_color(c_lime);
-                    draw_text(_mw_x + 185, _mw_y + 125, "ENTER SEQUENCE NOW!  STEP: " + string(build_mg_seq_step + 1) + " / 4");
+                // Stage 5: 3-Shot Moving Crosshair Weapon Bore Zeroing!
+                var _rng_x = _mw_x + 110; var _rng_y = _mw_y + 112; var _rng_w = 460; var _rng_h = 185;
+                var _bcx = _rng_x + _rng_w * 0.5; var _bcy = _rng_y + _rng_h * 0.5;
+                draw_set_color(make_color_rgb(10, 16, 24));
+                draw_rectangle(_rng_x, _rng_y, _rng_x + _rng_w, _rng_y + _rng_h, false);
+                draw_set_color(make_color_rgb(60, 110, 150));
+                draw_rectangle(_rng_x, _rng_y, _rng_x + _rng_w, _rng_y + _rng_h, true);
+                // Concentric Bullseye Target
+                draw_set_color(make_color_rgb(65, 95, 130));
+                draw_circle(_bcx, _bcy, 48, true);
+                draw_set_color(make_color_rgb(255, 195, 65));
+                draw_circle(_bcx, _bcy, 22, true);
+                draw_set_color(make_color_rgb(255, 80, 80));
+                draw_circle(_bcx, _bcy, 6, false);
+                // Previous Shot Marks
+                for (var _bm = 0; _bm < array_length(build_mg_bore_marks); _bm++) {
+                    var _mk = build_mg_bore_marks[_bm];
+                    draw_set_color((_mk.pts == 2) ? c_lime : ((_mk.pts == 1) ? c_yellow : c_red));
+                    draw_circle(_bcx + _mk.dx, _bcy + _mk.dy, 5, false);
                 }
-                for (var kb = 1; kb <= 4; kb++) {
-                    var _kbx = _mw_x + 115 + (kb - 1) * 115;
-                    var _kby = _mw_y + 185;
-                    var _khv = (!_seq_locked && point_in_rectangle(_mx, _my, _kbx, _kby, _kbx + 96, _kby + 64));
-                    if (_khv && _click) {
-                        if (kb == build_mg_seq[build_mg_seq_step]) {
-                            build_mg_seq_step++;
-                            scr_audio_play_ui("select");
-                            if (build_mg_seq_step >= 4) weld_advance_stage(2);
-                        } else {
-                            scr_audio_play_ui("cancel");
-                            weld_advance_stage((build_mg_seq_step >= 2) ? 1 : 0);
-                        }
+                // Live Drifting Reticle
+                var _cur_bx = _bcx + sin(build_mg_bore_phase) * 145;
+                var _cur_by = _bcy + sin(build_mg_bore_phase * 1.7) * 32;
+                draw_set_color(c_aqua);
+                draw_circle(_cur_bx, _cur_by, 14, true);
+                draw_line(_cur_bx - 20, _cur_by, _cur_bx + 20, _cur_by);
+                draw_line(_cur_bx, _cur_by - 20, _cur_bx, _cur_by + 20);
+                // Click inside range to fire!
+                if (_click && point_in_rectangle(_mx, _my, _rng_x, _rng_y, _rng_x + _rng_w, _rng_y + _rng_h)) {
+                    var _bx_off2 = sin(build_mg_bore_phase) * 145;
+                    var _by_off2 = sin(build_mg_bore_phase * 1.7) * 32;
+                    var _bdist2 = point_distance(0, 0, _bx_off2, _by_off2);
+                    var _pts2 = (_bdist2 <= 22) ? 2 : ((_bdist2 <= 48) ? 1 : 0);
+                    build_mg_bore_score += _pts2;
+                    build_mg_bore_shots++;
+                    build_mg_bore_last_txt = (_pts2 == 2) ? "BULLSEYE! (+2)" : ((_pts2 == 1) ? "ON-TARGET (+1)" : "WIDE MISS (0)");
+                    array_push(build_mg_bore_marks, { dx: _bx_off2, dy: _by_off2, pts: _pts2 });
+                    scr_audio_play_sfx(snd_weapon_cannon_120mm, 0.85, 0.06);
+                    if (build_mg_bore_shots >= 3) {
+                        weld_advance_stage((build_mg_bore_score >= 5) ? 2 : ((build_mg_bore_score >= 3) ? 1 : 0));
                     }
-                    scr_draw_snes_button(_kbx, _kby, 96, 64, "BORE [" + string(kb) + "]", _khv, false, _seq_locked ? make_color_rgb(75, 85, 100) : make_color_rgb(255, 160, 70));
                 }
+                draw_set_color(c_yellow);
+                draw_text(_mw_x + 110, _mw_y + 306, "SHOTS: " + string(build_mg_bore_shots) + "/3  |  SCORE: " + string(build_mg_bore_score) + "/6  " + build_mg_bore_last_txt);
                 draw_set_color(make_color_rgb(200, 220, 240));
-                draw_text(_mw_x + 90, _mw_y + 290, "Wait for unlock, then press [1-4] or click in order (+14% DMG; 1 mistake ends stage!).");
+                draw_text(_mw_x + 110, _mw_y + 328, "Press [SPACE] or CLICK the range as the CYAN crosshair crosses GOLD bullseye!");
             } else {
                 // Stage 6 (build_mg_stage == 5): Full Engineering Spec Sheet + Visual Tier Aura + HOI4 Verdict + Buyer Appraisal!
                 var _sm = is_struct(build_mg_summary) ? build_mg_summary : { mech_name: "Prototype MS", grade: "A", hp_pct: 8, move_bonus: 0, acc_bonus: 5, ap_bonus: 0, dmg_pct: 7, final_hull: 820, final_spd: 62, final_dmg: 120, final_ap: 8, final_mv: 4, final_acc: 89, alloy_name: "Vanguard Composite", alloy_trait: "Kinetic Hardened", ter_score: 82, col_score: 76, zai_score: 79 };

@@ -120,92 +120,144 @@ if (quench_active) {
     }
 }
 
-// 5-Stage Fantasy Life Mech Assembly Minigame Step
+// 5-Stage Fantasy Life Mech Assembly Minigame Step (Overhauled Skill Arcade Suite!)
 if (weld_active && build_mg_stage < 5) {
     weld_timer--;
-    if (build_mg_stage == 1) {
-        // Stage 2: Alternating Left/Right Leg Hydraulic Pump ([A]/[D] or Arrow Keys)
-        build_mg_leg_charge = max(0, build_mg_leg_charge - 0.14);
+    if (build_mg_stage == 0) {
+        // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams ([SPACE] or Click in Gold Ring!)
+        if (build_mg_weld_flash > 0) build_mg_weld_flash--;
+        var _ring_spd = 0.72 + build_mg_weld_idx * 0.14;
+        build_mg_weld_ring_r -= _ring_spd;
+        if (build_mg_weld_ring_r < 6.0) {
+            // Missed timing window -> resets ring with penalty
+            build_mg_weld_ring_r = 44.0;
+            scr_audio_play_ui("cancel");
+        }
+        if (keyboard_check_pressed(vk_space)) {
+            if (build_mg_weld_ring_r >= 12.0 && build_mg_weld_ring_r <= 22.0) {
+                build_mg_weld_score += 2;
+                build_mg_weld_flash = 12;
+                scr_audio_play_sfx(snd_plasma_weld, 0.90, 0.06, 1.15);
+            } else if (build_mg_weld_ring_r >= 8.0 && build_mg_weld_ring_r <= 28.0) {
+                build_mg_weld_score += 1;
+                build_mg_weld_flash = 6;
+                scr_audio_play_sfx(snd_plasma_weld, 0.70, 0.08, 0.92);
+            } else {
+                scr_audio_play_ui("cancel");
+            }
+            weld_points[build_mg_weld_idx] = true;
+            build_mg_weld_idx++;
+            build_mg_weld_ring_r = 44.0;
+            if (build_mg_weld_idx >= 4) {
+                weld_advance_stage((build_mg_weld_score >= 7) ? 2 : ((build_mg_weld_score >= 4) ? 1 : 0));
+            }
+        }
+    } else if (build_mg_stage == 1) {
+        // Stage 2: Leg Actuator Gyro Balance (Hold decaying pressure in Green Band 62-84% for 2.5s; >=92% Blowout!)
+        build_mg_leg_charge = max(0, build_mg_leg_charge - 0.36);
         var _pump = -1;
         if (keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_left)) _pump = 0;
         else if (keyboard_check_pressed(ord("D")) || keyboard_check_pressed(vk_right)) _pump = 1;
         if (_pump != -1) {
             if (_pump != build_mg_last_leg) {
-                build_mg_leg_charge = min(100, build_mg_leg_charge + 18);
+                build_mg_leg_charge = min(100, build_mg_leg_charge + 14);
                 build_mg_last_leg = _pump;
-                scr_audio_play_ui("click");
+                scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08);
             } else {
-                build_mg_leg_charge = max(0, build_mg_leg_charge - 8);
+                build_mg_leg_charge = max(0, build_mg_leg_charge - 9);
                 scr_audio_play_ui("cancel");
             }
-            if (build_mg_leg_charge >= 100) {
-                var _r1 = (weld_timer >= 180) ? 2 : ((weld_timer >= 90) ? 1 : 0);
-                weld_advance_stage(_r1);
+        }
+        if (build_mg_leg_charge >= 92) {
+            // Hydraulic Redline Blowout!
+            build_mg_leg_charge = 52;
+            build_mg_gyro_hold = max(0, build_mg_gyro_hold - 45);
+            scr_audio_play_sfx(snd_alarm_critical, 0.70, 0.04);
+        } else if (build_mg_leg_charge >= 62 && build_mg_leg_charge <= 84) {
+            build_mg_gyro_hold++;
+            if (build_mg_gyro_hold >= 150) {
+                weld_advance_stage(2);
             }
         }
     } else if (build_mg_stage == 2) {
-        // Stage 3: 5x4 Optic Targeting Grid (WASD / Arrows rapid-succession target lock)
+        // Stage 3: 5x4 Optic Targeting Grid + Relocating Target + Decoy Ghost
+        build_mg_tgt_ttl--;
+        if (build_mg_tgt_ttl <= 0) {
+            build_mg_tgt_c = irandom(4);
+            build_mg_tgt_r = irandom(3);
+            if (build_mg_tgt_c == build_mg_grid_c && build_mg_tgt_r == build_mg_grid_r) build_mg_tgt_c = (build_mg_tgt_c + 2) mod 5;
+            build_mg_decoy_c = (build_mg_tgt_c + 2) mod 5;
+            build_mg_decoy_r = (build_mg_tgt_r + 1) mod 4;
+            build_mg_tgt_ttl = 165;
+            scr_audio_play_ui("hover");
+        }
         var _dc = (keyboard_check_pressed(ord("D")) || keyboard_check_pressed(vk_right)) - (keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_left));
         var _dr = (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(vk_down)) - (keyboard_check_pressed(ord("W")) || keyboard_check_pressed(vk_up));
         if (_dc != 0 || _dr != 0) {
             build_mg_grid_c = clamp(build_mg_grid_c + _dc, 0, 4);
             build_mg_grid_r = clamp(build_mg_grid_r + _dr, 0, 3);
             scr_audio_play_ui("click");
-            if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
+            if (build_mg_grid_c == build_mg_decoy_c && build_mg_grid_r == build_mg_decoy_r) {
+                weld_timer = max(1, weld_timer - 35);
+                build_mg_decoy_c = (build_mg_decoy_c + 3) mod 5;
+                scr_audio_play_ui("cancel");
+            } else if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
                 build_mg_locks++;
                 scr_audio_play_ui("select");
-                if (build_mg_locks >= 5) {
+                if (build_mg_locks >= 4) {
                     weld_advance_stage(2);
                 } else {
                     var _nc = irandom(4); var _nr = irandom(3);
                     if (_nc == build_mg_grid_c && _nr == build_mg_grid_r) _nc = (_nc + 2) mod 5;
                     build_mg_tgt_c = _nc;
                     build_mg_tgt_r = _nr;
+                    build_mg_decoy_c = (_nc + 2) mod 5;
+                    build_mg_decoy_r = (_nr + 1) mod 4;
+                    build_mg_tgt_ttl = 165;
                 }
             }
         }
     } else if (build_mg_stage == 3) {
-        // Stage 4: Reactor Core Hold-and-Release Critical Charge (Supports both [SPACE] and Mouse Hold)
+        // Stage 4: Reactor Core Nonlinear Thermal Surge (Hold [SPACE] or Mouse, release in Blue Band!)
         var _react_held = keyboard_check(vk_space) || (mouse_check_button(mb_left) && build_mg_react_charging);
         if (_react_held) {
             build_mg_react_charging = true;
-            build_mg_react_val = min(1.0, build_mg_react_val + 0.016);
+            build_mg_react_val = min(1.0, build_mg_react_val + 0.011 + build_mg_react_val * 0.016);
             if (build_mg_react_val >= 1.0) {
                 build_mg_react_charging = false;
+                scr_audio_play_sfx(snd_alarm_critical, 0.75, 0.03);
                 weld_advance_stage(0); // Overheated!
             }
         } else if (build_mg_react_charging) {
             build_mg_react_charging = false;
-            var _r3 = (build_mg_react_val >= 0.68 && build_mg_react_val <= 0.86) ? 2 : ((build_mg_react_val >= 0.48 && build_mg_react_val <= 0.94) ? 1 : 0);
+            var _r3 = (build_mg_react_val >= 0.66 && build_mg_react_val <= 0.84) ? 2 : ((build_mg_react_val >= 0.48 && build_mg_react_val <= 0.94) ? 1 : 0);
             weld_advance_stage(_r3);
         }
     } else if (build_mg_stage == 4) {
-        // Stage 5: Weapon Bore Sighting 4-Key Sequence Memory
-        if (build_mg_seq_show_timer > 0) {
-            build_mg_seq_show_timer--;
-        } else {
-            var _k_num = 0;
-            if (keyboard_check_pressed(ord("1"))) _k_num = 1;
-            else if (keyboard_check_pressed(ord("2"))) _k_num = 2;
-            else if (keyboard_check_pressed(ord("3"))) _k_num = 3;
-            else if (keyboard_check_pressed(ord("4"))) _k_num = 4;
-            if (_k_num > 0) {
-                if (_k_num == build_mg_seq[build_mg_seq_step]) {
-                    build_mg_seq_step++;
-                    scr_audio_play_ui("select");
-                    if (build_mg_seq_step >= 4) weld_advance_stage(2);
-                } else {
-                    scr_audio_play_ui("cancel");
-                    weld_advance_stage((build_mg_seq_step >= 2) ? 1 : 0);
-                }
+        // Stage 5: 3-Shot Moving Crosshair Weapon Bore Zeroing!
+        var _b_spd = 0.055 + build_mg_bore_shots * 0.018;
+        build_mg_bore_phase += _b_spd;
+        if (keyboard_check_pressed(vk_space)) {
+            var _bx_off = sin(build_mg_bore_phase) * 145;
+            var _by_off = sin(build_mg_bore_phase * 1.7) * 32;
+            var _bdist = point_distance(0, 0, _bx_off, _by_off);
+            var _pts = (_bdist <= 22) ? 2 : ((_bdist <= 48) ? 1 : 0);
+            build_mg_bore_score += _pts;
+            build_mg_bore_shots++;
+            build_mg_bore_last_txt = (_pts == 2) ? "BULLSEYE! (+2)" : ((_pts == 1) ? "ON-TARGET (+1)" : "WIDE MISS (0)");
+            array_push(build_mg_bore_marks, { dx: _bx_off, dy: _by_off, pts: _pts });
+            scr_audio_play_sfx(snd_weapon_cannon_120mm, 0.85, 0.06);
+            if (build_mg_bore_shots >= 3) {
+                weld_advance_stage((build_mg_bore_score >= 5) ? 2 : ((build_mg_bore_score >= 3) ? 1 : 0));
             }
         }
     }
     if (weld_active && build_mg_stage < 5 && weld_timer <= 0) {
         var _to_r = 0;
-        if (build_mg_stage == 1) _to_r = (build_mg_leg_charge >= 70) ? 1 : 0;
-        else if (build_mg_stage == 2) _to_r = (build_mg_locks >= 3) ? 1 : 0;
-        else if (build_mg_stage == 4) _to_r = (build_mg_seq_step >= 2) ? 1 : 0;
+        if (build_mg_stage == 0) _to_r = (build_mg_weld_score >= 4) ? 1 : 0;
+        else if (build_mg_stage == 1) _to_r = (build_mg_gyro_hold >= 75) ? 1 : 0;
+        else if (build_mg_stage == 2) _to_r = (build_mg_locks >= 2) ? 1 : 0;
+        else if (build_mg_stage == 4) _to_r = (build_mg_bore_score >= 3) ? 1 : 0;
         weld_advance_stage(_to_r);
     }
     exit;
