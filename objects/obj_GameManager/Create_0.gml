@@ -768,10 +768,34 @@ advance_tutorial_step = function() {
 skip_tutorial = function() {
     tutorial_step = 5;
     has_completed_intro = true;
+    has_completed_dossier = true;
+    has_completed_prologue = true;
+    has_calibrated_foundry = true;
     has_completed_tutorial = true;
     tutorial_active = false;
+    // Guarantee at least 1 starter Mobile Suit if player skipped during True Zero-to-Hero!
+    if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
+        array_push(inventory.deployable_mechs, {
+            id: "ms_salvager_starter_01",
+            name: "MS-01 Hephaestus Prototype",
+            chassis_type: "pmc_aegis_visor",
+            sprite_asset: spr_ms_pmc_aegis_visor,
+            alloy_id: "alloy_vanguard_comp",
+            alloy_name: "Vanguard Composite",
+            quality_grade: "B",
+            locked_grade: "B",
+            max_hp: 760, cur_hp: 760, armor_rating: 760, speed_rating: 62, weapon_damage: 120, max_ap: 8,
+            weapons: ["wp_starter_mg_90", "wp_heat_hawk"],
+            pilot_name: "Commander",
+            custom_paint_color: c_white,
+            kills: 0, sorties_survived: 0
+        });
+        selected_sortie_indices = [0];
+    }
     if (instance_exists(obj_HQTerminal)) {
-        obj_HQTerminal.show_toast("TUTORIAL CADRE BYPASSED // FULL SANDBOX ACTIVE", c_orange);
+        obj_HQTerminal.salvager_intro_active = false;
+        obj_HQTerminal.active_tab = 2; // Open War Map Sandbox
+        obj_HQTerminal.show_toast("SALVAGER INTRO BYPASSED | FULL SANDBOX & STARTER MECH READY!", c_orange);
     }
     scr_audio_play_ui("cancel");
 };
@@ -2133,12 +2157,13 @@ end_turn = function() {
                             _mp.adoption_stage = "ROLLOUT";
                             _mp.active_frontline_units = 50;
                             array_push(last_turn_events, "! DOCTRINE ROLLOUT: " + _mp.faction_name + " finished shipyard tooling! 50 " + _mp.replacement_name + " units deployed to front lines!");
-                            // Full Frontline Rollout: Update War Map sector garrisons for this superpower!
-                            if (variable_instance_exists(id, "galactic_sectors") && is_array(galactic_sectors)) {
-                                for (var _gsi = 0; _gsi < array_length(galactic_sectors); _gsi++) {
-                                    var _gs = galactic_sectors[_gsi];
-                                    if ((variable_struct_get(_gs, "controlling_faction") ?? "") == _fid) {
-                                        _gs.garrison_unit = string(_mp.replacement_name);
+                            // Full Frontline Rollout: Update War Map territory_database garrisons for this superpower!
+                            if (variable_instance_exists(_fm, "territory_database") && is_struct(_fm.territory_database)) {
+                                var _t_keys = variable_struct_get_names(_fm.territory_database);
+                                for (var _gti = 0; _gti < array_length(_t_keys); _gti++) {
+                                    var _gt = variable_struct_get(_fm.territory_database, _t_keys[_gti]);
+                                    if (is_struct(_gt) && (variable_struct_get(_gt, "controlling_faction") ?? "") == _fid) {
+                                        _gt.garrison_unit = string(_mp.replacement_name);
                                     }
                                 }
                             }

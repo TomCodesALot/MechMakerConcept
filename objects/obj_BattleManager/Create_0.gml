@@ -2402,16 +2402,21 @@ if (instance_exists(obj_GameManager)) {
                     ];
                 }
                 var _cv_i = 0;
-                for (var u = 0; u < array_length(units); u++) {
+                var _is_board_def = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_boarding_defense") && _combat_ctx.is_boarding_defense);
+                for (var u = array_length(units) - 1; u >= 0; u--) {
+                    if (_is_board_def && units[u].team == "HOSTILE" && _cv_i >= 3) {
+                        array_delete(units, u, 1);
+                        continue;
+                    }
                     if (units[u].team == "HOSTILE" && !(variable_struct_exists(units[u], "is_apex_boss") && units[u].is_apex_boss)) {
-                        var _cpk = _conv_pool[_cv_i % array_length(_conv_pool)];
+                        var _cpk = _is_board_def ? _conv_pool[_cv_i == 2 ? 1 : 0] : _conv_pool[_cv_i % array_length(_conv_pool)];
                         units[u].mech_type = _cpk.mtype;
                         units[u].sprite_asset = _cpk.spr;
                         units[u].callsign = _cpk.cname + " #" + string(_cv_i + 1);
                         // Gihren's Greed MS Supremacy: Conventional tanks/aircraft have fragile hulls & low evasion vs Mobile Suits!
-                        units[u].evasion = min(units[u].evasion, 25);
+                        units[u].evasion = min(units[u].evasion, _is_board_def ? 18 : 25);
                         if (variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
-                            units[u].components.torso.max = max(120, floor(units[u].components.torso.max * 0.58));
+                            units[u].components.torso.max = max(110, floor(units[u].components.torso.max * (_is_board_def ? 0.45 : 0.58)));
                             units[u].components.torso.cur = units[u].components.torso.max;
                             units[u].components.torso.armor = max(4, floor(units[u].components.torso.armor * 0.50));
                         }

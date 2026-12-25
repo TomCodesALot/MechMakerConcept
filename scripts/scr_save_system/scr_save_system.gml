@@ -51,7 +51,11 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 foundry_batch_queue: (variable_instance_exists(obj_GameManager, "foundry_batch_queue") ? obj_GameManager.foundry_batch_queue : []),
                 has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
                 has_completed_dossier: (variable_instance_exists(obj_GameManager, "has_completed_dossier") ? obj_GameManager.has_completed_dossier : false),
-                active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined)
+                active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined),
+                alloy_patent_royalties: (variable_instance_exists(obj_GameManager, "alloy_patent_royalties") ? obj_GameManager.alloy_patent_royalties : 0),
+                licensed_faction_alloy_traits: (variable_instance_exists(obj_GameManager, "licensed_faction_alloy_traits") ? obj_GameManager.licensed_faction_alloy_traits : { faction_a: [], faction_b: [], faction_c: [], faction_d: [] }),
+                alloy_spec_tenders: (variable_instance_exists(obj_GameManager, "alloy_spec_tenders") ? obj_GameManager.alloy_spec_tenders : []),
+                command_feed: (variable_instance_exists(obj_GameManager, "command_feed") ? obj_GameManager.command_feed : [])
             };
         }
 
@@ -125,6 +129,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 refinery_method_idx: obj_HQTerminal.refinery_method_idx,
                 refinery_purity_mult: obj_HQTerminal.refinery_purity_mult,
                 crucible_process_method: obj_HQTerminal.crucible_process_method,
+                discovered_master_alloys: (variable_instance_exists(obj_HQTerminal, "discovered_master_alloys") ? obj_HQTerminal.discovered_master_alloys : {}),
                 squad_slot_roles: obj_HQTerminal.squad_slot_roles,
                 campaign_victory_shown: obj_HQTerminal.campaign_victory_shown,
                 campaign_endless_mode: obj_HQTerminal.campaign_endless_mode
@@ -214,6 +219,10 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (variable_struct_exists(_gs, "has_completed_dossier")) obj_GameManager.has_completed_dossier = _gs.has_completed_dossier;
             if (variable_struct_exists(_gs, "active_alloy_bounty") && is_struct(_gs.active_alloy_bounty)) obj_GameManager.active_alloy_bounty = _gs.active_alloy_bounty;
+            if (variable_struct_exists(_gs, "alloy_patent_royalties")) obj_GameManager.alloy_patent_royalties = _gs.alloy_patent_royalties;
+            if (variable_struct_exists(_gs, "licensed_faction_alloy_traits") && is_struct(_gs.licensed_faction_alloy_traits)) obj_GameManager.licensed_faction_alloy_traits = _gs.licensed_faction_alloy_traits;
+            if (variable_struct_exists(_gs, "alloy_spec_tenders") && is_array(_gs.alloy_spec_tenders)) obj_GameManager.alloy_spec_tenders = _gs.alloy_spec_tenders;
+            if (variable_struct_exists(_gs, "command_feed") && is_array(_gs.command_feed)) obj_GameManager.command_feed = _gs.command_feed;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
@@ -298,7 +307,12 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                                 id: _ce.code, name: _ce.name, color: _ce.color, hex: _ce.hex, tier: _ce.tier,
                                 armor_hp: _ce.armor_hp, thermal_rate: _ce.thermal_rate, density_g_cm3: _ce.density_g_cm3,
                                 superconductivity: _ce.superconductivity,
+                                radar_absorb_pct: variable_struct_get(_ce, "radar_absorb_pct") ?? 0.05,
                                 trait_name: variable_struct_exists(_ce, "trait_name") ? _ce.trait_name : "Custom",
+                                traits: (variable_struct_exists(_ce, "traits") && is_array(_ce.traits)) ? _ce.traits : [],
+                                primary_trait: variable_struct_get(_ce, "primary_trait") ?? "KINETIC_HARDENED",
+                                field_verdict: variable_struct_get(_ce, "field_verdict") ?? "Custom sintered alloy.",
+                                patented: variable_struct_get(_ce, "patented") ?? false,
                                 is_custom: true
                             });
                         }
@@ -313,6 +327,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_hs, "refinery_method_idx")) obj_HQTerminal.refinery_method_idx = _hs.refinery_method_idx;
             if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
             if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
+            if (variable_struct_exists(_hs, "discovered_master_alloys") && is_struct(_hs.discovered_master_alloys)) obj_HQTerminal.discovered_master_alloys = _hs.discovered_master_alloys;
             if (variable_struct_exists(_hs, "squad_slot_roles") && is_array(_hs.squad_slot_roles) && array_length(_hs.squad_slot_roles) == 4) obj_HQTerminal.squad_slot_roles = _hs.squad_slot_roles;
             if (variable_struct_exists(_hs, "campaign_victory_shown")) obj_HQTerminal.campaign_victory_shown = _hs.campaign_victory_shown;
             if (variable_struct_exists(_hs, "campaign_endless_mode")) obj_HQTerminal.campaign_endless_mode = _hs.campaign_endless_mode;

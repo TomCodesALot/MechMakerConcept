@@ -7,7 +7,7 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _raw_click = mouse_check_button_pressed(mb_left);
 var _raw_down = mouse_check_button(mb_left);
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)));
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active));
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -21,7 +21,10 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
     if (_lbr.is_win) {
         show_toast("★ TACTICAL VICTORY! " + string_upper(_lbr.sector_name) + " CONQUERED VIA MANUAL SORTIE! ★", make_color_rgb(255, 215, 60));
         scr_audio_play_ui("confirm");
-        if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4) {
+        if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+            obj_GameManager.advance_tutorial_step();
+            show_toast("★ SYNDICATE RAIDERS FLED IN PANIC! COMBAT FEED LEAKED ACROSS SOL — PICK YOUR FIRST SUPERPOWER TRIAL! ★", make_color_rgb(255, 215, 70));
+        } else if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4) {
             obj_GameManager.advance_tutorial_step();
             show_toast("★ OPERATION GROUNDWORK COMPLETE! COMMISSION CONFIRMED ★", make_color_rgb(60, 240, 140));
         }
@@ -11279,38 +11282,94 @@ if (_has_cadre) {
     draw_rectangle(_cd_x + 4 + _sx, _cd_y + 5 + _sy, _cd_x + 12 + _sx, _cd_y + _cd_h - 5 + _sy, false);
 
     var _t_step = obj_GameManager.tutorial_step;
-    var _step_badge = "[CADRE DIRECTIVE // STEP " + string(_t_step) + "/4]";
+    var _step_badge = "[FORGE OS // STEP " + string(_t_step) + "/4]";
     var _step_msg = "";
     
     if (_t_step == 1) {
-        _step_badge = "[TUTORIAL 1/4: MAKE ALLOY]";
-        _step_msg = "> Open [3] R&D Forge -> Heat above 1,500 C -> Click COOK & QUENCH ALLOY._";
+        _step_badge = "[FORGE OS 1/4: COLD-START CRUCIBLE]";
+        _step_msg = "> Open [3] R&D FORGE -> Load 2x Tungsten + 1x Silica -> Heat ~2350C -> COOK & QUENCH ALLOY.";
     } else if (_t_step == 2) {
-        _step_badge = "[TUTORIAL 2/4: BUILD MECH]";
-        _step_msg = "> Open [2] Hangar -> Pick your Frame/Alloy -> Click BUILD NEW MECH._";
+        _step_badge = "[FORGE OS 2/4: ASSEMBLE FIRST BIPED]";
+        _step_msg = "> Open [2] HANGAR -> [2. MECH BUILDER] -> Forge humanity's very first Mobile Suit!";
     } else if (_t_step == 3) {
-        _step_badge = "[TUTORIAL 3/4: START BATTLE]";
-        _step_msg = "> Open [1] War Map -> Click any territory -> Click ATTACK SECTOR._";
+        _step_badge = "[FORGE OS 3/4: SYNDICATE BOARDERS!]";
+        _step_msg = "> 3 Era-0 Raiders breaching outer dockyard apron! Deploy your solo prototype now ->";
     } else if (_t_step == 4) {
-        _step_badge = "[TUTORIAL 4/4: WIN COMBAT]";
-        _step_msg = "> Battle active! Click BLUE hexes to Move, then [A] ATTACK on RED enemies._";
+        _step_badge = "[FORGE OS 4/4: FIRST ERA-0 TRIAL]";
+        _step_msg = "> Combat feed leaked! Superpowers demand a live trial — pick your first Patron ->";
     } else if (_t_step >= 5) {
-        _step_badge = "[TUTORIAL COMPLETE]";
-        _step_msg = "> All decks and sectors are now under your command._";
+        _step_badge = "[SANDBOX UNLOCKED]";
+        _step_msg = "> All decks and sectors are now under your command.";
     }
 
-    var _badge_sc = 0.80;
+    var _badge_sc = 0.78;
     var _badge_w = ceil(string_width(_step_badge) * _badge_sc);
     draw_set_color(make_color_rgb(255, 215, 60));
     draw_text_transformed(_cd_x + 18 + _sx, _cd_y + 6 + _sy, _step_badge, _badge_sc, _badge_sc, 0);
 
-    var _msg_x = _cd_x + 18 + _badge_w + 16;
-    var _sk_w = 120;
-    var _sk_x = _cd_x + _cd_w - _sk_w - 10;
-    var _max_msg_w = max(120, _sk_x - _msg_x - 12);
-    var _msg_sc = min(0.78, _max_msg_w / max(1, string_width(_step_msg)));
+    var _msg_x = _cd_x + 18 + _badge_w + 14;
+    var _sk_w = 112;
+    var _sk_x = _cd_x + _cd_w - _sk_w - 8;
+    var _cta_reserve = (_t_step == 3) ? 182 : ((_t_step == 4) ? 268 : 0);
+    var _max_msg_w = max(120, _sk_x - _cta_reserve - _msg_x - 10);
+    var _msg_sc = min(0.76, _max_msg_w / max(1, string_width(_step_msg)));
     draw_set_color(make_color_rgb(230, 240, 255));
     draw_text_transformed(_msg_x + _sx, _cd_y + 6 + _sy, _step_msg, _msg_sc, _msg_sc, 0);
+
+    // Beat 3 Action CTA: 1-Click [REPEL BOARDERS >>] Solo Maiden Defense!
+    if (_t_step == 3) {
+        var _bd_x = _sk_x - 178;
+        var _bd_hov = (_mx >= _bd_x && _mx <= _bd_x + 170 && _my >= _cd_y + 3 && _my <= _cd_y + 25);
+        if (_bd_hov && _click) {
+            obj_GameManager.selected_sortie_indices = [0];
+            obj_GameManager.active_combat_context = {
+                sector_id: "space_kepler_haven",
+                sector_name: "USN-X HEPHAESTUS // OUTER DOCKYARD APRON",
+                region: "SPACE",
+                subregion: "ORBITAL DEBRIS BELT",
+                controlling_faction: "faction_c",
+                defense_rating: 15,
+                garrison_unit: "Syndicate Boarding Wing",
+                is_invasion: false,
+                is_boarding_defense: true,
+                mission_objective: "ELIMINATE"
+            };
+            scr_audio_play_ui("confirm");
+            if (room_exists(rm_combat)) room_goto(rm_combat);
+        }
+        scr_draw_snes_button(_bd_x, _cd_y + 3, 170, 22, ">> REPEL BOARDERS <<", _bd_hov, false, make_color_rgb(255, 110, 75));
+    }
+    // Beat 4 Action CTA: Pick First Superpower Patron for Era-0 Trial!
+    else if (_t_step == 4) {
+        var _pat_btns = [
+            { fid: "faction_a", lbl: "TERRAN",   col: make_color_rgb(115, 190, 255) },
+            { fid: "faction_b", lbl: "COLONY",   col: make_color_rgb(105, 240, 190) },
+            { fid: "faction_d", lbl: "ZAIBATSU", col: make_color_rgb(205, 160, 255) }
+        ];
+        for (var _pbi = 0; _pbi < 3; _pbi++) {
+            var _pbx = _sk_x - 264 + _pbi * 86;
+            var _pb_hov = (_mx >= _pbx && _mx <= _pbx + 82 && _my >= _cd_y + 3 && _my <= _cd_y + 25);
+            if (_pb_hov && _click) {
+                var _fm_m = (array_length(obj_GameManager.inventory.deployable_mechs) > 0) ? obj_GameManager.inventory.deployable_mechs[0] : undefined;
+                var _p_sm = is_struct(_fm_m) ? {
+                    mech_name: string(variable_struct_get(_fm_m, "name") ?? "MS-01 Prototype"),
+                    grade: string(variable_struct_get(_fm_m, "quality_grade") ?? "A"),
+                    mech_spr: variable_struct_get(_fm_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+                    mech_col: variable_struct_get(_fm_m, "custom_paint_color") ?? c_white,
+                    alloy_id: string(variable_struct_get(_fm_m, "alloy_id") ?? "alloy_vanguard_comp"),
+                    alloy_name: string(variable_struct_get(_fm_m, "alloy_name") ?? "Vanguard Composite"),
+                    final_hull: variable_struct_get(_fm_m, "max_hp") ?? 780,
+                    final_spd: variable_struct_get(_fm_m, "speed_rating") ?? 62,
+                    final_dmg: variable_struct_get(_fm_m, "weapon_damage") ?? 125,
+                    final_ap: variable_struct_get(_fm_m, "max_ap") ?? 8,
+                    final_acc: 90,
+                    pedigree_bonus: 4
+                } : { mech_name: "MS-01 Hephaestus", grade: "A", mech_spr: spr_ms_pmc_aegis_visor, mech_col: c_white, alloy_name: "Vanguard Composite", final_hull: 780, final_spd: 62, final_dmg: 125, final_ap: 8, final_acc: 90, pedigree_bonus: 4 };
+                start_military_trial_showcase(_pat_btns[_pbi].fid, _p_sm);
+            }
+            scr_draw_snes_button(_pbx, _cd_y + 3, 82, 22, _pat_btns[_pbi].lbl, _pb_hov, false, _pat_btns[_pbi].col);
+        }
+    }
 
     // Skip Tutorial Button (Comfortably padded inside container)
     var _sk_y = _cd_y + 3;
@@ -11424,14 +11483,30 @@ if (title_screen_active) {
             if (_tb.id == "NEW") {
                 title_screen_active = false;
                 show_boot_continue_modal = false;
+                intro_active = false;
+                show_commander_modal = false;
+                salvager_intro_active = true;
+                salvager_intro_slide = 0;
                 if (instance_exists(obj_GameManager)) {
                     obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id);
                     obj_GameManager.has_dismissed_title_screen = true;
-                    if (!obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
-                        obj_GameManager.has_seen_cabin_intro = true;
-                        scr_vn_start_episode("ep_00_cabin_discovery");
+                    obj_GameManager.has_completed_intro = true;
+                    obj_GameManager.has_completed_dossier = true;
+                    obj_GameManager.has_seen_cabin_intro = true;
+                    obj_GameManager.has_seen_ep01 = true;
+                    obj_GameManager.has_seen_syndicate_standdown = true;
+                    obj_GameManager.tutorial_step = 1;
+                    obj_GameManager.tutorial_active = true;
+                    obj_GameManager.has_completed_tutorial = false;
+                    // True Zero-to-Hero Salvager Start: 0 Mobile Suits until Beat 2/3!
+                    if (variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
+                        obj_GameManager.inventory.deployable_mechs = [];
+                        obj_GameManager.selected_sortie_indices = [];
                     }
+                    obj_GameManager.add_raw_material("mat_tungsten", 4);
+                    obj_GameManager.add_raw_material("mat_silica_carb", 3);
                 }
+                active_tab = 0; // Drop straight onto [3] R&D FORGE after Slide 3!
                 scr_audio_play_ui("confirm");
             } else if (_tb.id == "CONTINUE") {
                 open_save_modal("LOAD");
@@ -13197,4 +13272,84 @@ if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_mod
         scr_audio_play_ui("select");
     }
     scr_draw_snes_button(_asx + 406, _asy + 314, _asw - 434, 44, "[CONTINUE SMELTING]", _cl_hov, false, make_color_rgb(130, 195, 255));
+}
+
+// =========================================================================
+// 3-SLIDE LONE SALVAGER DISCOVERY INTRO ("USN-X HEPHAESTUS // FORGE OS")
+// =========================================================================
+if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) {
+    draw_set_alpha(0.94); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _sw = 820; var _sh = 440;
+    var _sx0 = floor((_gw - _sw) * 0.5); var _sy0 = floor((_gh - _sh) * 0.5);
+
+    var _slides = [
+        {
+            hdr: "TRANSMISSION 01/03 | LAGRANGE DEBRIS BELT — TUG MULE-09",
+            title: "DEAD DRIFT IN THE SCRAPLINE",
+            body: "Three weeks without a salvage haul. Your belt tug Mule-09 is bleeding reactor coolant in the Lagrange graveyard — until passive LiDAR pings a 400-meter radar-absorbing shadow buried beneath orbital slag.\n\nNo transponder. No hull registry. Just pre-war armor plate older than the Terran Coalition itself.",
+            os: "FORGE OS: [DORMANT — DETECTING EXTERNAL CUTTING TORCH ON AIRLOCK 04...]",
+            col: make_color_rgb(100, 210, 255)
+        },
+        {
+            hdr: "TRANSMISSION 02/03 | DERELICT HULL — USN-X HEPHAESTUS",
+            title: "THE PRE-WAR FOUNDRY DREADNOUGHT",
+            body: "You torch through the airlock alone. Inside isn't a warship — it's the USN-X Hephaestus, an abandoned pre-war Mobile Foundry Ship. Cold molecular crucibles, dead gantries, and in Bay 1: dusty blueprints for a 16-meter bipedal combat machine no modern army has ever built.\n\nPower bus 01 flickers alive under your suit battery.",
+            os: "HEPHAESTUS FORGE OS v0.9: WELCOME, OPERATOR. ZERO COMBAT FRAMES IN BAY 1.",
+            col: make_color_rgb(90, 245, 165)
+        },
+        {
+            hdr: "TRANSMISSION 03/03 | PROXIMITY ALERT — SYNDICATE BOARDERS!",
+            title: "UNINVITED COMPANY AT THE AIRLOCK",
+            body: "The moment the main bus wakes, proximity sirens howl across the empty bridge. Three Syndicate conventional raiders tagged your tug's transponder — guntrucks and an assault chopper burning straight for the outer dockyard apron to claim the wreck.\n\nYou have salvaged Tungsten, Silica, and an intact Alloy Crucible. Build humanity's first Mobile Suit before they cut through the bay doors.",
+            os: "HEPHAESTUS FORGE OS: DIRECTIVE 1 — COLD-START CRUCIBLE & SINTER LOT-01 ALLOY.",
+            col: make_color_rgb(255, 165, 70)
+        }
+    ];
+    var _cur_sl = _slides[clamp(salvager_intro_slide, 0, 2)];
+    scr_draw_snes_panel(_sx0, _sy0, _sw, _sh, _cur_sl.hdr, _cur_sl.col, true, 0.04);
+
+    // Starfield / Derelict Silhouette Viewport Header
+    draw_set_color(make_color_rgb(8, 14, 22));
+    draw_rectangle(_sx0 + 24, _sy0 + 50, _sx0 + _sw - 24, _sy0 + 148, false);
+    draw_set_color(_cur_sl.col);
+    draw_rectangle(_sx0 + 24, _sy0 + 50, _sx0 + _sw - 24, _sy0 + 148, true);
+    draw_set_color(make_color_rgb(175, 220, 255));
+    for (var _ssi = 0; _ssi < 24; _ssi++) {
+        draw_point(_sx0 + 34 + ((_ssi * 97 + salvager_intro_slide * 53) mod (_sw - 68)), _sy0 + 58 + ((_ssi * 37) mod 82));
+    }
+    draw_set_color(_cur_sl.col);
+    draw_text_transformed(_sx0 + 42, _sy0 + 82, _cur_sl.title, 1.35, 1.35, 0);
+
+    // Story Copy
+    draw_set_color(make_color_rgb(225, 238, 255));
+    draw_text_ext_transformed(_sx0 + 32, _sy0 + 168, _cur_sl.body, 26, 870, 0.86, 0.86, 0);
+
+    // Pre-War Ship AI Terminal Line
+    draw_set_color(make_color_rgb(12, 22, 18));
+    draw_rectangle(_sx0 + 24, _sy0 + 318, _sx0 + _sw - 24, _sy0 + 356, false);
+    draw_set_color(_cur_sl.col);
+    draw_rectangle(_sx0 + 24, _sy0 + 318, _sx0 + _sw - 24, _sy0 + 356, true);
+    draw_text_transformed(_sx0 + 36, _sy0 + 330, _cur_sl.os, min(0.76, (_sw - 72) / max(1, string_width(_cur_sl.os))), 0.76, 0);
+
+    // Buttons: Next / Begin Salvage & Skip to Sandbox
+    var _nx_hov = point_in_rectangle(_mx, _my, _sx0 + 24, _sy0 + 372, _sx0 + 540, _sy0 + 420);
+    if ((_nx_hov && _raw_click) || keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
+        if (salvager_intro_slide < 2) {
+            salvager_intro_slide++;
+            scr_audio_play_ui("tab");
+        } else {
+            salvager_intro_active = false;
+            active_tab = 0; // Start directly in [3] R&D FORGE (Crucible)
+            scr_audio_play_ui("confirm");
+            show_toast("FORGE OS ONLINE: Smelt your first alloy to plate humanity's first Mobile Suit!", c_lime);
+        }
+    }
+    scr_draw_snes_button(_sx0 + 24, _sy0 + 372, 516, 48, (salvager_intro_slide < 2) ? ">> NEXT TRANSMISSION [SPACE] <<" : ">> WAKE CRUCIBLE & BEGIN SALVAGE <<", _nx_hov, false, make_color_rgb(70, 235, 145));
+
+    var _sks_hov = point_in_rectangle(_mx, _my, _sx0 + 556, _sy0 + 372, _sx0 + _sw - 24, _sy0 + 420);
+    if (_sks_hov && _raw_click) {
+        if (instance_exists(obj_GameManager)) obj_GameManager.skip_tutorial();
+        else salvager_intro_active = false;
+    }
+    scr_draw_snes_button(_sx0 + 556, _sy0 + 372, _sw - 580, 48, "[SKIP TO SANDBOX]", _sks_hov, false, make_color_rgb(215, 155, 85));
 }

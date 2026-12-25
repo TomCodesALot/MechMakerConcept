@@ -58,9 +58,11 @@ selected_roster_pilot_idx = 0;
 tutorial_pulse_timer = 0;
 hire_pilot_page = 0;
 
-// Fast-Playtest Boot Toggle: Skip Title Screen, Cabin VN & Prologue straight to War Map HQ!
-// (Flip to false for final 1.0 release to restore full Title Screen & Prologue onboarding.)
-dev_fast_boot_to_war_map = true;
+// Full Cold Boot from Title Screen -> 3-Slide Salvager Hephaestus Discovery -> Zero-to-Hero Beats 1-5!
+// (Set true only if you want to bypass Title Screen & Salvager Intro straight to War Map.)
+dev_fast_boot_to_war_map = false;
+salvager_intro_active = false;
+salvager_intro_slide = 0; // 0: Dead Drift (Mule-09), 1: USN-X Hephaestus Forge OS, 2: Syndicate Boarders!
 if (dev_fast_boot_to_war_map && instance_exists(obj_GameManager)) {
     obj_GameManager.has_dismissed_title_screen = true;
     obj_GameManager.has_completed_intro = true;
@@ -534,6 +536,7 @@ crucible_execute_synthesis = function() {
         scr_audio_play_sfx(snd_crucible_pour, 0.9, 0.04);
         scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.0);
         if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+            obj_GameManager.has_calibrated_foundry = true;
             obj_GameManager.advance_tutorial_step();
         }
         show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x Vanguard Composite!", c_lime);
@@ -625,6 +628,10 @@ crucible_execute_synthesis = function() {
         volatility_meter = 0.0;
         chamber_glow_alpha = 0.0;
         crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, quench_last_grade, _discovery.primary_trait + " | " + _discovery.field_verdict);
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+            obj_GameManager.has_calibrated_foundry = true;
+            obj_GameManager.advance_tutorial_step();
+        }
         if (_is_brand_new || quench_last_grade == "S") {
             alloy_spec_modal = {
                 alloy_id: _discovery.code, name: _discovery.name, grade: quench_last_grade, qty: _yield_qty,
@@ -1508,11 +1515,18 @@ update_military_trial_showcase = function() {
         // Award +40 Pilot XP once on entering Verdict (zero fatigue!)
         if (!_ts.pilot_xp_awarded) {
             _ts.pilot_xp_awarded = true;
-            if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
-                var _rpl = obj_GameManager.facilities.roster_pilots;
-                if (_ts.test_pilot_idx >= 0 && _ts.test_pilot_idx < array_length(_rpl)) {
-                    var _tp = _rpl[_ts.test_pilot_idx];
-                    _tp.xp = (variable_struct_get(_tp, "xp") ?? 0) + 40;
+            if (instance_exists(obj_GameManager)) {
+                if (variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+                    var _rpl = obj_GameManager.facilities.roster_pilots;
+                    if (_ts.test_pilot_idx >= 0 && _ts.test_pilot_idx < array_length(_rpl)) {
+                        var _tp = _rpl[_ts.test_pilot_idx];
+                        _tp.xp = (variable_struct_get(_tp, "xp") ?? 0) + 40;
+                    }
+                }
+                // Beat 5 Completion: Finishing your first Era-0 Adoption Trial unlocks full Sandbox & Arms Race!
+                if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4) {
+                    obj_GameManager.has_completed_prologue = true;
+                    obj_GameManager.advance_tutorial_step();
                 }
             }
         }

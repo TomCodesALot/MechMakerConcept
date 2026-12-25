@@ -9,8 +9,14 @@
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
-### ✅ Completed & Pushed on `origin/master` (Latest Milestone: Alloy Crucible Alchemy & Metallurgy Overhaul + Full Military Adoption Trials Passes 1–3)
-1. **Alloy Crucible Alchemy & Metallurgy Overhaul (`scr_alloy_discovery_codex`, `obj_HQTerminal`, `obj_GameManager`, `obj_BattleManager`):**
+### ✅ Completed & Pushed on `origin/master` (Latest Milestone: 5-Beat Salvager Opening Arc, Full Cold Boot & Save/Load Persistence)
+1. **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Persistence (`obj_HQTerminal`, `obj_GameManager`, `obj_BattleManager`, `scr_save_system`):**
+   * **Full Cold Boot (`dev_fast_boot_to_war_map = false`):** Opens on the Title Screen (`NEW CAMPAIGN` / `CONTINUE` / `SETTINGS` / `QUIT`). Clicking `NEW CAMPAIGN` launches a punchy **3-Slide *Mule-09 / USN-X Hephaestus* Discovery Intro** guided by the stark pre-war **HEPHAESTUS FORGE OS** AI (with `[SKIP TO SANDBOX]` anytime).
+   * **True Zero-to-Hero (`0` Starting Mobile Suits):** Starts with `0` Mobile Suits until Beat 1 (Cold-Start Crucible → smelt Lot-01 alloy) and Beat 2 (assemble humanity's very first Mobile Suit in Bay 1).
+   * **Beat 3 — Solo Maiden Boarding Defense:** 1-click `[>> REPEL BOARDERS <<]` on the bottom **FORGE OS** bar deploys your solo prototype against **3 Era-0 Syndicate Conventional Units** (`2× Rustfang Technical + 1× Buzzsaw Chopper`), tuned for unstoppable MS supremacy.
+   * **Beat 4 — Player Picks First Superpower Patron:** Winning leaks your combat footage across Sol; the **FORGE OS** bar offers 1-click `[TERRAN]` / `[COLONY]` / `[ZAIBATSU]` Era-0 Proving Grounds summons — completing your first trial unlocks the full Sandbox & MS Arms Race!
+   * **Save/Load & Frontline Rollout Fixes:** `scr_save_system.gml` now persists `discovered_master_alloys`, `alloy_patent_royalties`, `licensed_faction_alloy_traits`, `alloy_spec_tenders`, and `command_feed` (plus full custom alloy traits on Codex re-bridge); fixed `galactic_sectors` → `obj_FactionManager.territory_database` so post-Tooling garrison rollouts update War Map sectors cleanly.
+2. **Alloy Crucible Alchemy & Metallurgy Overhaul (`scr_alloy_discovery_codex`, `obj_HQTerminal`, `obj_GameManager`, `obj_BattleManager`):**
    * **Pure Discovery Puzzle + Codex `[RE-COOK]`:** Undiscovered Master formulas show as `??? UNDISCOVERED` with metallurgy hints (no auto-dial cheats); once cracked by hand, they unlock permanently for 1-click `[RE-COOK]`.
    * **4 Primary Quench Baths + Strictly Mining-Gated Dopant Slot (`0` Start):** Promoted **Oil Quench (`+ARM`)**, **Cryo-LN2 (`-WT`)**, **Plasma-Anneal (`+HT`)**, and **Magnetic-Pulse (`+RAM`)** onto the main furnace with unique green-zone widths & Quench Bath FX (smoke / frost / plasma arc / magnetic pulse), plus a **Rare Element Dopant Socket** fed directly from `[3. ELEMENTS (118)]` (`[LOAD AS DOPANT]`). Planetary Mining Outposts + `20%` rare drop chance on `[DRILL ORE]` and combat victories supply trace rare elements (`Os`, `Ir`, `He-3`, `Co`, `Nd`, `Y`, `Ti`).
    * **Stat-Threshold Active Trait Synthesizer Wired to Trials & Combat:** Synthesizes active traits (`KINETIC_RICOCHET`, `FEATHERWEIGHT_VERNIER`, `BEAM_AMPLIFIER`, `THERMAL_SINK`, `STEALTH_RAM`) that visibly boost **Military Adoption Trials** AND grant real combat passives in **`rm_combat`**.
