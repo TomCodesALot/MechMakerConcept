@@ -477,7 +477,7 @@ record_suit_production = function(_suit_id, _quantity, _reason) {
         var _cur_act = variable_struct_get(_s, "active_units") ?? 0;
         _s.production_count = _cur_prod + _quantity;
         _s.active_units = _cur_act + _quantity;
-        var _turn = instance_exists(obj_GameManager) ? obj_GameManager.turn_number : 1;
+        var _turn = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "current_turn")) ? obj_GameManager.current_turn : 1;
         append_suit_dynamic_lore(_suit_id, "[Cycle " + string(_turn) + " - BATCH PRODUCTION] +" + string(_quantity) + " units manufactured (" + _reason + "). Active in field: " + string(_s.active_units) + ".");
     }
 };
@@ -501,7 +501,7 @@ record_suit_casualty = function(_victim_suit_id, _killer_suit_id) {
         _kil.combat_loss_ratio = round((_cas / max(1, _kil.kill_count)) * 100.0) / 100.0;
         _kil.survivability_rating = round(100.0 * _kil.kill_count / max(1, _kil.kill_count + _cas));
         if (_kil.kill_count mod 25 == 0) {
-            var _turn = instance_exists(obj_GameManager) ? obj_GameManager.turn_number : 1;
+            var _turn = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "current_turn")) ? obj_GameManager.current_turn : 1;
             append_suit_dynamic_lore(_killer_suit_id, "[Cycle " + string(_turn) + " - BATTLE CITATION] Confirmed " + string(_kil.kill_count) + " kills. Frontline survivability: " + string(_kil.survivability_rating) + "%.");
         }
     }
@@ -510,7 +510,7 @@ record_suit_casualty = function(_victim_suit_id, _killer_suit_id) {
 record_suit_adoption = function(_suit_id, _faction_id, _winner_name, _is_player, _units) {
     var _s = get_suit_record(_suit_id);
     if (!is_undefined(_s)) {
-        var _turn = instance_exists(obj_GameManager) ? obj_GameManager.turn_number : 1;
+        var _turn = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "current_turn")) ? obj_GameManager.current_turn : 1;
         _s.adoption_status = "adopted";
         _s.adoption_turn = _turn;
         var _cur_prod = variable_struct_get(_s, "production_count") ?? 0;
@@ -524,7 +524,7 @@ record_suit_adoption = function(_suit_id, _faction_id, _winner_name, _is_player,
 record_suit_replacement = function(_old_suit_id, _new_suit_name, _is_player, _faction_id) {
     var _s = get_suit_record(_old_suit_id);
     if (!is_undefined(_s)) {
-        var _turn = instance_exists(obj_GameManager) ? obj_GameManager.turn_number : 1;
+        var _turn = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "current_turn")) ? obj_GameManager.current_turn : 1;
         _s.adoption_status = _is_player ? "replaced_by_player" : "replaced_by_competitor";
         _s.replaced_by = _new_suit_name;
         _s.adoption_turn = _turn;
