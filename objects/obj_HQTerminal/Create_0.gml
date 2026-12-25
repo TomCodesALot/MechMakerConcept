@@ -466,9 +466,13 @@ crucible_execute_synthesis = function() {
             return;
         }
 
-        // Success!
+        // Success! Reset chamber Temp/PSI/Volatility cleanly after pour
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
+        crucible_temp_c = 25.0;
+        crucible_pressure_psi = 14.7;
+        volatility_meter = 0.0;
+        chamber_glow_alpha = 0.0;
         obj_GameManager.add_alloy("alloy_vanguard_comp", _q_yield);
         crucible_record_result(true, "alloy_vanguard_comp", "Vanguard Composite", _q_yield, _q_grd, "+30% Kinetic Armor Plating");
         quench_bonus_yield = 0;
@@ -483,15 +487,15 @@ crucible_execute_synthesis = function() {
         return;
     }
 
-    // Quick-Match Canonical Master Recipes 2-8 (Full Quench Yield + Persistent Result Card!)
+    // Quick-Match Canonical Master Recipes 2-8 (Aligned 100% with Live Plaque + Chamber Reset after pour!)
     var _canon_defs = [
-        { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    w: 1, c: 0, tr: 2, fx: 1, t0: 4100, t1: 4550, p0: 3800, p1: 10000, msg: "Tokamak Core (+15% Beam DMG)" },
-        { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     w: 0, c: 1, tr: 0, fx: 2, t0: 1850, t1: 2250, p0: 0,    p1: 1400,  msg: "Lightweight High-G (+1 Move)" },
-        { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", w: 3, c: 1, tr: 0, fx: 1, t0: 3100, t1: 3550, p0: 2800, p1: 10000, msg: "Superheavy AP Armor (-20% Ballistic)" },
-        { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  w: 3, c: 0, tr: 1, fx: 2, t0: 3400, t1: 3850, p0: 2300, p1: 10000, msg: "+35% Kinetic Deflection" },
-        { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     w: 1, c: 0, tr: 2, fx: 2, t0: 4550, t1: 5000, p0: 3800, p1: 10000, msg: "+1 AP Overdrive & +15% Energy" },
-        { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      w: 0, c: 3, tr: 0, fx: 2, t0: 1700, t1: 2150, p0: 0,    p1: 1000,  msg: "-40% Mass / Rapid Venting" },
-        { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        w: 3, c: 1, tr: 2, fx: 0, t0: 4000, t1: 4450, p0: 3200, p1: 10000, msg: "+45% Railgun Penetration" }
+        { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    w: 1, c: 0, tr: 2, fx: 1, t0: 3950, t1: 4650, p0: 3800, p1: 10000, msg: "Tokamak Core (+15% Beam DMG)" },
+        { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     w: 0, c: 1, tr: 0, fx: 2, t0: 1800, t1: 2350, p0: 0,    p1: 1400,  msg: "Lightweight High-G (+1 Move)" },
+        { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", w: 3, c: 1, tr: 0, fx: 1, t0: 3000, t1: 3650, p0: 2800, p1: 10000, msg: "Superheavy AP Armor (-20% Ballistic)" },
+        { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  w: 3, c: 0, tr: 1, fx: 2, t0: 3300, t1: 3950, p0: 2300, p1: 10000, msg: "+35% Kinetic Deflection" },
+        { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     w: 1, c: 0, tr: 2, fx: 2, t0: 4400, t1: 5000, p0: 3800, p1: 10000, msg: "+1 AP Overdrive & +15% Energy" },
+        { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      w: 0, c: 3, tr: 0, fx: 2, t0: 1700, t1: 2250, p0: 0,    p1: 1000,  msg: "-40% Mass / Rapid Venting" },
+        { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        w: 3, c: 1, tr: 2, fx: 0, t0: 3950, t1: 4550, p0: 3200, p1: 10000, msg: "+45% Railgun Penetration" }
     ];
     for (var _ci = 0; _ci < array_length(_canon_defs); _ci++) {
         var _cd = _canon_defs[_ci];
@@ -510,7 +514,10 @@ crucible_execute_synthesis = function() {
             crucible_batch.mat_silica_carb = 0;
             crucible_batch.mat_tritium = 0;
             crucible_batch.mat_syn_flux = 0;
+            crucible_temp_c = 25.0;
+            crucible_pressure_psi = 14.7;
             volatility_meter = 0.0;
+            chamber_glow_alpha = 0.0;
             obj_GameManager.add_alloy(_cd.id, _q_yield);
             crucible_record_result(true, _cd.id, _cd.name, _q_yield, _q_grd, _cd.msg);
             quench_bonus_yield = 0;
@@ -701,12 +708,15 @@ crucible_execute_synthesis = function() {
         scr_alloy_codex_register_discovery(_discovery);
         var _yield_qty = 1 + quench_bonus_yield;
         obj_GameManager.add_alloy(_discovery.code, _yield_qty);
-        // Consume loaded raw materials cleanly
+        // Consume loaded raw materials & reset chamber Temp/PSI cleanly after pour
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
         crucible_batch.mat_syn_flux = 0;
         crucible_batch.mat_tritium = 0;
+        crucible_temp_c = 25.0;
+        crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
+        chamber_glow_alpha = 0.0;
         crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, quench_last_grade, _discovery.trait_name);
         show_toast("FORGED [" + quench_last_grade + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.trait_name + ")", c_lime);
         quench_bonus_mult = 1.0;

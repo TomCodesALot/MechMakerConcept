@@ -3777,7 +3777,12 @@ if (active_tab == 0) {
                 draw_text(_met_x + 92, _cy + 8, _al_item.name + " [" + _al_item.code + "]");
                 draw_set_color(c_white);
                 draw_text(_met_x + 92, _cy + 26, "Armor HP: " + string(_al_item.armor_hp) + " | Diss: " + string(_al_item.thermal_rate) + " | Trait: " + (variable_struct_get(_al_item, "trait_name") ?? "Standard"));
-                var _al_stock = instance_exists(obj_GameManager) ? obj_GameManager.get_alloy(_al_item.code) : 0;
+                var _cdx_inv_key = _al_item.code;
+                if (_cdx_inv_key == "AL-W74-C6-MK1") _cdx_inv_key = "alloy_vanguard_comp";
+                else if (_cdx_inv_key == "AL-H1-W74-MK2") _cdx_inv_key = "alloy_hyperion_matrix";
+                else if (_cdx_inv_key == "AL-TT22-H1-MK2") _cdx_inv_key = "alloy_aerosteel_flux";
+                else if (_cdx_inv_key == "AL-W74-C6-OS76-MK3") _cdx_inv_key = "alloy_adamantine_carbide";
+                var _al_stock = instance_exists(obj_GameManager) ? max(obj_GameManager.get_alloy(_al_item.code), obj_GameManager.get_alloy(_cdx_inv_key)) : 0;
                 var _sell_cr = 8000 + (_al_item.tier ?? 1) * 4000;
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " | Stock: " + string(_al_stock) + "x");
