@@ -125,7 +125,7 @@ pending_memorial_wake = undefined;
 command_feed = [];
 
 generate_command_card = function(_slot_type) {
-    var _era_mult = 1 + max(0, current_era);
+    var _cur_era = variable_instance_exists(id, "timeline_era") ? max(0, timeline_era) : 0;
     if (_slot_type == "SORTIE") {
         var _sec_id = "space_kepler_haven";
         var _sec_name = "Kepler Haven Orbit";
@@ -147,10 +147,10 @@ generate_command_card = function(_slot_type) {
         return {
             type: "SORTIE",
             title: "URGENT RAID: " + _sec_name,
-            subtitle: "Bonus +" + string(35000 + current_era * 15000) + " Cr & +12 Titanium",
+            subtitle: "Bonus +" + string(35000 + _cur_era * 15000) + " Cr & +12 Titanium",
             sector_id: _sec_id,
             faction_id: _sec_fac,
-            reward_cr: 35000 + current_era * 15000,
+            reward_cr: 35000 + _cur_era * 15000,
             reward_ore: 12,
             turns_left: irandom_range(2, 3),
             completed: false
@@ -163,7 +163,7 @@ generate_command_card = function(_slot_type) {
             { id: "faction_d", name: "Apex Zaibatsu",      req: "GRADE_A", req_lbl: "Quality B/A/S Frame" }
         ];
         var _fp = _facs[irandom(array_length(_facs) - 1)];
-        var _pay = 65000 + current_era * 20000;
+        var _pay = 65000 + _cur_era * 20000;
         return {
             type: "MECH_ORDER",
             title: "MECH ORDER: " + _fp.name,
