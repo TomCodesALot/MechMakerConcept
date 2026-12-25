@@ -64,6 +64,7 @@ dev_fast_boot_to_war_map = false;
 salvager_intro_active = false;
 salvager_intro_slide = 0; // 0: Dead Drift (Mule-09), 1: USN-X Hephaestus Forge OS, 2: Syndicate Boarders!
 patron_summons_modal = false; // Fires right after winning the Beat 3 Pirate Boarding Defense!
+war_ledger_open = false;      // HOI4-Style Sol Population, Manpower & War Score Ledger Modal
 if (dev_fast_boot_to_war_map && instance_exists(obj_GameManager)) {
     obj_GameManager.has_dismissed_title_screen = true;
     obj_GameManager.has_completed_intro = true;

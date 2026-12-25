@@ -72,7 +72,11 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 available_contracts: obj_FactionManager.available_contracts,
                 mass_production_contracts: (variable_instance_exists(obj_FactionManager, "mass_production_contracts") ? obj_FactionManager.mass_production_contracts : undefined),
                 diplomatic_relations: (variable_instance_exists(obj_FactionManager, "diplomatic_relations") ? obj_FactionManager.diplomatic_relations : undefined),
-                territory_database: (variable_instance_exists(obj_FactionManager, "territory_database") ? obj_FactionManager.territory_database : undefined)
+                territory_database: (variable_instance_exists(obj_FactionManager, "territory_database") ? obj_FactionManager.territory_database : undefined),
+                war_demographics: (variable_instance_exists(obj_FactionManager, "war_demographics") ? obj_FactionManager.war_demographics : undefined),
+                pmc_war_contribution: (variable_instance_exists(obj_FactionManager, "pmc_war_contribution") ? obj_FactionManager.pmc_war_contribution : 5),
+                global_casualties_m: (variable_instance_exists(obj_FactionManager, "global_casualties_m") ? obj_FactionManager.global_casualties_m : 0.0),
+                pending_peace_settlement: (variable_instance_exists(obj_FactionManager, "pending_peace_settlement") ? obj_FactionManager.pending_peace_settlement : undefined)
             };
         }
 
@@ -249,6 +253,10 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_FactionManager.territory_database = _fs.territory_database;
                 scr_territory_recalculate_control_percentages();
             }
+            if (variable_struct_exists(_fs, "war_demographics") && is_struct(_fs.war_demographics)) obj_FactionManager.war_demographics = _fs.war_demographics;
+            if (variable_struct_exists(_fs, "pmc_war_contribution")) obj_FactionManager.pmc_war_contribution = _fs.pmc_war_contribution;
+            if (variable_struct_exists(_fs, "global_casualties_m")) obj_FactionManager.global_casualties_m = _fs.global_casualties_m;
+            if (variable_struct_exists(_fs, "pending_peace_settlement") && is_struct(_fs.pending_peace_settlement)) obj_FactionManager.pending_peace_settlement = _fs.pending_peace_settlement;
         }
 
         // 2b. Unpack Living Galaxy Pilots, Nemeses & Dragon Force Brig (with backward compatibility)

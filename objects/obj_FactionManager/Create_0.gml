@@ -269,6 +269,170 @@ territory_database = scr_init_territory_database();
 mars_unlocked = false;
 scr_territory_recalculate_control_percentages();
 
+// 4a. Sol System Billions-Scale Population, Manpower, Conscription & War Score (HOI4 / Hard Sci-Fi)
+// All population & manpower values stored in MILLIONS (e.g. 9200.0 = 9.20 Billion)
+war_demographics = {
+    faction_a: { id: "faction_a", name: "TERRAN COALITION",    pop_m: 9200.0, pop_start_m: 9200.0, mp_m: 184.0, mp_max_m: 184.0, conscription_lvl: 0, war_exhaustion: 4,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 28, capitulated: false },
+    faction_b: { id: "faction_b", name: "OUTER COLONY LEAGUE", pop_m: 3400.0, pop_start_m: 3400.0, mp_m: 68.0,  mp_max_m: 68.0,  conscription_lvl: 0, war_exhaustion: 6,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 22, capitulated: false },
+    faction_d: { id: "faction_d", name: "APEX ZAIBATSU",       pop_m: 2100.0, pop_start_m: 2100.0, mp_m: 42.0,  mp_max_m: 42.0,  conscription_lvl: 0, war_exhaustion: 5,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 20, capitulated: false },
+    faction_f: { id: "faction_f", name: "RED MARS / THARSIS",  pop_m: 450.0,  pop_start_m: 450.0,  mp_m: 9.0,   mp_max_m: 9.0,   conscription_lvl: 0, war_exhaustion: 8,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 12, capitulated: false },
+    faction_c: { id: "faction_c", name: "RIM-SYNDICATE",       pop_m: 180.0,  pop_start_m: 180.0,  mp_m: 3.6,   mp_max_m: 3.6,   conscription_lvl: 0, war_exhaustion: 10, mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 10, capitulated: false }
+};
+pmc_war_contribution = 5;
+global_casualties_m = 0.0;
+pending_peace_settlement = undefined;
+
+format_pop_m = function(_m) {
+    if (_m >= 1000.0) return string_format(_m / 1000.0, 1, 2) + "B";
+    if (_m >= 1.0)    return string_format(_m, 1, 1) + "M";
+    return string(max(0, floor(_m * 1000.0))) + "K";
+};
+
+get_conscription_label = function(_lvl) {
+    if (_lvl >= 3) return "SCRAPING BARREL (10%)";
+    if (_lvl == 2) return "EXTENSIVE (7%)";
+    if (_lvl == 1) return "LIMITED (4%)";
+    return "VOLUNTEER (2%)";
+};
+
+get_faction_demand_mult = function(_fid) {
+    if (!variable_struct_exists(war_demographics, _fid)) return 1.0;
+    var _wd = variable_struct_get(war_demographics, _fid);
+    if (_wd.conscription_lvl >= 3) return 1.50;
+    if (_wd.conscription_lvl == 2) return 1.25;
+    return 1.0;
+};
+
+get_faction_royalty_mult = function(_fid) {
+    if (!variable_struct_exists(war_demographics, _fid)) return 1.0;
+    var _wd = variable_struct_get(war_demographics, _fid);
+    if (_wd.capitulated || (_wd.conscription_lvl >= 3 && (_wd.mp_m / max(0.1, _wd.mp_max_m)) < 0.15)) return 0.60;
+    return 1.0;
+};
+
+inflict_war_casualties = function(_fid, _mil_m, _civ_m = 0.0, _from_pmc = false) {
+    if (!variable_struct_exists(war_demographics, _fid)) return;
+    var _wd = variable_struct_get(war_demographics, _fid);
+    if (_wd.capitulated) return;
+
+    var _m_loss = min(_wd.mp_m, max(0.0, _mil_m));
+    var _c_loss = min(_wd.pop_m, max(0.0, _civ_m));
+    _wd.mp_m = max(0.0, _wd.mp_m - _m_loss);
+    _wd.pop_m = max(1.0, _wd.pop_m - _c_loss - _m_loss);
+    _wd.mil_casualties_m += _m_loss;
+    _wd.civ_casualties_m += _c_loss;
+    global_casualties_m += (_m_loss + _c_loss);
+
+    var _exh_add = (_m_loss / max(1.0, _wd.mp_max_m)) * 22.0 + (_c_loss / max(10.0, _wd.pop_start_m)) * 65.0;
+    _wd.war_exhaustion = clamp(_wd.war_exhaustion + _exh_add, 0, 100);
+    if (_from_pmc) {
+        pmc_war_contribution = clamp(pmc_war_contribution + 6, 0, 100);
+    }
+
+    // Automatic HOI4-Style Conscription Law Escalation when active manpower drops < 20%
+    if (_wd.mp_m < _wd.mp_max_m * 0.20 && _wd.conscription_lvl < 3) {
+        _wd.conscription_lvl++;
+        var _rates = [0.02, 0.04, 0.07, 0.10];
+        var _draft_m = _wd.pop_m * (_rates[_wd.conscription_lvl] - _rates[_wd.conscription_lvl - 1]);
+        _wd.mp_m += _draft_m;
+        _wd.mp_max_m = max(_wd.mp_max_m, _wd.mp_m);
+        _wd.war_exhaustion = clamp(_wd.war_exhaustion + 12, 0, 100);
+        if (instance_exists(obj_GameManager)) {
+            array_push(obj_GameManager.last_turn_events, "! CONSCRIPTION ESCALATION: " + _wd.name + " enacted " + get_conscription_label(_wd.conscription_lvl) + " (+" + format_pop_m(_draft_m) + " drafted)!");
+        }
+    }
+
+    // Capitulation check (0 Manpower at Scraping the Barrel OR 100% War Exhaustion)
+    if ((_wd.conscription_lvl >= 3 && _wd.mp_m <= 0.1) || _wd.war_exhaustion >= 100) {
+        _wd.capitulated = true;
+        if (is_undefined(pending_peace_settlement)) {
+            pending_peace_settlement = {
+                faction_id: _fid,
+                faction_name: _wd.name,
+                casualties_str: format_pop_m(_wd.mil_casualties_m + _wd.civ_casualties_m),
+                pmc_contrib: pmc_war_contribution
+            };
+        }
+        if (instance_exists(obj_GameManager)) {
+            array_push(obj_GameManager.last_turn_events, "!!! CAPITULATION: " + _wd.name + " collapsed under war attrition! Peace Settlement convened!");
+        }
+    }
+};
+
+advance_war_demographics_turn = function() {
+    var _fkeys = ["faction_a", "faction_b", "faction_d", "faction_f", "faction_c"];
+    var _raw_scores = [0, 0, 0, 0, 0];
+    var _tot_sc = 0.01;
+    for (var _i = 0; _i < array_length(_fkeys); _i++) {
+        var _fk = _fkeys[_i];
+        var _wd = variable_struct_get(war_demographics, _fk);
+        if (!_wd.capitulated) {
+            // Natural frontline war attrition (-45% losses if armed with player's licensed Mobile Suits!)
+            var _armed_by_pmc = (variable_struct_exists(mass_production_contracts, _fk) && variable_struct_get(mass_production_contracts, _fk).replaced);
+            var _loss_mult = _armed_by_pmc ? 0.55 : 1.0;
+            var _turn_mil = (_wd.mp_max_m * random_range(0.018, 0.036)) * _loss_mult;
+            var _turn_civ = (_wd.pop_start_m * random_range(0.0005, 0.0018)) * _loss_mult;
+            inflict_war_casualties(_fk, _turn_mil, _turn_civ, false);
+        }
+        // Compute live War Score weight (Territory + Manpower Ratio + Industrial Scale)
+        var _sec_cnt = 0;
+        for (var _ti = 0; _ti < array_length(territory_database); _ti++) {
+            if (territory_database[_ti].controlling_faction == _fk) _sec_cnt++;
+        }
+        var _mp_rat = _wd.capitulated ? 0.0 : clamp(_wd.mp_m / max(1.0, _wd.mp_max_m), 0.0, 1.0);
+        _raw_scores[_i] = max(1, (_sec_cnt * 12) + (_mp_rat * 25) + ((_wd.pop_m / 1000.0) * 3));
+        _tot_sc += _raw_scores[_i];
+    }
+    for (var _j = 0; _j < array_length(_fkeys); _j++) {
+        var _wd2 = variable_struct_get(war_demographics, _fkeys[_j]);
+        _wd2.war_score = round((_raw_scores[_j] / _tot_sc) * 100);
+    }
+};
+
+resolve_peace_settlement = function(_choice) {
+    if (!is_struct(pending_peace_settlement)) return { ok: false, msg: "NO ACTIVE SETTLEMENT" };
+    var _ps = pending_peace_settlement;
+    var _fid = _ps.faction_id;
+    var _wd = variable_struct_exists(war_demographics, _fid) ? variable_struct_get(war_demographics, _fid) : undefined;
+
+    if (_choice == 1) {
+        // Annex 1-2 prime sectors for PMC (requires >= 20% PMC War Contribution)
+        if (pmc_war_contribution < 20) return { ok: false, msg: "NEED >= 20% PMC WAR CONTRIBUTION TO ANNEX SECTORS!" };
+        var _annexed = 0;
+        for (var _ai = 0; _ai < array_length(territory_database) && _annexed < 2; _ai++) {
+            if (territory_database[_ai].controlling_faction == _fid) {
+                territory_database[_ai].controlling_faction = "pmc";
+                _annexed++;
+            }
+        }
+        scr_territory_recalculate_control_percentages();
+        pending_peace_settlement = undefined;
+        return { ok: true, msg: "PEACE TREATY: Annexed " + string(_annexed) + " prime " + _ps.faction_name + " sector(s) into PMC sovereignty!" };
+    } else if (_choice == 2) {
+        // Auction surrendered sectors to highest superpower bidder (+250k Cr)
+        if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(250000);
+        var _buyer = (_fid == "faction_a") ? "faction_b" : "faction_a";
+        for (var _bi = 0; _bi < array_length(territory_database); _bi++) {
+            if (territory_database[_bi].controlling_faction == _fid) {
+                territory_database[_bi].controlling_faction = _buyer;
+            }
+        }
+        scr_territory_recalculate_control_percentages();
+        pending_peace_settlement = undefined;
+        return { ok: true, msg: "SECTOR AUCTION CLOSED: +250,000 Cr wired to PMC Treasury!" };
+    } else {
+        // Guarantee survival as Client State (restores 25% emergency reserves & preserves royalties!)
+        if (!is_undefined(_wd)) {
+            _wd.capitulated = false;
+            _wd.mp_m = max(1.0, _wd.mp_max_m * 0.25);
+            _wd.war_exhaustion = 55;
+        }
+        modify_standing(_fid, 40);
+        pending_peace_settlement = undefined;
+        return { ok: true, msg: "CLIENT STATE GUARANTEED: " + _ps.faction_name + " stabilized (+40 Rep, royalties preserved)!" };
+    }
+};
+
 // 4b. Mass Production Replacement Doctrine Contracts (docs/12_sandbox_and_endgame_systems.md)
 mass_production_contracts = {
     faction_a: {

@@ -1381,6 +1381,7 @@ check_and_advance_faction_crises = function() {
                     }
                 }
                 array_push(last_turn_events, "!!! OPERATION IRON RAIN IMPACT !!! Outer Colony kinetic asteroids slammed into Earth Sphere citadels (-45 DEF across 3 Terran sectors)!");
+                obj_FactionManager.inflict_war_casualties("faction_a", 12.0, 65.0, false);
             } else if (_cid == "CRISIS_CYBER_VANGUARD") {
                 cyber_vanguard_active = true;
                 array_push(last_turn_events, "!!! PROJECT TITAN-GRAFT ONLINE !!! Terran Coalition deployed hardwired Cyborg Soldiers (+35% DMG, +25% Evade)!");
@@ -1391,6 +1392,7 @@ check_and_advance_faction_crises = function() {
                 }
                 funds = max(0, funds - 25000);
                 array_push(last_turn_events, "!!! PHOBOS GREY GOO BREACHED EARTH ORBIT !!! Nanite clouds ravaged Earth defenses (-30 DEF) & containment cost -25k Cr!");
+                obj_FactionManager.inflict_war_casualties("faction_a", 18.0, 140.0, false);
             } else if (_cid == "CRISIS_MOBILE_DOLL_AI") {
                 var _db_z = obj_FactionManager.territory_database;
                 for (var _zi = 0; _zi < array_length(_db_z); _zi++) {
@@ -1404,8 +1406,12 @@ check_and_advance_faction_crises = function() {
         return;
     }
 
-    // 2. Check if any superpower dropped onto its last legs (<= 2 sectors)
-    if (!variable_struct_exists(resolved_faction_crises, "CRISIS_SOLAR_RAY") && count_faction_sectors("faction_b") <= 2) {
+    // 2. Check if any superpower dropped onto its last legs (<= 2 sectors OR Scraping the Barrel conscription!)
+    var _b_desp = (count_faction_sectors("faction_b") <= 2 || obj_FactionManager.war_demographics.faction_b.conscription_lvl >= 3);
+    var _a_desp = (count_faction_sectors("faction_a") <= 2 || obj_FactionManager.war_demographics.faction_a.conscription_lvl >= 3);
+    var _f_desp = ((obj_FactionManager.mars_unlocked && count_faction_sectors("faction_f") <= 2) || obj_FactionManager.war_demographics.faction_f.conscription_lvl >= 3 || current_turn >= 16);
+    var _d_desp = (count_faction_sectors("faction_d") <= 2 || obj_FactionManager.war_demographics.faction_d.conscription_lvl >= 3);
+    if (!variable_struct_exists(resolved_faction_crises, "CRISIS_SOLAR_RAY") && _b_desp) {
         active_faction_crisis = {
             id: "CRISIS_SOLAR_RAY",
             faction_id: "faction_b",
@@ -1419,7 +1425,7 @@ check_and_advance_faction_crises = function() {
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: OUTER COLONY LAUNCHED OPERATION IRON RAIN ASTEROID BOMBARDMENT (4T) !!!");
-    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_CYBER_VANGUARD") && count_faction_sectors("faction_a") <= 2) {
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_CYBER_VANGUARD") && _a_desp) {
         active_faction_crisis = {
             id: "CRISIS_CYBER_VANGUARD",
             faction_id: "faction_a",
@@ -1433,7 +1439,7 @@ check_and_advance_faction_crises = function() {
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: TERRAN COALITION ACTIVATED PROJECT TITAN-GRAFT CYBORG SOLDIERS (4T) !!!");
-    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_GREY_GOO") && ((obj_FactionManager.mars_unlocked && count_faction_sectors("faction_f") <= 2) || current_turn >= 16)) {
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_GREY_GOO") && _f_desp) {
         active_faction_crisis = {
             id: "CRISIS_GREY_GOO",
             faction_id: "faction_f",
@@ -1448,7 +1454,7 @@ check_and_advance_faction_crises = function() {
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! EXISTENTIAL CRISIS: PHOBOS GREY GOO NANITE SWARM SPREADING TOWARD EARTH (5T) !!!");
-    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_MOBILE_DOLL_AI") && count_faction_sectors("faction_d") <= 2) {
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_MOBILE_DOLL_AI") && _d_desp) {
         active_faction_crisis = {
             id: "CRISIS_MOBILE_DOLL_AI",
             faction_id: "faction_d",
@@ -2317,8 +2323,11 @@ end_turn = function() {
     last_turn_events = [];
     array_push(last_turn_events, "=== STRATEGIC TURN " + string(current_turn) + " REPORT // CYCLE Y" + string(current_cycle_year) + " D" + string(current_cycle_day) + " ===");
 
-    // 0b. Mobile Foundry Ship (USN-X Hephaestus) Turn Reset & Hostile Interception Threat
+    // 0b. Mobile Foundry Ship (USN-X Hephaestus) Turn Reset, Sol War Demographics & Crises
     ensure_flagship_nav_fields();
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "advance_war_demographics_turn")) {
+        obj_FactionManager.advance_war_demographics_turn();
+    }
     check_and_advance_faction_crises();
     flagship.moved_this_turn = false;
     var _dock_t = scr_territory_get(flagship.current_sector_id);

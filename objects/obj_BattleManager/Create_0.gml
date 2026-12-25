@@ -4015,12 +4015,18 @@ for (var u = 0; u < array_length(units); u++) {
             units[u].sensor_acc_bonus = (variable_struct_get(units[u], "sensor_acc_bonus") ?? 0) + 12;
             units[u].sp_max = (variable_struct_get(units[u], "sp_max") ?? 55) + 15;
             units[u].sp_cur = units[u].sp_max;
-        } else if (units[u].team == "HOSTILE" && (obj_GameManager[$ "cyber_vanguard_active"] ?? false)) {
+        } else if (units[u].team == "HOSTILE") {
             var _c_fac = (variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (obj_GameManager.active_combat_context[$ "controlling_faction"] ?? "") : "";
-            if (_c_fac == "faction_a") {
+            if ((obj_GameManager[$ "cyber_vanguard_active"] ?? false) && _c_fac == "faction_a") {
                 units[u].wpn_dmg_bonus = (variable_struct_get(units[u], "wpn_dmg_bonus") ?? 0.0) + 0.35;
                 units[u].evade_bonus = (variable_struct_get(units[u], "evade_bonus") ?? 0) + 25;
                 if (string_pos("[CYBORG]", units[u].callsign) == 0) units[u].callsign = "[CYBORG] " + units[u].callsign;
+            }
+            // Scraping the Barrel Conscription Penalty (-15% rookie pilot accuracy!)
+            if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics") && variable_struct_exists(obj_FactionManager.war_demographics, _c_fac)) {
+                if (variable_struct_get(obj_FactionManager.war_demographics, _c_fac).conscription_lvl >= 3) {
+                    units[u].sensor_acc_bonus = (variable_struct_get(units[u], "sensor_acc_bonus") ?? 0) - 15;
+                }
             }
         }
     }

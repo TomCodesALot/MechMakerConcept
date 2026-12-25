@@ -494,6 +494,20 @@ if (_region_str == "EARTH" && earth_view_mode == "GLOBAL") {
 }
 scr_draw_snes_panel(_rad_x, _rad_y, _rad_w, _rad_h, _panel_title, make_color_rgb(60, 180, 240), true);
 
+// Compact [WAR LEDGER] Button in War Map Canvas Header (Top-Right of Radar Panel)
+if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics")) {
+    var _wl_w = 228;
+    var _wl_x = _rad_x + _rad_w - _wl_w - 10;
+    var _wl_y = _rad_y + 3;
+    var _wl_hov = point_in_rectangle(_mx, _my, _wl_x, _wl_y, _wl_x + _wl_w, _wl_y + 21);
+    if (_wl_hov && _click) {
+        war_ledger_open = !war_ledger_open;
+        scr_audio_play_ui("tab");
+    }
+    var _cas_s = obj_FactionManager.format_pop_m(obj_FactionManager.global_casualties_m);
+    scr_draw_snes_button(_wl_x, _wl_y, _wl_w, 21, "[WAR LEDGER | CAS: " + _cas_s + "]", _wl_hov, war_ledger_open, make_color_rgb(255, 195, 70));
+}
+
 var _fm = instance_exists(obj_FactionManager) ? obj_FactionManager : undefined;
 var _mars_locked = (_region_str == "MARS" && (!is_undefined(_fm) && !_fm.mars_unlocked));
 
@@ -2338,6 +2352,14 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
 
         draw_set_color(make_color_rgb(255, 215, 80));
         draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 22 + _lore_h, "Strategic Asset: " + _cur_t.strategic_value, 14, _lore_wrap_w, 0.70, 0.70, 0);
+
+        // Sector Holder Manpower & Conscription Law Readout
+        if (!is_undefined(_fm) && variable_instance_exists(_fm, "war_demographics") && variable_struct_exists(_fm.war_demographics, _cur_t.controlling_faction)) {
+            var _swd = variable_struct_get(_fm.war_demographics, _cur_t.controlling_faction);
+            var _law_y = _f_alert_y + 40 + _lore_h;
+            draw_set_color(_swd.conscription_lvl >= 3 ? make_color_rgb(255, 95, 85) : make_color_rgb(130, 220, 255));
+            draw_text_transformed(_dos_x + 16, _law_y, "MANPOWER: " + _fm.format_pop_m(_swd.mp_m) + " | " + _fm.get_conscription_label(_swd.conscription_lvl), 0.66, 0.66, 0);
+        }
 
         // --- SECTOR DIRECT ACTIONS (UI Redesign Pass 3: 1 Clear Primary CTA + [+ SECTOR OPS] Drawer) ---
         var _act_w = _dos_w - 32;
@@ -13058,6 +13080,116 @@ if (instance_exists(obj_GameManager) && obj_GameManager.pending_crisis_modal && 
         scr_audio_play_ui("click");
     }
     scr_draw_snes_button(_cx0 + 24, _cb3_y, _cw0 - 48, 44, "3. [HOLD & MONITOR — KEEP PREPARING (REOPEN FROM WAR MAP BANNER)]", _cb3_hov, false, make_color_rgb(100, 185, 235));
+}
+
+// =========================================================================
+// HOI4-STYLE SOL WAR LEDGER MODAL (BILLIONS POPULATION, MANPOWER & WAR SCORE)
+// =========================================================================
+if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics")) {
+    var _fm_wl = obj_FactionManager;
+    draw_set_alpha(0.86); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _wlw = 960; var _wlh = 520;
+    var _wlx = floor((_gw - _wlw) * 0.5); var _wly = floor((_gh - _wlh) * 0.5);
+    scr_draw_snes_panel(_wlx, _wly, _wlw, _wlh, "SOL SYSTEM WAR LEDGER // POPULATION, MANPOWER & WAR SCORE", make_color_rgb(255, 200, 70), true, 0.04);
+
+    // Header Summary Ribbon
+    draw_set_color(make_color_rgb(255, 110, 95));
+    draw_text_transformed(_wlx + 22, _wly + 40, "TOTAL SOL CASUALTIES: " + _fm_wl.format_pop_m(_fm_wl.global_casualties_m), 0.86, 0.86, 0);
+    draw_set_color(make_color_rgb(90, 235, 165));
+    draw_text_transformed(_wlx + 340, _wly + 40, "PMC WAR CONTRIBUTION: " + string(_fm_wl.pmc_war_contribution) + "%  (>=20% = ANNEX RIGHTS)", 0.82, 0.82, 0);
+    var _wcl_hov = point_in_rectangle(_mx, _my, _wlx + _wlw - 114, _wly + 36, _wlx + _wlw - 20, _wly + 62);
+    if (_wcl_hov && _raw_click) { war_ledger_open = false; scr_audio_play_ui("cancel"); }
+    scr_draw_snes_button(_wlx + _wlw - 114, _wly + 36, 94, 26, "[CLOSE]", _wcl_hov, false, make_color_rgb(240, 95, 85));
+
+    // Table Rows for 5 Major Powers
+    var _wf_list = [
+        { k: "faction_a", col: make_color_rgb(90, 175, 255) },
+        { k: "faction_b", col: make_color_rgb(70, 235, 195) },
+        { k: "faction_d", col: make_color_rgb(195, 130, 255) },
+        { k: "faction_f", col: make_color_rgb(255, 95, 85) },
+        { k: "faction_c", col: make_color_rgb(255, 175, 65) }
+    ];
+    for (var _wi = 0; _wi < array_length(_wf_list); _wi++) {
+        var _wfk = _wf_list[_wi].k;
+        var _wcol = _wf_list[_wi].col;
+        var _wd = variable_struct_get(_fm_wl.war_demographics, _wfk);
+        var _ry = _wly + 76 + _wi * 74;
+
+        draw_set_color(make_color_rgb(12, 19, 30));
+        draw_rectangle(_wlx + 20, _ry, _wlx + _wlw - 20, _ry + 66, false);
+        draw_set_color(_wd.capitulated ? make_color_rgb(120, 60, 60) : _wcol);
+        draw_rectangle(_wlx + 20, _ry, _wlx + _wlw - 20, _ry + 66, true);
+
+        // Name + Conscription Law + Armed By PMC Tag
+        draw_set_color(_wcol);
+        draw_text_transformed(_wlx + 32, _ry + 7, _wd.name + (_wd.capitulated ? " [CAPITULATED]" : ""), 0.84, 0.84, 0);
+        var _is_armed = (variable_struct_exists(_fm_wl.mass_production_contracts, _wfk) && variable_struct_get(_fm_wl.mass_production_contracts, _wfk).replaced);
+        if (_is_armed) {
+            draw_set_color(make_color_rgb(90, 245, 150));
+            draw_text_transformed(_wlx + 310, _ry + 8, "★ ARMED BY YOUR PMC (-45% LOSSES)", 0.72, 0.72, 0);
+        }
+        draw_set_color(_wd.conscription_lvl >= 3 ? make_color_rgb(255, 90, 80) : make_color_rgb(255, 210, 90));
+        draw_text_transformed(_wlx + 620, _ry + 8, "LAW: " + _fm_wl.get_conscription_label(_wd.conscription_lvl) + " | WAR SCORE: " + string(_wd.war_score) + "%", 0.74, 0.74, 0);
+
+        // Population, Manpower Bar, Casualties & Exhaustion
+        draw_set_color(make_color_rgb(190, 220, 245));
+        draw_text_transformed(_wlx + 32, _ry + 30, "POP: " + _fm_wl.format_pop_m(_wd.pop_m) + " / " + _fm_wl.format_pop_m(_wd.pop_start_m), 0.74, 0.74, 0);
+        draw_set_color(make_color_rgb(120, 235, 255));
+        draw_text_transformed(_wlx + 215, _ry + 30, "MANPOWER: " + _fm_wl.format_pop_m(_wd.mp_m), 0.74, 0.74, 0);
+        var _mp_bx = _wlx + 375; var _mp_bw = 180;
+        draw_set_color(make_color_rgb(20, 26, 36));
+        draw_rectangle(_mp_bx, _ry + 33, _mp_bx + _mp_bw, _ry + 45, false);
+        draw_set_color(_wd.conscription_lvl >= 3 ? make_color_rgb(255, 85, 80) : make_color_rgb(75, 225, 145));
+        draw_rectangle(_mp_bx, _ry + 33, _mp_bx + floor(_mp_bw * clamp(_wd.mp_m / max(0.1, _wd.mp_max_m), 0, 1)), _ry + 45, false);
+        draw_set_color(make_color_rgb(70, 100, 135));
+        draw_rectangle(_mp_bx, _ry + 33, _mp_bx + _mp_bw, _ry + 45, true);
+
+        draw_set_color(make_color_rgb(255, 135, 115));
+        draw_text_transformed(_wlx + 575, _ry + 30, "CASUALTIES: " + _fm_wl.format_pop_m(_wd.mil_casualties_m + _wd.civ_casualties_m) + " | EXHAUST: " + string(floor(_wd.war_exhaustion)) + "%", 0.72, 0.72, 0);
+    }
+
+    // Bottom Arms Dealer Economy & Refugee Note
+    draw_set_color(make_color_rgb(175, 210, 235));
+    var _ref_note = (_fm_wl.global_casualties_m >= 50.0) ? "WAR REFUGEE SURGE ACTIVE: Displaced ace veterans flooding Hiring Board & Black-Market Salvage!" : "TIP: Extensive/Scraping-Barrel factions pay +25% to +50% more for your Mobile Suits; licensed suits cut their losses by -45%!";
+    draw_text_transformed(_wlx + 22, _wly + _wlh - 36, _ref_note, 0.74, 0.74, 0);
+}
+
+// =========================================================================
+// INTERACTIVE PEACE SETTLEMENT MODAL (UPON FACTION CAPITULATION)
+// =========================================================================
+if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_peace_settlement") && is_struct(obj_FactionManager.pending_peace_settlement)) {
+    var _ps = obj_FactionManager.pending_peace_settlement;
+    draw_set_alpha(0.90); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _psw = 780; var _psh = 380;
+    var _psx = floor((_gw - _psw) * 0.5); var _psy = floor((_gh - _psh) * 0.5);
+    scr_draw_snes_panel(_psx, _psy, _psw, _psh, "SOL PEACE CONFERENCE // " + _ps.faction_name + " CAPITULATED", make_color_rgb(255, 215, 70), true, 0.04);
+
+    draw_set_color(c_white);
+    draw_text_ext_transformed(_psx + 24, _psy + 48, _ps.faction_name + " has exhausted its manpower reserves after suffering " + _ps.casualties_str + " total casualties. With your PMC War Contribution at " + string(obj_FactionManager.pmc_war_contribution) + "%, you hold decisive leverage at the Peace Conference:", 22, 860, 0.84, 0.84, 0);
+
+    var _p1_hov = point_in_rectangle(_mx, _my, _psx + 24, _psy + 150, _psx + _psw - 24, _psy + 202);
+    if (_p1_hov && _raw_click) {
+        var _pr1 = obj_FactionManager.resolve_peace_settlement(1);
+        show_toast(_pr1.msg, _pr1.ok ? c_lime : c_orange);
+        scr_audio_play_ui(_pr1.ok ? "confirm" : "cancel");
+    }
+    scr_draw_snes_button(_psx + 24, _psy + 150, _psw - 48, 52, "1. ANNEX 1-2 PRIME SECTORS FOR YOUR PMC (REQUIRES >=20% CONTRIBUTION)", _p1_hov, false, make_color_rgb(80, 235, 145));
+
+    var _p2_hov = point_in_rectangle(_mx, _my, _psx + 24, _psy + 216, _psx + _psw - 24, _psy + 268);
+    if (_p2_hov && _raw_click) {
+        var _pr2 = obj_FactionManager.resolve_peace_settlement(2);
+        show_toast(_pr2.msg, _pr2.ok ? c_lime : c_orange);
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_psx + 24, _psy + 216, _psw - 48, 52, "2. AUCTION SURRENDERED SECTORS TO RIVAL SUPERPOWERS (+250,000 Cr)", _p2_hov, false, make_color_rgb(255, 205, 65));
+
+    var _p3_hov = point_in_rectangle(_mx, _my, _psx + 24, _psy + 282, _psx + _psw - 24, _psy + 334);
+    if (_p3_hov && _raw_click) {
+        var _pr3 = obj_FactionManager.resolve_peace_settlement(3);
+        show_toast(_pr3.msg, _pr3.ok ? c_lime : c_orange);
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_psx + 24, _psy + 282, _psw - 48, 52, "3. GUARANTEE CLIENT STATE (+40 REP, RESTORES 25% RESERVES & PROTECTS ROYALTIES)", _p3_hov, false, make_color_rgb(90, 215, 255));
 }
 
 // =========================================================================

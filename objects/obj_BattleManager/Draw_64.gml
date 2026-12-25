@@ -938,6 +938,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             scr_territory_recalculate_control_percentages();
                             if (instance_exists(obj_FactionManager)) {
                                 obj_FactionManager.modify_standing(_prev_fac, -15);
+                                if (variable_instance_exists(obj_FactionManager, "inflict_war_casualties")) {
+                                    obj_FactionManager.inflict_war_casualties(_prev_fac, 4.5, 0.4, true);
+                                }
                             }
                             // 20% Salvage Chance on Combat Victory to unearth 1x Rare Periodic Element Dopant!
                             if (irandom(99) < 20) {
