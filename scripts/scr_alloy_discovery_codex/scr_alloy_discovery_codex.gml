@@ -278,3 +278,29 @@ function scr_alloy_codex_get_all() {
     }
     return [];
 }
+
+/// @function scr_alloy_get_target_window(_input_struct)
+/// @description Returns the true safe/optimal Temp & PSI window for ANY procedural ore mix (100% synced with scr_alloy_discovery_analyze).
+function scr_alloy_get_target_window(_input_struct) {
+    var _w  = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_tungsten") ?? 0) : 0;
+    var _c  = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_silica_carb") ?? 0) : 0;
+    var _tr = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_tritium") ?? 0) : 0;
+    var _fx = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_syn_flux") ?? 0) : 0;
+    var _tot = _w + _c + _tr + _fx;
+    if (_tot <= 0) return { t_min: 1800, t_max: 3500, p_min: 500, p_max: 4000, t_opt: 2400, p_opt: 1600 };
+
+    var _melt = (_w * 3422.0 + _c * 3550.0 + _tr * 50.0 + _fx * 1520.0) / _tot;
+    var _c_rat = _c / _tot;
+    var _v_rat = _tr / _tot;
+    var _f_rat = _fx / _tot;
+
+    var _t_min = clamp(floor(_melt * 0.72), 1400, 4000);
+    var _t_max = clamp(floor(_melt + ((_f_rat >= 0.10) ? 1600 : 1200)), _t_min + 400, 4950);
+    if (_v_rat > 0.35 && _f_rat < 0.15) _t_max = min(_t_max, 3450);
+
+    var _p_min = (_c_rat > 0.40) ? 1600 : 200;
+    var _p_max = (_v_rat > 0.30) ? 7500 : 9500;
+    var _t_opt = floor((_t_min + _t_max) * 0.5);
+    var _p_opt = max(_p_min + 400, min(_p_max - 400, floor((_p_min + _p_max) * 0.45)));
+    return { t_min: _t_min, t_max: _t_max, p_min: _p_min, p_max: _p_max, t_opt: _t_opt, p_opt: _p_opt };
+}

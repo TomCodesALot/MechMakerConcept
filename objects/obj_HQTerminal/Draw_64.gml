@@ -3552,12 +3552,53 @@ if (active_tab == 0) {
                 _tgt_bonus = "+45% Railgun Velocity & Shield Pierce"; _tgt_purity = 98; _is_known_tgt = true;
             }
 
+            // For custom experimental mixes, compute the TRUE safe/optimal target window!
+            var _pw_tgt = scr_alloy_get_target_window(crucible_batch);
+            if (!_is_known_tgt) {
+                _tgt_t_min = _pw_tgt.t_min;
+                _tgt_t_max = _pw_tgt.t_max;
+                _tgt_p_min = _pw_tgt.p_min;
+                _tgt_p_max = _pw_tgt.p_max;
+            }
             var _temp_ok = (crucible_temp_c >= _tgt_t_min && crucible_temp_c <= _tgt_t_max);
             var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
+            var _sens_tier = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "crucible_tier")) ? clamp(obj_GameManager.facilities.crucible_tier, 1, 3) : 1;
 
-            // 2. Render Live Stoichiometric Reaction Plaque
+            // 2. Render Live Stoichiometric Reaction Plaque (with Tiered Crucible Sensor Upgrades: T1 Hints -> T2 Band -> T3 Exact + Auto-Tune!)
             var _bw_y = _met_y + 44;
-            scr_draw_snes_panel(_met_x + 16, _bw_y, _met_w - 32, 116, "LIVE STOICHIOMETRIC REACTION PLAQUE", make_color_rgb(100, 220, 255), true);
+            var _sens_lbl = (_sens_tier >= 3) ? "QUANTUM MASS-SPEC [T3]" : ((_sens_tier == 2) ? "SPECTROMETER [T2]" : "ANALOG PYROMETER [T1]");
+            scr_draw_snes_panel(_met_x + 16, _bw_y, _met_w - 32, 116, "REACTION SENSOR // " + _sens_lbl, make_color_rgb(100, 220, 255), true);
+
+            // Sensor Upgrade Button (T1->T2: 25k Cr | T2->T3: 60k Cr) or [AUTO-TUNE] at T3!
+            if (_sens_tier < 3) {
+                var _up_cost = (_sens_tier == 1) ? 25000 : 60000;
+                var _up_x = _met_x + _met_w - 178;
+                var _up_y = _bw_y + 4;
+                var _up_hov = (_mx >= _up_x && _mx <= _up_x + 156 && _my >= _up_y && _my <= _up_y + 20);
+                if (_up_hov && _click && instance_exists(obj_GameManager)) {
+                    if (obj_GameManager.spend_funds(_up_cost)) {
+                        obj_GameManager.facilities.crucible_tier = _sens_tier + 1;
+                        scr_audio_play_ui("confirm");
+                        show_toast("CRUCIBLE SENSORS UPGRADED TO TIER " + string(_sens_tier + 1) + "!", c_lime);
+                    } else {
+                        scr_audio_play_ui("cancel");
+                        show_toast("NEED " + string(_up_cost) + " Cr TO UPGRADE CRUCIBLE SENSORS!", c_red);
+                    }
+                }
+                scr_draw_snes_button(_up_x, _up_y, 156, 20, "UPGRADE T" + string(_sens_tier + 1) + " (" + string(_up_cost div 1000) + "k)", _up_hov, false, make_color_rgb(255, 205, 70));
+            } else {
+                var _at_x = _met_x + _met_w - 134;
+                var _at_y = _bw_y + 4;
+                var _at_hov = (_mx >= _at_x && _mx <= _at_x + 112 && _my >= _at_y && _my <= _at_y + 20);
+                if (_at_hov && _click) {
+                    crucible_temp_c = floor((_tgt_t_min + _tgt_t_max) * 0.5);
+                    crucible_pressure_psi = floor((_tgt_p_min + _tgt_p_max) * 0.5);
+                    chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+                    scr_audio_play_ui("select");
+                    show_toast("QUANTUM MASS-SPEC AUTO-TUNED TO EXACT OPTIMUM!", c_aqua);
+                }
+                scr_draw_snes_button(_at_x, _at_y, 112, 20, "[AUTO-TUNE]", _at_hov, false, make_color_rgb(80, 240, 255));
+            }
 
             // Ingot Swatch Preview
             scr_draw_alloy_swatch(_met_x + 28, _bw_y + 36, 110, 64, crucible_batch);
@@ -3570,9 +3611,25 @@ if (active_tab == 0) {
             draw_set_color(make_color_rgb(255, 215, 80));
             draw_text_transformed(_met_x + 150, _bw_y + 32, _tgt_hdr, min(0.84, (_met_w - 172) / max(1, string_width(_tgt_hdr))), 0.84, 0);
 
-            // Stoichiometric Status Checkmarks (scaled cleanly to 0.76 so Temp & Press never collide!)
-            var _stat_t_str = _temp_ok ? "[TEMP: OPTIMAL " + string(floor(crucible_temp_c)) + "°C]" : ((crucible_temp_c < _tgt_t_min) ? "[TEMP LOW: +" + string(floor(_tgt_t_min - crucible_temp_c)) + "°C]" : "[TEMP HIGH: -" + string(floor(crucible_temp_c - _tgt_t_max)) + "°C]");
-            var _stat_p_str = _psi_ok ? "[PRESS: OPTIMAL]" : ((crucible_pressure_psi < _tgt_p_min) ? "[PRESS LOW: COMPRESS]" : "[PRESS HIGH: VENT]");
+            // Tiered Sensor Readout: T1 = Hot/Cold Directional Hints | T2 = Approximate Band | T3 = Exact Target Numbers!
+            var _stat_t_str = "";
+            var _stat_p_str = "";
+            if (_batch_tot <= 0) {
+                _stat_t_str = "[TEMP: LOAD ORE FIRST]";
+                _stat_p_str = "[PRESS: STANDBY]";
+            } else if (_sens_tier == 1 && !_is_known_tgt) {
+                var _t_gap = (crucible_temp_c < _tgt_t_min) ? (_tgt_t_min - crucible_temp_c) : ((crucible_temp_c > _tgt_t_max) ? (crucible_temp_c - _tgt_t_max) : 0);
+                _stat_t_str = _temp_ok ? "[TEMP: ★ SWEET SPOT ★]" : ((crucible_temp_c < _tgt_t_min) ? ((_t_gap > 600) ? "[TEMP: COLD ▲▲ HEAT UP]" : "[TEMP: WARMING ▲ MORE HEAT]") : "[TEMP: TOO HOT ▼ COOL DOWN]");
+                _stat_p_str = _psi_ok ? "[PRESS: ★ LOCKED ★]" : ((crucible_pressure_psi < _tgt_p_min) ? "[PRESS: LOW ▲ COMPRESS]" : "[PRESS: HIGH ▼ VENT]");
+            } else if (_sens_tier == 2 && !_is_known_tgt) {
+                var _t_mid = round(((_tgt_t_min + _tgt_t_max) * 0.5) / 100) * 100;
+                var _p_mid = round(((_tgt_p_min + _tgt_p_max) * 0.5) / 200) * 200;
+                _stat_t_str = _temp_ok ? ("[TEMP: ★ ~" + string(_t_mid) + "°C OK ★]") : ((crucible_temp_c < _tgt_t_min) ? ("[TEMP ▲ ~" + string(_t_mid) + "°C]") : ("[TEMP ▼ ~" + string(_t_mid) + "°C]"));
+                _stat_p_str = _psi_ok ? "[PRESS: ★ LOCKED ★]" : ((crucible_pressure_psi < _tgt_p_min) ? ("[PRESS ▲ ~" + string(_p_mid) + "]") : ("[PRESS ▼ ~" + string(_p_mid) + "]"));
+            } else {
+                _stat_t_str = _temp_ok ? ("[TEMP: OPTIMAL " + string(floor(crucible_temp_c)) + "°C]") : ((crucible_temp_c < _tgt_t_min) ? ("[NEED " + string(_tgt_t_min) + "-" + string(_tgt_t_max) + "°C ▲]") : ("[OVER " + string(_tgt_t_max) + "°C ▼]"));
+                _stat_p_str = _psi_ok ? "[PRESS: OPTIMAL]" : ((crucible_pressure_psi < _tgt_p_min) ? ("[NEED >" + string(_tgt_p_min) + " PSI ▲]") : ("[LIMIT <" + string(_tgt_p_max) + " PSI ▼]"));
+            }
 
             draw_set_color(_temp_ok ? c_lime : make_color_rgb(255, 160, 60));
             draw_text_transformed(_met_x + 150, _bw_y + 52, _stat_t_str, min(0.76, 215 / max(1, string_width(_stat_t_str))), 0.76, 0);
