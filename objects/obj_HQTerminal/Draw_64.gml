@@ -8240,10 +8240,10 @@ else if (active_tab == 4) {
                 if (_divisions[d].cat == flagship_division_category) array_push(_cat_divs, _divisions[d]);
             }
 
-            // Render 2 Division Cards Side-by-Side with clear vertical hierarchy
+            // Render 2 Division Cards Side-by-Side
             var _card_y_start = _cat_y + _cat_h + 8;
             var _card_w = (_fw - 16) / 2;
-            var _card_h = 245;
+            var _card_h = 250;
 
             for (var cd = 0; cd < array_length(_cat_divs); cd++) {
                 var _div = _cat_divs[cd];
@@ -8258,13 +8258,12 @@ else if (active_tab == 4) {
                 // Division Header & Tier Badge
                 draw_set_color(make_color_rgb(255, 215, 80));
                 draw_text(_card_x + 14, _card_y_start + 8, _div.title);
-
                 draw_set_color(make_color_rgb(0, 220, 255));
                 draw_text(_card_x + _card_w - 110, _card_y_start + 8, "[TIER " + string(_cur_t) + " / 5]");
 
                 // 5 Visual Progression Pips
                 var _pip_x_start = _card_x + 14;
-                var _pip_y = _card_y_start + 28;
+                var _pip_y = _card_y_start + 30;
                 for (var p = 1; p <= 5; p++) {
                     var _px = _pip_x_start + (p - 1) * 24;
                     var _p_unlocked = (p <= _cur_t);
