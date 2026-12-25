@@ -384,12 +384,10 @@ crucible_compress = function(_delta) {
 
 crucible_vent = function() {
     crucible_pressure_psi = max(14.7, crucible_pressure_psi - 800.0);
-    crucible_temp_c = max(25.0, crucible_temp_c - 150.0);
-    volatility_meter = max(0.0, volatility_meter - 35.0);
+    volatility_meter = max(0.0, volatility_meter - 45.0);
     scr_audio_play_sfx(snd_mech_boost, 0.75, 0.12);
     crucible_shake = 6.0;
-    chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
-    show_toast("VENT VALVES OPENED: -800 PSI / -35% VOLATILITY", c_aqua);
+    show_toast("VENT VALVES OPENED: -800 PSI / -45% VOLATILITY (Temp Held!)", c_aqua);
 };
 
 crucible_load_mat = function(_mat_id) {
@@ -400,7 +398,7 @@ crucible_load_mat = function(_mat_id) {
         variable_struct_set(crucible_batch, _mat_id, (variable_struct_get(crucible_batch, _mat_id) ?? 0) + 1);
         scr_audio_play_ui("click");
         if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-            volatility_meter = min(100, volatility_meter + 25.0);
+            volatility_meter = min(65, volatility_meter + 10.0);
         }
         show_toast("HOPPER LOADED: +1 " + _mat_id, c_lime);
     } else {

@@ -3616,9 +3616,10 @@ if (active_tab == 0) {
                     repeat (_al.c)  crucible_load_mat("mat_silica_carb");
                     repeat (_al.tr) crucible_load_mat("mat_tritium");
                     repeat (_al.fx) crucible_load_mat("mat_syn_flux");
-                    // Auto-dial optimal Temp & PSI so 1-click recipe selection is crisp & frustration-free!
+                    // Auto-dial optimal Temp & PSI + stabilize Volatility so 1-click Master Recipes never explode!
                     crucible_temp_c = _al.t_set;
                     crucible_pressure_psi = _al.p_set;
+                    volatility_meter = 0.0;
                     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
                     show_toast("PRIMED: " + _al.name + " (" + string(_al.t_set) + "°C / " + string(_al.p_set) + " PSI) — Click COOK & QUENCH!", c_lime);
                     scr_audio_play_ui("select");
