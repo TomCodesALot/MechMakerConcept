@@ -6506,33 +6506,75 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(200, 220, 240));
                 draw_text(_mw_x + 90, _mw_y + 290, "Wait for unlock, then press [1-4] or click in order (+14% DMG; 1 mistake ends stage!).");
             } else {
-                // Stage 6 (build_mg_stage == 5): Full Rollout Results Screen
-                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 120, _mw_y + 295, 1.05, 1.05, 0, c_white, 1.0);
-                var _sm = is_struct(build_mg_summary) ? build_mg_summary : { mech_name: "Prototype MS", grade: "A-GRADE", hp_pct: 8, move_bonus: 0, acc_bonus: 5, ap_bonus: 0, dmg_pct: 7 };
+                // Stage 6 (build_mg_stage == 5): Full Engineering Spec Sheet vs. Military Benchmark & Buyer Appraisal!
+                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 104, _mw_y + 265, 1.0, 1.0, 0, c_white, 1.0);
+                var _sm = is_struct(build_mg_summary) ? build_mg_summary : { mech_name: "Prototype MS", grade: "A", hp_pct: 8, move_bonus: 0, acc_bonus: 5, ap_bonus: 0, dmg_pct: 7, final_hull: 820, final_spd: 62, final_dmg: 120, final_ap: 8, final_mv: 4, final_acc: 89, alloy_name: "Vanguard Composite", alloy_trait: "Kinetic Hardened", ter_score: 82, col_score: 76, zai_score: 79 };
+                var _fh = variable_struct_get(_sm, "final_hull") ?? 800;
+                var _fs = variable_struct_get(_sm, "final_spd") ?? 60;
+                var _fd = variable_struct_get(_sm, "final_dmg") ?? 120;
+                var _fa = variable_struct_get(_sm, "final_ap") ?? 8;
+                var _fmv = variable_struct_get(_sm, "final_mv") ?? 4;
+                var _facc = variable_struct_get(_sm, "final_acc") ?? 88;
+                var _tank_ratio = string_format(_fh / 240.0, 1, 1);
+
+                // Left Badge under Sprite: Benchmark vs Era-0 Tank
+                draw_set_color(make_color_rgb(255, 215, 75));
+                draw_text_transformed(_mw_x + 24, _mw_y + 278, "GRADE: [" + string(_sm.grade) + "-TIER]", 0.86, 0.86, 0);
+                draw_set_color(make_color_rgb(90, 245, 155));
+                draw_text_transformed(_mw_x + 24, _mw_y + 298, _tank_ratio + "x TERRAN TANK HULL", 0.72, 0.72, 0);
+
+                // Right Column: Real Combat Specs & Calibration Deltas
+                var _sx0 = _mw_x + 205;
                 draw_set_color(make_color_rgb(255, 220, 80));
-                draw_text(_mw_x + 230, _mw_y + 108, "UNIT: " + string(_sm.mech_name));
+                draw_text_transformed(_sx0, _mw_y + 98, "UNIT: " + string(_sm.mech_name), min(0.90, 455 / max(1, string_width("UNIT: " + string(_sm.mech_name)))), 0.90, 0);
+                draw_set_color(make_color_rgb(130, 225, 255));
+                var _al_line = "ALLOY: " + string(variable_struct_get(_sm, "alloy_name") ?? "Custom") + " [" + string(variable_struct_get(_sm, "alloy_trait") ?? "Sintered") + "]";
+                draw_text_transformed(_sx0, _mw_y + 118, _al_line, min(0.76, 455 / max(1, string_width(_al_line))), 0.76, 0);
+
+                draw_set_color(make_color_rgb(14, 22, 34));
+                draw_rectangle(_sx0, _mw_y + 138, _mw_x + 662, _mw_y + 218, false);
+                draw_set_color(make_color_rgb(55, 110, 165));
+                draw_rectangle(_sx0, _mw_y + 138, _mw_x + 662, _mw_y + 218, true);
+
                 draw_set_color(c_lime);
-                draw_text(_mw_x + 230, _mw_y + 132, "OVERALL ASSEMBLY GRADE: [" + string(_sm.grade) + "]");
+                draw_text_transformed(_sx0 + 10, _mw_y + 144, "HULL HP: " + string(_fh) + " (+" + string(_sm.hp_pct) + "%)", 0.78, 0.78, 0);
+                draw_text_transformed(_sx0 + 235, _mw_y + 144, "MAX AP: " + string(_fa) + " (+" + string(_sm.ap_bonus) + ")", 0.78, 0.78, 0);
+                draw_set_color(make_color_rgb(255, 195, 85));
+                draw_text_transformed(_sx0 + 10, _mw_y + 166, "FIREPOWER: " + string(_fd) + " DMG (+" + string(_sm.dmg_pct) + "%)", 0.78, 0.78, 0);
+                draw_text_transformed(_sx0 + 235, _mw_y + 166, "MOVE: " + string(_fmv) + " HEX (+" + string(_sm.move_bonus) + ")", 0.78, 0.78, 0);
+                draw_set_color(make_color_rgb(120, 220, 255));
+                draw_text_transformed(_sx0 + 10, _mw_y + 188, "SPEED: " + string(_fs) + " km/h", 0.78, 0.78, 0);
+                draw_text_transformed(_sx0 + 235, _mw_y + 188, "ACCURACY: " + string(_facc) + "% (+" + string(_sm.acc_bonus) + "%)", 0.78, 0.78, 0);
 
-                draw_set_color(make_color_rgb(180, 230, 255));
-                draw_text(_mw_x + 230, _mw_y + 166, "1. ALLOY FITTING:   +" + string(_sm.hp_pct) + "% Hull Integrity");
-                draw_text(_mw_x + 230, _mw_y + 190, "2. LEG ACTUATORS:   +" + string(_sm.move_bonus) + " Movement Range");
-                draw_text(_mw_x + 230, _mw_y + 214, "3. EYE SENSORS:     +" + string(_sm.acc_bonus) + "% Targeting Accuracy");
-                draw_text(_mw_x + 230, _mw_y + 238, "4. REACTOR CORE:    +" + string(_sm.ap_bonus) + " Max AP");
-                draw_text(_mw_x + 230, _mw_y + 262, "5. WEAPON BORE:     +" + string(_sm.dmg_pct) + "% Weapon Damage");
+                // Live Military Buyer Appraisal Preview
+                var _ts = variable_struct_get(_sm, "ter_score") ?? 80;
+                var _cs = variable_struct_get(_sm, "col_score") ?? 74;
+                var _zs = variable_struct_get(_sm, "zai_score") ?? 78;
+                draw_set_color(make_color_rgb(24, 20, 12));
+                draw_rectangle(_sx0, _mw_y + 226, _mw_x + 662, _mw_y + 298, false);
+                draw_set_color(make_color_rgb(235, 185, 65));
+                draw_rectangle(_sx0, _mw_y + 226, _mw_x + 662, _mw_y + 298, true);
+                draw_set_color(make_color_rgb(255, 220, 95));
+                draw_text_transformed(_sx0 + 10, _mw_y + 232, "MILITARY PROCUREMENT APPRAISAL (PROVE IT IN LIVE TRIAL FOR BIDS!):", 0.72, 0.72, 0);
+                draw_set_color(make_color_rgb(130, 195, 255));
+                draw_text_transformed(_sx0 + 10, _mw_y + 250, "TERRAN COALITION: " + string(_ts) + "/100 (Est. " + string(55 + _ts) + "k Cr)", 0.74, 0.74, 0);
+                draw_set_color(make_color_rgb(120, 240, 185));
+                draw_text_transformed(_sx0 + 240, _mw_y + 250, "COLONY LEAGUE: " + string(_cs) + "/100", 0.74, 0.74, 0);
+                draw_set_color(make_color_rgb(210, 165, 255));
+                draw_text_transformed(_sx0 + 10, _mw_y + 270, "APEX ZAIBATSU: " + string(_zs) + "/100 (Est. " + string(55 + _zs) + "k Cr)", 0.74, 0.74, 0);
 
-                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 210, _mw_y + 312, _mw_x + 410, _mw_y + 356);
+                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 312, _mw_x + 405, _mw_y + 356);
                 if (_done_hov && _click) {
                     weld_active = false;
                     scr_audio_play_ui("confirm");
                     show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + "!", c_lime);
                 }
-                scr_draw_snes_button(_mw_x + 210, _mw_y + 312, 200, 44, "[COMMISSION TO HANGAR]", _done_hov, false, make_color_rgb(70, 230, 140));
+                scr_draw_snes_button(_mw_x + 205, _mw_y + 312, 200, 44, "[COMMISSION TO HANGAR]", _done_hov, false, make_color_rgb(70, 230, 140));
 
-                var _wmap_hov = point_in_rectangle(_mx, _my, _mw_x + 420, _mw_y + 312, _mw_x + 660, _mw_y + 356);
+                var _wmap_hov = point_in_rectangle(_mx, _my, _mw_x + 415, _mw_y + 312, _mw_x + 662, _mw_y + 356);
                 if (_wmap_hov && _click) {
                     weld_active = false;
-                    // Auto-slot the brand-new custom mech into Lead Slot 0 & launch an instant Proving Grounds Test Battle!
+                    // Auto-slot the brand-new custom mech into Lead Slot 0 & launch a Live Military Adoption Trial!
                     if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
                         var _new_idx = max(0, array_length(obj_GameManager.inventory.deployable_mechs) - 1);
                         var _new_sortie = [_new_idx];
@@ -6543,7 +6585,7 @@ else if (active_tab == 1) {
                         obj_GameManager.selected_sortie_indices = _new_sortie;
                         obj_GameManager.active_combat_context = {
                             sector_id: "space_kepler_haven",
-                            sector_name: "HEPHAESTUS PROVING GROUNDS // LIVE TEST",
+                            sector_name: "MILITARY ADOPTION TRIAL // LIVE PROVING GROUNDS",
                             region: "SPACE",
                             subregion: "ORBITAL RANGE",
                             controlling_faction: "faction_c",
@@ -6551,13 +6593,15 @@ else if (active_tab == 1) {
                             garrison_unit: "Target Drone Wing",
                             is_invasion: false,
                             is_proving_trial: true,
+                            trial_mech_name: string(_sm.mech_name),
+                            trial_mech_grade: string(_sm.grade),
                             mission_objective: "ELIMINATE"
                         };
                     }
                     scr_audio_play_ui("confirm");
                     if (room_exists(rm_combat)) room_goto(rm_combat);
                 }
-                scr_draw_snes_button(_mw_x + 420, _mw_y + 312, 240, 44, ">> TEST-DRIVE IN BATTLE! <<", _wmap_hov, false, make_color_rgb(255, 200, 70));
+                scr_draw_snes_button(_mw_x + 415, _mw_y + 312, 247, 44, ">> MILITARY ADOPTION TRIAL! <<", _wmap_hov, false, make_color_rgb(255, 200, 70));
             }
         }
     }

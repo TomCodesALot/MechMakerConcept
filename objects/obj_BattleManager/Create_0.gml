@@ -131,6 +131,7 @@ auto_combat_timer = 0;
 combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for Split/Reorg/Orbital/Auto
 spirit_tray_open = false;    // SRW Spirit Command Tray ([K] SKILL)
 selected_combat_stance = "VOLLEY"; // Gihren's Greed Combat Stance (VOLLEY / CHARGE / DEFEND)
+trial_max_single_hit = 0;          // Tracks peak allied hit damage during Military Adoption Trials
 queued_attack_orders = [];         // Gihren's Greed Simultaneous Order Queue (executed on End Turn!)
 executing_queued_orders = false;
 
@@ -4873,6 +4874,7 @@ update_battle_cinematic = function() {
                 // Deduct modular limb damage (Unified Hull HP)
                 var _limb = variable_struct_get(_def.components, _part);
                 _limb.cur = max(0, _limb.cur - _dmg);
+                if (is_struct(_atk) && _atk.team == "ALLIED" && _dmg > trial_max_single_hit) trial_max_single_hit = _dmg;
 
                 // Hex-Stack Splash Damage: A successful hit splashes ALL other units stacked on that hex (55% DMG)!
                 var _def_hex_stk = get_stack_at_tile(_def.grid_c, _def.grid_r, _def.team);
@@ -5195,6 +5197,7 @@ skip_battle_cinematic = function() {
 
             var _limb = variable_struct_get(_def.components, _part);
             _limb.cur = max(0, _limb.cur - _dmg);
+            if (is_struct(_atk) && _atk.team == "ALLIED" && _dmg > trial_max_single_hit) trial_max_single_hit = _dmg;
             add_log("[HIT] " + _atk.callsign + " struck " + _def.callsign + " for " + string(_dmg) + " HULL damage!");
 
             // Hex-Stack Splash Damage on Skip (55% DMG to all other units stacked on that hex!)

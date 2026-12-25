@@ -128,9 +128,28 @@ if (_ret_hov && _click) {
 }
 scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, "[ESC: RETREAT HQ]", _ret_hov, false, make_color_rgb(220, 80, 50));
 
-// 1b. PROLOGUE AMBUSH DIRECTIVE (DOC 51)
+// 1b. PROLOGUE AMBUSH OR LIVE MILITARY ADOPTION TRIAL SCOREBOARD
 var _is_prologue_combat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
-var _has_top_ribbon = (_is_prologue_combat || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4));
+var _is_trial_combat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
+var _has_top_ribbon = (_is_prologue_combat || _is_trial_combat || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4));
+if (_is_trial_combat) {
+    var _tr_lead = (array_length(units) > 0 && units[0].team == "ALLIED") ? units[0] : undefined;
+    var _tr_hp_ok = (!is_undefined(_tr_lead) && !_tr_lead.is_destroyed && (_tr_lead.components.torso.cur / max(1, _tr_lead.components.torso.max)) >= 0.70);
+    var _tr_spd_ok = (turn_number <= 3);
+    var _tr_dmg_ok = ((variable_instance_exists(id, "trial_max_single_hit") ? trial_max_single_hit : 0) >= 140);
+    var _tr_pts = (_tr_hp_ok ? 30 : 10) + (_tr_spd_ok ? 40 : 15) + (_tr_dmg_ok ? 30 : 10);
+    var _pb_y = 50;
+    var _pb_w = min(_gw - 40, stack_drawer_x - 36);
+    var _pb_h = 24;
+    draw_set_color(make_color_rgb(26, 22, 10));
+    draw_rectangle(20, _pb_y, 20 + _pb_w, _pb_y + _pb_h, false);
+    draw_set_color(make_color_rgb(255, 205, 65));
+    draw_rectangle(20, _pb_y, 20 + _pb_w, _pb_y + _pb_h, true);
+    draw_set_color(make_color_rgb(255, 230, 115));
+    var _tr_txt = "★ ADOPTION TRIAL [" + string(_tr_pts) + "/100]  |  HULL>70%: " + (_tr_hp_ok ? "PASS" : "LOW") + "  |  CLEAR<=3T: " + (_tr_spd_ok ? "ON PACE" : "SLOW") + "  |  140+ HIT: " + (_tr_dmg_ok ? "PASS (" + string(trial_max_single_hit) + ")" : string(trial_max_single_hit) + "/140") + "  |  OBSERVERS: BRIGGS / ZHAO / KURODA";
+    var _tr_sc_b = min(0.80, (_pb_w - 16) / max(1, string_width(_tr_txt)));
+    draw_text_transformed(28, _pb_y + 5, _tr_txt, _tr_sc_b, _tr_sc_b, 0);
+}
 if (_is_prologue_combat) {
     var _pb_y = 50;
     var _pb_w = min(_gw - 40, stack_drawer_x - 36);
@@ -730,12 +749,89 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_rectangle(_mw_x, _mw_y, _mw_x + _mw_w, _mw_y + _mw_h, true);
 
     var _is_prologue_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
+    var _is_trial_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
     draw_set_color(_is_win ? make_color_rgb(80, 255, 120) : make_color_rgb(255, 80, 80));
-    var _aar_hdr = _is_prologue_aar
-        ? (_is_win ? "== PROLOGUE VICTORY // DOCKING BAY SECURED ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==")
-        : (_is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // SQUADRON DESTROYED ==");
+    var _aar_hdr = _is_trial_aar
+        ? (_is_win ? "== MILITARY ADOPTION TRIAL COMPLETE // COMPETING FACTION BIDS ==" : "== ADOPTION TRIAL FAILED // RETURN TO HANGAR ==")
+        : (_is_prologue_aar
+            ? (_is_win ? "== PROLOGUE VICTORY // DOCKING BAY SECURED ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==")
+            : (_is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // SQUADRON DESTROYED =="));
     var _aar_sc = min(1.0, (_mw_w - 60) / max(1, string_width(_aar_hdr)));
     draw_text_transformed(_mw_x + 30, _mw_y + 24, _aar_hdr, _aar_sc, _aar_sc, 0);
+
+    // LIVE MILITARY ADOPTION VERDICT & COMPETING BIDS (When winning a Proving Grounds Trial!)
+    if (_is_win && _is_trial_aar) {
+        var _tctx = obj_GameManager.active_combat_context;
+        var _tm_name = variable_struct_get(_tctx, "trial_mech_name") ?? "Prototype MS";
+        var _tm_grd  = variable_struct_get(_tctx, "trial_mech_grade") ?? "A";
+        var _t_lead = (array_length(units) > 0 && units[0].team == "ALLIED") ? units[0] : undefined;
+        var _t_hp_ok = (!is_undefined(_t_lead) && !_t_lead.is_destroyed && (_t_lead.components.torso.cur / max(1, _t_lead.components.torso.max)) >= 0.70);
+        var _t_spd_ok = (turn_number <= 3);
+        var _t_dmg_ok = ((variable_instance_exists(id, "trial_max_single_hit") ? trial_max_single_hit : 0) >= 140);
+        var _t_score = (_t_hp_ok ? 30 : 12) + (_t_spd_ok ? 40 : 18) + (_t_dmg_ok ? 30 : 12);
+
+        draw_set_color(make_color_rgb(255, 220, 85));
+        draw_text_transformed(_mw_x + 30, _mw_y + 58, "EVALUATED UNIT: " + _tm_name + "  |  TRIAL SCORE: " + string(_t_score) + "/100  |  PEAK HIT: " + string(trial_max_single_hit) + " DMG", 0.78, 0.78, 0);
+        draw_set_color(make_color_rgb(175, 220, 250));
+        draw_text_transformed(_mw_x + 30, _mw_y + 80, "Survivability (>70% Hull): " + (_t_hp_ok ? "PASS (+30)" : "PARTIAL (+12)") + "  |  Lethality (<=3T): " + (_t_spd_ok ? "PASS (+40)" : "SLOW (+18)") + "  |  Firepower: " + (_t_dmg_ok ? "PASS (+30)" : "PARTIAL (+12)"), 0.72, 0.72, 0);
+
+        var _bids = [
+            { fid: "faction_a", name: "TERRAN COALITION",    obs: "Gen. Briggs", spr: spr_portrait_briggs, pay: 85000 + _t_score * 500, roy: 10000 + _t_score * 60, col: make_color_rgb(110, 185, 255) },
+            { fid: "faction_b", name: "OUTER COLONY LEAGUE", obs: "Adm. Zhao",   spr: spr_portrait_zhao,   pay: 80000 + _t_score * 550, roy: 11000 + _t_score * 55, col: make_color_rgb(100, 235, 185) },
+            { fid: "faction_d", name: "APEX ZAIBATSU",       obs: "Dir. Kuroda", spr: spr_portrait_kuroda, pay: 95000 + _t_score * 480, roy: 9500 + _t_score * 65,  col: make_color_rgb(205, 155, 255) }
+        ];
+        for (var bi = 0; bi < 3; bi++) {
+            var _bd = _bids[bi];
+            var _by_b = _mw_y + 110 + bi * 74;
+            draw_set_color(make_color_rgb(18, 26, 38));
+            draw_rectangle(_mw_x + 28, _by_b, _mw_x + _mw_w - 28, _by_b + 64, false);
+            draw_set_color(_bd.col);
+            draw_rectangle(_mw_x + 28, _by_b, _mw_x + _mw_w - 28, _by_b + 64, true);
+            if (sprite_exists(_bd.spr)) draw_sprite_stretched(_bd.spr, 0, _mw_x + 34, _by_b + 6, 52, 52);
+            draw_set_color(_bd.col);
+            draw_text_transformed(_mw_x + 96, _by_b + 8, _bd.name + " (" + _bd.obs + ")", 0.80, 0.80, 0);
+            draw_set_color(c_white);
+            draw_text_transformed(_mw_x + 96, _by_b + 28, "SIGNING BONUS: +" + string(_bd.pay) + " Cr  |  ROYALTY: +" + string(_bd.roy) + " Cr/Turn  |  +20 Standing", 0.72, 0.72, 0);
+            var _sb_x = _mw_x + _mw_w - 196;
+            var _sb_y = _by_b + 16;
+            var _sb_hov = (_mx >= _sb_x && _mx <= _sb_x + 160 && _my >= _sb_y && _my <= _sb_y + 32);
+            if (_sb_hov && _click) {
+                obj_GameManager.add_funds(_bd.pay);
+                obj_GameManager.total_sorties_won += 1;
+                if (instance_exists(obj_FactionManager)) {
+                    obj_FactionManager.modify_standing(_bd.fid, 20);
+                    if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _bd.fid)) {
+                        var _mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _bd.fid);
+                        _mpc.replaced = true;
+                        _mpc.replacement_name = _tm_name;
+                        _mpc.exported_grade = _tm_grd;
+                        _mpc.royalty_per_turn = _bd.roy;
+                    }
+                }
+                array_push(obj_GameManager.last_turn_events, "★ MILITARY ADOPTION CONTRACT SIGNED: " + _bd.name + " adopted " + _tm_name + " (+" + string(_bd.pay) + " Cr & +" + string(_bd.roy) + " Cr/T)!");
+                obj_GameManager.active_combat_context = undefined;
+                scr_audio_play_ui("confirm");
+                if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
+            }
+            scr_draw_snes_button(_sb_x, _sb_y, 160, 32, "SIGN CONTRACT", _sb_hov, false, _bd.col);
+        }
+
+        // Option 4: Keep Prototype Exclusive for PMC Squad
+        var _kp_x = _mw_x + 160;
+        var _kp_y = _mw_y + 356;
+        var _kp_w = 360;
+        var _kp_h = 44;
+        var _kp_hov = (_mx >= _kp_x && _mx <= _kp_x + _kp_w && _my >= _kp_y && _my <= _kp_y + _kp_h);
+        if (_kp_hov && _click) {
+            obj_GameManager.add_funds(35000);
+            obj_GameManager.total_sorties_won += 1;
+            scr_research_add_eureka("trial_telemetry", 0.35);
+            obj_GameManager.active_combat_context = undefined;
+            scr_audio_play_ui("confirm");
+            if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
+        }
+        scr_draw_snes_button(_kp_x, _kp_y, _kp_w, _kp_h, "[KEEP FOR PMC SQUAD (+35k Cr & +42 R&D)]", _kp_hov, false, make_color_rgb(80, 240, 145));
+    } else {
 
     draw_set_color(c_white);
     draw_text(_mw_x + 30, _mw_y + 55, "AFTER-ACTION SUMMARY:");
@@ -956,6 +1052,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_set_color(c_white);
     var _btn_txt = _is_prologue_aar ? "[>> DOCK WITH HEPHAESTUS // REBOOT TACTICAL CORE >>]" : "[PROCEED TO HQ COMMAND TERMINAL]";
     draw_text(_btn_p_x + 16, _btn_p_y + 12, _btn_txt);
+    }
 }
 
 // =========================================================================

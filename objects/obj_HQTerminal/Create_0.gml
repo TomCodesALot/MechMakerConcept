@@ -947,6 +947,36 @@ weld_complete_calibration = function(_perfect) {
             }
         }
     }
+    // Capture REAL final combat stats & Live Military Buyer Appraisals for Rollout Spec Sheet!
+    var _final_hull = 800;
+    var _final_spd  = 60;
+    var _final_dmg  = 110;
+    var _final_ap   = 8 + _ap_b;
+    var _final_mv   = 4 + _mv_b;
+    var _final_acc  = 84 + _acc_b;
+    var _al_name    = "Vanguard Composite";
+    var _al_trait   = "Standard Alloy";
+    if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+        var _fm_last = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
+        if (is_struct(_fm_last)) {
+            _final_hull = max(450, floor((variable_struct_get(_fm_last, "armor_rating") ?? 1000) * 0.55 * (1.0 + _hp_pct / 100.0)));
+            _final_spd  = variable_struct_get(_fm_last, "speed") ?? 60;
+            if (variable_struct_exists(_fm_last, "part_composition") && is_struct(_fm_last.part_composition) && variable_struct_exists(_fm_last.part_composition, "weapon")) {
+                _final_dmg = floor((variable_struct_get(_fm_last.part_composition.weapon, "damage") ?? 120) * (1.0 + _dmg_pct / 100.0));
+            }
+            var _faid = variable_struct_get(_fm_last, "alloy_id") ?? "alloy_vanguard_comp";
+            if (variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _faid)) {
+                var _acat = variable_struct_get(obj_GameManager.alloy_catalog, _faid);
+                _al_name = variable_struct_get(_acat, "name") ?? _faid;
+                _al_trait = variable_struct_get(_acat, "trait_name") ?? "Custom Sintered";
+            }
+        }
+    }
+    var _grd_bon = (_grade == "S") ? 18 : ((_grade == "A") ? 12 : ((_grade == "B") ? 6 : 0));
+    var _ter_sc  = clamp(45 + floor(_final_hull / 28) + _grd_bon, 40, 99);
+    var _col_sc  = clamp(42 + floor(_final_spd * 0.65) + _grd_bon, 40, 99);
+    var _zai_sc  = clamp(44 + floor(_final_dmg * 0.30) + _grd_bon, 40, 99);
+
     build_mg_summary = {
         mech_name: _built_name,
         grade: _grade,
@@ -954,7 +984,18 @@ weld_complete_calibration = function(_perfect) {
         move_bonus: _mv_b,
         acc_bonus: _acc_b,
         ap_bonus: _ap_b,
-        dmg_pct: _dmg_pct
+        dmg_pct: _dmg_pct,
+        final_hull: _final_hull,
+        final_spd: _final_spd,
+        final_dmg: _final_dmg,
+        final_ap: _final_ap,
+        final_mv: _final_mv,
+        final_acc: _final_acc,
+        alloy_name: _al_name,
+        alloy_trait: _al_trait,
+        ter_score: _ter_sc,
+        col_score: _col_sc,
+        zai_score: _zai_sc
     };
     scr_audio_play_ui("confirm");
 };
