@@ -2400,7 +2400,8 @@ if (instance_exists(obj_GameManager)) {
                         units[u].mech_type = _cpk.mtype;
                         units[u].sprite_asset = _cpk.spr;
                         units[u].callsign = _cpk.cname + " #" + string(_cv_i + 1);
-                        // Gihren's Greed MS Supremacy: Conventional tanks/aircraft have fragile hulls vs Mobile Suits!
+                        // Gihren's Greed MS Supremacy: Conventional tanks/aircraft have fragile hulls & low evasion vs Mobile Suits!
+                        units[u].evasion = min(units[u].evasion, 25);
                         if (variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
                             units[u].components.torso.max = max(120, floor(units[u].components.torso.max * 0.58));
                             units[u].components.torso.cur = units[u].components.torso.max;
@@ -3312,9 +3313,19 @@ calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
     if (variable_struct_exists(_atk, "is_overheated") && _atk.is_overheated) _base -= 20;
     if (!_atk.components.head.intact) _base -= 40;
     if (!_def.components.legs.intact) _eva = 0;
-    var _cov = (grid_cover[_def.grid_c][_def.grid_r] == 1) ? 25 : ((grid_cover[_def.grid_c][_def.grid_r] == 2) ? 40 : 0);
+    var _cov = (grid_cover[_def.grid_c][_def.grid_r] == 1) ? 15 : ((grid_cover[_def.grid_c][_def.grid_r] == 2) ? 25 : 0);
     if (!is_undefined(_wpn) && variable_struct_exists(_wpn, "proj_type")) {
         if (_wpn.proj_type == "KINETIC_CANNON" || _wpn.proj_type == "MISSILE" || _wpn.proj_type == "TACHYON_BEAM") {
+            _cov = floor(_cov * 0.50);
+        }
+    }
+    // Mobile Suit Panoramic Fire-Control Supremacy vs Conventional Era-0 Vehicles (tanks, choppers, jets!)
+    var _atk_is_v_hc = (string_copy(string(variable_struct_get(_atk, "mech_type") ?? ""), 1, 4) == "veh_");
+    var _def_is_v_hc = (string_copy(string(variable_struct_get(_def, "mech_type") ?? ""), 1, 4) == "veh_");
+    if (_def_is_v_hc) {
+        _eva = min(_eva, 28);
+        if (!_atk_is_v_hc) {
+            _base += 22;
             _cov = floor(_cov * 0.50);
         }
     }
@@ -3342,7 +3353,7 @@ calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
 
     var _elev_diff = _atk.elev - _def.elev;
     var _elev_bonus = (_elev_diff > 0) ? (_elev_diff * 10) : (_elev_diff * 15);
-    return clamp(_base - (_eva * 0.40) - _cov - (_dist * 2) + _elev_bonus, 15, 95);
+    return clamp(round(_base - (_eva * 0.28) - _cov - (_dist * 2) + _elev_bonus), 25, 98);
 };
 
 // 10. Recompute Movement Tiles for Selected Unit with Dynamic Terrain Costs
