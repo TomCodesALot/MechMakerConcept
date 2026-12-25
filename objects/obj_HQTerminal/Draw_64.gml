@@ -5871,6 +5871,41 @@ else if (active_tab == 1) {
                 }
                 scr_draw_snes_button(_rf3_x, _rf_y, _rf_w, 24, "PAINT: " + mech_paint_schemes[_cur_pidx].name, _rf3_hov, (_cur_pidx > 0), (_cur_pidx > 0) ? mech_paint_schemes[_cur_pidx].color : make_color_rgb(160, 190, 220));
 
+                // 1-Click Submit Selected Fleet Mech to Live Military Adoption Trial (with Combat Pedigree!)
+                var _tr_row_y = _rf_y + 28;
+                var _tr_bw = floor((_fl_rw - 196) / 3);
+                draw_set_color(make_color_rgb(255, 215, 85));
+                draw_text_transformed(_fl_rx + 22, _tr_row_y + 3, "SUBMIT TO TRIAL:", 0.70, 0.70, 0);
+                var _fl_t_btns = [
+                    { fid: "faction_a", lbl: "TERRAN",   col: make_color_rgb(115, 190, 255) },
+                    { fid: "faction_b", lbl: "COLONY",   col: make_color_rgb(105, 240, 190) },
+                    { fid: "faction_d", lbl: "ZAIBATSU", col: make_color_rgb(205, 160, 255) }
+                ];
+                for (var _ftb = 0; _ftb < 3; _ftb++) {
+                    var _ftbx = _fl_rx + 162 + _ftb * (_tr_bw + 6);
+                    var _ftb_hov = point_in_rectangle(_mx, _my, _ftbx, _tr_row_y, _ftbx + _tr_bw, _tr_row_y + 20);
+                    if (_ftb_hov && _click) {
+                        var _m_kills = variable_struct_get(_sel_m, "kills") ?? 0;
+                        var _m_sorties = variable_struct_get(_sel_m, "sorties_survived") ?? 0;
+                        var _m_ped = clamp(_m_kills * 2 + _m_sorties, 0, 10);
+                        var _m_sm = {
+                            mech_name: string(variable_struct_get(_sel_m, "name") ?? "Prototype MS"),
+                            grade: string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B")),
+                            mech_spr: variable_struct_get(_sel_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+                            mech_col: variable_struct_get(_sel_m, "custom_paint_color") ?? c_white,
+                            alloy_name: string(variable_struct_get(_sel_m, "alloy_name") ?? "Foundry Composite"),
+                            final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),
+                            final_spd: variable_struct_get(_sel_m, "speed_rating") ?? 60,
+                            final_dmg: variable_struct_get(_sel_m, "weapon_damage") ?? 120,
+                            final_ap: variable_struct_get(_sel_m, "max_ap") ?? 8,
+                            final_acc: 88,
+                            pedigree_bonus: _m_ped
+                        };
+                        start_military_trial_showcase(_fl_t_btns[_ftb].fid, _m_sm);
+                    }
+                    scr_draw_snes_button(_ftbx, _tr_row_y, _tr_bw, 20, _fl_t_btns[_ftb].lbl, _ftb_hov, false, _fl_t_btns[_ftb].col);
+                }
+
                 // 4-Slot Active Sortie Squadron Strip + [AUTO-ASSIGN BEST PILOTS]
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text_transformed(_fl_rx + 16, _fl_y + 246, "ACTIVE SORTIE SQUAD:", 0.82, 0.82, 0);
@@ -12533,97 +12568,172 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         draw_set_color(c_white);
         draw_text_ext_transformed(_vx + 86, _vy + 300, "\"" + _vq + "\"", 20, 315, 0.66, 0.66, 0);
 
-        // Right Card: 4 Trial Category Scores + Doctrine Replacement Stamp
+        // Right Card: Head-to-Head Rival Fly-Off Scorecard + Doctrine Weights
         var _rx = _vx + 326;
         var _rw = _vw - 326;
         draw_set_color(make_color_rgb(14, 22, 34));
         draw_rectangle(_rx, _vy, _rx + _rw, _vy + 356, false);
-        draw_set_color(make_color_rgb(255, 210, 75));
+        draw_set_color(_ts.won_flyoff ? make_color_rgb(255, 210, 75) : make_color_rgb(235, 95, 85));
         draw_rectangle(_rx, _vy, _rx + _rw, _vy + 356, true);
 
         draw_set_color(make_color_rgb(255, 220, 85));
-        draw_text_transformed(_rx + 18, _vy + 12, string(_ts.faction_name) + " | OFFICIAL TRIAL SCORECARD", 0.84, 0.84, 0);
+        draw_text_transformed(_rx + 18, _vy + 10, "HEAD-TO-HEAD FLY-OFF: YOUR PROTOTYPE vs. " + string(_ts.rival_name), min(0.80, (_rw - 36) / max(1, string_width("HEAD-TO-HEAD FLY-OFF: YOUR PROTOTYPE vs. " + string(_ts.rival_name)))), 0.80, 0);
         var _desig_prev = string(_ts.desig_prefix) + " \"" + string_upper(_ts.mech_name) + "\"";
         draw_set_color(make_color_rgb(125, 240, 195));
-        draw_text_transformed(_rx + 18, _vy + 34, "DOCTRINE REPLACEMENT: RETIRING " + string(_ts.retiring_unit) + " -> " + _desig_prev, min(0.70, (_rw - 36) / max(1, string_width("DOCTRINE REPLACEMENT: RETIRING " + string(_ts.retiring_unit) + " -> " + _desig_prev))), 0.70, 0);
+        var _doc_line = string(_ts.doctrine_tag) + ((_ts.pedigree_bonus > 0) ? (" | +" + string(_ts.pedigree_bonus) + " PEDIGREE") : "");
+        draw_text_transformed(_rx + 18, _vy + 30, _doc_line, min(0.68, (_rw - 36) / max(1, string_width(_doc_line))), 0.68, 0);
 
         var _cat_labels = ["1. BALLISTIC ARMOR TRIAL", "2. HIGH-SPEED VERNIER SPRINT", "3. DURABILITY & THERMAL STRESS", "4. AUTOMATED LIVE-FIRE COMBAT"];
         var _cat_scores = [_ts.score_armor, _ts.score_speed, _ts.score_durab, _ts.score_combat];
+        var _riv_scores = [_ts.rival_s_arm, _ts.rival_s_spd, _ts.rival_s_dur, _ts.rival_s_cmb];
         var _cat_cols   = [make_color_rgb(100, 235, 255), make_color_rgb(90, 245, 165), make_color_rgb(255, 210, 80), make_color_rgb(255, 130, 95)];
 
         for (var _ci = 0; _ci < 4; _ci++) {
-            var _cy = _vy + 58 + _ci * 50;
+            var _cy = _vy + 52 + _ci * 50;
             var _cv = _cat_scores[_ci];
+            var _rv = _riv_scores[_ci];
             draw_set_color(c_white);
-            draw_text_transformed(_rx + 18, _cy, _cat_labels[_ci], 0.74, 0.74, 0);
-            draw_set_color(_cat_cols[_ci]);
-            draw_text_transformed(_rx + _rw - 84, _cy, string(_cv) + " / 100", 0.78, 0.78, 0);
+            draw_text_transformed(_rx + 18, _cy, _cat_labels[_ci], 0.72, 0.72, 0);
+            draw_set_color((_cv >= _rv) ? c_lime : make_color_rgb(255, 120, 100));
+            draw_text_transformed(_rx + _rw - 185, _cy, "YOU: " + string(_cv) + "  vs  RIVAL: " + string(_rv), 0.72, 0.72, 0);
             draw_set_color(make_color_rgb(24, 34, 48));
             draw_rectangle(_rx + 18, _cy + 19, _rx + _rw - 18, _cy + 34, false);
             draw_set_color(_cat_cols[_ci]);
             draw_rectangle(_rx + 20, _cy + 21, _rx + 20 + floor((_rw - 40) * (_cv / 100.0)), _cy + 32, false);
+            // Rival benchmark vertical marker line!
+            var _rmx = _rx + 20 + floor((_rw - 40) * (_rv / 100.0));
+            draw_set_color(make_color_rgb(255, 90, 90));
+            draw_line_width(_rmx, _cy + 16, _rmx, _cy + 37, 2);
         }
 
-        // Final Score & Contract Offer Box
-        draw_set_color(make_color_rgb(24, 20, 12));
-        draw_rectangle(_rx + 18, _vy + 266, _rx + _rw - 18, _vy + 342, false);
-        draw_set_color(make_color_rgb(255, 215, 70));
-        draw_rectangle(_rx + 18, _vy + 266, _rx + _rw - 18, _vy + 342, true);
+        // Final Fly-Off Verdict & Contract Offer Box
+        draw_set_color(_ts.won_flyoff ? make_color_rgb(24, 20, 12) : make_color_rgb(34, 14, 16));
+        draw_rectangle(_rx + 18, _vy + 258, _rx + _rw - 18, _vy + 344, false);
+        draw_set_color(_ts.won_flyoff ? make_color_rgb(255, 215, 70) : make_color_rgb(245, 95, 85));
+        draw_rectangle(_rx + 18, _vy + 258, _rx + _rw - 18, _vy + 344, true);
 
-        draw_set_color(make_color_rgb(255, 225, 85));
-        draw_text_transformed(_rx + 30, _vy + 276, "FINAL ADOPTION SCORE: " + string(_ts.final_score) + " / 100  [" + ((_ts.final_score >= 85) ? "UNANIMOUS ADOPTION!" : "PASSED TRIAL!") + "]", 0.86, 0.86, 0);
-        draw_set_color(c_lime);
-        draw_text_transformed(_rx + 30, _vy + 306, "LICENSING OFFER: +" + string(_ts.offer_pay) + " Cr Upfront  |  +" + string(_ts.offer_royalty) + " Cr / Turn Royalties  |  +20 Rep", 0.75, 0.75, 0);
+        if (_ts.won_flyoff) {
+            draw_set_color(make_color_rgb(255, 225, 85));
+            var _v_win = "FLY-OFF VICTORY: " + string(_ts.final_score) + " vs " + string(_ts.rival_score) + " [" + (_ts.is_block_upgrade ? "BLOCK UPGRADE APPROVED!" : ("ADOPTING " + _desig_prev)) + "]";
+            draw_text_transformed(_rx + 28, _vy + 266, _v_win, min(0.80, (_rw - 56) / max(1, string_width(_v_win))), 0.80, 0);
+            draw_set_color(c_lime);
+            draw_text_transformed(_rx + 28, _vy + 292, "EXCLUSIVE: +" + string(_ts.offer_pay) + " Cr | +" + string(_ts.offer_royalty) + " Cr/Turn | +25 Rep (Rivals -25)", 0.70, 0.70, 0);
+            draw_set_color(make_color_rgb(130, 220, 255));
+            draw_text_transformed(_rx + 28, _vy + 314, "OPEN EXPORT: +" + string(_ts.open_pay) + " Cr | +" + string(_ts.open_royalty) + " Cr/Turn | Pitch to Others (Arms Paradox)", 0.70, 0.70, 0);
+        } else {
+            draw_set_color(make_color_rgb(255, 110, 95));
+            draw_text_transformed(_rx + 28, _vy + 268, "BID REJECTED — TRAILED " + string(_ts.rival_name) + " (" + string(_ts.final_score) + " vs " + string(_ts.rival_score) + ")", 0.82, 0.82, 0);
+            draw_set_color(make_color_rgb(235, 200, 185));
+            draw_text_transformed(_rx + 28, _vy + 298, "Refit armor, thrusters, or weapons to match " + string(_ts.faction_name) + " doctrine & retry!", 0.72, 0.72, 0);
+            draw_set_color(make_color_rgb(130, 225, 255));
+            draw_text_transformed(_rx + 28, _vy + 320, "You keep your prototype + receive +15,000 Cr Proving Grounds Telemetry.", 0.70, 0.70, 0);
+        }
 
-        // Action Buttons: Accept Exclusive Faction Contract OR Decline & Keep for PMC
+        // Bottom Action Buttons: 3-Way Negotiation (if Won) OR Rejection Telemetry (if Lost)
         var _by_v = _ty0 + 478;
-        var _acc_hov = point_in_rectangle(_mx, _my, _vx, _by_v, _vx + 520, _by_v + 74);
-        if (_acc_hov && _raw_click) {
-            if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(_ts.offer_pay);
-            if (instance_exists(obj_FactionManager)) {
-                obj_FactionManager.modify_standing(_ts.faction_id, 20);
-                if (variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
-                    var _mpc_e = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
-                    _mpc_e.replaced = true;
-                    _mpc_e.replacement_name = _desig_prev;
-                    _mpc_e.royalty_per_turn = _ts.offer_royalty;
-                    _mpc_e.adoption_stage = "FRONTLINE";
-                    _mpc_e.active_frontline_units = max(4, (variable_struct_get(_mpc_e, "active_frontline_units") ?? 0) + 4);
-                    _mpc_e.sprite_asset = _ts.mech_spr;
+        if (_ts.won_flyoff) {
+            var _b3_w = floor((_vw - 24) / 3);
+            // 1. EXCLUSIVE FLEET LICENSE
+            var _ex_hov = point_in_rectangle(_mx, _my, _vx, _by_v, _vx + _b3_w, _by_v + 74);
+            if (_ex_hov && _raw_click) {
+                var _fake_mech = {
+                    name: _desig_prev,
+                    blueprint_id: "bp_trial_" + string_lower(string_replace_all(_ts.mech_name, " ", "_")),
+                    quality_grade: _ts.mech_grade,
+                    locked_grade: _ts.mech_grade,
+                    sprite_asset: _ts.mech_spr,
+                    armor_rating: _ts.final_hull,
+                    combat_rating: _ts.final_score * 6,
+                    cost_cr: 180000
+                };
+                if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "award_procurement_contract")) {
+                    obj_FactionManager.award_procurement_contract(_ts.faction_id, _fake_mech, { composite_score: _ts.final_score });
+                    if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
+                        var _mpc_ex = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
+                        _mpc_ex.royalty_per_turn = _ts.offer_royalty;
+                        _mpc_ex.sprite_asset = _ts.mech_spr;
+                    }
+                    obj_FactionManager.add_diplomatic_cable(
+                        _ft.rival_sender,
+                        "SOL INTELLIGENCE NETWORK",
+                        "EMERGENCY ALERT: " + string(_ts.faction_name) + " FIELDS " + _desig_prev,
+                        "High Command confirms " + string(_ts.faction_name) + " signed an EXCLUSIVE contract for Iron Ridge's " + _desig_prev + " (Beat " + string(_ts.rival_name) + " " + string(_ts.final_score) + " to " + string(_ts.rival_score) + "). Frontline regiments placed on DEFCON-2.",
+                        "URGENT",
+                        "HOSTILE"
+                    );
+                } else if (instance_exists(obj_GameManager)) {
+                    obj_GameManager.add_funds(_ts.offer_pay);
                 }
-                // Dispatch URGENT Rival Faction Panic Cable
-                obj_FactionManager.add_diplomatic_cable(
-                    _ft.rival_sender,
-                    "SOL INTELLIGENCE NETWORK",
-                    "EMERGENCY ALERT: " + string(_ts.faction_name) + " FIELDS " + _desig_prev,
-                    "High Command confirms " + string(_ts.faction_name) + " ratified mass production of Iron Ridge's " + _desig_prev + " (" + string(_ts.alloy_name) + ", Trial Score " + string(_ts.final_score) + "/100). Frontline regiments placed on DEFCON-2.",
-                    "URGENT",
-                    "HOSTILE"
-                );
+                if (is_array(alerts_feed)) {
+                    var _wire_msg = "BREAKING INTEL: " + string(_ts.faction_name) + " SIGNS EXCLUSIVE DEAL FOR " + _desig_prev + " — DEFEATING " + string(_ts.rival_name) + "!";
+                    array_insert(alerts_feed, 0, _wire_msg);
+                    if (array_length(alerts_feed) > 10) array_pop(alerts_feed);
+                    alert_index = 0; alert_timer = 0;
+                }
+                _ts.active = false;
+                scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.0);
+                scr_audio_play_location_bgm("hq");
+                show_toast("★ EXCLUSIVE CONTRACT SIGNED WITH " + string(_ts.faction_name) + "! " + _desig_prev + " ENTERING TOOLING! ★", make_color_rgb(255, 215, 70));
             }
-            // Breaking Galactic Intel Wire Flash on HQ Ticker
-            if (is_array(alerts_feed)) {
-                var _wire_msg = "BREAKING INTEL: " + string(_ts.faction_name) + " ADOPTS " + _desig_prev + " (" + string(_ts.mech_grade) + "-TIER) — RETIRING " + string(_ts.retiring_unit) + "!";
-                array_insert(alerts_feed, 0, _wire_msg);
-                if (array_length(alerts_feed) > 10) array_pop(alerts_feed);
-                alert_index = 0;
-                alert_timer = 0;
-            }
-            _ts.active = false;
-            scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.0);
-            scr_audio_play_location_bgm("hq");
-            show_toast("★ CONTRACT SIGNED: " + _desig_prev + " ADOPTED BY " + string(_ts.faction_name) + "! +" + string(_ts.offer_pay) + " Cr! ★", make_color_rgb(255, 215, 70));
-        }
-        scr_draw_snes_button(_vx, _by_v, 520, 74, ">> ACCEPT " + string(_ts.faction_name) + " CONTRACT (+" + string(_ts.offer_pay) + " Cr) <<", _acc_hov, false, make_color_rgb(70, 235, 145));
+            scr_draw_snes_button(_vx, _by_v, _b3_w, 74, "1. EXCLUSIVE LICENSE\n+" + string(_ts.offer_pay) + " Cr | +25 Rep", _ex_hov, false, make_color_rgb(70, 235, 145));
 
-        var _dec_hov = point_in_rectangle(_mx, _my, _vx + 538, _by_v, _vx + _vw, _by_v + 74);
-        if (_dec_hov && _raw_click) {
-            if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(25000);
-            _ts.active = false;
-            scr_audio_play_ui("cancel");
-            scr_audio_play_location_bgm("hq");
-            show_toast("DECLINED CONTRACT — KEPT " + string(_ts.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(120, 225, 255));
+            // 2. OPEN EXPORT LICENSE
+            var _op_x = _vx + _b3_w + 12;
+            var _op_hov = point_in_rectangle(_mx, _my, _op_x, _by_v, _op_x + _b3_w, _by_v + 74);
+            if (_op_hov && _raw_click) {
+                if (instance_exists(obj_GameManager)) {
+                    obj_GameManager.add_funds(_ts.open_pay);
+                    if (variable_instance_exists(obj_GameManager, "register_exported_blueprint_weakness")) {
+                        obj_GameManager.register_exported_blueprint_weakness("bp_open_" + string_lower(string_replace_all(_ts.mech_name, " ", "_")), _desig_prev);
+                    }
+                }
+                if (instance_exists(obj_FactionManager)) {
+                    obj_FactionManager.modify_standing(_ts.faction_id, 12);
+                    if (variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
+                        var _mpc_op = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
+                        _mpc_op.replaced = true;
+                        _mpc_op.replacement_name = _desig_prev;
+                        _mpc_op.royalty_per_turn = _ts.open_royalty;
+                        _mpc_op.adoption_stage = "TOOLING";
+                        _mpc_op.tooling_turns_remaining = 2;
+                        _mpc_op.sprite_asset = _ts.mech_spr;
+                    }
+                }
+                if (is_array(alerts_feed)) {
+                    var _wire_op = "ARMS MARKET: IRON RIDGE LICENSES OPEN-EXPORT " + _desig_prev + " TO " + string(_ts.faction_name) + " — RIVAL BIDS REMAIN OPEN!";
+                    array_insert(alerts_feed, 0, _wire_op);
+                    if (array_length(alerts_feed) > 10) array_pop(alerts_feed);
+                    alert_index = 0; alert_timer = 0;
+                }
+                _ts.active = false;
+                scr_audio_play_sfx(snd_ui_stamp, 0.95, 0.05);
+                scr_audio_play_location_bgm("hq");
+                show_toast("OPEN EXPORT SIGNED: +" + string(_ts.open_pay) + " Cr & +" + string(_ts.open_royalty) + " Cr/Turn (Pitchable to other buyers)!", make_color_rgb(100, 225, 255));
+            }
+            scr_draw_snes_button(_op_x, _by_v, _b3_w, 74, "2. OPEN EXPORT LICENSE\n+" + string(_ts.open_pay) + " Cr | Keep Pitching", _op_hov, false, make_color_rgb(95, 205, 255));
+
+            // 3. DECLINE & KEEP PRIVATE FOR PMC
+            var _pr_x = _op_x + _b3_w + 12;
+            var _dec_hov = point_in_rectangle(_mx, _my, _pr_x, _by_v, _vx + _vw, _by_v + 74);
+            if (_dec_hov && _raw_click) {
+                if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(25000);
+                _ts.active = false;
+                scr_audio_play_ui("cancel");
+                scr_audio_play_location_bgm("hq");
+                show_toast("DECLINED CONTRACT — KEPT " + string(_ts.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(180, 210, 240));
+            }
+            scr_draw_snes_button(_pr_x, _by_v, _vx + _vw - _pr_x, 74, "3. KEEP PRIVATE FOR PMC\n+25,000 Cr Telemetry", _dec_hov, false, make_color_rgb(155, 175, 205));
+        } else {
+            // REJECTED: Keep Mech + Collect Telemetry to Refit & Retry!
+            var _rej_hov = point_in_rectangle(_mx, _my, _vx + 160, _by_v, _vx + _vw - 160, _by_v + 74);
+            if (_rej_hov && _raw_click) {
+                if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(15000);
+                _ts.active = false;
+                scr_audio_play_ui("cancel");
+                scr_audio_play_location_bgm("hq");
+                show_toast("TRIAL REJECTED — +15,000 Cr TELEMETRY LOGGED. REFIT IN HANGAR & RETRY!", make_color_rgb(255, 175, 85));
+            }
+            scr_draw_snes_button(_vx + 160, _by_v, _vw - 320, 74, "[ RETURN TO HANGAR & COLLECT +15,000 Cr TELEMETRY TO REFIT ]", _rej_hov, false, make_color_rgb(255, 140, 90));
         }
-        scr_draw_snes_button(_vx + 538, _by_v, _vw - 538, 74, "[DECLINE & KEEP EXCLUSIVE (+25k Cr)]", _dec_hov, false, make_color_rgb(130, 195, 255));
     }
 }

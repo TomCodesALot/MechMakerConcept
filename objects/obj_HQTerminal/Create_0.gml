@@ -1052,8 +1052,21 @@ trial_showcase = {
     score_durab: 88,
     score_combat: 90,
     final_score: 86,
+    rival_name: "GHA-07 IRONCLAD",
+    rival_corp: "Vanguard Heavy Ind.",
+    rival_score: 78,
+    rival_s_arm: 82,
+    rival_s_spd: 62,
+    rival_s_dur: 80,
+    rival_s_cmb: 76,
+    won_flyoff: true,
+    is_block_upgrade: false,
+    pedigree_bonus: 0,
+    doctrine_tag: "ARMOR & SIEGE WEIGHTED",
     offer_pay: 120000,
     offer_royalty: 14000,
+    open_pay: 78000,
+    open_royalty: 9800,
     observer_bark: "",
     range_bark: "",
     deflection_pct: 100,
@@ -1092,14 +1105,50 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     var _fd = variable_struct_get(_sm, "final_dmg") ?? 120;
     var _fa = variable_struct_get(_sm, "final_ap") ?? 8;
     var _facc = variable_struct_get(_sm, "final_acc") ?? 88;
+    var _ped_pts = clamp(variable_struct_get(_sm, "pedigree_bonus") ?? 0, 0, 10);
     var _gr = string(variable_struct_get(_sm, "grade") ?? "A");
-    var _gb = (_gr == "S") ? 14 : ((_gr == "A") ? 8 : ((_gr == "B") ? 3 : -5));
+    var _gb = (_gr == "S") ? 12 : ((_gr == "A") ? 7 : ((_gr == "B") ? 2 : -4));
 
-    var _s_arm = clamp(42 + floor(_fh / 20) + _gb, 35, 100);
-    var _s_spd = clamp(36 + floor(_fs * 0.85) + _gb, 35, 100);
-    var _s_dur = clamp(44 + floor(_fh / 24) + (_fa * 2) + _gb, 35, 100);
-    var _s_cmb = clamp(40 + floor(_fd * 0.34) + _gb, 35, 100);
-    var _tot_s = round((_s_arm + _s_spd + _s_dur + _s_cmb) / 4.0);
+    // Realistic per-category scores (no automatic 100/100 sweep on starter gear!)
+    var _s_arm = clamp(28 + floor(_fh / 16.5) + _gb, 25, 100);
+    var _s_spd = clamp(24 + floor(_fs * 0.92) + _gb, 25, 100);
+    var _s_dur = clamp(30 + floor(_fh / 21.0) + (_fa * 2) + _gb, 25, 100);
+    var _s_cmb = clamp(26 + floor(_fd * 0.36) + floor((_facc - 80) * 0.6) + _gb, 25, 100);
+
+    // Soft-Weighted Faction Procurement Doctrines & Head-to-Head Rival Incumbent Benchmark
+    var _w_arm = 0.40; var _w_spd = 0.10; var _w_dur = 0.20; var _w_cmb = 0.30;
+    var _doc_tag = "TERRAN DOCTRINE: ARMOR (40%) + FIREPOWER (30%)";
+    var _riv_name = "GHA-07 IRONCLAD"; var _riv_corp = "Vanguard Heavy Ind.";
+    var _rs_arm = 82; var _rs_spd = 62; var _rs_dur = 80; var _rs_cmb = 76;
+    if (_fac_id == "faction_b") {
+        _w_arm = 0.15; _w_spd = 0.40; _w_dur = 0.25; _w_cmb = 0.20;
+        _doc_tag = "COLONY DOCTRINE: VERNIER SPEED (40%) + ENDURANCE (25%)";
+        _riv_name = "AET-01 AETHER"; _riv_corp = "Aether Orbital Dynamics";
+        _rs_arm = 64; _rs_spd = 84; _rs_dur = 76; _rs_cmb = 74;
+    } else if (_fac_id == "faction_d") {
+        _w_arm = 0.16; _w_spd = 0.24; _w_dur = 0.22; _w_cmb = 0.38;
+        _doc_tag = "ZAIBATSU DOCTRINE: PRECISION FIREPOWER (38%) + SPEED (24%)";
+        _riv_name = "ZAI-03 MURAMASA"; _riv_corp = "Hatsune Heavy Tech";
+        _rs_arm = 72; _rs_spd = 80; _rs_dur = 76; _rs_cmb = 84;
+    }
+
+    // Block II / Block III Modernization Scaling if faction already adopted a previous PMC unit
+    var _is_blk_upg = false;
+    var _blk_bump = 0;
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
+        var _cur_mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac_id);
+        if (_cur_mpc.replaced) {
+            _is_blk_upg = true;
+            var _cur_blk = variable_struct_get(_cur_mpc, "block_level") ?? 1;
+            _blk_bump = 5 * _cur_blk;
+            _riv_name = string(_cur_mpc.replacement_name) + " (BLK-" + string(_cur_blk) + ")";
+            _riv_corp = "Incumbent PMC Line";
+        }
+    }
+
+    var _riv_tot = clamp(round(_rs_arm * _w_arm + _rs_spd * _w_spd + _rs_dur * _w_dur + _rs_cmb * _w_cmb) + _blk_bump, 60, 95);
+    var _tot_s = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts, 25, 100);
+    var _won_fly = (_tot_s >= _riv_tot);
 
     var _base_spr = variable_struct_get(_sm, "mech_spr") ?? spr_ms_pmc_aegis_visor;
     var _m_name = string(variable_struct_get(_sm, "mech_name") ?? "Prototype MS");
@@ -1149,8 +1198,21 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.score_durab = _s_dur;
     trial_showcase.score_combat = _s_cmb;
     trial_showcase.final_score = _tot_s;
-    trial_showcase.offer_pay = 60000 + _tot_s * 1050;
-    trial_showcase.offer_royalty = 6000 + _tot_s * 110;
+    trial_showcase.rival_name = _riv_name;
+    trial_showcase.rival_corp = _riv_corp;
+    trial_showcase.rival_score = _riv_tot;
+    trial_showcase.rival_s_arm = clamp(_rs_arm + _blk_bump, 50, 96);
+    trial_showcase.rival_s_spd = clamp(_rs_spd + _blk_bump, 50, 96);
+    trial_showcase.rival_s_dur = clamp(_rs_dur + _blk_bump, 50, 96);
+    trial_showcase.rival_s_cmb = clamp(_rs_cmb + _blk_bump, 50, 96);
+    trial_showcase.won_flyoff = _won_fly;
+    trial_showcase.is_block_upgrade = _is_blk_upg;
+    trial_showcase.pedigree_bonus = _ped_pts;
+    trial_showcase.doctrine_tag = _doc_tag;
+    trial_showcase.offer_pay = 65000 + _tot_s * 1150;
+    trial_showcase.offer_royalty = 6500 + _tot_s * 120;
+    trial_showcase.open_pay = floor(trial_showcase.offer_pay * 0.65);
+    trial_showcase.open_royalty = floor(trial_showcase.offer_royalty * 0.70);
     trial_showcase.observer_bark = _ft.s0_obs_hit[0];
     trial_showcase.range_bark = _ft.officer_name + ": Range hot! Live 120mm sabot loaded on target!";
     trial_showcase.deflection_pct = 100;
