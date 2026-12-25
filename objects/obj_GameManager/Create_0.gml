@@ -120,6 +120,12 @@ campaign_victory_claimed = false;
 campaign_victory_path = "";  // "MONOPOLIST", "WARLORD", "ARCHEOTECH", "CRISIS_SAVIOR"
 campaign_victory_data = undefined;
 crisis_defeated = false;
+// Gihren's Greed Last-Stand Faction Desperation Crisis Events (Solar Ray, Cyber-Vanguard, Phobos Grey Goo, AI Swarm)
+active_faction_crisis = undefined;
+resolved_faction_crises = {};
+cyber_vanguard_active = false;
+cyber_pilots_unlocked = false;
+pending_crisis_modal = false;
 
 // 3b-iii. Corporate Espionage & Pilot Poaching State (Goal E)
 pending_poaching_offer = undefined;
@@ -1327,6 +1333,231 @@ upgrade_forge_hardware = function() {
     return { ok: true, msg: "FORGE UPGRADED TO LV." + string(_sp.tier) + ": " + string_upper(_sp.name) + "!" };
 };
 
+/// @function count_faction_sectors(_fid)
+count_faction_sectors = function(_fid) {
+    if (!instance_exists(obj_FactionManager) || !variable_instance_exists(obj_FactionManager, "territory_database")) return 5;
+    var _db = obj_FactionManager.territory_database;
+    var _cnt = 0;
+    for (var _i = 0; _i < array_length(_db); _i++) {
+        if (_db[_i].controlling_faction == _fid) _cnt++;
+    }
+    return _cnt;
+};
+
+/// @function check_and_advance_faction_crises()
+/// @description Triggers & ticks Gihren's Greed Last-Stand Faction Crisis Events when a superpower is on its last legs.
+check_and_advance_faction_crises = function() {
+    if (!instance_exists(obj_FactionManager)) return;
+    if (current_turn < 4) return;
+
+    // 1. Tick an already-active crisis
+    if (is_struct(active_faction_crisis)) {
+        active_faction_crisis.turns_left = max(0, active_faction_crisis.turns_left - 1);
+        // Grey Goo spreads every single turn until stopped!
+        if (active_faction_crisis.id == "CRISIS_GREY_GOO") {
+            active_faction_crisis.infected_count = (variable_struct_get(active_faction_crisis, "infected_count") ?? 1) + 1;
+            var _db_g = obj_FactionManager.territory_database;
+            for (var _gi = 0; _gi < array_length(_db_g); _gi++) {
+                if (_db_g[_gi].region == "MARS" || _db_g[_gi].region == "SPACE") {
+                    _db_g[_gi].defense_rating = max(10, _db_g[_gi].defense_rating - 12);
+                }
+            }
+            array_push(last_turn_events, "! GREY GOO SPREADING: Nanite tide consumed sector defenses (" + string(active_faction_crisis.turns_left) + "T until Earth Impact)!");
+        } else if (active_faction_crisis.turns_left > 0) {
+            array_push(last_turn_events, "! CRISIS COUNTDOWN: " + active_faction_crisis.title + " — " + string(active_faction_crisis.turns_left) + " TURN(S) REMAINING!");
+        }
+
+        // Countdown reached 0 -> Catastrophic Detonation / Activation!
+        if (active_faction_crisis.turns_left <= 0) {
+            var _cid = active_faction_crisis.id;
+            variable_struct_set(resolved_faction_crises, _cid, "DETONATED");
+            if (_cid == "CRISIS_SOLAR_RAY") {
+                var _db_s = obj_FactionManager.territory_database;
+                var _hits = 0;
+                for (var _si = 0; _si < array_length(_db_s) && _hits < 3; _si++) {
+                    if (_db_s[_si].region == "EARTH" && _db_s[_si].controlling_faction == "faction_a") {
+                        _db_s[_si].defense_rating = max(10, _db_s[_si].defense_rating - 45);
+                        _hits++;
+                    }
+                }
+                array_push(last_turn_events, "!!! SOLAR RAY FIRED !!! Outer Colony mirror beam scorched Earth Sphere citadels (-45 DEF across 3 Terran sectors)!");
+            } else if (_cid == "CRISIS_CYBER_VANGUARD") {
+                cyber_vanguard_active = true;
+                array_push(last_turn_events, "!!! PROJECT CYBER-VANGUARD ONLINE !!! Terran Coalition deployed unstoppable Cyber-Newtype Ace Pilots (+35% DMG, +25% Evade)!");
+            } else if (_cid == "CRISIS_GREY_GOO") {
+                var _db_m = obj_FactionManager.territory_database;
+                for (var _mi = 0; _mi < array_length(_db_m); _mi++) {
+                    if (_db_m[_mi].region == "EARTH") _db_m[_mi].defense_rating = max(10, _db_m[_mi].defense_rating - 30);
+                }
+                funds = max(0, funds - 25000);
+                array_push(last_turn_events, "!!! PHOBOS GREY GOO BREACHED EARTH ORBIT !!! Nanite clouds ravaged Earth defenses (-30 DEF) & containment cost -25k Cr!");
+            } else if (_cid == "CRISIS_MOBILE_DOLL_AI") {
+                var _db_z = obj_FactionManager.territory_database;
+                for (var _zi = 0; _zi < array_length(_db_z); _zi++) {
+                    if (_db_z[_zi].controlling_faction == "faction_d") _db_z[_zi].defense_rating = min(100, _db_z[_zi].defense_rating + 35);
+                }
+                array_push(last_turn_events, "!!! ZERO-DAY MOBILE DOLL SWARM UNLEASHED !!! Autonomous AI squadrons fortified all Zaibatsu sectors!");
+            }
+            active_faction_crisis = undefined;
+            pending_crisis_modal = false;
+        }
+        return;
+    }
+
+    // 2. Check if any superpower dropped onto its last legs (<= 2 sectors)
+    if (!variable_struct_exists(resolved_faction_crises, "CRISIS_SOLAR_RAY") && count_faction_sectors("faction_b") <= 2) {
+        active_faction_crisis = {
+            id: "CRISIS_SOLAR_RAY",
+            faction_id: "faction_b",
+            faction_name: "OUTER COLONY LEAGUE",
+            title: "SOLAR RAY MIRROR ARRAY",
+            sector_id: "space_valkyrie_array",
+            turns_left: 4,
+            bounty_cr: 120000,
+            exploit_lbl: "SELL FOCUSING ALLOYS (+220k Cr / EARTH SCORCHED)",
+            brief: "Cornered Outer Colony hardliners have seized the Valkyrie Orbital Array and are focusing solar energy into a colossal SOLAR RAY aimed at Earth Sphere! Intercept and shatter the mirrors in 4 turns — or secretly sell them high-purity focusing alloys for a massive black-market payday."
+        };
+        pending_crisis_modal = true;
+        array_push(last_turn_events, "!!! DESPERATION CRISIS: OUTER COLONY LEAGUE ACTIVATED SOLAR RAY MIRROR ARRAY (4T) !!!");
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_CYBER_VANGUARD") && count_faction_sectors("faction_a") <= 2) {
+        active_faction_crisis = {
+            id: "CRISIS_CYBER_VANGUARD",
+            faction_id: "faction_a",
+            faction_name: "TERRAN COALITION",
+            title: "PROJECT CYBER-VANGUARD",
+            sector_id: "earth_granite_redoubt",
+            turns_left: 4,
+            bounty_cr: 110000,
+            exploit_lbl: "STEAL NEURAL DATA (-35k Cr -> CYBER-PILOTS +12 ACC/+15 SP)",
+            brief: "Facing collapse, Terran Directorate scientists unsealed forbidden neural-grafting vaults to mass-produce unstoppable CYBER-NEWTYPE ACE PILOTS (+35% DMG, +25% Evade). Raid the lab to stop them — or run a covert heist to steal the neural-sync schematics for your own PMC pilots!"
+        };
+        pending_crisis_modal = true;
+        array_push(last_turn_events, "!!! DESPERATION CRISIS: TERRAN COALITION LAUNCHED PROJECT CYBER-VANGUARD (4T) !!!");
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_GREY_GOO") && ((obj_FactionManager.mars_unlocked && count_faction_sectors("faction_f") <= 2) || current_turn >= 16)) {
+        active_faction_crisis = {
+            id: "CRISIS_GREY_GOO",
+            faction_id: "faction_f",
+            faction_name: "RED MARS / THARSIS",
+            title: "PHOBOS GREY GOO NANITE SWARM",
+            sector_id: "mars_phobos_citadel",
+            turns_left: 5,
+            infected_count: 1,
+            bounty_cr: 180000,
+            exploit_lbl: "CRUCIBLE ANTI-NANITE PURGE (LV.2 FORGE + 3x FLUX -> +140k)",
+            brief: "A desperate Martian molecular-assembler weapon has broken containment! A self-replicating GREY GOO nanite swarm is eating sector defenses every turn and hurtling toward Earth Sphere. Launch a Thermal Purge sortie — or synthesize an Anti-Nanite Alloy Countermeasure from the Hephaestus Crucible!"
+        };
+        pending_crisis_modal = true;
+        array_push(last_turn_events, "!!! EXISTENTIAL CRISIS: PHOBOS GREY GOO NANITE SWARM SPREADING TOWARD EARTH (5T) !!!");
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_MOBILE_DOLL_AI") && count_faction_sectors("faction_d") <= 2) {
+        active_faction_crisis = {
+            id: "CRISIS_MOBILE_DOLL_AI",
+            faction_id: "faction_d",
+            faction_name: "APEX ZAIBATSU",
+            title: "ZERO-DAY AUTONOMOUS AI SWARM",
+            sector_id: "earth_shanghai_spire",
+            turns_left: 4,
+            bounty_cr: 125000,
+            exploit_lbl: "BUY OVERRIDE BACKDOOR (-60k Cr -> +2 FREE AUTONOMOUS MS)",
+            brief: "Cornered Zaibatsu executives removed all safety governors from their unmanned Mobile Doll killer network! Raid the Shanghai AI Core before they lock down the theater — or bribe an insider for the override backdoor to claim 2 autonomous suits for your own fleet."
+        };
+        pending_crisis_modal = true;
+        array_push(last_turn_events, "!!! DESPERATION CRISIS: APEX ZAIBATSU UNLEASHED AUTONOMOUS MOBILE DOLL SWARM (4T) !!!");
+    }
+};
+
+/// @function resolve_active_crisis_victory()
+/// @description Called when the player wins a Crisis Intercept Sortie in rm_combat.
+resolve_active_crisis_victory = function() {
+    if (!is_struct(active_faction_crisis)) return;
+    var _c = active_faction_crisis;
+    add_funds(_c.bounty_cr);
+    variable_struct_set(resolved_faction_crises, _c.id, "INTERCEPTED");
+    if (instance_exists(obj_FactionManager)) {
+        if (_c.id == "CRISIS_SOLAR_RAY") obj_FactionManager.modify_standing("faction_a", 35);
+        else if (_c.id == "CRISIS_CYBER_VANGUARD") { obj_FactionManager.modify_standing("faction_b", 25); obj_FactionManager.modify_standing("faction_d", 25); }
+        else if (_c.id == "CRISIS_GREY_GOO") {
+            obj_FactionManager.modify_standing("faction_a", 25);
+            obj_FactionManager.modify_standing("faction_b", 25);
+            obj_FactionManager.modify_standing("faction_d", 25);
+            crisis_defeated = true;
+        } else if (_c.id == "CRISIS_MOBILE_DOLL_AI") {
+            obj_FactionManager.modify_standing("faction_a", 20);
+            obj_FactionManager.modify_standing("faction_b", 20);
+        }
+    }
+    array_push(last_turn_events, "★ CRISIS AVERTED: " + _c.title + " destroyed! Bounty +" + string(_c.bounty_cr) + " Cr & Sol-wide acclaim!");
+    active_faction_crisis = undefined;
+    pending_crisis_modal = false;
+};
+
+/// @function execute_crisis_exploit_choice()
+/// @description Executes the alternate strategic / moral-dilemma / Crucible countermeasure choice for the active crisis.
+execute_crisis_exploit_choice = function() {
+    if (!is_struct(active_faction_crisis)) return { ok: false, msg: "NO ACTIVE CRISIS" };
+    var _c = active_faction_crisis;
+    if (_c.id == "CRISIS_SOLAR_RAY") {
+        if (get_raw_material("mat_tungsten") < 3 || get_raw_material("mat_syn_flux") < 2) {
+            return { ok: false, msg: "NEED 3x TUNGSTEN + 2x FLUX TO SUPPLY SOLAR MIRROR ALLOYS!" };
+        }
+        add_raw_material("mat_tungsten", -3);
+        add_raw_material("mat_syn_flux", -2);
+        add_funds(220000);
+        if (instance_exists(obj_FactionManager)) {
+            obj_FactionManager.modify_standing("faction_b", 35);
+            obj_FactionManager.modify_standing("faction_a", -40);
+            var _db_e = obj_FactionManager.territory_database;
+            var _ec = 0;
+            for (var _ei = 0; _ei < array_length(_db_e) && _ec < 3; _ei++) {
+                if (_db_e[_ei].region == "EARTH" && _db_e[_ei].controlling_faction == "faction_a") {
+                    _db_e[_ei].defense_rating = max(10, _db_e[_ei].defense_rating - 45);
+                    _ec++;
+                }
+            }
+        }
+        variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
+        array_push(last_turn_events, "* ARMS DEALER INFAMY: Supplied Solar Ray alloys (+220k Cr)! Earth defenses scorched!");
+        active_faction_crisis = undefined;
+        pending_crisis_modal = false;
+        return { ok: true, msg: "SOLAR RAY SUPPLIED: +220,000 Cr & +35 Colony Rep (-40 Terran Rep)!" };
+    } else if (_c.id == "CRISIS_CYBER_VANGUARD") {
+        if (!spend_funds(35000)) return { ok: false, msg: "NEED 35,000 Cr FOR COVERT NEURAL-DATA HEIST!" };
+        cyber_pilots_unlocked = true;
+        cyber_vanguard_active = true;
+        if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_a", -25);
+        variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
+        array_push(last_turn_events, "* COVERT HEIST: Stole Cyber-Newtype schematics! All PMC pilots permanently gain +12 Acc & +15 Max SP!");
+        active_faction_crisis = undefined;
+        pending_crisis_modal = false;
+        return { ok: true, msg: "CYBER-PILOTS UNLOCKED: All PMC pilots gain +12 Acc & +15 Max SP!" };
+    } else if (_c.id == "CRISIS_GREY_GOO") {
+        if (get_forge_upgrade_tier() < 2 || get_raw_material("mat_syn_flux") < 3) {
+            return { ok: false, msg: "REQUIRES FORGE LV.2+ AND 3x FLUX FOR ANTI-NANITE COUNTERMEASURE!" };
+        }
+        add_raw_material("mat_syn_flux", -3);
+        add_funds(140000);
+        crisis_defeated = true;
+        if (instance_exists(obj_FactionManager)) {
+            obj_FactionManager.modify_standing("faction_a", 20);
+            obj_FactionManager.modify_standing("faction_b", 20);
+            obj_FactionManager.modify_standing("faction_d", 20);
+        }
+        variable_struct_set(resolved_faction_crises, _c.id, "COUNTERMEASURED");
+        array_push(last_turn_events, "★ CRUCIBLE COUNTERMEASURE: Anti-Nanite Alloy aerosol neutralized Phobos Grey Goo (+140k Cr, +20 ALL Rep)!");
+        active_faction_crisis = undefined;
+        pending_crisis_modal = false;
+        return { ok: true, msg: "GREY GOO NEUTRALIZED FROM ORBIT! +140,000 Cr & +20 Rep ALL Factions!" };
+    } else if (_c.id == "CRISIS_MOBILE_DOLL_AI") {
+        if (!spend_funds(60000)) return { ok: false, msg: "NEED 60,000 Cr TO PURCHASE MOBILE DOLL OVERRIDE BACKDOOR!" };
+        fabricate_foundry_variant(0, 2);
+        variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
+        array_push(last_turn_events, "* AI OVERRIDE: Claimed 2x Autonomous Mobile Suits straight into your Hangar!");
+        active_faction_crisis = undefined;
+        pending_crisis_modal = false;
+        return { ok: true, msg: "AI BACKDOOR ACTIVATED: +2x Autonomous Mobile Suits added to Hangar!" };
+    }
+    return { ok: false, msg: "UNKNOWN CRISIS" };
+};
+
 /// @function is_faction_trial_in_range(_faction_id)
 /// @description Returns true if USN-X Hephaestus is within 2 hops of any sector controlled by _faction_id.
 is_faction_trial_in_range = function(_faction_id) {
@@ -2088,6 +2319,7 @@ end_turn = function() {
 
     // 0b. Mobile Foundry Ship (USN-X Hephaestus) Turn Reset & Hostile Interception Threat
     ensure_flagship_nav_fields();
+    check_and_advance_faction_crises();
     flagship.moved_this_turn = false;
     var _dock_t = scr_territory_get(flagship.current_sector_id);
     if (!is_undefined(_dock_t)) {

@@ -455,6 +455,23 @@ var _rad_y = 98;
 var _rad_w = 954;
 var _rad_h = 524;
 
+// --- ACTIVE FACTION DESPERATION CRISIS ALERT RIBBON ---
+if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.active_faction_crisis)) {
+    var _cr_b = obj_GameManager.active_faction_crisis;
+    var _cr_y = _th_y + _th_h + 4;
+    var _cr_pulse = 0.72 + 0.28 * sin(current_time * 0.01);
+    draw_set_color(make_color_rgb(floor(165 * _cr_pulse), 22, 28));
+    draw_rectangle(_rad_x, _cr_y, _rad_x + _rad_w, _cr_y + 26, false);
+    draw_set_color(make_color_rgb(255, 200, 70));
+    draw_rectangle(_rad_x, _cr_y, _rad_x + _rad_w, _cr_y + 26, true);
+    draw_set_color(c_white);
+    draw_text_transformed(_rad_x + 12, _cr_y + 6, "!!! DESPERATION CRISIS: " + _cr_b.title + " (" + _cr_b.faction_name + ") — " + string(_cr_b.turns_left) + " TURN(S) LEFT! [CLICK TO INTERVENE] !!!", 0.76, 0.76, 0);
+    if (_click && point_in_rectangle(_mx, _my, _rad_x, _cr_y, _rad_x + _rad_w, _cr_y + 26)) {
+        obj_GameManager.pending_crisis_modal = true;
+        scr_audio_play_ui("confirm");
+    }
+}
+
 // --- ORDER DISPATCH STATUS RIBBON ---
 if (order_dispatch_mode) {
     var _ob_y = _th_y + _th_h + 4;
@@ -12979,6 +12996,68 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
         else salvager_intro_active = false;
     }
     scr_draw_snes_button(_sx0 + 556, _sy0 + 372, _sw - 580, 48, "[SKIP TO SANDBOX]", _sks_hov, false, make_color_rgb(215, 155, 85));
+}
+
+// =========================================================================
+// GIHREN'S GREED LAST-STAND FACTION CRISIS INTERVENTION MODAL
+// =========================================================================
+if (instance_exists(obj_GameManager) && obj_GameManager.pending_crisis_modal && is_struct(obj_GameManager.active_faction_crisis)) {
+    var _cm = obj_GameManager.active_faction_crisis;
+    draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _cw0 = 820; var _ch0 = 420;
+    var _cx0 = floor((_gw - _cw0) * 0.5); var _cy0 = floor((_gh - _ch0) * 0.5);
+    scr_draw_snes_panel(_cx0, _cy0, _cw0, _ch0, "SOL-WIDE RED ALERT // " + _cm.title, make_color_rgb(255, 75, 70), true, 0.04);
+
+    draw_set_color(make_color_rgb(255, 215, 80));
+    draw_text_transformed(_cx0 + 24, _cy0 + 46, "SOURCE: " + _cm.faction_name + "  |  COUNTDOWN: " + string(_cm.turns_left) + " TURN(S) REMAINING  |  INTERCEPT BOUNTY: +" + string(_cm.bounty_cr) + " Cr", 0.80, 0.80, 0);
+
+    draw_set_color(make_color_rgb(225, 238, 255));
+    draw_text_ext_transformed(_cx0 + 24, _cy0 + 78, _cm.brief, 22, 920, 0.84, 0.84, 0);
+
+    // Choice 1: Launch Direct Intercept Sortie!
+    var _cb1_y = _cy0 + 206;
+    var _cb1_hov = point_in_rectangle(_mx, _my, _cx0 + 24, _cb1_y, _cx0 + _cw0 - 24, _cb1_y + 52);
+    if (_cb1_hov && _raw_click && room_exists(rm_combat)) {
+        var _csec = scr_territory_get(_cm.sector_id);
+        obj_GameManager.pending_crisis_modal = false;
+        obj_GameManager.active_combat_context = {
+            sector_id: _cm.sector_id,
+            sector_name: "CRISIS INTERCEPT // " + _cm.title,
+            region: !is_undefined(_csec) ? _csec.region : "SPACE",
+            subregion: _cm.faction_name,
+            controlling_faction: _cm.faction_id,
+            defense_rating: 85,
+            garrison_unit: _cm.title + " Defense Guard",
+            is_invasion: true,
+            is_crisis_intercept: true,
+            mission_objective: "DEMOLITION",
+            recon_active: true,
+            sabotaged_active: false,
+            origin_base_id: obj_GameManager.flagship.current_sector_id
+        };
+        scr_audio_play_location_bgm("nemesis");
+        room_goto(rm_combat);
+    }
+    scr_draw_snes_button(_cx0 + 24, _cb1_y, _cw0 - 48, 52, ">> 1. LAUNCH DIRECT INTERCEPT SORTIE (STOP CRISIS & CLAIM +" + string(_cm.bounty_cr div 1000) + "k Cr) <<", _cb1_hov, false, make_color_rgb(255, 95, 80));
+
+    // Choice 2: Moral-Dilemma Exploit / Crucible Countermeasure!
+    var _cb2_y = _cy0 + 270;
+    var _cb2_hov = point_in_rectangle(_mx, _my, _cx0 + 24, _cb2_y, _cx0 + _cw0 - 24, _cb2_y + 52);
+    if (_cb2_hov && _raw_click) {
+        var _eres = obj_GameManager.execute_crisis_exploit_choice();
+        show_toast(_eres.msg, _eres.ok ? c_lime : c_orange);
+        scr_audio_play_ui(_eres.ok ? "confirm" : "cancel");
+    }
+    scr_draw_snes_button(_cx0 + 24, _cb2_y, _cw0 - 48, 52, "2. " + _cm.exploit_lbl, _cb2_hov, false, make_color_rgb(255, 200, 65));
+
+    // Choice 3: Hold / Monitor (prepare fleet or upgrade Forge first)
+    var _cb3_y = _cy0 + 338;
+    var _cb3_hov = point_in_rectangle(_mx, _my, _cx0 + 24, _cb3_y, _cx0 + _cw0 - 24, _cb3_y + 44);
+    if (_cb3_hov && _raw_click) {
+        obj_GameManager.pending_crisis_modal = false;
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_cx0 + 24, _cb3_y, _cw0 - 48, 44, "3. [HOLD & MONITOR — KEEP PREPARING (REOPEN FROM WAR MAP BANNER)]", _cb3_hov, false, make_color_rgb(100, 185, 235));
 }
 
 // =========================================================================

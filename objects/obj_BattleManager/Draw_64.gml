@@ -927,6 +927,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         }
                     }
                     var _t = (_ctx.sector_id != "") ? scr_territory_get(_ctx.sector_id) : undefined;
+                    if (_is_win && (variable_struct_get(_ctx, "is_crisis_intercept") ?? false) && instance_exists(obj_GameManager)) {
+                        obj_GameManager.resolve_active_crisis_victory();
+                    }
                     if (!is_undefined(_t)) {
                         if (_is_win) {
                             var _prev_fac = _t.controlling_faction;

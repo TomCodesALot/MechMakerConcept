@@ -55,7 +55,11 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 alloy_patent_royalties: (variable_instance_exists(obj_GameManager, "alloy_patent_royalties") ? obj_GameManager.alloy_patent_royalties : 0),
                 licensed_faction_alloy_traits: (variable_instance_exists(obj_GameManager, "licensed_faction_alloy_traits") ? obj_GameManager.licensed_faction_alloy_traits : { faction_a: [], faction_b: [], faction_c: [], faction_d: [] }),
                 alloy_spec_tenders: (variable_instance_exists(obj_GameManager, "alloy_spec_tenders") ? obj_GameManager.alloy_spec_tenders : []),
-                command_feed: (variable_instance_exists(obj_GameManager, "command_feed") ? obj_GameManager.command_feed : [])
+                command_feed: (variable_instance_exists(obj_GameManager, "command_feed") ? obj_GameManager.command_feed : []),
+                active_faction_crisis: (variable_instance_exists(obj_GameManager, "active_faction_crisis") ? obj_GameManager.active_faction_crisis : undefined),
+                resolved_faction_crises: (variable_instance_exists(obj_GameManager, "resolved_faction_crises") ? obj_GameManager.resolved_faction_crises : {}),
+                cyber_vanguard_active: (variable_instance_exists(obj_GameManager, "cyber_vanguard_active") ? obj_GameManager.cyber_vanguard_active : false),
+                cyber_pilots_unlocked: (variable_instance_exists(obj_GameManager, "cyber_pilots_unlocked") ? obj_GameManager.cyber_pilots_unlocked : false)
             };
         }
 
@@ -223,6 +227,10 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "licensed_faction_alloy_traits") && is_struct(_gs.licensed_faction_alloy_traits)) obj_GameManager.licensed_faction_alloy_traits = _gs.licensed_faction_alloy_traits;
             if (variable_struct_exists(_gs, "alloy_spec_tenders") && is_array(_gs.alloy_spec_tenders)) obj_GameManager.alloy_spec_tenders = _gs.alloy_spec_tenders;
             if (variable_struct_exists(_gs, "command_feed") && is_array(_gs.command_feed)) obj_GameManager.command_feed = _gs.command_feed;
+            if (variable_struct_exists(_gs, "active_faction_crisis") && is_struct(_gs.active_faction_crisis)) obj_GameManager.active_faction_crisis = _gs.active_faction_crisis;
+            if (variable_struct_exists(_gs, "resolved_faction_crises") && is_struct(_gs.resolved_faction_crises)) obj_GameManager.resolved_faction_crises = _gs.resolved_faction_crises;
+            if (variable_struct_exists(_gs, "cyber_vanguard_active")) obj_GameManager.cyber_vanguard_active = _gs.cyber_vanguard_active;
+            if (variable_struct_exists(_gs, "cyber_pilots_unlocked")) obj_GameManager.cyber_pilots_unlocked = _gs.cyber_pilots_unlocked;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }

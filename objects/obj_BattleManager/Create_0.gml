@@ -4002,13 +4002,27 @@ split_mode_active = false;
 split_selected_units = {};
 reorg_mode_active = false;
 
-// Initialize formation_slot and damaged_parts on all units
+// Initialize formation_slot and damaged_parts on all units + Apply Cyber-Newtype Crisis Buffs
 for (var u = 0; u < array_length(units); u++) {
     if (!variable_struct_exists(units[u], "formation_slot")) {
         units[u].formation_slot = u % 6;
     }
     if (!variable_struct_exists(units[u], "damaged_parts")) {
         units[u].damaged_parts = { head: false, torso: false, arm_left: false, arm_right: false, legs: false, backpack: false };
+    }
+    if (instance_exists(obj_GameManager)) {
+        if (units[u].team == "ALLIED" && (obj_GameManager[$ "cyber_pilots_unlocked"] ?? false)) {
+            units[u].sensor_acc_bonus = (variable_struct_get(units[u], "sensor_acc_bonus") ?? 0) + 12;
+            units[u].sp_max = (variable_struct_get(units[u], "sp_max") ?? 55) + 15;
+            units[u].sp_cur = units[u].sp_max;
+        } else if (units[u].team == "HOSTILE" && (obj_GameManager[$ "cyber_vanguard_active"] ?? false)) {
+            var _c_fac = (variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (obj_GameManager.active_combat_context[$ "controlling_faction"] ?? "") : "";
+            if (_c_fac == "faction_a") {
+                units[u].wpn_dmg_bonus = (variable_struct_get(units[u], "wpn_dmg_bonus") ?? 0.0) + 0.35;
+                units[u].evade_bonus = (variable_struct_get(units[u], "evade_bonus") ?? 0) + 25;
+                if (string_pos("[CYBER]", units[u].callsign) == 0) units[u].callsign = "[CYBER] " + units[u].callsign;
+            }
+        }
     }
 }
 
