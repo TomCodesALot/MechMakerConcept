@@ -13334,9 +13334,9 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
             col: make_color_rgb(90, 245, 165)
         },
         {
-            hdr: "TRANSMISSION 03/03 | PROXIMITY ALERT — SYNDICATE BOARDERS!",
+            hdr: "TRANSMISSION 03/03 | IFF BEACON LEAK — SYNDICATE BOARDERS!",
             title: "UNINVITED COMPANY AT THE AIRLOCK",
-            body: "The moment the main bus wakes, proximity sirens howl across the empty bridge. Three Syndicate conventional raiders tagged your tug's transponder — guntrucks and an assault chopper burning straight for the outer dockyard apron to claim the wreck.\n\nYou have salvaged Tungsten, Silica, and an intact Alloy Crucible. Build humanity's first Mobile Suit before they cut through the bay doors.",
+            body: "The moment the main bus wakes, Hephaestus blasts a 40-year-old pre-war military IFF ping across the entire Sol System — and proximity sirens howl. Three Syndicate conventional raiders tagged your tug first and are burning straight for the outer dockyard apron to seize the wreck.\n\nThe superpowers will be tracking this signal within hours. Build humanity's first Mobile Suit before the pirates cut through the bay doors.",
             os: "HEPHAESTUS FORGE OS: DIRECTIVE 1 — COLD-START CRUCIBLE & SINTER LOT-01 ALLOY.",
             col: make_color_rgb(255, 165, 70)
         }
@@ -13391,47 +13391,47 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
 }
 
 // =========================================================================
-// BEAT 4->5: INCOMING SUPERPOWER SUMMONS MODAL (AFTER PIRATE BOARDING WIN!)
+// BEAT 4->5: THREE-WAY COLD WAR DEADLOCK — VEILED SUPERPOWER HAILS!
 // =========================================================================
 if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) {
     draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _pw = 920; var _ph = 480;
+    var _pw = 920; var _ph = 500;
     var _px0 = floor((_gw - _pw) * 0.5); var _py0 = floor((_gh - _ph) * 0.5);
-    scr_draw_snes_panel(_px0, _py0, _pw, _ph, "PRIORITY INTERCEPT | 3 SUPERPOWERS HAIL THE USN-X HEPHAESTUS!", make_color_rgb(255, 210, 75), true, 0.04);
+    scr_draw_snes_panel(_px0, _py0, _pw, _ph, "PRIORITY INTERCEPT | THREE-WAY STANDOFF OVER USN-X HEPHAESTUS", make_color_rgb(255, 185, 70), true, 0.04);
 
     draw_set_color(make_color_rgb(225, 238, 255));
-    draw_text_ext_transformed(_px0 + 22, _py0 + 48, "The fleeing Syndicate skiff's black-box feed leaked across Sol. Within hours, all three superpowers are demanding a live Era-0 Proving Grounds demonstration of your walking machine — choose your first Patron:", 22, 1080, 0.80, 0.80, 0);
+    draw_text_ext_transformed(_px0 + 22, _py0 + 46, "All three superpowers picked up Hephaestus's pre-war IFF ping and the leaked pirate combat feed. None can seize your dreadnought without triggering a Sol-wide war — so each is offering a veiled lifeline: prove your walking weapon on their proving grounds in exchange for a legitimate PMC Charter:", 21, 1120, 0.78, 0.78, 0);
 
     var _pats = [
         {
             fid: "faction_a", name: "GEN. GREGORY BRIGGS", fac: "TERRAN COALITION", spr: spr_portrait_briggs, col: make_color_rgb(115, 190, 255),
-            msg: "\"A single walking frame shredded three raiders? Bring that machine to Fortress Granite and prove it against our T-720 Mammoth Tank!\"",
-            btn: "[ATTEND TERRAN TRIAL]"
+            msg: "\"Unidentified salvager — USN-X Hephaestus is legally Terran military property. I can send cruisers to impound you tomorrow... OR bring that walking frame to Fortress Granite under temporary immunity. Beat our Mammoth Tank, and I'll sign your PMC Charter myself.\"",
+            btn: "[ACCEPT TERRAN SUMMONS]"
         },
         {
             fid: "faction_b", name: "ADM. HELMUT ZHAO", fac: "OUTER COLONY LEAGUE", spr: spr_portrait_zhao, col: make_color_rgb(105, 240, 190),
-            msg: "\"Our zero-G gunships are outgunned by Terran dreadnoughts. Fly your prototype at Phobos Dock — if it outruns our Valkyries, name your price.\"",
-            btn: "[ATTEND COLONY TRIAL]"
+            msg: "\"You woke the deadliest ghost in the Belt, salvager — and Terran Intel is already drafting confiscation orders. You won't survive alone. Bring your machine to Phobos Dock; outfly our Valkyries, and the League guarantees your ship's sovereignty.\"",
+            btn: "[ACCEPT COLONY SUMMONS]"
         },
         {
             fid: "faction_d", name: "DIR. KURODA", fac: "APEX ZAIBATSU", spr: spr_portrait_kuroda, col: make_color_rgb(205, 160, 255),
-            msg: "\"Impressive salvage engineering. Bring your unit to Shinsei Test Dome against our Kurogane Cyber-Tank — Apex pays top credits for superiority.\"",
-            btn: "[ATTEND ZAIBATSU TRIAL]"
+            msg: "\"An unregistered scavenger reactivating a pre-war molecular foundry? Terran will arrest you; the Colonies will nationalize you. Apex offers corporate immunity, a laundered PMC Charter, and unlimited capital — if your toy beats our Kurogane.\"",
+            btn: "[ACCEPT ZAIBATSU SUMMONS]"
         }
     ];
 
-    var _cw = 282; var _ch = 296;
+    var _cw = 282; var _ch = 316;
     for (var _pi = 0; _pi < 3; _pi++) {
         var _pt = _pats[_pi];
         var _cx = _px0 + 22 + _pi * (_cw + 15);
-        var _cy = _py0 + 104;
+        var _cy = _py0 + 108;
         draw_set_color(make_color_rgb(12, 20, 32));
         draw_rectangle(_cx, _cy, _cx + _cw, _cy + _ch, false);
         draw_set_color(_pt.col);
         draw_rectangle(_cx, _cy, _cx + _cw, _cy + _ch, true);
 
         // Framed Portrait (top-left origin 0,0)
-        var _pbx = _cx + 96; var _pby = _cy + 12; var _pbs = 90;
+        var _pbx = _cx + 96; var _pby = _cy + 10; var _pbs = 84;
         draw_set_color(make_color_rgb(8, 12, 20));
         draw_rectangle(_pbx, _pby, _pbx + _pbs, _pby + _pbs, false);
         if (sprite_exists(_pt.spr)) {
@@ -13442,13 +13442,13 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
         draw_rectangle(_pbx, _pby, _pbx + _pbs, _pby + _pbs, true);
 
         draw_set_color(_pt.col);
-        draw_text_transformed(_cx + 12, _cy + 110, _pt.fac, 0.78, 0.78, 0);
+        draw_text_transformed(_cx + 12, _cy + 100, _pt.fac, 0.76, 0.76, 0);
         draw_set_color(c_white);
-        draw_text_transformed(_cx + 12, _cy + 128, _pt.name, 0.72, 0.72, 0);
+        draw_text_transformed(_cx + 12, _cy + 116, _pt.name, 0.70, 0.70, 0);
         draw_set_color(make_color_rgb(205, 222, 240));
-        draw_text_ext_transformed(_cx + 12, _cy + 150, _pt.msg, 20, 360, 0.70, 0.70, 0);
+        draw_text_ext_transformed(_cx + 12, _cy + 136, _pt.msg, 19, 385, 0.66, 0.66, 0);
 
-        var _ab_hov = point_in_rectangle(_mx, _my, _cx + 12, _cy + _ch - 44, _cx + _cw - 12, _cy + _ch - 10);
+        var _ab_hov = point_in_rectangle(_mx, _my, _cx + 12, _cy + _ch - 42, _cx + _cw - 12, _cy + _ch - 8);
         if (_ab_hov && _raw_click) {
             patron_summons_modal = false;
             var _fm_m = (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) > 0) ? obj_GameManager.inventory.deployable_mechs[0] : undefined;
@@ -13468,13 +13468,13 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
             } : { mech_name: "MS-01 Hephaestus", grade: "A", mech_spr: spr_ms_pmc_aegis_visor, mech_col: c_white, alloy_name: "Vanguard Composite", final_hull: 780, final_spd: 62, final_dmg: 125, final_ap: 8, final_acc: 90, pedigree_bonus: 4 };
             start_military_trial_showcase(_pt.fid, _p_sm);
         }
-        scr_draw_snes_button(_cx + 12, _cy + _ch - 44, _cw - 24, 34, _pt.btn, _ab_hov, false, _pt.col);
+        scr_draw_snes_button(_cx + 12, _cy + _ch - 42, _cw - 24, 34, _pt.btn, _ab_hov, false, _pt.col);
     }
 
-    var _def_hov = point_in_rectangle(_mx, _my, _px0 + 310, _py0 + _ph - 52, _px0 + _pw - 310, _py0 + _ph - 16);
+    var _def_hov = point_in_rectangle(_mx, _my, _px0 + 300, _py0 + _ph - 48, _px0 + _pw - 300, _py0 + _ph - 14);
     if ((_def_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
         patron_summons_modal = false;
         scr_audio_play_ui("select");
     }
-    scr_draw_snes_button(_px0 + 310, _py0 + _ph - 52, _pw - 620, 36, "[DEFER FOR NOW — RETURN TO HQ]", _def_hov, false, make_color_rgb(155, 175, 200));
+    scr_draw_snes_button(_px0 + 300, _py0 + _ph - 48, _pw - 600, 34, "[STAY DARK FOR NOW — RETURN TO HQ]", _def_hov, false, make_color_rgb(155, 175, 200));
 }
