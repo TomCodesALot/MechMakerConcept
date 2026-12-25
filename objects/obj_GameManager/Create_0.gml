@@ -120,7 +120,7 @@ campaign_victory_claimed = false;
 campaign_victory_path = "";  // "MONOPOLIST", "WARLORD", "ARCHEOTECH", "CRISIS_SAVIOR"
 campaign_victory_data = undefined;
 crisis_defeated = false;
-// Gihren's Greed Last-Stand Faction Desperation Crisis Events (Solar Ray, Cyber-Vanguard, Phobos Grey Goo, AI Swarm)
+// Last-Stand Faction Desperation Crisis Events (Operation Iron Rain, Project Titan-Graft Cyborgs, Phobos Grey Goo, Project Blackout Kill-Switch)
 active_faction_crisis = undefined;
 resolved_faction_crises = {};
 cyber_vanguard_active = false;
@@ -1380,10 +1380,10 @@ check_and_advance_faction_crises = function() {
                         _hits++;
                     }
                 }
-                array_push(last_turn_events, "!!! SOLAR RAY FIRED !!! Outer Colony mirror beam scorched Earth Sphere citadels (-45 DEF across 3 Terran sectors)!");
+                array_push(last_turn_events, "!!! OPERATION IRON RAIN IMPACT !!! Outer Colony kinetic asteroids slammed into Earth Sphere citadels (-45 DEF across 3 Terran sectors)!");
             } else if (_cid == "CRISIS_CYBER_VANGUARD") {
                 cyber_vanguard_active = true;
-                array_push(last_turn_events, "!!! PROJECT CYBER-VANGUARD ONLINE !!! Terran Coalition deployed unstoppable Cyber-Newtype Ace Pilots (+35% DMG, +25% Evade)!");
+                array_push(last_turn_events, "!!! PROJECT TITAN-GRAFT ONLINE !!! Terran Coalition deployed hardwired Cyborg Soldiers (+35% DMG, +25% Evade)!");
             } else if (_cid == "CRISIS_GREY_GOO") {
                 var _db_m = obj_FactionManager.territory_database;
                 for (var _mi = 0; _mi < array_length(_db_m); _mi++) {
@@ -1396,7 +1396,7 @@ check_and_advance_faction_crises = function() {
                 for (var _zi = 0; _zi < array_length(_db_z); _zi++) {
                     if (_db_z[_zi].controlling_faction == "faction_d") _db_z[_zi].defense_rating = min(100, _db_z[_zi].defense_rating + 35);
                 }
-                array_push(last_turn_events, "!!! ZERO-DAY MOBILE DOLL SWARM UNLEASHED !!! Autonomous AI squadrons fortified all Zaibatsu sectors!");
+                array_push(last_turn_events, "!!! PROJECT BLACKOUT TRIGGERED !!! Zaibatsu corporate kill-switch firmware hijacked orbital grids & fortified Zaibatsu sectors!");
             }
             active_faction_crisis = undefined;
             pending_crisis_modal = false;
@@ -1410,29 +1410,29 @@ check_and_advance_faction_crises = function() {
             id: "CRISIS_SOLAR_RAY",
             faction_id: "faction_b",
             faction_name: "OUTER COLONY LEAGUE",
-            title: "SOLAR RAY MIRROR ARRAY",
+            title: "OPERATION IRON RAIN (ASTEROID BOMBARDMENT)",
             sector_id: "space_valkyrie_array",
             turns_left: 4,
             bounty_cr: 120000,
-            exploit_lbl: "SELL FOCUSING ALLOYS (+220k Cr / EARTH SCORCHED)",
-            brief: "Cornered Outer Colony hardliners have seized the Valkyrie Orbital Array and are focusing solar energy into a colossal SOLAR RAY aimed at Earth Sphere! Intercept and shatter the mirrors in 4 turns — or secretly sell them high-purity focusing alloys for a massive black-market payday."
+            exploit_lbl: "SELL ABLATIVE REENTRY PLATING (+220k Cr / EARTH CRATERED)",
+            brief: "Cornered Outer Colony hardliners have strapped mass-driver thrusters onto a cluster of nickel-iron asteroids and slung them toward Earth Sphere! Raid the guidance relay in 4 turns to deflect the rocks — or secretly sell them heat-resistant reentry alloys for a massive black-market payday."
         };
         pending_crisis_modal = true;
-        array_push(last_turn_events, "!!! DESPERATION CRISIS: OUTER COLONY LEAGUE ACTIVATED SOLAR RAY MIRROR ARRAY (4T) !!!");
+        array_push(last_turn_events, "!!! DESPERATION CRISIS: OUTER COLONY LAUNCHED OPERATION IRON RAIN ASTEROID BOMBARDMENT (4T) !!!");
     } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_CYBER_VANGUARD") && count_faction_sectors("faction_a") <= 2) {
         active_faction_crisis = {
             id: "CRISIS_CYBER_VANGUARD",
             faction_id: "faction_a",
             faction_name: "TERRAN COALITION",
-            title: "PROJECT CYBER-VANGUARD",
+            title: "PROJECT TITAN-GRAFT (CYBORG SOLDIERS)",
             sector_id: "earth_granite_redoubt",
             turns_left: 4,
             bounty_cr: 110000,
-            exploit_lbl: "STEAL NEURAL DATA (-35k Cr -> CYBER-PILOTS +12 ACC/+15 SP)",
-            brief: "Facing collapse, Terran Directorate scientists unsealed forbidden neural-grafting vaults to mass-produce unstoppable CYBER-NEWTYPE ACE PILOTS (+35% DMG, +25% Evade). Raid the lab to stop them — or run a covert heist to steal the neural-sync schematics for your own PMC pilots!"
+            exploit_lbl: "STEAL REFLEX IMPLANTS (-35k Cr -> PMC PILOTS +12 ACC/+15 SP)",
+            brief: "Facing collapse, Terran military surgeons unsealed black-site cybernetics vaults to hardwire veteran pilots directly into Mobile Suit frames (+35% DMG, +25% Evade, zero fear). Raid the surgical lab to stop them — or run a covert heist to steal the neural-reflex implants for your own pilots!"
         };
         pending_crisis_modal = true;
-        array_push(last_turn_events, "!!! DESPERATION CRISIS: TERRAN COALITION LAUNCHED PROJECT CYBER-VANGUARD (4T) !!!");
+        array_push(last_turn_events, "!!! DESPERATION CRISIS: TERRAN COALITION ACTIVATED PROJECT TITAN-GRAFT CYBORG SOLDIERS (4T) !!!");
     } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_GREY_GOO") && ((obj_FactionManager.mars_unlocked && count_faction_sectors("faction_f") <= 2) || current_turn >= 16)) {
         active_faction_crisis = {
             id: "CRISIS_GREY_GOO",
@@ -1453,15 +1453,15 @@ check_and_advance_faction_crises = function() {
             id: "CRISIS_MOBILE_DOLL_AI",
             faction_id: "faction_d",
             faction_name: "APEX ZAIBATSU",
-            title: "ZERO-DAY AUTONOMOUS AI SWARM",
+            title: "PROJECT BLACKOUT (CORPORATE KILL-SWITCH)",
             sector_id: "earth_shanghai_spire",
             turns_left: 4,
             bounty_cr: 125000,
-            exploit_lbl: "BUY OVERRIDE BACKDOOR (-60k Cr -> +2 FREE AUTONOMOUS MS)",
-            brief: "Cornered Zaibatsu executives removed all safety governors from their unmanned Mobile Doll killer network! Raid the Shanghai AI Core before they lock down the theater — or bribe an insider for the override backdoor to claim 2 autonomous suits for your own fleet."
+            exploit_lbl: "BUY MASTER OVERRIDE KEY (-60k Cr -> +2 HIJACKED MECHS)",
+            brief: "Cornered Zaibatsu executives triggered hidden kill-switch firmware embedded in half of Sol's commercial targeting chips! Raid the Shanghai Broadcast Spire before they lock down the theater — or bribe an insider for the master override key to hijack 2 high-spec Mobile Suits into your Hangar."
         };
         pending_crisis_modal = true;
-        array_push(last_turn_events, "!!! DESPERATION CRISIS: APEX ZAIBATSU UNLEASHED AUTONOMOUS MOBILE DOLL SWARM (4T) !!!");
+        array_push(last_turn_events, "!!! DESPERATION CRISIS: APEX ZAIBATSU TRIGGERED PROJECT BLACKOUT CORPORATE KILL-SWITCH (4T) !!!");
     }
 };
 
@@ -1497,7 +1497,7 @@ execute_crisis_exploit_choice = function() {
     var _c = active_faction_crisis;
     if (_c.id == "CRISIS_SOLAR_RAY") {
         if (get_raw_material("mat_tungsten") < 3 || get_raw_material("mat_syn_flux") < 2) {
-            return { ok: false, msg: "NEED 3x TUNGSTEN + 2x FLUX TO SUPPLY SOLAR MIRROR ALLOYS!" };
+            return { ok: false, msg: "NEED 3x TUNGSTEN + 2x FLUX TO SUPPLY ABLATIVE REENTRY PLATING!" };
         }
         add_raw_material("mat_tungsten", -3);
         add_raw_material("mat_syn_flux", -2);
@@ -1515,20 +1515,20 @@ execute_crisis_exploit_choice = function() {
             }
         }
         variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
-        array_push(last_turn_events, "* ARMS DEALER INFAMY: Supplied Solar Ray alloys (+220k Cr)! Earth defenses scorched!");
+        array_push(last_turn_events, "* ARMS DEALER INFAMY: Supplied Iron Rain reentry plating (+220k Cr)! Earth citadels cratered!");
         active_faction_crisis = undefined;
         pending_crisis_modal = false;
-        return { ok: true, msg: "SOLAR RAY SUPPLIED: +220,000 Cr & +35 Colony Rep (-40 Terran Rep)!" };
+        return { ok: true, msg: "IRON RAIN SUPPLIED: +220,000 Cr & +35 Colony Rep (-40 Terran Rep)!" };
     } else if (_c.id == "CRISIS_CYBER_VANGUARD") {
-        if (!spend_funds(35000)) return { ok: false, msg: "NEED 35,000 Cr FOR COVERT NEURAL-DATA HEIST!" };
+        if (!spend_funds(35000)) return { ok: false, msg: "NEED 35,000 Cr FOR COVERT REFLEX-IMPLANT HEIST!" };
         cyber_pilots_unlocked = true;
         cyber_vanguard_active = true;
         if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_a", -25);
         variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
-        array_push(last_turn_events, "* COVERT HEIST: Stole Cyber-Newtype schematics! All PMC pilots permanently gain +12 Acc & +15 Max SP!");
+        array_push(last_turn_events, "* COVERT HEIST: Stole Titan-Graft reflex implants! All PMC pilots permanently gain +12 Acc & +15 Max SP!");
         active_faction_crisis = undefined;
         pending_crisis_modal = false;
-        return { ok: true, msg: "CYBER-PILOTS UNLOCKED: All PMC pilots gain +12 Acc & +15 Max SP!" };
+        return { ok: true, msg: "REFLEX IMPLANTS UNLOCKED: All PMC pilots gain +12 Acc & +15 Max SP!" };
     } else if (_c.id == "CRISIS_GREY_GOO") {
         if (get_forge_upgrade_tier() < 2 || get_raw_material("mat_syn_flux") < 3) {
             return { ok: false, msg: "REQUIRES FORGE LV.2+ AND 3x FLUX FOR ANTI-NANITE COUNTERMEASURE!" };

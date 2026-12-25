@@ -4020,7 +4020,7 @@ for (var u = 0; u < array_length(units); u++) {
             if (_c_fac == "faction_a") {
                 units[u].wpn_dmg_bonus = (variable_struct_get(units[u], "wpn_dmg_bonus") ?? 0.0) + 0.35;
                 units[u].evade_bonus = (variable_struct_get(units[u], "evade_bonus") ?? 0) + 25;
-                if (string_pos("[CYBER]", units[u].callsign) == 0) units[u].callsign = "[CYBER] " + units[u].callsign;
+                if (string_pos("[CYBORG]", units[u].callsign) == 0) units[u].callsign = "[CYBORG] " + units[u].callsign;
             }
         }
     }
