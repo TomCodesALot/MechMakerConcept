@@ -3669,10 +3669,11 @@ if (active_tab == 0) {
                     var _bmb_h = 28;
                     var _bmb_hov = (_mx >= _bmb_x && _mx <= _bmb_x + _bmb_w && _my >= _bmb_y && _my <= _bmb_y + _bmb_h);
                     if (_bmb_hov && _click) {
+                        pending_builder_alloy_id = _lr.alloy_id;
                         active_tab = 1;
                         factory_subtab = 1;
                         scr_audio_play_ui("confirm");
-                        show_toast("OPENING MECH BUILDER WITH " + _lr.name + "!", c_lime);
+                        show_toast("SELECTED IN MECH BUILDER: " + _lr.name + "!", c_lime);
                     }
                     scr_draw_snes_button(_bmb_x, _bmb_y, _bmb_w, _bmb_h, ">> USE IN MECH BUILDER <<", _bmb_hov, false, make_color_rgb(255, 205, 70));
                 }
@@ -5882,9 +5883,22 @@ else if (active_tab == 1) {
             var _bp = _pts.backpacks[assembly_bp_idx];
             var _wp = _pts.weapons[assembly_wp_idx];
 
-            // Alloy & Melee catalogs
+            // Alloy & Melee catalogs (Standard 10 + ALL Custom Procedural Codex Alloys forged in Crucible!)
             var _all_ids  = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy"];
             var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Act", "Tachyon Super"];
+            var _cdx_alloys = scr_alloy_codex_get_all();
+            for (var _cai = 0; _cai < array_length(_cdx_alloys); _cai++) {
+                var _ca = _cdx_alloys[_cai];
+                if (is_struct(_ca) && variable_struct_exists(_ca, "code") && array_get_index(_all_ids, _ca.code) == -1) {
+                    array_push(_all_ids, _ca.code);
+                    array_push(_all_lbls, string_length(_ca.name) > 18 ? string_copy(_ca.name, 1, 18) : _ca.name);
+                }
+            }
+            if (variable_instance_exists(id, "pending_builder_alloy_id") && pending_builder_alloy_id != "") {
+                var _pidx = array_get_index(_all_ids, pending_builder_alloy_id);
+                if (_pidx >= 0) assembly_alloy_idx = _pidx;
+                pending_builder_alloy_id = "";
+            }
             var _mel_ids  = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
             var _mel_lbls = ["Heat Axe", "Cyber Mace", "Thermal Gladius", "Beam Saber"];
 
@@ -5892,9 +5906,10 @@ else if (active_tab == 1) {
             var _cur_albl = _all_lbls[assembly_alloy_idx mod array_length(_all_lbls)];
             var _cur_mid = _mel_ids[assembly_melee_idx mod 4];
             var _cur_mlbl = _mel_lbls[assembly_melee_idx mod 4];
-            var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid);
             var _have_al = _gm.get_alloy(_cur_aid);
-            var _alloy_req = 3;
+            var _is_custom_al = ((assembly_alloy_idx mod array_length(_all_ids)) >= 10);
+            var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid) || (_have_al > 0);
+            var _alloy_req = _is_custom_al ? 2 : 3;
 
             // Compute Live Engineering Calculus + Direct Pay-on-Build Cost
             var _total_armor = _hd.armor + _tr.armor + _am.armor + _lg.armor + _bp.armor + _wp.armor;
@@ -5922,12 +5937,14 @@ else if (active_tab == 1) {
             var _c1_x = _ub_x;
             var _c2_x = _c1_x + _c1_w + 12;
 
-            // Pinned Active Faction Mech Rush Order Ribbon (Cohesive Heartbeat)
+            // Pinned Active Faction Mech Rush Order Ribbon (Positioned cleanly below Hangar subtabs!)
             if (variable_instance_exists(_gm, "ensure_command_feed")) {
                 _gm.ensure_command_feed();
                 if (array_length(_gm.command_feed) >= 2 && is_struct(_gm.command_feed[1]) && !_gm.command_feed[1].completed) {
                     var _pin_o = _gm.command_feed[1];
-                    var _pin_y = _ub_y - 26;
+                    var _pin_y = _ub_y;
+                    _ub_y += 26;
+                    _ub_h -= 26;
                     var _pin_w = _pan_w - 40;
                     draw_set_color(make_color_rgb(30, 24, 10));
                     draw_rectangle(_ub_x, _pin_y, _ub_x + _pin_w, _pin_y + 22, false);
