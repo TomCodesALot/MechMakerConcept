@@ -408,7 +408,7 @@ var _region_str = (territory_sphere_tab == 0) ? "EARTH" : ((territory_sphere_tab
 var _rad_x = 16;
 var _rad_y = 98;
 var _rad_w = 954;
-var _rad_h = 560;
+var _rad_h = 524;
 
 // --- ORDER DISPATCH STATUS RIBBON ---
 if (order_dispatch_mode) {
@@ -2362,12 +2362,12 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
 }
 
 // =========================================================================
-// 6. BOTTOM TERRITORY CONTROL BAR (y: 660 to 696 — Zero bottom border bleed)
+// 6. BOTTOM TERRITORY CONTROL BAR (y: 626 to 656 — Zero overlap with Command Feed!)
 // =========================================================================
 var _bot_x = 16;
-var _bot_y = 660;
+var _bot_y = 626;
 var _bot_w = _gw - 32;
-var _bot_h = 36;
+var _bot_h = 30;
 
 draw_set_color(make_color_rgb(10, 16, 24));
 draw_rectangle(_bot_x + _sx, _bot_y + _sy, _bot_x + _bot_w + _sx, _bot_y + _bot_h + _sy, false);
@@ -2926,12 +2926,13 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
         draw_rectangle(_cx, _cy, _cx + _card_w, _cy + _cf_h, true);
         draw_rectangle(_cx, _cy, _cx + 4, _cy + _cf_h, false);
 
-        // Top row: Badge + Countdown Timer
+        // Top row: Badge + Countdown Timer (auto-clamped so timer never clips right border!)
         var _t_str = _is_done ? "COMPLETE ✓" : (string(_cc.turns_left) + "T LEFT");
+        var _cf_head = "[" + _badge + "] " + _cc.title;
         draw_set_color(_accent);
-        draw_text_transformed(_cx + 10, _cy + 4, "[" + _badge + "] " + _cc.title, min(0.72, (_card_w - 78) / max(1, string_width("[" + _badge + "] " + _cc.title))), 0.72, 0);
+        draw_text_transformed(_cx + 10, _cy + 4, _cf_head, min(0.70, (_card_w - 92) / max(1, string_width(_cf_head))), 0.70, 0);
         draw_set_color(_is_done ? make_color_rgb(100, 240, 140) : ((_cc.turns_left <= 1) ? make_color_rgb(255, 90, 80) : make_color_rgb(255, 220, 110)));
-        draw_text_transformed(_cx + _card_w - 64, _cy + 4, _t_str, 0.70, 0.70, 0);
+        draw_text_transformed(_cx + _card_w - 76, _cy + 4, _t_str, 0.68, 0.68, 0);
 
         // Subtitle
         draw_set_color(make_color_rgb(190, 212, 235));
@@ -3564,19 +3565,20 @@ if (active_tab == 0) {
             var _cur_hex = scr_alloy_get_hex(crucible_batch);
             var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
 
-            // Target Alloy Header & Classification
+            // Target Alloy Header & Classification (auto-scaled so long names never overflow plaque)
+            var _tgt_hdr = _tgt_name + " [" + _tgt_tier + "]";
             draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text(_met_x + 150, _bw_y + 32, _tgt_name + " [" + _tgt_tier + "]");
+            draw_text_transformed(_met_x + 150, _bw_y + 32, _tgt_hdr, min(0.84, (_met_w - 172) / max(1, string_width(_tgt_hdr))), 0.84, 0);
 
-            // Stoichiometric Status Checkmarks
-            var _stat_t_str = _temp_ok ? "[TEMP: OPTIMAL " + string(floor(crucible_temp_c)) + "°C]" : ((crucible_temp_c < _tgt_t_min) ? "[TEMP LOW: NEED +" + string(floor(_tgt_t_min - crucible_temp_c)) + "°C]" : "[TEMP HIGH: -" + string(floor(crucible_temp_c - _tgt_t_max)) + "°C]");
+            // Stoichiometric Status Checkmarks (scaled cleanly to 0.76 so Temp & Press never collide!)
+            var _stat_t_str = _temp_ok ? "[TEMP: OPTIMAL " + string(floor(crucible_temp_c)) + "°C]" : ((crucible_temp_c < _tgt_t_min) ? "[TEMP LOW: +" + string(floor(_tgt_t_min - crucible_temp_c)) + "°C]" : "[TEMP HIGH: -" + string(floor(crucible_temp_c - _tgt_t_max)) + "°C]");
             var _stat_p_str = _psi_ok ? "[PRESS: OPTIMAL]" : ((crucible_pressure_psi < _tgt_p_min) ? "[PRESS LOW: COMPRESS]" : "[PRESS HIGH: VENT]");
 
             draw_set_color(_temp_ok ? c_lime : make_color_rgb(255, 160, 60));
-            draw_text(_met_x + 150, _bw_y + 52, _stat_t_str);
+            draw_text_transformed(_met_x + 150, _bw_y + 52, _stat_t_str, min(0.76, 215 / max(1, string_width(_stat_t_str))), 0.76, 0);
 
             draw_set_color(_psi_ok ? c_lime : make_color_rgb(255, 120, 60));
-            draw_text(_met_x + 360, _bw_y + 52, _stat_p_str);
+            draw_text_transformed(_met_x + 372, _bw_y + 52, _stat_p_str, min(0.76, (_met_w - 392) / max(1, string_width(_stat_p_str))), 0.76, 0);
 
             draw_set_color(make_color_rgb(160, 205, 235));
             draw_text_transformed(_met_x + 150, _bw_y + 72, "Ratio: W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux) + " (Tot:" + string(_batch_tot) + ") | " + _cur_hex, 0.76, 0.76, 0);
@@ -3658,10 +3660,13 @@ if (active_tab == 0) {
                     scr_draw_alloy_swatch(_met_x + 26, _art_note_y + 24, 52, 52, _lr.alloy_id);
                 }
                 var _tx0 = (_lr.ok && _lr.alloy_id != "") ? (_met_x + 88) : (_met_x + 28);
+                var _lr_maxw = (_met_x + _met_w - 24) - _tx0;
+                var _lr_hdr = _lr.ok ? ("★ FORGED [" + _lr.grade + "-GRADE] +" + string(_lr.qty) + "x " + string_upper(_lr.name)) : ("✖ FORGE FAILED: " + string_upper(_lr.name));
+                var _lr_sub = _lr.ok ? ("BONUS: " + _lr.msg + "  |  TOTAL IN STOCK: " + string(_lr.owned) + " INGOTS") : _lr.msg;
                 draw_set_color(_lr.ok ? make_color_rgb(100, 255, 150) : make_color_rgb(255, 100, 90));
-                draw_text_transformed(_tx0, _art_note_y + 8, _lr.ok ? ("★ FORGED [" + _lr.grade + "-GRADE] +" + string(_lr.qty) + "x " + string_upper(_lr.name)) : ("✖ FORGE FAILED: " + string_upper(_lr.name)), 0.84, 0.84, 0);
+                draw_text_transformed(_tx0, _art_note_y + 8, _lr_hdr, min(0.82, _lr_maxw / max(1, string_width(_lr_hdr))), 0.82, 0);
                 draw_set_color(c_white);
-                draw_text_transformed(_tx0, _art_note_y + 30, _lr.ok ? ("BONUS: " + _lr.msg + "  |  TOTAL IN STOCK: " + string(_lr.owned) + " INGOTS") : _lr.msg, 0.74, 0.74, 0);
+                draw_text_transformed(_tx0, _art_note_y + 30, _lr_sub, min(0.74, _lr_maxw / max(1, string_width(_lr_sub))), 0.74, 0);
                 if (_lr.ok) {
                     var _bmb_x = _tx0;
                     var _bmb_y = _art_note_y + 52;
@@ -3705,7 +3710,7 @@ if (active_tab == 0) {
                     ? ("PRIORITY BOUNTY FULFILLED (" + _ab.faction_name + " // +" + string(_ab.reward_cr) + " Cr)")
                     : ("PRIORITY BOUNTY [" + _ab.faction_name + "]: 2x [" + _ab.req_trait + "] -> +" + string(_ab.reward_cr) + " Cr & +" + string(_ab.reward_standing) + " Standing");
                 draw_set_color(_ab.fulfilled ? make_color_rgb(120, 255, 160) : make_color_rgb(255, 225, 120));
-                draw_text(_bx1 + 8, _by1 + 5, _b_txt);
+                draw_text_transformed(_bx1 + 8, _by1 + 6, _b_txt, min(0.74, (_bx2 - _bx1 - 160) / max(1, string_width(_b_txt))), 0.74, 0);
                 if (!_ab.fulfilled) {
                     var _has_match = !is_undefined(obj_GameManager.find_matching_bounty_alloy(_ab.req_trait));
                     var _dl_x = _bx2 - 144;
@@ -3724,7 +3729,8 @@ if (active_tab == 0) {
             }
 
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_met_x + 16, _met_y + 68, "DISCOVERED ALLOY CODEX // CATALOGED PROCEDURAL FORMULAS (" + string(_cdx_len) + "):");
+            var _cdx_hdr = "DISCOVERED ALLOY CODEX // CATALOGED FORMULAS (" + string(_cdx_len) + "):";
+            draw_text_transformed(_met_x + 16, _met_y + 68, _cdx_hdr, min(0.76, (_met_w - 190) / max(1, string_width(_cdx_hdr))), 0.76, 0);
 
             // M3: 1-Click [SELL SURPLUS] (>2x stock)
             var _ss_x = _met_x + _met_w - 166;
@@ -3757,26 +3763,24 @@ if (active_tab == 0) {
             }
             scr_draw_snes_button(_ss_x, _ss_y, 150, 20, "[SELL SURPLUS >2x]", _ss_hov, false, make_color_rgb(240, 180, 60));
 
-            var _cdx_card_h = 68;
-            var _cdx_y_start = _met_y + 88;
+            var _cdx_card_h = 84;
+            var _cdx_y_start = _met_y + 90;
+            var _cdx_per_page = 4;
+            codex_scroll_offset = clamp(codex_scroll_offset, 0, max(0, _cdx_len - _cdx_per_page));
 
-            for (var ci = 0; ci < min(5, _cdx_len); ci++) {
+            for (var ci = 0; ci < min(_cdx_per_page, _cdx_len); ci++) {
                 var _cidx = ci + codex_scroll_offset;
                 if (_cidx >= _cdx_len) break;
                 var _al_item = _codex_list[_cidx];
-                var _cy = _cdx_y_start + ci * (_cdx_card_h + 8);
+                var _cy = _cdx_y_start + ci * (_cdx_card_h + 6);
 
                 draw_set_color(make_color_rgb(14, 20, 30));
                 draw_rectangle(_met_x + 16, _cy, _met_x + _met_w - 16, _cy + _cdx_card_h, false);
                 draw_set_color(make_color_rgb(35, 60, 90));
                 draw_rectangle(_met_x + 16, _cy, _met_x + _met_w - 16, _cy + _cdx_card_h, true);
 
-                scr_draw_alloy_swatch(_met_x + 26, _cy + 12, 54, 52, _al_item.hex);
+                scr_draw_alloy_swatch(_met_x + 24, _cy + 10, 56, 64, _al_item.hex);
 
-                draw_set_color(make_color_rgb(240, 215, 100));
-                draw_text(_met_x + 92, _cy + 8, _al_item.name + " [" + _al_item.code + "]");
-                draw_set_color(c_white);
-                draw_text(_met_x + 92, _cy + 26, "Armor HP: " + string(_al_item.armor_hp) + " | Diss: " + string(_al_item.thermal_rate) + " | Trait: " + (variable_struct_get(_al_item, "trait_name") ?? "Standard"));
                 var _cdx_inv_key = _al_item.code;
                 if (_cdx_inv_key == "AL-W74-C6-MK1") _cdx_inv_key = "alloy_vanguard_comp";
                 else if (_cdx_inv_key == "AL-H1-W74-MK2") _cdx_inv_key = "alloy_hyperion_matrix";
@@ -3784,13 +3788,23 @@ if (active_tab == 0) {
                 else if (_cdx_inv_key == "AL-W74-C6-OS76-MK3") _cdx_inv_key = "alloy_adamantine_carbide";
                 var _al_stock = instance_exists(obj_GameManager) ? max(obj_GameManager.get_alloy(_al_item.code), obj_GameManager.get_alloy(_cdx_inv_key)) : 0;
                 var _sell_cr = 8000 + (_al_item.tier ?? 1) * 4000;
-                draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text(_met_x + 92, _cy + 44, "Formula: " + _al_item.formula_summary + " | Stock: " + string(_al_stock) + "x");
 
-                // 1-Click [RE-COOK], [SELL], & [TO HANGAR] Buttons (D2 Arms Market)
-                var _rc_x = _met_x + _met_w - 296;
-                var _rc_y = _cy + 22;
-                var _rc_hov = (_mx >= _rc_x && _mx <= _rc_x + 84 && _my >= _rc_y && _my <= _rc_y + 30);
+                var _cdx_tw = _met_w - 116;
+                var _ln1 = _al_item.name + " [" + _al_item.code + "]";
+                var _ln2 = "Armor HP: " + string(_al_item.armor_hp) + " | Diss: " + string(_al_item.thermal_rate) + " | Trait: " + (variable_struct_get(_al_item, "trait_name") ?? "Standard");
+                var _ln3 = "Formula: " + _al_item.formula_summary + " | Stock: " + string(_al_stock) + "x";
+
+                draw_set_color(make_color_rgb(240, 215, 100));
+                draw_text_transformed(_met_x + 90, _cy + 5, _ln1, min(0.78, _cdx_tw / max(1, string_width(_ln1))), 0.78, 0);
+                draw_set_color(c_white);
+                draw_text_transformed(_met_x + 90, _cy + 21, _ln2, min(0.72, _cdx_tw / max(1, string_width(_ln2))), 0.72, 0);
+                draw_set_color((_al_stock > 0) ? make_color_rgb(100, 240, 165) : make_color_rgb(110, 200, 240));
+                draw_text_transformed(_met_x + 90, _cy + 36, _ln3, min(0.72, _cdx_tw / max(1, string_width(_ln3))), 0.72, 0);
+
+                // Dedicated Bottom Action Row inside Card (Zero collision with text above!)
+                var _rc_y = _cy + 54;
+                var _rc_x = _met_x + 90;
+                var _rc_hov = (_mx >= _rc_x && _mx <= _rc_x + 115 && _my >= _rc_y && _my <= _rc_y + 24);
                 if (_rc_hov && _click && variable_struct_exists(_al_item, "raw_inputs")) {
                     crucible_purge_hopper();
                     var _ri = _al_item.raw_inputs;
@@ -3804,12 +3818,13 @@ if (active_tab == 0) {
                     crucible_subview = 0;
                     show_toast("LOADED FORMULA: " + _al_item.name + " -> Ready to Cook!", c_aqua);
                 }
-                scr_draw_snes_button(_rc_x, _rc_y, 84, 30, "[RE-COOK]", _rc_hov, false, make_color_rgb(80, 220, 140));
+                scr_draw_snes_button(_rc_x, _rc_y, 115, 24, "[RE-COOK]", _rc_hov, false, make_color_rgb(80, 220, 140));
 
-                var _sl_x = _met_x + _met_w - 206;
-                var _sl_hov = (_mx >= _sl_x && _mx <= _sl_x + 88 && _my >= _rc_y && _my <= _rc_y + 30);
+                var _sl_x = _rc_x + 122;
+                var _sl_hov = (_mx >= _sl_x && _mx <= _sl_x + 115 && _my >= _rc_y && _my <= _rc_y + 24);
                 if (_sl_hov && _click && instance_exists(obj_GameManager)) {
-                    if (obj_GameManager.spend_alloy(_al_item.code, 1)) {
+                    var _did_sell = obj_GameManager.spend_alloy(_al_item.code, 1) || obj_GameManager.spend_alloy(_cdx_inv_key, 1);
+                    if (_did_sell) {
                         obj_GameManager.add_funds(_sell_cr);
                         scr_audio_play_ui("confirm");
                         show_toast("ARMS MARKET: Sold 1x " + _al_item.name + " for +" + string(_sell_cr) + " Cr!", c_yellow);
@@ -3817,23 +3832,24 @@ if (active_tab == 0) {
                         show_toast("NO STOCK: Cook 1x " + _al_item.name + " first to sell!", c_orange);
                     }
                 }
-                scr_draw_snes_button(_sl_x, _rc_y, 88, 30, "SELL +" + string(floor(_sell_cr / 1000)) + "k", _sl_hov, false, (_al_stock > 0) ? make_color_rgb(255, 200, 70) : make_color_rgb(100, 100, 110));
+                scr_draw_snes_button(_sl_x, _rc_y, 115, 24, "SELL +" + string(floor(_sell_cr / 1000)) + "k", _sl_hov, false, (_al_stock > 0) ? make_color_rgb(255, 200, 70) : make_color_rgb(100, 100, 110));
 
-                var _th_x = _met_x + _met_w - 112;
-                var _th_hov = (_mx >= _th_x && _mx <= _th_x + 92 && _my >= _rc_y && _my <= _rc_y + 30);
+                var _th_x = _sl_x + 122;
+                var _th_hov = (_mx >= _th_x && _mx <= _th_x + 135 && _my >= _rc_y && _my <= _rc_y + 24);
                 if (_th_hov && _click) {
-                    foundry_alloy_idx = 10 + _cidx;
+                    pending_builder_alloy_id = _cdx_inv_key;
                     active_tab = 1;
+                    factory_subtab = 1;
                     scr_audio_play_ui("confirm");
-                    show_toast("HANGAR LOADED: " + _al_item.name + "!", c_lime);
+                    show_toast("MECH BUILDER LOADED: " + _al_item.name + "!", c_lime);
                 }
-                scr_draw_snes_button(_th_x, _rc_y, 92, 30, "[TO HANGAR]", _th_hov, false, make_color_rgb(100, 190, 255));
+                scr_draw_snes_button(_th_x, _rc_y, 135, 24, "[USE IN BUILDER]", _th_hov, false, make_color_rgb(100, 190, 255));
             }
 
-            if (_cdx_len > 5) {
+            if (_cdx_len > _cdx_per_page) {
                 var _sc_y = _met_y + _met_h - 36;
                 var _can_prev = (codex_scroll_offset > 0);
-                var _can_next = (codex_scroll_offset + 5 < _cdx_len);
+                var _can_next = (codex_scroll_offset + _cdx_per_page < _cdx_len);
                 if (_can_prev && _click && _mx >= _met_x + 16 && _mx <= _met_x + 140 && _my >= _sc_y && _my <= _sc_y + 24) codex_scroll_offset -= 1;
                 if (_can_next && _click && _mx >= _met_x + 160 && _mx <= _met_x + 280 && _my >= _sc_y && _my <= _sc_y + 24) codex_scroll_offset += 1;
 
@@ -5888,13 +5904,15 @@ else if (active_tab == 1) {
             var _bp = _pts.backpacks[assembly_bp_idx];
             var _wp = _pts.weapons[assembly_wp_idx];
 
-            // Alloy & Melee catalogs (Standard 10 + ALL Custom Procedural Codex Alloys forged in Crucible!)
-            var _all_ids  = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy"];
-            var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Act", "Tachyon Super"];
+            // Alloy & Melee catalogs (All 13 Canonical Alloys + ALL Custom Procedural Codex Alloys forged in Crucible!)
+            var _all_ids  = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy", "alloy_reactive_damascus", "alloy_lunar_aerogel", "alloy_sol_ferrite"];
+            var _all_lbls = ["Vanguard Comp", "Hyperion Matrix", "AeroSteel Flux", "Adamantine", "Chobham React", "Scrapper Slag", "Carbon Weave", "Solar Crimson", "Depleted Act", "Tachyon Super", "Reactive Damasc", "Lunar Aerogel", "Sol Ferrite"];
             var _cdx_alloys = scr_alloy_codex_get_all();
             for (var _cai = 0; _cai < array_length(_cdx_alloys); _cai++) {
                 var _ca = _cdx_alloys[_cai];
                 if (is_struct(_ca) && variable_struct_exists(_ca, "code") && array_get_index(_all_ids, _ca.code) == -1) {
+                    // Skip the 4 pre-seeded starter codex aliases so they don't duplicate the canonical entries above
+                    if (_ca.code == "AL-W74-C6-MK1" || _ca.code == "AL-H1-W74-MK2" || _ca.code == "AL-TT22-H1-MK2" || _ca.code == "AL-W74-C6-OS76-MK3") continue;
                     array_push(_all_ids, _ca.code);
                     array_push(_all_lbls, string_length(_ca.name) > 18 ? string_copy(_ca.name, 1, 18) : _ca.name);
                 }
@@ -5912,7 +5930,7 @@ else if (active_tab == 1) {
             var _cur_mid = _mel_ids[assembly_melee_idx mod 4];
             var _cur_mlbl = _mel_lbls[assembly_melee_idx mod 4];
             var _have_al = _gm.get_alloy(_cur_aid);
-            var _is_custom_al = ((assembly_alloy_idx mod array_length(_all_ids)) >= 10);
+            var _is_custom_al = ((assembly_alloy_idx mod array_length(_all_ids)) >= 13);
             var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid) || (_have_al > 0);
             var _alloy_req = _is_custom_al ? 2 : 3;
 
@@ -6227,10 +6245,12 @@ else if (active_tab == 1) {
             draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 46, false);
             draw_set_color(_can_build ? make_color_rgb(80, 220, 140) : make_color_rgb(220, 80, 75));
             draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 46, true);
+            var _cost_s = "COST: " + string(_total_cost_cr) + " Cr  (Have: " + string(_gm.funds) + ")";
+            var _ally_s = "ALLOY: " + string(_alloy_req) + "x " + _cur_albl + "  (Have: " + string(_have_al) + ")";
             draw_set_color(_can_pay_cr ? make_color_rgb(120, 245, 165) : c_red);
-            draw_text_transformed(_c3_x + 22, _cost_y + 6, "COST: " + string(_total_cost_cr) + " Cr  (Have: " + string(_gm.funds) + ")", 0.80, 0.80, 0);
+            draw_text_transformed(_c3_x + 22, _cost_y + 6, _cost_s, min(0.78, (_gw_g - 16) / max(1, string_width(_cost_s))), 0.78, 0);
             draw_set_color(_can_pay_al ? make_color_rgb(255, 215, 95) : c_red);
-            draw_text_transformed(_c3_x + 22, _cost_y + 24, "ALLOY: " + string(_alloy_req) + "x " + _cur_albl + "  (Have: " + string(_have_al) + ")", 0.78, 0.78, 0);
+            draw_text_transformed(_c3_x + 22, _cost_y + 24, _ally_s, min(0.76, (_gw_g - 16) / max(1, string_width(_ally_s))), 0.76, 0);
 
             // Build Spec Struct
             var _proto_spec = {

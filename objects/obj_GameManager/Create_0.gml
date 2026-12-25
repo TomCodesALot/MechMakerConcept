@@ -2930,7 +2930,10 @@ alloy_catalog = {
     alloy_carbon_nanoweave:   { name: "Carbon Nanoweave",    color: make_color_rgb(55, 60, 72),    is_custom: false },
     alloy_solar_crimson:      { name: "Solar Crimson",       color: make_color_rgb(210, 70, 65),   is_custom: false },
     alloy_depleted_actinide:  { name: "Depleted Actinide",   color: make_color_rgb(120, 175, 75),  is_custom: false },
-    alloy_tachyon_superalloy: { name: "Tachyon Superalloy",  color: make_color_rgb(165, 115, 245), is_custom: false }
+    alloy_tachyon_superalloy: { name: "Tachyon Superalloy",  color: make_color_rgb(165, 115, 245), is_custom: false },
+    alloy_reactive_damascus:  { name: "Reactive Damascus",   color: make_color_rgb(185, 75, 85),   is_custom: false },
+    alloy_lunar_aerogel:      { name: "Lunar Aerogel",       color: make_color_rgb(220, 235, 250), is_custom: false },
+    alloy_sol_ferrite:        { name: "Sol Ferrite",         color: make_color_rgb(235, 185, 65),  is_custom: false }
 };
 
 is_alloy_unlocked = function(_alloy_id) {

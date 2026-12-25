@@ -181,19 +181,27 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     else if (_density_mod < 4.0) _suffix = "Ultra-Light Aerosteel Vernier Laminate";
 
     var _alloy_name = _is_failure ? "Degraded Slag Slurry" : (_prefix + " " + _suffix + " [" + _m_tag + "]");
-    var _code = "AL-" + _m_tag + "-" + string_upper(string_copy(_dominant_key, 1, 3)) + "-" + string(floor(_tot_parts)) + "-MK" + string(ceil(_armor_rating / 300));
+    var _dom_clean = (string_copy(_dominant_key, 1, 4) == "mat_") ? string_delete(_dominant_key, 1, 4) : _dominant_key;
+    var _w_n = variable_struct_get(_input_struct, "mat_tungsten") ?? 0;
+    var _c_n = variable_struct_get(_input_struct, "mat_silica_carb") ?? 0;
+    var _tr_n = variable_struct_get(_input_struct, "mat_tritium") ?? 0;
+    var _fx_n = variable_struct_get(_input_struct, "mat_syn_flux") ?? 0;
+    var _code = "AL-" + _m_tag + "-" + string_upper(string_copy(_dom_clean, 1, 3)) + "-" + string(_w_n) + string(_c_n) + string(_tr_n) + string(_fx_n);
 
     // Dynamic Color Signature
     var _alloy_color = _is_failure ? make_color_rgb(70, 55, 48) : scr_get_alloy_procedural_color(_input_struct, _opt_temp, _opt_pressure);
     var _alloy_hex = _is_failure ? "#463730" : scr_alloy_get_hex(_input_struct);
 
-    // Formula Summary String
+    // Deep-copy raw_inputs so zeroing crucible_batch after pour never wipes [RE-COOK]!
+    var _raw_copy = {};
     var _form_str = "";
     for (var sk = 0; sk < array_length(_keys); sk++) {
         var _k = _keys[sk];
         var _amt = variable_struct_get(_input_struct, _k);
+        variable_struct_set(_raw_copy, _k, is_numeric(_amt) ? _amt : 0);
         if (is_numeric(_amt) && _amt > 0) {
-            _form_str += string(_amt) + "x " + string_upper(_k) + " ";
+            var _k_lbl = (string_copy(_k, 1, 4) == "mat_") ? string_delete(_k, 1, 4) : _k;
+            _form_str += string(_amt) + "x " + string_upper(_k_lbl) + " ";
         }
     }
 
@@ -214,7 +222,7 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         color: _alloy_color,
         hex: _alloy_hex,
         formula_summary: _form_str,
-        raw_inputs: _input_struct
+        raw_inputs: _raw_copy
     };
 }
 
@@ -228,19 +236,9 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
         _bm.discovered_alloy_codex = [];
     }
 
-    // Check if fingerprint or code is already in codex
+    // Bridge discovered custom alloy into obj_GameManager.alloy_catalog (always ensure it's registered!)
     var _code = _analysis_struct.code;
-    for (var i = 0; i < array_length(_bm.discovered_alloy_codex); i++) {
-        if (_bm.discovered_alloy_codex[i].code == _code) {
-            return false; // Already discovered
-        }
-    }
-
-    array_push(_bm.discovered_alloy_codex, _analysis_struct);
-    show_debug_message("[scr_alloy_discovery_codex] New Alloy Registered: " + _analysis_struct.name + " (" + _code + ")");
-
-    // Bridge discovered custom alloy into obj_GameManager.alloy_catalog for Hangar Variant Builder
-    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "alloy_catalog")) {
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog")) {
         variable_struct_set(obj_GameManager.alloy_catalog, _code, {
             id: _code,
             name: _analysis_struct.name,
@@ -255,6 +253,17 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
             is_custom: true
         });
     }
+
+    // Check if code is already in codex
+    for (var i = 0; i < array_length(_bm.discovered_alloy_codex); i++) {
+        if (_bm.discovered_alloy_codex[i].code == _code) {
+            return false; // Already discovered
+        }
+    }
+
+    // Insert newest discovery at the TOP of the Codex so it's immediately visible without scrolling!
+    array_insert(_bm.discovered_alloy_codex, 0, _analysis_struct);
+    show_debug_message("[scr_alloy_discovery_codex] New Alloy Registered: " + _analysis_struct.name + " (" + _code + ")");
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("NEW ALLOY DISCOVERED: " + _analysis_struct.name + " (" + _analysis_struct.hex + ")!", c_yellow);

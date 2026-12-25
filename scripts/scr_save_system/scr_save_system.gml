@@ -290,7 +290,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_bs, "masterwork_inventory")) obj_BlueprintManager.masterwork_inventory = _bs.masterwork_inventory;
             if (variable_struct_exists(_bs, "discovered_alloy_codex") && is_array(_bs.discovered_alloy_codex)) {
                 obj_BlueprintManager.discovered_alloy_codex = _bs.discovered_alloy_codex;
-                if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "alloy_catalog")) {
+                if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog")) {
                     for (var ca = 0; ca < array_length(_bs.discovered_alloy_codex); ca++) {
                         var _ce = _bs.discovered_alloy_codex[ca];
                         if (is_struct(_ce) && variable_struct_exists(_ce, "code")) {
