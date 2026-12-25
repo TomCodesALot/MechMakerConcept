@@ -207,8 +207,8 @@ stop_bgm = function(_fade_ms = 600) {
     fade_target_vol = 0.0;
 };
 
-/// @function play_sfx(_asset, _vol_scale, _pitch_var)
-play_sfx = function(_asset, _vol_scale = 1.0, _pitch_var = 0.0) {
+/// @function play_sfx(_asset, _vol_scale, _pitch_var, _pitch_base)
+play_sfx = function(_asset, _vol_scale = 1.0, _pitch_var = 0.0, _pitch_base = 1.0) {
     if (master_muted || sfx_muted) return noone;
     if (!audio_exists(_asset)) return noone;
     
@@ -222,10 +222,10 @@ play_sfx = function(_asset, _vol_scale = 1.0, _pitch_var = 0.0) {
     }
     variable_struct_set(last_played_times, _key, _now);
     
-    // Pitch randomization (+/- _pitch_var)
-    var _pitch = 1.0;
+    // Pitch randomization around _pitch_base (+/- _pitch_var)
+    var _pitch = clamp(_pitch_base, 0.4, 2.0);
     if (_pitch_var > 0.0) {
-        _pitch = 1.0 + random_range(-_pitch_var, _pitch_var);
+        _pitch = clamp(_pitch + random_range(-_pitch_var, _pitch_var), 0.35, 2.2);
     }
     
     var _gain = clamp(_vol_scale * sfx_volume, 0.0, 1.0);

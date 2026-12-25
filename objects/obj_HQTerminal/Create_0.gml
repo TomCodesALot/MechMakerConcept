@@ -534,8 +534,7 @@ crucible_execute_synthesis = function() {
         quench_bonus_yield = 0;
         quench_bonus_mult = 1.0;
         crucible_shake = 10.0;
-        scr_audio_play_sfx(snd_crucible_pour, 0.9, 0.04);
-        scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.0);
+        scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _was_new_m1);
         if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
             obj_GameManager.has_calibrated_foundry = true;
             obj_GameManager.advance_tutorial_step();
@@ -592,7 +591,7 @@ crucible_execute_synthesis = function() {
             quench_bonus_yield = 0;
             quench_bonus_mult = 1.0;
             crucible_shake = 14.0;
-            scr_audio_play_ui("confirm");
+            scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _was_new_mc);
             show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x " + _cd.name + "!", c_lime);
             return;
         }
@@ -608,6 +607,7 @@ crucible_execute_synthesis = function() {
         crucible_dopant_label = "";
         obj_GameManager.add_raw_material("item_slag", 2);
         crucible_record_result(false, "", _discovery.name, 0, "F", _discovery.failure_reason);
+        scr_audio_play_sfx(snd_ui_cancel, 0.90, 0.05, 0.85);
         show_toast("SYNTHESIS FAILED (" + _discovery.name + "): " + _discovery.failure_reason, c_red);
         return;
     } else {
@@ -615,6 +615,7 @@ crucible_execute_synthesis = function() {
         quench_fx_timer = 34;
         quench_fx_mode = crucible_process_method;
         var _is_brand_new = scr_alloy_codex_register_discovery(_discovery);
+        scr_audio_play_crucible_quench(crucible_process_method, quench_last_grade, _is_brand_new);
         var _yield_qty = 1 + quench_bonus_yield;
         obj_GameManager.add_alloy(_discovery.code, _yield_qty);
         // Consume loaded raw materials & dopant, then reset chamber Temp/PSI cleanly after pour

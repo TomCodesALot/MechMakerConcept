@@ -99,15 +99,23 @@ function scr_audio_set_sfx_muted(_mute) {
     if (_mgr != noone) _mgr.set_sfx_muted(_mute);
 }
 
-/// @function scr_audio_play_sfx(_sound_asset, _vol_scale, _pitch_var)
+/// @function scr_audio_play_sfx(_sound_asset, _vol_scale, _pitch_var, _pitch_base)
 /// @description Plays a sound effect with pitch randomization to prevent audio ear fatigue.
-function scr_audio_play_sfx(_sound_asset, _vol_scale = 1.0, _pitch_var = 0.08) {
+function scr_audio_play_sfx(_sound_asset, _vol_scale = 1.0, _pitch_var = 0.08, _pitch_base = 1.0) {
     if (!audio_exists(_sound_asset)) return noone;
     var _mgr = scr_audio_ensure_manager();
     if (_mgr != noone) {
-        return _mgr.play_sfx(_sound_asset, _vol_scale, _pitch_var);
+        return _mgr.play_sfx(_sound_asset, _vol_scale, _pitch_var, _pitch_base);
     }
     return audio_play_sound(_sound_asset, 5, false);
+}
+
+/// @function scr_audio_play_grid_sfx(_sound_asset, _world_x, _world_y, _cam_x, _cam_y, _vol_scale, _pitch_var, _pitch_base)
+/// @description Plays a spatialized hex-grid combat SFX attenuated cleanly by distance from camera center.
+function scr_audio_play_grid_sfx(_sound_asset, _world_x, _world_y, _cam_x, _cam_y, _vol_scale = 1.0, _pitch_var = 0.08, _pitch_base = 1.0) {
+    var _dist = point_distance(_world_x, _world_y, _cam_x, _cam_y);
+    var _atten = clamp(1.0 - (_dist / 1100.0) * 0.68, 0.32, 1.0);
+    return scr_audio_play_sfx(_sound_asset, _vol_scale * _atten, _pitch_var, _pitch_base);
 }
 
 /// @function scr_audio_play_bgm(_bgm_asset, _fade_ms, _loop)
@@ -208,6 +216,8 @@ function scr_audio_play_impact(_type, _is_crit = false) {
 /// @description Automatically selects appropriate theme based on room and active tab.
 function scr_audio_play_location_bgm(_context) {
     switch (_context) {
+        case "title":
+        case "salvager_intro":
         case "hq":
         case "strategic_map":
         case "war_room":
@@ -218,15 +228,19 @@ function scr_audio_play_location_bgm(_context) {
         case "assembly":
         case "sintering":
         case "foundry":
+        case "crucible":
             scr_audio_play_bgm(bgm_prototyping_bay, 800, true);
             break;
         case "combat":
         case "battle":
+        case "trial":
+        case "proving_grounds":
             scr_audio_play_bgm(bgm_combat_engage, 1000, true);
             break;
         case "incursion":
         case "nemesis":
         case "boss":
+        case "boarding":
             scr_audio_play_bgm(bgm_nemesis_incursion, 600, true);
             break;
         case "victory":
@@ -332,5 +346,33 @@ function scr_audio_play_cutin(_is_allied = true) {
     } else {
         scr_audio_play_sfx(snd_alarm_critical, 0.85, 0.03);
         scr_audio_play_sfx(snd_mech_boost, 0.70, 0.06);
+    }
+}
+
+/// @function scr_audio_play_crucible_quench(_method_id, _grade, _is_new_discovery)
+/// @description Dispatches SNES industrial foundry quench Foley tailored to quench bath & alloy breakthrough grade.
+function scr_audio_play_crucible_quench(_method_id = "OIL_QUENCH", _grade = "A", _is_new_discovery = false) {
+    var _m = string_upper(string(_method_id));
+    if (_m == "CRYO_LN2") {
+        scr_audio_play_sfx(snd_crucible_pour, 0.88, 0.04, 1.28);
+        scr_audio_play_sfx(snd_ui_tab, 0.65, 0.03, 1.40);
+    } else if (_m == "PLASMA_ANNEAL") {
+        scr_audio_play_sfx(snd_crucible_pour, 0.85, 0.04, 1.06);
+        scr_audio_play_sfx(snd_plasma_weld, 0.82, 0.06, 1.0);
+    } else if (_m == "MAGNETIC_PULSE") {
+        scr_audio_play_sfx(snd_crucible_pour, 0.85, 0.04, 1.15);
+        scr_audio_play_sfx(snd_impact_armor, 0.72, 0.05, 1.22);
+    } else {
+        // OIL_QUENCH / ARC_SMELT: heavy molten steel plunge + hydraulic lock
+        scr_audio_play_sfx(snd_crucible_pour, 0.92, 0.04, 0.88);
+        scr_audio_play_sfx(snd_hydraulic_press, 0.55, 0.05, 0.95);
+    }
+
+    if (_is_new_discovery || _grade == "S") {
+        scr_audio_duck_bgm(0.50, 38);
+        scr_audio_play_sfx(snd_discovery_fanfare, 0.95, 0.02, 1.0);
+        scr_audio_play_sfx(snd_ui_stamp, 0.85, 0.04, 1.0);
+    } else {
+        scr_audio_play_sfx(snd_ui_confirm, 0.82, 0.02, 1.0);
     }
 }
