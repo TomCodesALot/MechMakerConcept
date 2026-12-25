@@ -416,6 +416,15 @@ switch (state) {
                     scr_audio_play_sfx(snd_mech_step, 0.85, 0.08);
                     add_log("[TACTICAL MARCH] Battlegroup (" + string(array_length(_moving_units)) + " units) moved to (" + string(hover_c) + ", " + string(hover_r) + ") [- " + string(_tile.cost) + " AP]");
                     if (array_length(_moving_units) > 0) check_base_capture(_moving_units[0]);
+                    // High-Speed Vernier Zoom-Past Observer Shock during Live Military Adoption Trials!
+                    var _is_tr_mv = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
+                    if (_is_tr_mv && !trial_bark_speed && _tile.cost >= 3 && array_length(_moving_units) > 0) {
+                        trial_bark_speed = true;
+                        var _z_sx = iso_to_screen_x(hover_c, hover_r, grid_elev[hover_c][hover_r], cam_x, cam_y, zoom);
+                        var _z_sy = iso_to_screen_y(hover_c, hover_r, grid_elev[hover_c][hover_r], cam_x, cam_y, zoom);
+                        add_floating_text(_z_sx, _z_sy - 48, "SONIC VERNIER OVERDRIVE!", make_color_rgb(80, 240, 255));
+                        scr_vn_trigger_combat_intercom("ADM. HELMUT ZHAO [OBSERVER]", spr_portrait_zhao, "Look at those radar tracks! That Mobile Suit just out-accelerated our assault choppers in a standing burn—nothing in our fleet can catch it!", 230, make_color_rgb(100, 235, 195));
+                    }
                     state = COMBAT_STATE.PLAYER_PHASE;
                     exit;
                 }

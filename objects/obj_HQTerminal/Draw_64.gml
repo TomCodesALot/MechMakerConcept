@@ -6506,8 +6506,7 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(200, 220, 240));
                 draw_text(_mw_x + 90, _mw_y + 290, "Wait for unlock, then press [1-4] or click in order (+14% DMG; 1 mistake ends stage!).");
             } else {
-                // Stage 6 (build_mg_stage == 5): Full Engineering Spec Sheet vs. Military Benchmark & Buyer Appraisal!
-                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 104, _mw_y + 265, 1.0, 1.0, 0, c_white, 1.0);
+                // Stage 6 (build_mg_stage == 5): Full Engineering Spec Sheet + Visual Tier Aura + HOI4 Verdict + Buyer Appraisal!
                 var _sm = is_struct(build_mg_summary) ? build_mg_summary : { mech_name: "Prototype MS", grade: "A", hp_pct: 8, move_bonus: 0, acc_bonus: 5, ap_bonus: 0, dmg_pct: 7, final_hull: 820, final_spd: 62, final_dmg: 120, final_ap: 8, final_mv: 4, final_acc: 89, alloy_name: "Vanguard Composite", alloy_trait: "Kinetic Hardened", ter_score: 82, col_score: 76, zai_score: 79 };
                 var _fh = variable_struct_get(_sm, "final_hull") ?? 800;
                 var _fs = variable_struct_get(_sm, "final_spd") ?? 60;
@@ -6516,52 +6515,76 @@ else if (active_tab == 1) {
                 var _fmv = variable_struct_get(_sm, "final_mv") ?? 4;
                 var _facc = variable_struct_get(_sm, "final_acc") ?? 88;
                 var _tank_ratio = string_format(_fh / 240.0, 1, 1);
+                var _is_s_tier = (string(_sm.grade) == "S");
+                var _is_a_tier = (string(_sm.grade) == "A");
 
-                // Left Badge under Sprite: Benchmark vs Era-0 Tank
-                draw_set_color(make_color_rgb(255, 215, 75));
-                draw_text_transformed(_mw_x + 24, _mw_y + 278, "GRADE: [" + string(_sm.grade) + "-TIER]", 0.86, 0.86, 0);
+                // Visual Tier Showcase Pedestal & Aura behind the Mech (S-Tier Gold Halo / A-Tier Cyan Halo)
+                var _ped_x = _mw_x + 104;
+                var _ped_y = _mw_y + 195;
+                var _aura_p = 0.65 + 0.35 * sin(current_time * 0.008);
+                if (_is_s_tier || _is_a_tier) {
+                    var _au_col = _is_s_tier ? make_color_rgb(255, 215, 65) : make_color_rgb(70, 220, 255);
+                    draw_set_alpha(0.22 * _aura_p);
+                    draw_set_color(_au_col);
+                    draw_circle(_ped_x, _ped_y, 74, false);
+                    draw_set_alpha(0.75 * _aura_p);
+                    draw_circle(_ped_x, _ped_y, 76, true);
+                    draw_circle(_ped_x, _ped_y, 64, true);
+                    draw_set_alpha(1.0);
+                }
+                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _ped_x, _mw_y + 260, 1.0, 1.0, 0, c_white, 1.0);
+
+                // Left Tier Badge & Tank Benchmark
+                draw_set_color(_is_s_tier ? make_color_rgb(255, 225, 70) : (_is_a_tier ? make_color_rgb(90, 235, 255) : make_color_rgb(190, 210, 230)));
+                draw_text_transformed(_mw_x + 20, _mw_y + 272, _is_s_tier ? "★ [S-TIER MASTERWORK] ★" : ("GRADE: [" + string(_sm.grade) + "-TIER]"), 0.76, 0.76, 0);
                 draw_set_color(make_color_rgb(90, 245, 155));
-                draw_text_transformed(_mw_x + 24, _mw_y + 298, _tank_ratio + "x TERRAN TANK HULL", 0.72, 0.72, 0);
+                draw_text_transformed(_mw_x + 20, _mw_y + 292, _tank_ratio + "x TERRAN TANK HULL", 0.72, 0.72, 0);
+                draw_set_color(make_color_rgb(160, 210, 240));
+                draw_text_transformed(_mw_x + 20, _mw_y + 310, (_fh >= 650) ? "ARMOR: SHELL RICOCHET" : "ARMOR: STANDARD PLATE", 0.66, 0.66, 0);
 
-                // Right Column: Real Combat Specs & Calibration Deltas
+                // Right Column: Real Combat Specs & HOI4 Capabilities Verdict
                 var _sx0 = _mw_x + 205;
-                draw_set_color(make_color_rgb(255, 220, 80));
-                draw_text_transformed(_sx0, _mw_y + 98, "UNIT: " + string(_sm.mech_name), min(0.90, 455 / max(1, string_width("UNIT: " + string(_sm.mech_name)))), 0.90, 0);
+                draw_set_color(_is_s_tier ? make_color_rgb(255, 225, 80) : make_color_rgb(130, 235, 255));
+                draw_text_transformed(_sx0, _mw_y + 94, "UNIT: " + string(_sm.mech_name), min(0.88, 455 / max(1, string_width("UNIT: " + string(_sm.mech_name)))), 0.88, 0);
                 draw_set_color(make_color_rgb(130, 225, 255));
                 var _al_line = "ALLOY: " + string(variable_struct_get(_sm, "alloy_name") ?? "Custom") + " [" + string(variable_struct_get(_sm, "alloy_trait") ?? "Sintered") + "]";
-                draw_text_transformed(_sx0, _mw_y + 118, _al_line, min(0.76, 455 / max(1, string_width(_al_line))), 0.76, 0);
+                draw_text_transformed(_sx0, _mw_y + 112, _al_line, min(0.74, 455 / max(1, string_width(_al_line))), 0.74, 0);
 
                 draw_set_color(make_color_rgb(14, 22, 34));
-                draw_rectangle(_sx0, _mw_y + 138, _mw_x + 662, _mw_y + 218, false);
-                draw_set_color(make_color_rgb(55, 110, 165));
-                draw_rectangle(_sx0, _mw_y + 138, _mw_x + 662, _mw_y + 218, true);
+                draw_rectangle(_sx0, _mw_y + 130, _mw_x + 662, _mw_y + 216, false);
+                draw_set_color(_is_s_tier ? make_color_rgb(255, 205, 65) : make_color_rgb(55, 110, 165));
+                draw_rectangle(_sx0, _mw_y + 130, _mw_x + 662, _mw_y + 216, true);
 
                 draw_set_color(c_lime);
-                draw_text_transformed(_sx0 + 10, _mw_y + 144, "HULL HP: " + string(_fh) + " (+" + string(_sm.hp_pct) + "%)", 0.78, 0.78, 0);
-                draw_text_transformed(_sx0 + 235, _mw_y + 144, "MAX AP: " + string(_fa) + " (+" + string(_sm.ap_bonus) + ")", 0.78, 0.78, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 136, "HULL HP: " + string(_fh) + " (+" + string(_sm.hp_pct) + "%)", 0.76, 0.76, 0);
+                draw_text_transformed(_sx0 + 235, _mw_y + 136, "MAX AP: " + string(_fa) + " (+" + string(_sm.ap_bonus) + ")", 0.76, 0.76, 0);
                 draw_set_color(make_color_rgb(255, 195, 85));
-                draw_text_transformed(_sx0 + 10, _mw_y + 166, "FIREPOWER: " + string(_fd) + " DMG (+" + string(_sm.dmg_pct) + "%)", 0.78, 0.78, 0);
-                draw_text_transformed(_sx0 + 235, _mw_y + 166, "MOVE: " + string(_fmv) + " HEX (+" + string(_sm.move_bonus) + ")", 0.78, 0.78, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 156, "FIREPOWER: " + string(_fd) + " DMG (+" + string(_sm.dmg_pct) + "%)", 0.76, 0.76, 0);
+                draw_text_transformed(_sx0 + 235, _mw_y + 156, "MOVE: " + string(_fmv) + " HEX (+" + string(_sm.move_bonus) + ")", 0.76, 0.76, 0);
                 draw_set_color(make_color_rgb(120, 220, 255));
-                draw_text_transformed(_sx0 + 10, _mw_y + 188, "SPEED: " + string(_fs) + " km/h", 0.78, 0.78, 0);
-                draw_text_transformed(_sx0 + 235, _mw_y + 188, "ACCURACY: " + string(_facc) + "% (+" + string(_sm.acc_bonus) + "%)", 0.78, 0.78, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 176, "SPEED: " + string(_fs) + " km/h", 0.76, 0.76, 0);
+                draw_text_transformed(_sx0 + 235, _mw_y + 176, "ACCURACY: " + string(_facc) + "% (+" + string(_sm.acc_bonus) + "%)", 0.76, 0.76, 0);
+                // HOI4-style plain-English capability verdict
+                var _verdict = (_fh >= 650 ? "120mm tank shells RICOCHET off armor" : "Light armor frame") + " | " + (_fs >= 60 ? "Outpaces assault choppers!" : "Heavy ground anchor");
+                draw_set_color(make_color_rgb(255, 225, 120));
+                draw_text_transformed(_sx0 + 10, _mw_y + 196, "FIELD VERDICT: " + _verdict, min(0.68, 440 / max(1, string_width("FIELD VERDICT: " + _verdict))), 0.68, 0);
 
-                // Live Military Buyer Appraisal Preview
+                // Live Military Buyer Appraisal Preview (3 clean stacked lines — ZERO overlap!)
                 var _ts = variable_struct_get(_sm, "ter_score") ?? 80;
                 var _cs = variable_struct_get(_sm, "col_score") ?? 74;
                 var _zs = variable_struct_get(_sm, "zai_score") ?? 78;
                 draw_set_color(make_color_rgb(24, 20, 12));
-                draw_rectangle(_sx0, _mw_y + 226, _mw_x + 662, _mw_y + 298, false);
+                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 304, false);
                 draw_set_color(make_color_rgb(235, 185, 65));
-                draw_rectangle(_sx0, _mw_y + 226, _mw_x + 662, _mw_y + 298, true);
+                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 304, true);
                 draw_set_color(make_color_rgb(255, 220, 95));
-                draw_text_transformed(_sx0 + 10, _mw_y + 232, "MILITARY PROCUREMENT APPRAISAL (PROVE IT IN LIVE TRIAL FOR BIDS!):", 0.72, 0.72, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 227, "MILITARY PROCUREMENT APPRAISAL (PROVE IT IN LIVE TRIAL FOR BIDS!):", 0.70, 0.70, 0);
                 draw_set_color(make_color_rgb(130, 195, 255));
-                draw_text_transformed(_sx0 + 10, _mw_y + 250, "TERRAN COALITION: " + string(_ts) + "/100 (Est. " + string(55 + _ts) + "k Cr)", 0.74, 0.74, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 245, "TERRAN COALITION:    " + string(_ts) + "/100  (Est. Bid: " + string(55 + _ts) + "k Cr + Royalties)", 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(120, 240, 185));
-                draw_text_transformed(_sx0 + 240, _mw_y + 250, "COLONY LEAGUE: " + string(_cs) + "/100", 0.74, 0.74, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 263, "OUTER COLONY LEAGUE: " + string(_cs) + "/100  (Est. Bid: " + string(50 + _cs) + "k Cr + Royalties)", 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(210, 165, 255));
-                draw_text_transformed(_sx0 + 10, _mw_y + 270, "APEX ZAIBATSU: " + string(_zs) + "/100 (Est. " + string(55 + _zs) + "k Cr)", 0.74, 0.74, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 281, "APEX ZAIBATSU:       " + string(_zs) + "/100  (Est. Bid: " + string(60 + _zs) + "k Cr + Royalties)", 0.72, 0.72, 0);
 
                 var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 312, _mw_x + 405, _mw_y + 356);
                 if (_done_hov && _click) {

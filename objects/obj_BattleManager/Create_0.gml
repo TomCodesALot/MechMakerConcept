@@ -132,6 +132,9 @@ combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for S
 spirit_tray_open = false;    // SRW Spirit Command Tray ([K] SKILL)
 selected_combat_stance = "VOLLEY"; // Gihren's Greed Combat Stance (VOLLEY / CHARGE / DEFEND)
 trial_max_single_hit = 0;          // Tracks peak allied hit damage during Military Adoption Trials
+trial_bark_ricochet = false;       // One-shot Shocked Observer barks during Live Trials
+trial_bark_speed = false;
+trial_bark_kill = false;
 queued_attack_orders = [];         // Gihren's Greed Simultaneous Order Queue (executed on End Turn!)
 executing_queued_orders = false;
 
@@ -3433,7 +3436,7 @@ recalculate_moves = function() {
     var _ap_pool = _sel.components.legs.intact ? _sel.current_ap : 1;
     if (_sel.team == "ALLIED") {
         _ap_pool += floor(scr_research_get_bonus("move_range"));
-        if (variable_struct_exists(_u, "move_range") && _u.move_range > 4) _ap_pool += (_u.move_range - 4);
+        if (variable_struct_exists(_sel, "move_range") && _sel.move_range > 4) _ap_pool += (_sel.move_range - 4);
     }
     if (variable_struct_exists(_sel, "is_suppressed") && _sel.is_suppressed) {
         _ap_pool = max(1, _ap_pool - 1);
@@ -4045,6 +4048,7 @@ battle_cinematic = {
     mitigated_dmg: 0,
     hit_chance: 0,
     is_hit: false,
+    is_ricochet: false,
     is_crushing: false,
     hit_part: "torso",
     flank_tag: "",
@@ -4277,14 +4281,21 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         _raw_dmg = floor(_raw_dmg * 1.15);
     }
 
-    // Gihren's Greed Mobile Suit Supremacy vs Era-0 Conventional Vehicles!
+    // Gihren's Greed Mobile Suit Supremacy + S/A-Tier Armor Ricochet vs Era-0 Conventional Vehicles!
     var _atk_is_veh = (string_copy(string(variable_struct_get(_atk, "mech_type") ?? ""), 1, 4) == "veh_");
     var _def_is_veh = (string_copy(string(variable_struct_get(_def, "mech_type") ?? ""), 1, 4) == "veh_");
+    var _is_ricochet = false;
     if (!_atk_is_veh && _def_is_veh) {
         _raw_dmg = floor(_raw_dmg * 1.85);
         _hit_chance = clamp(_hit_chance + 15, 5, 99);
     } else if (_atk_is_veh && !_def_is_veh) {
-        _raw_dmg = max(12, floor(_raw_dmg * 0.40));
+        var _def_is_elite_armor = (variable_struct_get(_def, "is_masterwork") ?? false) || (_def.components.torso.max >= 650);
+        if (_is_hit && _def_is_elite_armor && irandom(99) < 55) {
+            _is_ricochet = true;
+            _raw_dmg = 0;
+        } else {
+            _raw_dmg = max(12, floor(_raw_dmg * 0.40));
+        }
     }
     // Anti-Ship & Fortified Ordnance Research Hook (tech_wpn_anti_ship_torpedo)
     if (_atk.team == "ALLIED") {
@@ -4300,7 +4311,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     // Mitigation Calculation with Brace Stance & Vanguard Screening (Refined Combat System)
     var _limb = variable_struct_get(_def.components, _hit_part);
     var _is_braced = variable_struct_exists(_def, "braced") && _def.braced;
-    var _mitigated_dmg = max(15, _raw_dmg - _limb.armor);
+    var _mitigated_dmg = _is_ricochet ? 0 : max(15, _raw_dmg - _limb.armor);
     var _def_alloy = variable_struct_exists(_def, "alloy_id") ? _def.alloy_id : "";
     if ((_def_alloy == "alloy_chobham_reactive" || _def_alloy == "alloy_adamantine_carbide") && (_wpn_type == "BALLISTIC" || _wpn_type == "ORDNANCE")) {
         _mitigated_dmg = max(10, floor(_mitigated_dmg * 0.80));
@@ -4513,9 +4524,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
 
     battle_cinematic.hit_chance = _hit_chance;
     battle_cinematic.is_hit = _is_hit;
+    battle_cinematic.is_ricochet = _is_ricochet;
     battle_cinematic.hit_part = _hit_part;
     battle_cinematic.raw_damage = _raw_dmg;
-    battle_cinematic.mitigated_dmg = _mitigated_dmg;
+    battle_cinematic.mitigated_dmg = _is_ricochet ? 0 : _mitigated_dmg;
     battle_cinematic.is_crushing = _is_crushing;
     battle_cinematic.is_suppression = false;
     battle_cinematic.applied_primary = false;
@@ -4830,7 +4842,30 @@ update_battle_cinematic = function() {
             var _part = battle_cinematic.hit_part;
             var _dmg = battle_cinematic.mitigated_dmg;
 
-            if (battle_cinematic.is_hit) {
+            if (battle_cinematic.is_hit && (battle_cinematic[$ "is_ricochet"] ?? false)) {
+                // CLANG! Armor Ricochet — Conventional round bounces straight off MS Alloy!
+                battle_cinematic.screen_shake = 6.0;
+                battle_cinematic.def_recoil_x = 6;
+                battle_cinematic.hitstop_frames = 3;
+                scr_audio_play_sfx(snd_impact_armor, 1.0, 0.08);
+                for (var _rsk = 0; _rsk < 4; _rsk++) {
+                    array_push(battle_cinematic.particles, {
+                        sprite: spr_fx_spark, x: 1015 + irandom_range(-20, 20), y: 455 + irandom_range(-20, 20),
+                        vx: random_range(-6, -2), vy: random_range(-7, -2),
+                        frame: 0.0, speed: 0.40, scale: 1.5, alpha: 1.0
+                    });
+                }
+                array_push(battle_cinematic.popups, {
+                    text: "★ ARMOR RICOCHET! 0 DMG! ★",
+                    x: 1026, y: 410, color: make_color_rgb(100, 240, 255),
+                    scale: 1.30, alpha: 1.0, timer: 68
+                });
+                add_log("[ARMOR RICOCHET!] Conventional round deflected cleanly off " + _def.callsign + "'s alloy glacis (0 DMG)!");
+                if (!trial_bark_ricochet) {
+                    trial_bark_ricochet = true;
+                    scr_vn_trigger_combat_intercom("GEN. GREGORY BRIGGS [OBSERVER]", spr_portrait_briggs, "MY GOD! A direct heavy cannon round just bounced straight off its chest armor with ZERO penetration!", 220, make_color_rgb(110, 195, 255));
+                }
+            } else if (battle_cinematic.is_hit) {
                 battle_cinematic.screen_shake = 16.0;
                 battle_cinematic.flash_alpha = 0.45;
                 battle_cinematic.def_anim_state = "hit";
@@ -4944,6 +4979,12 @@ update_battle_cinematic = function() {
                             }
                         }
                         add_log("[CATASTROPHIC KILL] " + _def.callsign + " REACTOR BREACH! Unit neutralized.");
+                        // Shocked Observer Intercom on First Trial Kill!
+                        var _is_tr_k = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
+                        if (_is_tr_k && _atk.team == "ALLIED" && !trial_bark_kill) {
+                            trial_bark_kill = true;
+                            scr_vn_trigger_combat_intercom("DIR. KURODA [ZAIBATSU OBSERVER]", spr_portrait_kuroda, "Unbelievable! One salvo vaporized the target wing... Every conventional tank in our fleet is now obsolete. Prepare a blank check!", 230, make_color_rgb(205, 155, 255));
+                        }
 
                         // 1. Tactical Battlefield Wreckage Cover (+20% cover on tile)
                         grid_cover[_def.grid_c][_def.grid_r] = 2;
