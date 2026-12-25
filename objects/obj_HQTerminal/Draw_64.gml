@@ -3033,26 +3033,28 @@ draw_rectangle(_pan_x + _sx, _pan_y + _sy, _pan_x + _pan_w + _sx, _pan_y + _pan_
 // -------------------------------------------------------------------------
 
 if (active_tab == 0) {
+    // Retired orphaned rd_subtab == 1 (Legacy Harmonic/Limb Stress benches replaced by Hangar 3.0 Assembly Minigame!)
+    if (rd_subtab == 1) rd_subtab = 0;
     var _sub_tabs = [
-        "[1. ALLOY CRUCIBLE]",
-        "[2. PROTOTYPING]",
-        "[3. FLEET & BLUEPRINTS]",
-        "[4. TECH RESEARCH TREE]"
+        { id: 0, label: "[1. ALLOY CRUCIBLE]" },
+        { id: 2, label: "[2. BLUEPRINT ARCHIVE]" },
+        { id: 3, label: "[3. TECH RESEARCH TREE]" }
     ];
-    var _sub_w = floor((_pan_w - 60) / 4);
+    var _sub_w = floor((_pan_w - 52) / 3);
     var _sub_y = _pan_y + 8;
-    for (var stb = 0; stb < 4; stb++) {
+    for (var stb = 0; stb < 3; stb++) {
         var _stbx = _pan_x + 16 + stb * (_sub_w + 10);
-        var _stb_active = (rd_subtab == stb);
+        var _stb_id = _sub_tabs[stb].id;
+        var _stb_active = (rd_subtab == _stb_id);
         var _stb_hov = (_mx >= _stbx && _mx <= _stbx + _sub_w && _my >= _sub_y && _my <= _sub_y + 28);
-        if (_stb_hov && _click) { rd_subtab = stb; scr_audio_play_ui("click"); }
+        if (_stb_hov && _click) { rd_subtab = _stb_id; scr_audio_play_ui("click"); }
 
         draw_set_color(_stb_active ? make_color_rgb(30, 70, 110) : (_stb_hov ? make_color_rgb(20, 40, 60) : make_color_rgb(14, 22, 32)));
         draw_rectangle(_stbx + _sx, _sub_y + _sy, _stbx + _sub_w + _sx, _sub_y + 28 + _sy, false);
         draw_set_color(_stb_active ? make_color_rgb(100, 200, 255) : make_color_rgb(45, 75, 110));
         draw_rectangle(_stbx + _sx, _sub_y + _sy, _stbx + _sub_w + _sx, _sub_y + 28 + _sy, true);
         draw_set_color(_stb_active ? c_white : make_color_rgb(160, 190, 220));
-        draw_text(_stbx + 14 + _sx, _sub_y + 6 + _sy, _sub_tabs[stb]);
+        draw_text(_stbx + 14 + _sx, _sub_y + 6 + _sy, _sub_tabs[stb].label);
     }
 
     // ---------------------------------------------------------------------
@@ -3588,14 +3590,14 @@ if (active_tab == 0) {
             draw_text_transformed(_met_x + 16, _cdx_y, "ALLOY RECIPES — CLICK ANY CARD TO AUTO-LOAD HOPPER:", 0.84, 0.84, 0);
 
             var _known_alloys = [
-                { id: "alloy_vanguard_comp", name: "Vanguard Composite", formula: "2W+1C | 2.4k°C | <1.2k PSI", role: "+30% Kinetic Armor", w: 2, c: 1, tr: 0, fx: 0 },
-                { id: "alloy_hyperion_matrix", name: "Hyperion Matrix", formula: "1W+2Tr+1Fx | 4.3k°C | >4k PSI", role: "Tokamak Core", w: 1, c: 0, tr: 2, fx: 1 },
-                { id: "alloy_aerosteel_flux", name: "Aerosteel Flux", formula: "1C+2Fx | 2.0k°C | <1.2k PSI", role: "Lightweight High-G", w: 0, c: 1, tr: 0, fx: 2 },
-                { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", formula: "3W+1C+1Fx | 3.3k°C | >3k PSI", role: "Superheavy AP Armor", w: 3, c: 1, tr: 0, fx: 1 },
-                { id: "alloy_reactive_damascus", name: "Reactive Damascus", formula: "3W+2Fx+1Tr | 3.6k°C | >2.5k PSI", role: "+35% Kinetic Deflect", w: 3, c: 0, tr: 1, fx: 2 },
-                { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix", formula: "1W+2Tr+2Fx | 4.8k°C | >4k PSI", role: "+40% Energy Weapon", w: 1, c: 0, tr: 2, fx: 2 },
-                { id: "alloy_lunar_aerogel", name: "Lunar Aerogel", formula: "3C+2Fx | 1.9k°C | <800 PSI", role: "-40% Mass / Venting", w: 0, c: 3, tr: 0, fx: 2 },
-                { id: "alloy_sol_ferrite", name: "Sol Ferrite", formula: "3W+1C+2Tr | 4.2k°C | >3.5k PSI", role: "+45% Railgun Pierce", w: 3, c: 1, tr: 2, fx: 0 }
+                { id: "alloy_vanguard_comp",      name: "Vanguard Composite", formula: "2W+1C | 2.4k°C | 800 PSI",  role: "+30% Kinetic Armor",  w: 2, c: 1, tr: 0, fx: 0, t_set: 2350, p_set: 800 },
+                { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    formula: "1W+2Tr+1Fx | 4.3k°C | 4.5k", role: "Tokamak Core",        w: 1, c: 0, tr: 2, fx: 1, t_set: 4300, p_set: 4500 },
+                { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     formula: "1C+2Fx | 2.0k°C | 800 PSI",  role: "Lightweight High-G",  w: 0, c: 1, tr: 0, fx: 2, t_set: 2050, p_set: 800 },
+                { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", formula: "3W+1C+1Fx | 3.3k°C | 3.4k",  role: "Superheavy AP Armor", w: 3, c: 1, tr: 0, fx: 1, t_set: 3300, p_set: 3400 },
+                { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  formula: "3W+2Fx+1Tr | 3.6k°C | 3.0k", role: "+35% Kinetic Deflect",w: 3, c: 0, tr: 1, fx: 2, t_set: 3600, p_set: 3000 },
+                { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     formula: "1W+2Tr+2Fx | 4.8k°C | 4.5k", role: "+40% Energy Weapon",  w: 1, c: 0, tr: 2, fx: 2, t_set: 4800, p_set: 4500 },
+                { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      formula: "3C+2Fx | 1.9k°C | 600 PSI",  role: "-40% Mass / Venting", w: 0, c: 3, tr: 0, fx: 2, t_set: 1950, p_set: 600 },
+                { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        formula: "3W+1C+2Tr | 4.2k°C | 4.0k",  role: "+45% Railgun Pierce", w: 3, c: 1, tr: 2, fx: 0, t_set: 4200, p_set: 4000 }
             ];
 
             var _al_box_w = (_met_w - 48) / 2;
@@ -3606,6 +3608,7 @@ if (active_tab == 0) {
                 var _ax = _met_x + 16 + (ai mod 2) * (_al_box_w + 16);
                 var _ay = _cdx_y + 20 + (ai div 2) * (_al_box_h + 6);
                 var _al_hov = (_mx >= _ax && _mx <= _ax + _al_box_w && _my >= _ay && _my <= _ay + _al_box_h);
+                var _al_own = instance_exists(obj_GameManager) ? obj_GameManager.get_alloy(_al.id) : 0;
 
                 if (_al_hov && _click && !quench_active) {
                     crucible_purge_hopper();
@@ -3613,39 +3616,72 @@ if (active_tab == 0) {
                     repeat (_al.c)  crucible_load_mat("mat_silica_carb");
                     repeat (_al.tr) crucible_load_mat("mat_tritium");
                     repeat (_al.fx) crucible_load_mat("mat_syn_flux");
-                    show_toast("LOADED RECIPE: " + _al.name + " (Now match Temp/PSI & Cook!)", c_lime);
+                    // Auto-dial optimal Temp & PSI so 1-click recipe selection is crisp & frustration-free!
+                    crucible_temp_c = _al.t_set;
+                    crucible_pressure_psi = _al.p_set;
+                    chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+                    show_toast("PRIMED: " + _al.name + " (" + string(_al.t_set) + "°C / " + string(_al.p_set) + " PSI) — Click COOK & QUENCH!", c_lime);
                     scr_audio_play_ui("select");
                 }
 
                 draw_set_color(_al_hov ? make_color_rgb(22, 38, 56) : make_color_rgb(12, 18, 26));
                 draw_rectangle(_ax, _ay, _ax + _al_box_w, _ay + _al_box_h, false);
-                draw_set_color(_al_hov ? make_color_rgb(100, 220, 255) : make_color_rgb(35, 60, 90));
+                draw_set_color(_al_hov ? make_color_rgb(100, 220, 255) : ((_al_own > 0) ? make_color_rgb(65, 165, 115) : make_color_rgb(35, 60, 90)));
                 draw_rectangle(_ax, _ay, _ax + _al_box_w, _ay + _al_box_h, true);
 
                 scr_draw_alloy_swatch(_ax + 6, _ay + 6, 32, 32, _al.id);
 
                 draw_set_color(make_color_rgb(240, 215, 100));
-                draw_text_transformed(_ax + 42, _ay + 3, _al.name, 0.80, 0.80, 0);
+                draw_text_transformed(_ax + 42, _ay + 3, _al.name, 0.78, 0.78, 0);
+                draw_set_color((_al_own > 0) ? make_color_rgb(90, 245, 145) : make_color_rgb(120, 140, 160));
+                draw_text_transformed(_ax + _al_box_w - 56, _ay + 3, "OWN:" + string(_al_own), 0.72, 0.72, 0);
                 draw_set_color(c_white);
-                draw_text_transformed(_ax + 42, _ay + 16, _al.formula, 0.72, 0.72, 0);
+                draw_text_transformed(_ax + 42, _ay + 16, _al.formula, 0.70, 0.70, 0);
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text_transformed(_ax + 42, _ay + 29, _al.role, 0.74, 0.74, 0);
+                draw_text_transformed(_ax + 42, _ay + 29, _al.role, 0.72, 0.72, 0);
             }
 
-            // 3. Technical Notes & Art Shader Pipeline Architecture (Anchored cleanly below Row 3)
+            // 3. Persistent LAST FORGE RESULT & Instant Hangar Handoff Card (Replaces static filler text!)
             var _art_note_y = _cdx_y + 224;
-            draw_set_color(make_color_rgb(10, 16, 24));
-            draw_rectangle(_met_x + 16, _art_note_y, _met_x + _met_w - 16, _met_y + _met_h - 16, false);
-            draw_set_color(make_color_rgb(30, 50, 75));
-            draw_rectangle(_met_x + 16, _art_note_y, _met_x + _met_w - 16, _met_y + _met_h - 16, true);
+            var _res_h = (_met_y + _met_h - 16) - _art_note_y;
+            var _has_res = (variable_instance_exists(id, "crucible_last_result") && is_struct(crucible_last_result));
+            var _res_ok = _has_res && crucible_last_result.ok;
+            draw_set_color(_has_res ? (_res_ok ? make_color_rgb(12, 26, 20) : make_color_rgb(30, 14, 16)) : make_color_rgb(10, 16, 24));
+            draw_rectangle(_met_x + 16, _art_note_y, _met_x + _met_w - 16, _art_note_y + _res_h, false);
+            draw_set_color(_has_res ? (_res_ok ? make_color_rgb(80, 235, 140) : make_color_rgb(255, 85, 80)) : make_color_rgb(45, 75, 110));
+            draw_rectangle(_met_x + 16, _art_note_y, _met_x + _met_w - 16, _art_note_y + _res_h, true);
 
-            draw_set_color(make_color_rgb(220, 180, 80));
-            draw_text_transformed(_met_x + 28, _art_note_y + 8, "CRUCIBLE THERMAL SMELTER // OPERATING PROTOCOLS:", 0.80, 0.80, 0);
-            var _proto_w = floor((_met_w - 56) / 0.72);
-            draw_set_color(make_color_rgb(180, 205, 230));
-            draw_text_ext_transformed(_met_x + 28, _art_note_y + 26, "• Stoichiometric Equilibrium: Induction coils must match required temperatures before batch injection.", 14, _proto_w, 0.72, 0.72, 0);
-            draw_text_ext_transformed(_met_x + 28, _art_note_y + 52, "• Pressure Containment: High-tier apex superalloys demand high-pressure inert argon atmospheres.", 14, _proto_w, 0.72, 0.72, 0);
-            draw_text_ext_transformed(_met_x + 28, _art_note_y + 78, "• Crystalline Compaction: Ballistic deflection and energy throughput scale with elemental purity.", 14, _proto_w, 0.72, 0.72, 0);
+            if (_has_res) {
+                var _lr = crucible_last_result;
+                if (_lr.ok && _lr.alloy_id != "") {
+                    scr_draw_alloy_swatch(_met_x + 26, _art_note_y + 24, 52, 52, _lr.alloy_id);
+                }
+                var _tx0 = (_lr.ok && _lr.alloy_id != "") ? (_met_x + 88) : (_met_x + 28);
+                draw_set_color(_lr.ok ? make_color_rgb(100, 255, 150) : make_color_rgb(255, 100, 90));
+                draw_text_transformed(_tx0, _art_note_y + 8, _lr.ok ? ("★ FORGED [" + _lr.grade + "-GRADE] +" + string(_lr.qty) + "x " + string_upper(_lr.name)) : ("✖ FORGE FAILED: " + string_upper(_lr.name)), 0.84, 0.84, 0);
+                draw_set_color(c_white);
+                draw_text_transformed(_tx0, _art_note_y + 30, _lr.ok ? ("BONUS: " + _lr.msg + "  |  TOTAL IN STOCK: " + string(_lr.owned) + " INGOTS") : _lr.msg, 0.74, 0.74, 0);
+                if (_lr.ok) {
+                    var _bmb_x = _tx0;
+                    var _bmb_y = _art_note_y + 52;
+                    var _bmb_w = 240;
+                    var _bmb_h = 28;
+                    var _bmb_hov = (_mx >= _bmb_x && _mx <= _bmb_x + _bmb_w && _my >= _bmb_y && _my <= _bmb_y + _bmb_h);
+                    if (_bmb_hov && _click) {
+                        active_tab = 1;
+                        factory_subtab = 1;
+                        scr_audio_play_ui("confirm");
+                        show_toast("OPENING MECH BUILDER WITH " + _lr.name + "!", c_lime);
+                    }
+                    scr_draw_snes_button(_bmb_x, _bmb_y, _bmb_w, _bmb_h, ">> USE IN MECH BUILDER <<", _bmb_hov, false, make_color_rgb(255, 205, 70));
+                }
+            } else {
+                draw_set_color(make_color_rgb(220, 195, 95));
+                draw_text_transformed(_met_x + 28, _art_note_y + 10, "LAST FORGE OUTPUT: READY TO SMELT", 0.82, 0.82, 0);
+                draw_set_color(make_color_rgb(175, 205, 235));
+                draw_text_transformed(_met_x + 28, _art_note_y + 34, "1. Click any Recipe Card above to load ore & dial Temp/PSI automatically.", 0.74, 0.74, 0);
+                draw_text_transformed(_met_x + 28, _art_note_y + 54, "2. Click [COOK & QUENCH ALLOY] -> hit SPACE in the green zone for +2x S-Grade Yield!", 0.74, 0.74, 0);
+            }
         }
         // --- SUBVIEW 1: DISCOVERED ALLOY CODEX LOG ---
         else if (crucible_subview == 1) {

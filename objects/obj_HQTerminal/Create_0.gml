@@ -343,23 +343,34 @@ build_mg_seq_show_timer = 90;
 build_mg_summary = undefined;
 foundry_munition_id = "STD";
 foundry_subsystem_id = "NONE";
+crucible_last_result = undefined; // Persistent Last Forge Result card (ok, alloy_id, name, qty, grade, msg)
 
-// Discrete Thermal & Pressure Methods (Turn-Based / Step-Based)
+crucible_record_result = function(_ok, _aid, _name, _qty, _grade, _msg) {
+    var _owned = (_ok && _aid != "" && instance_exists(obj_GameManager)) ? obj_GameManager.get_alloy(_aid) : 0;
+    crucible_last_result = {
+        ok: _ok,
+        alloy_id: _aid,
+        name: _name,
+        qty: _qty,
+        owned: _owned,
+        grade: _grade,
+        msg: _msg
+    };
+};
+
+// Discrete Thermal & Pressure Methods (Turn-Based / Step-Based — Clean independent Temp & PSI!)
 crucible_heat = function(_delta) {
     crucible_temp_c = clamp(crucible_temp_c + _delta, 25.0, 5000.0);
     scr_audio_play_sfx(snd_plasma_weld, 0.6, 0.08);
-    // Thermal expansion increases pressure
-    crucible_pressure_psi = clamp(crucible_pressure_psi + (_delta * 1.8), 14.7, 10000.0);
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
     if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        volatility_meter = clamp(volatility_meter + (_delta * 0.03), 0, 100);
+        volatility_meter = clamp(volatility_meter + (_delta * 0.02), 0, 100);
     }
 };
 
 crucible_cool = function(_delta) {
     crucible_temp_c = clamp(crucible_temp_c - _delta, 25.0, 5000.0);
     scr_audio_play_sfx(snd_mech_boost, 0.5, 0.08);
-    crucible_pressure_psi = clamp(crucible_pressure_psi - (_delta * 1.2), 14.7, 10000.0);
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
 };
 
@@ -424,10 +435,14 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_tritium = 0;
         volatility_meter = 0.0;
         obj_GameManager.add_raw_material("item_slag", 2);
+        crucible_record_result(false, "", "VOLATILITY BREACH", 0, "F", "Volatility hit 90%+! Vent valves before cooking.");
         show_toast("CATASTROPHIC BREACH! Volatility spiked -> Batch destroyed to Slag!", c_red);
         scr_audio_play_sfx(snd_explosion_large, 1.0, 0.05);
         return;
     }
+
+    var _q_yield = 1 + max(0, quench_bonus_yield);
+    var _q_grd = (is_string(quench_last_grade) && quench_last_grade != "") ? quench_last_grade : "A";
 
     // Recipe 1: Vanguard Composite Plating (docs/02)
     // 2 Tungsten, 1 Silica-Carbon | Temp 2200°C - 2500°C | Pressure < 1200 PSI
@@ -435,6 +450,7 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
 
         if (crucible_temp_c < 2200.0) {
+            crucible_record_result(false, "", "UNDERHEATED", 0, "F", "Vanguard Composite needs 2200-2500°C.");
             show_toast("SYNTHESIS FAILED: Underheated! Requires at least 2200°C.", c_red);
             return;
         }
@@ -442,10 +458,12 @@ crucible_execute_synthesis = function() {
             crucible_batch.mat_tungsten = 0;
             crucible_batch.mat_silica_carb = 0;
             obj_GameManager.add_raw_material("item_slag", 1);
+            crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550°C — carbon burned off!");
             show_toast("OVERHEAT FAILURE: Carbon burned off -> Contaminated into Slag!", c_red);
             return;
         }
         if (crucible_pressure_psi > 1200.0) {
+            crucible_record_result(false, "", "PRESSURE OVERLOAD", 0, "F", "Vanguard Composite requires <1200 PSI (Vent chamber).");
             show_toast("PRESSURE OVERLOAD: Exceeds 1200 PSI! Vent chamber before cooking.", c_red);
             return;
         }
@@ -453,6 +471,59 @@ crucible_execute_synthesis = function() {
         // Success!
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
+        obj_GameManager.add_alloy("alloy_vanguard_comp", _q_yield);
+        crucible_record_result(true, "alloy_vanguard_comp", "Vanguard Composite", _q_yield, _q_grd, "+30% Kinetic Armor Plating");
+        quench_bonus_yield = 0;
+        quench_bonus_mult = 1.0;
+        crucible_shake = 10.0;
+        scr_audio_play_sfx(snd_crucible_pour, 0.9, 0.04);
+        scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.0);
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+            obj_GameManager.advance_tutorial_step();
+        }
+        show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x Vanguard Composite!", c_lime);
+        return;
+    }
+
+    // Quick-Match Canonical Master Recipes 2-8 (Full Quench Yield + Persistent Result Card!)
+    var _canon_defs = [
+        { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    w: 1, c: 0, tr: 2, fx: 1, t0: 4100, t1: 4550, p0: 3800, p1: 10000, msg: "Tokamak Core (+15% Beam DMG)" },
+        { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     w: 0, c: 1, tr: 0, fx: 2, t0: 1850, t1: 2250, p0: 0,    p1: 1400,  msg: "Lightweight High-G (+1 Move)" },
+        { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", w: 3, c: 1, tr: 0, fx: 1, t0: 3100, t1: 3550, p0: 2800, p1: 10000, msg: "Superheavy AP Armor (-20% Ballistic)" },
+        { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  w: 3, c: 0, tr: 1, fx: 2, t0: 3400, t1: 3850, p0: 2300, p1: 10000, msg: "+35% Kinetic Deflection" },
+        { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     w: 1, c: 0, tr: 2, fx: 2, t0: 4550, t1: 5000, p0: 3800, p1: 10000, msg: "+1 AP Overdrive & +15% Energy" },
+        { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      w: 0, c: 3, tr: 0, fx: 2, t0: 1700, t1: 2150, p0: 0,    p1: 1000,  msg: "-40% Mass / Rapid Venting" },
+        { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        w: 3, c: 1, tr: 2, fx: 0, t0: 4000, t1: 4450, p0: 3200, p1: 10000, msg: "+45% Railgun Penetration" }
+    ];
+    for (var _ci = 0; _ci < array_length(_canon_defs); _ci++) {
+        var _cd = _canon_defs[_ci];
+        if (crucible_batch.mat_tungsten == _cd.w && crucible_batch.mat_silica_carb == _cd.c && crucible_batch.mat_tritium == _cd.tr && crucible_batch.mat_syn_flux == _cd.fx) {
+            if (crucible_temp_c < _cd.t0 || crucible_temp_c > _cd.t1) {
+                crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.t0) + "-" + string(_cd.t1) + "°C.");
+                show_toast("TEMP MISALIGNED: " + _cd.name + " needs " + string(_cd.t0) + "-" + string(_cd.t1) + "°C!", c_red);
+                return;
+            }
+            if (crucible_pressure_psi < _cd.p0 || crucible_pressure_psi > _cd.p1) {
+                crucible_record_result(false, "", "PRESSURE MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.p0) + "-" + string(_cd.p1) + " PSI.");
+                show_toast("PRESSURE MISALIGNED: " + _cd.name + " needs " + string(_cd.p0) + "-" + string(_cd.p1) + " PSI!", c_red);
+                return;
+            }
+            crucible_batch.mat_tungsten = 0;
+            crucible_batch.mat_silica_carb = 0;
+            crucible_batch.mat_tritium = 0;
+            crucible_batch.mat_syn_flux = 0;
+            volatility_meter = 0.0;
+            obj_GameManager.add_alloy(_cd.id, _q_yield);
+            crucible_record_result(true, _cd.id, _cd.name, _q_yield, _q_grd, _cd.msg);
+            quench_bonus_yield = 0;
+            quench_bonus_mult = 1.0;
+            crucible_shake = 14.0;
+            scr_audio_play_ui("confirm");
+            show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x " + _cd.name + "!", c_lime);
+            return;
+        }
+    }
+    if (false) { // Legacy fallback guard (handled cleanly above)
         obj_GameManager.add_alloy("alloy_vanguard_comp", 1);
         crucible_shake = 8.0;
         show_toast("SUCCESS: +1 Vanguard Composite Plating forged into inventory!", c_lime);
@@ -624,6 +695,7 @@ crucible_execute_synthesis = function() {
         crucible_shake = 18.0;
         crucible_purge_hopper();
         obj_GameManager.add_raw_material("item_slag", 2);
+        crucible_record_result(false, "", _discovery.name, 0, "F", _discovery.failure_reason);
         show_toast("SYNTHESIS FAILED (" + _discovery.name + "): " + _discovery.failure_reason, c_red);
         return;
     } else {
@@ -637,6 +709,7 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_syn_flux = 0;
         crucible_batch.mat_tritium = 0;
         volatility_meter = 0.0;
+        crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, quench_last_grade, _discovery.trait_name);
         show_toast("FORGED [" + quench_last_grade + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.trait_name + ")", c_lime);
         quench_bonus_mult = 1.0;
         quench_bonus_yield = 0;
