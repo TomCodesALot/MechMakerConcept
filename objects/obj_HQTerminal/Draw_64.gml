@@ -6453,11 +6453,32 @@ else if (active_tab == 1) {
                 var _wmap_hov = point_in_rectangle(_mx, _my, _mw_x + 420, _mw_y + 312, _mw_x + 660, _mw_y + 356);
                 if (_wmap_hov && _click) {
                     weld_active = false;
-                    active_tab = 3; // Jump straight to War Map
+                    // Auto-slot the brand-new custom mech into Lead Slot 0 & launch an instant Proving Grounds Test Battle!
+                    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
+                        var _new_idx = max(0, array_length(obj_GameManager.inventory.deployable_mechs) - 1);
+                        var _new_sortie = [_new_idx];
+                        for (var _si = 0; _si < array_length(obj_GameManager.selected_sortie_indices); _si++) {
+                            var _sv = obj_GameManager.selected_sortie_indices[_si];
+                            if (_sv != _new_idx && array_length(_new_sortie) < 4) array_push(_new_sortie, _sv);
+                        }
+                        obj_GameManager.selected_sortie_indices = _new_sortie;
+                        obj_GameManager.active_combat_context = {
+                            sector_id: "space_kepler_haven",
+                            sector_name: "HEPHAESTUS PROVING GROUNDS // LIVE TEST",
+                            region: "SPACE",
+                            subregion: "ORBITAL RANGE",
+                            controlling_faction: "faction_c",
+                            defense_rating: 30,
+                            garrison_unit: "Target Drone Wing",
+                            is_invasion: false,
+                            is_proving_trial: true,
+                            mission_objective: "ELIMINATE"
+                        };
+                    }
                     scr_audio_play_ui("confirm");
-                    show_toast("COMMISSIONED! SELECT A SECTOR TO BATTLE!", c_lime);
+                    if (room_exists(rm_combat)) room_goto(rm_combat);
                 }
-                scr_draw_snes_button(_mw_x + 420, _mw_y + 312, 240, 44, "NEXT: GO TO WAR MAP >>", _wmap_hov, false, make_color_rgb(255, 200, 70));
+                scr_draw_snes_button(_mw_x + 420, _mw_y + 312, 240, 44, ">> TEST-DRIVE IN BATTLE! <<", _wmap_hov, false, make_color_rgb(255, 200, 70));
             }
         }
     }

@@ -442,10 +442,16 @@ for (var i = 0; i < _len; i++) {
             draw_hex_polygon(_vx, _vy, (_tok_rad + 5 * zoom) * _spulse, make_color_rgb(255, 235, 90), 0.85, true);
         }
 
+        // Darken exhausted units (0 AP left) for instant SRW-style turn readability!
+        var _is_exhausted = (_u.current_ap <= 0);
+        var _plate_bg = _is_exhausted ? merge_color(_tok_bg, c_black, 0.55) : _tok_bg;
+        var _plate_bd = _is_exhausted ? merge_color(_tok_bd, c_dkgray, 0.60) : _tok_bd;
+        var _spr_tint = _is_exhausted ? merge_color(_u.image_blend, make_color_rgb(70, 75, 85), 0.65) : _u.image_blend;
+
         // Hexagonal Military Counter Plate
-        draw_hex_polygon(_vx, _vy, _tok_rad, _tok_bg, 0.94, false);
-        draw_hex_polygon(_vx, _vy, _tok_rad, _tok_bd, 1.0, true);
-        draw_hex_polygon(_vx, _vy, _tok_rad * 0.86, _tok_bd, 0.35, true);
+        draw_hex_polygon(_vx, _vy, _tok_rad, _plate_bg, _is_exhausted ? 0.80 : 0.94, false);
+        draw_hex_polygon(_vx, _vy, _tok_rad, _plate_bd, 1.0, true);
+        draw_hex_polygon(_vx, _vy, _tok_rad * 0.86, _plate_bd, 0.35, true);
 
         // J2: Dedicated Top-Down Tactical Bust Icon inside Counter (Full 160x160 animations play in Battle Clash Cut-In!)
         var _spr = variable_instance_exists(id, "get_unit_token_sprite") ? get_unit_token_sprite(_u) : get_unit_sprite(_u);
@@ -457,7 +463,7 @@ for (var i = 0; i < _len; i++) {
             var _ox_off = (sprite_get_xoffset(_spr) - _sw * 0.5) * _icon_sc * _f_sign;
             var _oy_off = (sprite_get_yoffset(_spr) - _sh * 0.5) * _icon_sc;
             var _sub_img = (sprite_get_number(_spr) > 1) ? floor(_u.anim_frame) : 0;
-            draw_sprite_ext(_spr, _sub_img, _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _u.image_blend, 1.0);
+            draw_sprite_ext(_spr, _sub_img, _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _spr_tint, _is_exhausted ? 0.78 : 1.0);
         }
 
         // Unified HP Bar inside bottom of Hex Counter
@@ -478,18 +484,18 @@ for (var i = 0; i < _len; i++) {
         draw_set_halign(fa_center);
         draw_set_color(make_color_rgb(10, 16, 26));
         draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, false);
-        draw_set_color(_tok_bd);
+        draw_set_color(_plate_bd);
         draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, true);
-        draw_set_color((_u_sqtype == "SUPER_ACE") ? make_color_rgb(255, 220, 80) : c_white);
+        draw_set_color((_u_sqtype == "SUPER_ACE") ? make_color_rgb(255, 220, 80) : (_is_exhausted ? make_color_rgb(130, 140, 155) : c_white));
         draw_text_transformed(_vx, _vy - 26 * zoom, _badge_txt, 0.56 * zoom, 0.56 * zoom, 0);
 
-        // G4: Bottom Role / Brace Tag on Top-Down Tactical Token (VGD / AST / SUP / BRACE)
+        // G4: Bottom Role / Brace / Done Tag on Top-Down Tactical Token (VGD / AST / SUP / BRACE / DONE)
         var _is_br = (variable_struct_exists(_u, "braced") && _u.braced);
-        var _role_code = _is_br ? "BRACE" : ((_u.mech_type == "vanguard") ? "VGD" : ((_u.mech_type == "support") ? "SUP" : "AST"));
-        var _role_col = _is_br ? make_color_rgb(100, 235, 255) : (_is_allied ? make_color_rgb(140, 240, 170) : make_color_rgb(255, 160, 140));
+        var _role_code = _is_exhausted ? "DONE" : (_is_br ? "BRACE" : ((_u.mech_type == "vanguard") ? "VGD" : ((_u.mech_type == "support") ? "SUP" : "AST")));
+        var _role_col = _is_exhausted ? make_color_rgb(120, 130, 145) : (_is_br ? make_color_rgb(100, 235, 255) : (_is_allied ? make_color_rgb(140, 240, 170) : make_color_rgb(255, 160, 140)));
         draw_set_color(make_color_rgb(10, 16, 26));
         draw_rectangle(_vx - 16 * zoom, _vy + 18 * zoom, _vx + 16 * zoom, _vy + 28 * zoom, false);
-        draw_set_color(_tok_bd);
+        draw_set_color(_plate_bd);
         draw_rectangle(_vx - 16 * zoom, _vy + 18 * zoom, _vx + 16 * zoom, _vy + 28 * zoom, true);
         draw_set_color(_role_col);
         draw_text_transformed(_vx, _vy + 18 * zoom, _role_code, 0.50 * zoom, 0.50 * zoom, 0);

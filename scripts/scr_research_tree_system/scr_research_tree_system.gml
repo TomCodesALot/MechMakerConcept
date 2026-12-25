@@ -1584,3 +1584,15 @@ function scr_draw_hoi4_tech_icon(_ix, _iy, _sz, _tech, _accent_col) {
         draw_sprite_ext(spr_tech_icons, _idx, _ix + 1, _iy + 1, _sc, _sc, 0, c_white, 1);
     }
 }
+
+/// @function scr_research_add_eureka(_category, _boost_ratio)
+/// @description Awards combat telemetry R&D Eureka bonus points after victorious sorties.
+function scr_research_add_eureka(_category, _boost_ratio = 0.25) {
+    if (!instance_exists(obj_GameManager)) return false;
+    var _pts = max(10, floor(_boost_ratio * 120));
+    obj_GameManager.rd_points += _pts;
+    if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
+        array_push(obj_GameManager.last_turn_events, "★ COMBAT EUREKA [" + string_upper(string(_category)) + "]: +" + string(_pts) + " R&D Telemetry Points!");
+    }
+    return true;
+}
