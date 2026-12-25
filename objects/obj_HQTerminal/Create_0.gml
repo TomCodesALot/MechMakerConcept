@@ -56,6 +56,24 @@ selected_roster_pilot_idx = 0;
 tutorial_pulse_timer = 0;
 hire_pilot_page = 0;
 
+// Fast-Playtest Boot Toggle: Skip Title Screen, Cabin VN & Prologue straight to War Map HQ!
+// (Flip to false for final 1.0 release to restore full Title Screen & Prologue onboarding.)
+dev_fast_boot_to_war_map = true;
+if (dev_fast_boot_to_war_map && instance_exists(obj_GameManager)) {
+    obj_GameManager.has_dismissed_title_screen = true;
+    obj_GameManager.has_completed_intro = true;
+    obj_GameManager.has_completed_dossier = true;
+    obj_GameManager.has_completed_prologue = true;
+    obj_GameManager.has_calibrated_foundry = true;
+    obj_GameManager.has_seen_ep01 = true;
+    obj_GameManager.has_seen_cabin_intro = true;
+    obj_GameManager.has_seen_syndicate_standdown = true;
+    title_screen_active = false;
+    intro_active = false;
+    show_boot_continue_modal = false;
+    show_commander_modal = false;
+}
+
 // Initialize Visual Novel Narrative Engine (Doc 51)
 scr_vn_init();
 if (!title_screen_active) {
