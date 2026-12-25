@@ -2724,19 +2724,28 @@ if (instance_exists(obj_GameManager)) {
             }
         }
 
-        // Ensure every unit has SRW Pilot Will (50-150), Spirit Points (SP), and Compact Frontline Spawns (3-4 hexes apart!)
+        // Ensure every unit has SRW Pilot Will (50-150), Spirit Points (SP), and Compact Frontline Spawns (Max 6 per hex!)
+        var _ally_slots = [[4, 3], [4, 5], [3, 2], [3, 4], [3, 6], [5, 4]];
+        var _foe_slots  = [[7, 3], [7, 5], [8, 2], [8, 4], [8, 6], [9, 3], [9, 5]];
+        var _a_sidx = 0;
+        var _f_sidx = 0;
         for (var _su_i = 0; _su_i < array_length(units); _su_i++) {
             var _su = units[_su_i];
             if (!variable_struct_exists(_su, "will")) _su.will = 100;
             if (!variable_struct_exists(_su, "squad_type")) _su.squad_type = "SQUAD";
             if (!variable_struct_exists(_su, "squad_members_count")) _su.squad_members_count = 1;
-            // Compact Gihren's Greed Engagement Zone: Allies Col 3..5, Hostiles Col 7..9 (Turn 1-2 action!)
+            // Spread units cleanly across compact frontline hexes (strictly max 6 per hex!)
             if (_su.team == "ALLIED") {
-                _su.grid_c = clamp(_su.grid_c, 3, 5);
+                var _apick = _ally_slots[_a_sidx mod array_length(_ally_slots)];
+                _su.grid_c = _apick[0];
+                _su.grid_r = _apick[1];
+                _a_sidx++;
             } else {
-                _su.grid_c = clamp(_su.grid_c, 7, 9);
+                var _fpick = _foe_slots[_f_sidx mod array_length(_foe_slots)];
+                _su.grid_c = _fpick[0];
+                _su.grid_r = _fpick[1];
+                _f_sidx++;
             }
-            _su.grid_r = clamp(_su.grid_r, 2, 6);
             var _r_idx = 1;
             if (variable_struct_exists(_su, "pilot_struct") && is_struct(_su.pilot_struct)) {
                 _r_idx = variable_struct_get(_su.pilot_struct, "rank_idx") ?? 1;
@@ -4848,9 +4857,35 @@ update_battle_cinematic = function() {
                     add_log("[BARRIER ABSORB] Ouroboros Prime Phase Barrier absorbed " + string(_absorbed) + " damage! (" + string(_def.barrier_cur) + " remaining)");
                 }
 
-                // Deduct modular limb damage
+                // Deduct modular limb damage (Unified Hull HP)
                 var _limb = variable_struct_get(_def.components, _part);
                 _limb.cur = max(0, _limb.cur - _dmg);
+
+                // Hex-Stack Splash Damage: A successful hit splashes ALL other units stacked on that hex (55% DMG)!
+                var _def_hex_stk = get_stack_at_tile(_def.grid_c, _def.grid_r, _def.team);
+                var _spl_dmg = max(10, floor(_dmg * 0.55));
+                var _spl_hits = 0;
+                var _spl_kills = 0;
+                for (var _si = 0; _si < array_length(_def_hex_stk); _si++) {
+                    var _su_sp = _def_hex_stk[_si];
+                    if (_su_sp == _def || _su_sp.is_destroyed) continue;
+                    _su_sp.components.torso.cur = max(0, _su_sp.components.torso.cur - _spl_dmg);
+                    _spl_hits++;
+                    if (_su_sp.components.torso.cur <= 0) {
+                        _su_sp.is_destroyed = true;
+                        _su_sp.anim_state = "destroyed";
+                        _su_sp.anim_timer = 40;
+                        _spl_kills++;
+                    }
+                }
+                if (_spl_hits > 0) {
+                    add_log("[STACK SPLASH] Salvo splashed " + string(_spl_hits) + " stacked unit(s) for -" + string(_spl_dmg) + " HULL each" + (_spl_kills > 0 ? (" (" + string(_spl_kills) + " DESTROYED!)") : "!") );
+                    array_push(battle_cinematic.popups, {
+                        text: "SPLASH x" + string(_spl_hits) + " (-" + string(_spl_dmg) + ")",
+                        x: 1026, y: 392, color: make_color_rgb(255, 200, 75),
+                        scale: 1.05, alpha: 1.0, timer: 55
+                    });
+                }
 
                 // Goal Final: Limb Detachment & Persistent Battle Scars
                 if (_limb.cur <= 0 && _limb.intact) {
@@ -5098,7 +5133,7 @@ update_battle_cinematic = function() {
                     frame: 0.0, speed: 0.35, scale: 1.4, alpha: 1.0
                 });
                 array_push(battle_cinematic.popups, {
-                    text: "[COUNTER] -" + string(_cdmg) + " (" + string_upper(_cpart) + ")",
+                    text: "[COUNTER] -" + string(_cdmg) + " HULL",
                     x: _hit_atk_x, y: 435, color: make_color_rgb(255, 120, 80),
                     scale: 1.1, alpha: 1.0, timer: 55
                 });
@@ -5147,7 +5182,24 @@ skip_battle_cinematic = function() {
 
             var _limb = variable_struct_get(_def.components, _part);
             _limb.cur = max(0, _limb.cur - _dmg);
-            add_log("[HIT] " + _atk.callsign + " struck " + _def.callsign + " " + _limb.name + " for " + string(_dmg) + " damage!");
+            add_log("[HIT] " + _atk.callsign + " struck " + _def.callsign + " for " + string(_dmg) + " HULL damage!");
+
+            // Hex-Stack Splash Damage on Skip (55% DMG to all other units stacked on that hex!)
+            var _sk_hex_stk = get_stack_at_tile(_def.grid_c, _def.grid_r, _def.team);
+            var _sk_spl = max(10, floor(_dmg * 0.55));
+            var _sk_hits = 0;
+            for (var _ski = 0; _ski < array_length(_sk_hex_stk); _ski++) {
+                var _su_sk = _sk_hex_stk[_ski];
+                if (_su_sk == _def || _su_sk.is_destroyed) continue;
+                _su_sk.components.torso.cur = max(0, _su_sk.components.torso.cur - _sk_spl);
+                _sk_hits++;
+                if (_su_sk.components.torso.cur <= 0) {
+                    _su_sk.is_destroyed = true;
+                    _su_sk.anim_state = "destroyed";
+                    _su_sk.anim_timer = 40;
+                }
+            }
+            if (_sk_hits > 0) add_log("[STACK SPLASH] Salvo splashed " + string(_sk_hits) + " stacked unit(s) for -" + string(_sk_spl) + " HULL each!");
 
             // Goal F: Suppression & Cover Degradation on Skip
             if (!variable_struct_exists(_def, "hits_taken_this_turn")) _def.hits_taken_this_turn = 0;

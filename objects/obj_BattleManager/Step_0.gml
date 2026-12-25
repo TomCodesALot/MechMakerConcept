@@ -464,15 +464,15 @@ switch (state) {
                             exit;
                         }
 
-                        // Gihren's Greed Planning Phase: Queue attack order for End-Turn Simultaneous Execution!
+                        // Traditional Snappy 1-Click Direct Attack (uses active stance chip immediately!)
                         var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
                         if (array_length(_friendly_stack) == 1 && _cur_u.current_ap < _w.ap_cost) {
                             add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
                             scr_audio_play_ui("cancel");
                             exit;
                         }
-                        queue_attack_order(_cur_u, _target, _w, selected_combat_stance);
-                        state = COMBAT_STATE.PLAYER_PHASE;
+                        open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
+                        resolve_clash_prompt(selected_combat_stance);
                         exit;
                     }
                 }
