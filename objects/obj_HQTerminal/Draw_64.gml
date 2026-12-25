@@ -7,7 +7,7 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _raw_click = mouse_check_button_pressed(mb_left);
 var _raw_down = mouse_check_button(mb_left);
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active));
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal));
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -23,7 +23,9 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
         scr_audio_play_ui("confirm");
         if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
             obj_GameManager.advance_tutorial_step();
-            show_toast("★ SYNDICATE RAIDERS FLED IN PANIC! COMBAT FEED LEAKED ACROSS SOL — PICK YOUR FIRST SUPERPOWER TRIAL! ★", make_color_rgb(255, 215, 70));
+            debrief_modal_open = false;
+            patron_summons_modal = true;
+            show_toast("★ SYNDICATE RAIDERS FLED IN PANIC! ALL 3 SUPERPOWERS ARE HAILING THE HEPHAESTUS! ★", make_color_rgb(255, 215, 70));
         } else if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4) {
             obj_GameManager.advance_tutorial_step();
             show_toast("★ OPERATION GROUNDWORK COMPLETE! COMMISSION CONFIRMED ★", make_color_rgb(60, 240, 140));
@@ -6827,43 +6829,80 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(255, 225, 120));
                 draw_text_transformed(_sx0 + 10, _mw_y + 196, "FIELD VERDICT: " + _verdict, min(0.68, 440 / max(1, string_width("FIELD VERDICT: " + _verdict))), 0.68, 0);
 
-                // Per-Faction Military Trial Submission Panel (Pick ONE superpower to submit to!)
-                var _ts_sc = variable_struct_get(_sm, "ter_score") ?? 80;
-                var _cs_sc = variable_struct_get(_sm, "col_score") ?? 74;
-                var _zs_sc = variable_struct_get(_sm, "zai_score") ?? 78;
-                draw_set_color(make_color_rgb(24, 20, 12));
-                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 314, false);
-                draw_set_color(make_color_rgb(235, 185, 65));
-                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 314, true);
-                draw_set_color(make_color_rgb(255, 220, 95));
-                draw_text_transformed(_sx0 + 10, _mw_y + 226, "SUBMIT PROTOTYPE TO ONE SUPERPOWER FOR LIVE ADOPTION TRIALS:", 0.68, 0.68, 0);
+                // Gate Superpower Trial Submissions until AFTER the Maiden Pirate Boarding Defense (tutorial_step >= 4)!
+                var _pre_pirates = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step <= 3 && !obj_GameManager.has_completed_tutorial);
+                if (_pre_pirates) {
+                    draw_set_color(make_color_rgb(36, 14, 16));
+                    draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 306, false);
+                    draw_set_color(make_color_rgb(255, 105, 75));
+                    draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 306, true);
+                    draw_set_color(make_color_rgb(255, 195, 85));
+                    draw_text_transformed(_sx0 + 10, _mw_y + 228, "PROXIMITY ALERT: 3 SYNDICATE PIRATES BREACHING OUTER APRON!", 0.72, 0.72, 0);
+                    draw_set_color(c_white);
+                    draw_text_ext_transformed(_sx0 + 10, _mw_y + 248, "HEPHAESTUS FORGE OS: First bipedal Mobile Suit online. Nobody in Sol knows this technology exists yet — deploy solo and shatter their Era-0 conventional raiders!", 20, 610, 0.70, 0.70, 0);
 
-                var _sub_rows = [
-                    { fid: "faction_a", lbl: "TERRAN COALITION (" + string(_ts_sc) + "/100)", col: make_color_rgb(120, 195, 255), btn: "[SUBMIT: TERRAN]" },
-                    { fid: "faction_b", lbl: "OUTER COLONY (" + string(_cs_sc) + "/100)",     col: make_color_rgb(110, 240, 190), btn: "[SUBMIT: COLONY]" },
-                    { fid: "faction_d", lbl: "APEX ZAIBATSU (" + string(_zs_sc) + "/100)",    col: make_color_rgb(210, 165, 255), btn: "[SUBMIT: ZAIBATSU]" }
-                ];
-                for (var _sr = 0; _sr < 3; _sr++) {
-                    var _ry_s = _mw_y + 244 + _sr * 22;
-                    var _sinfo = _sub_rows[_sr];
-                    draw_set_color(_sinfo.col);
-                    draw_text_transformed(_sx0 + 10, _ry_s + 2, _sinfo.lbl, 0.72, 0.72, 0);
-                    var _sbx = _mw_x + 492;
-                    var _sb_hov = point_in_rectangle(_mx, _my, _sbx, _ry_s, _sbx + 162, _ry_s + 19);
-                    if (_sb_hov && _click) {
+                    var _dep_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 314, _mw_x + 662, _mw_y + 356);
+                    if (_dep_hov && _click) {
                         weld_active = false;
-                        start_military_trial_showcase(_sinfo.fid, _sm);
+                        if (instance_exists(obj_GameManager)) {
+                            obj_GameManager.tutorial_step = 3;
+                            obj_GameManager.selected_sortie_indices = [0];
+                            obj_GameManager.active_combat_context = {
+                                sector_id: "space_kepler_haven",
+                                sector_name: "USN-X HEPHAESTUS // OUTER DOCKYARD APRON",
+                                region: "SPACE",
+                                subregion: "ORBITAL DEBRIS BELT",
+                                controlling_faction: "faction_c",
+                                defense_rating: 15,
+                                garrison_unit: "Syndicate Boarding Wing",
+                                is_invasion: false,
+                                is_boarding_defense: true,
+                                mission_objective: "ELIMINATE"
+                            };
+                        }
+                        scr_audio_play_ui("confirm");
+                        if (room_exists(rm_combat)) room_goto(rm_combat);
                     }
-                    scr_draw_snes_button(_sbx, _ry_s, 162, 19, _sinfo.btn, _sb_hov, false, _sinfo.col);
-                }
+                    scr_draw_snes_button(_mw_x + 205, _mw_y + 314, 457, 42, ">> DEPLOY SOLO: REPEL SYNDICATE PIRATES! <<", _dep_hov, false, make_color_rgb(255, 110, 75));
+                } else {
+                    // Per-Faction Military Trial Submission Panel (Pick ONE superpower to submit to!)
+                    var _ts_sc = variable_struct_get(_sm, "ter_score") ?? 80;
+                    var _cs_sc = variable_struct_get(_sm, "col_score") ?? 74;
+                    var _zs_sc = variable_struct_get(_sm, "zai_score") ?? 78;
+                    draw_set_color(make_color_rgb(24, 20, 12));
+                    draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 314, false);
+                    draw_set_color(make_color_rgb(235, 185, 65));
+                    draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 314, true);
+                    draw_set_color(make_color_rgb(255, 220, 95));
+                    draw_text_transformed(_sx0 + 10, _mw_y + 226, "SUBMIT PROTOTYPE TO ONE SUPERPOWER FOR LIVE ADOPTION TRIALS:", 0.68, 0.68, 0);
 
-                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 320, _mw_x + 662, _mw_y + 356);
-                if (_done_hov && _click) {
-                    weld_active = false;
-                    scr_audio_play_ui("confirm");
-                    show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + " (KEPT PRIVATE)!", c_lime);
+                    var _sub_rows = [
+                        { fid: "faction_a", lbl: "TERRAN COALITION (" + string(_ts_sc) + "/100)", col: make_color_rgb(120, 195, 255), btn: "[SUBMIT: TERRAN]" },
+                        { fid: "faction_b", lbl: "OUTER COLONY (" + string(_cs_sc) + "/100)",     col: make_color_rgb(110, 240, 190), btn: "[SUBMIT: COLONY]" },
+                        { fid: "faction_d", lbl: "APEX ZAIBATSU (" + string(_zs_sc) + "/100)",    col: make_color_rgb(210, 165, 255), btn: "[SUBMIT: ZAIBATSU]" }
+                    ];
+                    for (var _sr = 0; _sr < 3; _sr++) {
+                        var _ry_s = _mw_y + 244 + _sr * 22;
+                        var _sinfo = _sub_rows[_sr];
+                        draw_set_color(_sinfo.col);
+                        draw_text_transformed(_sx0 + 10, _ry_s + 2, _sinfo.lbl, 0.72, 0.72, 0);
+                        var _sbx = _mw_x + 492;
+                        var _sb_hov = point_in_rectangle(_mx, _my, _sbx, _ry_s, _sbx + 162, _ry_s + 19);
+                        if (_sb_hov && _click) {
+                            weld_active = false;
+                            start_military_trial_showcase(_sinfo.fid, _sm);
+                        }
+                        scr_draw_snes_button(_sbx, _ry_s, 162, 19, _sinfo.btn, _sb_hov, false, _sinfo.col);
+                    }
+
+                    var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 320, _mw_x + 662, _mw_y + 356);
+                    if (_done_hov && _click) {
+                        weld_active = false;
+                        scr_audio_play_ui("confirm");
+                        show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + " (KEPT PRIVATE)!", c_lime);
+                    }
+                    scr_draw_snes_button(_mw_x + 205, _mw_y + 320, 457, 36, "[COMMISSION TO HANGAR — KEEP EXCLUSIVE FOR PMC]", _done_hov, false, make_color_rgb(70, 230, 140));
                 }
-                scr_draw_snes_button(_mw_x + 205, _mw_y + 320, 457, 36, "[COMMISSION TO HANGAR — KEEP EXCLUSIVE FOR PMC]", _done_hov, false, make_color_rgb(70, 230, 140));
             }
         }
     }
@@ -8180,13 +8219,10 @@ else if (active_tab == 2) {
 
                 // Sell All Button
                 var _sa_x = _s1_x + _s1_w + 8;
-                var _sa_w = 90;
-                var _sa_h = 44;
+                var _sa_w = 88;
+                var _sa_h = _s1_h;
                 var _sa_hov = (_mx >= _sa_x && _mx <= _sa_x + _sa_w && _my >= _b1_y && _my <= _b1_y + _sa_h);
-                if (_sa_hov && _click) {
-                    if (_owned > 0) _fm.execute_trade_sell(trade_selected_faction, _item, _owned);
-                }
-
+                if (_sa_hov && _click) _fm.execute_trade_sell(trade_selected_faction, _item, 999);
                 draw_set_color(_sa_hov ? make_color_rgb(75, 55, 20) : make_color_rgb(48, 35, 14));
                 draw_rectangle(_sa_x, _b1_y, _sa_x + _sa_w, _b1_y + _sa_h, false);
                 draw_set_color(make_color_rgb(240, 180, 60));
@@ -13352,4 +13388,93 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
         else salvager_intro_active = false;
     }
     scr_draw_snes_button(_sx0 + 556, _sy0 + 372, _sw - 580, 48, "[SKIP TO SANDBOX]", _sks_hov, false, make_color_rgb(215, 155, 85));
+}
+
+// =========================================================================
+// BEAT 4->5: INCOMING SUPERPOWER SUMMONS MODAL (AFTER PIRATE BOARDING WIN!)
+// =========================================================================
+if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) {
+    draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _pw = 920; var _ph = 480;
+    var _px0 = floor((_gw - _pw) * 0.5); var _py0 = floor((_gh - _ph) * 0.5);
+    scr_draw_snes_panel(_px0, _py0, _pw, _ph, "PRIORITY INTERCEPT | 3 SUPERPOWERS HAIL THE USN-X HEPHAESTUS!", make_color_rgb(255, 210, 75), true, 0.04);
+
+    draw_set_color(make_color_rgb(225, 238, 255));
+    draw_text_ext_transformed(_px0 + 22, _py0 + 48, "The fleeing Syndicate skiff's black-box feed leaked across Sol. Within hours, all three superpowers are demanding a live Era-0 Proving Grounds demonstration of your walking machine — choose your first Patron:", 22, 1080, 0.80, 0.80, 0);
+
+    var _pats = [
+        {
+            fid: "faction_a", name: "GEN. GREGORY BRIGGS", fac: "TERRAN COALITION", spr: spr_portrait_briggs, col: make_color_rgb(115, 190, 255),
+            msg: "\"A single walking frame shredded three raiders? Bring that machine to Fortress Granite and prove it against our T-720 Mammoth Tank!\"",
+            btn: "[ATTEND TERRAN TRIAL]"
+        },
+        {
+            fid: "faction_b", name: "ADM. HELMUT ZHAO", fac: "OUTER COLONY LEAGUE", spr: spr_portrait_zhao, col: make_color_rgb(105, 240, 190),
+            msg: "\"Our zero-G gunships are outgunned by Terran dreadnoughts. Fly your prototype at Phobos Dock — if it outruns our Valkyries, name your price.\"",
+            btn: "[ATTEND COLONY TRIAL]"
+        },
+        {
+            fid: "faction_d", name: "DIR. KURODA", fac: "APEX ZAIBATSU", spr: spr_portrait_kuroda, col: make_color_rgb(205, 160, 255),
+            msg: "\"Impressive salvage engineering. Bring your unit to Shinsei Test Dome against our Kurogane Cyber-Tank — Apex pays top credits for superiority.\"",
+            btn: "[ATTEND ZAIBATSU TRIAL]"
+        }
+    ];
+
+    var _cw = 282; var _ch = 296;
+    for (var _pi = 0; _pi < 3; _pi++) {
+        var _pt = _pats[_pi];
+        var _cx = _px0 + 22 + _pi * (_cw + 15);
+        var _cy = _py0 + 104;
+        draw_set_color(make_color_rgb(12, 20, 32));
+        draw_rectangle(_cx, _cy, _cx + _cw, _cy + _ch, false);
+        draw_set_color(_pt.col);
+        draw_rectangle(_cx, _cy, _cx + _cw, _cy + _ch, true);
+
+        // Framed Portrait (top-left origin 0,0)
+        var _pbx = _cx + 96; var _pby = _cy + 12; var _pbs = 90;
+        draw_set_color(make_color_rgb(8, 12, 20));
+        draw_rectangle(_pbx, _pby, _pbx + _pbs, _pby + _pbs, false);
+        if (sprite_exists(_pt.spr)) {
+            var _ps = min((_pbs - 4) / max(1, sprite_get_width(_pt.spr)), (_pbs - 4) / max(1, sprite_get_height(_pt.spr)));
+            draw_sprite_ext(_pt.spr, 0, _pbx + 2, _pby + 2, _ps, _ps, 0, c_white, 1.0);
+        }
+        draw_set_color(_pt.col);
+        draw_rectangle(_pbx, _pby, _pbx + _pbs, _pby + _pbs, true);
+
+        draw_set_color(_pt.col);
+        draw_text_transformed(_cx + 12, _cy + 110, _pt.fac, 0.78, 0.78, 0);
+        draw_set_color(c_white);
+        draw_text_transformed(_cx + 12, _cy + 128, _pt.name, 0.72, 0.72, 0);
+        draw_set_color(make_color_rgb(205, 222, 240));
+        draw_text_ext_transformed(_cx + 12, _cy + 150, _pt.msg, 20, 360, 0.70, 0.70, 0);
+
+        var _ab_hov = point_in_rectangle(_mx, _my, _cx + 12, _cy + _ch - 44, _cx + _cw - 12, _cy + _ch - 10);
+        if (_ab_hov && _raw_click) {
+            patron_summons_modal = false;
+            var _fm_m = (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) > 0) ? obj_GameManager.inventory.deployable_mechs[0] : undefined;
+            var _p_sm = is_struct(_fm_m) ? {
+                mech_name: string(variable_struct_get(_fm_m, "name") ?? "MS-01 Prototype"),
+                grade: string(variable_struct_get(_fm_m, "quality_grade") ?? "A"),
+                mech_spr: variable_struct_get(_fm_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+                mech_col: variable_struct_get(_fm_m, "custom_paint_color") ?? c_white,
+                alloy_id: string(variable_struct_get(_fm_m, "alloy_id") ?? "alloy_vanguard_comp"),
+                alloy_name: string(variable_struct_get(_fm_m, "alloy_name") ?? "Vanguard Composite"),
+                final_hull: variable_struct_get(_fm_m, "max_hp") ?? 780,
+                final_spd: variable_struct_get(_fm_m, "speed_rating") ?? 62,
+                final_dmg: variable_struct_get(_fm_m, "weapon_damage") ?? 125,
+                final_ap: variable_struct_get(_fm_m, "max_ap") ?? 8,
+                final_acc: 90,
+                pedigree_bonus: 4
+            } : { mech_name: "MS-01 Hephaestus", grade: "A", mech_spr: spr_ms_pmc_aegis_visor, mech_col: c_white, alloy_name: "Vanguard Composite", final_hull: 780, final_spd: 62, final_dmg: 125, final_ap: 8, final_acc: 90, pedigree_bonus: 4 };
+            start_military_trial_showcase(_pt.fid, _p_sm);
+        }
+        scr_draw_snes_button(_cx + 12, _cy + _ch - 44, _cw - 24, 34, _pt.btn, _ab_hov, false, _pt.col);
+    }
+
+    var _def_hov = point_in_rectangle(_mx, _my, _px0 + 310, _py0 + _ph - 52, _px0 + _pw - 310, _py0 + _ph - 16);
+    if ((_def_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
+        patron_summons_modal = false;
+        scr_audio_play_ui("select");
+    }
+    scr_draw_snes_button(_px0 + 310, _py0 + _ph - 52, _pw - 620, 36, "[DEFER FOR NOW — RETURN TO HQ]", _def_hov, false, make_color_rgb(155, 175, 200));
 }
