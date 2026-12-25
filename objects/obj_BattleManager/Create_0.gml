@@ -2488,6 +2488,7 @@ if (instance_exists(obj_GameManager)) {
             var _dm = _dmechs[_dm_idx];
             var _au = units[m];
             if (is_struct(_dm) && variable_struct_exists(_dm, "name") && _dm.name != "") {
+                if (!variable_struct_exists(_au, "move_range")) _au.move_range = 4;
                 _au.callsign = _dm.callsign;
                 if (variable_struct_exists(_dm, "id")) _au.linked_mech_id = _dm.id;
 
@@ -3431,6 +3432,7 @@ recalculate_moves = function() {
     var _ap_pool = _sel.components.legs.intact ? _sel.current_ap : 1;
     if (_sel.team == "ALLIED") {
         _ap_pool += floor(scr_research_get_bonus("move_range"));
+        if (variable_struct_exists(_u, "move_range") && _u.move_range > 4) _ap_pool += (_u.move_range - 4);
     }
     if (variable_struct_exists(_sel, "is_suppressed") && _sel.is_suppressed) {
         _ap_pool = max(1, _ap_pool - 1);
