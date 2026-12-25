@@ -326,10 +326,7 @@ switch (state) {
             scr_audio_play_ui("tab");
         }
         if (keyboard_check_pressed(vk_space)) {
-            add_log("[TURN PASSED] Initiative passed to hostile battlegroup.");
-            state = COMBAT_STATE.AI_PHASE;
-            ai_action_timer = 0;
-            ai_unit_index = 0;
+            begin_turn_execution();
         }
         if (keyboard_check_pressed(ord("A"))) {
             state = COMBAT_STATE.TARGET_MODE;
@@ -363,10 +360,7 @@ switch (state) {
             exit;
         }
         if (keyboard_check_pressed(vk_space)) {
-            add_log("[TURN PASSED] Initiative passed to hostile battlegroup.");
-            state = COMBAT_STATE.AI_PHASE;
-            ai_action_timer = 0;
-            ai_unit_index = 0;
+            begin_turn_execution();
             exit;
         }
         if (keyboard_check_pressed(ord("K"))) {
@@ -470,15 +464,15 @@ switch (state) {
                             exit;
                         }
 
-                        // Snappy 1-Click Combat: Fire immediately using selected_combat_stance (no mandatory popup tax!)
+                        // Gihren's Greed Planning Phase: Queue attack order for End-Turn Simultaneous Execution!
                         var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
                         if (array_length(_friendly_stack) == 1 && _cur_u.current_ap < _w.ap_cost) {
                             add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
                             scr_audio_play_ui("cancel");
                             exit;
                         }
-                        open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
-                        resolve_clash_prompt(selected_combat_stance);
+                        queue_attack_order(_cur_u, _target, _w, selected_combat_stance);
+                        state = COMBAT_STATE.PLAYER_PHASE;
                         exit;
                     }
                 }
@@ -562,8 +556,10 @@ switch (state) {
                 exit;
             }
 
-            // Return to prior phase
-            if (auto_combat_enabled) {
+            // Return to prior phase (or drain next Gihren's Greed queued order!)
+            if (executing_queued_orders) {
+                pop_and_execute_next_order();
+            } else if (auto_combat_enabled) {
                 state = COMBAT_STATE.AUTO_SIM;
             } else if (state_timer > 0) {
                 state = COMBAT_STATE.AI_PHASE;

@@ -278,6 +278,32 @@ for (var c = _c_min; c <= _c_max; c++) {
 draw_set_halign(fa_left);
 
 // =========================================================================
+// 1A. GIHREN'S GREED QUEUED ATTACK ORDER VECTORS (Glowing Firing Lines)
+// =========================================================================
+if (variable_instance_exists(id, "queued_attack_orders") && is_array(queued_attack_orders) && array_length(queued_attack_orders) > 0) {
+    var _qpulse = 0.72 + 0.28 * sin(current_time * 0.01);
+    for (var qi = 0; qi < array_length(queued_attack_orders); qi++) {
+        var _qo = queued_attack_orders[qi];
+        if (is_undefined(_qo.attacker) || is_undefined(_qo.defender) || _qo.attacker.is_destroyed || _qo.defender.is_destroyed) continue;
+        var _qx1 = iso_to_screen_x(_qo.attacker.grid_c, _qo.attacker.grid_r, _qo.attacker.elev, cam_x, cam_y, zoom);
+        var _qy1 = iso_to_screen_y(_qo.attacker.grid_c, _qo.attacker.grid_r, _qo.attacker.elev, cam_x, cam_y, zoom);
+        var _qx2 = iso_to_screen_x(_qo.defender.grid_c, _qo.defender.grid_r, _qo.defender.elev, cam_x, cam_y, zoom);
+        var _qy2 = iso_to_screen_y(_qo.defender.grid_c, _qo.defender.grid_r, _qo.defender.elev, cam_x, cam_y, zoom);
+        var _qcol = (_qo.stance == "CHARGE") ? make_color_rgb(255, 85, 70) : ((_qo.stance == "DEFEND") ? make_color_rgb(80, 235, 175) : make_color_rgb(255, 200, 60));
+        draw_set_alpha(_qpulse);
+        draw_set_color(_qcol);
+        draw_line_width(_qx1, _qy1, _qx2, _qy2, 3.0 * zoom);
+        draw_circle(_qx2, _qy2, 16 * zoom, true);
+        var _qmx = (_qx1 + _qx2) * 0.5;
+        var _qmy = (_qy1 + _qy2) * 0.5 - 8 * zoom;
+        draw_set_halign(fa_center);
+        draw_text_transformed(_qmx, _qmy, "[" + _qo.stance + "]", 0.62 * zoom, 0.62 * zoom, 0);
+        draw_set_halign(fa_left);
+        draw_set_alpha(1.0);
+    }
+}
+
+// =========================================================================
 // 1B. GROUND-LEVEL TACTICAL VECTOR MARCH PATH (Dashed March Route)
 // =========================================================================
 if (state == COMBAT_STATE.MOVE_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {

@@ -523,9 +523,12 @@ var _act_y = _gh - _act_h - 10;
 var _act_w = min(1010, stack_drawer_x - 36);
 
 // Plain-English Context Help Strip (anchored cleanly above bottom bar)
-var _help_txt = "HOW TO PLAY: Click [M] MOVE for blue hexes  |  Click [A] ATTACK then a RED enemy  |  [SPACE] End Turn";
+var _q_cnt = (variable_instance_exists(id, "queued_attack_orders") && is_array(queued_attack_orders)) ? array_length(queued_attack_orders) : 0;
+var _help_txt = (_q_cnt > 0)
+    ? ("PLAN READY: " + string(_q_cnt) + " attack order(s) locked! Move more squads, or press [SPACE] EXECUTE TURN to resolve all clashes!")
+    : "GIHREN'S GREED FLOW: [M] Move squads  |  [A] Lock attack targets  |  [SPACE] Execute Turn & Watch Clashes!";
 if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles ▲ give +10% Hit & +15% DMG)";
-else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Hover a RED enemy to preview damage, then click to fire! (ESC to cancel)";
+else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "LOCK TARGET: Click a RED enemy to queue your attack order for End-Turn execution! (ESC to cancel)";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
@@ -540,7 +543,7 @@ var _cmd_buttons = [
     { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat." },
     { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Bullseye, Mirage, Valor, Coolant)." },
     { label: _tact_lbl, tactics_toggle: true, col: make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Orbital Strike, Auto-Battle)." },
-    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn so the enemy moves and your mechs cool down." }
+    { label: (_q_cnt > 0) ? ("[SPC] EXECUTE (" + string(_q_cnt) + ")") : "[SPC] END TURN", end_turn: true, col: (_q_cnt > 0) ? make_color_rgb(255, 130, 60) : make_color_rgb(255, 205, 70), tip: "EXECUTE TURN [SPACE]: Resolve all queued allied attacks in sequence, then let the enemy respond!" }
 ];
 
 var _num_btns = array_length(_cmd_buttons);
@@ -589,10 +592,7 @@ for (var b = 0; b < _num_btns; b++) {
                 if (spirit_tray_open) combat_tactics_open = false;
                 scr_audio_play_ui("tab");
             } else if (variable_struct_exists(_cmd, "end_turn")) {
-                add_log("[TURN END] Initiative passed to hostile battlegroup.");
-                state = COMBAT_STATE.AI_PHASE;
-                ai_action_timer = 0;
-                ai_unit_index = 0;
+                begin_turn_execution();
             }
         }
     }

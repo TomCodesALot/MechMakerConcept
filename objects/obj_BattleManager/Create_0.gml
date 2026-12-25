@@ -130,7 +130,71 @@ auto_combat_enabled = false;
 auto_combat_timer = 0;
 combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for Split/Reorg/Orbital/Auto
 spirit_tray_open = false;    // SRW Spirit Command Tray ([K] SKILL)
-selected_combat_stance = "VOLLEY"; // Snappy 1-Click Combat Stance (VOLLEY / CHARGE / DEFEND)
+selected_combat_stance = "VOLLEY"; // Gihren's Greed Combat Stance (VOLLEY / CHARGE / DEFEND)
+queued_attack_orders = [];         // Gihren's Greed Simultaneous Order Queue (executed on End Turn!)
+executing_queued_orders = false;
+
+queue_attack_order = function(_atk, _def, _wpn, _stance) {
+    if (is_undefined(_atk) || is_undefined(_def) || is_undefined(_wpn)) return false;
+    // Replace any existing queued order for this attacker so player can freely adjust plans
+    for (var qi = array_length(queued_attack_orders) - 1; qi >= 0; qi--) {
+        if (queued_attack_orders[qi].attacker == _atk) {
+            array_delete(queued_attack_orders, qi, 1);
+        }
+    }
+    var _dist = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
+    var _stk = get_stack_at_tile(_atk.grid_c, _atk.grid_r, _atk.team);
+    array_push(queued_attack_orders, {
+        attacker: _atk,
+        defender: _def,
+        weapon: _wpn,
+        dist: _dist,
+        atk_stack: _stk,
+        stance: _stance
+    });
+    scr_audio_play_ui("confirm");
+    add_log("[ORDER QUEUED] " + _atk.callsign + " locked onto " + _def.callsign + " [" + _stance + "] — Press [SPACE] to EXECUTE!");
+    return true;
+};
+
+pop_and_execute_next_order = function() {
+    while (array_length(queued_attack_orders) > 0) {
+        var _ord = queued_attack_orders[0];
+        array_delete(queued_attack_orders, 0, 1);
+        if (is_undefined(_ord.attacker) || is_undefined(_ord.defender)) continue;
+        if (_ord.attacker.is_destroyed || _ord.defender.is_destroyed) continue;
+        var _cur_dist = calculate_distance(_ord.attacker.grid_c, _ord.attacker.grid_r, _ord.defender.grid_c, _ord.defender.grid_r);
+        var _eff_max = _ord.weapon.range_max + max(0, _ord.attacker.elev - _ord.defender.elev);
+        if (_cur_dist < _ord.weapon.range_min || _cur_dist > _eff_max) continue;
+        var _cur_stk = get_stack_at_tile(_ord.attacker.grid_c, _ord.attacker.grid_r, _ord.attacker.team);
+        if (array_length(_cur_stk) == 1 && _ord.attacker.current_ap < _ord.weapon.ap_cost) continue;
+
+        open_clash_prompt(_ord.attacker, _ord.defender, _ord.weapon, _cur_dist, _cur_stk);
+        resolve_clash_prompt(_ord.stance);
+        return true;
+    }
+    // All queued allied orders finished -> transition seamlessly to Enemy AI Phase!
+    executing_queued_orders = false;
+    add_log("[EXECUTION COMPLETE] Allied orders resolved — Enemy battlegroup responding!");
+    state = COMBAT_STATE.AI_PHASE;
+    ai_action_timer = 0;
+    ai_unit_index = 0;
+    return false;
+};
+
+begin_turn_execution = function() {
+    if (array_length(queued_attack_orders) > 0) {
+        executing_queued_orders = true;
+        add_log("[EXECUTE TURN] Executing " + string(array_length(queued_attack_orders)) + " queued combat order(s)!");
+        pop_and_execute_next_order();
+    } else {
+        executing_queued_orders = false;
+        add_log("[TURN END] Initiative passed to hostile battlegroup.");
+        state = COMBAT_STATE.AI_PHASE;
+        ai_action_timer = 0;
+        ai_unit_index = 0;
+    }
+};
 ai_action_timer = 0;
 ai_unit_index = 0;
 captured_pows = []; // Battlefield captured enemy pilot escape pods (Doc 51)
@@ -1138,7 +1202,7 @@ check_base_capture = function(_unit) {
         grid_base_owner[_c][_r] = _unit.team;
         if (_unit.team == "ALLIED") {
             add_log("[BASE CAPTURED] " + _unit.callsign + " secured Supply Base (" + string(_c) + "," + string(_r) + ")! [+250 CR]");
-            if (instance_exists(obj_GameManager)) obj_GameManager.credits += 250;
+            if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(250);
             scr_audio_play_ui("confirm");
         } else {
             add_log("[BASE LOST] Hostile unit " + _unit.callsign + " seized Supply Base (" + string(_c) + "," + string(_r) + ")!");
@@ -4128,12 +4192,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     var _flank_tag = "";
     if (_is_rear) {
         _raw_dmg = floor(_raw_dmg * 1.40);
-        _flank_tag = "[REAR CORE HIT +40%]";
-        if (irandom(100) < 65) _hit_part = "torso"; else _hit_part = "backpack";
+        _flank_tag = "[REAR AMBUSH +40%]";
     } else if (_is_flank) {
         _raw_dmg = floor(_raw_dmg * 1.20);
         _flank_tag = "[FLANK SHOT +20%]";
-        if (irandom(100) < 50) _hit_part = (_inc_dir == (_def.facing + 1) % 4) ? "arm_right" : "arm_left";
     }
 
     // High Ground Elevation Damage Bonus (+15% per tier above defender)
@@ -4287,11 +4349,8 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
                 add_log("[SPIRIT: MIRAGE] " + _atk.callsign + " evaded counter-fire with afterimage!");
             }
             _counter_is_hit = (_counter_hit_chance > 0) && (irandom_range(1, 100) <= _counter_hit_chance);
-            var _cpart_roll = irandom_range(1, 100);
-            if (_cpart_roll <= 45) _counter_hit_part = "torso";
-            else if (_cpart_roll <= 65) _counter_hit_part = "arm_right";
-            else if (_cpart_roll <= 85) _counter_hit_part = "legs";
-            else _counter_hit_part = "head";
+            // Unified Simple Hull HP: all counter-hits route cleanly to main Hull ("torso")
+            _counter_hit_part = "torso";
 
             var _catk_armor = variable_struct_get(_atk.components, _counter_hit_part).armor;
             _counter_dmg = max(1, _counter_w.damage - floor(_catk_armor * 0.5));
@@ -4788,7 +4847,7 @@ update_battle_cinematic = function() {
                     }
 
                     array_push(battle_cinematic.popups, {
-                        text: "[CRITICAL // " + string_upper(_part) + " SEVERED!]",
+                        text: "[HULL DESTROYED!]",
                         x: 1026, y: 380, color: make_color_rgb(255, 60, 60),
                         scale: 1.25, alpha: 1.0, timer: 70
                     });
@@ -4932,7 +4991,7 @@ update_battle_cinematic = function() {
 
                 // Damage Popup
                 array_push(battle_cinematic.popups, {
-                    text: "-" + string(_dmg) + " DMG (" + string_upper(_part) + ")",
+                    text: "-" + string(_dmg) + (battle_cinematic.is_crushing ? " CRIT!" : " HULL"),
                     x: 1026, y: 435, color: battle_cinematic.is_crushing ? make_color_rgb(255, 220, 50) : make_color_rgb(255, 120, 80),
                     scale: battle_cinematic.is_crushing ? 1.35 : 1.15, alpha: 1.0, timer: 65
                 });
@@ -5224,7 +5283,9 @@ skip_battle_cinematic = function() {
     state = battle_cinematic.return_state;
 
     // Check Turn & Victory Conditions
-    check_combat_resolution();
+    if (!check_combat_resolution() && executing_queued_orders) {
+        pop_and_execute_next_order();
+    }
 };
 
 mission_objective_type = "ELIMINATE";
