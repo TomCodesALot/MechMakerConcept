@@ -31,6 +31,12 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
+// Animated Military Adoption Trial Showcase Tick (blocks background HQ inputs while running)
+if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
+    update_military_trial_showcase();
+    exit;
+}
+
 // Mech Builder 2.0: Live Keyboard Custom Mech Naming (blocks HQ hotkeys while typing)
 if (variable_instance_exists(id, "mech_name_edit_active") && mech_name_edit_active) {
     if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_escape)) {

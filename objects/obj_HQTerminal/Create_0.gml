@@ -792,11 +792,17 @@ weld_complete_calibration = function(_perfect) {
     var _final_acc  = 84 + _acc_b;
     var _al_name    = "Vanguard Composite";
     var _al_trait   = "Standard Alloy";
+    var _m_spr      = spr_ms_pmc_aegis_visor;
+    var _m_col      = c_white;
     if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
         var _fm_last = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
         if (is_struct(_fm_last)) {
             _final_hull = max(450, floor((variable_struct_get(_fm_last, "armor_rating") ?? 1000) * 0.55 * (1.0 + _hp_pct / 100.0)));
             _final_spd  = variable_struct_get(_fm_last, "speed") ?? 60;
+            var _cand_s = variable_struct_get(_fm_last, "sprite_asset") ?? -1;
+            if (_cand_s != -1 && sprite_exists(_cand_s)) _m_spr = _cand_s;
+            var _cand_c = variable_struct_get(_fm_last, "custom_paint_color") ?? -1;
+            if (_cand_c != -1) _m_col = _cand_c;
             if (variable_struct_exists(_fm_last, "part_composition") && is_struct(_fm_last.part_composition) && variable_struct_exists(_fm_last.part_composition, "weapon")) {
                 _final_dmg = floor((variable_struct_get(_fm_last.part_composition.weapon, "damage") ?? 120) * (1.0 + _dmg_pct / 100.0));
             }
@@ -805,6 +811,7 @@ weld_complete_calibration = function(_perfect) {
                 var _acat = variable_struct_get(obj_GameManager.alloy_catalog, _faid);
                 _al_name = variable_struct_get(_acat, "name") ?? _faid;
                 _al_trait = variable_struct_get(_acat, "trait_name") ?? "Custom Sintered";
+                if (_cand_c == -1 && variable_struct_exists(_acat, "color")) _m_col = _acat.color;
             }
         }
     }
@@ -829,11 +836,238 @@ weld_complete_calibration = function(_perfect) {
         final_acc: _final_acc,
         alloy_name: _al_name,
         alloy_trait: _al_trait,
+        mech_spr: _m_spr,
+        mech_col: _m_col,
         ter_score: _ter_sc,
         col_score: _col_sc,
         zai_score: _zai_sc
     };
     scr_audio_play_ui("confirm");
+};
+
+// =========================================================================
+// ANIMATED MILITARY ADOPTION TRIAL SHOWCASE (Show, Don't Tell! 4 Live Stages)
+// Submitted to ONE specific superpower: Armor -> Speed -> Durability -> Live-Fire -> Verdict!
+// =========================================================================
+trial_showcase = {
+    active: false,
+    stage: 0, // 0=Armor Ballistic, 1=Speed Sprint, 2=Durability Stress, 3=Auto-Combat Live Fire, 4=Final Verdict
+    timer: 0,
+    stage_len: 165,
+    faction_id: "faction_a",
+    faction_name: "TERRAN COALITION",
+    observer_name: "GEN. GREGORY BRIGGS",
+    observer_spr: spr_portrait_briggs,
+    accent_col: make_color_rgb(110, 185, 255),
+    opfor_tank_spr: spr_veh_terran_mammoth_idle,
+    opfor_air_spr: spr_veh_terran_skyhammer_idle,
+    mech_name: "Prototype MS",
+    mech_grade: "A",
+    mech_spr: spr_ms_pmc_aegis_visor,
+    mech_col: c_white,
+    alloy_name: "Vanguard Composite",
+    final_hull: 850,
+    final_spd: 62,
+    final_dmg: 140,
+    final_ap: 8,
+    score_armor: 85,
+    score_speed: 82,
+    score_durab: 88,
+    score_combat: 90,
+    final_score: 86,
+    offer_pay: 120000,
+    offer_royalty: 14000,
+    observer_bark: "",
+    shake: 0,
+    flash: 0,
+    shells: [],
+    sparks: [],
+    popups: [],
+    target_dead: false
+};
+
+start_military_trial_showcase = function(_fac_id, _sm) {
+    if (!is_struct(_sm)) return;
+    var _fn = "TERRAN COALITION";
+    var _on = "GEN. GREGORY BRIGGS";
+    var _os = spr_portrait_briggs;
+    var _ac = make_color_rgb(110, 185, 255);
+    var _tk = spr_veh_terran_mammoth_idle;
+    var _ar = spr_veh_terran_skyhammer_idle;
+    if (_fac_id == "faction_b") {
+        _fn = "OUTER COLONY LEAGUE"; _on = "ADM. HELMUT ZHAO"; _os = spr_portrait_zhao;
+        _ac = make_color_rgb(100, 235, 195); _tk = spr_veh_colony_stiletto_idle; _ar = spr_veh_colony_gunship_idle;
+    } else if (_fac_id == "faction_d") {
+        _fn = "APEX ZAIBATSU"; _on = "DIR. KURODA"; _os = spr_portrait_kuroda;
+        _ac = make_color_rgb(205, 155, 255); _tk = spr_veh_zaibatsu_kurogane_idle; _ar = spr_veh_zaibatsu_rotor_idle;
+    }
+
+    var _fh = variable_struct_get(_sm, "final_hull") ?? 800;
+    var _fs = variable_struct_get(_sm, "final_spd") ?? 60;
+    var _fd = variable_struct_get(_sm, "final_dmg") ?? 120;
+    var _fa = variable_struct_get(_sm, "final_ap") ?? 8;
+    var _gr = string(variable_struct_get(_sm, "grade") ?? "A");
+    var _gb = (_gr == "S") ? 14 : ((_gr == "A") ? 8 : ((_gr == "B") ? 3 : -5));
+
+    var _s_arm = clamp(42 + floor(_fh / 20) + _gb, 35, 100);
+    var _s_spd = clamp(36 + floor(_fs * 0.85) + _gb, 35, 100);
+    var _s_dur = clamp(44 + floor(_fh / 24) + (_fa * 2) + _gb, 35, 100);
+    var _s_cmb = clamp(40 + floor(_fd * 0.34) + _gb, 35, 100);
+    var _tot_s = round((_s_arm + _s_spd + _s_dur + _s_cmb) / 4.0);
+
+    trial_showcase.active = true;
+    trial_showcase.stage = 0;
+    trial_showcase.timer = 0;
+    trial_showcase.faction_id = _fac_id;
+    trial_showcase.faction_name = _fn;
+    trial_showcase.observer_name = _on;
+    trial_showcase.observer_spr = _os;
+    trial_showcase.accent_col = _ac;
+    trial_showcase.opfor_tank_spr = _tk;
+    trial_showcase.opfor_air_spr = _ar;
+    trial_showcase.mech_name = string(variable_struct_get(_sm, "mech_name") ?? "Prototype MS");
+    trial_showcase.mech_grade = _gr;
+    trial_showcase.mech_spr = variable_struct_get(_sm, "mech_spr") ?? spr_ms_pmc_aegis_visor;
+    trial_showcase.mech_col = variable_struct_get(_sm, "mech_col") ?? c_white;
+    trial_showcase.alloy_name = string(variable_struct_get(_sm, "alloy_name") ?? "Custom Alloy");
+    trial_showcase.final_hull = _fh;
+    trial_showcase.final_spd = _fs;
+    trial_showcase.final_dmg = _fd;
+    trial_showcase.final_ap = _fa;
+    trial_showcase.score_armor = _s_arm;
+    trial_showcase.score_speed = _s_spd;
+    trial_showcase.score_durab = _s_dur;
+    trial_showcase.score_combat = _s_cmb;
+    trial_showcase.final_score = _tot_s;
+    trial_showcase.offer_pay = 60000 + _tot_s * 1050;
+    trial_showcase.offer_royalty = 6000 + _tot_s * 110;
+    trial_showcase.observer_bark = "Commencing Ballistic Armor Trial. Tank battery, fire live 120mm AP rounds!";
+    trial_showcase.shake = 0;
+    trial_showcase.flash = 0;
+    trial_showcase.shells = [];
+    trial_showcase.sparks = [];
+    trial_showcase.popups = [];
+    trial_showcase.target_dead = false;
+    scr_audio_play_ui("confirm");
+};
+
+update_military_trial_showcase = function() {
+    if (!trial_showcase.active) return;
+    var _ts = trial_showcase;
+    _ts.shake = max(0, _ts.shake - 0.6);
+    _ts.flash = max(0, _ts.flash - 0.05);
+
+    // Update flying sparks & popups
+    for (var i = array_length(_ts.sparks) - 1; i >= 0; i--) {
+        var _p = _ts.sparks[i];
+        _p.x += _p.vx; _p.y += _p.vy; _p.vy += 0.25; _p.life--;
+        if (_p.life <= 0) array_delete(_ts.sparks, i, 1);
+    }
+    for (var i = array_length(_ts.popups) - 1; i >= 0; i--) {
+        var _pp = _ts.popups[i];
+        _pp.y -= 0.7; _pp.life--;
+        if (_pp.life <= 0) array_delete(_ts.popups, i, 1);
+    }
+    for (var i = array_length(_ts.shells) - 1; i >= 0; i--) {
+        var _sh = _ts.shells[i];
+        _sh.x += _sh.vx; _sh.y += _sh.vy;
+        if (_sh.ricochet) _sh.vy += 0.35;
+        _sh.life--;
+        if (_sh.life <= 0) array_delete(_ts.shells, i, 1);
+    }
+
+    if (_ts.stage >= 4) return; // Final Verdict screen waits for player Accept/Decline click!
+
+    // [SPACE] fast-forwards to next showcase stage
+    if (keyboard_check_pressed(vk_space)) {
+        _ts.stage++;
+        _ts.timer = 0;
+        _ts.shells = [];
+        _ts.target_dead = false;
+        scr_audio_play_ui("tab");
+        return;
+    }
+
+    _ts.timer++;
+    var _t = _ts.timer;
+    var _can_ricochet = (_ts.final_hull >= 650 || _ts.mech_grade == "S" || _ts.mech_grade == "A");
+
+    // STAGE 0: ARMOR BALLISTIC TRIAL (3 live 120mm tank shells -> CLANG! RICOCHET!)
+    if (_ts.stage == 0) {
+        if (_t == 20 || _t == 65 || _t == 110) {
+            scr_audio_play_weapon("cannon");
+            array_push(_ts.shells, { x: 850, y: 345, vx: -22, vy: 0, ricochet: false, col: make_color_rgb(255, 215, 70), life: 24 });
+        }
+        if (_t == 39 || _t == 84 || _t == 129) {
+            _ts.shake = _can_ricochet ? 7 : 14;
+            _ts.flash = 0.25;
+            scr_audio_play_sfx(_can_ricochet ? snd_impact_armor : snd_explosion_small, 0.95, 0.08);
+            if (_can_ricochet) {
+                array_push(_ts.shells, { x: 430, y: 345, vx: random_range(8, 14), vy: random_range(-14, -9), ricochet: true, col: make_color_rgb(100, 245, 255), life: 32 });
+                array_push(_ts.popups, { txt: "★ RICOCHET! 0 DMG! ★", x: 430, y: 295, col: make_color_rgb(100, 245, 255), life: 45 });
+                _ts.observer_bark = "MY GOD! A 120mm armor-piercing tank shell just bounced straight off its " + _ts.alloy_name + " chest plate!";
+            } else {
+                array_push(_ts.popups, { txt: "ARMOR DENT! -45", x: 430, y: 295, col: make_color_rgb(255, 130, 80), life: 45 });
+                _ts.observer_bark = "Armor took a heavy dent — plating is holding, but thicker alloy would stop penetration.";
+            }
+            for (var s = 0; s < 10; s++) {
+                array_push(_ts.sparks, { x: 430, y: 345, vx: random_range(-5, 9), vy: random_range(-8, 2), col: make_color_rgb(255, 235, 120), life: irandom_range(16, 28) });
+            }
+        }
+    }
+    // STAGE 1: HIGH-SPEED VERNIER SPRINT (Zooming past Assault Chopper / Gunship!)
+    else if (_ts.stage == 1) {
+        if (_t == 1) {
+            scr_audio_play_sfx(snd_mech_boost, 1.0, 0.05);
+            _ts.observer_bark = "Stage 2: Vernier Mobility Trial! Clocking full-burn sprint against our fast gunship wing!";
+        }
+        if (_t == 75) {
+            _ts.shake = 8;
+            _ts.flash = 0.22;
+            scr_audio_play_sfx(snd_mech_boost, 1.0, 0.12);
+            var _fast_win = (_ts.final_spd >= 55);
+            array_push(_ts.popups, { txt: _fast_win ? ("★ SONIC OVERDRIVE: " + string(_ts.final_spd) + " km/h! ★") : ("CRUISE SPEED: " + string(_ts.final_spd) + " km/h"), x: 640, y: 260, col: make_color_rgb(80, 240, 255), life: 60 });
+            _ts.observer_bark = _fast_win
+                ? "INCREDIBLE! It just blew right past our assault helicopter in a standing burn — radar can't even track it!"
+                : "Solid heavy-armor ground pace — steady maneuverability under load.";
+        }
+    }
+    // STAGE 2: STRUCTURAL DURABILITY & THERMAL STRESS
+    else if (_ts.stage == 2) {
+        if (_t == 1) _ts.observer_bark = "Stage 3: Sustained Thermal & Barrage Endurance Test! Hammering frame with continuous stress!";
+        if (_t == 30 || _t == 60 || _t == 90 || _t == 120) {
+            _ts.shake = 9;
+            scr_audio_play_sfx(snd_impact_armor, 0.85, 0.10);
+            for (var s2 = 0; s2 < 8; s2++) array_push(_ts.sparks, { x: 430 + irandom_range(-25, 25), y: 335 + irandom_range(-30, 30), vx: random_range(-6, 6), vy: random_range(-6, 2), col: make_color_rgb(255, 190, 80), life: 22 });
+            if (_t == 90) {
+                array_push(_ts.popups, { txt: "FRAME INTEGRITY: " + string(_ts.score_durab) + "% | THERMAL STABLE", x: 430, y: 270, col: c_lime, life: 65 });
+                _ts.observer_bark = "Reactor output hasn't even fluctuated! Zero joint fatigue after a full saturation barrage!";
+            }
+        }
+    }
+    // STAGE 3: AUTOMATED LIVE-FIRE COMBAT SHOWCASE
+    else if (_ts.stage == 3) {
+        if (_t == 1) _ts.observer_bark = "Stage 4: Automated Live-Fire Showcase! Engaging armored drone target!";
+        if (_t == 35 || _t == 55 || _t == 75) {
+            scr_audio_play_weapon("rifle");
+            array_push(_ts.shells, { x: 480, y: 335, vx: 26, vy: 0, ricochet: false, col: make_color_rgb(80, 240, 255), life: 16 });
+        }
+        if (_t == 88) {
+            _ts.target_dead = true;
+            _ts.shake = 18;
+            _ts.flash = 0.45;
+            scr_audio_play_sfx(snd_explosion_large, 1.0, 0.05);
+            array_push(_ts.popups, { txt: "-" + string(_ts.final_dmg) + " DMG | TARGET VAPORIZED!", x: 860, y: 280, col: make_color_rgb(255, 220, 70), life: 70 });
+            for (var s3 = 0; s3 < 18; s3++) array_push(_ts.sparks, { x: 860, y: 345, vx: random_range(-9, 9), vy: random_range(-10, 4), col: make_color_rgb(255, 160, 50), life: irandom_range(20, 36) });
+            _ts.observer_bark = "Target completely obliterated in one salvo! That machine makes every conventional regiment obsolete!";
+        }
+    }
+
+    if (_ts.timer >= _ts.stage_len) {
+        _ts.stage++;
+        _ts.timer = 0;
+        _ts.shells = [];
+    }
 };
 
 refinery_refine_slag = function() {

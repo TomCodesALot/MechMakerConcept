@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 3.1.0 (Updated 2026-12-22 — Branch: `master`, HEAD after `a07ba08`)  
+**Document Version:** 3.2.0 (Updated 2026-12-25 — Branch: `master`)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -9,8 +9,17 @@
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
-### ✅ Completed & Pushed on `origin/master` (as of `2505c2a`)
-1. **UI Redesign Passes 3–5 & Secondary Screens Polish (`c2f8260`, `6fc26fc`, `2697699`, `f205fa9`):**
+### ✅ Completed & Pushed on `origin/master` (Latest Milestone: Animated 4-Stage Military Adoption Trials & Crucible 3-Tier Sensors)
+1. **Animated 4-Stage Per-Faction Military Adoption Trial Showcase (`obj_HQTerminal`):**
+   * Replaced playable 8-unit mock trials with a **"Show, Don't Tell!"** non-playable animated showcase directly in `obj_HQTerminal`, evaluating **ONLY the exact mech the player just built** (`mech_spr` + custom alloy tint + S/A-tier halo).
+   * On the Rollout Performance Report, the player chooses **ONE specific superpower** to submit their prototype to (**Terran Coalition — Gen. Briggs**, **Outer Colony League — Adm. Zhao**, or **Apex Zaibatsu — Dir. Kuroda**), or clicks `[COMMISSION TO HANGAR — KEEP EXCLUSIVE FOR PMC]`.
+   * Plays 4 timed animated proving-ground stages (with `[SPACE]` skip): **1. Ballistic Armor Trial** (live 120mm tank shells literally ricochet skyward with `★ RICOCHET! 0 DMG! ★` + sparks + shocked Observer intercom), **2. High-Speed Vernier Sprint** (cyan afterimages zooming past an assault gunship), **3. Durability & Thermal Stress** (sustained barrage sparks + live integrity/thermal telemetry gauges), **4. Automated Live-Fire Combat** (salvo vaporizes target drone), followed by **5. Final Faction Verdict & Exclusive Contract Offer** (upfront payout + per-turn royalties + `+20 Rep` + frontline mass-production contract update).
+2. **Alloy Crucible Overhaul & 3-Tier Sensor System (`90cac4a`..`1e24555`):**
+   * Retired orphaned R&D Prototyping Minigames subtab; added persistent `LAST FORGE RESULT` card, `OWN: X` recipe stock, post-pour Temp/PSI/Volatility reset, fixed procedural alloy code collisions and `alloy_catalog` lookup, and added **3-Tier Crucible Sensors** (`T1` Hot/Cold Hints → `T2` Band `25k Cr` → `T3` Exact + `[AUTO-TUNE]` `60k Cr`).
+3. **Cohesive Heartbeat Pass, Snappy Direct Combat & GBA SRW / Iwatsuki SNES Lock (`bad8c0e`..`8f096df`):**
+   * Live 3-card Command Feed (`SORTIE`, `MECH_ORDER`, `FLASHPOINT`), compact frontline combat with 1-click direct attacks + 55% hex-stack splash + MS Supremacy vs Era-0 vehicles + darkened 0-AP units (`DONE`), GBA SRW Wave 1b portraits & Era-0 vehicle upgrades (`347` sprites total), and Hiroyuki Iwatsuki / Haruo Ohashi SNES SPC700 music lock (`docs/68_iwatsuki_snes_soundtrack_direction.md`).
+   * **Note for 1.0 Release:** `dev_fast_boot_to_war_map = true;` in `obj_HQTerminal/Create_0.gml` currently fast-boots past Title/Intro/Prologue for rapid playtesting — flip to `false` for 1.0 release.
+4. **UI Redesign Passes 3–5, Living Pilots, Brig & Hangar 3.0 (`c2f8260`..`a07ba08`):**
    * Simplified Combat HUD (5 core buttons + `[+ TACTICS]` tray), War Map (1 primary CTA + `[+ SECTOR OPS]` drawer), Crucible (clickable recipe cards), global button auto-scaling (`scr_draw_snes_button`), and cleaned up Flagship Divisions, Rival Arms Conglomerates (no Era 0 `[MISSING SPRITE]`), and Brig panels.
 2. **Game Master 6-Step Wiring & Cohesion Passes (`aa59398`, `f321145`, `c78da23`):**
    * Wired `scr_research_advance_turn()` into `end_turn()`, fixed `"EARTH"/"SPACE"/"MARS"` counter-offensives, wired Sortie Contracts end-to-end, honest Combat AAR, Territory ore/Tritium deliveries, sortie-only Tritium fuel burn, and all Research Tree combat bonuses.

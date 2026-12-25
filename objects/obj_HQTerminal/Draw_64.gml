@@ -7,7 +7,7 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _raw_click = mouse_check_button_pressed(mb_left);
 var _raw_down = mouse_check_button(mb_left);
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active());
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active));
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -6626,62 +6626,43 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(255, 225, 120));
                 draw_text_transformed(_sx0 + 10, _mw_y + 196, "FIELD VERDICT: " + _verdict, min(0.68, 440 / max(1, string_width("FIELD VERDICT: " + _verdict))), 0.68, 0);
 
-                // Live Military Buyer Appraisal Preview (3 clean stacked lines — ZERO overlap!)
-                var _ts = variable_struct_get(_sm, "ter_score") ?? 80;
-                var _cs = variable_struct_get(_sm, "col_score") ?? 74;
-                var _zs = variable_struct_get(_sm, "zai_score") ?? 78;
+                // Per-Faction Military Trial Submission Panel (Pick ONE superpower to submit to!)
+                var _ts_sc = variable_struct_get(_sm, "ter_score") ?? 80;
+                var _cs_sc = variable_struct_get(_sm, "col_score") ?? 74;
+                var _zs_sc = variable_struct_get(_sm, "zai_score") ?? 78;
                 draw_set_color(make_color_rgb(24, 20, 12));
-                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 304, false);
+                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 314, false);
                 draw_set_color(make_color_rgb(235, 185, 65));
-                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 304, true);
+                draw_rectangle(_sx0, _mw_y + 222, _mw_x + 662, _mw_y + 314, true);
                 draw_set_color(make_color_rgb(255, 220, 95));
-                draw_text_transformed(_sx0 + 10, _mw_y + 227, "MILITARY PROCUREMENT APPRAISAL (PROVE IT IN LIVE TRIAL FOR BIDS!):", 0.70, 0.70, 0);
-                draw_set_color(make_color_rgb(130, 195, 255));
-                draw_text_transformed(_sx0 + 10, _mw_y + 245, "TERRAN COALITION:    " + string(_ts) + "/100  (Est. Bid: " + string(55 + _ts) + "k Cr + Royalties)", 0.72, 0.72, 0);
-                draw_set_color(make_color_rgb(120, 240, 185));
-                draw_text_transformed(_sx0 + 10, _mw_y + 263, "OUTER COLONY LEAGUE: " + string(_cs) + "/100  (Est. Bid: " + string(50 + _cs) + "k Cr + Royalties)", 0.72, 0.72, 0);
-                draw_set_color(make_color_rgb(210, 165, 255));
-                draw_text_transformed(_sx0 + 10, _mw_y + 281, "APEX ZAIBATSU:       " + string(_zs) + "/100  (Est. Bid: " + string(60 + _zs) + "k Cr + Royalties)", 0.72, 0.72, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 226, "SUBMIT PROTOTYPE TO ONE SUPERPOWER FOR LIVE ADOPTION TRIALS:", 0.68, 0.68, 0);
 
-                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 312, _mw_x + 405, _mw_y + 356);
+                var _sub_rows = [
+                    { fid: "faction_a", lbl: "TERRAN COALITION (" + string(_ts_sc) + "/100)", col: make_color_rgb(120, 195, 255), btn: "[SUBMIT: TERRAN]" },
+                    { fid: "faction_b", lbl: "OUTER COLONY (" + string(_cs_sc) + "/100)",     col: make_color_rgb(110, 240, 190), btn: "[SUBMIT: COLONY]" },
+                    { fid: "faction_d", lbl: "APEX ZAIBATSU (" + string(_zs_sc) + "/100)",    col: make_color_rgb(210, 165, 255), btn: "[SUBMIT: ZAIBATSU]" }
+                ];
+                for (var _sr = 0; _sr < 3; _sr++) {
+                    var _ry_s = _mw_y + 244 + _sr * 22;
+                    var _sinfo = _sub_rows[_sr];
+                    draw_set_color(_sinfo.col);
+                    draw_text_transformed(_sx0 + 10, _ry_s + 2, _sinfo.lbl, 0.72, 0.72, 0);
+                    var _sbx = _mw_x + 492;
+                    var _sb_hov = point_in_rectangle(_mx, _my, _sbx, _ry_s, _sbx + 162, _ry_s + 19);
+                    if (_sb_hov && _click) {
+                        weld_active = false;
+                        start_military_trial_showcase(_sinfo.fid, _sm);
+                    }
+                    scr_draw_snes_button(_sbx, _ry_s, 162, 19, _sinfo.btn, _sb_hov, false, _sinfo.col);
+                }
+
+                var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 320, _mw_x + 662, _mw_y + 356);
                 if (_done_hov && _click) {
                     weld_active = false;
                     scr_audio_play_ui("confirm");
-                    show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + "!", c_lime);
+                    show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + " (KEPT PRIVATE)!", c_lime);
                 }
-                scr_draw_snes_button(_mw_x + 205, _mw_y + 312, 200, 44, "[COMMISSION TO HANGAR]", _done_hov, false, make_color_rgb(70, 230, 140));
-
-                var _wmap_hov = point_in_rectangle(_mx, _my, _mw_x + 415, _mw_y + 312, _mw_x + 662, _mw_y + 356);
-                if (_wmap_hov && _click) {
-                    weld_active = false;
-                    // Auto-slot the brand-new custom mech into Lead Slot 0 & launch a Live Military Adoption Trial!
-                    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
-                        var _new_idx = max(0, array_length(obj_GameManager.inventory.deployable_mechs) - 1);
-                        var _new_sortie = [_new_idx];
-                        for (var _si = 0; _si < array_length(obj_GameManager.selected_sortie_indices); _si++) {
-                            var _sv = obj_GameManager.selected_sortie_indices[_si];
-                            if (_sv != _new_idx && array_length(_new_sortie) < 4) array_push(_new_sortie, _sv);
-                        }
-                        obj_GameManager.selected_sortie_indices = _new_sortie;
-                        obj_GameManager.active_combat_context = {
-                            sector_id: "space_kepler_haven",
-                            sector_name: "MILITARY ADOPTION TRIAL // LIVE PROVING GROUNDS",
-                            region: "SPACE",
-                            subregion: "ORBITAL RANGE",
-                            controlling_faction: "faction_c",
-                            defense_rating: 30,
-                            garrison_unit: "Target Drone Wing",
-                            is_invasion: false,
-                            is_proving_trial: true,
-                            trial_mech_name: string(_sm.mech_name),
-                            trial_mech_grade: string(_sm.grade),
-                            mission_objective: "ELIMINATE"
-                        };
-                    }
-                    scr_audio_play_ui("confirm");
-                    if (room_exists(rm_combat)) room_goto(rm_combat);
-                }
-                scr_draw_snes_button(_mw_x + 415, _mw_y + 312, 247, 44, ">> MILITARY ADOPTION TRIAL! <<", _wmap_hov, false, make_color_rgb(255, 200, 70));
+                scr_draw_snes_button(_mw_x + 205, _mw_y + 320, 457, 36, "[COMMISSION TO HANGAR — KEEP EXCLUSIVE FOR PMC]", _done_hov, false, make_color_rgb(70, 230, 140));
             }
         }
     }
@@ -12052,4 +12033,356 @@ if (save_modal_mode != "") {
         scr_audio_play_ui("cancel");
     }
     scr_draw_snes_button(_sm_x + 240, _sm_y + 374, 200, 42, "[ CLOSE ARCHIVE ]", _sm_cls_hov, false, make_color_rgb(200, 110, 110));
+}
+
+// =========================================================================
+// ANIMATED 4-STAGE MILITARY ADOPTION TRIAL SHOWCASE ("SHOW, DON'T TELL!")
+// Submitted to ONE specific superpower: Armor -> Speed -> Durability -> Live-Fire -> Verdict!
+// =========================================================================
+if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
+    var _ts = trial_showcase;
+    var _shx = (_ts.shake > 0) ? random_range(-_ts.shake, _ts.shake) : 0;
+    var _shy = (_ts.shake > 0) ? random_range(-_ts.shake, _ts.shake) : 0;
+
+    draw_set_alpha(0.88);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _gw, _gh, false);
+    draw_set_alpha(1.0);
+
+    var _tw = 960;
+    var _th = 580;
+    var _tx0 = floor((_gw - _tw) * 0.5) + _shx;
+    var _ty0 = floor((_gh - _th) * 0.5) + _shy;
+    var _acc = _ts.accent_col;
+
+    scr_draw_snes_panel(_tx0, _ty0, _tw, _th, "MILITARY ADOPTION TRIAL // " + string(_ts.faction_name) + " PROVING GROUNDS", _acc, true, 0.04);
+
+    // Top Stage Progress Strip
+    var _st_names = ["1. ARMOR TRIAL", "2. SPEED SPRINT", "3. DURABILITY", "4. LIVE-FIRE", "5. VERDICT"];
+    for (var _si = 0; _si < 5; _si++) {
+        var _bx = _tx0 + 18 + _si * 156;
+        var _by = _ty0 + 44;
+        var _st_cur = (_ts.stage == _si);
+        var _st_done = (_ts.stage > _si);
+        draw_set_color(_st_cur ? make_color_rgb(35, 65, 95) : (_st_done ? make_color_rgb(16, 42, 30) : make_color_rgb(14, 18, 28)));
+        draw_rectangle(_bx, _by, _bx + 148, _by + 24, false);
+        draw_set_color(_st_cur ? make_color_rgb(255, 220, 80) : (_st_done ? c_lime : make_color_rgb(65, 85, 110)));
+        draw_rectangle(_bx, _by, _bx + 148, _by + 24, true);
+        draw_set_color(_st_cur ? make_color_rgb(255, 235, 120) : (_st_done ? c_lime : make_color_rgb(145, 165, 190)));
+        draw_text_transformed(_bx + 8, _by + 5, _st_names[_si], 0.72, 0.72, 0);
+    }
+
+    // [NEXT STAGE] skip button while in animated stages 0..3
+    if (_ts.stage < 4) {
+        var _sk_hov = point_in_rectangle(_mx, _my, _tx0 + 804, _ty0 + 42, _tx0 + 944, _ty0 + 70);
+        if (_sk_hov && _raw_click) {
+            _ts.stage++;
+            _ts.timer = 0;
+            _ts.shells = [];
+            _ts.target_dead = false;
+            scr_audio_play_ui("tab");
+        }
+        scr_draw_snes_button(_tx0 + 804, _ty0 + 42, 140, 28, "[SPACE: NEXT >>]", _sk_hov, false, make_color_rgb(255, 200, 75));
+    }
+
+    // Sub-header: Exact Prototype Under Evaluation
+    draw_set_color(make_color_rgb(220, 238, 255));
+    draw_text_transformed(_tx0 + 20, _ty0 + 76, "EVALUATING PROTOTYPE: " + string(_ts.mech_name) + "  [" + string(_ts.mech_grade) + "-TIER]   |   ALLOY: " + string(_ts.alloy_name) + "   |   OBSERVER: " + string(_ts.observer_name), 0.74, 0.74, 0);
+
+    // =====================================================================
+    // STAGES 0..3: LIVE ANIMATED PROVING GROUNDS VIEWPORT
+    // =====================================================================
+    if (_ts.stage < 4) {
+        var _vx = _tx0 + 18;
+        var _vy = _ty0 + 98;
+        var _vw = _tw - 36;
+        var _vh = 334;
+
+        // Proving Grounds Sky & Horizon Backdrop
+        draw_set_color(make_color_rgb(10, 16, 26));
+        draw_rectangle(_vx, _vy, _vx + _vw, _vy + _vh, false);
+        draw_set_color(make_color_rgb(18, 28, 42));
+        draw_rectangle(_vx, _vy + 235, _vx + _vw, _vy + _vh, false);
+        draw_set_color(make_color_rgb(55, 110, 165));
+        draw_line(_vx, _vy + 235, _vx + _vw, _vy + 235);
+
+        // Tactical Range Grid Lines (scrolls rapidly during Stage 1 Speed Sprint!)
+        var _scroll_x = (_ts.stage == 1) ? ((_ts.timer * 18) mod 64) : 0;
+        draw_set_color(make_color_rgb(28, 48, 70));
+        for (var _gx = _vx + 64 - _scroll_x; _gx < _vx + _vw; _gx += 64) {
+            draw_line(_gx, _vy + 235, _gx - 28, _vy + _vh);
+        }
+        draw_line(_vx, _vy + 270, _vx + _vw, _vy + 270);
+        draw_line(_vx, _vy + 304, _vx + _vw, _vy + 304);
+
+        // Speed-lines in Stage 1
+        if (_ts.stage == 1) {
+            draw_set_color(make_color_rgb(70, 210, 255));
+            draw_set_alpha(0.35);
+            for (var _sl = 0; _sl < 12; _sl++) {
+                var _sly = _vy + 22 + _sl * 24;
+                var _slx = _vx + _vw - (((_ts.timer * 32 + _sl * 97) mod (_vw + 140)));
+                draw_line_width(_slx, _sly, _slx + 110, _sly, 2);
+            }
+            draw_set_alpha(1.0);
+        }
+
+        // Compute Mech & Target Positions per Stage
+        var _mech_x = _tx0 + 270; // 430 on 1280x720
+        var _mech_y = _ty0 + 275; // 345 on 1280x720
+        var _prog = clamp(_ts.timer / max(1, _ts.stage_len), 0, 1);
+
+        if (_ts.stage == 1) {
+            // Speed Sprint: Gunship flies at steady pace while YOUR mech overtakes it!
+            var _chop_x = _vx + 170 + _prog * 510;
+            var _chop_y = _vy + 118 + sin(_ts.timer * 0.18) * 6;
+            if (sprite_exists(_ts.opfor_air_spr)) {
+                draw_sprite_ext(_ts.opfor_air_spr, floor(_ts.timer * 0.25) mod max(1, sprite_get_number(_ts.opfor_air_spr)), _chop_x, _chop_y, 1.0, 1.0, 0, c_white, 1.0);
+            }
+            draw_set_color(make_color_rgb(255, 140, 110));
+            draw_text_transformed(_chop_x - 52, _chop_y - 58, "ASSAULT GUNSHIP", 0.68, 0.68, 0);
+
+            var _fast_mult = (_ts.final_spd >= 55) ? 1.38 : 0.96;
+            _mech_x = _vx + 110 + clamp(_prog * 660 * _fast_mult, 0, _vw - 180);
+            _mech_y = _vy + 225 + sin(_ts.timer * 0.35) * 4;
+
+            // Vernier cyan afterimage ghosts!
+            if (sprite_exists(_ts.mech_spr)) {
+                for (var _gh_i = 3; _gh_i >= 1; _gh_i--) {
+                    draw_sprite_ext(_ts.mech_spr, 0, _mech_x - _gh_i * 34, _mech_y, 1.15, 1.15, 0, make_color_rgb(70, 235, 255), 0.14 * (4 - _gh_i));
+                }
+            }
+        }
+
+        // S-Tier / A-Tier Golden/Cyan Aura Halo behind YOUR exact mech
+        if (_ts.mech_grade == "S" || _ts.mech_grade == "A") {
+            var _ap = 0.65 + 0.35 * sin(current_time * 0.01);
+            draw_set_alpha(0.20 * _ap);
+            draw_set_color(_ts.mech_grade == "S" ? make_color_rgb(255, 215, 65) : make_color_rgb(75, 225, 255));
+            draw_circle(_mech_x, _mech_y - 10, 74, false);
+            draw_set_alpha(0.75 * _ap);
+            draw_circle(_mech_x, _mech_y - 10, 76, true);
+            draw_set_alpha(1.0);
+        }
+
+        // Draw YOUR EXACT BUILT MECH (spr + custom alloy tint)
+        if (sprite_exists(_ts.mech_spr)) {
+            var _m_off_x = (_ts.stage == 3 && (_ts.timer == 36 || _ts.timer == 56 || _ts.timer == 76)) ? -8 : 0;
+            draw_sprite_ext(_ts.mech_spr, 0, _mech_x + _m_off_x, _mech_y, 1.25, 1.25, 0, _ts.mech_col, 1.0);
+        }
+        draw_set_color(make_color_rgb(120, 245, 255));
+        draw_text_transformed(_mech_x - 62, _mech_y + 52, string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "]", 0.68, 0.68, 0);
+
+        // Stage 0 & Stage 3 Target Tank on the Right (x = _tx0 + 700 = 860)
+        if (_ts.stage == 0 || _ts.stage == 3) {
+            var _tgt_x = _tx0 + 700;
+            var _tgt_y = _ty0 + 275;
+            if (!_ts.target_dead) {
+                if (sprite_exists(_ts.opfor_tank_spr)) {
+                    draw_sprite_ext(_ts.opfor_tank_spr, floor(_ts.timer * 0.15) mod max(1, sprite_get_number(_ts.opfor_tank_spr)), _tgt_x, _tgt_y, -1.15, 1.15, 0, c_white, 1.0);
+                }
+                draw_set_color(make_color_rgb(255, 145, 115));
+                draw_text_transformed(_tgt_x - 58, _tgt_y + 52, _ts.stage == 0 ? "120mm TEST BATTERY" : "ARMORED TARGET DRONE", 0.68, 0.68, 0);
+            } else {
+                // Vaporized Explosion!
+                if (sprite_exists(spr_fx_explosion)) {
+                    var _efr = min(sprite_get_number(spr_fx_explosion) - 1, floor((_ts.timer - 88) * 0.25));
+                    if (_ts.timer - 88 < 44) {
+                        draw_sprite_ext(spr_fx_explosion, max(0, _efr), _tgt_x, _tgt_y - 10, 2.2, 2.2, 0, c_white, 1.0);
+                    }
+                }
+                draw_set_color(make_color_rgb(255, 95, 75));
+                draw_text_transformed(_tgt_x - 58, _tgt_y + 44, "[ TARGET DESTROYED ]", 0.72, 0.72, 0);
+            }
+        }
+
+        // Stage 2: Live Durability & Thermal Telemetry Gauges on Right
+        if (_ts.stage == 2) {
+            var _gx0 = _tx0 + 520;
+            var _gy0 = _ty0 + 150;
+            draw_set_color(make_color_rgb(14, 22, 34));
+            draw_rectangle(_gx0, _gy0, _gx0 + 380, _gy0 + 185, false);
+            draw_set_color(make_color_rgb(70, 175, 225));
+            draw_rectangle(_gx0, _gy0, _gx0 + 380, _gy0 + 185, true);
+            draw_set_color(make_color_rgb(255, 220, 85));
+            draw_text_transformed(_gx0 + 14, _gy0 + 10, "LIVE STRUCTURAL TELEMETRY:", 0.80, 0.80, 0);
+
+            var _int_pct = clamp(_ts.score_durab, 40, 100);
+            draw_set_color(c_lime);
+            draw_text_transformed(_gx0 + 14, _gy0 + 42, "HULL INTEGRITY UNDER BARRAGE: " + string(_int_pct) + "%", 0.74, 0.74, 0);
+            draw_set_color(make_color_rgb(24, 34, 48));
+            draw_rectangle(_gx0 + 14, _gy0 + 62, _gx0 + 362, _gy0 + 82, false);
+            draw_set_color(c_lime);
+            draw_rectangle(_gx0 + 16, _gy0 + 64, _gx0 + 16 + floor(344 * (_int_pct / 100.0)), _gy0 + 80, false);
+
+            var _thm_pct = clamp(24 + floor(sin(_ts.timer * 0.14) * 8) + floor(_prog * 18), 10, 95);
+            draw_set_color(make_color_rgb(90, 225, 255));
+            draw_text_transformed(_gx0 + 14, _gy0 + 98, "REACTOR THERMAL LOAD: " + string(_thm_pct) + "% (NOMINAL)", 0.74, 0.74, 0);
+            draw_set_color(make_color_rgb(24, 34, 48));
+            draw_rectangle(_gx0 + 14, _gy0 + 118, _gx0 + 362, _gy0 + 138, false);
+            draw_set_color(make_color_rgb(70, 210, 255));
+            draw_rectangle(_gx0 + 16, _gy0 + 120, _gx0 + 16 + floor(344 * (_thm_pct / 100.0)), _gy0 + 136, false);
+
+            draw_set_color(make_color_rgb(220, 235, 250));
+            draw_text_transformed(_gx0 + 14, _gy0 + 152, "ALLOY: " + string(_ts.alloy_name) + " | HULL: " + string(_ts.final_hull) + " HP", 0.70, 0.70, 0);
+        }
+
+        // Draw Live Projectiles / Ricochet Shells
+        for (var _shi = 0; _shi < array_length(_ts.shells); _shi++) {
+            var _sh = _ts.shells[_shi];
+            draw_set_color(_sh.col);
+            draw_line_width(_sh.x + _shx, _sh.y + _shy, _sh.x - _sh.vx * 1.4 + _shx, _sh.y - _sh.vy * 1.4 + _shy, 4);
+            draw_set_color(c_white);
+            draw_circle(_sh.x + _shx, _sh.y + _shy, 4, false);
+        }
+
+        // Draw Flying Sparks
+        for (var _spi = 0; _spi < array_length(_ts.sparks); _spi++) {
+            var _sp = _ts.sparks[_spi];
+            draw_set_color(_sp.col);
+            draw_circle(_sp.x + _shx, _sp.y + _shy, 3, false);
+        }
+
+        // Draw Impact / Telemetry Floating Popups
+        for (var _ppi = 0; _ppi < array_length(_ts.popups); _ppi++) {
+            var _pp = _ts.popups[_ppi];
+            draw_set_alpha(clamp(_pp.life / 20.0, 0, 1));
+            draw_set_color(c_black);
+            draw_text_transformed(_pp.x - 88 + _shx, _pp.y + 2 + _shy, _pp.txt, 0.86, 0.86, 0);
+            draw_set_color(_pp.col);
+            draw_text_transformed(_pp.x - 90 + _shx, _pp.y + _shy, _pp.txt, 0.86, 0.86, 0);
+            draw_set_alpha(1.0);
+        }
+
+        // White Impact Flash Overlay inside Viewport
+        if (_ts.flash > 0.01) {
+            draw_set_alpha(_ts.flash);
+            draw_set_color(c_white);
+            draw_rectangle(_vx, _vy, _vx + _vw, _vy + _vh, false);
+            draw_set_alpha(1.0);
+        }
+
+        draw_set_color(_acc);
+        draw_rectangle(_vx, _vy, _vx + _vw, _vy + _vh, true);
+
+        // Bottom Observer Intercom Box (Portrait + Live Shocked Reaction!)
+        var _ob_y = _ty0 + 444;
+        draw_set_color(make_color_rgb(14, 20, 32));
+        draw_rectangle(_vx, _ob_y, _vx + _vw, _ty0 + _th - 16, false);
+        draw_set_color(_acc);
+        draw_rectangle(_vx, _ob_y, _vx + _vw, _ty0 + _th - 16, true);
+
+        if (sprite_exists(_ts.observer_spr)) {
+            var _ps = min(98 / max(1, sprite_get_width(_ts.observer_spr)), 98 / max(1, sprite_get_height(_ts.observer_spr)));
+            draw_sprite_ext(_ts.observer_spr, 0, _vx + 60, _ob_y + 60, _ps, _ps, 0, c_white, 1.0);
+        }
+        draw_set_color(_acc);
+        draw_text_transformed(_vx + 124, _ob_y + 12, string(_ts.observer_name) + " // " + string(_ts.faction_name) + " PROCUREMENT BOARD:", 0.82, 0.82, 0);
+        draw_set_color(c_white);
+        draw_text_ext_transformed(_vx + 124, _ob_y + 38, "\"" + string(_ts.observer_bark) + "\"", 24, 940, 0.82, 0.82, 0);
+    }
+    // =====================================================================
+    // STAGE 4: FINAL FACTION VERDICT & EXCLUSIVE CONTRACT OFFER
+    // =====================================================================
+    else {
+        var _vx = _tx0 + 18;
+        var _vy = _ty0 + 102;
+        var _vw = _tw - 36;
+
+        // Left Card: Submitted Prototype + Observer Portrait
+        draw_set_color(make_color_rgb(12, 20, 32));
+        draw_rectangle(_vx, _vy, _vx + 310, _vy + 356, false);
+        draw_set_color(_acc);
+        draw_rectangle(_vx, _vy, _vx + 310, _vy + 356, true);
+
+        if (sprite_exists(_ts.mech_spr)) {
+            draw_sprite_ext(_ts.mech_spr, 0, _vx + 155, _vy + 148, 1.35, 1.35, 0, _ts.mech_col, 1.0);
+        }
+        draw_set_color(make_color_rgb(255, 225, 85));
+        draw_text_transformed(_vx + 16, _vy + 220, string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "-TIER]", 0.82, 0.82, 0);
+        draw_set_color(make_color_rgb(155, 225, 255));
+        draw_text_transformed(_vx + 16, _vy + 242, "ALLOY: " + string(_ts.alloy_name), 0.72, 0.72, 0);
+        draw_set_color(c_lime);
+        draw_text_transformed(_vx + 16, _vy + 264, "HULL: " + string(_ts.final_hull) + " | SPD: " + string(_ts.final_spd) + " | DMG: " + string(_ts.final_dmg), 0.70, 0.70, 0);
+
+        if (sprite_exists(_ts.observer_spr)) {
+            var _ps2 = min(64 / max(1, sprite_get_width(_ts.observer_spr)), 64 / max(1, sprite_get_height(_ts.observer_spr)));
+            draw_sprite_ext(_ts.observer_spr, 0, _vx + 48, _vy + 320, _ps2, _ps2, 0, c_white, 1.0);
+        }
+        draw_set_color(_acc);
+        draw_text_transformed(_vx + 90, _vy + 296, string(_ts.observer_name), 0.74, 0.74, 0);
+        draw_set_color(c_white);
+        draw_text_transformed(_vx + 90, _vy + 316, (_ts.final_score >= 85) ? "\"APPROVED FOR MASS PRODUCTION!\"" : "\"CERTIFIED FOR FRONTLINE TRIALS!\"", 0.68, 0.68, 0);
+
+        // Right Card: 4 Trial Category Scores + Final Verdict Stamp
+        var _rx = _vx + 326;
+        var _rw = _vw - 326;
+        draw_set_color(make_color_rgb(14, 22, 34));
+        draw_rectangle(_rx, _vy, _rx + _rw, _vy + 356, false);
+        draw_set_color(make_color_rgb(255, 210, 75));
+        draw_rectangle(_rx, _vy, _rx + _rw, _vy + 356, true);
+
+        draw_set_color(make_color_rgb(255, 220, 85));
+        draw_text_transformed(_rx + 18, _vy + 14, string(_ts.faction_name) + " // OFFICIAL TRIAL SCORECARD:", 0.88, 0.88, 0);
+
+        var _cat_labels = ["1. BALLISTIC ARMOR TRIAL", "2. HIGH-SPEED VERNIER SPRINT", "3. DURABILITY & THERMAL STRESS", "4. AUTOMATED LIVE-FIRE COMBAT"];
+        var _cat_scores = [_ts.score_armor, _ts.score_speed, _ts.score_durab, _ts.score_combat];
+        var _cat_cols   = [make_color_rgb(100, 235, 255), make_color_rgb(90, 245, 165), make_color_rgb(255, 210, 80), make_color_rgb(255, 130, 95)];
+
+        for (var _ci = 0; _ci < 4; _ci++) {
+            var _cy = _vy + 52 + _ci * 52;
+            var _cv = _cat_scores[_ci];
+            draw_set_color(c_white);
+            draw_text_transformed(_rx + 18, _cy, _cat_labels[_ci], 0.76, 0.76, 0);
+            draw_set_color(_cat_cols[_ci]);
+            draw_text_transformed(_rx + _rw - 84, _cy, string(_cv) + " / 100", 0.80, 0.80, 0);
+            draw_set_color(make_color_rgb(24, 34, 48));
+            draw_rectangle(_rx + 18, _cy + 20, _rx + _rw - 18, _cy + 36, false);
+            draw_set_color(_cat_cols[_ci]);
+            draw_rectangle(_rx + 20, _cy + 22, _rx + 20 + floor((_rw - 40) * (_cv / 100.0)), _cy + 34, false);
+        }
+
+        // Final Score & Contract Offer Box
+        draw_set_color(make_color_rgb(24, 20, 12));
+        draw_rectangle(_rx + 18, _vy + 266, _rx + _rw - 18, _vy + 342, false);
+        draw_set_color(make_color_rgb(255, 215, 70));
+        draw_rectangle(_rx + 18, _vy + 266, _rx + _rw - 18, _vy + 342, true);
+
+        draw_set_color(make_color_rgb(255, 225, 85));
+        draw_text_transformed(_rx + 30, _vy + 276, "FINAL ADOPTION SCORE: " + string(_ts.final_score) + " / 100  [" + ((_ts.final_score >= 85) ? "SUPERIOR ADOPTION!" : "PASSED TRIAL!") + "]", 0.88, 0.88, 0);
+        draw_set_color(c_lime);
+        draw_text_transformed(_rx + 30, _vy + 306, "LICENSING OFFER: +" + string(_ts.offer_pay) + " Cr Upfront  |  +" + string(_ts.offer_royalty) + " Cr / Turn Royalties  |  +20 Rep", 0.76, 0.76, 0);
+
+        // Action Buttons: Accept Exclusive Faction Contract OR Decline & Keep for PMC
+        var _by_v = _ty0 + 478;
+        var _acc_hov = point_in_rectangle(_mx, _my, _vx, _by_v, _vx + 520, _by_v + 74);
+        if (_acc_hov && _raw_click) {
+            if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(_ts.offer_pay);
+            if (instance_exists(obj_FactionManager)) {
+                obj_FactionManager.modify_standing(_ts.faction_id, 20);
+                if (variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
+                    var _mpc_e = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
+                    _mpc_e.replaced = true;
+                    _mpc_e.replacement_name = _ts.mech_name;
+                    _mpc_e.royalty_per_turn = _ts.offer_royalty;
+                    _mpc_e.adoption_stage = "FRONTLINE";
+                    _mpc_e.active_frontline_units = max(4, (variable_struct_get(_mpc_e, "active_frontline_units") ?? 0) + 4);
+                    _mpc_e.sprite_asset = _ts.mech_spr;
+                }
+            }
+            _ts.active = false;
+            scr_audio_play_ui("confirm");
+            show_toast("★ CONTRACT SIGNED WITH " + string(_ts.faction_name) + "! +" + string(_ts.offer_pay) + " Cr & +" + string(_ts.offer_royalty) + " Cr/Turn! ★", make_color_rgb(255, 215, 70));
+        }
+        scr_draw_snes_button(_vx, _by_v, 520, 74, ">> ACCEPT " + string(_ts.faction_name) + " CONTRACT (+" + string(_ts.offer_pay) + " Cr) <<", _acc_hov, false, make_color_rgb(70, 235, 145));
+
+        var _dec_hov = point_in_rectangle(_mx, _my, _vx + 538, _by_v, _vx + _vw, _by_v + 74);
+        if (_dec_hov && _raw_click) {
+            if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(25000);
+            _ts.active = false;
+            scr_audio_play_ui("cancel");
+            show_toast("DECLINED CONTRACT — KEPT " + string(_ts.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(120, 225, 255));
+        }
+        scr_draw_snes_button(_vx + 538, _by_v, _vw - 538, 74, "[DECLINE & KEEP EXCLUSIVE (+25k Cr)]", _dec_hov, false, make_color_rgb(130, 195, 255));
+    }
 }
