@@ -2371,7 +2371,9 @@ if (instance_exists(obj_GameManager)) {
             var _is_prol_chk = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prologue") && _combat_ctx.is_prologue);
             var _re_corp = (_opp_fk == "faction_a") ? "corp_vhi" : ((_opp_fk == "faction_b") ? "corp_aod" : ((_opp_fk == "faction_d") ? "corp_hats" : "corp_rust"));
             var _re_prog = (variable_instance_exists(_gm, "reverse_engineering_progress") && variable_struct_exists(_gm.reverse_engineering_progress, _re_corp)) ? variable_struct_get(_gm.reverse_engineering_progress, _re_corp) : 0;
-            var _opp_has_ms = (_era >= 2 || _re_prog >= 100 || _mp.replaced);
+            var _mp_stage = string(variable_struct_get(_mp, "adoption_stage") ?? "UNADOPTED");
+            var _mp_deployed = (_mp.replaced && (_mp_stage == "ROLLOUT" || _mp_stage == "FRONTLINE" || _mp_stage == "MATURE"));
+            var _opp_has_ms = (_era >= 2 || _re_prog >= 100 || _mp_deployed);
             if (!_is_prol_chk && !_opp_has_ms) {
                 var _conv_pool = [
                     { mtype: "veh_syndicate_technical", spr: spr_veh_syndicate_technical_idle, cname: "SCR-T01 Rustfang Technical" },
@@ -2416,17 +2418,20 @@ if (instance_exists(obj_GameManager)) {
                 }
                 add_log("[ERA 0/1 CONVENTIONAL ARMOR] " + _opp_tag + " has not reverse-engineered Mobile Suits yet (" + string(floor(_re_prog)) + "%) — engaging conventional armor & air wings!");
             }
-            if (_mp.replaced) {
-                var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? -1;
+            if (_mp_deployed) {
+                var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? (variable_struct_get(_mp, "sprite_asset") ?? -1);
                 var _exp_g   = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
                 var _exp_hp_b = (_exp_g == "S" || _exp_g == "S_GRADE_MASTERWORK") ? 1.25 : ((_exp_g == "A") ? 1.15 : ((_exp_g == "B") ? 1.08 : 1.0));
                 var _deployed_lic = 0;
                 for (var u = 0; u < array_length(units); u++) {
-                    if (units[u].team == "HOSTILE" && (units[u].id == "HOSTILE_1" || units[u].id == "HOSTILE_2" || u == 5 || u == 6)) {
+                    if (units[u].team == "HOSTILE" && !(variable_struct_exists(units[u], "is_apex_boss") && units[u].is_apex_boss)) {
                         units[u].callsign = _mp.replacement_name + " [" + _opp_tag + " LIC]";
                         units[u].blueprint_exploited = true;
                         units[u].image_blend = _opp_livery;
-                        if (_exp_spr != -1 && sprite_exists(_exp_spr)) units[u].sprite_idle = _exp_spr;
+                        if (_exp_spr != -1 && sprite_exists(_exp_spr)) {
+                            units[u].sprite_asset = _exp_spr;
+                            units[u].sprite_idle = _exp_spr;
+                        }
                         if (_exp_hp_b > 1.0 && variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
                             units[u].components.torso.max = floor(units[u].components.torso.max * _exp_hp_b);
                             units[u].components.torso.cur = units[u].components.torso.max;

@@ -2120,6 +2120,20 @@ end_turn = function() {
                             _mp.adoption_stage = "ROLLOUT";
                             _mp.active_frontline_units = 50;
                             array_push(last_turn_events, "! DOCTRINE ROLLOUT: " + _mp.faction_name + " finished shipyard tooling! 50 " + _mp.replacement_name + " units deployed to front lines!");
+                            // Full Frontline Rollout: Update War Map sector garrisons for this superpower!
+                            if (variable_instance_exists(id, "galactic_sectors") && is_array(galactic_sectors)) {
+                                for (var _gsi = 0; _gsi < array_length(galactic_sectors); _gsi++) {
+                                    var _gs = galactic_sectors[_gsi];
+                                    if ((variable_struct_get(_gs, "controlling_faction") ?? "") == _fid) {
+                                        _gs.garrison_unit = string(_mp.replacement_name);
+                                    }
+                                }
+                            }
+                            if (instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "alerts_feed") && is_array(obj_HQTerminal.alerts_feed)) {
+                                array_insert(obj_HQTerminal.alerts_feed, 0, "FRONTLINE ROLLOUT: " + string_upper(_mp.faction_name) + " GARRISONS NOW FIELDING " + string(_mp.replacement_name) + " MOBILE SUITS!");
+                                if (array_length(obj_HQTerminal.alerts_feed) > 10) array_pop(obj_HQTerminal.alerts_feed);
+                                obj_HQTerminal.alert_index = 0;
+                            }
                         } else {
                             array_push(last_turn_events, "* Factory Tooling (" + _mp.faction_name + "): " + string(_mp.tooling_turns_remaining) + " turn(s) remaining for " + _mp.replacement_name + " lines.");
                         }

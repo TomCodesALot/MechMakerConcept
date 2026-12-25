@@ -1054,6 +1054,9 @@ trial_showcase = {
     final_score: 86,
     rival_name: "GHA-07 IRONCLAD",
     rival_corp: "Vanguard Heavy Ind.",
+    rival_spr: spr_veh_terran_mammoth_idle,
+    rival_is_conv: true,
+    rival_trash_talk: "A walking tin can will never replace 80 tons of Mammoth steel!",
     rival_score: 78,
     rival_s_arm: 82,
     rival_s_spd: 62,
@@ -1062,6 +1065,19 @@ trial_showcase = {
     won_flyoff: true,
     is_block_upgrade: false,
     pedigree_bonus: 0,
+    test_pilot_idx: 0,
+    test_pilot_name: "Lt. Marcus Vance",
+    test_pilot_rank: "REGULAR",
+    test_pilot_bonus: 2,
+    test_pilot_callsign: "IRON-01",
+    pilot_xp_awarded: false,
+    blowout_active: false,
+    spy_fac_id: "faction_b",
+    spy_fac_name: "OUTER COLONY LEAGUE",
+    spy_name: "ADM. HELMUT ZHAO",
+    spy_spr: spr_portrait_zhao,
+    spy_offer_pay: 150000,
+    spy_offer_royalty: 16800,
     doctrine_tag: "ARMOR & SIEGE WEIGHTED",
     offer_pay: 120000,
     offer_royalty: 14000,
@@ -1115,21 +1131,64 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     var _s_dur = clamp(30 + floor(_fh / 21.0) + (_fa * 2) + _gb, 25, 100);
     var _s_cmb = clamp(26 + floor(_fd * 0.36) + floor((_facc - 80) * 0.6) + _gb, 25, 100);
 
-    // Soft-Weighted Faction Procurement Doctrines & Head-to-Head Rival Incumbent Benchmark
+    // Era-Accurate Competitor Platform Progression:
+    // Era 0 (before ANY superpower adopts a Mobile Suit) = Conventional War Machines!
+    // After 1st Contract Signed OR Era 1+ = Rival Corporations bring Competing Mobile Suits!
+    var _cur_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
+    var _any_ms_adopted = false;
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts")) {
+        var _fks = ["faction_a", "faction_b", "faction_c", "faction_d"];
+        for (var _fi = 0; _fi < array_length(_fks); _fi++) {
+            if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _fks[_fi])) {
+                if (variable_struct_get(obj_FactionManager.mass_production_contracts, _fks[_fi]).replaced) { _any_ms_adopted = true; break; }
+            }
+        }
+    }
+    var _ms_race_live = (_any_ms_adopted || _cur_era >= 1);
+
+    // Soft-Weighted Faction Procurement Doctrines & Head-to-Head Competitor Platform
     var _w_arm = 0.40; var _w_spd = 0.10; var _w_dur = 0.20; var _w_cmb = 0.30;
     var _doc_tag = "TERRAN DOCTRINE: ARMOR (40%) + FIREPOWER (30%)";
-    var _riv_name = "GHA-07 IRONCLAD"; var _riv_corp = "Vanguard Heavy Ind.";
-    var _rs_arm = 82; var _rs_spd = 62; var _rs_dur = 80; var _rs_cmb = 76;
+    var _riv_name = "T-720 MAMMOTH TANK"; var _riv_corp = "Vanguard Heavy Ind.";
+    var _riv_spr = spr_veh_terran_mammoth_idle;
+    var _riv_conv = !_ms_race_live;
+    var _riv_trash = "\"A bipedal walking coffin will never replace 80 tons of Mammoth tank steel!\"";
+    var _rs_arm = 76; var _rs_spd = 42; var _rs_dur = 72; var _rs_cmb = 68;
+    if (_ms_race_live) {
+        _riv_name = (_cur_era >= 2) ? "TH-C02 CENTURION MS" : "GHA-07 IRONCLAD MS";
+        _riv_spr  = (_cur_era >= 2) ? spr_ms_centurion_idle : spr_ms_ironclad_idle;
+        _riv_trash = (_cur_era >= 2) ? "\"Our Centurion already crushed your old blueprints — let's settle this!\"" : "\"We reverse-engineered your bipedal trick. Our Ironclad beats it on price AND armor!\"";
+        _rs_arm = (_cur_era >= 2) ? 88 : 82; _rs_spd = (_cur_era >= 2) ? 68 : 62; _rs_dur = (_cur_era >= 2) ? 85 : 80; _rs_cmb = (_cur_era >= 2) ? 82 : 76;
+    }
+
     if (_fac_id == "faction_b") {
         _w_arm = 0.15; _w_spd = 0.40; _w_dur = 0.25; _w_cmb = 0.20;
         _doc_tag = "COLONY DOCTRINE: VERNIER SPEED (40%) + ENDURANCE (25%)";
-        _riv_name = "AET-01 AETHER"; _riv_corp = "Aether Orbital Dynamics";
-        _rs_arm = 64; _rs_spd = 84; _rs_dur = 76; _rs_cmb = 74;
+        _riv_corp = "Aether Orbital Dynamics";
+        if (!_ms_race_live) {
+            _riv_name = "V-88 VALKYRIE GUNSHIP"; _riv_spr = spr_veh_colony_gunship_idle;
+            _riv_trash = "\"Legs in zero-G? Ridiculous! Our Valkyrie gunship will fly circles around that scrap!\"";
+            _rs_arm = 54; _rs_spd = 78; _rs_dur = 64; _rs_cmb = 68;
+        } else {
+            _riv_name = (_cur_era >= 2) ? "AET-02 AETHER CUSTOM" : "AET-01 AETHER MS";
+            _riv_spr  = spr_ms_aether_idle;
+            _riv_trash = "\"Aether Orbital Dynamics owns zero-G mobility. Watch our thruster arrays humiliate you!\"";
+            _rs_arm = (_cur_era >= 2) ? 70 : 64; _rs_spd = (_cur_era >= 2) ? 88 : 84; _rs_dur = (_cur_era >= 2) ? 82 : 76; _rs_cmb = (_cur_era >= 2) ? 80 : 74;
+        }
     } else if (_fac_id == "faction_d") {
         _w_arm = 0.16; _w_spd = 0.24; _w_dur = 0.22; _w_cmb = 0.38;
         _doc_tag = "ZAIBATSU DOCTRINE: PRECISION FIREPOWER (38%) + SPEED (24%)";
-        _riv_name = "ZAI-03 MURAMASA"; _riv_corp = "Hatsune Heavy Tech";
-        _rs_arm = 72; _rs_spd = 80; _rs_dur = 76; _rs_cmb = 84;
+        _riv_corp = "Hatsune Heavy Tech";
+        if (!_ms_race_live) {
+            _riv_name = "KUROGANE CYBER-TANK"; _riv_spr = spr_veh_zaibatsu_kurogane_idle;
+            _riv_trash = "\"Autonomous treads outperform fragile bipedal actuators by 41.2%. Save your credits.\"";
+            _rs_arm = 72; _rs_spd = 56; _rs_dur = 70; _rs_cmb = 74;
+        } else {
+            _riv_name = (_cur_era >= 2) ? "ZAI-05 MURAMASA KAI" : "ZAI-03 MURAMASA MS";
+            _riv_spr  = spr_ms_muramasa_idle;
+            _riv_trash = "\"Hatsune Heavy Tech perfected your concept. Our Muramasa will slice your bid in half.\"";
+            _rs_arm = (_cur_era >= 2) ? 78 : 72; _rs_spd = (_cur_era >= 2) ? 86 : 80; _rs_dur = (_cur_era >= 2) ? 82 : 76; _rs_cmb = (_cur_era >= 2) ? 89 : 84;
+        }
     }
 
     // Block II / Block III Modernization Scaling if faction already adopted a previous PMC unit
@@ -1143,12 +1202,41 @@ start_military_trial_showcase = function(_fac_id, _sm) {
             _blk_bump = 5 * _cur_blk;
             _riv_name = string(_cur_mpc.replacement_name) + " (BLK-" + string(_cur_blk) + ")";
             _riv_corp = "Incumbent PMC Line";
+            _riv_conv = false;
+            var _inc_spr = variable_struct_get(_cur_mpc, "sprite_asset") ?? -1;
+            if (_inc_spr != -1 && sprite_exists(_inc_spr)) _riv_spr = _inc_spr;
+            _riv_trash = "\"Show us this Block-" + string(_cur_blk + 1) + " upgrade actually beats our current " + string(_cur_mpc.replacement_name) + "!\"";
         }
     }
 
-    var _riv_tot = clamp(round(_rs_arm * _w_arm + _rs_spd * _w_spd + _rs_dur * _w_dur + _rs_cmb * _w_cmb) + _blk_bump, 60, 95);
-    var _tot_s = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts, 25, 100);
+    // Auto-select highest-ranked active PMC Test Pilot for Showmanship Bonus
+    var _best_pidx = 0; var _best_pbonus = 0; var _best_pname = "PMC Test Pilot"; var _best_prank = "REGULAR"; var _best_pcs = "TEST-01";
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+        var _rp_list = obj_GameManager.facilities.roster_pilots;
+        for (var _pi = 0; _pi < array_length(_rp_list); _pi++) {
+            var _pp = _rp_list[_pi];
+            if ((variable_struct_get(_pp, "status") ?? "ACTIVE") != "ACTIVE") continue;
+            var _rk = string_upper(string(variable_struct_get(_pp, "rank") ?? "REGULAR"));
+            var _pb = (_rk == "ACE") ? 8 : ((_rk == "ELITE") ? 6 : ((_rk == "VETERAN") ? 4 : ((_rk == "REGULAR") ? 2 : 0)));
+            if (_pb >= _best_pbonus || _pi == 0) {
+                _best_pidx = _pi; _best_pbonus = _pb;
+                _best_pname = string(variable_struct_get(_pp, "name") ?? "PMC Pilot");
+                _best_prank = _rk;
+                _best_pcs = string(variable_struct_get(_pp, "callsign") ?? "IRON-01");
+            }
+        }
+    }
+
+    var _riv_tot = clamp(round(_rs_arm * _w_arm + _rs_spd * _w_spd + _rs_dur * _w_dur + _rs_cmb * _w_cmb) + _blk_bump, 58, 95);
+    var _base_tot = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts, 25, 100);
+    var _tot_s = clamp(_base_tot + _best_pbonus, 25, 100);
     var _won_fly = (_tot_s >= _riv_tot);
+
+    // Blowout Bidding War Spy Setup (if player crushes competitor by >= +15 pts!)
+    var _spy_fid = (_fac_id == "faction_a") ? "faction_b" : "faction_a";
+    var _spy_fname = (_spy_fid == "faction_b") ? "OUTER COLONY LEAGUE" : "TERRAN COALITION";
+    var _spy_nm = (_spy_fid == "faction_b") ? "ADM. HELMUT ZHAO" : "GEN. GREGORY BRIGGS";
+    var _spy_sp = (_spy_fid == "faction_b") ? spr_portrait_zhao : spr_portrait_briggs;
 
     var _base_spr = variable_struct_get(_sm, "mech_spr") ?? spr_ms_pmc_aegis_visor;
     var _m_name = string(variable_struct_get(_sm, "mech_name") ?? "Prototype MS");
@@ -1158,7 +1246,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     }
 
     trial_showcase.active = true;
-    trial_showcase.stage = 0;
+    trial_showcase.stage = -1; // Start on Pre-Trial VS Lineup & Test Pilot Picker Card!
     trial_showcase.timer = 0;
     trial_showcase.hitstop = 0;
     trial_showcase.hit_flash = 0;
@@ -1200,19 +1288,36 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.final_score = _tot_s;
     trial_showcase.rival_name = _riv_name;
     trial_showcase.rival_corp = _riv_corp;
+    trial_showcase.rival_spr = _riv_spr;
+    trial_showcase.rival_is_conv = _riv_conv;
+    trial_showcase.rival_trash_talk = _riv_trash;
     trial_showcase.rival_score = _riv_tot;
-    trial_showcase.rival_s_arm = clamp(_rs_arm + _blk_bump, 50, 96);
-    trial_showcase.rival_s_spd = clamp(_rs_spd + _blk_bump, 50, 96);
-    trial_showcase.rival_s_dur = clamp(_rs_dur + _blk_bump, 50, 96);
-    trial_showcase.rival_s_cmb = clamp(_rs_cmb + _blk_bump, 50, 96);
+    trial_showcase.rival_s_arm = clamp(_rs_arm + _blk_bump, 40, 96);
+    trial_showcase.rival_s_spd = clamp(_rs_spd + _blk_bump, 40, 96);
+    trial_showcase.rival_s_dur = clamp(_rs_dur + _blk_bump, 40, 96);
+    trial_showcase.rival_s_cmb = clamp(_rs_cmb + _blk_bump, 40, 96);
     trial_showcase.won_flyoff = _won_fly;
     trial_showcase.is_block_upgrade = _is_blk_upg;
     trial_showcase.pedigree_bonus = _ped_pts;
+    trial_showcase.base_score_no_pilot = _base_tot;
+    trial_showcase.test_pilot_idx = _best_pidx;
+    trial_showcase.test_pilot_name = _best_pname;
+    trial_showcase.test_pilot_rank = _best_prank;
+    trial_showcase.test_pilot_bonus = _best_pbonus;
+    trial_showcase.test_pilot_callsign = _best_pcs;
+    trial_showcase.pilot_xp_awarded = false;
     trial_showcase.doctrine_tag = _doc_tag;
     trial_showcase.offer_pay = 65000 + _tot_s * 1150;
     trial_showcase.offer_royalty = 6500 + _tot_s * 120;
     trial_showcase.open_pay = floor(trial_showcase.offer_pay * 0.65);
     trial_showcase.open_royalty = floor(trial_showcase.offer_royalty * 0.70);
+    trial_showcase.blowout_active = (_won_fly && (_tot_s >= _riv_tot + 15));
+    trial_showcase.spy_fac_id = _spy_fid;
+    trial_showcase.spy_fac_name = _spy_fname;
+    trial_showcase.spy_name = _spy_nm;
+    trial_showcase.spy_spr = _spy_sp;
+    trial_showcase.spy_offer_pay = floor(trial_showcase.offer_pay * 1.25);
+    trial_showcase.spy_offer_royalty = floor(trial_showcase.offer_royalty * 1.20);
     trial_showcase.observer_bark = _ft.s0_obs_hit[0];
     trial_showcase.range_bark = _ft.officer_name + ": Range hot! Live 120mm sabot loaded on target!";
     trial_showcase.deflection_pct = 100;
@@ -1285,7 +1390,21 @@ update_military_trial_showcase = function() {
         if (_sf.age >= 20) array_delete(_ts.spark_fx, i, 1);
     }
 
-    if (_ts.stage >= 4) return; // Final Verdict screen waits for player decision!
+    if (_ts.stage < 0) return; // Stage -1: Pre-Trial VS Lineup Card waits for [LAUNCH LIVE TRIAL]!
+    if (_ts.stage >= 4) {
+        // Award +40 Pilot XP once on entering Verdict (zero fatigue!)
+        if (!_ts.pilot_xp_awarded) {
+            _ts.pilot_xp_awarded = true;
+            if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+                var _rpl = obj_GameManager.facilities.roster_pilots;
+                if (_ts.test_pilot_idx >= 0 && _ts.test_pilot_idx < array_length(_rpl)) {
+                    var _tp = _rpl[_ts.test_pilot_idx];
+                    _tp.xp = (variable_struct_get(_tp, "xp") ?? 0) + 40;
+                }
+            }
+        }
+        return;
+    }
 
     // [SPACE] fast-forwards to next showcase stage
     if (keyboard_check_pressed(vk_space)) {
