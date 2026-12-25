@@ -1342,8 +1342,8 @@ cam_x = 160.0;
 cam_y = 140.0;
 cam_target_x = 160.0;
 cam_target_y = 140.0;
-zoom = 0.85;
-zoom_target = 0.85;
+zoom = 1.02;
+zoom_target = 1.02;
 
 is_dragging = false;
 drag_start_mx = 0;
@@ -2400,6 +2400,12 @@ if (instance_exists(obj_GameManager)) {
                         units[u].mech_type = _cpk.mtype;
                         units[u].sprite_asset = _cpk.spr;
                         units[u].callsign = _cpk.cname + " #" + string(_cv_i + 1);
+                        // Gihren's Greed MS Supremacy: Conventional tanks/aircraft have fragile hulls vs Mobile Suits!
+                        if (variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
+                            units[u].components.torso.max = max(120, floor(units[u].components.torso.max * 0.58));
+                            units[u].components.torso.cur = units[u].components.torso.max;
+                            units[u].components.torso.armor = max(4, floor(units[u].components.torso.armor * 0.50));
+                        }
                         _cv_i++;
                     }
                 }
@@ -2718,10 +2724,19 @@ if (instance_exists(obj_GameManager)) {
             }
         }
 
-        // Ensure every unit has SRW Pilot Will (50-150) & Spirit Points (SP) initialized
+        // Ensure every unit has SRW Pilot Will (50-150), Spirit Points (SP), and Compact Frontline Spawns (3-4 hexes apart!)
         for (var _su_i = 0; _su_i < array_length(units); _su_i++) {
             var _su = units[_su_i];
             if (!variable_struct_exists(_su, "will")) _su.will = 100;
+            if (!variable_struct_exists(_su, "squad_type")) _su.squad_type = "SQUAD";
+            if (!variable_struct_exists(_su, "squad_members_count")) _su.squad_members_count = 1;
+            // Compact Gihren's Greed Engagement Zone: Allies Col 3..5, Hostiles Col 7..9 (Turn 1-2 action!)
+            if (_su.team == "ALLIED") {
+                _su.grid_c = clamp(_su.grid_c, 3, 5);
+            } else {
+                _su.grid_c = clamp(_su.grid_c, 7, 9);
+            }
+            _su.grid_r = clamp(_su.grid_r, 2, 6);
             var _r_idx = 1;
             if (variable_struct_exists(_su, "pilot_struct") && is_struct(_su.pilot_struct)) {
                 _r_idx = variable_struct_get(_su.pilot_struct, "rank_idx") ?? 1;
@@ -4238,6 +4253,16 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     if ((variable_struct_get(_atk, "will") ?? 100) >= 130) {
         _raw_dmg = floor(_raw_dmg * 1.15);
     }
+
+    // Gihren's Greed Mobile Suit Supremacy vs Era-0 Conventional Vehicles!
+    var _atk_is_veh = (string_copy(string(variable_struct_get(_atk, "mech_type") ?? ""), 1, 4) == "veh_");
+    var _def_is_veh = (string_copy(string(variable_struct_get(_def, "mech_type") ?? ""), 1, 4) == "veh_");
+    if (!_atk_is_veh && _def_is_veh) {
+        _raw_dmg = floor(_raw_dmg * 1.85);
+        _hit_chance = clamp(_hit_chance + 15, 5, 99);
+    } else if (_atk_is_veh && !_def_is_veh) {
+        _raw_dmg = max(12, floor(_raw_dmg * 0.40));
+    }
     // Anti-Ship & Fortified Ordnance Research Hook (tech_wpn_anti_ship_torpedo)
     if (_atk.team == "ALLIED") {
         var _anti_ship = scr_research_get_bonus("anti_ship_dmg");
@@ -4354,6 +4379,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
 
             var _catk_armor = variable_struct_get(_atk.components, _counter_hit_part).armor;
             _counter_dmg = max(1, _counter_w.damage - floor(_catk_armor * 0.5));
+            if (_def_is_veh && !_atk_is_veh) {
+                _counter_dmg = max(5, floor(_counter_dmg * 0.40));
+            }
             if (_atk.team == "ALLIED") {
                 if (_stance == "CHARGE") _counter_dmg = floor(_counter_dmg * 1.15);
                 else if (_stance == "DEFEND") _counter_dmg = max(1, floor(_counter_dmg * 0.65));

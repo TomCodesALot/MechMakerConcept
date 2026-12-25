@@ -470,15 +470,17 @@ for (var i = 0; i < _len; i++) {
         draw_set_color(_is_allied ? c_lime : make_color_rgb(255, 80, 80));
         draw_rectangle(_vx - _bar_w * 0.5, _by, _vx - _bar_w * 0.5 + (_bar_w * _hp_norm), _by + _bar_h, false);
 
-        // Crisp Stack / Ace Badge at Top of Counter
+        // Crisp Stack / Ace Badge at Top of Counter (null-safe for dynamically spawned units)
         var _stk_cnt = max(1, array_length(_stk));
-        var _badge_txt = (_stk_cnt > 1) ? ("x" + string(_stk_cnt)) : ((_u.squad_type == "SUPER_ACE") ? "ACE" : ("x" + string(max(1, _u.squad_members_count))));
+        var _u_sqtype = variable_struct_get(_u, "squad_type") ?? "SQUAD";
+        var _u_sqmem  = variable_struct_get(_u, "squad_members_count") ?? 1;
+        var _badge_txt = (_stk_cnt > 1) ? ("x" + string(_stk_cnt)) : ((_u_sqtype == "SUPER_ACE") ? "ACE" : ("x" + string(max(1, _u_sqmem))));
         draw_set_halign(fa_center);
         draw_set_color(make_color_rgb(10, 16, 26));
         draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, false);
         draw_set_color(_tok_bd);
         draw_rectangle(_vx - 16 * zoom, _vy - 27 * zoom, _vx + 16 * zoom, _vy - 16 * zoom, true);
-        draw_set_color((_u.squad_type == "SUPER_ACE") ? make_color_rgb(255, 220, 80) : c_white);
+        draw_set_color((_u_sqtype == "SUPER_ACE") ? make_color_rgb(255, 220, 80) : c_white);
         draw_text_transformed(_vx, _vy - 26 * zoom, _badge_txt, 0.56 * zoom, 0.56 * zoom, 0);
 
         // G4: Bottom Role / Brace Tag on Top-Down Tactical Token (VGD / AST / SUP / BRACE)

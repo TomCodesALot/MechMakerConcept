@@ -843,8 +843,9 @@ switch (state) {
                 select_unit(_first_alive);
                 add_log("[INITIATIVE RESET // TURN " + string(turn_number) + "] Player Platoon Initiative Restored (+AP)!");
 
-                // Check Procedural Nemesis Drop-Pod Ambush Incursion (Document 19)
-                if (turn_number >= nemesis_incursion_turn && !nemesis_incursion_checked) {
+                // Check Procedural Nemesis Drop-Pod Ambush Incursion (Gated to Era 2+ when rival MS exist!)
+                var _cur_era_incur = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
+                if (_cur_era_incur >= 2 && turn_number >= nemesis_incursion_turn && !nemesis_incursion_checked) {
                     nemesis_incursion_checked = true;
                     if (evaluate_nemesis_incursion()) {
                         state = COMBAT_STATE.NEMESIS_INCURSION;
