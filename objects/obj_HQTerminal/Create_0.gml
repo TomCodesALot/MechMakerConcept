@@ -697,10 +697,14 @@ crucible_resolve_quench = function() {
 
     if (quench_mode == "DRILL") {
         if (!instance_exists(obj_GameManager)) return;
-        var _mine_mult = 1.0 + scr_research_get_bonus("mining_yield");
+        obj_GameManager.ensure_flagship_nav_fields();
+        var _dock_sec = scr_territory_get(obj_GameManager.flagship.current_sector_id);
+        var _is_rich_orbit = (!is_undefined(_dock_sec) && (_dock_sec.region != "EARTH" || _dock_sec.controlling_faction == "faction_c"));
+        var _mine_mult = 1.0 + scr_research_get_bonus("mining_yield") + (_is_rich_orbit ? 0.25 : 0.0);
+        var _dop_chance = _is_rich_orbit ? 45 : 20;
         var _rare_dop_msg = "";
-        // 20% chance on Drill Resonance to unearth 1x Rare Periodic Element Dopant!
-        if ((_in_green || _in_yellow) && irandom(99) < 20) {
+        // Local Sector Bonus + Rare Periodic Element Dopant Drop (45% in Space/Mars/Hostile Orbit, 20% in Earth)
+        if ((_in_green || _in_yellow) && irandom(99) < _dop_chance) {
             var _dop_pool = [
                 { id: "mat_027_co", lbl: "Cobalt (Co)" },
                 { id: "mat_022_ti", lbl: "Titanium (Ti)" },
@@ -713,6 +717,11 @@ crucible_resolve_quench = function() {
             obj_GameManager.add_raw_material(_dpk.id, 1);
             _rare_dop_msg = " + RARE DOPANT: 1x " + _dpk.lbl + "!";
         }
+        var _local_bonus_msg = "";
+        if (_in_green && !is_undefined(_dock_sec) && variable_struct_exists(_dock_sec, "material_type")) {
+            obj_GameManager.add_raw_material(_dock_sec.material_type, 1);
+            _local_bonus_msg = " (+1 Local " + _dock_sec.name + ")";
+        }
         if (_in_green) {
             var _t_amt = round(2 * _mine_mult);
             var _s_amt = round(2 * _mine_mult);
@@ -721,7 +730,7 @@ crucible_resolve_quench = function() {
             var _rare = (irandom(1) == 0) ? "mat_tritium" : "mat_syn_flux";
             obj_GameManager.add_raw_material(_rare, 1);
             scr_audio_play_ui("confirm");
-            show_toast("RESONANCE JACKPOT! +" + string(_t_amt) + "W, +" + string(_s_amt) + "C, +1 Rare" + _rare_dop_msg, c_lime);
+            show_toast("RESONANCE JACKPOT! +" + string(_t_amt) + "W, +" + string(_s_amt) + "C, +1 Rare" + _local_bonus_msg + _rare_dop_msg, c_lime);
         } else if (_in_yellow) {
             var _t_amt2 = max(1, round(1 * _mine_mult));
             var _s_amt2 = max(1, round(1 * _mine_mult));

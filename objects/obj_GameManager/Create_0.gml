@@ -1127,6 +1127,12 @@ flagship = {
     class: "Pre-War Foundry Dreadnought",
     origin_lore: "Unearthed from Scrapline debris; equipped with an ancient molecular nanite fabrication core.",
     current_sphere: "Earth Sphere",
+    current_sector_id: "earth_cascadia_driver",
+    moved_this_turn: false,
+    interception_threat: 0,
+    boarding_alert: false,
+    anim_from_sector: "",
+    anim_t: 1.0,
     destination_sphere: "",
     transit_turns_left: 0,
     hull_hp: 8500,
@@ -1147,6 +1153,150 @@ flagship = {
     under_siege: false,
     siege_attacker: "",
     siege_attacker_name: ""
+};
+
+/// @function ensure_flagship_nav_fields()
+/// @description Backfills mobile-HQ navigation fields on older save files.
+ensure_flagship_nav_fields = function() {
+    if (!variable_struct_exists(flagship, "current_sector_id") || flagship.current_sector_id == "") {
+        var _sph = variable_struct_exists(flagship, "current_sphere") ? flagship.current_sphere : "Earth Sphere";
+        if (string_pos("Space", _sph) > 0) flagship.current_sector_id = "space_kepler_haven";
+        else if (string_pos("Mars", _sph) > 0) flagship.current_sector_id = "mars_ceres_gateway";
+        else flagship.current_sector_id = "earth_cascadia_driver";
+    }
+    if (!variable_struct_exists(flagship, "moved_this_turn")) flagship.moved_this_turn = false;
+    if (!variable_struct_exists(flagship, "interception_threat")) flagship.interception_threat = 0;
+    if (!variable_struct_exists(flagship, "boarding_alert")) flagship.boarding_alert = false;
+    if (!variable_struct_exists(flagship, "anim_from_sector")) flagship.anim_from_sector = "";
+    if (!variable_struct_exists(flagship, "anim_t")) flagship.anim_t = 1.0;
+};
+
+/// @function get_hephaestus_max_hops()
+get_hephaestus_max_hops = function() {
+    ensure_flagship_nav_fields();
+    var _pt = (variable_struct_exists(flagship, "upgrades") && variable_struct_exists(flagship.upgrades, "propulsion_tier")) ? flagship.upgrades.propulsion_tier : 1;
+    return 2 + ((_pt >= 3) ? 1 : 0);
+};
+
+/// @function get_hephaestus_hop_dist(_target_sector_id)
+/// @description BFS shortest hop distance along connected_ids from USN-X Hephaestus's current sector.
+get_hephaestus_hop_dist = function(_target_sector_id) {
+    ensure_flagship_nav_fields();
+    var _start = flagship.current_sector_id;
+    if (_start == _target_sector_id) return 0;
+    var _t_start = scr_territory_get(_start);
+    var _t_end = scr_territory_get(_target_sector_id);
+    if (is_undefined(_t_start) || is_undefined(_t_end)) return 99;
+    if (_t_start.region != _t_end.region) return 99;
+
+    var _queue = [{ id: _start, d: 0 }];
+    var _visited = {};
+    variable_struct_set(_visited, _start, true);
+    var _head = 0;
+    while (_head < array_length(_queue)) {
+        var _cur = _queue[_head++];
+        if (_cur.d >= 6) continue;
+        var _node = scr_territory_get(_cur.id);
+        if (!is_undefined(_node) && variable_struct_exists(_node, "connected_ids")) {
+            for (var _ci = 0; _ci < array_length(_node.connected_ids); _ci++) {
+                var _nxt = _node.connected_ids[_ci];
+                if (_nxt == _target_sector_id) return _cur.d + 1;
+                if (!variable_struct_exists(_visited, _nxt)) {
+                    variable_struct_set(_visited, _nxt, true);
+                    array_push(_queue, { id: _nxt, d: _cur.d + 1 });
+                }
+            }
+        }
+    }
+    return 99;
+};
+
+/// @function move_hephaestus_to_sector(_target_sector_id)
+/// @description Flies USN-X Hephaestus along orbital lanes (1 move/turn, 1 Tritium Fuel per hop).
+move_hephaestus_to_sector = function(_target_sector_id) {
+    ensure_flagship_nav_fields();
+    if (flagship.moved_this_turn) {
+        return { ok: false, msg: "HEPHAESTUS ALREADY MOVED THIS TURN (CLICK NEXT DAY)" };
+    }
+    var _hops = get_hephaestus_hop_dist(_target_sector_id);
+    var _max_h = get_hephaestus_max_hops();
+    if (_hops <= 0) return { ok: false, msg: "HEPHAESTUS ALREADY DOCKED AT THIS SECTOR" };
+    if (_hops > _max_h) return { ok: false, msg: "OUT OF TRANSIT RANGE (" + string(_hops) + " HOPS > MAX " + string(_max_h) + ")" };
+    var _fuel = get_raw_material("mat_tritium");
+    if (_fuel < _hops) return { ok: false, msg: "INSUFFICIENT FUEL: NEED " + string(_hops) + "x TRITIUM (HAVE " + string(_fuel) + ")" };
+
+    add_raw_material("mat_tritium", -_hops);
+    flagship.anim_from_sector = flagship.current_sector_id;
+    flagship.anim_t = 0.0;
+    flagship.current_sector_id = _target_sector_id;
+    flagship.moved_this_turn = true;
+
+    var _dest_t = scr_territory_get(_target_sector_id);
+    if (!is_undefined(_dest_t)) {
+        if (_dest_t.region == "EARTH") flagship.current_sphere = "Earth Sphere";
+        else if (_dest_t.region == "SPACE") flagship.current_sphere = "Space & Colonies";
+        else flagship.current_sphere = "Mars & Asteroids";
+        if (_dest_t.controlling_faction == "pmc") {
+            flagship.interception_threat = max(0, flagship.interception_threat - 25);
+            flagship.boarding_alert = false;
+        }
+        array_push(last_turn_events, "* HEPHAESTUS TRANSIT: Docked at " + _dest_t.name + " (-" + string(_hops) + " Tritium Fuel).");
+    }
+    scr_audio_play_sfx(snd_mech_boost, 0.85, 0.05);
+    scr_audio_play_ui("confirm");
+    return { ok: true, msg: "HEPHAESTUS ARRIVED AT " + (!is_undefined(_dest_t) ? string_upper(_dest_t.name) : _target_sector_id) + " (-" + string(_hops) + " FUEL)" };
+};
+
+/// @function jump_hephaestus_sphere(_target_region)
+/// @description Executes an Orbital Transfer Jump to another planetary sphere (2 Tritium Fuel, uses turn move).
+jump_hephaestus_sphere = function(_target_region) {
+    ensure_flagship_nav_fields();
+    if (flagship.moved_this_turn) {
+        return { ok: false, msg: "HEPHAESTUS ALREADY MOVED THIS TURN (CLICK NEXT DAY)" };
+    }
+    var _fuel = get_raw_material("mat_tritium");
+    if (_fuel < 2) return { ok: false, msg: "ORBITAL JUMP REQUIRES 2x TRITIUM FUEL (HAVE " + string(_fuel) + ")" };
+
+    var _entry_id = "earth_cascadia_driver";
+    var _sph_name = "Earth Sphere";
+    if (_target_region == "SPACE") { _entry_id = "space_kepler_haven"; _sph_name = "Space & Colonies"; }
+    else if (_target_region == "MARS") { _entry_id = "mars_ceres_gateway"; _sph_name = "Mars & Asteroids"; }
+
+    add_raw_material("mat_tritium", -2);
+    flagship.current_sphere = _sph_name;
+    flagship.current_sector_id = _entry_id;
+    flagship.anim_from_sector = "";
+    flagship.anim_t = 1.0;
+    flagship.moved_this_turn = true;
+    array_push(last_turn_events, "* ORBITAL TRANSFER JUMP: USN-X Hephaestus entered " + _sph_name + " (-2 Tritium Fuel).");
+    scr_audio_play_sfx(snd_mech_boost, 0.95, 0.04);
+    scr_audio_play_ui("boot");
+    return { ok: true, msg: "ORBITAL JUMP COMPLETE: DOCKED IN " + string_upper(_sph_name) + " (-2 FUEL)" };
+};
+
+/// @function emergency_fuel_siphon()
+/// @description Soft-lock safety net: siphons +2 Tritium Fuel from solar wind at the cost of ending the turn.
+emergency_fuel_siphon = function() {
+    ensure_flagship_nav_fields();
+    add_raw_material("mat_tritium", 2);
+    array_push(last_turn_events, "* EMERGENCY FUEL SIPHON: Collector arrays gathered +2x Tritium Fuel (1 turn elapsed).");
+    scr_audio_play_sfx(snd_hydraulic_press, 0.75, 0.05);
+    end_turn();
+};
+
+/// @function is_faction_trial_in_range(_faction_id)
+/// @description Returns true if USN-X Hephaestus is within 2 hops of any sector controlled by _faction_id.
+is_faction_trial_in_range = function(_faction_id) {
+    ensure_flagship_nav_fields();
+    var _cur_t = scr_territory_get(flagship.current_sector_id);
+    if (is_undefined(_cur_t)) return true;
+    var _list = scr_territory_get_by_region(_cur_t.region);
+    for (var _fi = 0; _fi < array_length(_list); _fi++) {
+        if (_list[_fi].controlling_faction == _faction_id) {
+            if (get_hephaestus_hop_dist(_list[_fi].id) <= 2) return true;
+        }
+    }
+    return false;
 };
 
 // 4c. Rival Corporate Mobile Suit Manufacturers & Stock Exchange (docs/23, docs/28)
@@ -1891,6 +2041,30 @@ end_turn = function() {
 
     last_turn_events = [];
     array_push(last_turn_events, "=== STRATEGIC TURN " + string(current_turn) + " REPORT // CYCLE Y" + string(current_cycle_year) + " D" + string(current_cycle_day) + " ===");
+
+    // 0b. Mobile Foundry Ship (USN-X Hephaestus) Turn Reset & Hostile Interception Threat
+    ensure_flagship_nav_fields();
+    flagship.moved_this_turn = false;
+    var _dock_t = scr_territory_get(flagship.current_sector_id);
+    if (!is_undefined(_dock_t)) {
+        var _is_hostile_dock = (_dock_t.controlling_faction == "faction_c");
+        if (!_is_hostile_dock && _dock_t.controlling_faction != "pmc" && instance_exists(obj_FactionManager)) {
+            var _rep_d = obj_FactionManager.get_reputation(_dock_t.controlling_faction);
+            if (_rep_d < 0) _is_hostile_dock = true;
+        }
+        if (_is_hostile_dock) {
+            flagship.interception_threat = min(100, flagship.interception_threat + 25);
+            if (flagship.interception_threat >= 100) {
+                flagship.boarding_alert = true;
+                array_push(last_turn_events, "! RED ALERT: SYNDICATE BOARDERS INTERCEPTED USN-X HEPHAESTUS AT " + string_upper(_dock_t.name) + "!");
+            } else {
+                array_push(last_turn_events, "! HOSTILE ORBIT: Interception Threat rose to " + string(flagship.interception_threat) + "% at " + _dock_t.name + ".");
+            }
+        } else {
+            flagship.interception_threat = max(0, flagship.interception_threat - 20);
+            if (flagship.interception_threat < 100) flagship.boarding_alert = false;
+        }
+    }
 
     // 1. Economic Flow: Retainers (scales with PMC sovereignty) minus upkeep & payroll
     var _pmc_dom_pct = (instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.territory_control, "pmc_pct")) ? obj_FactionManager.territory_control.pmc_pct : 0;

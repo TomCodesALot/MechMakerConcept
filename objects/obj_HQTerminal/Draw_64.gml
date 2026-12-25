@@ -416,6 +416,36 @@ for (var th = 0; th < 3; th++) {
 // Current Region Key: 0 = EARTH, 1 = SPACE, 2 = MARS
 var _region_str = (territory_sphere_tab == 0) ? "EARTH" : ((territory_sphere_tab == 1) ? "SPACE" : "MARS");
 
+// Mobile Foundry Ship Orbital Transfer Jump / Status Pill (x: 948..1350, y: 60..92)
+if (instance_exists(obj_GameManager)) {
+    obj_GameManager.ensure_flagship_nav_fields();
+    var _fs_hdr = obj_GameManager.flagship;
+    var _fs_dock_t = scr_territory_get(_fs_hdr.current_sector_id);
+    var _fs_in_view = (!is_undefined(_fs_dock_t) && _fs_dock_t.region == _region_str);
+    var _oj_x = 946; var _oj_w = _gw - _oj_x - 16;
+    if (!_fs_in_view) {
+        var _oj_hov = point_in_rectangle(_mx, _my, _oj_x, _th_y, _oj_x + _oj_w, _th_y + _th_h);
+        var _can_oj = (!_fs_hdr.moved_this_turn && obj_GameManager.get_raw_material("mat_tritium") >= 2);
+        if (_oj_hov && _click) {
+            var _jres = obj_GameManager.jump_hephaestus_sphere(_region_str);
+            show_toast(_jres.msg, _jres.ok ? c_lime : c_orange);
+            if (!_jres.ok) scr_audio_play_ui("cancel");
+            else selected_territory_id = obj_GameManager.flagship.current_sector_id;
+        }
+        var _oj_lbl = _fs_hdr.moved_this_turn ? "HEPHAESTUS MOVED (NEXT DAY TO JUMP)" : ">> ORBITAL JUMP HEPHAESTUS HERE (-2 FUEL) <<";
+        scr_draw_snes_button(_oj_x, _th_y, _oj_w, _th_h, _oj_lbl, _oj_hov, false, _can_oj ? make_color_rgb(0, 235, 255) : make_color_rgb(130, 145, 165));
+    } else {
+        draw_set_color(make_color_rgb(12, 22, 34));
+        draw_rectangle(_oj_x, _th_y, _oj_x + _oj_w, _th_y + _th_h, false);
+        draw_set_color(_fs_hdr.boarding_alert ? make_color_rgb(255, 70, 70) : make_color_rgb(255, 215, 60));
+        draw_rectangle(_oj_x, _th_y, _oj_x + _oj_w, _th_y + _th_h, true);
+        var _mv_str = _fs_hdr.moved_this_turn ? "MOVED" : ("READY (" + string(obj_GameManager.get_hephaestus_max_hops()) + " HOPS)");
+        var _th_pct_s = " | THREAT:" + string(_fs_hdr.interception_threat) + "%";
+        draw_set_color(_fs_hdr.boarding_alert ? make_color_rgb(255, 95, 95) : make_color_rgb(255, 225, 100));
+        draw_text_transformed(_oj_x + 10, _th_y + 9, "HEPHAESTUS: " + _mv_str + _th_pct_s, 0.72, 0.72, 0);
+    }
+}
+
 // =========================================================================
 // 4. MAIN INTERACTIVE TACTICAL RADAR CANVAS (x: 16 to 970, y: 98 to 694)
 // =========================================================================
@@ -1614,6 +1644,16 @@ if (_mars_locked) {
                 draw_set_color(make_color_rgb(255, 70, 70));
                 draw_circle(_nx, _ny - 4, 30 + 2.5 * sin(current_time * 0.008), true);
             }
+            // USN-X Hephaestus 2-Hop Transit & Sortie Range Ring
+            if (instance_exists(obj_GameManager)) {
+                var _h_dist_n = obj_GameManager.get_hephaestus_hop_dist(_t.id);
+                if (_h_dist_n >= 1 && _h_dist_n <= obj_GameManager.get_hephaestus_max_hops()) {
+                    draw_set_color(obj_GameManager.flagship.moved_this_turn ? make_color_rgb(70, 150, 180) : make_color_rgb(0, 235, 255));
+                    draw_set_alpha(0.45 + 0.18 * sin(current_time * 0.006));
+                    draw_circle(_nx, _ny - 4, 27, true);
+                    draw_set_alpha(1.0);
+                }
+            }
             if (_is_sel || _is_front) {
                 var _m_tag = (_t.material_type == "mat_tungsten") ? "W" : ((_t.material_type == "mat_silica_carb") ? "C" : ((_t.material_type == "mat_tritium") ? "Tr" : "Fx"));
                 draw_set_color(make_color_rgb(120, 240, 170));
@@ -1752,7 +1792,7 @@ if (_mars_locked) {
         }
 
         // =========================================================================
-        // PASS 2.2: PLAYER PMC FLAGSHIP // USN-X HEPHAESTUS (Orbital Command)
+        // PASS 2.2: PLAYER PMC FLAGSHIP // USN-X HEPHAESTUS (Physical Sector Node!)
         // =========================================================================
         var _gm_inst = instance_exists(obj_GameManager) ? obj_GameManager : undefined;
         var _show_flagship = false;
@@ -1760,16 +1800,30 @@ if (_mars_locked) {
         var _fs_y = _rad_y + 44;
 
         if (!is_undefined(_gm_inst) && variable_struct_exists(_gm_inst, "flagship")) {
+            _gm_inst.ensure_flagship_nav_fields();
             var _fs = _gm_inst.flagship;
-            var _fs_sphere = _fs.current_sphere;
-            var _is_earth_theater = (_region_str == "EARTH" && string_pos("Earth", _fs_sphere) > 0);
-            var _is_space_theater = (_region_str == "SPACE" && (string_pos("Space", _fs_sphere) > 0 || string_pos("Belt", _fs_sphere) > 0 || string_pos("Asteroid", _fs_sphere) > 0));
-            var _is_mars_theater = (_region_str == "MARS" && string_pos("Mars", _fs_sphere) > 0);
-
-            _show_flagship = (_is_earth_theater || _is_space_theater || _is_mars_theater);
+            var _dock_node = scr_territory_get(_fs.current_sector_id);
+            _show_flagship = (!is_undefined(_dock_node) && _dock_node.region == _region_str);
 
             if (_show_flagship) {
-                var _fs_hov = (_mx >= _fs_x - 24 && _mx <= _fs_x + 160 && _my >= _fs_y - 16 && _my <= _fs_y + 16);
+                var _dx_n = (_is_global_earth && variable_struct_exists(_dock_node, "global_map_x")) ? (_rad_x + 12 + floor(_dock_node.global_map_x * _gx_scale)) : (_rad_x + 40 + floor(_dock_node.map_x * 1.34));
+                var _dy_n = (_is_global_earth && variable_struct_exists(_dock_node, "global_map_y")) ? (_rad_y + 26 + floor(_dock_node.global_map_y * _gy_scale)) : (_rad_y + 48 + floor(_dock_node.map_y * 1.48));
+                _fs_x = _dx_n;
+                _fs_y = _dy_n - 34;
+
+                // Smooth orbital glide animation from previous sector
+                if (_fs.anim_t < 1.0 && _fs.anim_from_sector != "") {
+                    var _from_node = scr_territory_get(_fs.anim_from_sector);
+                    if (!is_undefined(_from_node) && _from_node.region == _region_str) {
+                        var _fx_n = (_is_global_earth && variable_struct_exists(_from_node, "global_map_x")) ? (_rad_x + 12 + floor(_from_node.global_map_x * _gx_scale)) : (_rad_x + 40 + floor(_from_node.map_x * 1.34));
+                        var _fy_n = (_is_global_earth && variable_struct_exists(_from_node, "global_map_y")) ? (_rad_y + 26 + floor(_from_node.global_map_y * _gy_scale)) : (_rad_y + 48 + floor(_from_node.map_y * 1.48));
+                        _fs_x = lerp(_fx_n, _dx_n, _fs.anim_t);
+                        _fs_y = lerp(_fy_n - 34, _dy_n - 34, _fs.anim_t);
+                    }
+                    _fs.anim_t = min(1.0, _fs.anim_t + 0.06);
+                }
+
+                var _fs_hov = (_mx >= _fs_x - 24 && _mx <= _fs_x + 146 && _my >= _fs_y - 16 && _my <= _fs_y + 16);
                 var _fs_sel = (selected_territory_id == "pmc_flagship_hephaestus");
 
                 if (_fs_hov && _click) {
@@ -1777,10 +1831,16 @@ if (_mars_locked) {
                     scr_audio_play_ui("confirm");
                 }
 
+                // Orbital Tether Line down to docked sector
+                draw_set_color(_fs.boarding_alert ? make_color_rgb(255, 70, 70) : make_color_rgb(255, 215, 60));
+                draw_set_alpha(0.75);
+                draw_line(_fs_x, _fs_y + 10, _dx_n, _dy_n - 10);
+                draw_set_alpha(1.0);
+
                 // Orbital Beacon Glow Ring
-                draw_set_color(make_color_rgb(255, 215, 60));
-                draw_set_alpha(0.35 + 0.15 * sin(current_time * 0.005));
-                draw_circle(_fs_x, _fs_y, 16, true);
+                draw_set_color(_fs.boarding_alert ? make_color_rgb(255, 60, 60) : make_color_rgb(255, 215, 60));
+                draw_set_alpha(0.45 + 0.25 * sin(current_time * 0.008));
+                draw_circle(_fs_x, _fs_y, 17, true);
                 draw_set_alpha(1.0);
 
                 // Dreadnought Icon
@@ -1791,17 +1851,17 @@ if (_mars_locked) {
                 }
 
                 // Sleek Orbital Tag
-                var _fs_tag_w = 150;
-                var _fs_tag_h = 20;
+                var _fs_tag_w = 136;
+                var _fs_tag_h = 18;
                 draw_set_color(make_color_rgb(10, 16, 26));
-                draw_rectangle(_fs_x + 18, _fs_y - 10, _fs_x + 18 + _fs_tag_w, _fs_y - 10 + _fs_tag_h, false);
-                draw_set_color(_fs_sel ? make_color_rgb(255, 220, 80) : (_fs_hov ? make_color_rgb(0, 240, 255) : make_color_rgb(60, 100, 140)));
-                draw_rectangle(_fs_x + 18, _fs_y - 10, _fs_x + 18 + _fs_tag_w, _fs_y - 10 + _fs_tag_h, true);
-                draw_set_color(make_color_rgb(255, 215, 60));
-                draw_rectangle(_fs_x + 18, _fs_y - 10, _fs_x + 21, _fs_y - 10 + _fs_tag_h, false);
+                draw_rectangle(_fs_x + 16, _fs_y - 9, _fs_x + 16 + _fs_tag_w, _fs_y - 9 + _fs_tag_h, false);
+                draw_set_color(_fs.boarding_alert ? make_color_rgb(255, 75, 75) : (_fs_sel ? make_color_rgb(255, 220, 80) : (_fs_hov ? make_color_rgb(0, 240, 255) : make_color_rgb(60, 100, 140))));
+                draw_rectangle(_fs_x + 16, _fs_y - 9, _fs_x + 16 + _fs_tag_w, _fs_y - 9 + _fs_tag_h, true);
+                draw_set_color(_fs.boarding_alert ? make_color_rgb(255, 75, 75) : make_color_rgb(255, 215, 60));
+                draw_rectangle(_fs_x + 16, _fs_y - 9, _fs_x + 19, _fs_y - 9 + _fs_tag_h, false);
 
-                draw_set_color(_fs_sel ? c_white : make_color_rgb(220, 230, 245));
-                draw_text_transformed(_fs_x + 25, _fs_y - 7, "USN-X HEPHAESTUS [ORBIT]", 0.72, 0.72, 0);
+                draw_set_color(_fs.boarding_alert ? make_color_rgb(255, 110, 110) : (_fs_sel ? c_white : make_color_rgb(220, 230, 245)));
+                draw_text_transformed(_fs_x + 23, _fs_y - 6, _fs.boarding_alert ? "! BOARDING ALERT !" : "USN-X HEPHAESTUS", 0.68, 0.68, 0);
             }
         }
     }
@@ -2044,38 +2104,73 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         var _min_t = !is_undefined(_fs_data) ? _fs_data.upgrades.mining_tier : 1;
         draw_text(_dos_x + 26, _box_y + 24, "FABRICATION TIER " + string(_fab_t) + " // HARVEST BOOST: +" + string(_min_t * 25) + "%");
 
-        // Strategic Description
+        // Strategic Description -> Live Mobile HQ Telemetry (Docked Sector, Fuel, Threat)
         var _lore_box_y = _box_y + 54;
         draw_set_color(make_color_rgb(14, 20, 30));
-        draw_rectangle(_dos_x + 16, _lore_box_y, _dos_x + _dos_w - 16, _lore_box_y + 90, false);
+        draw_rectangle(_dos_x + 16, _lore_box_y, _dos_x + _dos_w - 16, _lore_box_y + 92, false);
         draw_set_color(make_color_rgb(40, 70, 100));
-        draw_rectangle(_dos_x + 16, _lore_box_y, _dos_x + _dos_w - 16, _lore_box_y + 90, true);
+        draw_rectangle(_dos_x + 16, _lore_box_y, _dos_x + _dos_w - 16, _lore_box_y + 92, true);
+        var _dk_t = (!is_undefined(_fs_data) && variable_struct_exists(_fs_data, "current_sector_id")) ? scr_territory_get(_fs_data.current_sector_id) : undefined;
+        var _dk_nm = !is_undefined(_dk_t) ? string_upper(_dk_t.name) : "EARTH ORBIT";
+        var _trit_f = !is_undefined(_gm_f) ? _gm_f.get_raw_material("mat_tritium") : 0;
+        var _ithr = (!is_undefined(_fs_data) && variable_struct_exists(_fs_data, "interception_threat")) ? _fs_data.interception_threat : 0;
         draw_set_color(make_color_rgb(200, 220, 245));
-        draw_text(_dos_x + 22, _lore_box_y + 8, "TACTICAL WARSHIP OVERVIEW:");
-        draw_set_color(make_color_rgb(160, 190, 220));
-        draw_text(_dos_x + 22, _lore_box_y + 26, "The USN-X Hephaestus functions as our primary");
-        draw_text(_dos_x + 22, _lore_box_y + 42, "mobile base, mobile suit foundry, and strategic");
-        draw_text(_dos_x + 22, _lore_box_y + 58, "orbital artillery platform across all theaters.");
+        draw_text_transformed(_dos_x + 22, _lore_box_y + 8, "DOCKED: " + string_copy(_dk_nm, 1, 26), 0.74, 0.74, 0);
+        draw_set_color(make_color_rgb(110, 235, 255));
+        draw_text_transformed(_dos_x + 22, _lore_box_y + 26, "TRITIUM FUEL: " + string(_trit_f) + "x | MOVE: " + ((!is_undefined(_fs_data) && _fs_data.moved_this_turn) ? "USED" : "READY (1-2 HOPS)"), 0.70, 0.70, 0);
+        draw_set_color(_ithr >= 75 ? make_color_rgb(255, 85, 85) : make_color_rgb(255, 200, 80));
+        draw_text_transformed(_dos_x + 22, _lore_box_y + 46, "HOSTILE INTERCEPTION THREAT: " + string(_ithr) + "%", 0.70, 0.70, 0);
+        var _tb_w = _dos_w - 48;
+        draw_set_color(make_color_rgb(24, 18, 22));
+        draw_rectangle(_dos_x + 22, _lore_box_y + 64, _dos_x + 22 + _tb_w, _lore_box_y + 74, false);
+        draw_set_color(_ithr >= 75 ? make_color_rgb(255, 70, 70) : make_color_rgb(255, 185, 60));
+        draw_rectangle(_dos_x + 22, _lore_box_y + 64, _dos_x + 22 + floor(_tb_w * (_ithr / 100.0)), _lore_box_y + 74, false);
+        draw_set_color(make_color_rgb(70, 95, 130));
+        draw_rectangle(_dos_x + 22, _lore_box_y + 64, _dos_x + 22 + _tb_w, _lore_box_y + 74, true);
 
-        // Action Button: Enter Fleet Bay (Tab 5)
-        var _btn_y = _dos_y + _dos_h - 96;
+        // Action Buttons: Boarding Defense (if alerted) / Emergency Fuel Siphon / Flagship Deck
+        var _btn_y = _dos_y + _dos_h - 102;
         var _btn_w = _dos_w - 32;
-        var _btn1_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _btn_w && _my >= _btn_y && _my <= _btn_y + 36);
-        if (_btn1_hov && _click) {
+        if (!is_undefined(_fs_data) && variable_struct_exists(_fs_data, "boarding_alert") && _fs_data.boarding_alert) {
+            var _bd_hov = point_in_rectangle(_mx, _my, _dos_x + 16, _btn_y, _dos_x + 16 + _btn_w, _btn_y + 40);
+            if (_bd_hov && _click && room_exists(rm_combat)) {
+                _fs_data.boarding_alert = false;
+                _fs_data.interception_threat = 0;
+                obj_GameManager.active_combat_context = {
+                    sector_id: _fs_data.current_sector_id,
+                    sector_name: "USN-X HEPHAESTUS // BOARDING DEFENSE",
+                    region: "SPACE",
+                    subregion: "Orbital Interception",
+                    controlling_faction: "faction_c",
+                    defense_rating: 35,
+                    garrison_unit: "Syndicate Raider Boarding Party",
+                    is_invasion: false,
+                    mission_objective: "HOLD_LINE",
+                    recon_active: true,
+                    sabotaged_active: false,
+                    origin_base_id: _fs_data.current_sector_id
+                };
+                scr_audio_play_location_bgm("boarding");
+                room_goto(rm_combat);
+            }
+            scr_draw_snes_button(_dos_x + 16, _btn_y, _btn_w, 40, ">> REPEL PIRATE BOARDERS! <<", _bd_hov, false, make_color_rgb(255, 75, 75));
+        } else {
+            var _btn1_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _btn_w && _my >= _btn_y && _my <= _btn_y + 38);
+            if (_btn1_hov && _click && !is_undefined(_gm_f)) {
+                _gm_f.emergency_fuel_siphon();
+                show_toast("EMERGENCY SIPHON: +2x Tritium Fuel gathered (1 day elapsed).", c_aqua);
+            }
+            scr_draw_snes_button(_dos_x + 16, _btn_y, _btn_w, 38, "EMERGENCY FUEL SIPHON (+2 FUEL / END TURN)", _btn1_hov, false, make_color_rgb(80, 220, 255));
+        }
+
+        var _btn2_y = _btn_y + 46;
+        var _btn2_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _btn_w && _my >= _btn2_y && _my <= _btn2_y + 38);
+        if (_btn2_hov && _click) {
             active_tab = 4;
             flagship_subtab = 0;
             scr_audio_play_ui("confirm");
         }
-        scr_draw_snes_button(_dos_x + 16, _btn_y, _btn_w, 36, ">> ENTER FLAGSHIP DECK (TAB 5) >>", _btn1_hov, false, make_color_rgb(255, 215, 60));
-
-        var _btn2_y = _btn_y + 44;
-        var _btn2_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _btn_w && _my >= _btn2_y && _my <= _btn2_y + 36);
-        if (_btn2_hov && _click) {
-            active_tab = 4;
-            flagship_subtab = 1;
-            scr_audio_play_ui("confirm");
-        }
-        scr_draw_snes_button(_dos_x + 16, _btn2_y, _btn_w, 36, ">> CELESTIAL TRANSIT JUMP >>", _btn2_hov, false, make_color_rgb(0, 240, 255));
+        scr_draw_snes_button(_dos_x + 16, _btn2_y, _btn_w, 38, ">> ENTER FLAGSHIP UPGRADES (TAB 5) >>", _btn2_hov, false, make_color_rgb(255, 215, 60));
     } else {
         var _cur_t = scr_territory_get(selected_territory_id);
         if (is_undefined(_cur_t)) {
@@ -2335,42 +2430,74 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
             }
         }
 
-        // Primary Action: Direct Sortie into Combat on this sector
+        // Mobile Foundry Ship Transit Button (Fly Hephaestus to this sector if within 1..max_hops)
+        var _hep_hops = instance_exists(obj_GameManager) ? obj_GameManager.get_hephaestus_hop_dist(_cur_t.id) : 0;
+        var _hep_max = instance_exists(obj_GameManager) ? obj_GameManager.get_hephaestus_max_hops() : 2;
+        var _in_sortie_range = (_hep_hops <= 2);
+        var _fly_y = _ops_tog_y - 30;
+        if (!warmap_ops_open && instance_exists(obj_GameManager)) {
+            if (_hep_hops == 0) {
+                draw_set_color(make_color_rgb(255, 215, 60));
+                draw_text_transformed(_dos_x + 16, _fly_y + 6, "★ USN-X HEPHAESTUS DOCKED HERE (+25% LOCAL DRILL)", 0.68, 0.68, 0);
+            } else if (_hep_hops <= _hep_max) {
+                var _fly_hov = point_in_rectangle(_mx, _my, _dos_x + 16, _fly_y, _dos_x + 16 + _act_w, _fly_y + 25);
+                if (_fly_hov && _click) {
+                    var _mres = obj_GameManager.move_hephaestus_to_sector(_cur_t.id);
+                    show_toast(_mres.msg, _mres.ok ? c_lime : c_orange);
+                    if (!_mres.ok) scr_audio_play_ui("cancel");
+                }
+                var _fly_lbl = obj_GameManager.flagship.moved_this_turn
+                    ? ("HEPHAESTUS MOVED THIS TURN (" + string(_hep_hops) + " HOP)")
+                    : (">> FLY HEPHAESTUS HERE (-" + string(_hep_hops) + " FUEL) <<");
+                scr_draw_snes_button(_dos_x + 16, _fly_y, _act_w, 25, _fly_lbl, _fly_hov, false, obj_GameManager.flagship.moved_this_turn ? make_color_rgb(130, 145, 165) : make_color_rgb(0, 235, 255));
+            } else {
+                draw_set_color(make_color_rgb(255, 165, 80));
+                var _rng_txt = (_hep_hops >= 99) ? "HEPHAESTUS IN ANOTHER SPHERE (USE ORBITAL JUMP ABOVE)" : ("TOO FAR FOR 1 MOVE (" + string(_hep_hops) + " HOPS — FLY CLOSER FIRST)");
+                draw_text_transformed(_dos_x + 16, _fly_y + 6, _rng_txt, 0.66, 0.66, 0);
+            }
+        }
+
+        // Primary Action: Direct Sortie into Combat on this sector (Strict 2-Hop Proximity!)
         var _sort_sec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
         if (_sort_sec_hov && _click && room_exists(rm_combat)) {
-            if (instance_exists(obj_GameManager)) {
-                var _ctx_obj = scr_territory_get_mission_type(_cur_t);
-                if (instance_exists(obj_FactionManager) && array_length(obj_FactionManager.active_contracts) > 0) {
-                    var _c0 = obj_FactionManager.active_contracts[0];
-                    var _ctitle = string_upper(_c0[$ "title"] ?? "");
-                    if (string_pos("DEFEN", _ctitle) > 0 || string_pos("HOLD", _ctitle) > 0 || string_pos("GARRISON", _ctitle) > 0) _ctx_obj = "HOLD_LINE";
-                    else if (string_pos("ESCORT", _ctitle) > 0 || string_pos("CONVOY", _ctitle) > 0 || string_pos("VIP", _ctitle) > 0) _ctx_obj = "ESCORT";
-                    else if (string_pos("RAID", _ctitle) > 0 || string_pos("STRIKE", _ctitle) > 0 || string_pos("DEPOT", _ctitle) > 0 || string_pos("SABOTAGE", _ctitle) > 0) _ctx_obj = "DEMOLITION";
+            if (!_in_sortie_range) {
+                scr_audio_play_ui("cancel");
+                show_toast("OUT OF RANGE: Fly USN-X Hephaestus within 2 hops of " + _cur_t.name + " first!", c_orange);
+            } else {
+                if (instance_exists(obj_GameManager)) {
+                    var _ctx_obj = scr_territory_get_mission_type(_cur_t);
+                    if (instance_exists(obj_FactionManager) && array_length(obj_FactionManager.active_contracts) > 0) {
+                        var _c0 = obj_FactionManager.active_contracts[0];
+                        var _ctitle = string_upper(_c0[$ "title"] ?? "");
+                        if (string_pos("DEFEN", _ctitle) > 0 || string_pos("HOLD", _ctitle) > 0 || string_pos("GARRISON", _ctitle) > 0) _ctx_obj = "HOLD_LINE";
+                        else if (string_pos("ESCORT", _ctitle) > 0 || string_pos("CONVOY", _ctitle) > 0 || string_pos("VIP", _ctitle) > 0) _ctx_obj = "ESCORT";
+                        else if (string_pos("RAID", _ctitle) > 0 || string_pos("STRIKE", _ctitle) > 0 || string_pos("DEPOT", _ctitle) > 0 || string_pos("SABOTAGE", _ctitle) > 0) _ctx_obj = "DEMOLITION";
+                    }
+                    obj_GameManager.active_combat_context = {
+                        sector_id: _cur_t.id,
+                        sector_name: _cur_t.name,
+                        region: _cur_t.region,
+                        subregion: _cur_t.subregion,
+                        controlling_faction: _cur_t.controlling_faction,
+                        defense_rating: _cur_t.defense_rating,
+                        garrison_unit: _cur_t.garrison_unit,
+                        is_invasion: (_cur_t.controlling_faction != "pmc"),
+                        mission_objective: _ctx_obj,
+                        recon_active: (variable_struct_exists(_cur_t, "recon_active") && _cur_t.recon_active),
+                        sabotaged_active: (variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active),
+                        origin_base_id: (order_dispatch_mode && order_origin_id != "") ? order_origin_id : scr_territory_get_adjacent_pmc_base(_cur_t.id)
+                    };
                 }
-                obj_GameManager.active_combat_context = {
-                    sector_id: _cur_t.id,
-                    sector_name: _cur_t.name,
-                    region: _cur_t.region,
-                    subregion: _cur_t.subregion,
-                    controlling_faction: _cur_t.controlling_faction,
-                    defense_rating: _cur_t.defense_rating,
-                    garrison_unit: _cur_t.garrison_unit,
-                    is_invasion: (_cur_t.controlling_faction != "pmc"),
-                    mission_objective: _ctx_obj,
-                    recon_active: (variable_struct_exists(_cur_t, "recon_active") && _cur_t.recon_active),
-                    sabotaged_active: (variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active),
-                    origin_base_id: (order_dispatch_mode && order_origin_id != "") ? order_origin_id : scr_territory_get_adjacent_pmc_base(_cur_t.id)
-                };
+                scr_audio_play_ui("confirm");
+                room_goto(rm_combat);
             }
-            scr_audio_play_ui("confirm");
-            room_goto(rm_combat);
         }
         var _fat_cnt = get_fatigued_sortie_count();
         var _sec_mtype = scr_territory_get_mission_type(_cur_t);
         var _m_tag = (_sec_mtype == "DEMOLITION") ? " [DEMOLITION +30k]" : ((_sec_mtype == "ESCORT") ? " [ESCORT +30k]" : ((_sec_mtype == "HOLD_LINE") ? " [HOLD LINE +30k]" : ""));
         var _base_dep_lbl = (_cur_t.controlling_faction == "pmc") ? (">> DEFEND SECTOR" + _m_tag + " <<") : (">> ATTACK SECTOR" + _m_tag + " <<");
-        var _dep_lbl = (_fat_cnt > 0) ? (">> DEPLOY" + _m_tag + " [" + string(_fat_cnt) + " FATIGUED!] <<") : _base_dep_lbl;
-        var _dep_col = (_fat_cnt > 0) ? make_color_rgb(255, 175, 60) : ((_cur_t.controlling_faction == "pmc") ? make_color_rgb(70, 220, 150) : make_color_rgb(255, 100, 90));
+        var _dep_lbl = !_in_sortie_range ? "[OUT OF RANGE — FLY HEPHAESTUS <=2 HOPS]" : ((_fat_cnt > 0) ? (">> DEPLOY" + _m_tag + " [" + string(_fat_cnt) + " FATIGUED!] <<") : _base_dep_lbl);
+        var _dep_col = !_in_sortie_range ? make_color_rgb(145, 130, 110) : ((_fat_cnt > 0) ? make_color_rgb(255, 175, 60) : ((_cur_t.controlling_faction == "pmc") ? make_color_rgb(70, 220, 150) : make_color_rgb(255, 100, 90)));
         scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, _dep_lbl, _sort_sec_hov, false, _dep_col);
         }
     }
@@ -6273,11 +6400,17 @@ else if (active_tab == 1) {
                         draw_text_transformed(_sx0 + 10, _ry_s + 2, _sinfo.lbl, 0.72, 0.72, 0);
                         var _sbx = _mw_x + 492;
                         var _sb_hov = point_in_rectangle(_mx, _my, _sbx, _ry_s, _sbx + 162, _ry_s + 19);
+                        var _t_in_rng = (!instance_exists(obj_GameManager) || obj_GameManager.tutorial_step <= 4 || obj_GameManager.is_faction_trial_in_range(_sinfo.fid));
                         if (_sb_hov && _click) {
-                            weld_active = false;
-                            start_military_trial_showcase(_sinfo.fid, _sm);
+                            if (_t_in_rng) {
+                                weld_active = false;
+                                start_military_trial_showcase(_sinfo.fid, _sm);
+                            } else {
+                                scr_audio_play_ui("cancel");
+                                show_toast("OUT OF RANGE: Fly USN-X Hephaestus within 2 hops of " + _sinfo.lbl + " territory on the War Map!", c_orange);
+                            }
                         }
-                        scr_draw_snes_button(_sbx, _ry_s, 162, 19, _sinfo.btn, _sb_hov, false, _sinfo.col);
+                        scr_draw_snes_button(_sbx, _ry_s, 162, 19, _t_in_rng ? _sinfo.btn : "[FLY TO SECTOR]", _sb_hov, false, _t_in_rng ? _sinfo.col : make_color_rgb(140, 145, 155));
                     }
 
                     var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 320, _mw_x + 662, _mw_y + 356);
