@@ -118,6 +118,172 @@ crisis_defeated = false;
 pending_poaching_offer = undefined;
 pending_ultimatum = undefined;
 pending_memorial_wake = undefined;
+
+// =========================================================================
+// COHESIVE HEARTBEAT: LIVE COMMAND FEED (3 Timed Opportunity Cards)
+// =========================================================================
+command_feed = [];
+
+generate_command_card = function(_slot_type) {
+    var _era_mult = 1 + max(0, current_era);
+    if (_slot_type == "SORTIE") {
+        var _sec_id = "space_kepler_haven";
+        var _sec_name = "Kepler Haven Orbit";
+        var _sec_fac = "faction_c";
+        if (variable_global_exists("territories") && is_struct(global.territories)) {
+            var _tkeys = variable_struct_get_names(global.territories);
+            var _cands = [];
+            for (var ti = 0; ti < array_length(_tkeys); ti++) {
+                var _t = variable_struct_get(global.territories, _tkeys[ti]);
+                if (is_struct(_t) && _t.controlling_faction != "pmc") array_push(_cands, _t);
+            }
+            if (array_length(_cands) > 0) {
+                var _pk = _cands[irandom(array_length(_cands) - 1)];
+                _sec_id = _pk.id;
+                _sec_name = _pk.name;
+                _sec_fac = _pk.controlling_faction;
+            }
+        }
+        return {
+            type: "SORTIE",
+            title: "URGENT RAID: " + _sec_name,
+            subtitle: "Bonus +" + string(35000 + current_era * 15000) + " Cr & +12 Titanium",
+            sector_id: _sec_id,
+            faction_id: _sec_fac,
+            reward_cr: 35000 + current_era * 15000,
+            reward_ore: 12,
+            turns_left: irandom_range(2, 3),
+            completed: false
+        };
+    } else if (_slot_type == "MECH_ORDER") {
+        var _facs = [
+            { id: "faction_a", name: "Terran Coalition",   req: "HEAVY",  req_lbl: "Heavy Frame (Armor 140+)" },
+            { id: "faction_b", name: "Outer Colony",       req: "FAST",   req_lbl: "Fast Interceptor (Spd 55+)" },
+            { id: "faction_c", name: "Rim-Syndicate",      req: "ANY_B",  req_lbl: "Any Built Mobile Suit" },
+            { id: "faction_d", name: "Apex Zaibatsu",      req: "GRADE_A", req_lbl: "Quality B/A/S Frame" }
+        ];
+        var _fp = _facs[irandom(array_length(_facs) - 1)];
+        var _pay = 65000 + current_era * 20000;
+        return {
+            type: "MECH_ORDER",
+            title: "MECH ORDER: " + _fp.name,
+            subtitle: _fp.req_lbl + " | +" + string(_pay div 1000) + "k Cr & +15 Rep",
+            faction_id: _fp.id,
+            faction_name: _fp.name,
+            req_type: _fp.req,
+            req_lbl: _fp.req_lbl,
+            reward_cr: _pay,
+            reward_rep: 15,
+            turns_left: irandom_range(3, 4),
+            completed: false
+        };
+    } else {
+        var _deals = [
+            { title: "DERELICT ALLOY CACHE",  subtitle: "Pay 12k Cr -> +3x Vanguard Alloy",   cost_cr: 12000, kind: "ALLOY",   val: 3 },
+            { title: "TRITIUM SMUGGLER DROP", subtitle: "Pay 8k Cr -> +10 Tritium & +15 Ti",  cost_cr: 8000,  kind: "FUEL",    val: 10 },
+            { title: "BLACK-BOX R&D DATA",    subtitle: "Pay 10k Cr -> +180 R&D Points",      cost_cr: 10000, kind: "RD",      val: 180 },
+            { title: "MERCENARY BOUNTY TIP",  subtitle: "Free Intel -> +18,000 Cr Salvage",   cost_cr: 0,     kind: "CREDITS", val: 18000 }
+        ];
+        var _dp = _deals[irandom(array_length(_deals) - 1)];
+        return {
+            type: "FLASHPOINT",
+            title: _dp.title,
+            subtitle: _dp.subtitle,
+            cost_cr: _dp.cost_cr,
+            deal_kind: _dp.kind,
+            deal_val: _dp.val,
+            turns_left: irandom_range(1, 2),
+            completed: false
+        };
+    }
+};
+
+ensure_command_feed = function() {
+    if (!is_array(command_feed) || array_length(command_feed) < 3) {
+        command_feed = [
+            generate_command_card("SORTIE"),
+            generate_command_card("MECH_ORDER"),
+            generate_command_card("FLASHPOINT")
+        ];
+    }
+};
+
+tick_command_feed = function() {
+    ensure_command_feed();
+    var _types = ["SORTIE", "MECH_ORDER", "FLASHPOINT"];
+    for (var i = 0; i < 3; i++) {
+        var _c = command_feed[i];
+        if (!is_struct(_c) || _c.completed) {
+            command_feed[i] = generate_command_card(_types[i]);
+            continue;
+        }
+        _c.turns_left--;
+        if (_c.turns_left <= 0) {
+            array_push(last_turn_events, "⏱ EXPIRED: " + _c.title + " — New opportunity posted!");
+            command_feed[i] = generate_command_card(_types[i]);
+        }
+    }
+};
+
+find_matching_order_mech = function(_order) {
+    if (!is_struct(_order) || !variable_struct_exists(inventory, "deployable_mechs")) return -1;
+    var _dml = inventory.deployable_mechs;
+    // Never sacrifice the player's sole remaining mech!
+    if (array_length(_dml) <= 1) return -1;
+    for (var i = array_length(_dml) - 1; i >= 0; i--) {
+        var _m = _dml[i];
+        if (!is_struct(_m)) continue;
+        var _arm = variable_struct_get(_m, "armor_rating") ?? 100;
+        var _spd = variable_struct_get(_m, "speed") ?? 50;
+        var _grd = string_upper(string(variable_struct_get(_m, "quality_grade") ?? "C"));
+        if (_order.req_type == "HEAVY" && _arm >= 140) return i;
+        if (_order.req_type == "FAST" && _spd >= 55) return i;
+        if (_order.req_type == "GRADE_A" && (_grd == "B" || _grd == "A" || _grd == "S")) return i;
+        if (_order.req_type == "ANY_B") return i;
+    }
+    return -1;
+};
+
+deliver_command_mech_order = function(_card_idx) {
+    ensure_command_feed();
+    if (_card_idx < 0 || _card_idx >= array_length(command_feed)) return false;
+    var _c = command_feed[_card_idx];
+    if (!is_struct(_c) || _c.type != "MECH_ORDER" || _c.completed) return false;
+    var _midx = find_matching_order_mech(_c);
+    if (_midx < 0) return false;
+    var _mname = inventory.deployable_mechs[_midx].name;
+    array_delete(inventory.deployable_mechs, _midx, 1);
+    // Keep sortie indices valid
+    var _new_si = [];
+    for (var si = 0; si < array_length(selected_sortie_indices); si++) {
+        var _sv = selected_sortie_indices[si];
+        if (_sv < _midx) array_push(_new_si, _sv);
+        else if (_sv > _midx) array_push(_new_si, _sv - 1);
+    }
+    if (array_length(_new_si) == 0 && array_length(inventory.deployable_mechs) > 0) array_push(_new_si, 0);
+    selected_sortie_indices = _new_si;
+
+    add_funds(_c.reward_cr);
+    if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing(_c.faction_id, _c.reward_rep);
+    _c.completed = true;
+    array_push(last_turn_events, "★ RUSH ORDER DELIVERED: Sold " + _mname + " to " + _c.faction_name + " for +" + string(_c.reward_cr) + " Cr & +" + string(_c.reward_rep) + " Rep!");
+    return true;
+};
+
+accept_command_flashpoint = function(_card_idx) {
+    ensure_command_feed();
+    if (_card_idx < 0 || _card_idx >= array_length(command_feed)) return false;
+    var _c = command_feed[_card_idx];
+    if (!is_struct(_c) || _c.type != "FLASHPOINT" || _c.completed) return false;
+    if (_c.cost_cr > 0 && !spend_funds(_c.cost_cr)) return false;
+    if (_c.deal_kind == "ALLOY") add_alloy("alloy_vanguard_comp", _c.deal_val);
+    else if (_c.deal_kind == "FUEL") { add_raw_material("mat_tritium", _c.deal_val); add_raw_material("mat_titanium", 15); }
+    else if (_c.deal_kind == "RD") rd_points += _c.deal_val;
+    else if (_c.deal_kind == "CREDITS") add_funds(_c.deal_val);
+    _c.completed = true;
+    array_push(last_turn_events, "★ FLASHPOINT CLAIMED: " + _c.title + " (" + _c.subtitle + ")");
+    return true;
+};
 ultimatum_cooldown = 0;
 
 /// @function resolve_ultimatum(_choice)
@@ -163,7 +329,6 @@ resolve_ultimatum = function(_choice) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("DEFIED " + _u.faction_name + "! (+5 Pilot Resolve, +15 Rival Rep!)", make_color_rgb(255, 110, 80));
     }
     pending_ultimatum = undefined;
-pending_memorial_wake = undefined;
     ultimatum_cooldown = 6;
     return true;
 };
@@ -2055,8 +2220,9 @@ end_turn = function() {
             }
         }
 
-        // E3: Rotate Daily Custom-Alloy Faction Bounty
+        // E3: Rotate Daily Custom-Alloy Faction Bounty & Tick Live Command Feed
         active_alloy_bounty = rotate_alloy_bounty(current_turn);
+        tick_command_feed();
         array_push(last_turn_events, "* BOUNTY BOARD: " + active_alloy_bounty.faction_name + " requests 2x [" + active_alloy_bounty.req_trait + "] Ingots (+48,000 Cr).");
 
         // Module 2: Faction Leader Diplomatic Ultimatum Trigger (Standing <= -35, or <= -25 if arming their enemy)

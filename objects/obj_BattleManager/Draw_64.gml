@@ -532,9 +532,11 @@ scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 // Core 5 everyday actions + [+ TACTICS] drawer toggle (UI Redesign Pass 3: Average-user clarity)
 var _tact_has_active = (split_mode_active || auto_combat_enabled);
 var _tact_lbl = combat_tactics_open ? "[- TACTICS]" : (_tact_has_active ? "[+ TACTICS *]" : "[+ TACTICS]");
+var _st_col = (selected_combat_stance == "CHARGE") ? make_color_rgb(255, 110, 80) : ((selected_combat_stance == "DEFEND") ? make_color_rgb(80, 225, 165) : make_color_rgb(100, 210, 255));
 var _cmd_buttons = [
     { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn." },
-    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Target a red enemy in range and fire weapons." },
+    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Click a red enemy to fire immediately in your active stance!" },
+    { label: "[V] " + selected_combat_stance, stance_cycle: true, col: _st_col, tip: "STANCE [V]: VOLLEY (Balanced) | CHARGE (+20% DMG/+10% Hit) | DEFEND (-35% Counter DMG)." },
     { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat." },
     { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Bullseye, Mirage, Valor, Coolant)." },
     { label: _tact_lbl, tactics_toggle: true, col: make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Orbital Strike, Auto-Battle)." },
@@ -557,6 +559,12 @@ for (var b = 0; b < _num_btns; b++) {
             combat_tactics_open = !combat_tactics_open;
             if (combat_tactics_open) spirit_tray_open = false;
             scr_audio_play_ui("tab");
+        } else if (variable_struct_exists(_cmd, "stance_cycle")) {
+            if (selected_combat_stance == "VOLLEY") selected_combat_stance = "CHARGE";
+            else if (selected_combat_stance == "CHARGE") selected_combat_stance = "DEFEND";
+            else selected_combat_stance = "VOLLEY";
+            scr_audio_play_ui("tab");
+            add_log("[STANCE] Combat Stance switched to: " + selected_combat_stance);
         } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) {
             if (variable_struct_exists(_cmd, "mode")) {
                 if (_cmd.mode == COMBAT_STATE.MOVE_MODE) recalculate_moves();

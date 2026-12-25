@@ -130,6 +130,7 @@ auto_combat_enabled = false;
 auto_combat_timer = 0;
 combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for Split/Reorg/Orbital/Auto
 spirit_tray_open = false;    // SRW Spirit Command Tray ([K] SKILL)
+selected_combat_stance = "VOLLEY"; // Snappy 1-Click Combat Stance (VOLLEY / CHARGE / DEFEND)
 ai_action_timer = 0;
 ai_unit_index = 0;
 captured_pows = []; // Battlefield captured enemy pilot escape pods (Doc 51)

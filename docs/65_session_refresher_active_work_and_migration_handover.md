@@ -83,6 +83,10 @@
 - [x] **Module 4B (Part 2 — Era 0 Signature Conventional Vehicles GBA SRW Pixel-Art Pass):**
   * Upgraded all 4 faction flagship Era 0 conventional vehicles (`spr_veh_syndicate_technical`, `spr_veh_terran_mammoth`, `spr_veh_colony_gunship`, `spr_veh_zaibatsu_kurogane`) to authentic GBA Super Robot Taisen `160×160` transparent pixel art with crisp 4-frame `_idle` bob and `_fire` recoil + muzzle flash loops.
   * *(Optional future polish: remaining 8 secondary Era-0 craft — Syndicate Chopper/Bomber, Terran Skyhammer/Sabre, Colony Stiletto/Dart, Zaibatsu Rotor/Drone Jet.)*
+- [x] **Cohesive Heartbeat Pass (Fun-First HQ/War Map Loop & Snappy 1-Click Combat):**
+  * Added **Live Command Feed (`command_feed`)** in `obj_GameManager` & along the bottom of the Global War Map (`y: 662..730`): 3 live, expiring Opportunity Cards (**Urgent Sortie**, **Custom Mech Rush Order**, and **Flashpoint Salvage Lead**) that tick down every turn and connect War Map ↔ Hangar Mech Builder ↔ Crucible ↔ Combat in 1 click.
+  * Pinned the active **Custom Mech Rush Order** banner directly across the top of Hangar 3.0's Mech Builder with a 1-click `[DELIVER ORDER NOW!]` payout button.
+  * Upgraded `obj_BattleManager` to **Snappy 1-Click Combat**: added a `[V] VOLLEY / CHARGE / DEFEND` stance toggle chip on the bottom action bar so clicking a red enemy fires immediately in your chosen stance without a mandatory popup interrupting every shot.
 - [ ] **Co-Dev Playtest Package Refresh (Immediate Priority #2 — On Request):**
   * Rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` via `git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD` whenever the user wants to share a fresh snapshot with their co-dev (**NEVER `git add` the `.zip` file!**).
 - [ ] **Upcoming Feature Wave 2 (Next High-Impact Gameplay & Polish Pillars — Run `/grill-me` Before Coding Each):**

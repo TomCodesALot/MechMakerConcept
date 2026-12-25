@@ -2892,6 +2892,127 @@ if (stronghold_defeat_modal_open && !is_undefined(stronghold_defeat_data)) {
     scr_draw_snes_button(_ebtn_x, _ebtn_y, _ebtn_w, _ebtn_h, "<< EVACUATE TO GLOBAL WAR MAP [ESC] <<", _eb_hov, false, _red_col);
 }
 
+// =========================================================================
+// COHESIVE HEARTBEAT: LIVE COMMAND FEED (3 Timed Opportunity Cards: y 662..730)
+// Connects War Map <-> Hangar Mech Builder <-> Crucible <-> Combat!
+// =========================================================================
+if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_command_feed")) {
+    var _gm_cf = obj_GameManager;
+    _gm_cf.ensure_command_feed();
+    var _cf_x = 16;
+    var _cf_y = 662;
+    var _cf_w = 954;
+    var _cf_h = 68;
+    var _cf_gap = 8;
+    var _card_w = floor((_cf_w - _cf_gap * 2) / 3);
+    var _cf_blocked = (show_settings_modal || show_turn_briefing_modal || debrief_modal_open || scr_vn_is_active() || title_screen_active || show_commander_modal);
+
+    for (var ci = 0; ci < min(3, array_length(_gm_cf.command_feed)); ci++) {
+        var _cc = _gm_cf.command_feed[ci];
+        if (!is_struct(_cc)) continue;
+        var _cx = _cf_x + ci * (_card_w + _cf_gap);
+        var _cy = _cf_y;
+        var _is_done = (_cc[$ "completed"] ?? false);
+
+        var _accent = make_color_rgb(255, 95, 85); // Red = Urgent Sortie
+        var _badge  = "SORTIE";
+        if (_cc.type == "MECH_ORDER") { _accent = make_color_rgb(255, 205, 65); _badge = "MECH ORDER"; }
+        else if (_cc.type == "FLASHPOINT") { _accent = make_color_rgb(75, 215, 255); _badge = "FLASHPOINT"; }
+        if (_is_done) _accent = make_color_rgb(80, 195, 110);
+
+        draw_set_color(_is_done ? make_color_rgb(12, 24, 18) : make_color_rgb(12, 18, 28));
+        draw_rectangle(_cx, _cy, _cx + _card_w, _cy + _cf_h, false);
+        draw_set_color(_accent);
+        draw_rectangle(_cx, _cy, _cx + _card_w, _cy + _cf_h, true);
+        draw_rectangle(_cx, _cy, _cx + 4, _cy + _cf_h, false);
+
+        // Top row: Badge + Countdown Timer
+        var _t_str = _is_done ? "COMPLETE ✓" : (string(_cc.turns_left) + "T LEFT");
+        draw_set_color(_accent);
+        draw_text_transformed(_cx + 10, _cy + 4, "[" + _badge + "] " + _cc.title, min(0.72, (_card_w - 78) / max(1, string_width("[" + _badge + "] " + _cc.title))), 0.72, 0);
+        draw_set_color(_is_done ? make_color_rgb(100, 240, 140) : ((_cc.turns_left <= 1) ? make_color_rgb(255, 90, 80) : make_color_rgb(255, 220, 110)));
+        draw_text_transformed(_cx + _card_w - 64, _cy + 4, _t_str, 0.70, 0.70, 0);
+
+        // Subtitle
+        draw_set_color(make_color_rgb(190, 212, 235));
+        var _sub_s = _cc.subtitle;
+        draw_text_transformed(_cx + 10, _cy + 21, _sub_s, min(0.68, (_card_w - 18) / max(1, string_width(_sub_s))), 0.68, 0);
+
+        // Action Button (1-click bridge!)
+        var _ab_x = _cx + 10;
+        var _ab_y = _cy + 39;
+        var _ab_w = _card_w - 20;
+        var _ab_h = 23;
+        var _ab_hov = (!_cf_blocked && !_is_done && _mx >= _ab_x && _mx <= _ab_x + _ab_w && _my >= _ab_y && _my <= _ab_y + _ab_h);
+
+        var _btn_lbl = "COMPLETED — NEXT TURN FOR NEW OP";
+        var _btn_col = make_color_rgb(80, 160, 100);
+
+        if (!_is_done) {
+            if (_cc.type == "SORTIE") {
+                _btn_lbl = ">> DEPLOY NOW (+" + string(_cc.reward_cr div 1000) + "k BONUS) <<";
+                _btn_col = make_color_rgb(255, 110, 85);
+                if (_ab_hov && _click && room_exists(rm_combat)) {
+                    var _st_sec = scr_territory_get(_cc.sector_id);
+                    _gm_cf.active_combat_context = {
+                        sector_id: _cc.sector_id,
+                        sector_name: !is_undefined(_st_sec) ? _st_sec.name : _cc.title,
+                        region: !is_undefined(_st_sec) ? _st_sec.region : "SPACE",
+                        subregion: !is_undefined(_st_sec) ? _st_sec.subregion : "ORBIT",
+                        controlling_faction: _cc.faction_id,
+                        defense_rating: !is_undefined(_st_sec) ? _st_sec.defense_rating : 40,
+                        garrison_unit: !is_undefined(_st_sec) ? _st_sec.garrison_unit : "Raider Squadron",
+                        is_invasion: true,
+                        mission_objective: !is_undefined(_st_sec) ? scr_territory_get_mission_type(_st_sec) : "ELIMINATE",
+                        command_feed_idx: ci,
+                        command_feed_bonus_cr: _cc.reward_cr
+                    };
+                    _cc.completed = true;
+                    _gm_cf.add_funds(_cc.reward_cr);
+                    _gm_cf.add_raw_material("mat_titanium", _cc.reward_ore);
+                    scr_audio_play_ui("confirm");
+                    room_goto(rm_combat);
+                }
+            } else if (_cc.type == "MECH_ORDER") {
+                var _match_m = _gm_cf.find_matching_order_mech(_cc);
+                if (_match_m >= 0) {
+                    _btn_lbl = "★ DELIVER MECH NOW (+" + string(_cc.reward_cr div 1000) + "k Cr) ★";
+                    _btn_col = make_color_rgb(100, 245, 145);
+                    if (_ab_hov && _click) {
+                        if (_gm_cf.deliver_command_mech_order(ci)) {
+                            show_toast("ORDER DELIVERED! +" + string(_cc.reward_cr) + " Cr & +" + string(_cc.reward_rep) + " Rep!", c_lime);
+                            scr_audio_play_ui("confirm");
+                        }
+                    }
+                } else {
+                    _btn_lbl = ">> BUILD IN HANGAR MECH BUILDER <<";
+                    _btn_col = make_color_rgb(255, 205, 70);
+                    if (_ab_hov && _click) {
+                        active_tab = 1;
+                        factory_subtab = 1;
+                        scr_audio_play_ui("tab");
+                        show_toast("MECH ORDER PINNED: " + _cc.req_lbl, make_color_rgb(255, 215, 75));
+                    }
+                }
+            } else if (_cc.type == "FLASHPOINT") {
+                var _can_fp = (_cc.cost_cr <= 0 || _gm_cf.funds >= _cc.cost_cr);
+                _btn_lbl = (_cc.cost_cr > 0) ? ("CLAIM DEAL (-" + string(_cc.cost_cr div 1000) + "k Cr)") : "CLAIM FREE INTEL (+18k Cr)";
+                _btn_col = _can_fp ? make_color_rgb(80, 220, 255) : make_color_rgb(150, 80, 80);
+                if (_ab_hov && _click) {
+                    if (_gm_cf.accept_command_flashpoint(ci)) {
+                        show_toast("FLASHPOINT CLAIMED: " + _cc.title, c_aqua);
+                        scr_audio_play_ui("confirm");
+                    } else {
+                        show_toast("NEED " + string(_cc.cost_cr) + " Cr FOR THIS DEAL!", c_red);
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+            }
+        }
+        scr_draw_snes_button(_ab_x, _ab_y, _ab_w, _ab_h, _btn_lbl, _ab_hov, _is_done, _btn_col);
+    }
+}
+
 }
 else {
 // =========================================================================
@@ -5763,6 +5884,33 @@ else if (active_tab == 1) {
             var _c3_w = _pan_w - _c1_w - _c2_w - 64;
             var _c1_x = _ub_x;
             var _c2_x = _c1_x + _c1_w + 12;
+
+            // Pinned Active Faction Mech Rush Order Ribbon (Cohesive Heartbeat)
+            if (variable_instance_exists(_gm, "ensure_command_feed")) {
+                _gm.ensure_command_feed();
+                if (array_length(_gm.command_feed) >= 2 && is_struct(_gm.command_feed[1]) && !_gm.command_feed[1].completed) {
+                    var _pin_o = _gm.command_feed[1];
+                    var _pin_y = _ub_y - 26;
+                    var _pin_w = _pan_w - 40;
+                    draw_set_color(make_color_rgb(30, 24, 10));
+                    draw_rectangle(_ub_x, _pin_y, _ub_x + _pin_w, _pin_y + 22, false);
+                    draw_set_color(make_color_rgb(255, 205, 65));
+                    draw_rectangle(_ub_x, _pin_y, _ub_x + _pin_w, _pin_y + 22, true);
+                    var _pin_txt = "★ ACTIVE RUSH ORDER (" + string(_pin_o.turns_left) + "T LEFT): " + _pin_o.faction_name + " wants [" + _pin_o.req_lbl + "] -> PAYOUT: +" + string(_pin_o.reward_cr div 1000) + "k Cr & +" + string(_pin_o.reward_rep) + " Rep!";
+                    draw_set_color(make_color_rgb(255, 225, 110));
+                    draw_text_transformed(_ub_x + 10, _pin_y + 4, _pin_txt, min(0.76, (_pin_w - 190) / max(1, string_width(_pin_txt))), 0.76, 0);
+                    var _pm_idx = _gm.find_matching_order_mech(_pin_o);
+                    if (_pm_idx >= 0) {
+                        var _pdl_x = _ub_x + _pin_w - 170;
+                        var _pdl_hov = (_mx >= _pdl_x && _mx <= _pdl_x + 164 && _my >= _pin_y + 2 && _my <= _pin_y + 20);
+                        if (_pdl_hov && _click && _gm.deliver_command_mech_order(1)) {
+                            show_toast("RUSH ORDER DELIVERED! +" + string(_pin_o.reward_cr) + " Cr!", c_lime);
+                            scr_audio_play_ui("confirm");
+                        }
+                        scr_draw_snes_button(_pdl_x, _pin_y + 2, 164, 18, "DELIVER ORDER NOW!", _pdl_hov, false, make_color_rgb(90, 245, 145));
+                    }
+                }
+            }
             var _c3_x = _c2_x + _c2_w + 12;
 
             // -----------------------------------------------------------------

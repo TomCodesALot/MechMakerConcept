@@ -220,6 +220,15 @@ var _cur_gh = display_get_gui_height();
 var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 132 : 88;
 var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24);
 
+// Snappy 1-Click Combat Stance Hotkey [V] (cycles VOLLEY -> CHARGE -> DEFEND)
+if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("V"))) {
+    if (selected_combat_stance == "VOLLEY") selected_combat_stance = "CHARGE";
+    else if (selected_combat_stance == "CHARGE") selected_combat_stance = "DEFEND";
+    else selected_combat_stance = "VOLLEY";
+    scr_audio_play_ui("tab");
+    add_log("[STANCE] Combat Stance switched to: " + selected_combat_stance);
+}
+
 // SRW Spirit Command Tray Hotkeys [1-4] when Tray is Open
 if (spirit_tray_open && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
     var _sp_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
@@ -461,7 +470,7 @@ switch (state) {
                             exit;
                         }
 
-                        // Gihren's Greed Pre-Clash Tactical Command Menu (CHARGE / VOLLEY / DEFEND / RETREAT)
+                        // Snappy 1-Click Combat: Fire immediately using selected_combat_stance (no mandatory popup tax!)
                         var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
                         if (array_length(_friendly_stack) == 1 && _cur_u.current_ap < _w.ap_cost) {
                             add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
@@ -469,7 +478,7 @@ switch (state) {
                             exit;
                         }
                         open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
-                        clash_prompt.just_opened = true;
+                        resolve_clash_prompt(selected_combat_stance);
                         exit;
                     }
                 }
