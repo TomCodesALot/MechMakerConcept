@@ -673,3 +673,34 @@ if (state == COMBAT_STATE.NEMESIS_INCURSION || incursion_data.impact_fx_played) 
         draw_set_alpha(1.0);
     }
 }
+
+// 9. USN-X HEPHAESTUS 600MM MASS-DRIVER ORBITAL STRIKE BEAM & SHOCKWAVE VFX
+// =========================================================================
+if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
+    var _oc = orbital_fx.c;
+    var _or = orbital_fx.r;
+    var _oe = grid_elev[_oc][_or];
+    var _ox = iso_to_screen_x(_oc, _or, _oe, cam_x + _sx, cam_y + _sy, zoom);
+    var _oy = iso_to_screen_y(_oc, _or, _oe, cam_x + _sx, cam_y + _sy, zoom);
+    var _prog = 1.0 - (orbital_fx.timer / max(1, orbital_fx.max_timer));
+    var _beam_a = clamp(1.0 - _prog * 1.15, 0.0, 1.0);
+    var _beam_w = (26.0 * (1.0 - _prog * 0.7)) * zoom;
+
+    // Outer Cyan-Gold Orbital Column
+    draw_set_alpha(_beam_a * 0.65);
+    draw_set_color(make_color_rgb(80, 235, 255));
+    draw_rectangle(_ox - _beam_w, _oy - 900, _ox + _beam_w, _oy, false);
+    // White-Hot Core Lance
+    draw_set_alpha(_beam_a);
+    draw_set_color(c_white);
+    draw_rectangle(_ox - _beam_w * 0.42, _oy - 900, _ox + _beam_w * 0.42, _oy, false);
+
+    // Expanding Ground Shockwave Rings
+    var _ring_r = (24 + _prog * 130) * zoom;
+    draw_set_color(make_color_rgb(255, 220, 90));
+    draw_set_alpha(clamp(1.0 - _prog, 0.0, 1.0));
+    draw_ellipse(_ox - _ring_r, _oy - _ring_r * 0.5, _ox + _ring_r, _oy + _ring_r * 0.5, true);
+    draw_set_color(make_color_rgb(90, 240, 255));
+    draw_ellipse(_ox - _ring_r * 0.65, _oy - _ring_r * 0.32, _ox + _ring_r * 0.65, _oy + _ring_r * 0.32, true);
+    draw_set_alpha(1.0);
+}

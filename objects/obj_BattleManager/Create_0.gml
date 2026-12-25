@@ -132,6 +132,22 @@ auto_combat_enabled = false;
 auto_combat_timer = 0;
 combat_tactics_open = false; // UI Redesign Pass 3: Progressive disclosure for Split/Reorg/Orbital/Auto
 spirit_tray_open = false;    // SRW Spirit Command Tray ([K] SKILL)
+// USN-X Hephaestus Orbital Fire Support State (Online when Flagship is <= 1 hop from battle sector!)
+orbital_support_in_range = false;
+orbital_charges_left = 0;
+orbital_fx = { active: false, c: 0, r: 0, timer: 0, max_timer: 54 };
+if (instance_exists(obj_GameManager)) {
+    obj_GameManager.ensure_flagship_nav_fields();
+    var _ob_ctx = variable_instance_exists(obj_GameManager, "active_combat_context") ? obj_GameManager.active_combat_context : undefined;
+    var _ob_sid = (is_struct(_ob_ctx) && variable_struct_exists(_ob_ctx, "sector_id")) ? _ob_ctx.sector_id : "";
+    var _ob_hops = (_ob_sid != "") ? obj_GameManager.get_hephaestus_hop_dist(_ob_sid) : 0;
+    var _is_board = (is_struct(_ob_ctx) && string_pos("HEPHAESTUS", string_upper(_ob_ctx[$ "sector_name"] ?? "")) > 0);
+    if (_ob_hops <= 1 || _is_board || obj_GameManager.tutorial_step <= 4) {
+        orbital_support_in_range = true;
+        var _wt = (variable_struct_exists(obj_GameManager.flagship, "upgrades") && variable_struct_exists(obj_GameManager.flagship.upgrades, "weapons_tier")) ? obj_GameManager.flagship.upgrades.weapons_tier : 1;
+        orbital_charges_left = (_wt >= 3) ? 2 : 1;
+    }
+}
 selected_combat_stance = "VOLLEY"; // Gihren's Greed Combat Stance (VOLLEY / CHARGE / DEFEND)
 trial_max_single_hit = 0;          // Tracks peak allied hit damage during Military Adoption Trials
 trial_bark_ricochet = false;       // One-shot Shocked Observer barks during Live Trials
@@ -3899,29 +3915,72 @@ setup_apex_crisis_boss = function() {
 };
 
 call_flagship_orbital_strike = function(_target_c, _target_r) {
-    add_log("[ORBITAL STRIKE] USN-X Hephaestus firing Heavy Kinetic Lance at (" + string(_target_c) + ", " + string(_target_r) + ")!");
-    screen_shake = max(screen_shake, 25.0);
-    scr_audio_play_weapon("RAILGUN");
+    if (!orbital_support_in_range) {
+        scr_audio_play_ui("cancel");
+        add_log("[ORBITAL OFFLINE] Fly USN-X Hephaestus within 1 hop of this sector on the War Map for Orbital Fire Support!");
+        return false;
+    }
+    if (orbital_charges_left <= 0) {
+        scr_audio_play_ui("cancel");
+        add_log("[ORBITAL DEPLETED] USN-X Hephaestus Mass-Driver capacitors recharging until next sortie!");
+        return false;
+    }
+    orbital_charges_left--;
+    var _wt_lvl = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.flagship, "upgrades")) ? (obj_GameManager.flagship.upgrades.weapons_tier ?? 1) : 1;
+    var _strike_dmg = 220 + (_wt_lvl * 60);
 
+    orbital_fx.active = true;
+    orbital_fx.c = _target_c;
+    orbital_fx.r = _target_r;
+    orbital_fx.timer = orbital_fx.max_timer;
+
+    add_log("[ORBITAL STRIKE] USN-X Hephaestus firing 600mm Mass-Driver Lance (" + string(_strike_dmg) + " AoE DMG) at (" + string(_target_c) + ", " + string(_target_r) + ")!");
+    screen_shake = max(screen_shake, 26.0);
+    scr_audio_duck_bgm(0.35, 55);
+    scr_audio_play_sfx(snd_weapon_railgun, 1.0, 0.04);
+    scr_audio_play_sfx(snd_explosion_large, 0.95, 0.06);
+
+    // Trigger Flagship Bridge Cut-In Flash!
+    srw_cutin.active = true;
+    srw_cutin.timer = srw_cutin.max_timer;
+    srw_cutin.pilot_name = "USN-X HEPHAESTUS // CIC";
+    srw_cutin.callsign = "600MM MASS DRIVER";
+    srw_cutin.perk_tag = "ORBITAL FIRE SUPPORT // LV." + string(_wt_lvl);
+    srw_cutin.shout = "ORBITAL FIRING SOLUTION LOCKED — CLEARING THE GRID!";
+    srw_cutin.char_ref = undefined;
+    srw_cutin.is_allied = true;
+    srw_cutin.accent_col = make_color_rgb(90, 235, 255);
+
+    var _hits_landed = 0;
     for (var u = 0; u < array_length(units); u++) {
         var _un = units[u];
-        if (!_un.is_destroyed && calculate_distance(_un.grid_c, _un.grid_r, _target_c, _target_r) <= 1) {
-            var _strike_dmg = 550;
+        if (!_un.is_destroyed && _un.team == "HOSTILE" && calculate_distance(_un.grid_c, _un.grid_r, _target_c, _target_r) <= 1) {
+            _hits_landed++;
+            var _ux_s = iso_to_screen_x(_un.grid_c, _un.grid_r, _un.elev, cam_x, cam_y, zoom);
+            var _uy_s = iso_to_screen_y(_un.grid_c, _un.grid_r, _un.elev, cam_x, cam_y, zoom);
             if (variable_struct_exists(_un, "barrier_cur") && _un.barrier_cur > 0) {
                 _un.barrier_cur = 0;
-                add_log("[BARRIER SHATTERED] Phase Barrier Emitter overloaded by orbital bombardment!");
+                add_log("[BARRIER SHATTERED] " + _un.callsign + "'s Phase Barrier overloaded by orbital bombardment!");
             }
-            if (variable_struct_exists(_un, "components") && variable_struct_exists(_un.components, "backpack")) {
-                _un.components.backpack.cur = max(0, _un.components.backpack.cur - _strike_dmg);
-                if (_un.components.backpack.cur <= 0) {
-                    _un.components.backpack.intact = false;
-                    _un.barrier_max = 0;
-                    _un.barrier_cur = 0;
-                    add_log("[BARRIER SHATTERED] Phase Barrier Emitter destroyed!");
+            if (variable_struct_exists(_un, "components") && variable_struct_exists(_un.components, "torso")) {
+                _un.components.torso.cur = max(0, _un.components.torso.cur - _strike_dmg);
+                if (variable_struct_exists(_un, "hp")) _un.hp = _un.components.torso.cur;
+                add_floating_text(_ux_s, _uy_s - 48, "ORBITAL -" + string(_strike_dmg) + "!", make_color_rgb(90, 240, 255));
+                if (_un.components.torso.cur <= 0) {
+                    _un.is_destroyed = true;
+                    _un.components.torso.intact = false;
+                    add_log("[ORBITAL KILL] " + _un.callsign + " vaporized by USN-X Hephaestus Mass-Driver!");
+                    add_floating_text(_ux_s, _uy_s - 66, "VAPORIZED!", make_color_rgb(255, 215, 65));
                 }
             }
         }
     }
+    if (_hits_landed == 0) {
+        var _gx_s = iso_to_screen_x(_target_c, _target_r, grid_elev[_target_c][_target_r], cam_x, cam_y, zoom);
+        var _gy_s = iso_to_screen_y(_target_c, _target_r, grid_elev[_target_c][_target_r], cam_x, cam_y, zoom);
+        add_floating_text(_gx_s, _gy_s - 44, "ORBITAL IMPACT!", make_color_rgb(90, 240, 255));
+    }
+    return true;
 };
 
 // Check if crisis boss battle is active
@@ -4345,11 +4404,19 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         _hit_chance = clamp(_hit_chance + 15, 5, 99);
     } else if (_atk_is_veh && !_def_is_veh) {
         var _def_is_elite_armor = (variable_struct_get(_def, "is_masterwork") ?? false) || (_def.components.torso.max >= 650);
-        if (_is_hit && _def_is_elite_armor && irandom(99) < 55) {
+        var _rico_b = variable_struct_get(_def, "ricochet_bonus") ?? 0;
+        if (_is_hit && (_def_is_elite_armor || _rico_b > 0) && irandom(99) < min(85, (_def_is_elite_armor ? 55 : 0) + _rico_b)) {
             _is_ricochet = true;
             _raw_dmg = 0;
         } else {
             _raw_dmg = max(12, floor(_raw_dmg * 0.40));
+        }
+    } else if (!_def_is_veh && _is_hit && (_wpn_type == "BALLISTIC" || _wpn_type == "ORDNANCE")) {
+        // Custom Crucible KINETIC_RICOCHET Alloy Trait: deflects ballistic rounds even from rival Mobile Suits!
+        var _rico_ms = variable_struct_get(_def, "ricochet_bonus") ?? 0;
+        if (_rico_ms > 0 && irandom(99) < _rico_ms) {
+            _is_ricochet = true;
+            _raw_dmg = 0;
         }
     }
     // Anti-Ship & Fortified Ordnance Research Hook (tech_wpn_anti_ship_torpedo)
@@ -4915,6 +4982,10 @@ update_battle_cinematic = function() {
                     x: 1026, y: 410, color: make_color_rgb(100, 240, 255),
                     scale: 1.30, alpha: 1.0, timer: 68
                 });
+                var _rx_hex = iso_to_screen_x(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
+                var _ry_hex = iso_to_screen_y(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
+                add_floating_text(_rx_hex, _ry_hex - 54, "★ RICOCHET! 0 DMG ★", make_color_rgb(100, 240, 255));
+                screen_shake = max(screen_shake, 7.0);
                 add_log("[ARMOR RICOCHET!] Conventional round deflected cleanly off " + _def.callsign + "'s alloy glacis (0 DMG)!");
                 if (!trial_bark_ricochet) {
                     trial_bark_ricochet = true;
@@ -5579,7 +5650,15 @@ cast_spirit_command = function(_u, _cmd_id) {
     var _sp_sx = iso_to_screen_x(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
     var _sp_sy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
     add_floating_text(_sp_sx, _sp_sy - 52, "SPIRIT: " + _lbl + "!", make_color_rgb(255, 220, 90));
-    scr_audio_play_ui("confirm");
+    if (_cmd_id == "VALOR") {
+        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", "FULL REACTOR OUTPUT — DON'T BLINK!");
+    } else if (_cmd_id == "BULLSEYE") {
+        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", "TARGETING LOCKED — ZERO MISS!");
+    } else if (_cmd_id == "MIRAGE") {
+        trigger_srw_cutin(_u, "SPIRIT // MIRAGE", "TRY HITTING MY AFTERIMAGE!");
+    } else {
+        scr_audio_play_ui("confirm");
+    }
     spirit_tray_open = false;
     recalculate_moves();
     return true;

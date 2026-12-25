@@ -668,10 +668,11 @@ if (combat_tactics_open) {
     var _tt_x = _act_x + _act_w - _tt_w;
     scr_draw_snes_panel(_tt_x, _tt_y, _tt_w, _tt_h, "", make_color_rgb(90, 150, 210), false, 0.04);
 
+    var _orb_lbl = !orbital_support_in_range ? "[O] ORBITAL (FAR)" : ("[O] ORBITAL (" + string(orbital_charges_left) + ")");
     var _adv_cmds = [
         { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Separate individual mechs out of a stacked hex." },
         { label: "[R] REORDER", reorg_action: true, tip: "REORDER [R]: Swap front-row Vanguard (1-3) and back-row Support (4-6)." },
-        { label: "[O] ORBITAL", orbital_strike: true, tip: "ORBITAL [O]: Call a flagship strike from orbit on the target area." },
+        { label: _orb_lbl, orbital_strike: true, tip: "ORBITAL [O]: Fire USN-X Hephaestus 600mm Mass-Driver (requires ship <=1 hop on War Map)." },
         { label: auto_combat_enabled ? "[U] AUTO: ON" : "[U] AUTO-BATTLE", auto_sim: true, tip: "AUTO-BATTLE [U]: Let the AI control your squad automatically." }
     ];
     var _an = array_length(_adv_cmds);

@@ -32,11 +32,26 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
-// 1. Screen Shake & Dampening + SRW Cut-In Timer
+// 1. Screen Shake & Dampening + SRW Cut-In Timer + Orbital Lance FX
 screen_shake = max(0.0, screen_shake - 0.65);
 if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) {
     srw_cutin.timer--;
     if (srw_cutin.timer <= 0) srw_cutin.active = false;
+}
+if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
+    orbital_fx.timer--;
+    if (orbital_fx.timer <= 0) orbital_fx.active = false;
+}
+// Direct [O] Orbital Fire Support Hotkey (fires on hovered hostile hex or targeted enemy!)
+if (keyboard_check_pressed(ord("O")) && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+    if (hover_c >= 0 && hover_r >= 0 && array_length(get_stack_at_tile(hover_c, hover_r, "HOSTILE")) > 0) {
+        call_flagship_orbital_strike(hover_c, hover_r);
+    } else if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
+        call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
+    } else {
+        scr_audio_play_ui("cancel");
+        add_log("[ORBITAL] Hover an enemy hex and press [O] to call USN-X Hephaestus 600mm Mass-Driver!");
+    }
 }
 
 // 2. Update Floating Combat Texts
