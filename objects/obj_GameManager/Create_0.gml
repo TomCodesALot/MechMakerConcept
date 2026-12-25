@@ -1284,6 +1284,49 @@ emergency_fuel_siphon = function() {
     end_turn();
 };
 
+/// @function get_forge_upgrade_tier()
+get_forge_upgrade_tier = function() {
+    if (!variable_struct_exists(facilities, "forge_upgrade_tier")) facilities.forge_upgrade_tier = 0;
+    return clamp(facilities.forge_upgrade_tier, 0, 5);
+};
+
+/// @function get_forge_upgrade_spec(_tier)
+get_forge_upgrade_spec = function(_tier) {
+    switch (_tier) {
+        case 1: return { tier: 1, name: "Optical Spectrometer",    cost_cr: 15000,  w: 4,  c: 0, tr: 0, fx: 0, perk: "Live WARMER/COOLER/PSI Hints on ??? Formulas" };
+        case 2: return { tier: 2, name: "Acid Leach & PID",        cost_cr: 30000,  w: 6,  c: 4, tr: 0, fx: 0, perk: "Acid Leach 1.12x | -40% Volatility | +35% S-Quench Bar" };
+        case 3: return { tier: 3, name: "Cryo-Mag Injector",       cost_cr: 45000,  w: 8,  c: 0, tr: 0, fx: 4, perk: "+1 Dual-Yield S-Quench Ingot | +25% Dopant Potency" };
+        case 4: return { tier: 4, name: "Centrifuge Telemetry",    cost_cr: 75000,  w: 10, c: 0, tr: 4, fx: 0, perk: "Centrifuge 1.25x | Exact Temp/PSI + [AUTO-TUNE]" };
+        case 5: return { tier: 5, name: "Zero-G Batch Crucible",   cost_cr: 120000, w: 12, c: 0, tr: 6, fx: 6, perk: "[COOK x5] Zero-Volatility Batch | +15% Base Purity" };
+    }
+    return { tier: 0, name: "Derelict Furnace", cost_cr: 0, w: 0, c: 0, tr: 0, fx: 0, perk: "Jaw Crusher 1.0x | Blind Discovery" };
+};
+
+/// @function upgrade_forge_hardware()
+upgrade_forge_hardware = function() {
+    var _cur = get_forge_upgrade_tier();
+    if (_cur >= 5) return { ok: false, msg: "FORGE HARDWARE ALREADY AT MAX LV.5!" };
+    var _sp = get_forge_upgrade_spec(_cur + 1);
+    if (funds < _sp.cost_cr) return { ok: false, msg: "NEED " + string(_sp.cost_cr) + " Cr FOR LV." + string(_sp.tier) + " " + string_upper(_sp.name) + "!" };
+    if (get_raw_material("mat_tungsten") < _sp.w) return { ok: false, msg: "NEED " + string(_sp.w) + "x TUNGSTEN (W)!" };
+    if (get_raw_material("mat_silica_carb") < _sp.c) return { ok: false, msg: "NEED " + string(_sp.c) + "x SILICA (C)!" };
+    if (get_raw_material("mat_tritium") < _sp.tr) return { ok: false, msg: "NEED " + string(_sp.tr) + "x TRITIUM (Tr)!" };
+    if (get_raw_material("mat_syn_flux") < _sp.fx) return { ok: false, msg: "NEED " + string(_sp.fx) + "x FLUX (Fx)!" };
+
+    spend_funds(_sp.cost_cr);
+    if (_sp.w > 0)  add_raw_material("mat_tungsten", -_sp.w);
+    if (_sp.c > 0)  add_raw_material("mat_silica_carb", -_sp.c);
+    if (_sp.tr > 0) add_raw_material("mat_tritium", -_sp.tr);
+    if (_sp.fx > 0) add_raw_material("mat_syn_flux", -_sp.fx);
+
+    facilities.forge_upgrade_tier = _sp.tier;
+    facilities.crucible_tier = max(facilities.crucible_tier, (_sp.tier >= 4) ? 3 : ((_sp.tier >= 2) ? 2 : 1));
+    scr_audio_play_sfx(snd_discovery_fanfare, 0.95, 0.02);
+    scr_audio_play_sfx(snd_ui_stamp, 0.90, 0.04);
+    array_push(last_turn_events, "* FOUNDRY UPGRADE LV." + string(_sp.tier) + ": " + _sp.name + " installed (" + _sp.perk + ")!");
+    return { ok: true, msg: "FORGE UPGRADED TO LV." + string(_sp.tier) + ": " + string_upper(_sp.name) + "!" };
+};
+
 /// @function is_faction_trial_in_range(_faction_id)
 /// @description Returns true if USN-X Hephaestus is within 2 hops of any sector controlled by _faction_id.
 is_faction_trial_in_range = function(_faction_id) {
@@ -1762,6 +1805,7 @@ toggle_sortie_mech = function(_mech_idx) {
 // 6. Base Facility Upgrades & Roster (docs/07_base_management.md)
 facilities = {
     crucible_tier: 1,             // Tier 1: Max 3000°C, 2000 PSI; Tier 2: Max 6000°C, 10,000 PSI
+    forge_upgrade_tier: 0,        // Unified 5-Tier Forge Track (0=Derelict .. 5=Zero-G Industrial Crucible)
     containment_shielding: false, // Prevents catastrophic lab damage on breach
     assembly_lines: 1,            // Number of concurrent manufacturing bays (up to 4)
     hangar_bays: 1,               // Hangar capacity bays for mobile suits

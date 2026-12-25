@@ -408,7 +408,9 @@ crucible_heat = function(_delta) {
     scr_audio_play_sfx(snd_plasma_weld, 0.6, 0.08);
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
     if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        volatility_meter = clamp(volatility_meter + (_delta * 0.02), 0, 100);
+        var _ft = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+        var _v_mult = (_ft >= 5) ? 0.0 : ((_ft >= 2) ? 0.60 : 1.0);
+        volatility_meter = clamp(volatility_meter + (_delta * 0.02 * _v_mult), 0, 100);
     }
 };
 
@@ -422,7 +424,9 @@ crucible_compress = function(_delta) {
     crucible_pressure_psi = clamp(crucible_pressure_psi + _delta, 14.7, 10000.0);
     scr_audio_play_sfx(snd_hydraulic_press, 0.7, 0.05);
     if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        volatility_meter = clamp(volatility_meter + (_delta * 0.02), 0, 100);
+        var _ft2 = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+        var _v_mult2 = (_ft2 >= 5) ? 0.0 : ((_ft2 >= 2) ? 0.60 : 1.0);
+        volatility_meter = clamp(volatility_meter + (_delta * 0.02 * _v_mult2), 0, 100);
     }
 };
 
@@ -597,8 +601,11 @@ crucible_execute_synthesis = function() {
         }
     }
 
-    // 5. Procedural Combinatorial Metallurgy Engine (Quench Baths + Rare Element Dopants + Trait Synthesizer!)
-    var _pmult = refinery_purity_mult * quench_bonus_mult;
+    // 5. Procedural Combinatorial Metallurgy Engine (Quench Baths + Rare Element Dopants + 5-Tier Forge Upgrades!)
+    var _ft_syn = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+    var _dop_boost = (_ft_syn >= 3 && crucible_dopant_id != "") ? 1.25 : 1.0;
+    var _lv5_boost = (_ft_syn >= 5) ? 1.15 : 1.0;
+    var _pmult = refinery_purity_mult * quench_bonus_mult * _dop_boost * _lv5_boost;
     var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, _pmult, crucible_dopant_id);
     if (_discovery.is_failure) {
         crucible_shake = 18.0;
@@ -692,7 +699,10 @@ crucible_resolve_quench = function() {
     quench_active = false;
     var _g_lo = (crucible_process_method == "OIL_QUENCH") ? 0.38 : ((crucible_process_method == "CRYO_LN2") ? 0.45 : 0.42);
     var _g_hi = (crucible_process_method == "OIL_QUENCH") ? 0.62 : ((crucible_process_method == "CRYO_LN2") ? 0.55 : 0.58);
-    var _in_green = (quench_cursor >= _g_lo && quench_cursor <= _g_hi);
+    var _ft_q = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+    var _g_lo_adj = (_ft_q >= 2) ? 0.38 : _g_lo;
+    var _g_hi_adj = (_ft_q >= 2) ? 0.62 : _g_hi;
+    var _in_green = (quench_cursor >= _g_lo_adj && quench_cursor <= _g_hi_adj);
     var _in_yellow = (quench_cursor >= 0.28 && quench_cursor <= 0.72);
 
     if (quench_mode == "DRILL") {
@@ -768,7 +778,7 @@ crucible_resolve_quench = function() {
     if (_in_green || (crucible_overclock_enabled && (quench_mode == "ALLOY" || quench_mode == "QUENCH") && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
         quench_last_grade = "S";
         quench_bonus_mult = crucible_overclock_enabled ? 1.35 : 1.20;
-        quench_bonus_yield = crucible_overclock_enabled ? 2 : 1;
+        quench_bonus_yield = (crucible_overclock_enabled ? 2 : 1) + ((_ft_q >= 3) ? 1 : 0);
         if (crucible_overclock_enabled) crucible_shake = max(crucible_shake, 6);
         scr_audio_play_ui("confirm");
     } else if (_in_yellow) {

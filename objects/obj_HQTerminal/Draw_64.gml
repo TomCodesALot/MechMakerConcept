@@ -3509,6 +3509,8 @@ if (active_tab == 0) {
             if (quench_active) crucible_resolve_quench();
             else crucible_start_quench_cook();
         }
+        var _ft_ui = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+        var _batch_cnt = (_ft_ui >= 5) ? 5 : 3;
         var _ck3_x = _syn_btn_x + 332;
         var _ck3_w = 104;
         var _ck3_hov = (_mx >= _ck3_x && _mx <= _ck3_x + _ck3_w && _my >= _exec_y && _my <= _exec_y + 38);
@@ -3520,30 +3522,31 @@ if (active_tab == 0) {
                 for (var cki = 0; cki < 4; cki++) {
                     var _req_one = variable_struct_get(crucible_batch, _ck_keys[cki]);
                     _tot_load += _req_one;
-                    if (_req_one > 0 && obj_GameManager.get_raw_material(_ck_keys[cki]) < _req_one * 2) {
+                    if (_req_one > 0 && obj_GameManager.get_raw_material(_ck_keys[cki]) < _req_one * (_batch_cnt - 1)) {
                         _ok_x3 = false;
                     }
                 }
                 if (_tot_load <= 0) _ok_x3 = false;
             }
             if (_ok_x3) {
-                crucible_repeat_queue = 2;
+                crucible_repeat_queue = _batch_cnt - 1;
                 crucible_start_quench_cook();
-                show_toast("CRUCIBLE AUTO-REPEAT: 3x Batch Sequence Started!", c_lime);
+                show_toast("CRUCIBLE AUTO-REPEAT: " + string(_batch_cnt) + "x Batch Sequence Started!", c_lime);
             } else {
-                show_toast("COOK x3: Load hopper & ensure 3x raw ore stock!", c_orange);
+                show_toast("COOK x" + string(_batch_cnt) + ": Load hopper & ensure " + string(_batch_cnt) + "x raw ore stock!", c_orange);
             }
         }
-        scr_draw_snes_button(_ck3_x, _exec_y, _ck3_w, 38, (crucible_repeat_queue > 0) ? ("AUTO: +" + string(crucible_repeat_queue)) : "[COOK x3]", _ck3_hov, (crucible_repeat_queue > 0), make_color_rgb(240, 180, 60));
+        scr_draw_snes_button(_ck3_x, _exec_y, _ck3_w, 38, (crucible_repeat_queue > 0) ? ("AUTO: +" + string(crucible_repeat_queue)) : ("[COOK x" + string(_batch_cnt) + "]"), _ck3_hov, (crucible_repeat_queue > 0), make_color_rgb(240, 180, 60));
         if (quench_active) {
-            // Draw interactive Thermal Quench Timing Bar inside the button!
+            // Draw interactive Thermal Quench Timing Bar inside the button (Lv.2+ widens S-sweet spot!)
             draw_set_color(make_color_rgb(18, 24, 34));
             draw_rectangle(_syn_btn_x, _exec_y, _syn_btn_x + _syn_btn_w, _exec_y + 38, false);
-            // Yellow A-Zone (0.28..0.72) & Green S-Sweet-Spot (0.42..0.58)
             draw_set_color(make_color_rgb(150, 115, 25));
             draw_rectangle(_syn_btn_x + _syn_btn_w * 0.28, _exec_y + 3, _syn_btn_x + _syn_btn_w * 0.72, _exec_y + 35, false);
+            var _q_gl = (_ft_ui >= 2) ? 0.38 : 0.42;
+            var _q_gh = (_ft_ui >= 2) ? 0.62 : 0.58;
             draw_set_color(make_color_rgb(40, 190, 95));
-            draw_rectangle(_syn_btn_x + _syn_btn_w * 0.42, _exec_y + 3, _syn_btn_x + _syn_btn_w * 0.58, _exec_y + 35, false);
+            draw_rectangle(_syn_btn_x + _syn_btn_w * _q_gl, _exec_y + 3, _syn_btn_x + _syn_btn_w * _q_gh, _exec_y + 35, false);
             // Moving Cursor Needle
             var _q_cx = _syn_btn_x + quench_cursor * _syn_btn_w;
             draw_set_color(c_white);
@@ -3632,20 +3635,21 @@ if (active_tab == 0) {
             scr_draw_snes_button(_pmx, _pm_y, 98, 22, _pme.ok ? _pme.lbl : ("LCK:" + _pme.lbl), _pm_hov, _pm_sel, _pme.ok ? make_color_rgb(80, 190, 255) : make_color_rgb(140, 70, 70));
         }
 
-        // Refinery Method + Slag Recovery Button
+        // Refinery Method + Slag Recovery Button (Unified with 5-Tier Forge Upgrade Track!)
         var _ref_names = ["CRUSH 1.0x", "LEACH 1.12x", "CENTRI 1.25x"];
         var _ref_x = _win_x + 412;
         var _ref_hov = (_mx >= _ref_x && _mx <= _ref_x + 92 && _my >= _pm_y && _my <= _pm_y + 22);
+        var _ft_ref = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
         if (_ref_hov && _click) {
             var _next_ref = (refinery_method_idx + 1) mod 3;
-            if (_next_ref == 0 || (_next_ref == 1 && _mtier >= 1) || (_next_ref == 2 && _mtier >= 2)) {
+            if (_next_ref == 0 || (_next_ref == 1 && _ft_ref >= 2) || (_next_ref == 2 && _ft_ref >= 4)) {
                 refinery_method_idx = _next_ref;
                 refinery_purity_mult = (refinery_method_idx == 2) ? 1.25 : ((refinery_method_idx == 1) ? 1.12 : 1.0);
                 scr_audio_play_ui("select");
             } else {
                 refinery_method_idx = 0;
                 refinery_purity_mult = 1.0;
-                show_toast("CENTRIFUGE LOCKED: Requires Mining Tech Tier 2!", c_orange);
+                show_toast((_next_ref == 1) ? "ACID LEACH LOCKED: Upgrade Forge to Lv.2!" : "CENTRIFUGE LOCKED: Upgrade Forge to Lv.4!", c_orange);
             }
         }
         scr_draw_snes_button(_ref_x, _pm_y, 92, 22, _ref_names[refinery_method_idx], _ref_hov, false, make_color_rgb(200, 170, 70));
@@ -3783,42 +3787,45 @@ if (active_tab == 0) {
             }
             var _temp_ok = (crucible_temp_c >= _tgt_t_min && crucible_temp_c <= _tgt_t_max);
             var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
-            var _sens_tier = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "crucible_tier")) ? clamp(obj_GameManager.facilities.crucible_tier, 1, 3) : 1;
+            var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+            var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
 
-            // 2. Render Live Stoichiometric Reaction Plaque (with Tiered Crucible Sensor Upgrades: T1 Hints -> T2 Band -> T3 Exact + Auto-Tune!)
+            // 2. Render Live Stoichiometric Reaction Plaque (Unified 5-Tier Forge Hardware Upgrade Track!)
             var _bw_y = _met_y + 44;
-            var _sens_lbl = (_sens_tier >= 3) ? "QUANTUM MASS-SPEC [T3]" : ((_sens_tier == 2) ? "SPECTROMETER [T2]" : "ANALOG PYROMETER [T1]");
-            scr_draw_snes_panel(_met_x + 16, _bw_y, _met_w - 32, 116, "REACTION SENSOR // " + _sens_lbl, make_color_rgb(100, 220, 255), true);
+            scr_draw_snes_panel(_met_x + 16, _bw_y, _met_w - 32, 116, "FORGE LV." + string(_ft_lv) + " // " + string_upper(_ft_cur_sp.name), make_color_rgb(100, 220, 255), true);
 
-            // Sensor Upgrade Button (T1->T2: 25k Cr | T2->T3: 60k Cr) or [AUTO-TUNE] at T3!
-            if (_sens_tier < 3) {
-                var _up_cost = (_sens_tier == 1) ? 25000 : 60000;
-                var _up_x = _met_x + _met_w - 178;
+            // Unified 5-Tier Forge Upgrade Button (Lv.0 -> Lv.5) + [AUTO-TUNE] at Lv.4+
+            if (_ft_lv < 5 && instance_exists(obj_GameManager)) {
+                var _nxt_sp = obj_GameManager.get_forge_upgrade_spec(_ft_lv + 1);
+                var _up_w = (_ft_lv >= 4) ? 156 : 196;
+                var _up_x = _met_x + _met_w - (_up_w + 22);
                 var _up_y = _bw_y + 4;
-                var _up_hov = (_mx >= _up_x && _mx <= _up_x + 156 && _my >= _up_y && _my <= _up_y + 20);
-                if (_up_hov && _click && instance_exists(obj_GameManager)) {
-                    if (obj_GameManager.spend_funds(_up_cost)) {
-                        obj_GameManager.facilities.crucible_tier = _sens_tier + 1;
-                        scr_audio_play_ui("confirm");
-                        show_toast("CRUCIBLE SENSORS UPGRADED TO TIER " + string(_sens_tier + 1) + "!", c_lime);
+                var _up_hov = (_mx >= _up_x && _mx <= _up_x + _up_w && _my >= _up_y && _my <= _up_y + 20);
+                if (_up_hov && _click) {
+                    var _ures = obj_GameManager.upgrade_forge_hardware();
+                    show_toast(_ures.msg, _ures.ok ? c_lime : c_orange);
+                    if (_ures.ok) {
+                        var _n_lv = obj_GameManager.get_forge_upgrade_tier();
+                        if (_n_lv == 2 && refinery_method_idx < 1) { refinery_method_idx = 1; refinery_purity_mult = 1.12; }
+                        else if (_n_lv == 4 && refinery_method_idx < 2) { refinery_method_idx = 2; refinery_purity_mult = 1.25; }
                     } else {
                         scr_audio_play_ui("cancel");
-                        show_toast("NEED " + string(_up_cost) + " Cr TO UPGRADE CRUCIBLE SENSORS!", c_red);
                     }
                 }
-                scr_draw_snes_button(_up_x, _up_y, 156, 20, "UPGRADE T" + string(_sens_tier + 1) + " (" + string(_up_cost div 1000) + "k)", _up_hov, false, make_color_rgb(255, 205, 70));
-            } else {
-                var _at_x = _met_x + _met_w - 134;
+                scr_draw_snes_button(_up_x, _up_y, _up_w, 20, "UPGRADE LV." + string(_nxt_sp.tier) + " (" + string(_nxt_sp.cost_cr div 1000) + "k+" + string(_nxt_sp.w) + "W)", _up_hov, false, make_color_rgb(255, 205, 70));
+            }
+            if (_ft_lv >= 4) {
+                var _at_x = _met_x + _met_w - ((_ft_lv < 5) ? 286 : 134);
                 var _at_y = _bw_y + 4;
-                var _at_hov = (_mx >= _at_x && _mx <= _at_x + 112 && _my >= _at_y && _my <= _at_y + 20);
+                var _at_hov = (_mx >= _at_x && _mx <= _at_x + 102 && _my >= _at_y && _my <= _at_y + 20);
                 if (_at_hov && _click) {
                     crucible_temp_c = floor((_tgt_t_min + _tgt_t_max) * 0.5);
                     crucible_pressure_psi = floor((_tgt_p_min + _tgt_p_max) * 0.5);
                     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
                     scr_audio_play_ui("select");
-                    show_toast("QUANTUM MASS-SPEC AUTO-TUNED TO EXACT OPTIMUM!", c_aqua);
+                    show_toast("LV.4 AUTO-TELEMETRY TUNED TO EXACT OPTIMUM!", c_aqua);
                 }
-                scr_draw_snes_button(_at_x, _at_y, 112, 20, "[AUTO-TUNE]", _at_hov, false, make_color_rgb(80, 240, 255));
+                scr_draw_snes_button(_at_x, _at_y, 102, 20, "[AUTO-TUNE]", _at_hov, false, make_color_rgb(80, 240, 255));
             }
 
             // Ingot Swatch Preview
@@ -3832,21 +3839,19 @@ if (active_tab == 0) {
             draw_set_color(make_color_rgb(255, 215, 80));
             draw_text_transformed(_met_x + 150, _bw_y + 32, _tgt_hdr, min(0.84, (_met_w - 172) / max(1, string_width(_tgt_hdr))), 0.84, 0);
 
-            // Tiered Sensor Readout: T1 = Hot/Cold Directional Hints | T2 = Approximate Band | T3 = Exact Target Numbers!
+            // Unified 5-Tier Sensor Readout: Lv.0 Blind | Lv.1-3 Directional Hints | Lv.4-5 Exact Optimal Windows!
             var _stat_t_str = "";
             var _stat_p_str = "";
             if (_batch_tot <= 0) {
                 _stat_t_str = "[TEMP: LOAD ORE FIRST]";
                 _stat_p_str = "[PRESS: STANDBY]";
-            } else if (_sens_tier == 1 && !_is_known_tgt) {
+            } else if (_ft_lv == 0 && !_is_known_tgt) {
+                _stat_t_str = "[TEMP: BLIND — UPGRADE LV.1]";
+                _stat_p_str = "[PRESS: UNCALIBRATED]";
+            } else if (_ft_lv < 4 && !_is_known_tgt) {
                 var _t_gap = (crucible_temp_c < _tgt_t_min) ? (_tgt_t_min - crucible_temp_c) : ((crucible_temp_c > _tgt_t_max) ? (crucible_temp_c - _tgt_t_max) : 0);
-                _stat_t_str = _temp_ok ? "[TEMP: ★ SWEET SPOT ★]" : ((crucible_temp_c < _tgt_t_min) ? ((_t_gap > 600) ? "[TEMP: COLD ▲▲ HEAT UP]" : "[TEMP: WARMING ▲ MORE HEAT]") : "[TEMP: TOO HOT ▼ COOL DOWN]");
-                _stat_p_str = _psi_ok ? "[PRESS: ★ LOCKED ★]" : ((crucible_pressure_psi < _tgt_p_min) ? "[PRESS: LOW ▲ COMPRESS]" : "[PRESS: HIGH ▼ VENT]");
-            } else if (_sens_tier == 2 && !_is_known_tgt) {
-                var _t_mid = round(((_tgt_t_min + _tgt_t_max) * 0.5) / 100) * 100;
-                var _p_mid = round(((_tgt_p_min + _tgt_p_max) * 0.5) / 200) * 200;
-                _stat_t_str = _temp_ok ? ("[TEMP: ★ ~" + string(_t_mid) + "°C OK ★]") : ((crucible_temp_c < _tgt_t_min) ? ("[TEMP ▲ ~" + string(_t_mid) + "°C]") : ("[TEMP ▼ ~" + string(_t_mid) + "°C]"));
-                _stat_p_str = _psi_ok ? "[PRESS: ★ LOCKED ★]" : ((crucible_pressure_psi < _tgt_p_min) ? ("[PRESS ▲ ~" + string(_p_mid) + "]") : ("[PRESS ▼ ~" + string(_p_mid) + "]"));
+                _stat_t_str = _temp_ok ? "[TEMP: ★ SWEET SPOT ★]" : ((crucible_temp_c < _tgt_t_min) ? ((_t_gap > 600) ? "[TEMP: COLD ▲▲ HEAT UP]" : "[TEMP: WARMER ▲ HEAT]") : "[TEMP: TOO HOT ▼ COOL]");
+                _stat_p_str = _psi_ok ? "[PRESS: ★ LOCKED ★]" : ((crucible_pressure_psi < _tgt_p_min) ? "[PRESS: HIGHER PSI ▲]" : "[PRESS: VENT PSI ▼]");
             } else {
                 _stat_t_str = _temp_ok ? ("[TEMP: OPTIMAL " + string(floor(crucible_temp_c)) + "°C]") : ((crucible_temp_c < _tgt_t_min) ? ("[NEED " + string(_tgt_t_min) + "-" + string(_tgt_t_max) + "°C ▲]") : ("[OVER " + string(_tgt_t_max) + "°C ▼]"));
                 _stat_p_str = _psi_ok ? "[PRESS: OPTIMAL]" : ((crucible_pressure_psi < _tgt_p_min) ? ("[NEED >" + string(_tgt_p_min) + " PSI ▲]") : ("[LIMIT <" + string(_tgt_p_max) + " PSI ▼]"));
