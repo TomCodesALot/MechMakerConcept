@@ -35,13 +35,13 @@
 ## 3. Master Mobile Suit Godprint Catalog
 
 ### A. Player PMC Curated Foundry Lineages (Unified Mech Builder Silhouettes)
-| ID / Sprite | Designation | Archetype | Visual Silhouette & Signature Kit |
-|---|---|---|---|
-| `spr_ms_pmc_aegis_visor` | **Aegis Visor** | Balanced Mainstay | Iconic glowing cyan rectangular visor head, angular shoulder pauldrons, matte battle rifle + forearm buckler. |
-| `spr_ms_pmc_colossus_forge` | **Colossus Forge** | Heavy Assault | Broad fortress shoulders, reinforced chest glacis, heavy hydraulic legs, autocannon / heavy cannon mount. |
-| `spr_ms_pmc_stratos_vector` | **Stratos Vector** | High-Speed Interceptor | Swept twin-fin vernier backpack, tapered aerodynamic shins, high-output beam carbine & plasma saber. |
-| `spr_ms_ironclad_idle` | **GHA-07 Ironclad** | Starter Heavy Biped | Classic FN FAL–inspired 120mm battle rifle (chunky flush box mag), battered olive armor, heavy forearm shield. |
-| `spr_ms_centurion_idle` | **TH-C02 Centurion** | Shock Breacher | Spartan crest head, rotary chain vulcan / thermal gladius, heavy tower shield braced low. |
+| ID / Sprite | Designation | Archetype | Visual Silhouette & Signature Kit | Wave A GBA-SRW Status |
+|---|---|---|---|---|
+| `spr_ms_pmc_aegis_visor` | **Aegis Visor** | Balanced Mainstay | Iconic glowing cyan rectangular visor head, angular shoulder pauldrons, matte battle rifle + forearm buckler. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_ms_pmc_colossus_forge` | **Colossus Forge** | Heavy Assault | Broad fortress shoulders, reinforced chest glacis, heavy hydraulic legs, autocannon / heavy cannon mount. | ⏳ Queued (Wave A) |
+| `spr_ms_pmc_stratos_vector` | **Stratos Vector** | High-Speed Interceptor | Swept twin-fin vernier backpack, tapered aerodynamic shins, high-output beam carbine & plasma saber. | ⏳ Queued (Wave A) |
+| `spr_ms_ironclad_idle` | **GHA-07 Ironclad** | Starter Heavy Biped | Classic FN FAL–inspired 120mm battle rifle (chunky flush box mag), battered olive armor, heavy forearm shield. | ⏳ Queued (Wave C) |
+| `spr_ms_centurion_idle` | **TH-C02 Centurion** | Shock Breacher | Spartan crest head, rotary chain vulcan / thermal gladius, heavy tower shield braced low. | ⏳ Queued (Wave C) |
 
 ### B. Terran Coalition (`faction_a`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
