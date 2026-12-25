@@ -16,6 +16,8 @@ if (!instance_exists(obj_DebugManager)) instance_create_depth(0, 0, -9999, obj_D
 
 // 1. Navigation State
 display_set_gui_size(1366, 768);
+last_win_w = -1;
+last_win_h = -1;
 active_tab = 3; // Default to Strategic War Room Centerpiece (Gihren's Greed Style)              // 0 = R&D Lab, 1 = Factory Floor, 2 = Contracts, 3 = War Map
 show_advanced_ops = false; // Streamlined 3-Deck Core Loop vs Full 6-Deck Ops
 title_has_save = (file_exists("pmc_save_slot_1.json") || file_exists("pmc_save_slot_2.json") || file_exists("pmc_save_slot_3.json") || file_exists("pmc_autosave.json"));

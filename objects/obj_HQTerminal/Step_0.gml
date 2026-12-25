@@ -2,6 +2,23 @@
 // Turn-based UI controller, discrete draggable inputs, and spark particle dynamics
 // Strictly adheres to docs/02_alloy_chemistry.md, docs/03_prototyping_minigames.md & docs/09_ui_ux_flow.md
 
+// 0. Responsive Window / Maximize / Fullscreen Sync (keeps GUI & mouse 1:1 at any resolution!)
+if (keyboard_check_pressed(vk_f11) || (keyboard_check(vk_alt) && keyboard_check_pressed(vk_enter))) {
+    window_set_fullscreen(!window_get_fullscreen());
+    last_win_w = -1;
+}
+var _cur_ww = window_get_width();
+var _cur_wh = window_get_height();
+if (_cur_ww > 0 && _cur_wh > 0 && (_cur_ww != last_win_w || _cur_wh != last_win_h)) {
+    last_win_w = _cur_ww;
+    last_win_h = _cur_wh;
+    if (surface_exists(application_surface)) {
+        surface_resize(application_surface, _cur_ww, _cur_wh);
+    }
+    display_set_gui_size(1366, 768);
+    display_set_gui_maximize(_cur_ww / 1366.0, _cur_wh / 768.0, 0, 0);
+}
+
 // 1. Toast & Alert Timers
 if (toast_timer > 0) toast_timer--;
 

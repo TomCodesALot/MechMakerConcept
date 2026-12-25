@@ -1,3 +1,20 @@
+// 0. Responsive Window / Maximize / Fullscreen Sync (keeps GUI & mouse 1:1 at any resolution!)
+if (keyboard_check_pressed(vk_f11) || (keyboard_check(vk_alt) && keyboard_check_pressed(vk_enter))) {
+    window_set_fullscreen(!window_get_fullscreen());
+    last_win_w = -1;
+}
+var _cur_ww = window_get_width();
+var _cur_wh = window_get_height();
+if (_cur_ww > 0 && _cur_wh > 0 && (_cur_ww != last_win_w || _cur_wh != last_win_h)) {
+    last_win_w = _cur_ww;
+    last_win_h = _cur_wh;
+    if (surface_exists(application_surface)) {
+        surface_resize(application_surface, _cur_ww, _cur_wh);
+    }
+    display_set_gui_size(1366, 768);
+    display_set_gui_maximize(_cur_ww / 1366.0, _cur_wh / 768.0, 0, 0);
+}
+
 // Prometheus Catalyst: Check maiden mobile suit sortie
 if (instance_exists(obj_GameManager) && !obj_GameManager.first_mobile_suit_deployed) {
     if (array_length(units) > 0 && units[0].team == "ALLIED" && (!variable_struct_exists(units[0], "is_vehicle") || !units[0].is_vehicle)) {
