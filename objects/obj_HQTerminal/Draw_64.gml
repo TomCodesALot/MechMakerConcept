@@ -7475,10 +7475,10 @@ else if (active_tab == 2) {
                     // Render Animated Preview of Incumbent Mass Production Chassis (docs/29)
                     scr_draw_animated_mobile_suit(_inc.id, _col2_x + _col2_w - 75, _cmp_y + 98, 0.65, -1, "idle");
 
-                    var _cand_arm = !is_undefined(_cur_cand) ? _cur_cand.armor_rating : 0;
-                    var _cand_pwr = !is_undefined(_cur_cand) ? _cur_cand.power_output : 0;
-                    var _cand_spd = !is_undefined(_cur_cand) ? _cur_cand.speed : 0;
-                    var _cand_cr = !is_undefined(_cur_cand) ? _cur_cand.combat_rating : 0;
+                    var _cand_arm = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "armor_rating") ?? 700) : 0;
+                    var _cand_pwr = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "power_output") ?? (variable_struct_get(_cur_cand, "net_power") ?? 25)) : 0;
+                    var _cand_spd = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "speed") ?? (variable_struct_get(_cur_cand, "boost_speed") ?? 55)) : 0;
+                    var _cand_cr  = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "combat_rating") ?? 50) : 0;
 
                     var _rows = [
                         { label: "1. Armor Plating", c_val: string(_cand_arm) + " HP", i_val: string(_inc.armor) + " HP", pass: (_cand_arm >= _inc.armor) },
