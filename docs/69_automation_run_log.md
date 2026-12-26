@@ -1,6 +1,25 @@
-# Document 69: Scheduled Automation Run Log (`MechMakerConcept`)
+# Document 69: Master Progress Scale & Scheduled Automation Run Log (`MechMakerConcept`)
 
-This file is the **single master ledger** updated automatically by all 5 daily background automations whenever they execute. Every scheduled run appends a timestamped row below and commits it cleanly to `origin/master` (so you can also pull `master` on any machine and immediately see what ran while you were away).
+This file is the **single executive dashboard & run ledger** updated automatically by all 10 daily background automations. Every morning at **6:30 AM ET**, the Handover Digest recalculates the Progress Scale below based on completed sprites, QA sweeps, UI polish, and feature commits.
+
+---
+
+## Overall Game Completion Progress Scale (Beta / Early Access Target)
+
+**OVERALL PROJECT READINESS: `[███████░░░] 72%` — Playable Alpha -> Beta Polish Phase**
+
+| Pillar / System | Progress | Status | What's Done vs. What's Left |
+|---|---|---|---|
+| **1. Core Onboarding & Salvager Opening Arc** | `[█████████░] 90%` | `NEAR DONE` | Done: Cold boot Title -> 3-Slide *USN-X Hephaestus* Discovery -> 0-Mech Crucible -> Pirate Boarding -> 3-Way Standoff -> First Trial. Left: Final pacing/dialogue polish. |
+| **2. Alloy Crucible & Metallurgy Foundry** | `[█████████░] 90%` | `NEAR DONE` | Done: Discovery Puzzle, 4 Quench Baths, Rare Element Dopants (118), Trait Synthesizer, Patent Royalties, Spec Tenders, Unified 5-Tier Forge Upgrades (`Lv.0->Lv.5`). Left: Icon polish. |
+| **3. Mobile Suit Builder & 5-Stage Calibration** | `[█████████░] 90%` | `NEAR DONE` | Done: 3 PMC Lineages, modular parts, S/A/B/C grades, overhauled 5-stage skill minigames (Arc Weld, Gyro Balance, ECM Optic Lock, Thermal Surge, 3-Shot Bore), S->A Mass Production. Left: Pass B Ace Custom Suits. |
+| **4. Animated Military Adoption Trials** | `[█████████░] 92%` | `DONE (CORE)` | Done: 4-stage animated per-faction showcases, rival Era-0->2 fly-offs, Pre-Trial Pilot Picker, PiP feed, Spy Counter-Bids, 3-way contract deals, Frontline Rollout. Left: Extra trial arenas/FX. |
+| **5. Strategic War Map & Movable `USN-X Hephaestus`** | `[████████░░] 85%` | `STRONG` | Done: Physical node movement (1–2 hops/turn), Orbital Transfer Jumps, Strict 2-Hop Sortie/Trial proximity, Local Sector Drilling, Interception Threat, Fuel Siphon, Billions-Scale Sol Population/Manpower/Conscription, War Score, `[WAR LEDGER]` & Peace Conferences. Left: Ship visual trails & Pass C Arms Race dashboard. |
+| **6. Tactical Hex Combat (`rm_combat`)** | `[████████░░] 82%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers. Left: Enemy AI tactics tuning & multi-frame GBA attack animations. |
+| **7. Endgame Crises & Geopolitical World** | `[████████░░] 78%` | `STRONG` | Done: 4 Original Last-Stand Faction Crises (*Operation Iron Rain*, *Project Titan-Graft Cyborgs*, *Phobos Grey Goo*, *Project Blackout Kill-Switch*) with 3 choices each + save persistence. Left: Optional Syndicate Kessler Shroud & Arms Embargo Coalition. |
+| **8. GBA-SRW Visual Art & Animation Suite** | `[███░░░░░░░] 30%` | `IN PROGRESS` | Done: 3/3 Player PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) upgraded to `160×160` GBA SRW pixel art. Left: Zeon Zaku–inspired `Ironclad`, 8 Era-0 Vehicles, Wave B Rival Suits & Portraits (**3x daily Art Sprints running automatically!**). |
+| **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████░░░░░] 55%` | `SPEC DONE` | Done: Full GML Audio Engine (`scr_audio_manager`, Crucible Quench Foley, Grid Falloff, Sidechain Ducking, streamed OGG `.yy`) + complete 6-BGM / 25-SFX prompt bible (`docs/68`). Left: Drop final Suno/Udio/ElevenLabs `.ogg`/`.wav` renders into `sounds/`. |
+| **10. QA, Persistence & Release Stability** | `[█████████░] 95%` | `LOCKED` | Done: All 8 Python QA suites passing (`0` errors / `0` issues), full Save/Load persistence, responsive fullscreen/maximize, automated Nightly Co-Dev Zip builder. Left: Final Windows `.exe` export smoke test. |
 
 ---
 
