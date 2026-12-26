@@ -21,6 +21,11 @@ This file is the **single executive dashboard & run ledger** updated automatical
 | **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████████░] 95%` | `NEAR DONE` | Done: Full GML Audio Engine + **5/6 full-length stereo SNES BGM `.ogg` tracks** + **all 25/25 synthesized 16-bit SNES mechanical & UI SFX live**. Left: `bgm_defeat_somber` (tomorrow's free Suno refresh). |
 | **10. QA, Persistence & Release Stability** | `[█████████░] 95%` | `LOCKED` | Done: All 8 Python QA suites passing (`0` errors / `0` issues), full Save/Load persistence, responsive fullscreen/maximize, automated Nightly Co-Dev Zip builder. Left: Final Windows `.exe` export smoke test. |
 
+### Queued Future Feature Passes
+- **Pass B — Pilot Affinity, Ace Custom Suits & Nemesis Grudges:** Pilots bond with your custom mechs for Ace perks, custom callsigns, post-battle banter & rival grudges.
+- **Pass C — Arms Dealer Geopolitics & Battlefield Salvage:** Live superpower Arms Race dashboard, faction embargoes/ultimatums & salvage enemy ace weapons/parts for your Mech Builder.
+- **Pass E — Civilization-Style Faction Leader Diplomatic Audience Rooms & Unique Faction Themes:** Full office/war-room backdrops (`Granite Deep Command`, `Zero-G Orbital Bridge`, `Shinsei Neon Penthouse`, `Scrapyard Cantina`, `Olympus Caldera Citadel`), large expressive leader portraits, and dynamic 16-bit SNES faction music crossfades (`docs/68` Part D) + final `bgm_defeat_somber.ogg`.
+
 ---
 
 ## Active Automation Schedule (`America/New_York`)
