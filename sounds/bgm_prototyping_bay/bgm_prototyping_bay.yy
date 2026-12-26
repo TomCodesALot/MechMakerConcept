@@ -10,7 +10,7 @@
   "compression":3,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":189.8000,
+  "duration":159.3000,
   "exportDir":"",
   "name":"bgm_prototyping_bay",
   "parent": {
