@@ -864,6 +864,32 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_text(_mw_x + 30, _mw_y + 110, "* Emergency med-evac: Lead pilot admitted to ICU (2 days).");
         draw_text(_mw_x + 30, _mw_y + 135, "* Deployed pilot morale reduced by -20.");
     }
+    // Pass B: Compact Post-Battle Ace Banter in AAR
+    var _aar_banter = "";
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_rival_aar_note") && obj_GameManager.last_rival_aar_note != "") {
+        _aar_banter = obj_GameManager.last_rival_aar_note;
+    } else {
+        for (var abi = 0; abi < array_length(units); abi++) {
+            var _abu = units[abi];
+            if (_abu.team == "ALLIED" && !_abu.is_destroyed) {
+                var _apnm = variable_struct_get(_abu, "pilot_name") ?? _abu.callsign;
+                if (variable_struct_get(_abu, "is_former_rival") ?? false) {
+                    _aar_banter = _apnm + ": \"My old faction fights predictably. Keep the ammo flowing.\"";
+                    break;
+                } else if (variable_struct_get(_abu, "is_custom_ace") ?? false) {
+                    _aar_banter = _apnm + ": \"" + _abu.callsign + " answered every stick input like a second skin.\"";
+                    break;
+                } else if (variable_struct_get(_abu, "is_pilot_ace") ?? false) {
+                    _aar_banter = _apnm + ": \"Clean sector sweep. Returning to Hephaestus gantry.\"";
+                    break;
+                }
+            }
+        }
+    }
+    if (_aar_banter != "") {
+        draw_set_color(make_color_rgb(255, 220, 110));
+        draw_text_ext(_mw_x + 30, _mw_y + 285, "ACE COMM // " + _aar_banter, 18, _mw_w - 60);
+    }
 
     var _btn_p_w = _is_prologue_aar ? 420 : 300;
     var _btn_p_x = _mw_x + (_mw_w - _btn_p_w) / 2;
@@ -1027,6 +1053,13 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                                         var _hp_pct = clamp(_bu.components.torso.cur / max(1, _bu.components.torso.max), 0.15, 1.0);
                                         _dmechs[m].current_condition_pct = _hp_pct;
                                         _dmechs[m].status = (_hp_pct < 0.99) ? "DAMAGED" : "READY";
+                                        // Pass B: Increment Pilot-Mech Bond & Mint Ace Custom Suit at 3+ Sorties
+                                        if (variable_struct_exists(_bu, "pilot_struct") && is_struct(_bu.pilot_struct)) {
+                                            var _bond_res = scr_pilot_record_mech_bond(_bu.pilot_struct, _dmechs[m]);
+                                            if (_bond_res.newly_minted) {
+                                                array_push(obj_GameManager.last_turn_events, "★ ACE CUSTOM MINTED: " + _bu.pilot_struct.name + " bonded with " + _bond_res.custom_title + " (+10 Acc/Eva, +10 Will, -5 SP)!");
+                                            }
+                                        }
                                     }
                                     break;
                                 }
@@ -1038,6 +1071,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                 if (!is_undefined(obj_GameManager.last_battle_report)) {
                     obj_GameManager.last_battle_report.lost_count = array_length(_lost_names);
                     obj_GameManager.last_battle_report.lost_names = _lost_names;
+                    obj_GameManager.last_battle_report.ace_banter = _aar_banter;
                 }
                 if (_is_win) {
                     obj_GameManager.total_sorties_won += 1;

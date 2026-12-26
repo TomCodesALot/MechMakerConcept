@@ -447,12 +447,23 @@ function scr_prisoner_triage(_prisoner_id, _action) {
 
         // Persuasion Succeeded!
         if (_found_idx != -1) array_delete(_mgr.prisoner_list, _found_idx, 1);
+        var _orig_fac = scr_normalize_faction_key(variable_struct_get(_p, "current_faction_id") ?? (variable_struct_get(_p, "faction_id") ?? "independent"));
         _p.is_imprisoned = false;
         _p.current_faction_id = "independent";
+        _p.home_faction = _orig_fac;
+        _p.former_rival_faction = _orig_fac;
+        _p.is_former_rival = true;
         _p.morale = 75;
         _p.status = "ACTIVE";
         _p.is_deployed = false;
         _p.brig_refusal_reason = "";
+        if (variable_instance_exists(_mgr, "named_rivals") && is_array(_mgr.named_rivals)) {
+            for (var nri = 0; nri < array_length(_mgr.named_rivals); nri++) {
+                if (_mgr.named_rivals[nri].pilot_id == _prisoner_id || _mgr.named_rivals[nri].rival_id == _prisoner_id) {
+                    _mgr.named_rivals[nri].status = "RECRUITED";
+                }
+            }
+        }
         if (!variable_struct_exists(_p, "character_id")) _p.character_id = _p.id;
         if (!variable_struct_exists(_p, "bio")) _p.bio = "Former hostile pilot persuaded in the Flagship Brig to join Iron Ridge PMC.";
 
@@ -902,6 +913,23 @@ function scr_pilot_ensure_stats(_p) {
         _p.brig_loyalty = clamp(floor(_p.resolve * 0.75) + (_is_purist ? 22 : 0) - (_p.times_released * 18), 15, 95);
     }
     if (!variable_struct_exists(_p, "rank_perks") || !is_array(_p.rank_perks)) _p.rank_perks = [];
+    // Pass B: Home-Faction Loyalty, Pilot-Mech Ace Bond & Former Rival Retention
+    if (!variable_struct_exists(_p, "home_faction") || _p.home_faction == "") {
+        var _hf_src = variable_struct_get(_p, "faction") ?? (variable_struct_get(_p, "faction_id") ?? "");
+        if (_hf_src == "") {
+            var _pid_chk = string_lower(string(variable_struct_get(_p, "character_id") ?? (variable_struct_get(_p, "id") ?? "")));
+            if (string_pos("terran", _pid_chk) > 0) _hf_src = "faction_terran";
+            else if (string_pos("colony", _pid_chk) > 0) _hf_src = "faction_colony";
+            else if (string_pos("syndicate", _pid_chk) > 0) _hf_src = "faction_syndicate";
+            else if (string_pos("zaibatsu", _pid_chk) > 0) _hf_src = "faction_zaibatsu";
+            else if (string_pos("mars", _pid_chk) > 0) _hf_src = "faction_mars";
+            else _hf_src = "independent";
+        }
+        _p.home_faction = scr_normalize_faction_key(_hf_src);
+    }
+    if (!variable_struct_exists(_p, "mech_bonds") || !is_struct(_p.mech_bonds)) _p.mech_bonds = {};
+    if (!variable_struct_exists(_p, "is_former_rival")) _p.is_former_rival = false;
+    if (!variable_struct_exists(_p, "former_rival_faction")) _p.former_rival_faction = "";
     if (!variable_struct_exists(_p, "mutated_traits") || !is_array(_p.mutated_traits)) _p.mutated_traits = [];
 
     return _p;
@@ -1314,4 +1342,325 @@ function scr_pilot_auto_assign_squad() {
         }
     }
     return _assigned_cnt;
+}
+
+// =============================================================================
+// PASS B: 5 NAMED FACTION RIVALS, GRUDGE ESCALATION & FACTION LOYALTY HELPERS
+// =============================================================================
+
+/// @function scr_normalize_faction_key(_fac_raw)
+/// @description Normalizes faction IDs/aliases to canonical Pass B faction keys.
+function scr_normalize_faction_key(_fac_raw) {
+    var _f = string_lower(string(_fac_raw));
+    if (_f == "faction_a" || string_pos("terran", _f) > 0) return "faction_terran";
+    if (_f == "faction_b" || string_pos("colony", _f) > 0 || string_pos("outer", _f) > 0) return "faction_colony";
+    if (_f == "faction_c" || string_pos("syndicate", _f) > 0) return "faction_syndicate";
+    if (_f == "faction_d" || string_pos("zaibatsu", _f) > 0 || string_pos("kuroda", _f) > 0) return "faction_zaibatsu";
+    if (_f == "faction_e" || string_pos("mars", _f) > 0 || string_pos("martian", _f) > 0 || string_pos("sidereal", _f) > 0) return "faction_mars";
+    return _f;
+}
+
+/// @function scr_faction_display_label(_fac_key)
+/// @description Returns a compact uppercase faction tag for UI badges and barks.
+function scr_faction_display_label(_fac_key) {
+    var _fk = scr_normalize_faction_key(_fac_key);
+    if (_fk == "faction_terran")    return "TERRAN";
+    if (_fk == "faction_colony")    return "COLONY";
+    if (_fk == "faction_syndicate") return "SYNDICATE";
+    if (_fk == "faction_zaibatsu")  return "ZAIBATSU";
+    if (_fk == "faction_mars")      return "MARS";
+    return "INDEP";
+}
+
+/// @function scr_nemesis_init_named_rivals()
+/// @description Initializes the 5 Signature Named Faction Rivals (1 per major faction) and registers them in characters_map.
+function scr_nemesis_init_named_rivals() {
+    if (!instance_exists(obj_NemesisManager)) return false;
+    var _mgr = obj_NemesisManager;
+    if (!variable_instance_exists(_mgr, "named_rivals") || !is_array(_mgr.named_rivals)) {
+        _mgr.named_rivals = [];
+    }
+    if (array_length(_mgr.named_rivals) >= 5) return true;
+
+    _mgr.named_rivals = [
+        {
+            rival_id: "rival_terran_thorne",
+            pilot_id: "char_terran_briggs",
+            name: "Maj. Viktor Thorne",
+            callsign: "BASTION",
+            title: "Terran Ironclad Vanguard",
+            faction_id: "faction_terran",
+            faction_alias: "faction_a",
+            portrait_sprite: "spr_portrait_briggs",
+            signature_chassis_tiers: ["GHA-07 Ironclad", "TCX-09 Bastion", "TCX-11 Behemoth Mk.IV", "TCX-14 Sovereign Aegis", "TCX-X01 Terran Rex"],
+            era_tier: 0,
+            scarred_count: 0,
+            grudge: 35,
+            status: "ACTIVE",
+            vendetta_pilot_id: "",
+            vendetta_pilot_name: "",
+            duel_barks: [
+                "Unlicensed iron doesn't belong in Coalition airspace, {TARGET}!",
+                "You scratched my armor last time, {TARGET}. My new frame won't yield an inch!",
+                "Formation integrity absolute! Lock onto {TARGET} and crush their core!"
+            ],
+            retreat_bark: "Hull critical—falling back to orbital carrier! Next sortie I bring a heavier chassis, {TARGET}!",
+            post_battle_quip: "Thorne's Terran vanguard retreated under heavy fire—his telemetry shows an upgraded frame queued."
+        },
+        {
+            rival_id: "rival_colony_cassian",
+            pilot_id: "char_colony_cassian",
+            name: "Cmdr. Cassian Vane",
+            callsign: "SILVER FALCON",
+            title: "Colonial Aerospace Ace",
+            faction_id: "faction_colony",
+            faction_alias: "faction_b",
+            portrait_sprite: "spr_portrait_cassian",
+            signature_chassis_tiers: ["OCM-09 Skyranger", "OCX-02 Silver Falcon", "OCX-04 Chronos Sovereign", "OCX-07 Astral Lancier", "OCX-X09 Eclipse Valkyrie"],
+            era_tier: 0,
+            scarred_count: 0,
+            grudge: 35,
+            status: "ACTIVE",
+            vendetta_pilot_id: "",
+            vendetta_pilot_name: "",
+            duel_barks: [
+                "Show me if mercenary steel can match Colonial wings, {TARGET}!",
+                "I remember your thruster signature, {TARGET}. Let's dance at Mach 2!",
+                "No mercy for corporate dogs—{TARGET}, you're in my crosshairs!"
+            ],
+            retreat_bark: "Verniers overheating! Enjoy the crater, {TARGET}—the Silver Falcon will return!",
+            post_battle_quip: "Cassian broke orbit at emergency burn—expect higher-spec Colonial thrusters next encounter."
+        },
+        {
+            rival_id: "rival_syndicate_jackal",
+            pilot_id: "pilot_syndicate_jackal",
+            name: "Jax 'Jackal' Vance",
+            callsign: "JACKAL",
+            title: "Syndicate Reaver Warlord",
+            faction_id: "faction_syndicate",
+            faction_alias: "faction_c",
+            portrait_sprite: "spr_portrait_jackal",
+            signature_chassis_tiers: ["SCR-12 Scrapper", "RS-R09 Iron Reaver", "RS-X12 Jackal Custom", "RS-X18 Hellhound", "RS-X99 Apex Ravager"],
+            era_tier: 0,
+            scarred_count: 0,
+            grudge: 40,
+            status: "ACTIVE",
+            vendetta_pilot_id: "",
+            vendetta_pilot_name: "",
+            duel_barks: [
+                "Haha! Fresh salvage—and {TARGET} is riding right into my jaws!",
+                "You owe me a cockpit, {TARGET}! Time to collect with interest!",
+                "Tear 'em apart! Nobody out-hunts the Jackal, {TARGET}!"
+            ],
+            retreat_bark: "Tch—lucky shot, {TARGET}! I'm blowing smoke, not tapping out!",
+            post_battle_quip: "Jackal limped into the asteroid belt—Syndicate chop-shops are already welding new plates onto his rig."
+        },
+        {
+            rival_id: "rival_zaibatsu_null07",
+            pilot_id: "pilot_zaibatsu_null07",
+            name: "Ren 'Null-07' Kuroda",
+            callsign: "NEURAL-ZERO",
+            title: "Zaibatsu Cyber-Phantom",
+            faction_id: "faction_zaibatsu",
+            faction_alias: "faction_d",
+            portrait_sprite: "spr_portrait_null07",
+            signature_chassis_tiers: ["ZM-11 Ronin", "ZX-22 Neural-Zero", "HATS-03 Raiden Storm", "ZX-30 Ghost Shogun", "ZX-99 Shinigami"],
+            era_tier: 0,
+            scarred_count: 0,
+            grudge: 35,
+            status: "ACTIVE",
+            vendetta_pilot_id: "",
+            vendetta_pilot_name: "",
+            duel_barks: [
+                "Target {TARGET} acquired. Neural sync 99.4%. Terminating anomaly.",
+                "Prior combat data integrated, {TARGET}. Your evasion vectors are solved.",
+                "Kuroda black-ops directive: erase {TARGET} from the tactical grid."
+            ],
+            retreat_bark: "Synaptic feedback spiking... executing emergency extraction. Data logged on {TARGET}.",
+            post_battle_quip: "Null-07 vanished behind ECM chaff—Kuroda R&D will compile every frame of our telemetry."
+        },
+        {
+            rival_id: "rival_mars_soren",
+            pilot_id: "pilot_mars_soren",
+            name: "Prelate Soren Vance",
+            callsign: "RED LANCE",
+            title: "Martian Orbital Duelist",
+            faction_id: "faction_mars",
+            faction_alias: "faction_e",
+            portrait_sprite: "spr_portrait_sorren",
+            signature_chassis_tiers: ["MS-04 Martian Seeker", "MS-07 Red Lance", "MS-12 Ares Phalanx", "MS-19 Olympus Prime", "MS-X00 Crimson Seraph"],
+            era_tier: 0,
+            scarred_count: 0,
+            grudge: 35,
+            status: "ACTIVE",
+            vendetta_pilot_id: "",
+            vendetta_pilot_name: "",
+            duel_barks: [
+                "By Martian iron, {TARGET}—draw your blade and prove your worth!",
+                "This scar on my visor belongs to {TARGET}. Tonight I settle the ledger!",
+                "Red Lance descending! Stand fast, {TARGET}, and face orbital judgment!"
+            ],
+            retreat_bark: "A worthy strike, {TARGET}... Mars remembers every debt. We will cross lances again!",
+            post_battle_quip: "Soren's Martian lance unit disengaged skyward—his blood-red chassis will return stronger."
+        }
+    ];
+
+    // Ensure every Named Rival has a backing entry in characters_map for portrait/Brig/Nemesis lookups
+    for (var i = 0; i < array_length(_mgr.named_rivals); i++) {
+        var _rv = _mgr.named_rivals[i];
+        if (!variable_struct_exists(_mgr.characters_map, _rv.pilot_id)) {
+            var _new_char = {
+                id: _rv.pilot_id,
+                name: _rv.name,
+                callsign: _rv.callsign,
+                faction_id: _rv.faction_id,
+                current_faction_id: _rv.faction_id,
+                preferred_chassis: _rv.signature_chassis_tiers[0],
+                role: _rv.title,
+                is_recruitable: true,
+                is_alive: true,
+                is_imprisoned: false,
+                morale: 90,
+                grudge: _rv.grudge,
+                tier: 3,
+                rank_idx: 4,
+                rank: "ACE",
+                is_ace: true,
+                gunnery: 86,
+                reflex: 84,
+                resolve: 85
+            };
+            scr_pilot_ensure_stats(_new_char);
+            variable_struct_set(_mgr.characters_map, _rv.pilot_id, _new_char);
+            array_push(_mgr.character_id_list, _rv.pilot_id);
+        }
+    }
+    return true;
+}
+
+/// @function scr_nemesis_find_named_rival(_id_or_pilot_id)
+function scr_nemesis_find_named_rival(_id_or_pilot_id) {
+    if (!instance_exists(obj_NemesisManager)) return undefined;
+    var _mgr = obj_NemesisManager;
+    if (!variable_instance_exists(_mgr, "named_rivals") || !is_array(_mgr.named_rivals)) return undefined;
+    for (var i = 0; i < array_length(_mgr.named_rivals); i++) {
+        var _rv = _mgr.named_rivals[i];
+        if (_rv.rival_id == _id_or_pilot_id || _rv.pilot_id == _id_or_pilot_id) return _rv;
+    }
+    return undefined;
+}
+
+/// @function scr_nemesis_get_named_rival_for_faction(_fac_raw)
+function scr_nemesis_get_named_rival_for_faction(_fac_raw) {
+    if (!instance_exists(obj_NemesisManager)) return undefined;
+    var _mgr = obj_NemesisManager;
+    if (!variable_instance_exists(_mgr, "named_rivals") || !is_array(_mgr.named_rivals)) {
+        scr_nemesis_init_named_rivals();
+    }
+    var _fk = scr_normalize_faction_key(_fac_raw);
+    for (var i = 0; i < array_length(_mgr.named_rivals); i++) {
+        var _rv = _mgr.named_rivals[i];
+        if (_rv.faction_id == _fk && (_rv.status == "ACTIVE" || _rv.status == "SCARRED_RETREAT")) {
+            return _rv;
+        }
+    }
+    return undefined;
+}
+
+/// @function scr_nemesis_format_rival_bark(_template, _target_name)
+function scr_nemesis_format_rival_bark(_template, _target_name) {
+    var _t = (_target_name != "") ? _target_name : "Vanguard";
+    return string_replace_all(_template, "{TARGET}", _t);
+}
+
+/// @function scr_nemesis_record_rival_clash(_rival_id, _pmc_pilot_id, _pmc_pilot_name, _outcome)
+/// @description Updates personal vendetta, scarred retreat count, and Era chassis escalation for a Named Rival.
+function scr_nemesis_record_rival_clash(_rival_id, _pmc_pilot_id, _pmc_pilot_name, _outcome) {
+    var _rv = scr_nemesis_find_named_rival(_rival_id);
+    if (is_undefined(_rv)) return undefined;
+
+    if (_pmc_pilot_id != "" && (_rv.vendetta_pilot_id == "" || _outcome == "DEFEATED")) {
+        _rv.vendetta_pilot_id = _pmc_pilot_id;
+        _rv.vendetta_pilot_name = (_pmc_pilot_name != "") ? _pmc_pilot_name : _pmc_pilot_id;
+    }
+
+    if (_outcome == "DEFEATED") {
+        _rv.scarred_count += 1;
+        _rv.era_tier = clamp(_rv.era_tier + 1, 0, 4);
+        _rv.grudge = min(100, _rv.grudge + 25);
+        // After 2 scarred retreats, the 3rd defeat forces ejection & capture into the Brig!
+        if (_rv.scarred_count >= 3) {
+            _rv.status = "IMPRISONED";
+            if (instance_exists(obj_NemesisManager)) {
+                obj_NemesisManager.add_prisoner(_rv.pilot_id, _rv.name, _rv.faction_id);
+            }
+        } else {
+            _rv.status = "SCARRED_RETREAT";
+        }
+        // Sync preferred chassis & grudge onto characters_map entry
+        if (instance_exists(obj_NemesisManager)) {
+            var _ch = obj_NemesisManager.get_character(_rv.pilot_id);
+            if (!is_undefined(_ch)) {
+                _ch.grudge = _rv.grudge;
+                _ch.preferred_chassis = _rv.signature_chassis_tiers[_rv.era_tier];
+            }
+        }
+    } else if (_outcome == "CLASHED") {
+        _rv.grudge = min(100, _rv.grudge + 10);
+    }
+    return _rv;
+}
+
+/// @function scr_pilot_get_mech_bond(_p, _mech_id)
+/// @description Returns the sortie bond count between a pilot and a specific mech ID.
+function scr_pilot_get_mech_bond(_p, _mech_id) {
+    if (!is_struct(_p) || _mech_id == "") return 0;
+    if (!variable_struct_exists(_p, "mech_bonds") || !is_struct(_p.mech_bonds)) return 0;
+    if (variable_struct_exists(_p.mech_bonds, _mech_id)) {
+        return variable_struct_get(_p.mech_bonds, _mech_id);
+    }
+    return 0;
+}
+
+/// @function scr_pilot_get_bond_rank(_bond_count)
+/// @description Converts sortie bond count into Bond Rank (0..3). Rank 2+ (3+ sorties) unlocks Ace Custom & waives Home-Faction protest.
+function scr_pilot_get_bond_rank(_bond_count) {
+    if (_bond_count >= 6) return 3;
+    if (_bond_count >= 3) return 2;
+    if (_bond_count >= 1) return 1;
+    return 0;
+}
+
+/// @function scr_pilot_record_mech_bond(_p, _mech_struct)
+/// @description Increments sortie bond count for pilot+mech and mints an Ace Custom Suit at 3+ sorties.
+function scr_pilot_record_mech_bond(_p, _mech_struct) {
+    var _res = { newly_minted: false, bond_count: 0, custom_title: "" };
+    if (!is_struct(_p) || !is_struct(_mech_struct)) return _res;
+    scr_pilot_ensure_stats(_p);
+
+    var _mid = variable_struct_get(_mech_struct, "id") ?? "";
+    if (_mid == "") return _res;
+
+    var _cur = scr_pilot_get_mech_bond(_p, _mid) + 1;
+    variable_struct_set(_p.mech_bonds, _mid, _cur);
+    _res.bond_count = _cur;
+
+    if (_cur >= 3) {
+        var _was_custom = variable_struct_get(_mech_struct, "is_custom_ace") ?? false;
+        _mech_struct.is_custom_ace = true;
+        _mech_struct.ace_custom_pilot_id = variable_struct_get(_p, "character_id") ?? (variable_struct_get(_p, "id") ?? _p.name);
+        _mech_struct.ace_custom_pilot_name = _p.name;
+        if (!_was_custom) {
+            var _cs_up = string_upper(string(variable_struct_get(_p, "callsign") ?? "ACE"));
+            var _auto_name = _cs_up + " CUSTOM";
+            if (string_pos("CUSTOM", string_upper(string(_mech_struct.name))) == 0) {
+                _mech_struct.custom_title = _auto_name;
+                _mech_struct.name = _auto_name;
+                _mech_struct.callsign = _auto_name;
+            }
+            _res.newly_minted = true;
+            _res.custom_title = _mech_struct.name;
+        }
+    }
+    return _res;
 }

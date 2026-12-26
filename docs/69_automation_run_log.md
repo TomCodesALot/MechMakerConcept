@@ -6,13 +6,13 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[████████░░] 77%` — Playable Alpha -> Beta Polish Phase**
+**OVERALL PROJECT READINESS: `[████████░░] 79%` — Playable Alpha -> Beta Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
 | **1. Core Onboarding & Salvager Opening Arc** | `[█████████░] 90%` | `NEAR DONE` | Done: Cold boot Title -> 3-Slide *USN-X Hephaestus* Discovery -> 0-Mech Crucible -> Pirate Boarding -> 3-Way Standoff -> First Trial. Left: Final pacing/dialogue polish. |
 | **2. Alloy Crucible & Metallurgy Foundry** | `[█████████░] 90%` | `NEAR DONE` | Done: Discovery Puzzle, 4 Quench Baths, Rare Element Dopants (118), Trait Synthesizer, Patent Royalties, Spec Tenders, Unified 5-Tier Forge Upgrades (`Lv.0->Lv.5`). Left: Icon polish. |
-| **3. Mobile Suit Builder & 5-Stage Calibration** | `[█████████░] 90%` | `NEAR DONE` | Done: 3 PMC Lineages, modular parts, S/A/B/C grades, overhauled 5-stage skill minigames (Arc Weld, Gyro Balance, ECM Optic Lock, Thermal Surge, 3-Shot Bore), S->A Mass Production. Left: Pass B Ace Custom Suits. |
+| **3. Mobile Suit Builder & 5-Stage Calibration** | `[█████████░] 94%` | `NEAR DONE` | Done: 3 PMC Lineages, modular parts, S/A/B/C grades, overhauled 5-stage skill minigames (Arc Weld, Gyro Balance, ECM Optic Lock, Thermal Surge, 3-Shot Bore), S->A Mass Production, Pass B Ace Custom Suits (3+ bonded sorties). |
 | **4. Animated Military Adoption Trials** | `[█████████░] 92%` | `DONE (CORE)` | Done: 4-stage animated per-faction showcases, rival Era-0->2 fly-offs, Pre-Trial Pilot Picker, PiP feed, Spy Counter-Bids, 3-way contract deals, Frontline Rollout. Left: Extra trial arenas/FX. |
 | **5. Strategic War Map & Movable `USN-X Hephaestus`** | `[████████░░] 85%` | `STRONG` | Done: Physical node movement (1–2 hops/turn), Orbital Transfer Jumps, Strict 2-Hop Sortie/Trial proximity, Local Sector Drilling, Interception Threat, Fuel Siphon, Billions-Scale Sol Population/Manpower/Conscription, War Score, `[WAR LEDGER]` & Peace Conferences. Left: Ship visual trails & Pass C Arms Race dashboard. |
 | **6. Tactical Hex Combat (`rm_combat`)** | `[████████░░] 82%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers. Left: Enemy AI tactics tuning & multi-frame GBA attack animations. |
@@ -22,7 +22,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 | **10. QA, Persistence & Release Stability** | `[█████████░] 95%` | `LOCKED` | Done: All 8 Python QA suites passing (`0` errors / `0` issues), full Save/Load persistence, responsive fullscreen/maximize, automated Nightly Co-Dev Zip builder. Left: Final Windows `.exe` export smoke test. |
 
 ### Queued Future Feature Passes
-- **Pass B — Pilot Affinity, Ace Custom Suits & Nemesis Grudges:** Pilots bond with your custom mechs for Ace perks, custom callsigns, post-battle banter & rival grudges.
+- **Pass B — Pilot Affinity, Ace Custom Suits & Nemesis Grudges:** **DONE.** 3+ sortie Pilot-Mech Ace Custom Suits (`+10 Acc/Eva`, `+10 Will`, `-5 SP`), 5 Signature Named Faction Rivals with personal vendettas & Era 0->4 scarred retreats, Home-Faction Loyalty protests (`-8 Morale` when Bond < 2), `[FORMER RIVAL]` Brig retention (`+12% DMG`), Hangar/Rival Dossier/AAR Banter UI & 3-slot Save/Load persistence.
 - **Pass C — Arms Dealer Geopolitics & Battlefield Salvage:** Live superpower Arms Race dashboard, faction embargoes/ultimatums & salvage enemy ace weapons/parts for your Mech Builder.
 - **Pass E — Civilization-Style Faction Leader Diplomatic Audience Rooms & Unique Faction Themes:** Full office/war-room backdrops (`Granite Deep Command`, `Zero-G Orbital Bridge`, `Shinsei Neon Penthouse`, `Scrapyard Cantina`, `Olympus Caldera Citadel`), large expressive leader portraits, and dynamic 16-bit SNES faction music crossfades (`docs/68` Part D) + final `bgm_defeat_somber.ogg`.
 

@@ -2764,6 +2764,28 @@ if (instance_exists(obj_GameManager)) {
                     _au.battle_kills   = 0;
                     _au.accuracy = clamp(floor(_au.accuracy * 0.45 + _matched_plt.gunnery * 0.55), 50, 99);
                     _au.evasion  = clamp(floor(_au.evasion  * 0.50 + max(0, _matched_plt.reflex - 45) * 0.65), 8, 82);
+                    // Pass B: Pilot-Mech Ace Bond, Former Rival Retention & Home-Faction Loyalty
+                    var _bond_cnt = scr_pilot_get_mech_bond(_matched_plt, _dm.id);
+                    var _bond_rank = scr_pilot_get_bond_rank(_bond_cnt);
+                    _au.bond_count = _bond_cnt;
+                    _au.bond_rank  = _bond_rank;
+                    _au.is_former_rival = variable_struct_get(_matched_plt, "is_former_rival") ?? false;
+                    _au.former_rival_faction = variable_struct_get(_matched_plt, "former_rival_faction") ?? "";
+                    _au.spirit_discount = 0;
+                    if (_bond_rank >= 2 || (variable_struct_get(_dm, "is_custom_ace") ?? false)) {
+                        _au.is_custom_ace = true;
+                        _au.accuracy = min(99, _au.accuracy + 10);
+                        _au.evasion  = min(85, _au.evasion + 10);
+                        _au.will     = max(variable_struct_get(_au, "will") ?? 100, 110);
+                        _au.spirit_discount = 5;
+                        add_log("[ACE CUSTOM] " + _matched_plt.name + " synced with " + _au.callsign + " (+10 Acc/Eva, +10 Will, -5 SP Cost)!");
+                    }
+                    var _bfac_norm = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? scr_normalize_faction_key(_combat_ctx.faction) : "";
+                    var _plt_home = variable_struct_get(_matched_plt, "home_faction") ?? "independent";
+                    if (_plt_home != "independent" && _bfac_norm != "" && _plt_home == _bfac_norm && _bond_rank < 2) {
+                        _matched_plt.morale = max(10, (variable_struct_get(_matched_plt, "morale") ?? 80) - 8);
+                        add_log("[LOYALTY PROTEST] " + _matched_plt.name + " (" + scr_faction_display_label(_plt_home) + "): \"I didn't sign on to gun down my own people!\" (-8 Morale)");
+                    }
                     if (_matched_plt.is_ace) {
                         // Pilot-Earned [ACE CUSTOM] Bond: An Ace-rank pilot turns ANY mech into an [ACE CUSTOM] (+15% HP/DMG + Ace Perk!)
                         _au.is_custom_ace = true;
@@ -2846,10 +2868,38 @@ if (instance_exists(obj_GameManager)) {
             else if (string_pos("zaibatsu", _efac_raw) > 0 || _efac_raw == "faction_d") _efac_id = "faction_zaibatsu";
 
             var _epool = obj_NemesisManager.get_faction_pilots(_efac_id, false);
+            var _named_rv = scr_nemesis_get_named_rival_for_faction(_efac_id);
             var _e_used = [];
             for (var eu_i = 0; eu_i < array_length(units); eu_i++) {
                 var _eu = units[eu_i];
                 if (_eu.team != "HOSTILE" || _eu.is_destroyed) continue;
+                _eu.faction_id = _efac_id;
+                // Pass B: Seed Signature Named Faction Rival as Enemy Squad Leader (75% chance or 100% if scarred vendetta active)
+                if (_eu.id == "HOSTILE_0" && !is_undefined(_named_rv) && (_named_rv.vendetta_pilot_id != "" || irandom(99) < 75)) {
+                    var _rv_char = obj_NemesisManager.get_character(_named_rv.pilot_id);
+                    _eu.pilot_struct = _rv_char;
+                    _eu.pilot_name = _named_rv.name;
+                    _eu.character_id = _named_rv.pilot_id;
+                    _eu.pilot_rank = "ACE";
+                    _eu.is_pilot_ace = true;
+                    _eu.is_nemesis = true;
+                    _eu.is_named_rival = true;
+                    _eu.rival_id = _named_rv.rival_id;
+                    _eu.vendetta_pilot_id = _named_rv.vendetta_pilot_id;
+                    _eu.callsign = _named_rv.signature_chassis_tiers[_named_rv.era_tier] + " [" + _named_rv.callsign + "]";
+                    _eu.accuracy = min(98, _eu.accuracy + 8 + _named_rv.era_tier * 2);
+                    _eu.evasion = min(82, _eu.evasion + 6 + _named_rv.era_tier * 2);
+                    if (_named_rv.era_tier >= 1 && variable_struct_exists(_eu, "components") && variable_struct_exists(_eu.components, "torso")) {
+                        var _rv_hp_m = 1.0 + _named_rv.era_tier * 0.12;
+                        _eu.components.torso.max = floor(_eu.components.torso.max * _rv_hp_m);
+                        _eu.components.torso.cur = _eu.components.torso.max;
+                    }
+                    var _bark_t = (_named_rv.vendetta_pilot_name != "") ? _named_rv.vendetta_pilot_name : "Vanguard";
+                    var _bark_line = scr_nemesis_format_rival_bark(_named_rv.duel_barks[irandom(array_length(_named_rv.duel_barks) - 1)], _bark_t);
+                    add_log("[NAMED RIVAL // ERA " + string(_named_rv.era_tier) + "] " + _named_rv.name + ": \"" + _bark_line + "\"");
+                    array_push(_e_used, _named_rv.pilot_id);
+                    continue;
+                }
                 if (array_length(_epool) == 0) break;
                 // Pick an unused living pilot from the enemy faction (higher chance to draw Veterans/Aces for squad leader)
                 var _ep_pick = undefined;
@@ -4414,6 +4464,14 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     if ((variable_struct_get(_atk, "will") ?? 100) >= 130) {
         _raw_dmg = floor(_raw_dmg * 1.15);
     }
+    // Pass B: [FORMER RIVAL] Brig-Recruited Ace deals +12% DMG vs. their former faction
+    var _atk_fr_fac = variable_struct_get(_atk, "former_rival_faction") ?? "";
+    if ((variable_struct_get(_atk, "is_former_rival") ?? false) && _atk_fr_fac != "") {
+        var _def_fac_n = scr_normalize_faction_key(variable_struct_get(_def, "faction_id") ?? "");
+        if (_def_fac_n == _atk_fr_fac) {
+            _raw_dmg = floor(_raw_dmg * 1.12);
+        }
+    }
 
     // Gihren's Greed Mobile Suit Supremacy + S/A-Tier Armor Ricochet vs Era-0 Conventional Vehicles!
     var _atk_is_veh = (string_copy(string(variable_struct_get(_atk, "mech_type") ?? ""), 1, 4) == "veh_");
@@ -5206,13 +5264,26 @@ update_battle_cinematic = function() {
                             }
                         }
 
-                        // 3. Nemesis Incarceration & Bounty Triage (Goal E)
-                        if (variable_struct_exists(_def, "character_id") || (variable_struct_exists(_def, "is_nemesis") && _def.is_nemesis)) {
-                            if (instance_exists(obj_NemesisManager)) {
-                                obj_NemesisManager.add_prisoner(_def);
-                                if (variable_struct_exists(obj_NemesisManager, "active_nemeses")) {
-                                    // active_nemeses list cleanup
+                        // 3. Nemesis Incarceration & Named Rival Scarred Retreat / Grudge Escalation
+                        if (variable_struct_get(_def, "is_named_rival") ?? false) {
+                            var _atk_pid_rv = variable_struct_get(_atk, "character_id") ?? (variable_struct_get(_atk, "id") ?? "");
+                            var _atk_pnm_rv = variable_struct_get(_atk, "pilot_name") ?? _atk.callsign;
+                            var _rv_upd = scr_nemesis_record_rival_clash(_def.rival_id, _atk_pid_rv, _atk_pnm_rv, "DEFEATED");
+                            if (!is_undefined(_rv_upd)) {
+                                if (_rv_upd.status == "IMPRISONED") {
+                                    add_log("[RIVAL CAPTURED!] " + _rv_upd.name + " ejected after 3rd defeat and was hauled to the PMC Brig!");
+                                } else {
+                                    var _ret_line = scr_nemesis_format_rival_bark(_rv_upd.retreat_bark, _atk_pnm_rv);
+                                    add_log("[RIVAL SCARRED RETREAT] " + _rv_upd.name + ": \"" + _ret_line + "\" -> Escalated to " + _rv_upd.signature_chassis_tiers[_rv_upd.era_tier]);
                                 }
+                                if (instance_exists(obj_GameManager)) {
+                                    obj_GameManager.last_rival_aar_note = _rv_upd.post_battle_quip;
+                                }
+                            }
+                        } else if (variable_struct_exists(_def, "character_id") || (variable_struct_exists(_def, "is_nemesis") && _def.is_nemesis)) {
+                            if (instance_exists(obj_NemesisManager)) {
+                                var _def_cid = variable_struct_get(_def, "character_id") ?? _def.id;
+                                obj_NemesisManager.add_prisoner(_def_cid, _def.pilot_name ?? _def.callsign);
                             }
                             if (instance_exists(obj_GameManager)) {
                                 obj_GameManager.funds += 150000;
@@ -5630,6 +5701,8 @@ cast_spirit_command = function(_u, _cmd_id) {
     else if (_cmd_id == "MIRAGE") { _cost = 20; _lbl = "MIRAGE"; }
     else if (_cmd_id == "VALOR") { _cost = 30; _lbl = "VALOR"; }
     else if (_cmd_id == "COOLANT") { _cost = 15; _lbl = "COOLANT"; }
+    var _sp_disc = variable_struct_get(_u, "spirit_discount") ?? 0;
+    _cost = max(5, _cost - _sp_disc);
 
     if (_u.sp_cur < _cost) {
         scr_audio_play_ui("cancel");

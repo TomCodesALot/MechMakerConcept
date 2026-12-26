@@ -20,6 +20,7 @@ show_debug_message("[obj_NemesisManager] =======================================
 characters_map     = {};
 character_id_list  = [];
 active_nemeses     = []; // Array of { pilot_id, target_id, cause, declared_turn }
+named_rivals       = []; // Pass B: 5 Signature Named Faction Rivals (1 per major faction)
 prisoner_list      = []; // Array of captive pilot structs
 executed_list      = []; // Array of permanently executed pilot IDs
 campaign_seed      = 1337;
@@ -97,6 +98,8 @@ if (_resolved_path == "") {
 
 // 4. Initialize Procedural Allegiance Variance for Initial Campaign Seed
 scr_campaign_seed_allegiance_roll(campaign_seed);
+// 4b. Pass B: Initialize 5 Signature Named Faction Rivals
+scr_nemesis_init_named_rivals();
 
 // 5. Manager Query & Mutation Methods
 get_character = function(_id) {

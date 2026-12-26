@@ -6574,9 +6574,11 @@ else if (active_tab == 1) {
 
                 var _rec_days = variable_struct_get(_plt, "recovery_days_left") ?? (variable_struct_get(_plt, "recovery_days") ?? 0);
                 var _st_tag = (_p_stat == "HOSPITALIZED") ? (" [ICU " + string(_rec_days) + "t]") : "";
+                var _hf_tag = " [" + scr_faction_display_label(variable_struct_get(_plt, "home_faction") ?? "independent") + "]";
+                var _fr_tag = (variable_struct_get(_plt, "is_former_rival") ?? false) ? " [FORMER RIVAL +12%]" : "";
                 draw_set_color(_plt.is_ace ? make_color_rgb(255, 225, 85) : c_white);
-                var _lh1 = _plt.name + " [" + string_upper(_plt.rank) + "]" + _st_tag + "  |  " + string(_plt.kills) + " KILLS";
-                var _lh1_sc = min(0.86, (_ph_lw - 100) / max(1, string_width(_lh1)));
+                var _lh1 = _plt.name + " [" + string_upper(_plt.rank) + "]" + _hf_tag + _fr_tag + _st_tag + " | " + string(_plt.kills) + " KILLS";
+                var _lh1_sc = min(0.84, (_ph_lw - 100) / max(1, string_width(_lh1)));
                 draw_text_transformed(_ph_x + 82, _py + 6, _lh1, _lh1_sc, _lh1_sc, 0);
 
                 draw_set_color(make_color_rgb(160, 215, 245));
@@ -6584,8 +6586,16 @@ else if (active_tab == 1) {
                 var _lh2_sc = min(0.78, (_ph_lw - 100) / max(1, string_width(_lh2)));
                 draw_text_transformed(_ph_x + 82, _py + 26, _lh2, _lh2_sc, _lh2_sc, 0);
 
+                var _best_bond = 0;
+                if (variable_struct_exists(_plt, "mech_bonds") && is_struct(_plt.mech_bonds)) {
+                    var _bkeys = variable_struct_get_names(_plt.mech_bonds);
+                    for (var bki = 0; bki < array_length(_bkeys); bki++) {
+                        _best_bond = max(_best_bond, variable_struct_get(_plt.mech_bonds, _bkeys[bki]));
+                    }
+                }
+                var _bond_badge = (_best_bond >= 3) ? (" [ACE CUSTOM BOND: " + string(_best_bond) + "s]") : (" | Bond: " + string(_best_bond) + "/3");
                 draw_set_color(_plt.is_ace ? make_color_rgb(110, 245, 165) : make_color_rgb(140, 175, 205));
-                var _lh3 = _plt.is_ace ? ("ACE PERK: " + _plt.ace_perk + " (Grants [ACE CUSTOM] to assigned mech!)") : ("Reach 800 XP & 5 Kills to promote to ACE | Fatigue: " + string(floor(variable_struct_get(_plt, "fatigue") ?? 0)) + "%");
+                var _lh3 = (_plt.is_ace ? ("ACE PERK: " + _plt.ace_perk) : ("XP:" + string(_plt.xp) + "/800 | Fat:" + string(floor(variable_struct_get(_plt, "fatigue") ?? 0)) + "%")) + _bond_badge;
                 var _lh3_sc = min(0.72, (_ph_lw - 100) / max(1, string_width(_lh3)));
                 draw_text_transformed(_ph_x + 82, _py + 45, _lh3, _lh3_sc, _lh3_sc, 0);
             }
@@ -8338,19 +8348,50 @@ else if (active_tab == 4) {
                 var _b_col_h = 440;
                 var _b_y = _ry + 26;
 
-                // --- LEFT BOX: ACTIVE NEMESIS ACE HIT CONTRACTS ---
+                // --- LEFT BOX: ACTIVE NEMESIS HIT CONTRACTS / NAMED RIVAL DOSSIER ---
+                if (!variable_instance_exists(id, "rival_dossier_mode")) rival_dossier_mode = false;
                 var _nl_x = _rx;
                 draw_set_color(make_color_rgb(12, 16, 24));
                 draw_rectangle(_nl_x, _b_y, _nl_x + _b_col_w, _b_y + _b_col_h, false);
-                draw_set_color(make_color_rgb(255, 90, 90));
+                draw_set_color(rival_dossier_mode ? make_color_rgb(255, 195, 60) : make_color_rgb(255, 90, 90));
                 draw_rectangle(_nl_x, _b_y, _nl_x + _b_col_w, _b_y + _b_col_h, true);
 
+                var _rd_btn_w = 156;
+                var _rd_btn_x = _nl_x + _b_col_w - _rd_btn_w - 10;
+                var _rd_btn_y = _b_y + 8;
+                if (point_in_rectangle(_mx, _my, _rd_btn_x, _rd_btn_y, _rd_btn_x + _rd_btn_w, _rd_btn_y + 22) && _click) {
+                    rival_dossier_mode = !rival_dossier_mode;
+                    scr_audio_play_ui("click");
+                }
+                scr_draw_snes_button(_rd_btn_x, _rd_btn_y, _rd_btn_w, 22, rival_dossier_mode ? "[HIT CONTRACTS]" : "[RIVAL DOSSIER]", make_color_rgb(255, 200, 70), false);
+
+                if (rival_dossier_mode && !is_undefined(_nem_mgr) && variable_instance_exists(_nem_mgr, "named_rivals")) {
+                    draw_set_color(make_color_rgb(255, 210, 80));
+                    draw_text_transformed(_nl_x + 14, _b_y + 12, "FACTION RIVAL DOSSIER (5 ACES)", 0.88, 0.88, 0);
+                    var _rvs = _nem_mgr.named_rivals;
+                    for (var rdi = 0; rdi < min(5, array_length(_rvs)); rdi++) {
+                        var _rv = _rvs[rdi];
+                        var _ryd = _b_y + 42 + rdi * 76;
+                        draw_set_color(make_color_rgb(18, 22, 34));
+                        draw_rectangle(_nl_x + 12, _ryd, _nl_x + _b_col_w - 12, _ryd + 68, false);
+                        draw_set_color((_rv.status == "RECRUITED") ? make_color_rgb(80, 220, 140) : make_color_rgb(220, 140, 60));
+                        draw_rectangle(_nl_x + 12, _ryd, _nl_x + _b_col_w - 12, _ryd + 68, true);
+
+                        draw_set_color(make_color_rgb(255, 215, 80));
+                        draw_text_transformed(_nl_x + 20, _ryd + 6, _rv.name + " [" + _rv.callsign + "] // " + scr_faction_display_label(_rv.faction_id), 0.82, 0.82, 0);
+                        draw_set_color(make_color_rgb(175, 210, 240));
+                        draw_text_transformed(_nl_x + 20, _ryd + 26, "Rig (Era " + string(_rv.era_tier) + "): " + _rv.signature_chassis_tiers[_rv.era_tier] + " | Scars: " + string(_rv.scarred_count), 0.76, 0.76, 0);
+                        var _vend_txt = (_rv.vendetta_pilot_name != "") ? ("VENDETTA -> " + _rv.vendetta_pilot_name) : "No Personal Vendetta";
+                        draw_set_color((_rv.vendetta_pilot_name != "") ? make_color_rgb(255, 100, 100) : make_color_rgb(140, 175, 200));
+                        draw_text_transformed(_nl_x + 20, _ryd + 46, "Status: " + _rv.status + " | " + _vend_txt, 0.74, 0.74, 0);
+                    }
+                } else {
                 draw_set_color(make_color_rgb(255, 100, 100));
-                var _nem_hdr = "ACTIVE NEMESIS ACE HIT CONTRACTS (" + string(array_length(_nem_list)) + " ACES TRACKING PMC)";
-                var _nh_sc = min(0.92, (_b_col_w - 28) / max(1, string_width(_nem_hdr)));
+                var _nem_hdr = "ACTIVE NEMESIS CONTRACTS (" + string(array_length(_nem_list)) + " ACES)";
+                var _nh_sc = min(0.88, (_b_col_w - _rd_btn_w - 36) / max(1, string_width(_nem_hdr)));
                 draw_text_transformed(_nl_x + 14, _b_y + 12, _nem_hdr, _nh_sc, _nh_sc, 0);
                 draw_set_color(make_color_rgb(160, 190, 220));
-                draw_text_ext(_nl_x + 14, _b_y + 30, "Rival megacorporation bounties dispatched to neutralize your prototypes.", 16, _b_col_w - 28);
+                draw_text_ext(_nl_x + 14, _b_y + 34, "Rival megacorporation bounties dispatched to neutralize your prototypes.", 16, _b_col_w - 28);
 
                 if (array_length(_nem_list) == 0) {
                     draw_set_color(make_color_rgb(100, 140, 180));
@@ -8373,6 +8414,7 @@ else if (active_tab == 4) {
                         draw_set_color(make_color_rgb(255, 80, 80));
                         draw_text(_nl_x + 22, _ny + 62, ">> STATUS: HUNTING PMC FORCES IN ACTIVE THEATERS <<");
                     }
+                }
                 }
 
                 // --- RIGHT BOX: PMC BASE DETENTION BRIG ---
@@ -11685,6 +11727,11 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
             ? ("* Hull Attrition: " + string(_dmg_count) + " Unit(s) Damaged (Full Repair: " + string(_rep_total_cr) + " Cr)")
             : "* Hull Attrition: All Mobile Suits at 100% Integrity");
     draw_text(_dbx0 + 32, _dby0 + 204, _hull_line);
+    var _db_banter = variable_struct_get(debrief_report, "ace_banter") ?? "";
+    if (_db_banter != "") {
+        draw_set_color(make_color_rgb(255, 220, 110));
+        draw_text_ext(_dbx0 + 32, _dby0 + 222, "ACE COMM // " + _db_banter, 16, 520);
+    }
 
     var _raw_click_db = mouse_check_button_pressed(mb_left);
     if (_dmg_count > 0) {

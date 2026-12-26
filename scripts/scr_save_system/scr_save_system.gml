@@ -85,6 +85,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
             var _nm = obj_NemesisManager;
             if (variable_instance_exists(_nm, "prisoner_list")) _save_data.prisoner_list = _nm.prisoner_list;
             if (variable_instance_exists(_nm, "active_nemeses")) _save_data.active_nemeses = _nm.active_nemeses;
+            if (variable_instance_exists(_nm, "named_rivals")) _save_data.named_rivals = _nm.named_rivals;
             if (variable_instance_exists(_nm, "executed_list")) _save_data.executed_list = _nm.executed_list;
             if (variable_instance_exists(_nm, "characters_map") && is_struct(_nm.characters_map)) {
                 var _pilot_deltas = {};
@@ -113,7 +114,11 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                         current_faction_id: variable_struct_get(_ch, "current_faction_id") ?? (variable_struct_get(_ch, "faction_id") ?? "independent"),
                         brig_loyalty: variable_struct_get(_ch, "brig_loyalty") ?? 60,
                         brig_turns_held: variable_struct_get(_ch, "brig_turns_held") ?? 0,
-                        times_released: variable_struct_get(_ch, "times_released") ?? 0
+                        times_released: variable_struct_get(_ch, "times_released") ?? 0,
+                        home_faction: variable_struct_get(_ch, "home_faction") ?? "independent",
+                        is_former_rival: variable_struct_get(_ch, "is_former_rival") ?? false,
+                        former_rival_faction: variable_struct_get(_ch, "former_rival_faction") ?? "",
+                        mech_bonds: variable_struct_get(_ch, "mech_bonds") ?? {}
                     });
                 }
                 _save_data.nemesis_pilot_states = _pilot_deltas;
@@ -272,6 +277,11 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_save_data, "active_nemeses") && is_array(_save_data.active_nemeses)) {
                 _nm.active_nemeses = _save_data.active_nemeses;
             }
+            if (variable_struct_exists(_save_data, "named_rivals") && is_array(_save_data.named_rivals) && array_length(_save_data.named_rivals) >= 5) {
+                _nm.named_rivals = _save_data.named_rivals;
+            } else {
+                scr_nemesis_init_named_rivals();
+            }
             if (variable_struct_exists(_save_data, "executed_list") && is_array(_save_data.executed_list)) {
                 _nm.executed_list = _save_data.executed_list;
             }
@@ -295,6 +305,10 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                         _ch.brig_loyalty = _st.brig_loyalty;
                         _ch.brig_turns_held = _st.brig_turns_held;
                         _ch.times_released = _st.times_released;
+                        if (variable_struct_exists(_st, "home_faction")) _ch.home_faction = _st.home_faction;
+                        if (variable_struct_exists(_st, "is_former_rival")) _ch.is_former_rival = _st.is_former_rival;
+                        if (variable_struct_exists(_st, "former_rival_faction")) _ch.former_rival_faction = _st.former_rival_faction;
+                        if (variable_struct_exists(_st, "mech_bonds")) _ch.mech_bonds = _st.mech_bonds;
                     }
                 }
             }
