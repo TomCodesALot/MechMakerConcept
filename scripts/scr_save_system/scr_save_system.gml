@@ -59,7 +59,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 active_faction_crisis: (variable_instance_exists(obj_GameManager, "active_faction_crisis") ? obj_GameManager.active_faction_crisis : undefined),
                 resolved_faction_crises: (variable_instance_exists(obj_GameManager, "resolved_faction_crises") ? obj_GameManager.resolved_faction_crises : {}),
                 cyber_vanguard_active: (variable_instance_exists(obj_GameManager, "cyber_vanguard_active") ? obj_GameManager.cyber_vanguard_active : false),
-                cyber_pilots_unlocked: (variable_instance_exists(obj_GameManager, "cyber_pilots_unlocked") ? obj_GameManager.cyber_pilots_unlocked : false)
+                cyber_pilots_unlocked: (variable_instance_exists(obj_GameManager, "cyber_pilots_unlocked") ? obj_GameManager.cyber_pilots_unlocked : false),
+                salvaged_ace_parts: (variable_instance_exists(obj_GameManager, "salvaged_ace_parts") ? obj_GameManager.salvaged_ace_parts : [])
             };
         }
 
@@ -74,6 +75,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 diplomatic_relations: (variable_instance_exists(obj_FactionManager, "diplomatic_relations") ? obj_FactionManager.diplomatic_relations : undefined),
                 territory_database: (variable_instance_exists(obj_FactionManager, "territory_database") ? obj_FactionManager.territory_database : undefined),
                 war_demographics: (variable_instance_exists(obj_FactionManager, "war_demographics") ? obj_FactionManager.war_demographics : undefined),
+                arms_race_state: (variable_instance_exists(obj_FactionManager, "arms_race_state") ? obj_FactionManager.arms_race_state : undefined),
                 pmc_war_contribution: (variable_instance_exists(obj_FactionManager, "pmc_war_contribution") ? obj_FactionManager.pmc_war_contribution : 5),
                 global_casualties_m: (variable_instance_exists(obj_FactionManager, "global_casualties_m") ? obj_FactionManager.global_casualties_m : 0.0),
                 pending_peace_settlement: (variable_instance_exists(obj_FactionManager, "pending_peace_settlement") ? obj_FactionManager.pending_peace_settlement : undefined)
@@ -240,6 +242,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "resolved_faction_crises") && is_struct(_gs.resolved_faction_crises)) obj_GameManager.resolved_faction_crises = _gs.resolved_faction_crises;
             if (variable_struct_exists(_gs, "cyber_vanguard_active")) obj_GameManager.cyber_vanguard_active = _gs.cyber_vanguard_active;
             if (variable_struct_exists(_gs, "cyber_pilots_unlocked")) obj_GameManager.cyber_pilots_unlocked = _gs.cyber_pilots_unlocked;
+            if (variable_struct_exists(_gs, "salvaged_ace_parts") && is_array(_gs.salvaged_ace_parts)) obj_GameManager.salvaged_ace_parts = _gs.salvaged_ace_parts;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
@@ -259,6 +262,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 scr_territory_recalculate_control_percentages();
             }
             if (variable_struct_exists(_fs, "war_demographics") && is_struct(_fs.war_demographics)) obj_FactionManager.war_demographics = _fs.war_demographics;
+            if (variable_struct_exists(_fs, "arms_race_state") && is_struct(_fs.arms_race_state)) obj_FactionManager.arms_race_state = _fs.arms_race_state;
             if (variable_struct_exists(_fs, "pmc_war_contribution")) obj_FactionManager.pmc_war_contribution = _fs.pmc_war_contribution;
             if (variable_struct_exists(_fs, "global_casualties_m")) obj_FactionManager.global_casualties_m = _fs.global_casualties_m;
             if (variable_struct_exists(_fs, "pending_peace_settlement") && is_struct(_fs.pending_peace_settlement)) obj_FactionManager.pending_peace_settlement = _fs.pending_peace_settlement;

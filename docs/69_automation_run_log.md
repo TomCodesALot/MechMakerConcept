@@ -6,7 +6,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[████████░░] 79%` — Playable Alpha -> Beta Polish Phase**
+**OVERALL PROJECT READINESS: `[████████░░] 83%` — Playable Alpha -> Beta Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
@@ -23,8 +23,8 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ### Queued Future Feature Passes
 - **Pass B — Pilot Affinity, Ace Custom Suits & Nemesis Grudges:** **DONE.** 3+ sortie Pilot-Mech Ace Custom Suits (`+10 Acc/Eva`, `+10 Will`, `-5 SP`), 5 Signature Named Faction Rivals with personal vendettas & Era 0->4 scarred retreats, Home-Faction Loyalty protests (`-8 Morale` when Bond < 2), `[FORMER RIVAL]` Brig retention (`+12% DMG`), Hangar/Rival Dossier/AAR Banter UI & 3-slot Save/Load persistence.
-- **Pass C — Arms Dealer Geopolitics & Battlefield Salvage:** Live superpower Arms Race dashboard, faction embargoes/ultimatums & salvage enemy ace weapons/parts for your Mech Builder.
-- **Pass E — Civilization-Style Faction Leader Diplomatic Audience Rooms & Unique Faction Themes:** Full office/war-room backdrops (`Granite Deep Command`, `Zero-G Orbital Bridge`, `Shinsei Neon Penthouse`, `Scrapyard Cantina`, `Olympus Caldera Citadel`), large expressive leader portraits, and dynamic 16-bit SNES faction music crossfades (`docs/68` Part D) + final `bgm_defeat_somber.ogg`.
+- **Pass C — Arms Dealer Geopolitics & Battlefield Salvage:** **DONE.** Live Superpower Arms Race Index (`0-100`), Faction Trade Embargoes & 3-turn Ultimatums (`arms_race_state` in War Ledger + `lift_faction_embargo`), and Enemy Ace Weapon/Part Salvage (`salvaged_ace_parts` + `[+EQUIP ACE SALVAGE PART]` in Hangar).
+- **Pass E — Civilization-Style Faction Leader Diplomatic Audience Rooms & Unique Faction Themes:** **DONE.** 5 bespoke War Room / Office backdrops (`Granite Deep Command`, `Zero-G Orbital Bridge`, `Asteroid Scrapyard Cantina`, `Shinsei Arcology Penthouse`, `Olympus Caldera Dome Citadel`), large leader portraits, 4 interactive diplomatic actions, and dynamic `audience_faction_*` BGM hooks (`bgm_faction_*` with graceful fallback until `.ogg` tracks are added).
 
 ---
 

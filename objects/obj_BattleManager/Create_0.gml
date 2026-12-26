@@ -5278,6 +5278,10 @@ update_battle_cinematic = function() {
                                 }
                                 if (instance_exists(obj_GameManager)) {
                                     obj_GameManager.last_rival_aar_note = _rv_upd.post_battle_quip;
+                                    if (variable_instance_exists(obj_GameManager, "record_ace_part_salvage")) {
+                                        var _ap_salv = obj_GameManager.record_ace_part_salvage(_rv_upd.name, _rv_upd.faction_id, _rv_upd.signature_chassis_tiers[_rv_upd.era_tier]);
+                                        add_log("[ACE SALVAGE] Recovered " + _ap_salv.name + " (" + _ap_salv.bonus_lbl + ") for Mech Builder!");
+                                    }
                                 }
                             }
                         } else if (variable_struct_exists(_def, "character_id") || (variable_struct_exists(_def, "is_nemesis") && _def.is_nemesis)) {
@@ -5288,6 +5292,10 @@ update_battle_cinematic = function() {
                             if (instance_exists(obj_GameManager)) {
                                 obj_GameManager.funds += 150000;
                                 add_log("[NEMESIS BOUNTY] +150,000 Cr bounty awarded for neutralising rival ace!");
+                                if ((variable_struct_get(_def, "is_pilot_ace") ?? false) && variable_instance_exists(obj_GameManager, "record_ace_part_salvage")) {
+                                    var _ap_salv2 = obj_GameManager.record_ace_part_salvage(_def.pilot_name ?? _def.callsign, variable_struct_get(_def, "faction_id") ?? "independent", _def.callsign);
+                                    add_log("[ACE SALVAGE] Recovered " + _ap_salv2.name + " (" + _ap_salv2.bonus_lbl + ")!");
+                                }
                             }
                             scr_research_award_salvage_intel("WEAPONS", 25);
                         }

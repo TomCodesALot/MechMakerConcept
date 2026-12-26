@@ -249,6 +249,31 @@ function scr_audio_play_location_bgm(_context) {
         case "defeat":
             scr_audio_play_bgm(bgm_defeat_somber, 400, false);
             break;
+        case "audience_faction_a":
+        case "audience_faction_terran":
+            var _t_bgm = asset_get_index("bgm_faction_terran");
+            scr_audio_play_bgm((_t_bgm != -1) ? _t_bgm : bgm_hq_ambience, 900, true);
+            break;
+        case "audience_faction_b":
+        case "audience_faction_colony":
+            var _c_bgm = asset_get_index("bgm_faction_colony");
+            scr_audio_play_bgm((_c_bgm != -1) ? _c_bgm : bgm_hq_ambience, 900, true);
+            break;
+        case "audience_faction_c":
+        case "audience_faction_syndicate":
+            var _s_bgm = asset_get_index("bgm_faction_syndicate");
+            scr_audio_play_bgm((_s_bgm != -1) ? _s_bgm : bgm_nemesis_incursion, 900, true);
+            break;
+        case "audience_faction_d":
+        case "audience_faction_zaibatsu":
+            var _z_bgm = asset_get_index("bgm_faction_zaibatsu");
+            scr_audio_play_bgm((_z_bgm != -1) ? _z_bgm : bgm_prototyping_bay, 900, true);
+            break;
+        case "audience_faction_e":
+        case "audience_faction_mars":
+            var _m_bgm = asset_get_index("bgm_faction_mars");
+            scr_audio_play_bgm((_m_bgm != -1) ? _m_bgm : bgm_nemesis_incursion, 900, true);
+            break;
     }
 }
 

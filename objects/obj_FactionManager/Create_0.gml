@@ -387,6 +387,64 @@ advance_war_demographics_turn = function() {
         var _wd2 = variable_struct_get(war_demographics, _fkeys[_j]);
         _wd2.war_score = round((_raw_scores[_j] / _tot_sc) * 100);
     }
+    evaluate_arms_race_and_embargoes();
+};
+
+// Pass C: Superpower Arms Race Index & Trade Embargo / Ultimatum Engine
+arms_race_state = {
+    faction_a: { index: 52, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+    faction_b: { index: 48, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+    faction_c: { index: 44, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+    faction_d: { index: 55, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+    faction_e: { index: 46, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" }
+};
+
+is_faction_embargoed = function(_fk) {
+    if (!variable_struct_exists(arms_race_state, _fk)) return false;
+    return variable_struct_get(arms_race_state, _fk).embargo;
+};
+
+lift_faction_embargo = function(_fk, _tribute_cr = 35000) {
+    if (!variable_struct_exists(arms_race_state, _fk)) return false;
+    if (instance_exists(obj_GameManager) && _tribute_cr > 0) {
+        if (!obj_GameManager.spend_funds(_tribute_cr)) return false;
+    }
+    var _ar = variable_struct_get(arms_race_state, _fk);
+    _ar.embargo = false;
+    _ar.ultimatum_turns = 0;
+    _ar.ultimatum_reason = "";
+    modify_standing(_fk, 20);
+    return true;
+};
+
+evaluate_arms_race_and_embargoes = function() {
+    var _ar_keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+    for (var i = 0; i < array_length(_ar_keys); i++) {
+        var _fk = _ar_keys[i];
+        var _ar = variable_struct_get(arms_race_state, _fk);
+        var _fobj = variable_struct_exists(factions, _fk) ? variable_struct_get(factions, _fk) : undefined;
+        var _st = get_standing(_fk);
+        var _ms = is_struct(_fobj) ? (_fobj.military_strength_score ?? 50) : 50;
+        var _armed = (variable_struct_exists(mass_production_contracts, _fk) && variable_struct_get(mass_production_contracts, _fk).replaced);
+        var _enemy_armed = false;
+        if (is_struct(_fobj) && variable_struct_exists(_fobj, "primary_enemy_id")) {
+            var _pe = _fobj.primary_enemy_id;
+            _enemy_armed = (variable_struct_exists(mass_production_contracts, _pe) && variable_struct_get(mass_production_contracts, _pe).replaced);
+        }
+        _ar.index = clamp(floor(_ms * 0.75 + (_armed ? 14 : 0) + (_enemy_armed ? 18 : 0) + irandom_range(-2, 4)), 10, 100);
+        if (_ar.embargo && _ar.ultimatum_turns > 0) {
+            _ar.ultimatum_turns -= 1;
+        }
+        if (!_ar.embargo && ((_st <= -45) || (_enemy_armed && _st < -15 && irandom(99) < 35))) {
+            _ar.embargo = true;
+            _ar.ultimatum_turns = 3;
+            _ar.ultimatum_reason = _enemy_armed ? "Arming Primary Rival" : "Hostile Sanctions Breach";
+            if (instance_exists(obj_GameManager)) {
+                var _fnm = is_struct(_fobj) ? _fobj.short_name : _fk;
+                array_push(obj_GameManager.last_turn_events, "! TRADE EMBARGO: " + _fnm + " issued a 3-turn Arms Ultimatum (" + _ar.ultimatum_reason + ")!");
+            }
+        }
+    }
 };
 
 resolve_peace_settlement = function(_choice) {

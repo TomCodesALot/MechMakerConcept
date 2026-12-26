@@ -1922,6 +1922,46 @@ inventory = {
 // 5b. Battlefield Salvage & Foreign Chassis Reverse-Engineering
 chassis_salvage_progress = {};
 unlocked_foreign_chassis = {};
+salvaged_ace_parts = []; // Pass C: Salvaged Enemy Ace Weapons/Parts for Mech Builder
+
+record_ace_part_salvage = function(_ace_name, _fac_id, _chassis_name) {
+    var _pool = [
+        { name: "Behemoth 140mm Rail Barrel", bonus_lbl: "+15% WPN DMG", dmg_pct: 0.15, acc: 4, armor: 0 },
+        { name: "Silver Falcon Vernier Thruster", bonus_lbl: "+10 ACC / +60 ARM", dmg_pct: 0.0, acc: 10, armor: 60 },
+        { name: "Neural-Zero Optic Array", bonus_lbl: "+14 ACC / +5% DMG", dmg_pct: 0.05, acc: 14, armor: 0 },
+        { name: "Jackal Scrap-Saw Actuator", bonus_lbl: "+18% WPN DMG", dmg_pct: 0.18, acc: 0, armor: 40 },
+        { name: "Red Lance Reactive Core", bonus_lbl: "+140 ARMOR / +8% DMG", dmg_pct: 0.08, acc: 0, armor: 140 }
+    ];
+    var _pick = _pool[irandom(array_length(_pool) - 1)];
+    var _part = {
+        id: "ace_part_" + string(current_turn) + "_" + string(array_length(salvaged_ace_parts) + 1),
+        name: _pick.name,
+        bonus_lbl: _pick.bonus_lbl,
+        source_ace: _ace_name,
+        faction_id: _fac_id,
+        chassis_origin: _chassis_name,
+        dmg_pct: _pick.dmg_pct,
+        acc_bonus: _pick.acc,
+        armor_bonus: _pick.armor,
+        equipped_mech_id: ""
+    };
+    array_push(salvaged_ace_parts, _part);
+    return _part;
+};
+
+equip_salvaged_ace_part = function(_part_idx, _mech_idx) {
+    if (_part_idx < 0 || _part_idx >= array_length(salvaged_ace_parts)) return false;
+    if (!variable_struct_exists(inventory, "deployable_mechs") || _mech_idx < 0 || _mech_idx >= array_length(inventory.deployable_mechs)) return false;
+    var _pt = salvaged_ace_parts[_part_idx];
+    var _mc = inventory.deployable_mechs[_mech_idx];
+    if (_pt.equipped_mech_id != "") return false;
+    _pt.equipped_mech_id = _mc.id;
+    _mc.salvaged_ace_mod = _pt.name + " (" + _pt.bonus_lbl + ")";
+    _mc.wpn_dmg_bonus = (variable_struct_get(_mc, "wpn_dmg_bonus") ?? 0) + _pt.dmg_pct;
+    _mc.sensor_acc_bonus = (variable_struct_get(_mc, "sensor_acc_bonus") ?? 0) + _pt.acc_bonus;
+    _mc.armor_rating = (variable_struct_get(_mc, "armor_rating") ?? 700) + _pt.armor_bonus;
+    return true;
+};
 
 record_chassis_salvage = function(_chassis_key, _display_name) {
     if (!is_string(_chassis_key) || _chassis_key == "") return { count: 0, unlocked: false, newly_unlocked: false };
