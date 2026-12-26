@@ -6,11 +6,11 @@
     "path":"audiogroups/audiogroup_default",
   },
   "bitDepth":1,
-  "channelFormat":0,
+  "channelFormat":1,
   "compression":3,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":4.5,
+  "duration":72.4000,
   "exportDir":"",
   "name":"bgm_victory_fanfare",
   "parent": {
@@ -21,6 +21,6 @@
   "resourceType":"GMSound",
   "resourceVersion":"2.0",
   "sampleRate":44100,
-  "soundFile":"bgm_victory_fanfare.wav",
+  "soundFile":"bgm_victory_fanfare.ogg",
   "volume":1.0,
 }
