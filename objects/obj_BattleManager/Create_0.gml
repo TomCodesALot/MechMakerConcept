@@ -1283,6 +1283,20 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
 }
 load_map(_target_map_id);
 
+// Pass F: 3 Simple Top-Down Tile Hazards (1=Debris +15% Eva, 2=Crater -20% DMG, 3=Ion Storm +15 Heat)
+grid_hazards = array_create(grid_cols);
+for (var hc = 0; hc < grid_cols; hc++) {
+    grid_hazards[hc] = array_create(grid_rows, 0);
+}
+var _hz_spots = [[5, 3], [6, 5], [7, 4], [8, 3]];
+for (var hzi = 0; hzi < array_length(_hz_spots); hzi++) {
+    var _hc = _hz_spots[hzi][0];
+    var _hr = _hz_spots[hzi][1];
+    if (_hc >= 0 && _hc < grid_cols && _hr >= 0 && _hr < grid_rows && grid_cover[_hc][_hr] == 0) {
+        grid_hazards[_hc][_hr] = (hzi mod 3) + 1;
+    }
+}
+
 if (!is_undefined(_combat_ctx)) {
     map_definitions[current_map_id].name = string_upper(_combat_ctx.sector_name) + " FRONT";
     map_definitions[current_map_id].desc = "Tactical Engagement Zone // " + _combat_ctx.subregion;
@@ -3404,6 +3418,10 @@ calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
     if (_def[$ "blueprint_exploited"] == true) {
         _base += 15;
     }
+    // Pass F: Asteroid Debris Hazard (+15% Evasion)
+    if (variable_instance_exists(id, "grid_hazards") && _def.grid_c >= 0 && _def.grid_c < grid_cols && _def.grid_r >= 0 && _def.grid_r < grid_rows) {
+        if (grid_hazards[_def.grid_c][_def.grid_r] == 1) _eva += 15;
+    }
 
     // Gihren's Greed Pilot Limit % (Genkai) Cap Calculus (Doc 20)
     var _atk_lim = _atk[$ "pilot_limit_pct"] ?? 115;
@@ -4470,6 +4488,27 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         var _def_fac_n = scr_normalize_faction_key(variable_struct_get(_def, "faction_id") ?? "");
         if (_def_fac_n == _atk_fr_fac) {
             _raw_dmg = floor(_raw_dmg * 1.12);
+        }
+    }
+    // Pass F: Crater Cover Hazard (-20% Incoming DMG)
+    if (variable_instance_exists(id, "grid_hazards") && _def.grid_c >= 0 && _def.grid_c < grid_cols && _def.grid_r >= 0 && _def.grid_r < grid_rows) {
+        if (grid_hazards[_def.grid_c][_def.grid_r] == 2) {
+            _raw_dmg = floor(_raw_dmg * 0.80);
+        }
+    }
+    // Pass F: Adjacent Wingman Support Fire (+25% follow-up once per wingman per turn)
+    if (_atk.team == "ALLIED" && _def.team == "HOSTILE") {
+        for (var wgi = 0; wgi < array_length(units); wgi++) {
+            var _wgu = units[wgi];
+            if (_wgu != _atk && _wgu.team == "ALLIED" && !_wgu.is_destroyed && !(variable_struct_get(_wgu, "support_fire_used") ?? false)) {
+                var _wg_d = abs(_wgu.grid_c - _atk.grid_c) + abs(_wgu.grid_r - _atk.grid_r);
+                if (_wg_d <= 2) {
+                    _wgu.support_fire_used = true;
+                    _raw_dmg = floor(_raw_dmg * 1.25);
+                    add_log("[WINGMAN SUPPORT] " + _wgu.callsign + " synced follow-up fire (+25% DMG)!");
+                    break;
+                }
+            }
         }
     }
 

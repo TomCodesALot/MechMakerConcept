@@ -269,6 +269,12 @@ for (var c = _c_min; c <= _c_max; c++) {
             }
             draw_set_color(_fb);
             draw_text_transformed(_hx, _hy + 11 * zoom, _lbl, _cv_sc, _cv_sc, 0);
+        } else if (variable_instance_exists(id, "grid_hazards") && grid_hazards[c][r] > 0) {
+            var _hz_v = grid_hazards[c][r];
+            var _hz_col = (_hz_v == 1) ? make_color_rgb(160, 210, 240) : ((_hz_v == 2) ? make_color_rgb(200, 155, 95) : make_color_rgb(110, 235, 255));
+            var _hz_lbl = (_hz_v == 1) ? "DEBRIS" : ((_hz_v == 2) ? "CRATER" : "ION");
+            draw_set_color(_hz_col);
+            draw_text_transformed(_hx, _hy + 12 * zoom, _hz_lbl, _cv_sc, _cv_sc, 0);
         } else if (grid_elev[c][r] > 0) {
             draw_set_color(_el_col);
             draw_text_transformed(_hx, _hy + 14 * zoom, "▲" + string(grid_elev[c][r]), _el_sc, _el_sc, 0);

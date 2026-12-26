@@ -658,55 +658,27 @@ switch (state) {
                 if (_max_w_range >= 5 || _ai_u.mech_type == "siegebreaker") _ai_role = "SNIPER";
                 else if (_has_melee || _max_w_range <= 2 || _ai_u.mech_type == "muramasa") _ai_role = "FLANKER";
 
-                // Module 3: 4 Distinct Faction AI Doctrines (PHALANX / FLANKER / SWARM / SNIPER)
+                // Module 3 + Pass F: Faction AI Quirks with Fair-Play Spread-Pressure Guardrail
                 var _f_doc = variable_instance_exists(id, "enemy_ai_doctrine") ? enemy_ai_doctrine : "SWARM";
                 if (_best_target == undefined) {
-                    if (_f_doc == "FLANKER") {
-                        // Colony Flankers: focus-fire the lowest-HP wounded allied unit!
-                        var _low_hp = 999999;
-                        for (var u = 0; u < array_length(units); u++) {
-                            var _allied_chk = units[u];
-                            if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed) {
-                                if (_allied_chk.components.torso.cur < _low_hp) {
-                                    _low_hp = _allied_chk.components.torso.cur;
-                                    _best_target = _allied_chk;
-                                    _best_dist = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
-                                }
+                    // Pass F: Spread pressure — prefer targets not yet hit this turn and above 30% HP so 1HP units aren't 4v1'd
+                    var _best_score = -999999;
+                    for (var u = 0; u < array_length(units); u++) {
+                        var _allied_chk = units[u];
+                        if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed) {
+                            var _d = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
+                            var _hp_r = _allied_chk.components.torso.cur / max(1, _allied_chk.components.torso.max);
+                            var _hits_t = variable_struct_get(_allied_chk, "hits_taken_this_turn") ?? 0;
+                            var _score = 100 - (_d * 6) - (_hits_t * 35) - ((_hp_r < 0.30) ? 45 : 0);
+                            if (_f_doc == "SNIPER" && (_allied_chk.mech_type == "support" || (variable_struct_get(_allied_chk, "is_pilot_ace") ?? false))) {
+                                _score += 18;
+                            } else if (_f_doc == "FLANKER" && _hp_r >= 0.30 && _hp_r < 0.75) {
+                                _score += 15;
                             }
-                        }
-                    } else if (_f_doc == "SNIPER") {
-                        // Zaibatsu Snipers: prioritize Support/high-value units at optimal range!
-                        for (var u = 0; u < array_length(units); u++) {
-                            var _allied_chk = units[u];
-                            if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed && (_allied_chk.mech_type == "support" || (variable_struct_exists(_allied_chk, "is_pilot_ace") && _allied_chk.is_pilot_ace))) {
-                                var _d = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
-                                if (_d < _best_dist) { _best_dist = _d; _best_target = _allied_chk; }
-                            }
-                        }
-                    }
-                    // Vanguard AI prioritizes units already under fire to crossfire suppress
-                    if (_best_target == undefined && _ai_role == "VANGUARD") {
-                        for (var u = 0; u < array_length(units); u++) {
-                            var _allied_chk = units[u];
-                            if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed && variable_struct_exists(_allied_chk, "hits_taken_this_turn") && _allied_chk.hits_taken_this_turn > 0) {
-                                var _d = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
-                                if (_d < _best_dist) {
-                                    _best_dist = _d;
-                                    _best_target = _allied_chk;
-                                }
-                            }
-                        }
-                    }
-
-                    if (_best_target == undefined) {
-                        for (var u = 0; u < array_length(units); u++) {
-                            var _allied_chk = units[u];
-                            if (_allied_chk.team == "ALLIED" && !_allied_chk.is_destroyed) {
-                                var _d = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _allied_chk.grid_c, _allied_chk.grid_r);
-                                if (_d < _best_dist) {
-                                    _best_dist = _d;
-                                    _best_target = _allied_chk;
-                                }
+                            if (_score > _best_score) {
+                                _best_score = _score;
+                                _best_target = _allied_chk;
+                                _best_dist = _d;
                             }
                         }
                     }
@@ -813,6 +785,14 @@ switch (state) {
                     _u.skill_eva_buff = 0;
                     _u.braced = false;
                     _u.hits_taken_this_turn = 0;
+                    _u.support_fire_used = false;
+                    // Pass F: Ion Storm Hazard (+15 Heat)
+                    if (variable_instance_exists(id, "grid_hazards") && _u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows) {
+                        if (grid_hazards[_u.grid_c][_u.grid_r] == 3 && !_u.is_destroyed) {
+                            _u.current_heat = min(_u[$ "max_heat"] ?? 100, _u.current_heat + 15);
+                            if (_u.team == "ALLIED") add_log("[ION STORM] " + _u.callsign + " absorbed +15 Heat!");
+                        }
+                    }
 
                     // Goal F: Crossfire Suppression Recovery
                     if (variable_struct_exists(_u, "is_suppressed") && _u.is_suppressed) {

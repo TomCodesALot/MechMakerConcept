@@ -6,7 +6,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[████████░░] 83%` — Playable Alpha -> Beta Polish Phase**
+**OVERALL PROJECT READINESS: `[█████████░] 85%` — Playable Alpha -> Beta Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
@@ -15,7 +15,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 | **3. Mobile Suit Builder & 5-Stage Calibration** | `[█████████░] 94%` | `NEAR DONE` | Done: 3 PMC Lineages, modular parts, S/A/B/C grades, overhauled 5-stage skill minigames (Arc Weld, Gyro Balance, ECM Optic Lock, Thermal Surge, 3-Shot Bore), S->A Mass Production, Pass B Ace Custom Suits (3+ bonded sorties). |
 | **4. Animated Military Adoption Trials** | `[█████████░] 92%` | `DONE (CORE)` | Done: 4-stage animated per-faction showcases, rival Era-0->2 fly-offs, Pre-Trial Pilot Picker, PiP feed, Spy Counter-Bids, 3-way contract deals, Frontline Rollout. Left: Extra trial arenas/FX. |
 | **5. Strategic War Map & Movable `USN-X Hephaestus`** | `[████████░░] 85%` | `STRONG` | Done: Physical node movement (1–2 hops/turn), Orbital Transfer Jumps, Strict 2-Hop Sortie/Trial proximity, Local Sector Drilling, Interception Threat, Fuel Siphon, Billions-Scale Sol Population/Manpower/Conscription, War Score, `[WAR LEDGER]` & Peace Conferences. Left: Ship visual trails & Pass C Arms Race dashboard. |
-| **6. Tactical Hex Combat (`rm_combat`)** | `[████████░░] 82%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers. Left: Enemy AI tactics tuning & multi-frame GBA attack animations. |
+| **6. Tactical Hex Combat (`rm_combat`)** | `[█████████░] 90%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers, Pass F Fair-Play Spread-Pressure AI, Adjacent Wingman Support Fire (`+25%` DMG) & 3 Tile Hazards (`DEBRIS`, `CRATER`, `ION`). Left: Multi-frame GBA attack animations. |
 | **7. Endgame Crises & Geopolitical World** | `[████████░░] 78%` | `STRONG` | Done: 4 Original Last-Stand Faction Crises (*Operation Iron Rain*, *Project Titan-Graft Cyborgs*, *Phobos Grey Goo*, *Project Blackout Kill-Switch*) with 3 choices each + save persistence. Left: Optional Syndicate Kessler Shroud & Arms Embargo Coalition. |
 | **8. GBA-SRW Visual Art & Animation Suite** | `[███░░░░░░░] 30%` | `IN PROGRESS` | Done: 3/3 Player PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) upgraded to `160×160` GBA SRW pixel art. Left: Zeon Zaku–inspired `Ironclad`, 8 Era-0 Vehicles, Wave B Rival Suits & Portraits (**3x daily Art Sprints running automatically!**). |
 | **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████████░] 95%` | `NEAR DONE` | Done: Full GML Audio Engine + **5/6 full-length stereo SNES BGM `.ogg` tracks** + **all 25/25 synthesized 16-bit SNES mechanical & UI SFX live**. Left: `bgm_defeat_somber` (tomorrow's free Suno refresh). |
