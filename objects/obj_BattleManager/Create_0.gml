@@ -4079,13 +4079,13 @@ for (var u = 0; u < array_length(units); u++) {
         units[u].damaged_parts = { head: false, torso: false, arm_left: false, arm_right: false, legs: false, backpack: false };
     }
     if (instance_exists(obj_GameManager)) {
-        if (units[u].team == "ALLIED" && (obj_GameManager[$ "cyber_pilots_unlocked"] ?? false)) {
+        if (units[u].team == "ALLIED" && variable_instance_exists(obj_GameManager, "cyber_pilots_unlocked") && obj_GameManager.cyber_pilots_unlocked) {
             units[u].sensor_acc_bonus = (variable_struct_get(units[u], "sensor_acc_bonus") ?? 0) + 12;
             units[u].sp_max = (variable_struct_get(units[u], "sp_max") ?? 55) + 15;
             units[u].sp_cur = units[u].sp_max;
         } else if (units[u].team == "HOSTILE") {
             var _c_fac = (variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (obj_GameManager.active_combat_context[$ "controlling_faction"] ?? "") : "";
-            if ((obj_GameManager[$ "cyber_vanguard_active"] ?? false) && _c_fac == "faction_a") {
+            if (variable_instance_exists(obj_GameManager, "cyber_vanguard_active") && obj_GameManager.cyber_vanguard_active && _c_fac == "faction_a") {
                 units[u].wpn_dmg_bonus = (variable_struct_get(units[u], "wpn_dmg_bonus") ?? 0.0) + 0.35;
                 units[u].evade_bonus = (variable_struct_get(units[u], "evade_bonus") ?? 0) + 25;
                 if (string_pos("[CYBORG]", units[u].callsign) == 0) units[u].callsign = "[CYBORG] " + units[u].callsign;
