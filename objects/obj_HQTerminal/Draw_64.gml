@@ -357,7 +357,7 @@ draw_set_color(_is_aud_muted ? make_color_rgb(255, 130, 130) : make_color_rgb(13
 draw_text_transformed(_mute_x + 6 + _sx, _d_y + 11 + _sy, _is_aud_muted ? "MUTED" : "AUDIO", 0.76, 0.76, 0);
 
 var _cfg_x = 1292;
-var _cfg_w = 56;
+var _cfg_w = 46;
 var _cfg_hov = (!weld_active && _mx >= _cfg_x && _mx <= _cfg_x + _cfg_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_cfg_hov && _click) {
     show_settings_modal = !show_settings_modal;
@@ -368,7 +368,22 @@ draw_rectangle(_cfg_x + _sx, _d_y + _sy, _cfg_x + _cfg_w + _sx, _d_y + _d_h + _s
 draw_set_color(_cfg_hov ? make_color_rgb(100, 220, 255) : make_color_rgb(55, 130, 190));
 draw_rectangle(_cfg_x + _sx, _d_y + _sy, _cfg_x + _cfg_w + _sx, _d_y + _d_h + _sy, true);
 draw_set_color(make_color_rgb(120, 220, 255));
-draw_text_transformed(_cfg_x + 7 + _sx, _d_y + 11 + _sy, "MENU", 0.78, 0.78, 0);
+draw_text_transformed(_cfg_x + 4 + _sx, _d_y + 11 + _sy, "MENU", 0.74, 0.74, 0);
+
+// Pass I: [?] Tactical & Foundry Field Guide Button
+var _hlp_x = 1341;
+var _hlp_w = 21;
+var _hlp_hov = (!weld_active && _mx >= _hlp_x && _mx <= _hlp_x + _hlp_w && _my >= _d_y && _my <= _d_y + _d_h);
+if (_hlp_hov && _click) {
+    field_guide_open = !field_guide_open;
+    scr_audio_play_ui("click");
+}
+draw_set_color(field_guide_open ? make_color_rgb(45, 70, 25) : (_hlp_hov ? make_color_rgb(25, 50, 75) : make_color_rgb(12, 22, 34)));
+draw_rectangle(_hlp_x + _sx, _d_y + _sy, _hlp_x + _hlp_w + _sx, _d_y + _d_h + _sy, false);
+draw_set_color(field_guide_open ? make_color_rgb(255, 220, 70) : make_color_rgb(100, 220, 255));
+draw_rectangle(_hlp_x + _sx, _d_y + _sy, _hlp_x + _hlp_w + _sx, _d_y + _d_h + _sy, true);
+draw_set_color(make_color_rgb(255, 225, 90));
+draw_text_transformed(_hlp_x + 6 + _sx, _d_y + 10 + _sy, "?", 0.84, 0.84, 0);
 
 
 if (active_tab == 3) {
@@ -8096,42 +8111,6 @@ else if (active_tab == 4) {
                     ],
                     alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
                     costs: [210000, 520000, 1400000, 3400000]
-                },
-                {
-                    id: "command_tier", cat: 3,
-                    title: "DIV 8: STRATEGIC COMMAND BRIDGE & CIC", icon: "COMMAND",
-                    desc: "Tactical battle coordinator issuing real-time firing coordinates and sovereign edicts.",
-                    tiers: [
-                        "T1: Makeshift Salvage Bridge (Standard PMC Command Operations)",
-                        "T2: Fleet Tactical CIC (+15% Revenue from All PMC Contracts)",
-                        "T3: Multi-Wing Sortie Command (Deploy +1 Allied Mobile Suit in Combat)",
-                        "T4: Sovereign Warlord War Room (+25% Expedition Success, +50% Daily Tribute)",
-                        "T5: Apex Hegemon Command Nexus (Tactical Supremacy: +2 AP & +20% Acc to Units!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
-                    costs: [260000, 650000, 1600000, 4000000]
-                }
-            ];
-
-            // Filter the 2 divisions for current category
-            var _cat_divs = [];
-            for (var d = 0; d < array_length(_divisions); d++) {
-                if (_divisions[d].cat == flagship_division_category) array_push(_cat_divs, _divisions[d]);
-            }
-
-            // Render 2 Division Cards Side-by-Side
-            var _card_y_start = _cat_y + _cat_h + 8;
-            var _card_w = (_fw - 16) / 2;
-            var _card_h = 250;
-
-            for (var cd = 0; cd < array_length(_cat_divs); cd++) {
-                var _div = _cat_divs[cd];
-                var _card_x = _fx + cd * (_card_w + 16);
-                var _cur_t = variable_struct_get(_fs.upgrades, _div.id) ?? 1;
-                var _pip_x_start = _card_x + 140;
-                var _pip_y = _card_y_start + 12;
-
-                for (var p = 1; p <= 5; p++) {
                     var _px = _pip_x_start + (p - 1) * 24;
                     var _p_unlocked = (p <= _cur_t);
                     draw_set_color(_p_unlocked ? make_color_rgb(0, 220, 120) : make_color_rgb(25, 35, 45));
@@ -13218,27 +13197,6 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
 
         draw_set_color(make_color_rgb(255, 135, 115));
         draw_text_transformed(_wlx + 575, _ry + 30, "CASUALTIES: " + _fm_wl.format_pop_m(_wd.mil_casualties_m + _wd.civ_casualties_m) + " | EXHAUST: " + string(floor(_wd.war_exhaustion)) + "%", 0.72, 0.72, 0);
-
-        // Pass C & E: Arms Race Index, Embargo Tag & [AUDIENCE] Room Trigger
-        var _aud_fk = (_wfk == "faction_f") ? "faction_e" : _wfk;
-        var _ar_idx = 50; var _ar_emb = false;
-        if (variable_instance_exists(_fm_wl, "arms_race_state") && variable_struct_exists(_fm_wl.arms_race_state, _aud_fk)) {
-            var _ar_st = variable_struct_get(_fm_wl.arms_race_state, _aud_fk);
-            _ar_idx = _ar_st.index;
-            _ar_emb = _ar_st.embargo;
-        }
-        draw_set_color(_ar_emb ? make_color_rgb(255, 90, 90) : make_color_rgb(255, 205, 95));
-        draw_text_transformed(_wlx + 575, _ry + 48, "ARMS RACE: " + string(_ar_idx) + "/100" + (_ar_emb ? " [EMBARGOED]" : ""), 0.70, 0.70, 0);
-
-        var _ab_x = _wlx + _wlw - 134; var _ab_y = _ry + 36;
-        var _ab_hov = point_in_rectangle(_mx, _my, _ab_x, _ab_y, _ab_x + 106, _ab_y + 24);
-        if (_ab_hov && _raw_click) {
-            audience_faction_id = _aud_fk;
-            war_ledger_open = false;
-            scr_audio_play_ui("confirm");
-            scr_audio_play_location_bgm("audience_" + _aud_fk);
-        }
-        scr_draw_snes_button(_ab_x, _ab_y, 106, 24, "[AUDIENCE]", _ab_hov, false, _wcol);
     }
 
     // Bottom Arms Dealer Economy & Refugee Note
@@ -13440,7 +13398,6 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     var _aw = 980; var _ah = 540;
     var _ax = floor((_gw - _aw) * 0.5); var _ay = floor((_gh - _ah) * 0.5);
 
-    // Bespoke 16-bit SNES War Room Backdrop
     draw_rectangle_color(_ax, _ay, _ax + _aw, _ay + _ah, _a_cfg.bg_top, _a_cfg.bg_top, _a_cfg.bg_bot, _a_cfg.bg_bot, false);
     draw_set_color(_a_cfg.accent);
     draw_set_alpha(0.18);
@@ -13453,7 +13410,6 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     draw_set_color(_a_cfg.accent);
     draw_text_transformed(_ax + 26, _ay + 18, "DIPLOMATIC AUDIENCE // " + _a_cfg.title, 0.96, 0.96, 0);
 
-    // Large Expressive Leader Portrait
     var _lpx = _ax + 32; var _lpy = _ay + 62; var _lps = 220;
     draw_set_color(make_color_rgb(10, 14, 22));
     draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, false);
@@ -13464,7 +13420,6 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     draw_set_color(_a_cfg.accent);
     draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, true);
 
-    // Leader Dossier & Live Arms Race Readout
     var _adx = _lpx + _lps + 28;
     var _cur_st = _fm_a.get_standing(_afid);
     var _cur_emb = _fm_a.is_faction_embargoed(_afid);
@@ -13482,7 +13437,6 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     draw_set_color(make_color_rgb(225, 238, 250));
     draw_text_ext_transformed(_adx + 16, _ay + 144, "\"" + _a_cfg.quote + "\"", 24, 620, 0.86, 0.86, 0);
 
-    // 4 Interactive Diplomatic Actions
     var _ab_y0 = _ay + 310;
     var _ab_w = _aw - 64;
     var _ab_h = 44;
@@ -13528,4 +13482,37 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
         scr_audio_play_location_bgm("hq");
     }
     scr_draw_snes_button(_ax + 32, _ab_y0 + 162, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
+}
+
+// =========================================================================
+// PASS I: [?] TACTICAL & FOUNDRY FIELD GUIDE MODAL
+// =========================================================================
+if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
+    draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _fgw = 900; var _fgh = 490;
+    var _fgx = floor((_gw - _fgw) * 0.5); var _fgy = floor((_gh - _fgh) * 0.5);
+    scr_draw_snes_panel(_fgx, _fgy, _fgw, _fgh, "HEPHAESTUS FIELD GUIDE // CORE & ADVANCED SYSTEMS", make_color_rgb(100, 225, 255), true, 0.04);
+
+    var _fg_items = [
+        { h: "1. PILOT-MECH ACE CUSTOM BOND (3+ SORTIES)", b: "Deploying the same pilot in the same chassis for 3+ sorties mints an [ACE CUSTOM] suit (+10 Acc/Eva, +10 Starting Will, -5 SP Spirit cost) and unlocks custom Ace Callsigns." },
+        { h: "2. HOME-FACTION LOYALTY & [FORMER RIVAL]", b: "Pilots fighting their home faction with Bond < 2 suffer -8 Morale & radio protests. Aces recruited from the Brig keep [FORMER RIVAL] (+12% DMG vs. their former faction)." },
+        { h: "3. NAMED FACTION RIVALS & ACE SALVAGE", b: "5 Signature Rivals stalk each major power, lock personal vendettas, and escalate from Era 0 -> 4. Defeating Aces drops Salvaged Ace Parts ([+EQUIP ACE SALVAGE PART] in Hangar)." },
+        { h: "4. WAR LEDGER, ARMS RACE & [AUDIENCE] ROOMS", b: "Open [WAR LEDGER] to monitor Sol casualties, Arms Race tension, and Trade Embargoes. Click [AUDIENCE] on any faction row to enter their War Room and lift embargoes." },
+        { h: "5. WINGMAN SUPPORT FIRE & TILE HAZARDS", b: "Attacking within 2 hexes of an allied wingman triggers +25% Support Fire (1/turn per wingman). Watch top-down tiles: DEBRIS (+15% Eva), CRATER (-20% DMG), ION (+15 Heat)." },
+        { h: "6. ENDGAME CRISES & HEPHAESTUS TRANSIT", b: "Fly USN-X Hephaestus within 2 hops to launch sorties. Clear Syndicate Kessler Shroud (blocks Orbital Jumps) and Anti-PMC Embargo Coalitions via combat or covert deals." }
+    ];
+    for (var fgi = 0; fgi < array_length(_fg_items); fgi++) {
+        var _fiy = _fgy + 46 + fgi * 64;
+        draw_set_color(make_color_rgb(255, 215, 80));
+        draw_text_transformed(_fgx + 26, _fiy, _fg_items[fgi].h, 0.84, 0.84, 0);
+        draw_set_color(make_color_rgb(200, 225, 245));
+        draw_text_ext_transformed(_fgx + 34, _fiy + 18, _fg_items[fgi].b, 18, 980, 0.78, 0.78, 0);
+    }
+
+    var _fgc_hov = point_in_rectangle(_mx, _my, _fgx + _fgw - 160, _fgy + _fgh - 44, _fgx + _fgw - 24, _fgy + _fgh - 12);
+    if ((_fgc_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
+        field_guide_open = false;
+        scr_audio_play_ui("select");
+    }
+    scr_draw_snes_button(_fgx + _fgw - 160, _fgy + _fgh - 44, 136, 32, "[ESC] CLOSE", _fgc_hov, false, make_color_rgb(240, 100, 90));
 }

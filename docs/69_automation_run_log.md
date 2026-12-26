@@ -6,7 +6,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[█████████░] 88%` — Playable Alpha -> Beta Polish Phase**
+**OVERALL PROJECT READINESS: `[█████████░] 90%` — Release Candidate Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
