@@ -1862,6 +1862,20 @@ if (_mars_locked) {
                     scr_audio_play_ui("confirm");
                 }
 
+                // Pass G: USN-X Hephaestus Orbital Vector Trail from previous sector
+                if (_fs.anim_from_sector != "") {
+                    var _tr_node = scr_territory_get(_fs.anim_from_sector);
+                    if (!is_undefined(_tr_node) && _tr_node.region == _region_str) {
+                        var _tx0 = (_is_global_earth && variable_struct_exists(_tr_node, "global_map_x")) ? (_rad_x + 12 + floor(_tr_node.global_map_x * _gx_scale)) : (_rad_x + 40 + floor(_tr_node.map_x * 1.34));
+                        var _ty0 = (_is_global_earth && variable_struct_exists(_tr_node, "global_map_y")) ? (_rad_y + 26 + floor(_tr_node.global_map_y * _gy_scale)) : (_rad_y + 48 + floor(_tr_node.map_y * 1.48));
+                        draw_set_color(make_color_rgb(0, 235, 255));
+                        draw_set_alpha(0.35 + 0.20 * sin(current_time * 0.008));
+                        draw_line_width(_tx0, _ty0 - 20, _fs_x, _fs_y, 2);
+                        draw_circle(_tx0, _ty0 - 20, 4, false);
+                        draw_set_alpha(1.0);
+                    }
+                }
+
                 // Orbital Tether Line down to docked sector
                 draw_set_color(_fs.boarding_alert ? make_color_rgb(255, 70, 70) : make_color_rgb(255, 215, 60));
                 draw_set_alpha(0.75);

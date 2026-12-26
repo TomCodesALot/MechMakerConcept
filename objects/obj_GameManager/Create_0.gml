@@ -1257,6 +1257,9 @@ move_hephaestus_to_sector = function(_target_sector_id) {
 /// @description Executes an Orbital Transfer Jump to another planetary sphere (2 Tritium Fuel, uses turn move).
 jump_hephaestus_sphere = function(_target_region) {
     ensure_flagship_nav_fields();
+    if (is_struct(active_faction_crisis) && active_faction_crisis.id == "CRISIS_KESSLER_SHROUD") {
+        return { ok: false, msg: "ORBITAL JUMP BLOCKED: KESSLER SHROUD DEBRIS FIELD ACTIVE!" };
+    }
     if (flagship.moved_this_turn) {
         return { ok: false, msg: "HEPHAESTUS ALREADY MOVED THIS TURN (CLICK NEXT DAY)" };
     }
@@ -1399,6 +1402,19 @@ check_and_advance_faction_crises = function() {
                     if (_db_z[_zi].controlling_faction == "faction_d") _db_z[_zi].defense_rating = min(100, _db_z[_zi].defense_rating + 35);
                 }
                 array_push(last_turn_events, "!!! PROJECT BLACKOUT TRIGGERED !!! Zaibatsu corporate kill-switch firmware hijacked orbital grids & fortified Zaibatsu sectors!");
+            } else if (_cid == "CRISIS_KESSLER_SHROUD") {
+                var _db_k = obj_FactionManager.territory_database;
+                for (var _ki = 0; _ki < array_length(_db_k); _ki++) {
+                    if (_db_k[_ki].region == "SPACE") _db_k[_ki].defense_rating = max(10, _db_k[_ki].defense_rating - 25);
+                }
+                array_push(last_turn_events, "!!! KESSLER SHROUD DETONATED !!! Orbital shrapnel belt crippled Space defenses (-25 DEF)!");
+            } else if (_cid == "CRISIS_ARMS_COALITION") {
+                funds = max(0, funds - 40000);
+                var _ckeys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+                for (var _ci = 0; _ci < array_length(_ckeys); _ci++) {
+                    obj_FactionManager.modify_standing(_ckeys[_ci], -20);
+                }
+                array_push(last_turn_events, "!!! ANTI-PMC COALITION BLOCKADE !!! Joint superpower fleet seized 40k Cr in tariffs (-20 Standing ALL)!");
             }
             active_faction_crisis = undefined;
             pending_crisis_modal = false;
@@ -1468,6 +1484,41 @@ check_and_advance_faction_crises = function() {
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: APEX ZAIBATSU TRIGGERED PROJECT BLACKOUT CORPORATE KILL-SWITCH (4T) !!!");
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_KESSLER_SHROUD") && (count_faction_sectors("faction_c") <= 2 || obj_FactionManager.war_demographics.faction_c.conscription_lvl >= 3 || current_turn >= 14)) {
+        active_faction_crisis = {
+            id: "CRISIS_KESSLER_SHROUD",
+            faction_id: "faction_c",
+            faction_name: "IRON SYNDICATE",
+            title: "SYNDICATE KESSLER SHROUD (ORBITAL LOCKDOWN)",
+            sector_id: "space_kepler_haven",
+            turns_left: 4,
+            bounty_cr: 135000,
+            exploit_lbl: "PAY SCRAP CORRIDOR TOLL (-45k Cr -> CLEAR SHROUD +15 REP)",
+            brief: "Iron Syndicate demolition barges have detonated derelict hulls across high orbit, creating a lethal Kessler Shroud that blocks USN-X Hephaestus Orbital Jumps! Clear the debris beacon in 4 turns — or pay the Syndicate scrap cartels for safe transit codes."
+        };
+        pending_crisis_modal = true;
+        array_push(last_turn_events, "!!! ORBITAL CRISIS: SYNDICATE KESSLER SHROUD BLOCKED ORBITAL JUMPS (4T) !!!");
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_ARMS_COALITION") && variable_instance_exists(obj_FactionManager, "is_faction_embargoed")) {
+        var _emb_cnt = 0;
+        var _ek = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+        for (var _ei2 = 0; _ei2 < array_length(_ek); _ei2++) {
+            if (obj_FactionManager.is_faction_embargoed(_ek[_ei2])) _emb_cnt++;
+        }
+        if (_emb_cnt >= 2) {
+            active_faction_crisis = {
+                id: "CRISIS_ARMS_COALITION",
+                faction_id: "faction_a",
+                faction_name: "SUPERPOWER COALITION",
+                title: "ARMS EMBARGO COALITION (JOINT BLOCKADE)",
+                sector_id: "earth_cascadia_driver",
+                turns_left: 4,
+                bounty_cr: 165000,
+                exploit_lbl: "BROKER GENEVA ACCORD (-75k Cr -> LIFT ALL EMBARGOES +15 REP)",
+                brief: "Alarmed by your PMC's unchecked arms dealing, embargoed superpowers have formed a joint Anti-PMC Strike Coalition! Break their flagship blockade in combat — or spend 75k Cr to broker an emergency Geneva Arms Accord."
+            };
+            pending_crisis_modal = true;
+            array_push(last_turn_events, "!!! COALITION CRISIS: EMBARGOED POWERS FORMED AN ANTI-PMC BLOCKADE (4T) !!!");
+        }
     }
 };
 
@@ -1489,6 +1540,14 @@ resolve_active_crisis_victory = function() {
         } else if (_c.id == "CRISIS_MOBILE_DOLL_AI") {
             obj_FactionManager.modify_standing("faction_a", 20);
             obj_FactionManager.modify_standing("faction_b", 20);
+        } else if (_c.id == "CRISIS_KESSLER_SHROUD") {
+            obj_FactionManager.modify_standing("faction_b", 25);
+            obj_FactionManager.modify_standing("faction_a", 15);
+        } else if (_c.id == "CRISIS_ARMS_COALITION") {
+            var _ak = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+            for (var _ai = 0; _ai < array_length(_ak); _ai++) {
+                obj_FactionManager.lift_faction_embargo(_ak[_ai], 0);
+            }
         }
     }
     array_push(last_turn_events, "★ CRISIS AVERTED: " + _c.title + " destroyed! Bounty +" + string(_c.bounty_cr) + " Cr & Sol-wide acclaim!");
@@ -1560,6 +1619,27 @@ execute_crisis_exploit_choice = function() {
         active_faction_crisis = undefined;
         pending_crisis_modal = false;
         return { ok: true, msg: "AI BACKDOOR ACTIVATED: +2x Autonomous Mobile Suits added to Hangar!" };
+    } else if (_c.id == "CRISIS_KESSLER_SHROUD") {
+        if (!spend_funds(45000)) return { ok: false, msg: "NEED 45,000 Cr TO PAY SYNDICATE CORRIDOR TOLL!" };
+        if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_c", 15);
+        variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
+        array_push(last_turn_events, "* KESSLER CORRIDOR BOUGHT: Paid 45k Cr toll; Orbital Jumps restored (+15 Syndicate Rep)!");
+        active_faction_crisis = undefined;
+        pending_crisis_modal = false;
+        return { ok: true, msg: "SAFE ORBITAL CORRIDOR PURCHASED: Orbital Jumps Restored!" };
+    } else if (_c.id == "CRISIS_ARMS_COALITION") {
+        if (!spend_funds(75000)) return { ok: false, msg: "NEED 75,000 Cr TO BROKER GENEVA ARMS ACCORD!" };
+        if (instance_exists(obj_FactionManager)) {
+            var _gk = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+            for (var _gi2 = 0; _gi2 < array_length(_gk); _gi2++) {
+                obj_FactionManager.lift_faction_embargo(_gk[_gi2], 0);
+            }
+        }
+        variable_struct_set(resolved_faction_crises, _c.id, "EXPLOITED");
+        array_push(last_turn_events, "* GENEVA ACCORD SIGNED: Paid 75k Cr; all Faction Embargoes lifted & Coalition stood down!");
+        active_faction_crisis = undefined;
+        pending_crisis_modal = false;
+        return { ok: true, msg: "GENEVA ACCORD SIGNED: All Embargoes Lifted!" };
     }
     return { ok: false, msg: "UNKNOWN CRISIS" };
 };
