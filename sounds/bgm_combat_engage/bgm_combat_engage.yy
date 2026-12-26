@@ -6,11 +6,11 @@
     "path":"audiogroups/audiogroup_default",
   },
   "bitDepth":1,
-  "channelFormat":0,
+  "channelFormat":1,
   "compression":3,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":7.2727,
+  "duration":174.9000,
   "exportDir":"",
   "name":"bgm_combat_engage",
   "parent": {
@@ -21,6 +21,6 @@
   "resourceType":"GMSound",
   "resourceVersion":"2.0",
   "sampleRate":44100,
-  "soundFile":"bgm_combat_engage.wav",
+  "soundFile":"bgm_combat_engage.ogg",
   "volume":1.0,
 }

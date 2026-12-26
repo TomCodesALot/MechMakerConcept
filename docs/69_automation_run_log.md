@@ -6,7 +6,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[███████░░░] 72%` — Playable Alpha -> Beta Polish Phase**
+**OVERALL PROJECT READINESS: `[████████░░] 75%` — Playable Alpha -> Beta Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
@@ -18,7 +18,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 | **6. Tactical Hex Combat (`rm_combat`)** | `[████████░░] 82%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers. Left: Enemy AI tactics tuning & multi-frame GBA attack animations. |
 | **7. Endgame Crises & Geopolitical World** | `[████████░░] 78%` | `STRONG` | Done: 4 Original Last-Stand Faction Crises (*Operation Iron Rain*, *Project Titan-Graft Cyborgs*, *Phobos Grey Goo*, *Project Blackout Kill-Switch*) with 3 choices each + save persistence. Left: Optional Syndicate Kessler Shroud & Arms Embargo Coalition. |
 | **8. GBA-SRW Visual Art & Animation Suite** | `[███░░░░░░░] 30%` | `IN PROGRESS` | Done: 3/3 Player PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) upgraded to `160×160` GBA SRW pixel art. Left: Zeon Zaku–inspired `Ironclad`, 8 Era-0 Vehicles, Wave B Rival Suits & Portraits (**3x daily Art Sprints running automatically!**). |
-| **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████░░░░░] 55%` | `SPEC DONE` | Done: Full GML Audio Engine (`scr_audio_manager`, Crucible Quench Foley, Grid Falloff, Sidechain Ducking, streamed OGG `.yy`) + complete 6-BGM / 25-SFX prompt bible (`docs/68`). Left: Drop final Suno/Udio/ElevenLabs `.ogg`/`.wav` renders into `sounds/`. |
+| **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[████████░░] 80%` | `STRONG` | Done: Full GML Audio Engine + **4/6 full-length stereo SNES BGM `.ogg` tracks live** (`bgm_combat_engage`, `bgm_nemesis_incursion`, `bgm_hq_ambience`, `bgm_prototyping_bay`). Left: `bgm_victory_fanfare`, `bgm_defeat_somber` + 25 Foley SFX upgrade. |
 | **10. QA, Persistence & Release Stability** | `[█████████░] 95%` | `LOCKED` | Done: All 8 Python QA suites passing (`0` errors / `0` issues), full Save/Load persistence, responsive fullscreen/maximize, automated Nightly Co-Dev Zip builder. Left: Final Windows `.exe` export smoke test. |
 
 ---

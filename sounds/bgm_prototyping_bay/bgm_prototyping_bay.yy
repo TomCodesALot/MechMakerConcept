@@ -6,11 +6,11 @@
     "path":"audiogroups/audiogroup_default",
   },
   "bitDepth":1,
-  "channelFormat":0,
+  "channelFormat":1,
   "compression":3,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":8.8889,
+  "duration":189.8000,
   "exportDir":"",
   "name":"bgm_prototyping_bay",
   "parent": {
@@ -21,6 +21,6 @@
   "resourceType":"GMSound",
   "resourceVersion":"2.0",
   "sampleRate":44100,
-  "soundFile":"bgm_prototyping_bay.wav",
+  "soundFile":"bgm_prototyping_bay.ogg",
   "volume":1.0,
 }
