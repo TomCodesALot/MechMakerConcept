@@ -7198,11 +7198,17 @@ else if (active_tab == 2) {
                         _ped_bonus = variable_struct_get(_mitem.combat_pedigree, "telemetry_bonus") ?? 0.0;
                     }
                     draw_set_color((_is_cert_it || _ped_bonus > 0) ? make_color_rgb(255, 215, 80) : make_color_rgb(140, 160, 180));
-                    var _sub_l = _is_cert_it ? ("Locked Grade: " + string(_mitem.locked_grade) + " | Royalty Multiplier Ready") : ("Pedigree: " + _ped_badge + ((_ped_bonus > 0) ? " (+" + string(_ped_bonus) + " pts)" : "") + " | " + _mitem.status);
+                    var _m_stat = string(variable_struct_get(_mitem, "status") ?? "READY");
+                    var _m_lgrd = string(variable_struct_get(_mitem, "locked_grade") ?? (variable_struct_get(_mitem, "quality_grade") ?? "B"));
+                    var _sub_l = _is_cert_it ? ("Locked Grade: " + _m_lgrd + " | Royalty Multiplier Ready") : ("Pedigree: " + _ped_badge + ((_ped_bonus > 0) ? " (+" + string(_ped_bonus) + " pts)" : "") + " | " + _m_stat);
                     var _sub_sc = min(0.84, (_col1_w - 28) / max(1, string_width(_sub_l)));
                     draw_text_transformed(_tr_x + 14, _my_box + 25, _sub_l, _sub_sc, _sub_sc, 0);
                     draw_set_color(make_color_rgb(80, 220, 140));
-                    var _st_l = "Armor: " + string(_mitem.armor_rating) + " | Out: +" + string(_mitem.power_output) + " MW | Spd: " + string(_mitem.speed) + " | CR: " + string(_mitem.combat_rating);
+                    var _m_arm = variable_struct_get(_mitem, "armor_rating") ?? 700;
+                    var _m_pwr = variable_struct_get(_mitem, "power_output") ?? (variable_struct_get(_mitem, "net_power") ?? 25);
+                    var _m_spd = variable_struct_get(_mitem, "speed") ?? (variable_struct_get(_mitem, "boost_speed") ?? 55);
+                    var _m_cr  = variable_struct_get(_mitem, "combat_rating") ?? 50;
+                    var _st_l = "Armor: " + string(_m_arm) + " | Out: +" + string(_m_pwr) + " MW | Spd: " + string(_m_spd) + " | CR: " + string(_m_cr);
                     var _st_sc = min(0.82, (_col1_w - 28) / max(1, string_width(_st_l)));
                     draw_text_transformed(_tr_x + 14, _my_box + 45, _st_l, _st_sc, _st_sc, 0);
                 }
