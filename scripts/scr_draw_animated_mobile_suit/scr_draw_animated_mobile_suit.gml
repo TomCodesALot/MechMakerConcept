@@ -623,8 +623,8 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 if (_dest_cand == -1 || !sprite_exists(_dest_cand)) _dest_cand = asset_get_index(_prefix + "_crippled");
                 // If conventional vehicle without bespoke defeat sprite, fall back to authentic vehicle wreckage
                 if (_dest_cand == -1 || !sprite_exists(_dest_cand)) {
-                    if (string_pos("veh_", _lower_id) > 0) {
-                        if (string_pos("skyhammer", _lower_id) > 0 || string_pos("sabre", _lower_id) > 0 || string_pos("dart", _lower_id) > 0 || string_pos("gunship", _lower_id) > 0 || string_pos("chopper", _lower_id) > 0 || string_pos("bomber", _lower_id) > 0 || string_pos("rotor", _lower_id) > 0 || string_pos("drone_jet", _lower_id) > 0) {
+                    if (string_pos("veh_", _prefix) > 0) {
+                        if (string_pos("skyhammer", _prefix) > 0 || string_pos("sabre", _prefix) > 0 || string_pos("dart", _prefix) > 0 || string_pos("gunship", _prefix) > 0 || string_pos("chopper", _prefix) > 0 || string_pos("bomber", _prefix) > 0 || string_pos("rotor", _prefix) > 0 || string_pos("drone_jet", _prefix) > 0) {
                             _dest_cand = spr_veh_wreckage_plane;
                         } else {
                             _dest_cand = spr_veh_wreckage_tank;

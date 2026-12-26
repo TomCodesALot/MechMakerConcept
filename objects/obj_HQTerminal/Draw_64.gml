@@ -6318,30 +6318,30 @@ else if (active_tab == 1) {
                 draw_text(_mw_x + 110, _mw_y + 332, "Press [SPACE] or CLICK when the CYAN ring hits the GOLD band! (Score: " + string(build_mg_weld_score) + "/8)");
             } else if (build_mg_stage == 1) {
                 // Stage 2: Leg Actuator Hydraulic Gyro Balance (Hold 62%-84% Green Band for 2.5s; >=92% Blowout!)
-                var _gx = _mw_x + 90; var _gy = _mw_y + 128; var _gw = 500; var _gh = 36;
+                var _gx = _mw_x + 90; var _gy = _mw_y + 128; var _g_w = 500; var _g_h = 36;
                 draw_set_color(make_color_rgb(16, 22, 34));
-                draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, false);
+                draw_rectangle(_gx, _gy, _gx + _g_w, _gy + _g_h, false);
                 // Green Torque Band (62%..84%) + Red Blowout Zone (92%..100%)
                 draw_set_color(make_color_rgb(30, 120, 70));
-                draw_rectangle(_gx + floor(_gw * 0.62), _gy + 2, _gx + floor(_gw * 0.84), _gy + _gh - 2, false);
+                draw_rectangle(_gx + floor(_g_w * 0.62), _gy + 2, _gx + floor(_g_w * 0.84), _gy + _g_h - 2, false);
                 draw_set_color(make_color_rgb(185, 40, 45));
-                draw_rectangle(_gx + floor(_gw * 0.92), _gy + 2, _gx + _gw - 2, _gy + _gh - 2, false);
+                draw_rectangle(_gx + floor(_g_w * 0.92), _gy + 2, _gx + _g_w - 2, _gy + _g_h - 2, false);
                 // Current Servo Pressure Fill
                 var _in_trq = (build_mg_leg_charge >= 62 && build_mg_leg_charge <= 84);
                 draw_set_color(_in_trq ? c_lime : ((build_mg_leg_charge >= 85) ? make_color_rgb(255, 90, 80) : make_color_rgb(80, 200, 255)));
-                draw_rectangle(_gx + 2, _gy + 9, _gx + floor((_gw - 4) * (build_mg_leg_charge / 100.0)), _gy + _gh - 9, false);
+                draw_rectangle(_gx + 2, _gy + 9, _gx + floor((_g_w - 4) * (build_mg_leg_charge / 100.0)), _gy + _g_h - 9, false);
                 draw_set_color(make_color_rgb(100, 200, 255));
-                draw_rectangle(_gx, _gy, _gx + _gw, _gy + _gh, true);
+                draw_rectangle(_gx, _gy, _gx + _g_w, _gy + _g_h, true);
                 draw_set_color(c_white);
                 draw_text(_gx + 10, _gy - 20, "TORQUE: " + string(floor(build_mg_leg_charge)) + "%  |  GREEN BAND: 62-84%  |  BLOWOUT: 92%+");
                 // Gyro Lock Hold Bar
                 var _hy = _gy + 46;
                 draw_set_color(make_color_rgb(14, 20, 30));
-                draw_rectangle(_gx, _hy, _gx + _gw, _hy + 16, false);
+                draw_rectangle(_gx, _hy, _gx + _g_w, _hy + 16, false);
                 draw_set_color(make_color_rgb(255, 215, 65));
-                draw_rectangle(_gx + 2, _hy + 2, _gx + floor((_gw - 4) * (build_mg_gyro_hold / 150.0)), _hy + 14, false);
+                draw_rectangle(_gx + 2, _hy + 2, _gx + floor((_g_w - 4) * (build_mg_gyro_hold / 150.0)), _hy + 14, false);
                 draw_set_color(make_color_rgb(90, 130, 175));
-                draw_rectangle(_gx, _hy, _gx + _gw, _hy + 16, true);
+                draw_rectangle(_gx, _hy, _gx + _g_w, _hy + 16, true);
                 draw_text_transformed(_gx + 175, _hy + 2, "GYRO SYNC LOCK: " + string(floor((build_mg_gyro_hold / 150.0) * 100)) + "%", 0.72, 0.72, 0);
 
                 var _ll_hov = point_in_rectangle(_mx, _my, _mw_x + 110, _mw_y + 210, _mw_x + 310, _mw_y + 270);
@@ -8087,49 +8087,6 @@ else if (active_tab == 4) {
                 {
                     id: "defense_tier", cat: 1,
                     title: "DIV 3: HULL ARMOR, DEFLECTION & CIWS", icon: "DEFENSE",
-                    desc: "Composite bulkheads and point-defense systems repelling pirate outpost raids.",
-                    tiers: [
-                        "T1: Patchwork Titanium Plating (8,500 Hull HP)",
-                        "T2: Twin Flak CIWS (12,000 HP, +25% Pirate Raid Defense Rate)",
-                        "T3: Hard-Light Kinetic Deflection (18,000 HP, +50% Pirate Raid Defense)",
-                        "T4: Phase Displacement Matrix (26,000 HP, Outpost Mining Raids Nullified)",
-                        "T5: Aegis Sovereign Fortress Barrier (40,000 HP, Sol-Wide Raid Immunity!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_chobham_reactive"],
-                    costs: [180000, 450000, 1100000, 2800000]
-                },
-                {
-                    id: "weapons_tier", cat: 1,
-                    title: "DIV 4: SPINAL ARTILLERY & FIRE SUPPORT", icon: "WEAPONS",
-                    desc: "Spinal kinetic cannons and particle beams delivering tactical strikes in combat.",
-                    tiers: [
-                        "T1: Point-Defense Autocannons (No Tactical Bombardment)",
-                        "T2: Twin 600mm Mass Drivers (Orbital Strike: 600-1100 Dmg, 3T CD)",
-                        "T3: Spinal Particle Lance (High Beam Strike: 1200-1800 Dmg, 2T CD)",
-                        "T4: Tungsten Kinetic Rod Array (Catastrophic Rods: 2000-3000 Dmg, 2T CD)",
-                        "T5: Doomsday Tachyon Cleaver (Apocalyptic Strike: 3500-5000 Dmg, 1T CD!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
-                    costs: [350000, 800000, 2000000, 4500000]
-                },
-
-                // Category 2: Drives & Pilots
-                {
-                    id: "propulsion_tier", cat: 2,
-                    title: "DIV 5: PROPULSION & TACHYON FTL DRIVE", icon: "DRIVE",
-                    desc: "High-thrust graviton manifolds enabling high-speed planetary transit across Sol.",
-                    tiers: [
-                        "T1: Ion Thruster Verniers (Standard Sol Transit: 2-3 Turns)",
-                        "T2: Fusion-Plasma Drive Manifolds (Reduced Transit: 1-2 Turns)",
-                        "T3: Graviton Compression Drive (Rapid Transit: Exactly 1 Turn Across Sol)",
-                        "T4: Sub-Space Micro-Warp Drive (1 Turn Transit + Tactical Emergency Warp)",
-                        "T5: Tachyon Fold Warp Core (Instantaneous 0-Turn Planetary Transit!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
-                    costs: [220000, 550000, 1300000, 3200000]
-                },
-                {
-                    id: "pilot_suite_tier", cat: 2,
                     costs: [190000, 480000, 1250000, 2900000]
                 },
 
@@ -8147,42 +8104,6 @@ else if (active_tab == 4) {
                     ],
                     alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
                     costs: [210000, 520000, 1400000, 3400000]
-                },
-                {
-                    id: "command_tier", cat: 3,
-                    title: "DIV 8: STRATEGIC COMMAND BRIDGE & CIC", icon: "COMMAND",
-                    desc: "Tactical battle coordinator issuing real-time firing coordinates and sovereign edicts.",
-                    tiers: [
-                        "T1: Makeshift Salvage Bridge (Standard PMC Command Operations)",
-                        "T2: Fleet Tactical CIC (+15% Revenue from All PMC Contracts)",
-                        "T3: Multi-Wing Sortie Command (Deploy +1 Allied Mobile Suit in Combat)",
-                        "T4: Sovereign Warlord War Room (+25% Expedition Success, +50% Daily Tribute)",
-                        "T5: Apex Hegemon Command Nexus (Tactical Supremacy: +2 AP & +20% Acc to Units!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
-                    costs: [260000, 650000, 1600000, 4000000]
-                }
-            ];
-
-            // Filter the 2 divisions for current category
-            var _cat_divs = [];
-            for (var d = 0; d < array_length(_divisions); d++) {
-                if (_divisions[d].cat == flagship_division_category) array_push(_cat_divs, _divisions[d]);
-            }
-
-            // Render 2 Division Cards Side-by-Side
-            var _card_y_start = _cat_y + _cat_h + 8;
-            var _card_w = (_fw - 16) / 2;
-            var _card_h = 250;
-
-            for (var cd = 0; cd < array_length(_cat_divs); cd++) {
-                var _div = _cat_divs[cd];
-                var _card_x = _fx + cd * (_card_w + 16);
-                var _cur_t = variable_struct_get(_fs.upgrades, _div.id) ?? 1;
-                var _pip_x_start = _card_x + 140;
-                var _pip_y = _card_y_start + 12;
-
-                for (var p = 1; p <= 5; p++) {
                     var _px = _pip_x_start + (p - 1) * 24;
                     var _p_unlocked = (p <= _cur_t);
                     draw_set_color(_p_unlocked ? make_color_rgb(0, 220, 120) : make_color_rgb(25, 35, 45));
@@ -8402,18 +8323,16 @@ else if (active_tab == 4) {
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_rx, _ry, "== RIVAL CORPORATE ARMS CONGLOMERATES & SOL MARKET MONOPOLIES ==");
 
-            // Unified Brig lives in [5] FLEET & CORPS -> [3. MEDBAY & BRIG]; keep Stock Exchange clean!
-            espionage_brig_view_mode = false;
-            var _tgl_btn_w = 240;
+            // View Mode Toggle (Stock Exchange vs Base Brig & Nemesis Radar) (Goal E)
+            var _tgl_btn_w = 380;
             var _tgl_btn_x = _rx + _rw - _tgl_btn_w;
             var _tgl_btn_y = _ry - 6;
             var _tgl_hov = (_mx >= _tgl_btn_x && _mx <= _tgl_btn_x + _tgl_btn_w && _my >= _tgl_btn_y && _my <= _tgl_btn_y + 24);
             if (_tgl_hov && _click) {
-                active_tab = 4;
-                pilot_deck_subtab = 2;
-                scr_audio_play_ui("tab");
+                espionage_brig_view_mode = !espionage_brig_view_mode;
+                scr_audio_play_ui("toggle");
             }
-            scr_draw_snes_button(_tgl_btn_x, _tgl_btn_y, _tgl_btn_w, 24, "[OPEN BRIG & RIVALS >>]", _tgl_hov, false, make_color_rgb(255, 140, 60));
+            scr_draw_snes_button(_tgl_btn_x, _tgl_btn_y, _tgl_btn_w, 24, espionage_brig_view_mode ? "[<< CORPORATE STOCK EXCHANGE]" : "[BASE DETENTION BRIG & NEMESIS RADAR >>]", _tgl_hov, espionage_brig_view_mode, espionage_brig_view_mode ? make_color_rgb(80, 220, 140) : make_color_rgb(255, 140, 60));
 
             var _rc = _gm.rival_corporations;
 
@@ -9131,8 +9050,6 @@ else if (active_tab == 5) {
         var _cb_h = 24;
         var _cb1_x = _p_bx + 610;
         var _cb1_y = _p_by + 10;
-        var _cb1_x = _p_bx + 610;
-        var _cb1_y = _p_by + 10;
         var _cb1_hov = (_mx >= _cb1_x && _mx <= _cb1_x + _cb_w && _my >= _cb1_y && _my <= _cb1_y + _cb_h);
         if (_cb1_hov && _click) { scr_vn_start_episode("ep_cantina_bond_vance"); scr_audio_play_ui("confirm"); }
         draw_set_color(_cb1_hov ? make_color_rgb(30, 80, 120) : make_color_rgb(16, 40, 65));
@@ -9333,35 +9250,21 @@ else if (active_tab == 5) {
 
         scr_draw_snes_button(_int_btn_x, _int_btn_y, _int_btn_w, _int_btn_h, ">> [INTERROGATE // CONVERSION CUTSCENE] <<", _int_hov, false, make_color_rgb(255, 170, 50));
 
-        // Unified Live Prisoner Brig & Rival Dossier Toggle inside [3. MEDBAY & BRIG]
+        // Direct Shortcut to Live Dragon Force Prisoner Brig (eliminates split-brain hunting!)
         var _lb_x = _int_btn_x + _int_btn_w + 16;
         var _lb_w = 340;
         var _lb_cnt = (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "prisoner_list")) ? array_length(obj_NemesisManager.prisoner_list) : 0;
-        if (!variable_instance_exists(id, "brig_show_rivals")) brig_show_rivals = false;
         var _lb_hov = (_mx >= _lb_x && _mx <= _lb_x + _lb_w && _my >= _int_btn_y && _my <= _int_btn_y + _int_btn_h);
         if (_lb_hov && _click) {
-            brig_show_rivals = !brig_show_rivals;
-            scr_audio_play_ui("toggle");
+            active_tab = 4;
+            flagship_subtab = 2;
+            espionage_brig_view_mode = true;
+            scr_audio_play_ui("tab");
         }
-        scr_draw_snes_button(_lb_x, _int_btn_y, _lb_w, _int_btn_h, brig_show_rivals ? ("[<< SHOW PRISONER BRIG (" + string(_lb_cnt) + " POW)]") : ("[>> VIEW RIVAL DOSSIER (5 ACES)]"), _lb_hov, brig_show_rivals, make_color_rgb(80, 235, 145));
+        scr_draw_snes_button(_lb_x, _int_btn_y, _lb_w, _int_btn_h, ">> OPEN LIVE PRISONER BRIG (" + string(_lb_cnt) + " POW) >>", _lb_hov, false, make_color_rgb(80, 235, 145));
 
         draw_set_color(make_color_rgb(160, 190, 220));
-        if (brig_show_rivals && instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "named_rivals")) {
-            var _rvs_u = obj_NemesisManager.named_rivals;
-            var _rv_line = "";
-            for (var ri_u = 0; ri_u < min(3, array_length(_rvs_u)); ri_u++) {
-                _rv_line += _rvs_u[ri_u].callsign + " [" + _rvs_u[ri_u].status + "]  ";
-            }
-            draw_text_transformed(_brig_x + 16, _brig_y + 112, "RIVALS: " + _rv_line, 0.72, 0.72, 0);
-        } else if (_lb_cnt > 0 && instance_exists(obj_NemesisManager)) {
-            var _p0 = obj_NemesisManager.prisoner_list[0];
-            var _rec_p0 = scr_brig_calc_recruit_chance(_p0);
-            draw_text_transformed(_brig_x + 16, _brig_y + 112, "POW #1: " + _p0.name + " | Recruit Chance: " + string(_rec_p0.chance) + "% — Click [R] to Recruit or [F] Free", 0.72, 0.72, 0);
-            if (keyboard_check_pressed(ord("R"))) obj_NemesisManager.recruit_prisoner(_p0.id);
-            else if (keyboard_check_pressed(ord("F"))) obj_NemesisManager.release_prisoner(_p0.id);
-        } else {
-            draw_text_transformed(_brig_x + 16, _brig_y + 112, "Brig Empty — Defeat Enemy Aces or Named Rivals (3rd defeat) to capture POWs for [FORMER RIVAL] recruitment.", 0.72, 0.72, 0);
-        }
+        draw_text_transformed(_brig_x + 16, _brig_y + 112, "Tri-Pillar Outcomes: Mercenary Commission (+Ace Pilot) | Coerce Telemetry (+Tungsten) | Ransom (+45k Cr)", 0.72, 0.72, 0);
     }
 
     // -------------------------------------------------------------------------
@@ -9608,7 +9511,6 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_eve
 // 7. NODE PIRATE RAID EMERGENCY MODAL (docs/06_resource_operations.md)
 // =========================================================================
 if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_raid)) {
-    var _rd = obj_GameManager.pending_raid;
     var _rd = obj_GameManager.pending_raid;
     var _rw = 740;
     var _rh = 340;

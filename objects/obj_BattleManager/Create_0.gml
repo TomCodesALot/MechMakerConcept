@@ -4673,7 +4673,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     var _is_air_def = (variable_struct_exists(_def, "is_aircraft") && _def.is_aircraft) || (variable_struct_get(_def, "move_type") == "aero");
 
     // Resolve Weapon Class and Pilot Profiles (Goal Final Modular Combat Engine)
-    var _wpn_type = variable_struct_exists(_wpn, "proj_type") ? _wpn.proj_type : "KINETIC_CANNON";
+    _wpn_type = variable_struct_exists(_wpn, "proj_type") ? _wpn.proj_type : "KINETIC_CANNON";
     var _wpn_class = "BALLISTIC";
     if (string_pos("BEAM", _wpn_type) > 0 || string_pos("PLASMA", _wpn_type) > 0 || string_pos("TACHYON", _wpn_type) > 0 || string_pos("LASER", _wpn_type) > 0) {
         _wpn_class = "ENERGY";

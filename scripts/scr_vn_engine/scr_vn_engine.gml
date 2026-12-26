@@ -2224,7 +2224,7 @@ function scr_vn_init() {
                                     if (is_struct(_pl[_pi]) && _pl[_pi].is_alive) {
                                         scr_pilot_ensure_stats(_pl[_pi]);
                                         _pl[_pi].gunnery = min(99, _pl[_pi].gunnery + 4);
-                                        scr_pilot_award_xp(_pl[_pi], 100);
+                                        scr_pilot_award_xp(_pl[_pi], 100, 0, "PMC");
                                     }
                                 }
                             }
@@ -2297,7 +2297,7 @@ function scr_vn_init() {
                                     if (is_struct(_pl[_pi]) && _pl[_pi].is_alive) {
                                         scr_pilot_ensure_stats(_pl[_pi]);
                                         _pl[_pi].reflex = min(99, _pl[_pi].reflex + 5);
-                                        scr_pilot_award_xp(_pl[_pi], 160);
+                                        scr_pilot_award_xp(_pl[_pi], 160, 0, "PMC");
                                     }
                                 }
                             }
