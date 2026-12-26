@@ -7084,42 +7084,56 @@ else if (active_tab == 2) {
                 draw_set_color(_is_sel ? make_color_rgb(255, 215, 80) : (_mp.replaced ? make_color_rgb(60, 220, 120) : make_color_rgb(45, 75, 110)));
                 draw_rectangle(_card_x, _card_y, _card_x + _f_card_w, _card_y + _f_card_h, true);
 
+                var _fc_max_w = _f_card_w - 16;
                 var _is_dorm = (variable_struct_get(variable_struct_get(_fm.factions, _fid), "is_dormant") ?? false);
                 var _card_title = _is_dorm ? "[SECTOR 0 CRYPT]" : (variable_struct_get(_fm.factions, _fid).short_name);
                 draw_set_color(_is_dorm ? make_color_rgb(255, 80, 80) : make_color_rgb(240, 215, 100));
-                draw_text(_card_x + 8, _card_y + 8, _card_title);
+                var _ct_sc = min(0.88, _fc_max_w / max(1, string_width(_card_title)));
+                draw_text_transformed(_card_x + 8, _card_y + 8, _card_title, _ct_sc, _ct_sc, 0);
 
                 var _std_col = _is_dorm ? make_color_rgb(180, 80, 80) : ((_std >= 20) ? c_lime : ((_std < -10) ? c_red : c_yellow));
                 draw_set_color(_std_col);
-                draw_text(_card_x + 8, _card_y + 26, _is_dorm ? "Standing: ???" : ("Standing: " + string(_std)));
+                var _st_txt = _is_dorm ? "Standing: ???" : ("Standing: " + string(_std));
+                var _st_sc_c = min(0.82, _fc_max_w / max(1, string_width(_st_txt)));
+                draw_text_transformed(_card_x + 8, _card_y + 26, _st_txt, _st_sc_c, _st_sc_c, 0);
 
                 if (_is_dorm) {
                     draw_set_color(make_color_rgb(255, 60, 60));
-                    draw_text(_card_x + 8, _card_y + 46, "Tender: LOCKED");
+                    draw_text_transformed(_card_x + 8, _card_y + 46, "Tender: LOCKED", 0.78, 0.78, 0);
                     draw_set_color(make_color_rgb(180, 180, 180));
-                    draw_text(_card_x + 8, _card_y + 66, "Sub-Basalt Silo");
-                    draw_text(_card_x + 8, _card_y + 84, "Sister Ark 07");
+                    draw_text_transformed(_card_x + 8, _card_y + 66, "Sub-Basalt Silo", 0.74, 0.74, 0);
+                    draw_text_transformed(_card_x + 8, _card_y + 84, "Sister Ark 07", 0.74, 0.74, 0);
                 } else if (_mp.replaced) {
                     draw_set_color(make_color_rgb(60, 240, 120));
-                    draw_text(_card_x + 8, _card_y + 46, "[DOCTRINE SET]");
+                    draw_text_transformed(_card_x + 8, _card_y + 46, "[DOCTRINE SET]", 0.78, 0.78, 0);
                     draw_set_color(make_color_rgb(100, 255, 160));
-                    draw_text(_card_x + 8, _card_y + 66, "Royalty: +" + string(_mp.royalty_per_turn) + " Cr");
-                    draw_text(_card_x + 8, _card_y + 84, "Earned: " + string(_mp.cumulative_royalties_paid) + " Cr");
+                    var _r1t = "Royalty: +" + string(_mp.royalty_per_turn) + " Cr";
+                    var _r2t = "Earned: " + string(_mp.cumulative_royalties_paid) + " Cr";
+                    draw_text_transformed(_card_x + 8, _card_y + 66, _r1t, min(0.76, _fc_max_w / max(1, string_width(_r1t))), min(0.76, _fc_max_w / max(1, string_width(_r1t))), 0);
+                    draw_text_transformed(_card_x + 8, _card_y + 84, _r2t, min(0.76, _fc_max_w / max(1, string_width(_r2t))), min(0.76, _fc_max_w / max(1, string_width(_r2t))), 0);
                 } else {
                     draw_set_color(make_color_rgb(240, 160, 50));
-                    draw_text(_card_x + 8, _card_y + 46, "Inc: " + string_copy(_mp.baseline_suit_name, 1, 16));
+                    var _inc_t = "Inc: " + _mp.baseline_suit_name;
+                    var _inc_sc = min(0.78, _fc_max_w / max(1, string_width(_inc_t)));
+                    draw_text_transformed(_card_x + 8, _card_y + 46, _inc_t, _inc_sc, _inc_sc, 0);
                     draw_set_color(make_color_rgb(80, 220, 255));
-                    draw_text(_card_x + 8, _card_y + 66, "Bounty: +" + string(_mp.licensing_bounty / 1000) + "k");
-                    draw_text(_card_x + 8, _card_y + 84, "Royalty: +" + string(_mp.royalty_per_turn / 1000) + "k/t");
+                    var _b_t = "Bounty: +" + string(_mp.licensing_bounty / 1000) + "k";
+                    var _r_t = "Royalty: +" + string(_mp.royalty_per_turn / 1000) + "k/t";
+                    draw_text_transformed(_card_x + 8, _card_y + 66, _b_t, min(0.78, _fc_max_w / max(1, string_width(_b_t))), min(0.78, _fc_max_w / max(1, string_width(_b_t))), 0);
+                    draw_text_transformed(_card_x + 8, _card_y + 84, _r_t, min(0.78, _fc_max_w / max(1, string_width(_r_t))), min(0.78, _fc_max_w / max(1, string_width(_r_t))), 0);
                 }
 
                 var _liaison = variable_instance_exists(_fm, "get_active_faction_liaison") ? _fm.get_active_faction_liaison(_fid) : undefined;
-                var _l_txt = (!is_undefined(_liaison) && is_struct(_liaison)) ? ("T" + string(_liaison.tier) + ": " + string_copy(_liaison.name, 1, 14)) : "";
+                var _l_txt = (!is_undefined(_liaison) && is_struct(_liaison)) ? ("T" + string(_liaison.tier) + ": " + _liaison.name) : "";
                 var _role_txt = (variable_struct_exists(_mp, "adopted_role") && _mp.adopted_role != "") ? (" [" + string_copy(_mp.adopted_role, 1, 4) + "]") : "";
 
                 draw_set_color(_is_sel ? make_color_rgb(255, 215, 80) : make_color_rgb(140, 170, 200));
-                draw_text_transformed(_card_x + 8, _card_y + 100, _l_txt + _role_txt, 0.72, 0.72, 0);
-                draw_text(_card_x + 10, _card_y + 114, _is_sel ? ">> TARGET SELECTED <<" : "[CLICK TO SELECT]");
+                var _lr_txt = _l_txt + _role_txt;
+                var _lr_sc = min(0.70, _fc_max_w / max(1, string_width(_lr_txt)));
+                draw_text_transformed(_card_x + 8, _card_y + 100, _lr_txt, _lr_sc, _lr_sc, 0);
+                var _sel_btn_txt = _is_sel ? ">> SELECTED <<" : "[CLICK TO SELECT]";
+                var _sb_sc = min(0.76, _fc_max_w / max(1, string_width(_sel_btn_txt)));
+                draw_text_transformed(_card_x + 8, _card_y + 115, _sel_btn_txt, _sb_sc, _sb_sc, 0);
             }
 
             // 2. Candidate Selection (Left Column) vs Fly-Off Arena (Right Column) - Total 1070px
@@ -7226,10 +7240,15 @@ else if (active_tab == 2) {
             draw_rectangle(_col2_x, _arena_y, _col2_x + _col2_w, _arena_y + _arena_h, true);
 
             // Top Header: Title + Adoption & Candidate Pool Toggles
+            var _pb_hdr_w = _col2_w - 245;
+            var _pb_hdr = "PROCUREMENT BUREAU: " + _inc.faction_name;
+            var _pb_hsc = min(0.88, _pb_hdr_w / max(1, string_width(_pb_hdr)));
             draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text(_col2_x + 14, _arena_y + 10, "PROCUREMENT BUREAU: " + _inc.faction_name);
+            draw_text_transformed(_col2_x + 14, _arena_y + 9, _pb_hdr, _pb_hsc, _pb_hsc, 0);
+            var _ev_line = "Evaluator: " + string(_inc.evaluator) + " | Focus: " + string(_inc.doctrine_focus);
+            var _ev_sc = min(0.72, _pb_hdr_w / max(1, string_width(_ev_line)));
             draw_set_color(make_color_rgb(160, 190, 220));
-            draw_text_ext(_col2_x + 14, _arena_y + 28, "Evaluator: " + string(_inc.evaluator) + " | Focus: " + string_copy(_inc.doctrine_focus, 1, 32), 16, _col2_w - 28);
+            draw_text_transformed(_col2_x + 14, _arena_y + 27, _ev_line, _ev_sc, _ev_sc, 0);
 
             var _cand_btn_w = 210;
             var _cand_btn_x = _col2_x + _col2_w - _cand_btn_w - 14;
@@ -7444,9 +7463,9 @@ else if (active_tab == 2) {
             // =========================================================================
             else {
                 // 4-Phase Breadcrumb Bar Header
-                var _bc_y = _arena_y + 46;
+                var _bc_y = _arena_y + 48;
                 var _bc_w = floor((_col2_w - 24) / 4);
-                var _phase_names = ["[1. STATIC AUDIT]", "[2. STRESS GAUNTLET]", "[3. COMBAT FLY-OFF]", "[4. RATIFICATION]"];
+                var _phase_names = ["1. STATIC AUDIT", "2. STRESS TEST", "3. COMBAT FLY-OFF", "4. RATIFICATION"];
                 for (var ph = 0; ph < 4; ph++) {
                     var _ph_bx = _col2_x + 12 + ph * _bc_w;
                     var _is_cur_ph = (trial_phase == (ph + 1) || (trial_phase == 0 && ph == 0));
@@ -7455,7 +7474,8 @@ else if (active_tab == 2) {
                     draw_rectangle(_ph_bx, _bc_y, _ph_bx + _bc_w - 4, _bc_y + 24, false);
                     draw_set_color(_is_cur_ph ? make_color_rgb(100, 240, 255) : (_is_past_ph ? c_lime : make_color_rgb(60, 80, 100)));
                     draw_rectangle(_ph_bx, _bc_y, _ph_bx + _bc_w - 4, _bc_y + 24, true);
-                    draw_text(_ph_bx + 6, _bc_y + 5, _phase_names[ph]);
+                    var _ph_sc = min(0.76, (_bc_w - 14) / max(1, string_width(_phase_names[ph])));
+                    draw_text_transformed(_ph_bx + 6, _bc_y + 6, _phase_names[ph], _ph_sc, _ph_sc, 0);
                 }
 
                 // --- PHASE 0 & 1: STATIC VIABILITY AUDIT & MID-TRIAL REFINEMENTS ---
@@ -7467,10 +7487,14 @@ else if (active_tab == 2) {
                     draw_rectangle(_col2_x + 12, _cmp_y, _col2_x + _col2_w - 12, _cmp_y + 115, true);
 
                     draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_text(_col2_x + 24, _cmp_y + 6, "METRIC");
-                    draw_text(_col2_x + 240, _cmp_y + 6, "CANDIDATE: " + (!is_undefined(_cur_cand) ? _cur_cand.name : "None"));
-                    var _cand_tag = (!is_undefined(_cur_mp) && variable_struct_exists(_cur_mp, "candidate_index")) ? (" [CANDIDATE " + string(_cur_mp.candidate_index + 1) + "/4]") : "";
-                    draw_text(_col2_x + 500, _cmp_y + 6, "INCUMBENT: " + string(_inc.name ?? "Incumbent") + string(_cand_tag));
+                    draw_text_transformed(_col2_x + 24, _cmp_y + 6, "METRIC", 0.84, 0.84, 0);
+                    var _cand_hdr_t = "CANDIDATE: " + (is_struct(_cur_cand) ? _cur_cand.name : "None");
+                    var _ch_sc = min(0.82, 232 / max(1, string_width(_cand_hdr_t)));
+                    draw_text_transformed(_col2_x + 240, _cmp_y + 6, _cand_hdr_t, _ch_sc, _ch_sc, 0);
+                    var _cand_tag = (!is_undefined(_cur_mp) && variable_struct_exists(_cur_mp, "candidate_index")) ? (" [" + string(_cur_mp.candidate_index + 1) + "/4]") : "";
+                    var _inc_hdr_t = "INCUMBENT: " + string(_inc.name ?? "Incumbent") + string(_cand_tag);
+                    var _ih_sc = min(0.82, (_col2_w - 504) / max(1, string_width(_inc_hdr_t)));
+                    draw_text_transformed(_col2_x + 486, _cmp_y + 6, _inc_hdr_t, _ih_sc, _ih_sc, 0);
 
                     // Render Animated Preview of Incumbent Mass Production Chassis (docs/29)
                     scr_draw_animated_mobile_suit(_inc.id, _col2_x + _col2_w - 75, _cmp_y + 98, 0.65, -1, "idle");
