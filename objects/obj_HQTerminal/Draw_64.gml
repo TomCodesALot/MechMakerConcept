@@ -8111,6 +8111,42 @@ else if (active_tab == 4) {
                     ],
                     alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
                     costs: [210000, 520000, 1400000, 3400000]
+                },
+                {
+                    id: "command_tier", cat: 3,
+                    title: "DIV 8: STRATEGIC COMMAND BRIDGE & CIC", icon: "COMMAND",
+                    desc: "Tactical battle coordinator issuing real-time firing coordinates and sovereign edicts.",
+                    tiers: [
+                        "T1: Makeshift Salvage Bridge (Standard PMC Command Operations)",
+                        "T2: Fleet Tactical CIC (+15% Revenue from All PMC Contracts)",
+                        "T3: Multi-Wing Sortie Command (Deploy +1 Allied Mobile Suit in Combat)",
+                        "T4: Sovereign Warlord War Room (+25% Expedition Success, +50% Daily Tribute)",
+                        "T5: Apex Hegemon Command Nexus (Tactical Supremacy: +2 AP & +20% Acc to Units!)"
+                    ],
+                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
+                    costs: [260000, 650000, 1600000, 4000000]
+                }
+            ];
+
+            // Filter the 2 divisions for current category
+            var _cat_divs = [];
+            for (var d = 0; d < array_length(_divisions); d++) {
+                if (_divisions[d].cat == flagship_division_category) array_push(_cat_divs, _divisions[d]);
+            }
+
+            // Render 2 Division Cards Side-by-Side
+            var _card_y_start = _cat_y + _cat_h + 8;
+            var _card_w = (_fw - 16) / 2;
+            var _card_h = 250;
+
+            for (var cd = 0; cd < array_length(_cat_divs); cd++) {
+                var _div = _cat_divs[cd];
+                var _card_x = _fx + cd * (_card_w + 16);
+                var _cur_t = variable_struct_get(_fs.upgrades, _div.id) ?? 1;
+                var _pip_x_start = _card_x + 140;
+                var _pip_y = _card_y_start + 12;
+
+                for (var p = 1; p <= 5; p++) {
                     var _px = _pip_x_start + (p - 1) * 24;
                     var _p_unlocked = (p <= _cur_t);
                     draw_set_color(_p_unlocked ? make_color_rgb(0, 220, 120) : make_color_rgb(25, 35, 45));
