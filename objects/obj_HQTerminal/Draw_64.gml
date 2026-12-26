@@ -9086,6 +9086,8 @@ else if (active_tab == 5) {
         var _cb_h = 24;
         var _cb1_x = _p_bx + 610;
         var _cb1_y = _p_by + 10;
+        var _cb1_x = _p_bx + 610;
+        var _cb1_y = _p_by + 10;
         var _cb1_hov = (_mx >= _cb1_x && _mx <= _cb1_x + _cb_w && _my >= _cb1_y && _my <= _cb1_y + _cb_h);
         if (_cb1_hov && _click) { scr_vn_start_episode("ep_cantina_bond_vance"); scr_audio_play_ui("confirm"); }
         draw_set_color(_cb1_hov ? make_color_rgb(30, 80, 120) : make_color_rgb(16, 40, 65));
@@ -9547,6 +9549,7 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_eve
 // 7. NODE PIRATE RAID EMERGENCY MODAL (docs/06_resource_operations.md)
 // =========================================================================
 if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_raid)) {
+    var _rd = obj_GameManager.pending_raid;
     var _rd = obj_GameManager.pending_raid;
     var _rw = 740;
     var _rh = 340;
