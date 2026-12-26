@@ -2553,7 +2553,7 @@ if (instance_exists(obj_GameManager)) {
             var _au = units[m];
             if (is_struct(_dm) && variable_struct_exists(_dm, "name") && _dm.name != "") {
                 if (!variable_struct_exists(_au, "move_range")) _au.move_range = 4;
-                _au.callsign = _dm.callsign;
+                _au.callsign = variable_struct_get(_dm, "callsign") ?? _dm.name;
                 if (variable_struct_exists(_dm, "id")) _au.linked_mech_id = _dm.id;
 
                 // Game Master Wiring: Sync Built Mech Sprite, Custom Paint, Armor, Speed & Research Passives
