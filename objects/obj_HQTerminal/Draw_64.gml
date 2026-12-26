@@ -2560,13 +2560,59 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
                 room_goto(rm_combat);
             }
         }
+        // Pre-Sortie Compatibility & Loyalty Preview + 1-Click [PREP] Button
+        var _loy_warn = "";
+        var _bond_note = "";
+        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs") && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+            var _tf_norm = scr_normalize_faction_key(_cur_t.controlling_faction);
+            var _sidxs = obj_GameManager.selected_sortie_indices;
+            var _dml_p = obj_GameManager.inventory.deployable_mechs;
+            var _rpl_p = obj_GameManager.facilities.roster_pilots;
+            for (var si_p = 0; si_p < min(4, array_length(_sidxs)); si_p++) {
+                var _mi_p = _sidxs[si_p];
+                if (_mi_p < 0 || _mi_p >= array_length(_dml_p)) continue;
+                var _dm_p = _dml_p[_mi_p];
+                var _dp_nm = variable_struct_get(_dm_p, "assigned_pilot") ?? "";
+                for (var pi_p = 0; pi_p < array_length(_rpl_p); pi_p++) {
+                    if (_rpl_p[pi_p].name == _dp_nm) {
+                        var _bc_p = scr_pilot_get_mech_bond(_rpl_p[pi_p], _dm_p.id);
+                        var _hf_p = variable_struct_get(_rpl_p[pi_p], "home_faction") ?? "independent";
+                        if (_hf_p != "independent" && _hf_p == _tf_norm && scr_pilot_get_bond_rank(_bc_p) < 2 && _loy_warn == "") {
+                            _loy_warn = "! LOYALTY: " + _rpl_p[pi_p].callsign + " vs Home (-8 Morale)";
+                        } else if (_bc_p == 2 && _bond_note == "") {
+                            _bond_note = "★ BOND: " + _rpl_p[pi_p].callsign + " 2/3 -> [ACE CUSTOM]!";
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if (_loy_warn != "") {
+            draw_set_color(make_color_rgb(255, 165, 65));
+            draw_text_transformed(_dos_x + 16, _sort_sec_y - 16, _loy_warn, 0.72, 0.72, 0);
+        } else if (_bond_note != "") {
+            draw_set_color(make_color_rgb(255, 220, 85));
+            draw_text_transformed(_dos_x + 16, _sort_sec_y - 16, _bond_note, 0.72, 0.72, 0);
+        }
+
+        var _prep_w = 78;
+        var _dep_w = _act_w - _prep_w - 6;
+        var _prep_x = _dos_x + 16 + _dep_w + 6;
+        var _prep_hov = (_mx >= _prep_x && _mx <= _prep_x + _prep_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
+        if (_prep_hov && _click && instance_exists(obj_GameManager)) {
+            var _prp = obj_GameManager.prep_sortie_squad();
+            scr_audio_play_ui("confirm");
+            show_toast("SQUAD PREPPED: " + string(_prp.assigned) + " Pilots Seated" + (_prp.repaired > 0 ? (" | " + string(_prp.repaired) + " Repaired (-" + string(_prp.cost) + " Cr)") : ""), c_lime);
+        }
+        _sort_sec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _dep_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
         var _fat_cnt = get_fatigued_sortie_count();
         var _sec_mtype = scr_territory_get_mission_type(_cur_t);
         var _m_tag = (_sec_mtype == "DEMOLITION") ? " [DEMOLITION +30k]" : ((_sec_mtype == "ESCORT") ? " [ESCORT +30k]" : ((_sec_mtype == "HOLD_LINE") ? " [HOLD LINE +30k]" : ""));
-        var _base_dep_lbl = (_cur_t.controlling_faction == "pmc") ? (">> DEFEND SECTOR" + _m_tag + " <<") : (">> ATTACK SECTOR" + _m_tag + " <<");
-        var _dep_lbl = !_in_sortie_range ? "[OUT OF RANGE — FLY HEPHAESTUS <=2 HOPS]" : ((_fat_cnt > 0) ? (">> DEPLOY" + _m_tag + " [" + string(_fat_cnt) + " FATIGUED!] <<") : _base_dep_lbl);
+        var _base_dep_lbl = (_cur_t.controlling_faction == "pmc") ? (">> DEFEND" + _m_tag + " <<") : (">> ATTACK" + _m_tag + " <<");
+        var _dep_lbl = !_in_sortie_range ? "[OUT OF RANGE <=2 HOPS]" : ((_fat_cnt > 0) ? (">> DEPLOY [" + string(_fat_cnt) + " FATIGUED!] <<") : _base_dep_lbl);
         var _dep_col = !_in_sortie_range ? make_color_rgb(145, 130, 110) : ((_fat_cnt > 0) ? make_color_rgb(255, 175, 60) : ((_cur_t.controlling_faction == "pmc") ? make_color_rgb(70, 220, 150) : make_color_rgb(255, 100, 90)));
-        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _act_w, 34, _dep_lbl, _sort_sec_hov, false, _dep_col);
+        scr_draw_snes_button(_dos_x + 16, _sort_sec_y, _dep_w, 34, _dep_lbl, _sort_sec_hov, false, _dep_col);
+        scr_draw_snes_button(_prep_x, _sort_sec_y, _prep_w, 34, "[PREP]", _prep_hov, false, make_color_rgb(100, 220, 255));
         }
     }
 }
@@ -8084,16 +8130,6 @@ else if (active_tab == 4) {
                 },
                 {
                     id: "pilot_suite_tier", cat: 2,
-                    title: "DIV 6: NEURAL HOLODECKS & MED-BAY", icon: "PILOT",
-                    desc: "Cryo-regen pods and neural simulators for pilot training and psychological therapy.",
-                    tiers: [
-                        "T1: Standard Crew Bunks (Baseline Fatigue Recovery)",
-                        "T2: Cryo-Regen Medical Pods (Hospitalized Pilots Recover 2x Faster)",
-                        "T3: Neural Link Sync Holodeck (All Roster Pilots Passively +1 Combat Stat/T)",
-                        "T4: Cybernetic Neural Calibrator (Genkai Pilot Reflex Limit +20% Evasion)",
-                        "T5: Tachyon Mind-Link Nexus (Trauma Therapy: Stabilizes Berserkers to Masters!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_chobham_reactive"],
                     costs: [190000, 480000, 1250000, 2900000]
                 },
 
@@ -8111,42 +8147,6 @@ else if (active_tab == 4) {
                     ],
                     alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
                     costs: [210000, 520000, 1400000, 3400000]
-                },
-                {
-                    id: "command_tier", cat: 3,
-                    title: "DIV 8: STRATEGIC COMMAND BRIDGE & CIC", icon: "COMMAND",
-                    desc: "Tactical battle coordinator issuing real-time firing coordinates and sovereign edicts.",
-                    tiers: [
-                        "T1: Makeshift Salvage Bridge (Standard PMC Command Operations)",
-                        "T2: Fleet Tactical CIC (+15% Revenue from All PMC Contracts)",
-                        "T3: Multi-Wing Sortie Command (Deploy +1 Allied Mobile Suit in Combat)",
-                        "T4: Sovereign Warlord War Room (+25% Expedition Success, +50% Daily Tribute)",
-                        "T5: Apex Hegemon Command Nexus (Tactical Supremacy: +2 AP & +20% Acc to Units!)"
-                    ],
-                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
-                    costs: [260000, 650000, 1600000, 4000000]
-                }
-            ];
-
-            // Filter the 2 divisions for current category
-            var _cat_divs = [];
-            for (var d = 0; d < array_length(_divisions); d++) {
-                if (_divisions[d].cat == flagship_division_category) array_push(_cat_divs, _divisions[d]);
-            }
-
-            // Render 2 Division Cards Side-by-Side
-            var _card_y_start = _cat_y + _cat_h + 8;
-            var _card_w = (_fw - 16) / 2;
-            var _card_h = 250;
-
-            for (var cd = 0; cd < array_length(_cat_divs); cd++) {
-                var _div = _cat_divs[cd];
-                var _card_x = _fx + cd * (_card_w + 16);
-                var _cur_t = variable_struct_get(_fs.upgrades, _div.id) ?? 1;
-                var _pip_x_start = _card_x + 140;
-                var _pip_y = _card_y_start + 12;
-
-                for (var p = 1; p <= 5; p++) {
                     var _px = _pip_x_start + (p - 1) * 24;
                     var _p_unlocked = (p <= _cur_t);
                     draw_set_color(_p_unlocked ? make_color_rgb(0, 220, 120) : make_color_rgb(25, 35, 45));
@@ -8366,16 +8366,18 @@ else if (active_tab == 4) {
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_rx, _ry, "== RIVAL CORPORATE ARMS CONGLOMERATES & SOL MARKET MONOPOLIES ==");
 
-            // View Mode Toggle (Stock Exchange vs Base Brig & Nemesis Radar) (Goal E)
-            var _tgl_btn_w = 380;
+            // Unified Brig lives in [5] FLEET & CORPS -> [3. MEDBAY & BRIG]; keep Stock Exchange clean!
+            espionage_brig_view_mode = false;
+            var _tgl_btn_w = 240;
             var _tgl_btn_x = _rx + _rw - _tgl_btn_w;
             var _tgl_btn_y = _ry - 6;
             var _tgl_hov = (_mx >= _tgl_btn_x && _mx <= _tgl_btn_x + _tgl_btn_w && _my >= _tgl_btn_y && _my <= _tgl_btn_y + 24);
             if (_tgl_hov && _click) {
-                espionage_brig_view_mode = !espionage_brig_view_mode;
-                scr_audio_play_ui("toggle");
+                active_tab = 4;
+                pilot_deck_subtab = 2;
+                scr_audio_play_ui("tab");
             }
-            scr_draw_snes_button(_tgl_btn_x, _tgl_btn_y, _tgl_btn_w, 24, espionage_brig_view_mode ? "[<< CORPORATE STOCK EXCHANGE]" : "[BASE DETENTION BRIG & NEMESIS RADAR >>]", _tgl_hov, espionage_brig_view_mode, espionage_brig_view_mode ? make_color_rgb(80, 220, 140) : make_color_rgb(255, 140, 60));
+            scr_draw_snes_button(_tgl_btn_x, _tgl_btn_y, _tgl_btn_w, 24, "[OPEN BRIG & RIVALS >>]", _tgl_hov, false, make_color_rgb(255, 140, 60));
 
             var _rc = _gm.rival_corporations;
 
@@ -9295,21 +9297,35 @@ else if (active_tab == 5) {
 
         scr_draw_snes_button(_int_btn_x, _int_btn_y, _int_btn_w, _int_btn_h, ">> [INTERROGATE // CONVERSION CUTSCENE] <<", _int_hov, false, make_color_rgb(255, 170, 50));
 
-        // Direct Shortcut to Live Dragon Force Prisoner Brig (eliminates split-brain hunting!)
+        // Unified Live Prisoner Brig & Rival Dossier Toggle inside [3. MEDBAY & BRIG]
         var _lb_x = _int_btn_x + _int_btn_w + 16;
         var _lb_w = 340;
         var _lb_cnt = (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "prisoner_list")) ? array_length(obj_NemesisManager.prisoner_list) : 0;
+        if (!variable_instance_exists(id, "brig_show_rivals")) brig_show_rivals = false;
         var _lb_hov = (_mx >= _lb_x && _mx <= _lb_x + _lb_w && _my >= _int_btn_y && _my <= _int_btn_y + _int_btn_h);
         if (_lb_hov && _click) {
-            active_tab = 4;
-            flagship_subtab = 2;
-            espionage_brig_view_mode = true;
-            scr_audio_play_ui("tab");
+            brig_show_rivals = !brig_show_rivals;
+            scr_audio_play_ui("toggle");
         }
-        scr_draw_snes_button(_lb_x, _int_btn_y, _lb_w, _int_btn_h, ">> OPEN LIVE PRISONER BRIG (" + string(_lb_cnt) + " POW) >>", _lb_hov, false, make_color_rgb(80, 235, 145));
+        scr_draw_snes_button(_lb_x, _int_btn_y, _lb_w, _int_btn_h, brig_show_rivals ? ("[<< SHOW PRISONER BRIG (" + string(_lb_cnt) + " POW)]") : ("[>> VIEW RIVAL DOSSIER (5 ACES)]"), _lb_hov, brig_show_rivals, make_color_rgb(80, 235, 145));
 
         draw_set_color(make_color_rgb(160, 190, 220));
-        draw_text_transformed(_brig_x + 16, _brig_y + 112, "Tri-Pillar Outcomes: Mercenary Commission (+Ace Pilot) | Coerce Telemetry (+Tungsten) | Ransom (+45k Cr)", 0.72, 0.72, 0);
+        if (brig_show_rivals && instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "named_rivals")) {
+            var _rvs_u = obj_NemesisManager.named_rivals;
+            var _rv_line = "";
+            for (var ri_u = 0; ri_u < min(3, array_length(_rvs_u)); ri_u++) {
+                _rv_line += _rvs_u[ri_u].callsign + " [" + _rvs_u[ri_u].status + "]  ";
+            }
+            draw_text_transformed(_brig_x + 16, _brig_y + 112, "RIVALS: " + _rv_line, 0.72, 0.72, 0);
+        } else if (_lb_cnt > 0 && instance_exists(obj_NemesisManager)) {
+            var _p0 = obj_NemesisManager.prisoner_list[0];
+            var _rec_p0 = scr_brig_calc_recruit_chance(_p0);
+            draw_text_transformed(_brig_x + 16, _brig_y + 112, "POW #1: " + _p0.name + " | Recruit Chance: " + string(_rec_p0.chance) + "% — Click [R] to Recruit or [F] Free", 0.72, 0.72, 0);
+            if (keyboard_check_pressed(ord("R"))) obj_NemesisManager.recruit_prisoner(_p0.id);
+            else if (keyboard_check_pressed(ord("F"))) obj_NemesisManager.release_prisoner(_p0.id);
+        } else {
+            draw_text_transformed(_brig_x + 16, _brig_y + 112, "Brig Empty — Defeat Enemy Aces or Named Rivals (3rd defeat) to capture POWs for [FORMER RIVAL] recruitment.", 0.72, 0.72, 0);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -13366,189 +13382,4 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
         scr_audio_play_ui("select");
     }
     scr_draw_snes_button(_px0 + 300, _py0 + _ph - 48, _pw - 600, 34, "[STAY DARK FOR NOW — RETURN TO HQ]", _def_hov, false, make_color_rgb(155, 175, 200));
-}
-
-// =========================================================================
-// PASS E: CIVILIZATION-STYLE FACTION LEADER DIPLOMATIC AUDIENCE ROOM
-// =========================================================================
-if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "" && instance_exists(obj_FactionManager)) {
-    var _afid = audience_faction_id;
-    var _fm_a = obj_FactionManager;
-    var _a_cfg = {
-        title: "GRANITE DEEP COMMAND WAR ROOM",
-        leader: "GEN. GREGORY BRIGGS",
-        faction: "TERRAN COALITION",
-        spr: spr_portrait_briggs,
-        bg_top: make_color_rgb(18, 28, 44),
-        bg_bot: make_color_rgb(10, 16, 24),
-        accent: make_color_rgb(90, 175, 255),
-        quote: "Earth's granite bastions do not bend to freelance profiteers. Speak your terms clearly, Commander."
-    };
-    if (_afid == "faction_b") {
-        _a_cfg = {
-            title: "ZERO-G ORBITAL BRIDGE // LAGRANGE-4",
-            leader: "ADM. HELMUT ZHAO",
-            faction: "OUTER COLONY LEAGUE",
-            spr: spr_portrait_zhao,
-            bg_top: make_color_rgb(10, 34, 46),
-            bg_bot: make_color_rgb(6, 16, 24),
-            accent: make_color_rgb(70, 235, 195),
-            quote: "From this bridge we watch Earth's fleets burn. Help the Colonies breathe free, and we'll fund your gantry."
-        };
-    } else if (_afid == "faction_c") {
-        _a_cfg = {
-            title: "ASTEROID SCRAPYARD CANTINA // BAY 9",
-            leader: "WARLORD JAX 'JACKAL' VEX",
-            faction: "IRON SYNDICATE",
-            spr: spr_portrait_jackal,
-            bg_top: make_color_rgb(42, 24, 14),
-            bg_bot: make_color_rgb(18, 12, 10),
-            accent: make_color_rgb(255, 175, 65),
-            quote: "Credits talk, scrap walks. Keep our raiders supplied and we won't carve your flagship for hull plates."
-        };
-    } else if (_afid == "faction_d") {
-        _a_cfg = {
-            title: "SHINSEI ARCOLOGY PENTHOUSE // NEO-TOKYO",
-            leader: "DIRECTOR KURODA",
-            faction: "APEX ZAIBATSU",
-            spr: spr_portrait_kuroda,
-            bg_top: make_color_rgb(32, 14, 48),
-            bg_bot: make_color_rgb(14, 8, 22),
-            accent: make_color_rgb(195, 130, 255),
-            quote: "Every conflict is a balance sheet. Show me superior metallurgy, and Kuroda Capital will open its vaults."
-        };
-    } else if (_afid == "faction_e") {
-        _a_cfg = {
-            title: "OLYMPUS CALDERA DOME CITADEL // MARS",
-            leader: "ARCHON SOREN KAELEN",
-            faction: "SIDEREAL SOVEREIGN LEAGUE",
-            spr: spr_portrait_sorren,
-            bg_top: make_color_rgb(48, 14, 18),
-            bg_bot: make_color_rgb(20, 8, 12),
-            accent: make_color_rgb(255, 95, 85),
-            quote: "Martian dust remembers every broken oath. Prove your lance in orbit before asking for Tharsis steel."
-        };
-    }
-
-    draw_set_alpha(0.92); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _aw = 980; var _ah = 540;
-    var _ax = floor((_gw - _aw) * 0.5); var _ay = floor((_gh - _ah) * 0.5);
-
-    draw_rectangle_color(_ax, _ay, _ax + _aw, _ay + _ah, _a_cfg.bg_top, _a_cfg.bg_top, _a_cfg.bg_bot, _a_cfg.bg_bot, false);
-    draw_set_color(_a_cfg.accent);
-    draw_set_alpha(0.18);
-    for (var _bg_l = 0; _bg_l < 10; _bg_l++) {
-        draw_line(_ax + 24, _ay + 70 + _bg_l * 44, _ax + _aw - 24, _ay + 70 + _bg_l * 44);
-    }
-    draw_set_alpha(1.0);
-    draw_rectangle(_ax, _ay, _ax + _aw, _ay + _ah, true);
-
-    draw_set_color(_a_cfg.accent);
-    draw_text_transformed(_ax + 26, _ay + 18, "DIPLOMATIC AUDIENCE // " + _a_cfg.title, 0.96, 0.96, 0);
-
-    var _lpx = _ax + 32; var _lpy = _ay + 62; var _lps = 220;
-    draw_set_color(make_color_rgb(10, 14, 22));
-    draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, false);
-    if (sprite_exists(_a_cfg.spr)) {
-        var _lpsc = min((_lps - 8) / max(1, sprite_get_width(_a_cfg.spr)), (_lps - 8) / max(1, sprite_get_height(_a_cfg.spr)));
-        draw_sprite_ext(_a_cfg.spr, 0, _lpx + 4, _lpy + 4, _lpsc, _lpsc, 0, c_white, 1.0);
-    }
-    draw_set_color(_a_cfg.accent);
-    draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, true);
-
-    var _adx = _lpx + _lps + 28;
-    var _cur_st = _fm_a.get_standing(_afid);
-    var _cur_emb = _fm_a.is_faction_embargoed(_afid);
-    var _cur_ari = (variable_instance_exists(_fm_a, "arms_race_state") && variable_struct_exists(_fm_a.arms_race_state, _afid)) ? variable_struct_get(_fm_a.arms_race_state, _afid).index : 50;
-
-    draw_set_color(_a_cfg.accent);
-    draw_text_transformed(_adx, _ay + 64, _a_cfg.faction + " — " + _a_cfg.leader, 0.96, 0.96, 0);
-    draw_set_color(c_white);
-    draw_text_transformed(_adx, _ay + 94, "STANDING: " + string(_cur_st) + "  |  ARMS RACE INDEX: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO ACTIVE]" : ""), 0.82, 0.82, 0);
-
-    draw_set_color(make_color_rgb(16, 22, 34));
-    draw_rectangle(_adx, _ay + 128, _ax + _aw - 32, _ay + 240, false);
-    draw_set_color(_a_cfg.accent);
-    draw_rectangle(_adx, _ay + 128, _ax + _aw - 32, _ay + 240, true);
-    draw_set_color(make_color_rgb(225, 238, 250));
-    draw_text_ext_transformed(_adx + 16, _ay + 144, "\"" + _a_cfg.quote + "\"", 24, 620, 0.86, 0.86, 0);
-
-    var _ab_y0 = _ay + 310;
-    var _ab_w = _aw - 64;
-    var _ab_h = 44;
-
-    var _b1_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0, _ax + 32 + _ab_w, _ab_y0 + _ab_h);
-    if (_b1_hov && _raw_click) {
-        if (_fm_a.lift_faction_embargo(_afid, 35000)) {
-            scr_audio_play_ui("confirm");
-            show_toast("TRADE TRIBUTE ACCEPTED: Embargo Lifted & +20 Standing with " + _a_cfg.faction + "!", c_lime);
-        } else {
-            scr_audio_play_ui("cancel");
-            show_toast("Insufficient Credits (35,000 Cr required for Diplomatic Tribute).", c_red);
-        }
-    }
-    scr_draw_snes_button(_ax + 32, _ab_y0, _ab_w, _ab_h, "[1] OFFER TRADE TRIBUTE (-35,000 Cr -> LIFT EMBARGO & +20 STANDING)", _b1_hov, false, make_color_rgb(90, 235, 150));
-
-    var _b2_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 54, _ax + 32 + _ab_w, _ab_y0 + 54 + _ab_h);
-    if (_b2_hov && _raw_click) {
-        _fm_a.modify_standing(_afid, 12);
-        scr_audio_play_ui("confirm");
-        show_toast("TELEMETRY INTEL SHARED: +12 Standing with " + _a_cfg.faction + "!", c_aqua);
-    }
-    scr_draw_snes_button(_ax + 32, _ab_y0 + 54, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
-
-    var _b3_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 108, _ax + 32 + _ab_w, _ab_y0 + 108 + _ab_h);
-    if (_b3_hov && _raw_click) {
-        if (_cur_st >= 20 && instance_exists(obj_GameManager)) {
-            obj_GameManager.add_funds(25000);
-            _fm_a.modify_standing(_afid, -10);
-            scr_audio_play_ui("confirm");
-            show_toast("SUBSIDY GRANTED: +25,000 Cr (-10 Standing).", c_yellow);
-        } else {
-            scr_audio_play_ui("cancel");
-            show_toast("Requires >= 20 Standing to request an Emergency Subsidy.", c_orange);
-        }
-    }
-    scr_draw_snes_button(_ax + 32, _ab_y0 + 108, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25,000 Cr | Req: 20+ Standing)", _b3_hov, false, make_color_rgb(255, 210, 80));
-
-    var _b4_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 162, _ax + 32 + _ab_w, _ab_y0 + 162 + _ab_h);
-    if ((_b4_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
-        audience_faction_id = "";
-        scr_audio_play_ui("select");
-        scr_audio_play_location_bgm("hq");
-    }
-    scr_draw_snes_button(_ax + 32, _ab_y0 + 162, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
-}
-
-// =========================================================================
-// PASS I: [?] TACTICAL & FOUNDRY FIELD GUIDE MODAL
-// =========================================================================
-if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
-    draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _fgw = 900; var _fgh = 490;
-    var _fgx = floor((_gw - _fgw) * 0.5); var _fgy = floor((_gh - _fgh) * 0.5);
-    scr_draw_snes_panel(_fgx, _fgy, _fgw, _fgh, "HEPHAESTUS FIELD GUIDE // CORE & ADVANCED SYSTEMS", make_color_rgb(100, 225, 255), true, 0.04);
-
-    var _fg_items = [
-        { h: "1. PILOT-MECH ACE CUSTOM BOND (3+ SORTIES)", b: "Deploying the same pilot in the same chassis for 3+ sorties mints an [ACE CUSTOM] suit (+10 Acc/Eva, +10 Starting Will, -5 SP Spirit cost) and unlocks custom Ace Callsigns." },
-        { h: "2. HOME-FACTION LOYALTY & [FORMER RIVAL]", b: "Pilots fighting their home faction with Bond < 2 suffer -8 Morale & radio protests. Aces recruited from the Brig keep [FORMER RIVAL] (+12% DMG vs. their former faction)." },
-        { h: "3. NAMED FACTION RIVALS & ACE SALVAGE", b: "5 Signature Rivals stalk each major power, lock personal vendettas, and escalate from Era 0 -> 4. Defeating Aces drops Salvaged Ace Parts ([+EQUIP ACE SALVAGE PART] in Hangar)." },
-        { h: "4. WAR LEDGER, ARMS RACE & [AUDIENCE] ROOMS", b: "Open [WAR LEDGER] to monitor Sol casualties, Arms Race tension, and Trade Embargoes. Click [AUDIENCE] on any faction row to enter their War Room and lift embargoes." },
-        { h: "5. WINGMAN SUPPORT FIRE & TILE HAZARDS", b: "Attacking within 2 hexes of an allied wingman triggers +25% Support Fire (1/turn per wingman). Watch top-down tiles: DEBRIS (+15% Eva), CRATER (-20% DMG), ION (+15 Heat)." },
-        { h: "6. ENDGAME CRISES & HEPHAESTUS TRANSIT", b: "Fly USN-X Hephaestus within 2 hops to launch sorties. Clear Syndicate Kessler Shroud (blocks Orbital Jumps) and Anti-PMC Embargo Coalitions via combat or covert deals." }
-    ];
-    for (var fgi = 0; fgi < array_length(_fg_items); fgi++) {
-        var _fiy = _fgy + 46 + fgi * 64;
-        draw_set_color(make_color_rgb(255, 215, 80));
-        draw_text_transformed(_fgx + 26, _fiy, _fg_items[fgi].h, 0.84, 0.84, 0);
-        draw_set_color(make_color_rgb(200, 225, 245));
-        draw_text_ext_transformed(_fgx + 34, _fiy + 18, _fg_items[fgi].b, 18, 980, 0.78, 0.78, 0);
-    }
-
-    var _fgc_hov = point_in_rectangle(_mx, _my, _fgx + _fgw - 160, _fgy + _fgh - 44, _fgx + _fgw - 24, _fgy + _fgh - 12);
-    if ((_fgc_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
-        field_guide_open = false;
-        scr_audio_play_ui("select");
-    }
-    scr_draw_snes_button(_fgx + _fgw - 160, _fgy + _fgh - 44, 136, 32, "[ESC] CLOSE", _fgc_hov, false, make_color_rgb(240, 100, 90));
 }

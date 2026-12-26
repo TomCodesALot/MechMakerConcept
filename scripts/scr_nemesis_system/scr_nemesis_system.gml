@@ -1321,24 +1321,56 @@ function scr_pilot_auto_assign_squad() {
         _avail[_b + 1] = _key;
     }
 
-    // Clear previous assignments on sortie mechs
+    // Clear previous assignments ONLY on sortie mechs that do NOT have a 2+ sortie bond or Ace Custom lock
     var _sidx = (variable_instance_exists(_gm, "selected_sortie_indices") && is_array(_gm.selected_sortie_indices)) ? _gm.selected_sortie_indices : [0, 1, 2, 3];
-    var _assigned_cnt = 0;
+    var _locked_slots = [];
+    var _locked_pilot_ids = [];
     for (var s = 0; s < min(4, array_length(_sidx)); s++) {
         var _mi = _sidx[s];
         if (_mi < 0 || _mi >= array_length(_mechs)) continue;
-        if (s < array_length(_avail)) {
-            var _best_p = _avail[s].pilot;
-            // Clear this pilot from any other mech first
+        var _cur_m = _mechs[_mi];
+        var _cur_pid = variable_struct_get(_cur_m, "assigned_pilot_id") ?? "";
+        var _cur_pnm = variable_struct_get(_cur_m, "assigned_pilot") ?? "";
+        var _keep_bond = false;
+        for (var ai = 0; ai < array_length(_avail); ai++) {
+            var _ap = _avail[ai].pilot;
+            var _ap_id = variable_struct_get(_ap, "character_id") ?? (variable_struct_get(_ap, "id") ?? "");
+            if ((_cur_pid != "" && _ap_id == _cur_pid) || (_cur_pnm != "" && _ap.name == _cur_pnm)) {
+                var _b_cnt = scr_pilot_get_mech_bond(_ap, _cur_m.id);
+                if (_b_cnt >= 2 || (variable_struct_get(_cur_m, "is_custom_ace") ?? false)) {
+                    _keep_bond = true;
+                    array_push(_locked_slots, _mi);
+                    array_push(_locked_pilot_ids, _ap_id);
+                    break;
+                }
+            }
+        }
+    }
+
+    var _assigned_cnt = array_length(_locked_slots);
+    var _avail_idx = 0;
+    for (var s = 0; s < min(4, array_length(_sidx)); s++) {
+        var _mi = _sidx[s];
+        if (_mi < 0 || _mi >= array_length(_mechs)) continue;
+        if (array_get_index(_locked_slots, _mi) != -1) continue;
+
+        while (_avail_idx < array_length(_avail)) {
+            var _cand_p = _avail[_avail_idx].pilot;
+            _avail_idx++;
+            var _cand_id = variable_struct_get(_cand_p, "character_id") ?? (variable_struct_get(_cand_p, "id") ?? "");
+            if (array_get_index(_locked_pilot_ids, _cand_id) != -1) continue;
+
             for (var om = 0; om < array_length(_mechs); om++) {
-                if ((variable_struct_get(_mechs[om], "assigned_pilot") ?? "") == _best_p.name) {
+                if ((variable_struct_get(_mechs[om], "assigned_pilot") ?? "") == _cand_p.name) {
                     _mechs[om].assigned_pilot = "Unassigned";
                     _mechs[om].assigned_pilot_id = "";
                 }
             }
-            _mechs[_mi].assigned_pilot = _best_p.name;
-            _mechs[_mi].assigned_pilot_id = variable_struct_get(_best_p, "character_id") ?? (variable_struct_get(_best_p, "id") ?? "");
+            _mechs[_mi].assigned_pilot = _cand_p.name;
+            _mechs[_mi].assigned_pilot_id = _cand_id;
+            array_push(_locked_pilot_ids, _cand_id);
             _assigned_cnt++;
+            break;
         }
     }
     return _assigned_cnt;

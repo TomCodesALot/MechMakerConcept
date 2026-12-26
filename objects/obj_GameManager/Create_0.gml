@@ -2906,9 +2906,54 @@ end_turn = function() {
         obj_NemesisManager.evaluate_corporate_espionage_turn();
     }
 
+    // Compact End-of-Turn Digest: collapse routine '* ' lines if > 2 while keeping urgent '! '/'★ ' alerts standalone
+    var _urgent_ev = [];
+    var _routine_cnt = 0;
+    for (var ei = 0; ei < array_length(last_turn_events); ei++) {
+        var _ev_s = string(last_turn_events[ei]);
+        if (string_copy(_ev_s, 1, 2) == "* ") {
+            _routine_cnt++;
+            if (_routine_cnt <= 2) array_push(_urgent_ev, _ev_s);
+        } else {
+            array_push(_urgent_ev, _ev_s);
+        }
+    }
+    if (_routine_cnt > 2) {
+        array_push(_urgent_ev, "* Routine Logistics: +" + string(_routine_cnt - 2) + " mining, upkeep & crew recovery ticks processed.");
+    }
+    last_turn_events = _urgent_ev;
+
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("ADVANCED TO TURN " + string(current_turn) + " (Y" + string(current_cycle_year) + " D" + string(current_cycle_day) + ")", c_aqua);
     }
+};
+
+/// @function prep_sortie_squad()
+/// @description 1-Click Squad Prep: preserves 2+ sortie bonds, fills open slots with best pilots, and repairs damaged sortie mechs if affordable.
+prep_sortie_squad = function() {
+    var _assigned = scr_pilot_auto_assign_squad();
+    var _repaired = 0;
+    var _rep_cost = 0;
+    if (variable_struct_exists(inventory, "deployable_mechs")) {
+        var _sidx = (variable_instance_exists(id, "selected_sortie_indices") && is_array(selected_sortie_indices)) ? selected_sortie_indices : [0, 1, 2, 3];
+        for (var s = 0; s < min(4, array_length(_sidx)); s++) {
+            var _mi = _sidx[s];
+            if (_mi < 0 || _mi >= array_length(inventory.deployable_mechs)) continue;
+            var _m = inventory.deployable_mechs[_mi];
+            var _cond = variable_struct_get(_m, "current_condition_pct") ?? 1.0;
+            if (_cond < 0.99) {
+                var _c = max(500, floor((1.0 - _cond) * 8000));
+                if (funds >= _c) {
+                    funds -= _c;
+                    _m.current_condition_pct = 1.0;
+                    _m.status = "READY";
+                    _repaired++;
+                    _rep_cost += _c;
+                }
+            }
+        }
+    }
+    return { assigned: _assigned, repaired: _repaired, cost: _rep_cost };
 };
 
 step_day = end_turn; // backwards compatible alias
