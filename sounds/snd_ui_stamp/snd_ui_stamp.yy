@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.25,
+  "duration":0.2600,
   "exportDir":"",
   "name":"snd_ui_stamp",
   "parent": {

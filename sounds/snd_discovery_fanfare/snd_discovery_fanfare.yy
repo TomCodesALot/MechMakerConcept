@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.55,
+  "duration":0.8800,
   "exportDir":"",
   "name":"snd_discovery_fanfare",
   "parent": {

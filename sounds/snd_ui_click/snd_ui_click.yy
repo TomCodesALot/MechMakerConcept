@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.04,
+  "duration":0.0600,
   "exportDir":"",
   "name":"snd_ui_click",
   "parent": {

@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.65,
+  "duration":0.7800,
   "exportDir":"",
   "name":"snd_crucible_pour",
   "parent": {

@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.18,
+  "duration":0.2800,
   "exportDir":"",
   "name":"snd_mech_servo",
   "parent": {

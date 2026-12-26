@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.08,
+  "duration":0.3800,
   "exportDir":"",
   "name":"snd_weapon_vulcan",
   "parent": {

@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.32,
+  "duration":0.4800,
   "exportDir":"",
   "name":"snd_weapon_plasma_blade",
   "parent": {

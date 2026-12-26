@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.45,
+  "duration":0.5500,
   "exportDir":"",
   "name":"snd_explosion_small",
   "parent": {

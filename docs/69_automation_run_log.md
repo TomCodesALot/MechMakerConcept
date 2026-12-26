@@ -6,7 +6,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[████████░░] 76%` — Playable Alpha -> Beta Polish Phase**
+**OVERALL PROJECT READINESS: `[████████░░] 77%` — Playable Alpha -> Beta Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
@@ -18,7 +18,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 | **6. Tactical Hex Combat (`rm_combat`)** | `[████████░░] 82%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers. Left: Enemy AI tactics tuning & multi-frame GBA attack animations. |
 | **7. Endgame Crises & Geopolitical World** | `[████████░░] 78%` | `STRONG` | Done: 4 Original Last-Stand Faction Crises (*Operation Iron Rain*, *Project Titan-Graft Cyborgs*, *Phobos Grey Goo*, *Project Blackout Kill-Switch*) with 3 choices each + save persistence. Left: Optional Syndicate Kessler Shroud & Arms Embargo Coalition. |
 | **8. GBA-SRW Visual Art & Animation Suite** | `[███░░░░░░░] 30%` | `IN PROGRESS` | Done: 3/3 Player PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) upgraded to `160×160` GBA SRW pixel art. Left: Zeon Zaku–inspired `Ironclad`, 8 Era-0 Vehicles, Wave B Rival Suits & Portraits (**3x daily Art Sprints running automatically!**). |
-| **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████████░] 88%` | `NEAR DONE` | Done: Full GML Audio Engine + **5/6 full-length stereo SNES BGM `.ogg` tracks live** (`combat_engage`, `nemesis_incursion`, `hq_ambience`, `prototyping_bay`, `victory_fanfare`). Left: `bgm_defeat_somber` (tomorrow's free Suno refresh) + 25 Foley SFX upgrade. |
+| **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████████░] 95%` | `NEAR DONE` | Done: Full GML Audio Engine + **5/6 full-length stereo SNES BGM `.ogg` tracks** + **all 25/25 synthesized 16-bit SNES mechanical & UI SFX live**. Left: `bgm_defeat_somber` (tomorrow's free Suno refresh). |
 | **10. QA, Persistence & Release Stability** | `[█████████░] 95%` | `LOCKED` | Done: All 8 Python QA suites passing (`0` errors / `0` issues), full Save/Load persistence, responsive fullscreen/maximize, automated Nightly Co-Dev Zip builder. Left: Final Windows `.exe` export smoke test. |
 
 ---

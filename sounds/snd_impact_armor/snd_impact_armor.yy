@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.22,
+  "duration":0.4600,
   "exportDir":"",
   "name":"snd_impact_armor",
   "parent": {

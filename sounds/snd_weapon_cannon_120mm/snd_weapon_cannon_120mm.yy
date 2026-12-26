@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.65,
+  "duration":0.6800,
   "exportDir":"",
   "name":"snd_weapon_cannon_120mm",
   "parent": {

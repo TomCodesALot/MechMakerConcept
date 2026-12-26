@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.45,
+  "duration":0.6000,
   "exportDir":"",
   "name":"snd_ui_terminal_boot",
   "parent": {
