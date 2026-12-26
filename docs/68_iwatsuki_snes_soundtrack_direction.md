@@ -111,3 +111,17 @@ Uses `snd_crucible_pour` + method-specific secondary Foley with intentional base
 ### 4. Grid-Based Tactical Combat Falloff (`scr_audio_play_grid_sfx`)
 For hex-grid combat in `rm_combat`, off-center skirmishes attenuate cleanly relative to the camera center (`_cam_x`, `_cam_y`) without requiring persistent 3D emitter allocations (zero emitter leak risk):
 - Linear distance attenuation from `0` px (`1.0×` gain) out to `1100` px (`0.32×` floor gain) so distant hex exchanges feel spatialized while remaining readable.
+
+---
+
+## PART D — Civilization-Style Faction Leader Themes (Planned Expansion)
+When opening a **Diplomatic Audience** (full office/war-room backdrop + large animated/expressive leader portrait), `scr_audio_play_location_bgm("audience_" + faction_id)` crossfades smoothly into that superpower's bespoke 16-bit SNES SPC700 theme:
+
+| Planned Asset ID | Faction & Leader | Office / Backdrop Vibe | Suno-Safe SNES SPC700 Prompt (Toggle Instrumental ON) |
+|---|---|---|---|
+| **`bgm_faction_terran`** | **Terran Coalition** — *Gen. Gregory Briggs* | Granite Deep Command War Room (heavy steel maps, tactical radar wall, flags) | *16-bit SNES SPC700 soundfont, 1990s military strategy brass march, stately heavy timpani and snare cadence, deep heroic horn section, stern orchestral stabs, resolute armored empire atmosphere, seamless loop, instrumental* |
+| **`bgm_faction_colony`** | **Outer Colony League** — *Adm. Helmut Zhao* | Zero-G Orbital Bridge (panoramic curved window overlooking Earth & O'Neill cylinders) | *16-bit SNES SPC700 soundfont, 1990s retro sci-fi space-opera diplomatic theme, sweeping warm synth strings, glassy FM bell arpeggios, proud soaring synth brass melody, crisp light snare pulse, noble space frontier atmosphere, seamless loop, instrumental* |
+| **`bgm_faction_zaibatsu`** | **Apex Zaibatsu** — *Dir. Kuroda* | Shinsei Arcology Penthouse (neon Tokyo skyline, obsidian glass desk, holographic ticker) | *16-bit SNES SPC700 soundfont, 1990s cyberpunk corporate espionage theme, sleek slap bassline, shamisen-inspired 16-bit plucked synth lead, cool jazz-fusion electric piano chords, crisp electronic rimshot beat, ruthless high-tech megacorp mood, seamless loop, instrumental* |
+| **`bgm_faction_syndicate`** | **Rim-Syndicate** — *Warlord Vex* | Asteroid Scrapyard Cantina / Hangar Bridge (welding sparks, stolen banners, dim amber lights) | *16-bit SNES SPC700 soundfont, 1990s gritty space-western outlaw theme, twangy distorted electric guitar riff, swaggering low synth bass, dusty percussion and metallic clanks, dangerous mercenary frontier groove, seamless loop, instrumental* |
+| **`bgm_faction_mars`** | **Red Mars / Tharsis** — *Archon Kaelen* | Olympus Caldera Dome Citadel (crimson dust storms outside, brutalist basalt columns) | *16-bit SNES SPC700 soundfont, 1990s dark industrial sci-fi fortress theme, ominous low brass drone, tribal metallic war drums, haunting minor-key synth choir and sharp guitar accents, austere red-planet empire atmosphere, seamless loop, instrumental* |
+
