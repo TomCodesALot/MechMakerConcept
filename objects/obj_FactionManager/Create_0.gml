@@ -275,6 +275,7 @@ war_demographics = {
     faction_a: { id: "faction_a", name: "TERRAN COALITION",    pop_m: 9200.0, pop_start_m: 9200.0, mp_m: 184.0, mp_max_m: 184.0, conscription_lvl: 0, war_exhaustion: 4,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 28, capitulated: false },
     faction_b: { id: "faction_b", name: "OUTER COLONY LEAGUE", pop_m: 3400.0, pop_start_m: 3400.0, mp_m: 68.0,  mp_max_m: 68.0,  conscription_lvl: 0, war_exhaustion: 6,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 22, capitulated: false },
     faction_d: { id: "faction_d", name: "APEX ZAIBATSU",       pop_m: 2100.0, pop_start_m: 2100.0, mp_m: 42.0,  mp_max_m: 42.0,  conscription_lvl: 0, war_exhaustion: 5,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 20, capitulated: false },
+    faction_e: { id: "faction_e", name: "SIDEREAL SOVEREIGN LEAGUE", pop_m: 1650.0, pop_start_m: 1650.0, mp_m: 33.0, mp_max_m: 33.0, conscription_lvl: 0, war_exhaustion: 5, mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 18, capitulated: false },
     faction_f: { id: "faction_f", name: "RED MARS / THARSIS",  pop_m: 450.0,  pop_start_m: 450.0,  mp_m: 9.0,   mp_max_m: 9.0,   conscription_lvl: 0, war_exhaustion: 8,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 12, capitulated: false },
     faction_c: { id: "faction_c", name: "RIM-SYNDICATE",       pop_m: 180.0,  pop_start_m: 180.0,  mp_m: 3.6,   mp_max_m: 3.6,   conscription_lvl: 0, war_exhaustion: 10, mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 10, capitulated: false }
 };
@@ -360,8 +361,9 @@ inflict_war_casualties = function(_fid, _mil_m, _civ_m = 0.0, _from_pmc = false)
 };
 
 advance_war_demographics_turn = function() {
-    var _fkeys = ["faction_a", "faction_b", "faction_d", "faction_f", "faction_c"];
-    var _raw_scores = [0, 0, 0, 0, 0];
+    ensure_wave2_faction_state();
+    var _fkeys = ["faction_a", "faction_b", "faction_d", "faction_e", "faction_f", "faction_c"];
+    var _raw_scores = [0, 0, 0, 0, 0, 0];
     var _tot_sc = 0.01;
     for (var _i = 0; _i < array_length(_fkeys); _i++) {
         var _fk = _fkeys[_i];
@@ -408,7 +410,8 @@ arms_race_state = {
     faction_b: { index: 48, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
     faction_c: { index: 44, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
     faction_d: { index: 55, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
-    faction_e: { index: 46, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" }
+    faction_e: { index: 46, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+    faction_f: { index: 50, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" }
 };
 
 is_faction_embargoed = function(_fk) {
@@ -726,6 +729,20 @@ ensure_wave2_faction_state = function() {
     if (!variable_instance_exists(id, "pending_sol_peace_conference")) pending_sol_peace_conference = false;
     if (!variable_instance_exists(id, "peace_annex_only")) peace_annex_only = false;
     if (!variable_instance_exists(id, "salvage_double_active")) salvage_double_active = false;
+
+    if (!variable_instance_exists(id, "war_demographics") || !is_struct(war_demographics)) {
+        war_demographics = {};
+    }
+    if (!variable_struct_exists(war_demographics, "faction_e")) {
+        war_demographics.faction_e = { id: "faction_e", name: "SIDEREAL SOVEREIGN LEAGUE", pop_m: 1650.0, pop_start_m: 1650.0, mp_m: 33.0, mp_max_m: 33.0, conscription_lvl: 0, war_exhaustion: 5, mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 18, capitulated: false };
+    }
+
+    if (!variable_instance_exists(id, "arms_race_state") || !is_struct(arms_race_state)) {
+        arms_race_state = {};
+    }
+    if (!variable_struct_exists(arms_race_state, "faction_f")) {
+        arms_race_state.faction_f = { index: 50, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" };
+    }
 };
 
 tick_supply_corridors = function() {
@@ -837,6 +854,9 @@ evaluate_counter_hegemony_bloc = function() {
     ensure_wave2_faction_state();
     if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
         counter_hegemony_bloc.peace_truce_turns_left -= 1;
+        if (counter_hegemony_bloc.peace_truce_turns_left <= 0) {
+            peace_annex_only = false;
+        }
     }
 
     var _fkeys_all = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
@@ -1924,6 +1944,10 @@ player_negotiate_coalition = function(_pair_id) {
 // 7j. Dynamic Macro War Map Simulation (Refactored with 6-Pair Diplomacy & Alliances)
 simulate_war_turn = function() {
     ensure_wave2_faction_state();
+    if (peace_annex_only && counter_hegemony_bloc.peace_truce_turns_left > 0) {
+        territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) — Superpower-vs-PMC hostilities frozen (peaceful annexations only).";
+        return;
+    }
     if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
         territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) — Superpower-vs-PMC hostilities frozen.";
         return;
@@ -2525,6 +2549,7 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
     _mp.tooling_turns_remaining = 2;
     _mp.active_frontline_units = 0;
     _mp.block_level = _is_upgrade ? min(3, _mp.block_level + 1) : 1;
+    _mp.last_audit_turn = (instance_exists(obj_GameManager) ? obj_GameManager.current_turn : 1);
 
     // Dynamic Lore & Global Stats Tracking in obj_BlueprintManager (docs/35)
     if (instance_exists(obj_BlueprintManager)) {

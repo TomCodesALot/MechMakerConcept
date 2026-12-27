@@ -875,7 +875,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
 
     var _aar_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? max(1, obj_GameManager.timeline_era) : 1;
     var _scarcity_on = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
+    var _liq_double = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active);
     var _salv_mult = _scarcity_on ? 1.40 : 1.00;
+    if (_liq_double) _salv_mult *= 2.0;
     var _era_pay_cr   = (_aar_era == 1) ? 120000 : ((_aar_era == 2) ? 180000 : ((_aar_era == 3) ? 260000 : 360000));
     var _era_pay_al   = floor(((_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6))) * _salv_mult);
     var _era_pay_tung = floor(((_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55))) * _salv_mult);
@@ -888,7 +890,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_set_color(make_color_rgb(120, 220, 255));
         draw_text(_mw_x + 30, _mw_y + 135, "* R&D FIELD TELEMETRY: +25% Research Eureka Progress");
         draw_set_color(make_color_rgb(240, 210, 100));
-        draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED" + (_scarcity_on ? " [SCARCITY +40%]" : "") + " (ADDED TO INVENTORY):");
+        draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED" + (_scarcity_on ? " [SCARCITY +40%]" : "") + (_liq_double ? " [2.0x LIQUIDATION]" : "") + " (ADDED TO INVENTORY):");
         draw_set_color(make_color_rgb(200, 230, 255));
         draw_text(_mw_x + 50, _mw_y + 195, "-> " + string(_is_prologue_aar ? 4 : _era_pay_al) + "x Vanguard Composite Plating");
         draw_text(_mw_x + 50, _mw_y + 220, "-> " + string(_is_prologue_aar ? 25 : _era_pay_tung) + "x Raw Tungsten Ore");
@@ -1031,12 +1033,43 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             }
                         }
                     }
+                    var _em_paid_cr = 0;
+                    var _em_ctx = variable_struct_get(_ctx, "endless_mode") ?? "";
+                    if (_is_win && _em_ctx != "") {
+                        obj_GameManager.endless_contracts_completed = (variable_instance_exists(obj_GameManager, "endless_contracts_completed") ? obj_GameManager.endless_contracts_completed : 0) + 1;
+                        var _em_cr_def = (_em_ctx == "RECONSTRUCTION") ? 220000 : ((_em_ctx == "VOID_ANOMALY") ? 250000 : ((_em_ctx == "ANTITRUST_DEFENSE") ? 180000 : 0));
+                        var _em_cr = variable_struct_get(_ctx, "reward_cr") ?? _em_cr_def;
+                        if (!variable_struct_exists(_ctx, "command_feed_idx") && _em_cr > 0) {
+                            obj_GameManager.add_funds(_em_cr);
+                            _em_paid_cr = _em_cr;
+                        }
+                        if (_em_ctx == "RECONSTRUCTION") {
+                            var _ra_id = variable_struct_get(_ctx, "reward_alloy") ?? "alloy_adamantine_carbide";
+                            var _ra_qty = variable_struct_get(_ctx, "reward_alloy_qty") ?? 4;
+                            obj_GameManager.add_alloy(_ra_id, _ra_qty);
+                            if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
+                                array_push(obj_GameManager.last_turn_events, "★ ENDLESS OP [RECONSTRUCTION]: Mars insurgent cells pacified! (+" + string(_ra_qty) + "x " + string(_ra_id) + ")");
+                            }
+                        } else if (_em_ctx == "VOID_ANOMALY") {
+                            var _rd_id = variable_struct_get(_ctx, "reward_dopant") ?? "mat_076_os";
+                            var _rd_qty = variable_struct_get(_ctx, "reward_dopant_qty") ?? 2;
+                            obj_GameManager.add_raw_material(_rd_id, _rd_qty);
+                            if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
+                                array_push(obj_GameManager.last_turn_events, "★ ENDLESS OP [VOID_ANOMALY]: Ouroboros Remnant dispersed! (+" + string(_rd_qty) + "x " + string(_rd_id) + ")");
+                            }
+                        } else if (_em_ctx == "ANTITRUST_DEFENSE") {
+                            obj_GameManager.antitrust_threat_pending = false;
+                            if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
+                                array_push(obj_GameManager.last_turn_events, "★ ENDLESS OP [ANTITRUST_DEFENSE]: Charter defense victory! Antitrust threat neutralized.");
+                            }
+                        }
+                    }
                     obj_GameManager.last_battle_report = {
                         is_win: _is_win,
                         sector_id: _ctx.sector_id,
                         sector_name: _ctx.sector_name,
                         controlling_faction: _ctx.controlling_faction,
-                        credits_gained: _is_win ? (_era_pay_cr + _contract_bonus_cr) : 0,
+                        credits_gained: _is_win ? (_era_pay_cr + _contract_bonus_cr + _em_paid_cr) : 0,
                         alloy_gained: _is_win ? _era_pay_al : 0,
                         tungsten_gained: _is_win ? _era_pay_tung : 0,
                         xp_gained: _is_win ? 40 : 15,

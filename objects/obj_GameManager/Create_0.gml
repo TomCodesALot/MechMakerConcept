@@ -369,6 +369,7 @@ accept_command_flashpoint = function(_card_idx) {
     else if (_c.deal_kind == "CREDITS") add_funds(_c.deal_val);
     else if (_c.deal_kind == "ANTITRUST_LOBBY") {
         endless_contracts_completed += 1;
+        antitrust_threat_pending = false;
         if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_a", 10);
     }
     _c.completed = true;
@@ -2968,9 +2969,6 @@ end_turn = function() {
     // 6. Dynamic War Map & Faction AI Turn Evaluation (docs/04, docs/21, docs/64)
     if (instance_exists(obj_FactionManager)) {
         obj_FactionManager.evaluate_faction_ai_turn();
-        if (variable_instance_exists(obj_FactionManager, "evaluate_counter_hegemony_bloc")) {
-            obj_FactionManager.evaluate_counter_hegemony_bloc();
-        }
         var _siege = obj_FactionManager.evaluate_flagship_siege_assault();
         if (is_struct(_siege) && variable_struct_exists(_siege, "active") && _siege.active) {
             flagship.under_siege = true;
@@ -3039,6 +3037,20 @@ end_turn = function() {
                 else post_victory_contract_mode = "VOID_ANOMALY";
             }
             if (post_victory_contract_mode == "ANTITRUST_DEFENSE" && current_turn % 6 == 0) {
+                if (variable_instance_exists(id, "antitrust_threat_pending") && antitrust_threat_pending) {
+                    if (variable_instance_exists(obj_FactionManager, "mass_production_contracts") && is_struct(obj_FactionManager.mass_production_contracts)) {
+                        var _at_keys = variable_struct_get_names(obj_FactionManager.mass_production_contracts);
+                        for (var _ati = 0; _ati < array_length(_at_keys); _ati++) {
+                            var _mp = variable_struct_get(obj_FactionManager.mass_production_contracts, _at_keys[_ati]);
+                            if (is_struct(_mp) && (variable_struct_get(_mp, "replaced") ?? false)) {
+                                _mp.royalty_per_turn = max(10000, floor(_mp.royalty_per_turn * 0.85));
+                            }
+                        }
+                    }
+                    array_push(last_turn_events, "! ANTITRUST PENALTY ENFORCED: Unanswered nationalization decree cut royalties by 15%!");
+                    antitrust_threat_pending = false;
+                }
+                antitrust_threat_pending = true;
                 array_push(last_turn_events, "! ANTITRUST NATIONALIZATION THREAT: Superpower marshals moved to cap royalties! Settle via 120k Cr Lobby or Proxy Trial in Command Feed!");
             }
         }
@@ -5038,6 +5050,7 @@ archeotech_cores_inventory = [];
 pending_foundry_audit = undefined;
 active_squad_formation = "NONE";
 post_victory_contract_mode = "";
+antitrust_threat_pending = false;
 endless_contracts_completed = 0;
 active_mutators = [];
 ng_plus_legacy_enabled = false;
@@ -5053,6 +5066,7 @@ ensure_wave2_state = function() {
     if (!variable_instance_exists(id, "pending_foundry_audit")) pending_foundry_audit = undefined;
     if (!variable_instance_exists(id, "active_squad_formation") || !is_string(active_squad_formation)) active_squad_formation = "NONE";
     if (!variable_instance_exists(id, "post_victory_contract_mode") || !is_string(post_victory_contract_mode)) post_victory_contract_mode = "";
+    if (!variable_instance_exists(id, "antitrust_threat_pending")) antitrust_threat_pending = false;
     if (!variable_instance_exists(id, "endless_contracts_completed") || !is_numeric(endless_contracts_completed)) endless_contracts_completed = 0;
     if (!variable_instance_exists(id, "active_mutators") || !is_array(active_mutators)) active_mutators = [];
     if (!variable_instance_exists(id, "ng_plus_legacy_enabled")) ng_plus_legacy_enabled = false;
@@ -5426,9 +5440,20 @@ roll_black_market_auction = function() {
     var _reserve = 35000;
     var _dop_id = "mat_076_os";
     var _dop_qty = 2;
-    var _stats_hook = { armor_bonus: 120, power_output: 0, heat_dispersion: 6.0, alloy_cost: 3, dmg_pct: 0.16, acc_bonus: 8 };
+    var _stats_hook = { armor_bonus: 120, power_output: 0, heat_dispersion: 6.0, alloy_cost: 3, dmg_pct: 0.16, acc_bonus: 8, bonus_lbl: "+16% WPN DMG / +8 ACC / +120 ARM" };
 
-    if (_lot_pick == 1) {
+    if (_lot_pick == 0) {
+        var _ace_roll = irandom(2);
+        if (_ace_roll == 1) {
+            _lot_name = "Tachyon Capacitor Bank";
+            _reserve = 38000;
+            _stats_hook = { armor_bonus: 60, power_output: 8, heat_dispersion: 8.0, alloy_cost: 3, dmg_pct: 0.22, acc_bonus: 6, bonus_lbl: "+22% WPN DMG / +6 ACC / +60 ARM" };
+        } else if (_ace_roll == 2) {
+            _lot_name = "Zero-G Gyro Stabilizer";
+            _reserve = 34000;
+            _stats_hook = { armor_bonus: 140, power_output: 0, heat_dispersion: 5.0, alloy_cost: 3, dmg_pct: 0.08, acc_bonus: 16, bonus_lbl: "+16 ACC / +140 ARM / +8% DMG" };
+        }
+    } else if (_lot_pick == 1) {
         _lot_type = "RARE_DOPANT";
         _dop_id = choose("mat_076_os", "mat_002_he", "mat_060_nd");
         var _d_lbl = (_dop_id == "mat_076_os") ? "2x Osmium-76 (Os)" : ((_dop_id == "mat_002_he") ? "2x Helium-3 (He)" : "2x Neodymium-60 (Nd)");
@@ -5505,8 +5530,8 @@ tick_black_market_auction = function() {
         return;
     }
 
-    // AI Superpower Counter-Bidding (Doc 70 AI_MaxBid formula)
-    if (instance_exists(obj_FactionManager)) {
+    // AI Superpower Counter-Bidding (Doc 70 AI_MaxBid formula; skipped on final turn so player cannot be sniped without response)
+    if (black_market_auction.turns_left > 1 && instance_exists(obj_FactionManager)) {
         var _fm = obj_FactionManager;
         var _f_cands = ["faction_a", "faction_b", "faction_c", "faction_d"];
         for (var _fi = 0; _fi < array_length(_f_cands); _fi++) {
@@ -5540,7 +5565,7 @@ tick_black_market_auction = function() {
                     array_push(salvaged_ace_parts, {
                         id: "ace_auc_" + string(current_turn) + "_" + string(array_length(salvaged_ace_parts) + 1),
                         name: black_market_auction.lot_name,
-                        bonus_lbl: "+16% WPN DMG / +120 ARM",
+                        bonus_lbl: variable_struct_get(_sh, "bonus_lbl") ?? "+16% WPN DMG / +120 ARM",
                         source_ace: "Shadow Auction",
                         faction_id: "faction_c",
                         chassis_origin: "Black-Market Lot",

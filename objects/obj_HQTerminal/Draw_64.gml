@@ -3241,6 +3241,13 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
                         garrison_unit: !is_undefined(_st_sec) ? _st_sec.garrison_unit : "Raider Squadron",
                         is_invasion: true,
                         mission_objective: !is_undefined(_st_sec) ? scr_territory_get_mission_type(_st_sec) : "ELIMINATE",
+                        endless_mode: variable_struct_get(_cc, "endless_mode") ?? "",
+                        boss_phase: variable_struct_get(_cc, "boss_phase") ?? 1,
+                        reward_cr: variable_struct_get(_cc, "reward_cr") ?? 0,
+                        reward_alloy: variable_struct_get(_cc, "reward_alloy") ?? "",
+                        reward_alloy_qty: variable_struct_get(_cc, "reward_alloy_qty") ?? 0,
+                        reward_dopant: variable_struct_get(_cc, "reward_dopant") ?? "",
+                        reward_dopant_qty: variable_struct_get(_cc, "reward_dopant_qty") ?? 0,
                         command_feed_idx: ci,
                         command_feed_bonus_cr: _cc.reward_cr
                     };
@@ -3287,6 +3294,9 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
                 _btn_col = _can_fp ? make_color_rgb(80, 220, 255) : make_color_rgb(150, 80, 80);
                 if (_ab_hov && _click) {
                     if (_gm_cf.accept_command_flashpoint(ci)) {
+                        if ((variable_struct_get(_cc, "deal_kind") ?? "") == "ANTITRUST_LOBBY") {
+                            _gm_cf.antitrust_threat_pending = false;
+                        }
                         show_toast("FLASHPOINT CLAIMED: " + _cc.title, c_aqua);
                         scr_audio_play_ui("confirm");
                     } else {
@@ -7225,6 +7235,7 @@ else if (active_tab == 2) {
                         if (_gm_en.spend_funds(120000)) {
                             _fm.modify_standing("faction_a", 10);
                             _gm_en.endless_contracts_completed += 1;
+                            _gm_en.antitrust_threat_pending = false;
                             scr_audio_play_ui("confirm");
                             show_toast("ANTITRUST LOBBYING SETTLED (-120k Cr, Royalty Tier Preserved & +10 Rep)!", c_lime);
                         } else {
@@ -9620,14 +9631,14 @@ else if (active_tab == 5) {
         draw_set_color(make_color_rgb(190, 120, 255));
         draw_rectangle(_trw_x, _trw_y, _trw_x + _trw_w, _trw_y + _trw_h, true);
         draw_set_color(make_color_rgb(205, 145, 255));
-        draw_text_transformed(_trw_x + 16, _trw_y + 10, "== PSYCHOLOGICAL TRAUMA & ZAIBATSU CYBER-REHAB WARD ==", 0.90, 0.90, 0);
+        draw_text_transformed(_trw_x + 16, _trw_y + 8, "== PSYCHOLOGICAL TRAUMA & ZAIBATSU CYBER-REHAB WARD ==", 0.90, 0.90, 0);
 
         var _tr_shown = 0;
         var _psuite_t = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.flagship, "upgrades")) ? (obj_GameManager.flagship.upgrades.pilot_suite_tier ?? 1) : 1;
         var _z_std_m = instance_exists(obj_FactionManager) ? obj_FactionManager.get_standing("faction_d") : 0;
         var _can_splice_req = (_psuite_t >= 3 || _z_std_m >= 20);
 
-        for (var _ti = 0; _ti < array_length(_all_pilots) && _tr_shown < 3; _ti++) {
+        for (var _ti = 0; _ti < array_length(_all_pilots) && _tr_shown < ((_trw_h >= 244) ? 3 : 2); _ti++) {
             var _tp = _all_pilots[_ti];
             if (!is_struct(_tp)) continue;
             var _t_mode = variable_struct_get(_tp, "combat_trauma_mode") ?? "";
@@ -9635,11 +9646,11 @@ else if (active_tab == 5) {
             var _t_splice = variable_struct_get(_tp, "has_cyber_splice") ?? false;
             if (_t_mode == "" && _t_rehab <= 0 && !_t_splice) continue;
 
-            var _row_y = _trw_y + 38 + _tr_shown * 68;
+            var _row_y = _trw_y + 32 + _tr_shown * 58;
             draw_set_color(make_color_rgb(22, 24, 38));
-            draw_rectangle(_trw_x + 14, _row_y, _trw_x + _trw_w - 14, _row_y + 60, false);
+            draw_rectangle(_trw_x + 14, _row_y, _trw_x + _trw_w - 14, _row_y + 54, false);
             draw_set_color((_t_mode != "") ? make_color_rgb(255, 130, 80) : make_color_rgb(170, 130, 255));
-            draw_rectangle(_trw_x + 14, _row_y, _trw_x + _trw_w - 14, _row_y + 60, true);
+            draw_rectangle(_trw_x + 14, _row_y, _trw_x + _trw_w - 14, _row_y + 54, true);
 
             var _t_badge = (_t_mode != "") ? _t_mode : (_t_splice ? "CYBER_REFLEX_SPLICE" : "CLEARED");
             var _t_desc = "Nominal cockpit profile.";
@@ -9650,23 +9661,23 @@ else if (active_tab == 5) {
             if (_t_rehab > 0) _t_desc += " [IN COUNSELING: " + string(_t_rehab) + "T LEFT]";
 
             draw_set_color(c_white);
-            draw_text_transformed(_trw_x + 26, _row_y + 8, string(_tp.name) + " [" + _t_badge + "]", 0.84, 0.84, 0);
+            draw_text_transformed(_trw_x + 26, _row_y + 6, string(_tp.name) + " [" + _t_badge + "]", 0.84, 0.84, 0);
             draw_set_color(make_color_rgb(215, 200, 245));
-            draw_text_transformed(_trw_x + 26, _row_y + 30, _t_desc, 0.72, 0.72, 0);
+            draw_text_transformed(_trw_x + 26, _row_y + 27, _t_desc, 0.72, 0.72, 0);
 
             if (_t_mode != "" && instance_exists(obj_GameManager)) {
                 var _cn_x = _trw_x + _trw_w - 404;
                 var _cn_can = (obj_GameManager.funds >= 8000 && _t_rehab <= 0);
-                var _cn_hov = (_mx >= _cn_x && _mx <= _cn_x + 186 && _my >= _row_y + 12 && _my <= _row_y + 46);
+                var _cn_hov = (_mx >= _cn_x && _mx <= _cn_x + 186 && _my >= _row_y + 10 && _my <= _row_y + 44);
                 if (_cn_hov && _click && _cn_can) {
                     obj_GameManager.treat_pilot_trauma(_ti, "COUNSEL");
                     scr_audio_play_ui("confirm");
                 }
-                scr_draw_snes_button(_cn_x, _row_y + 12, 186, 34, (_t_rehab > 0) ? ("REHAB (" + string(_t_rehab) + "T)") : "[COUNSEL 8k Cr (2T)]", _cn_hov && _cn_can, false, _cn_can ? make_color_rgb(90, 225, 255) : make_color_rgb(110, 120, 135));
+                scr_draw_snes_button(_cn_x, _row_y + 10, 186, 34, (_t_rehab > 0) ? ("REHAB (" + string(_t_rehab) + "T)") : "[COUNSEL 8k Cr (2T)]", _cn_hov && _cn_can, false, _cn_can ? make_color_rgb(90, 225, 255) : make_color_rgb(110, 120, 135));
 
                 var _sp_x = _trw_x + _trw_w - 208;
                 var _sp_can = (obj_GameManager.funds >= 28000 && _can_splice_req);
-                var _sp_hov = (_mx >= _sp_x && _mx <= _sp_x + 186 && _my >= _row_y + 12 && _my <= _row_y + 46);
+                var _sp_hov = (_mx >= _sp_x && _mx <= _sp_x + 186 && _my >= _row_y + 10 && _my <= _row_y + 44);
                 if (_sp_hov && _click) {
                     if (_sp_can) {
                         obj_GameManager.treat_pilot_trauma(_ti, "CYBER_SPLICE");
@@ -9676,7 +9687,7 @@ else if (active_tab == 5) {
                         scr_audio_play_ui("cancel");
                     }
                 }
-                scr_draw_snes_button(_sp_x, _row_y + 12, 186, 34, _can_splice_req ? "[CYBER SPLICE 28k Cr]" : "[SPLICE: REQ T3/ZAIB]", _sp_hov, false, _sp_can ? make_color_rgb(205, 130, 255) : make_color_rgb(140, 85, 110));
+                scr_draw_snes_button(_sp_x, _row_y + 10, 186, 34, _can_splice_req ? "[CYBER SPLICE 28k Cr]" : "[SPLICE: REQ T3/ZAIB]", _sp_hov, false, _sp_can ? make_color_rgb(205, 130, 255) : make_color_rgb(140, 85, 110));
             }
             _tr_shown++;
         }
@@ -12121,7 +12132,9 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_se
             defense_rating: _sd.defense_rating,
             garrison_unit: _sd.garrison_unit,
             is_invasion: false,
-            origin_base_id: _sd.sector_id
+            origin_base_id: _sd.sector_id,
+            mission_objective: variable_struct_get(_sd, "mission_objective_type") ?? (variable_struct_get(_sd, "mission_objective") ?? "ELIMINATE"),
+            is_smuggler_intercept: variable_struct_get(_sd, "is_smuggler_intercept") ?? false
         };
         obj_GameManager.pending_sector_defense = undefined;
         scr_audio_play_ui("confirm");
@@ -14385,7 +14398,7 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     scr_draw_snes_button(_adx, _ab_y0 + 116, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25k Cr | Req: 20+ Rep)", _b3_hov, false, make_color_rgb(255, 210, 80));
 
     var _b4_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 174, _adx + _ab_w, _ab_y0 + 174 + _ab_h);
-    if ((_b4_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
+    if (_b4_hov && _raw_click) {
         audience_faction_id = "";
         scr_audio_play_ui("select");
         scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");

@@ -1,131 +1,85 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 3.2.0 (Updated 2026-12-25 — Branch: `master`)  
+**Document Version:** 4.0.0 (Updated 2026-12-27 — Branch: `master` @ `4244c66+` Wave 2 Cross-Module Bugfix & Handover Push)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
-**Purpose:** Single source of truth so ANY AI instance on ANY machine pulling `origin/master` immediately knows what is built, what design decisions are locked, and what to work on next.
+**Purpose:** Single source of truth so ANY AI instance or developer on ANY machine pulling `origin/master` immediately knows what was just shipped, what design decisions are locked, and the exact Priority 1–4 checklist to execute next.
 
 ---
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
-### ✅ Completed & Pushed on `origin/master` (Latest Milestone: 5-Beat Salvager Opening Arc, Full Cold Boot & Save/Load Persistence)
-1. **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Persistence (`obj_HQTerminal`, `obj_GameManager`, `obj_BattleManager`, `scr_save_system`):**
-   * **Full Cold Boot (`dev_fast_boot_to_war_map = false`):** Opens on the Title Screen (`NEW CAMPAIGN` / `CONTINUE` / `SETTINGS` / `QUIT`). Clicking `NEW CAMPAIGN` launches a punchy **3-Slide *Mule-09 / USN-X Hephaestus* Discovery Intro** guided by the stark pre-war **HEPHAESTUS FORGE OS** AI (with `[SKIP TO SANDBOX]` anytime).
-   * **True Zero-to-Hero (`0` Starting Mobile Suits):** Starts with `0` Mobile Suits until Beat 1 (Cold-Start Crucible → smelt Lot-01 alloy) and Beat 2 (assemble humanity's very first Mobile Suit in Bay 1).
-   * **Beat 3 — Solo Maiden Boarding Defense:** 1-click `[>> REPEL BOARDERS <<]` on the bottom **FORGE OS** bar deploys your solo prototype against **3 Era-0 Syndicate Conventional Units** (`2× Rustfang Technical + 1× Buzzsaw Chopper`), tuned for unstoppable MS supremacy.
-   * **Beat 4 — Player Picks First Superpower Patron:** Winning leaks your combat footage across Sol; the **FORGE OS** bar offers 1-click `[TERRAN]` / `[COLONY]` / `[ZAIBATSU]` Era-0 Proving Grounds summons — completing your first trial unlocks the full Sandbox & MS Arms Race!
-   * **Save/Load & Frontline Rollout Fixes:** `scr_save_system.gml` now persists `discovered_master_alloys`, `alloy_patent_royalties`, `licensed_faction_alloy_traits`, `alloy_spec_tenders`, and `command_feed` (plus full custom alloy traits on Codex re-bridge); fixed `galactic_sectors` → `obj_FactionManager.territory_database` so post-Tooling garrison rollouts update War Map sectors cleanly.
-2. **Alloy Crucible Alchemy & Metallurgy Overhaul (`scr_alloy_discovery_codex`, `obj_HQTerminal`, `obj_GameManager`, `obj_BattleManager`):**
-   * **Pure Discovery Puzzle + Codex `[RE-COOK]`:** Undiscovered Master formulas show as `??? UNDISCOVERED` with metallurgy hints (no auto-dial cheats); once cracked by hand, they unlock permanently for 1-click `[RE-COOK]`.
-   * **4 Primary Quench Baths + Strictly Mining-Gated Dopant Slot (`0` Start):** Promoted **Oil Quench (`+ARM`)**, **Cryo-LN2 (`-WT`)**, **Plasma-Anneal (`+HT`)**, and **Magnetic-Pulse (`+RAM`)** onto the main furnace with unique green-zone widths & Quench Bath FX (smoke / frost / plasma arc / magnetic pulse), plus a **Rare Element Dopant Socket** fed directly from `[3. ELEMENTS (118)]` (`[LOAD AS DOPANT]`). Planetary Mining Outposts + `20%` rare drop chance on `[DRILL ORE]` and combat victories supply trace rare elements (`Os`, `Ir`, `He-3`, `Co`, `Nd`, `Y`, `Ti`).
-   * **Stat-Threshold Active Trait Synthesizer Wired to Trials & Combat:** Synthesizes active traits (`KINETIC_RICOCHET`, `FEATHERWEIGHT_VERNIER`, `BEAM_AMPLIFIER`, `THERMAL_SINK`, `STEALTH_RAM`) that visibly boost **Military Adoption Trials** AND grant real combat passives in **`rm_combat`**.
-   * **Foundry Juice, Custom Naming, Patent Licensing & 3 Spec Tenders:** Live molten alloy hex + **Isometric Crystal Lattice Preview**, Live Pre-Cook Delta Preview, **Breakthrough / S-Grade Metallurgical Spec Card Modal** (glowing ingot with diagonal specular sheen, inline `[RENAME ALLOY]`, `[PATENT -10k Cr]` for `+4k/Turn`), Codex **`[LICENSE +85k+]`** Arms-Dealer Risk/Reward (pays cash + `+8k/Turn` royalties AND grants enemy factions your alloy's combat trait!), and **3 Rotating Spec-Driven Faction Metallurgy Tenders** (`TERRAN` / `COLONY` / `ZAIBATSU`).
-2. **Animated 4-Stage Per-Faction Military Adoption Trial Showcase (`obj_HQTerminal`, Passes 1–3):**
-   * **Pass 3 (Era-Accurate Competitors, VS Lineup, Test Pilots, Bidding Wars & Frontline Rollout):**
-     * **Era-Accurate Competitors:** Era 0 (before any superpower adopts an MS) pits your prototype against flagship **conventional war machines** (`T-720 Mammoth Tank`, `V-88 Valkyrie Gunship`, `Kurogane Cyber-Tank`); signing your first MS contract OR hitting Era 1+ sparks the MS Arms Race and brings rival corps' competing Mobile Suits (`GHA-07 Ironclad`, `AET-01 Aether`, `ZAI-03 Muramasa` → Era 2+ `TH-C02 Centurion`, `AET-02 Aether Custom`, `ZAI-05 Muramasa Kai`) onto the proving grounds!
-     * **Pre-Trial VS Lineup Card & Test Pilot Picker (`stage = -1`):** Shows your prototype vs. the actual competitor sprite & rival builder trash-talk, with `[< PREV]`/`[NEXT >]` Test Pilot cycling (`+0..+8` Showmanship bonus by rank + `+40 XP` awarded on Verdict with zero fatigue!).
-     * **Live Competitor PiP Telemetry Feed:** Top-left PiP during Stages 0, 2, 3 displaying the competitor sprite and live `[OUTCLASSED!]` / `[TRAILING!]` status.
-     * **Blowout Bidding War (High-Stakes Betrayal):** Crushing a competitor by `+15+` points triggers a rival superpower's `+25%` Spy Counter-Bid on Verdict (`-30 Rep` & public humiliation cable for the jilted host!).
-     * **Full Frontline Rollout (`obj_GameManager` + `obj_BattleManager`):** When 2-turn `TOOLING` completes, War Map sector garrisons swap to your adopted MS name, a Breaking Intel Wire flashes, and `rm_combat` hostile spawns visibly deploy your adopted Mobile Suit sprite & designation!
-   * **Pass 1 & Pass 2 (Theater, FX, Doctrines & 3-Way Negotiation):** 3 faction-unique backdrops, auto-resolved `_boost`/`_fire_rifle`/`_hit_kinetic` strips, 4-frame hitstop + ricochet shells + speedometer + oscilloscope + lock-on + 3-burst chain explosion, 3-beat Observer + Range Officer banter, Soft-Weighted Faction Doctrines, Head-to-Head Rival Fly-Off (must beat rival or receive rejection + `+15k Cr` telemetry), 3-Way Negotiation (`Exclusive` / `Open Export` / `Keep Private`), and 1-click `[SUBMIT TO TRIAL]` from `[1. MY FLEET & REFIT]`.
-2. **Alloy Crucible Overhaul & 3-Tier Sensor System (`90cac4a`..`1e24555`):**
-   * Retired orphaned R&D Prototyping Minigames subtab; added persistent `LAST FORGE RESULT` card, `OWN: X` recipe stock, post-pour Temp/PSI/Volatility reset, fixed procedural alloy code collisions and `alloy_catalog` lookup, and added **3-Tier Crucible Sensors** (`T1` Hot/Cold Hints → `T2` Band `25k Cr` → `T3` Exact + `[AUTO-TUNE]` `60k Cr`).
-3. **Cohesive Heartbeat Pass, Snappy Direct Combat & GBA SRW / Iwatsuki SNES Lock (`bad8c0e`..`8f096df`):**
-   * Live 3-card Command Feed (`SORTIE`, `MECH_ORDER`, `FLASHPOINT`), compact frontline combat with 1-click direct attacks + 55% hex-stack splash + MS Supremacy vs Era-0 vehicles + darkened 0-AP units (`DONE`), GBA SRW Wave 1b portraits & Era-0 vehicle upgrades (`347` sprites total), and Hiroyuki Iwatsuki / Haruo Ohashi SNES SPC700 music lock (`docs/68_iwatsuki_snes_soundtrack_direction.md`).
-   * **Note for 1.0 Release:** `dev_fast_boot_to_war_map = true;` in `obj_HQTerminal/Create_0.gml` currently fast-boots past Title/Intro/Prologue for rapid playtesting — flip to `false` for 1.0 release.
-4. **UI Redesign Passes 3–5, Living Pilots, Brig & Hangar 3.0 (`c2f8260`..`a07ba08`):**
-   * Simplified Combat HUD (5 core buttons + `[+ TACTICS]` tray), War Map (1 primary CTA + `[+ SECTOR OPS]` drawer), Crucible (clickable recipe cards), global button auto-scaling (`scr_draw_snes_button`), and cleaned up Flagship Divisions, Rival Arms Conglomerates (no Era 0 `[MISSING SPRITE]`), and Brig panels.
-2. **Game Master 6-Step Wiring & Cohesion Passes (`aa59398`, `f321145`, `c78da23`):**
-   * Wired `scr_research_advance_turn()` into `end_turn()`, fixed `"EARTH"/"SPACE"/"MARS"` counter-offensives, wired Sortie Contracts end-to-end, honest Combat AAR, Territory ore/Tritium deliveries, sortie-only Tritium fuel burn, and all Research Tree combat bonuses.
-3. **Living Pilots, Rank-to-Ace Progression, Merciful Permadeath & *Dragon Force* Brig (`8cf3c86`, `1fe8e06`, `2f8b720`):**
-   * All 207 relational characters (`obj_NemesisManager`) + PMC roster have **3 Core Stats** (`Gunnery`, `Reflex`, `Resolve`), **5 Ranks** (`Rookie → Regular → Veteran → Elite → ACE` at `800 XP & 5 kills` unlocking signature **Ace Perks**), and **Living Galaxy** off-screen AI faction clashes.
-   * **Merciful-First Permadeath:** Healthy normal destruction → ICU (player) or POW Capture/Escape (enemy); destruction while injured/exhausted or `>30%` overkill rolls `Resolve` vs. Permanent KIA (Memorial Wall + Nemesis kinship vendettas).
-   * ***Dragon Force* Flagship Brig:** `[RECRUIT (%)]` (loyalty/turns/kinship/faction-weakness persuasion with refusal reasons), `[RELEASE (+HONOR)]`, `[EXECUTE (KIA)]`, plus per-turn Prison Break escape rolls.
-   * **Galactic Ace Leaderboard & Memorial Wall** in `[+MORE] → [6] PILOTS → [4. GALACTIC ACES & MEMORIAL]`, full Save/Load persistence (`nemesis_pilot_states` + `pmc_memorial_wall`), and bespoke audio stingers.
-4. **Hangar 3.0 — Unified Mech Builder (`8e18931`, `dfd2858`, `2505c2a`):**
-   * Unified Hangar into **3 clean subtabs**: **`[1. MY FLEET & REFIT]`** (Post-Build `WPN / MEL / PAINT / RENAME` Refit Bar, 1-click `SWAP PILOT`, `AUTO-ASSIGN BEST PILOTS`, `REPAIR ALL`), **`[2. MECH BUILDER]`** (Direct Unlock & Pay-on-Build 6-part designer, 1-click `BALANCED / HEAVY / INTERCEPTOR` presets, 5 Silhouettes, 8 Paint Schemes, live Stat Deltas, **First-Time 5-Stage Prototype Minigame → Certified Blueprints → Instant Mass Production**), and **`[3. PILOTS & HIRING]`**.
-   * **Pilot-Earned `[ACE CUSTOM]` Bond:** Assigning any **ACE-rank pilot** to *any* mech tunes it into an **`[ACE CUSTOM]`** (`+15% HP/DMG` + gold badge + Ace Perk), stacking with the Blueprint's locked `C / B / A / S` grade.
-5. **Art Production Queue 100% Complete & Permanent Specialist Agents (`2f8b720`, `9448917`):**
-   * Completed final unchecked art item (`spr_ms_cassian_custom_hit_kinetic`, `340` sprites total, `0` unchecked items in `docs/production_queue.md`).
-   * Added permanent rules in `.agents/rules/`: 4 Blind Playtesters (`blind-tester-*.md`), `game-master.md`, and `character-designer.md` (**Super Robot Taisen & Classic UC Gundam** style).
+### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `4244c66+`)
+1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
+   * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
+2. **`ad67cc6` — GBA-SRW Combat Juice (`obj_BattleManager`):**
+   * Added anime horizontal speed-lines, melee dash & evade vernier afterimages, directional barrel-aligned starburst muzzle flashes, twin-arc cross-cleave plasma slash, and expanding impact/ricochet shockwave rings.
+3. **`ebcdc4e` — Beta Polish & Wave 2 Roadmap (`docs/70`, `tools/test_release_readiness.py`):**
+   * Polished the 5-Beat Salvager Opening Arc pacing/dialogue (Slide 3 BGM sync, Beat 3 radio opening, `skip_tutorial()` cleanup), fixed HQ/Battle UI modal & text-overflow issues, and restored Flagship `DIV 3–6`, Field Guide `[?]`, and Diplomatic Audience modals.
+   * Upgraded Trial Arena environments & FX, added `bgm_defeat_somber` hook/fallback + `obj_AudioManager` one-shot completion cleanup, hardened `boot_log.txt` (`!= -1` / `try-catch`) & save/load release stability guards, and authored `docs/70_next_wave_feature_roadmap_and_design_brief.md`.
+   * **Cold Boot Confirmed Active:** `dev_fast_boot_to_war_map = false` is already set in `objects/obj_HQTerminal/Create_0.gml` — booting straight into the Title Screen (`NEW CAMPAIGN` / `CONTINUE` / `SETTINGS` / `QUIT`) and the 5-Beat Salvager Opening Arc.
+4. **`4244c66` — ALL 6 Wave 2 Passes (`H, J, K, L, M, N`) Complete (+3,894 lines across 18 files, 8/8 Python QA suites 0 errors):**
+   * **Pass H (Bonds, Cartels & Auctions):** 5-turn Sovereign War Bonds, 6-turn Collapse Shorts (`2.4x` payout with conflict-of-interest anti-cheese), Allied Sub-Contracting Cartels (`+8` Arms Race/T, `12%` leak spawning Knockoff Rival Elites + weakness intel), and 4-turn Black-Market Salvage Auctions (`ACE_PART`, `RARE_DOPANT`, `ARCHEOTECH_CORE`).
+   * **Pass J (Corridors, Smuggling & Audits):** Supply Corridor Integrity along War Map lanes, `faction_c` Syndicate Smuggler Charters (`"ESCORT"` intercepts), and 8-turn Foundry Compliance Audits with SIGINT falsification risk/reward.
+   * **Pass K (Formations, Support Guard & CIWS):** Automatic Heroic Wingman Support Defense (SRW Cut-In + shield-arc VFX), 3 Squadron Formations, and `USN-X Hephaestus` `[OVERWATCH CIWS]` defensive envelope.
+   * **Pass L (EW, Destructible Cover & Trauma Rehab):** `[EW PING]` Lock-On + 2-turn `ECM_CHAFE_CLOUD`, Destructible Cover (`220 → 100 → Craterization`), and Pilot Trauma with Medbay Neuro-Counseling & Zaibatsu Cyber-Splice rehab.
+   * **Pass M (Counter-Hegemony, Peace Summits & Endless Ops):** Multi-Polar Counter-Hegemony Bloc escalation, Sol Peace & Partition Conference, and Victory-Path-Specific Endless Contracts (`RECONSTRUCTION`, `ANTITRUST_DEFENSE`, `VOID_ANOMALY`).
+   * **Pass N (Power-Fantasy NG+ Vault, Mutators & Ironman Scoring):** `legacy_vault.json` NG+ carrying all 3 heirlooms together (`crucible_tier >= 2` unseal), 4 combinable Title Screen Mutators, and Ironman (`1.5x`) Hall of Fame scoring.
+5. **Wave 2 Cross-Module Bugfix & Handover Push (`4244c66+`, 8/8 Python QA Suites Passing):**
+   * **Cross-Module GML Fixes:** Single-ticked `evaluate_counter_hegemony_bloc()` + added `peace_annex_only` truce protection in `scr_territory_resolve_ai_skirmishes()`; added `war_demographics.faction_e` & `arms_race_state.faction_f` parity so War Bonds/Shorts work cleanly across all 6 factions; forwarded `mission_objective` & `is_smuggler_intercept` in `pending_sector_defense` for Smuggler `"ESCORT"` intercepts; added `scr_load_game()` `else` reset defaults for Wave 2 state (`blueprint_weakness_bonuses`, `subcontract_arms_race_heat`, `counter_hegemony_bloc`, etc.); wired `obj_BattleManager` Pass M `VOID_ANOMALY` Ouroboros boss hook, `endless_contracts_completed` AAR tracking, `salvage_double_active` (`2.0x` Liquidation) salvage multiplier, and `ANTITRUST_DEFENSE` penalty & auction variety polish.
+   * **Stage 8 / Pass M Regression Tests & Multi-Machine Registry (`docs/71`):** Added Stage 8 & Pass M regression checks in `tools/test_main_gameplay_loop.py` and `tools/test_refined_combat_system.py` (all 8/8 Python QA suites passing), refreshed `docs/65` & `docs/69`, and added `docs/71_multi_machine_agents_and_automations_registry.md`.
+
+### 🧱 Earlier Shipped Beta / 1.0 Foundations (Already Live on `master`)
+* **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Crucible Alchemy:** Full cold-boot Title Screen (`dev_fast_boot_to_war_map = false`), `0` starting mechs → Cold-Start Crucible → Bay 1 assembly → Pirate Boarding Defense → 3-way Superpower Trial summon; plus Discovery Codex `[RE-COOK]`, 4 Quench Baths, 118-Element Rare Dopants, Stat-Threshold Trait Synthesizer, Custom Naming, Patent Royalties, and 3 Spec Tenders (`scr_save_system` persistent).
+* **Animated 4-Stage Military Adoption Trials (`obj_HQTerminal`, Passes 1–3):** Era-accurate conventional & rival MS competitors, Pre-Trial VS Lineup + Test Pilot Picker, PiP telemetry feed, `+25%` Blowout Bidding War betrayal, 3-Way Deals, and live Frontline Rollout across `obj_FactionManager.territory_database` & `rm_combat`.
+* **War Map, Tactical Hex Combat, Living Pilots & Hangar 3.0:** Movable `USN-X Hephaestus` + Orbital Strike, compact frontline hex combat with Unified Hull HP, 55% stack splash, 4 Faction AI Doctrines, 3-Phase Era 4 Boss (`BOSS_OUROBOROS`), SRW Spirit Commands & Cut-In Flash Banner, 207-character `obj_NemesisManager` Rank-to-Ace progression + Merciful Permadeath + *Dragon Force* Brig + Ghosts of the Hangar Memorial Wake, Hangar 3.0 3-subtab Unified Mech Builder (`[1. MY FLEET & REFIT]`, `[2. MECH BUILDER]`, `[3. PILOTS & HIRING]`), Pilot-Earned `[ACE CUSTOM]` bonds, Pass B/C/E (Named Rivals, Embargoes, Ace Part Salvage, 5 Faction Leader Audience Rooms), 3 Manual Save Slots + Autosave + 3 Difficulty Presets, and Wave A `12/12` GBA-SRW sprites + `25/25` SFX + `5/6` full-length `.ogg` BGM tracks.
 
 ### 🔒 Locked User `/grill-me` Design Decisions (DO NOT REVERT)
 * **Hangar Architecture:** 3 subtabs (`[1. MY FLEET & REFIT]`, `[2. MECH BUILDER]`, `[3. PILOTS & HIRING]`). Direct Unlock & Pay-on-Build (no separate Forge Parts middleman).
 * **Prototype Minigame:** First-Time Prototype Only (locks `C/B/A/S` grade on a Certified Blueprint); subsequent copies build instantly at that locked grade.
-* **Ace Custom Rule:** Pilot-Earned Bond — seating an ACE-rank pilot turns any mech into `[ACE CUSTOM]` (`+15% HP/DMG`).
+* **Ace Custom Rule:** Pilot-Earned Bond — seating an ACE-rank pilot (or 3+ bonded sorties) turns any mech into `[ACE CUSTOM]` (`+15% HP/DMG` + Ace bonuses).
 * **Economy & Fuel:** Mercenary Standard (Chassis Permadeath ON with Emergency Reserve Frame fallback; Tritium fuel burns ONLY on Battle/Sortie launch, not idle HQ days).
 * **Permadeath Rule:** Merciful Injury First (healthy normal loss → ICU/POW; injured/exhausted or `>30%` overkill → `Resolve` roll vs. Permanent KIA).
 * **Brig Rule:** *Dragon Force*-style (`RECRUIT` with refusal/persuasion conditions, `RELEASE`, `EXECUTE`, plus Escape risk).
-* **Character Art Style:** **GBA Super Robot Taisen (SRW: Original Generation 1 & 2 / SRW J)** + **Classic UC Gundam** — crisp GBA pixel art with 1px dark outlines, punchy saturated 16–32 color palettes, and clean 2–3 tone flat anime cel-shading (no muddy painterly shading) for fast, consistent art production. **Full catalog & hex palettes locked in `docs/67_master_visual_godprint_mechs_and_characters.md`.**
-* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all 7 Python QA suites before pushing to `master`.
+* **Character & Mecha Art Style:** **GBA Super Robot Taisen (`SRW: OG / OG2 / J`)** + **100% Original Hard-Sci-Fi IP** (zero Gundam V-fins / Zaku domes/snouts/hoses) — crisp 1px dark outlines (`#141822`), punchy 16–32 color palettes, and clean 2–3 tone flat anime cel-shading. **Full catalog, Gate 5 IP rules & hex palettes locked in `docs/67_master_visual_godprint_mechs_and_characters.md`.**
+* **Music Direction:** **Hiroyuki Iwatsuki & Haruo Ohashi (Natsume SNES SPC700: *Wild Guns* / *Gundam Wing: Endless Duel*)** locked in `docs/68_iwatsuki_snes_soundtrack_direction.md` (`compression: 3`, `preload: false`).
+* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all **8** Python QA suites before pushing to `master`.
 
-### 🎯 NEXT PRIORITIZED STAGES (WORK IN THIS EXACT ORDER)
-- [x] **Stage 1 — Hangar 3.0 Compile & Boot Smoke-Check:** Verified clean compile/boot (`2505c2a`, 0 errors).
-- [x] **Stage 2A — SRW Combat Cut-In Flash Engine & Wave 1 Ace Portraits (Part 1):**
-  * Built animated **Super Robot Taisen Combat Cut-In Flash Banner** (`srw_cutin` / `trigger_srw_cutin`) in `obj_BattleManager` (speed-lines, 112×112 composite bust, Ace Perk badge, battle shout, SFX stinger).
-  * Generated, QA-approved, imported (`200×200`), and wired 3 SRW/UC Gundam Ace portraits: **`spr_portrait_torval`** (Captain 'Wreckage' Torval), **`spr_portrait_kuroda`** (Senior Board Member Kuroda), and **`spr_portrait_elysium`** (Ace-01 Elysium).
-- [ ] **Stage 2B — Character Designer Portrait Wave 1b *(When Image Quota Resets)*:**
-  * Generate & import **`spr_portrait_briggs`** (General Gregory Briggs — queued on 429 cooldown) + next 4–5 named Aces/Commanders (e.g., *Admiral Helmut Zhao*, *Jin Takahashi-Chen*, *Lt. Marcus Vance Custom*).
-- [x] **Stage 3 — Campaign Pacing, Economy & Era 0→4 Balance Pass:**
-  * Compressed Era 0→4 escalation to a punchy 45-turn war curve (**Era 2 @ Turn 12 / 24% control**, **Era 3 @ Turn 26 / 42%**, **Era 4 @ Turn 42 / 60%**) and bumped Rival Reverse-Engineering to `3.6%–5.0%/turn` (~Turn 20–25 rival MS rollouts).
-  * Scaled Victory payouts (`120k → 180k → 260k → 360k Cr`), salvage (`3x → 6x` Alloy), enemy combat HP/Armor/DMG/Acc/Elite AP across Eras 0–4, territory-scaled daily retainers (`1,200 + pmc_pct * 450 Cr`), and faster AI Faction War shifts (every 4 turns).
-- [x] **Stage 4 — Blind Playtester Round 3 Cold-Boot Audit & P0/P1 Polish:**
-  * Ran all 4 Blind Playtester agents over Hangar 3.0, Living Pilots, Brig, SRW Cut-Ins, and Stage 3 Balance; resolved every P0/P1 finding:
-    * **HQ / Hangar / Brig:** Modal click-through & Stage 5 hotkey guards, `[ABORT]` button on Prototype Minigame, exact Refit upgrade prices & affordability tints, locked alloy names + Col 1/Col 2 width clamps, human-readable alloy names in error toasts, plain-English Brig labels + 2-click `CONFIRM KIA?` safety confirm + `[3. MEDBAY & BRIG]` shortcut.
-    * **Combat (`obj_BattleManager`):** Fixed Prologue defeat falsely awarding victory payout/salvage, fixed `[ACE CUSTOM]` / `Iron Will` free-heal exploit (now scales `torso.cur` proportionally), applied Era 3+ Enemy Ace `+1 AP` after `obj_NemesisManager` pilot sync, prevented duplicate fallback pilot seating, fixed `AUTO_SIM` hostile attacker selection + empty-weapon guards, and polished SRW Cut-In (suppressed overlapping radio intercom, gated behind `clash_prompt`, fixed `_tag_sc` width & portrait fade alpha).
-- [x] **Stage 5A — Audio Mix, Streamed BGM & Standalone Export Hardening:**
-  * Converted all 6 `bgm_*` tracks to compressed streamed audio (`compression: 3`, `preload: false`) per Lead Composer memory rules; balanced default `bgm_volume = 0.48` under `sfx_volume = 0.85`.
-  * Added `audio_prefs.json` persistence (`save_audio_prefs` / `load_audio_prefs` in `obj_AudioManager`), fixed `scr_audio_play_weapon()` operator precedence so Beam Sabers / Plasma Blades play `snd_weapon_plasma_blade`, and wired dedicated `scr_audio_play_cutin(_is_allied)` into SRW Ace Cut-Ins.
-  * Hardened `options/windows/options_windows.yy` & `options/main/options_main.yy` for standalone release (`IronVanguard.exe`, `interpolate_pixels: false` for crisp pixel art, `resize_window: true`, `allow_fullscreen_switching: true`, `4096x4096` texture pages) and added `tools/test_release_readiness.py`.
-- [x] **Module 1 (1.0) — Arms-Dealer & Mass-Production Fly-Off Loop:**
-  * Bridged Hangar 3.0 **Certified Blueprints (`[CERT] S/A/B/C`)** directly into the Faction Procurement Fly-Off Arena with locked grade score bonuses (`+12 / +8 / +4 / +0 pts`).
-  * Added **`[PROVE IN LIVE TRIAL]`** combat override button on Phase 4 rejection — winning the Proving Grounds battle in `rm_combat` overrides rejection and awards the contract + signing bounty.
-  * Upgraded per-turn royalties to scale by **live Faction Territory Control %** (`0.55x–1.85x`) × **Exported Blueprint Grade** (`1.0x–1.65x`), plus an **18%/turn Arms-Dealer Diplomatic Scandal** risk when arming both sides of an active war.
-  * Fixed combat `mass_production_contracts` key mapping (`faction_a/b/c/d`): hostile factions now deploy **your actual exported custom mech** (exported sprite, faction livery tint, grade-scaled hull, and `blueprint_exploited` Arms-Dealer Paradox bonus) in tactical combat!
-- [x] **Module 2 (1.0) — Era 2–4 Story Arc, Faction Ultimatums & Campaign Hall of Fame:**
-  * Upgraded all 3 Era escalation VN briefings (`ep_era2_industrial_escalation`, `ep_era3_total_strategic_war`, `ep_era4_apex_crisis`) with faction-leader portraits (`Vance`, `Cassian`, `Node 0-Prime`) and 3-way modern-economy strategic choices.
-  * Added **Interactive Faction Leader Diplomatic Ultimatum Modal** (`pending_ultimatum` / `resolve_ultimatum` in `obj_GameManager` & `obj_HQTerminal/Draw_64.gml`) triggering when a superpower hits `<= -35` standing (or `<= -25` while arming their rival) with `[PAY TRIBUTE]`, `[DEFY THEM!]`, and `[BRIBE LIAISON]`.
-  * Built the **Full SRW Campaign Hall of Fame & Grand Victory Modal** covering all 4 victory paths (`MONOPOLIST`, `WARLORD`, `ARCHEOTECH`, `CRISIS_SAVIOR`), honoring Top Surviving Aces, Fallen Memorial Wall, Certified Blueprint Legacy, persistent `hall_of_fame.json`, and `[CONTINUE ENDLESS SANDBOX]`.
-- [x] **Module 3 (1.0) — Combat Mission Variety, 4 Faction AI Doctrines & 3-Phase Crisis Boss:**
-  * Added `scr_territory_get_mission_type()` advertising sector-driven mission archetypes (`DEMOLITION`, `ESCORT`, `HOLD_LINE`, `ELIMINATE`) upfront on the War Map with a `+30,000 Cr` tactical bonus on non-standard mission victories.
-  * Implemented **4 Distinct Faction AI Doctrines** (`TERRAN PHALANX` braces <55% HP, `COLONY FLANKERS` focus-fire lowest HP, `SYNDICATE SWARM` never braces/point-blank rush, `ZAIBATSU SNIPERS` prioritize Support/Aces & hold range) displayed live in the Combat HUD.
-  * Built **3-Phase Era 4 Apex Crisis Boss (`BOSS_OUROBOROS`)** escalation: Phase 2 (<66% HP: SRW Cut-In, `+1 AP`, spawns 2 Archeotech Interceptor Drones), Phase 3 (<33% HP: SRW Cut-In, `+25%` weapon damage), and defeating it triggers the `CRISIS_SAVIOR` Grand Victory Hall of Fame!
-- [x] **Module 5 (1.0) — 3 Save Slots + Autosave & 3 Difficulty Presets:**
-  * Added **3 Manual Save Slots (`pmc_save_slot_1..3.json`) + Automatic End-of-Turn Autosave (`pmc_autosave.json`)** with a zero-disk-lag cached **Save/Load Archive Picker Modal** showing Commander, Turn, Era, Credits & Difficulty.
-  * Added **3 Title-Screen Difficulty Presets**: **`STORY (EASY)`** (`+50%` Start Cr, `-20%` Enemy DMG, Pilot Permadeath OFF), **`MERCENARY (STANDARD)`** (balanced default + Merciful Permadeath), and **`ACE IRONMAN`** (`+20%` Enemy HP/DMG, `-15` Resolve KIA penalty, Autosave-only).
-- [x] **Module 4A (1.0) — Visual/Perf Polish Bundle:**
-  * Fixed smooth SRW Cut-In portrait fade-out alpha (`draw_get_alpha()` respected in `scr_draw_composite_portrait`), batched Global War Map 5-hex territory clusters into 1 `pr_trianglelist` call per node, turn-cached the Galactic Ace Leaderboard (zero per-frame 207-character sort), wired `vk_escape` close into `scr_vn_draw()`, and cleaned up the `SKIP GUIDE` button label.
-- [x] **Top 3 Enhancement Pack — Tactile Juice, SRW Pilot Will & Spirit Commands, "Ghosts of the Hangar":**
-  * **Pillar 1 (Tactile Juice):** Dynamic BGM sidechain ducking (`scr_audio_duck_bgm` / `obj_AudioManager`) on SRW Cut-Ins & critical hits with 350ms recovery; edge-triggered console hover ticks + corner LED flares on `scr_draw_snes_button()`; Battle Clash 3-frame (normal) / 6-frame (crit/kill) hitstop freeze + additive white hit-flash silhouette; Hangar 3.0 weapon/paint refit mechanical Foley & weld sparks.
-  * **Pillar 2 (SRW Pilot Will & Spirit Commands):** Every combat unit tracks `Will` (`50–150`, `+10` on kill, `+5` on dodge, `130+` Overdrive = `+15% DMG` & guaranteed Ace Cut-In) and `SP` (`40–100` by Rank) via the `[K] SPIRIT` 5-button tray (`[1] BULLSEYE` 100% Hit, `[2] MIRAGE` Auto-Dodge, `[3] VALOR` 1.5× DMG, `[4] COOLANT` -40 Heat & +2 AP, `[5] Signature Skill`).
-  * **Pillar 3 ("Ghosts of the Hangar"):** Fatal player KIA records rank-voiced Cockpit Last Words onto `pmc_memorial_wall`, stamps the surviving mech as a `[LEGACY CHASSIS]` (`+10 Starting Will` & gold Hangar plaque for successor pilots), and triggers a skippable 2-node Hangar Wake VN (`scr_vn_start_memorial_wake`) on return to HQ for Veterans/Elites/Aces.
-- [x] **Module 4B (Part 1 — Wave 1b GBA SRW Portraits + Universal GBA SRW Art & Iwatsuki SNES Music Lock):**
-  * Generated, QA-approved, imported (`200×200`), and wired all 4 Wave 1b GBA SRW portraits: **`spr_portrait_briggs`** (General Gregory Briggs), **`spr_portrait_zhao`** (Admiral Helmut Zhao), **`spr_portrait_jackal`** (Jax 'Jackal' Vance), and **`spr_portrait_jin`** (Jin Takahashi-Chen).
-  * Locked **GBA Super Robot Taisen (`SRW: OG / OG2 / J`)** as the universal art & simple-readable 2–4 frame animation standard across `.agents/rules/concept-artist.md`, `technical-animator.md`, `art-generator.md`, and `docs/67_master_visual_godprint_mechs_and_characters.md`.
-  * Locked **Hiroyuki Iwatsuki & Haruo Ohashi (Natsume SNES: *Wild Guns* / *Gundam Wing: Endless Duel*)** as the official SPC700 music direction in `.agents/rules/composer.md` and `docs/68_iwatsuki_snes_soundtrack_direction.md` (with ready-to-use generator/tracker prompts for all 6 BGM tracks).
-- [x] **Module 4B (Part 2 — Era 0 Signature Conventional Vehicles GBA SRW Pixel-Art Pass):**
-  * Upgraded all 4 faction flagship Era 0 conventional vehicles (`spr_veh_syndicate_technical`, `spr_veh_terran_mammoth`, `spr_veh_colony_gunship`, `spr_veh_zaibatsu_kurogane`) to authentic GBA Super Robot Taisen `160×160` transparent pixel art with crisp 4-frame `_idle` bob and `_fire` recoil + muzzle flash loops.
-  * *(Optional future polish: remaining 8 secondary Era-0 craft — Syndicate Chopper/Bomber, Terran Skyhammer/Sabre, Colony Stiletto/Dart, Zaibatsu Rotor/Drone Jet.)*
-- [x] **Cohesive Heartbeat Pass (Fun-First HQ/War Map Loop & Snappy 1-Click Combat):**
-  * Added **Live Command Feed (`command_feed`)** in `obj_GameManager` & along the bottom of the Global War Map (`y: 662..730`): 3 live, expiring Opportunity Cards (**Urgent Sortie**, **Custom Mech Rush Order**, and **Flashpoint Salvage Lead**) that tick down every turn and connect War Map ↔ Hangar Mech Builder ↔ Crucible ↔ Combat in 1 click.
-  * Pinned the active **Custom Mech Rush Order** banner directly across the top of Hangar 3.0's Mech Builder with a 1-click `[DELIVER ORDER NOW!]` payout button.
-  * Upgraded `obj_BattleManager` to **Snappy 1-Click Direct Combat + Simple Unified Hull HP + Hex-Stack Splash Damage (`55%`) + MS Supremacy vs. Era-0 Vehicles**: compact frontline spawns (max 6/hex), 0-AP unit dimming (`DONE`), capped conventional vehicle evasion (`<=28`), and `scr_research_add_eureka`.
-  * **Alloy Crucible & Military Adoption Trial Loop:** Overhauled Alloy Crucible (persistent `LAST FORGE RESULT` card, `OWN: X` stock, auto-dial Temp/PSI + volatility stabilize, post-pour chamber reset, unique procedural alloy codes & `alloy_catalog` instance bridge, Codex/WarMap UI overflow fixes), retired orphaned legacy R&D minigames tab, upgraded Hangar Rollout Report to a **Full Engineering Spec Sheet vs. Terran Tank Benchmark + Live Military Buyer Appraisal**, and built **Live Military Adoption Trials** (`OBSERVERS: BRIGGS / ZHAO / KURODA`, real-time 0–100 Trial Scoreboard, and competing Faction Contract Bids on Victory AAR!).
-- [ ] **Co-Dev Playtest Package Refresh (Immediate Priority #2 — On Request):**
-  * Rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` via `git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD` whenever the user wants to share a fresh snapshot with their co-dev (**NEVER `git add` the `.zip` file!**).
-- [ ] **Upcoming Feature Wave 2 (Next High-Impact Gameplay & Polish Pillars — Run `/grill-me` Before Coding Each):**
-  1. **SRW Wingman Bonds — Support Attack & Support Defense:** Pilots who sortie together accumulate Bond Affinity (`0–100`). Adjacent bonded allies unlock **Support Attack** (bonus follow-up volley on enemy target) and **Support Defense** (step in to block a lethal hit for a wingman) with bespoke cockpit radio callouts.
-  2. **Black Market Salvage Auctions & Rival Foundry Heists:** Periodic high-stakes War Map events where the player can bid against AI superpowers for captured Ace chassis / Archeotech cores, or launch high-risk extraction contracts against rival R&D facilities.
-  3. **Dynamic Sector Hazards & Destructible Cover:** Theater-driven battlefield modifiers (Ion Storms reducing Beam Acc / raising Heat, Asteroid Debris Drift, Slag Venting) plus heavy bastion hexes that visibly crack and degrade under heavy ordnance fire.
-  4. **Expanded Memorial Wall & Campaign Telemetry Ledger:** Scrollable Barracks Memorial Wall (supporting >5 fallen heroes with full Cockpit Last Words), per-sortie MVP callouts on Combat AAR, and persistent Ace kill-streak records in `hall_of_fame.json`.
-  5. **1.0 Standalone Build & Release Packaging:** Final Windows (`IronVanguard.exe`) & Linux GameMaker export verification, clean fresh-install save/audio-prefs smoke test, and 1.0 launch checklist.
+### 🎯 NEXT PRIORITIZED CHECKLIST (EXECUTE IN THIS ORDER ON OTHER MACHINE)
+- [x] **Wave 2 Swarm Sprint (Passes H, J, K, L, M, N):** Shipped & verified at `4244c66` (`8/8` Python QA suites, 0 errors).
+- [ ] **Priority 1 — Wave B & C 100% Original-IP GBA-SRW Art Sprint (Gate 5 Audit + Showcase):**
+  * **Zero Gundam/Zaku tropes** (mandatory Gate 5 Copyright/IP Originality Audit); `160×160` transparent GBA-SRW sprites + export `2×` animated `.gif` & `.png` to `docs/art_showcase/<faction>/`:
+    * `TH-C02 Centurion` (Terran — Spartan/Roman shock breacher)
+    * `OC-A01 Aether Striker` (Colony — sleek zero-G interceptor)
+    * `RS-H12 Hyena` (Syndicate — asymmetric rust-ochre raider)
+    * `Martian Seeker` & remaining Era 1–4 rival suits
+  * **Stage 2B Tier-3/4 Leader & Ace Portraits:** `spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, and `spr_portrait_jin` already exist in `sprites/` from `bad8c0e` — run Gate 5 & GBA-SRW quality polish audit on them and complete any remaining Tier-3/4 named Ace/Leader portraits.
+- [ ] **Priority 2 — Final Audio Drop (`sounds/`):**
+  * Replace the placeholder `sounds/bgm_defeat_somber/bgm_defeat_somber.wav` with full-length streamed **`bgm_defeat_somber.ogg`** (`78 BPM`, C minor, `compression: 3`, `preload: false`) to reach **6/6 core BGM**.
+  * *(Optional)* Add the 5 Civilization-style Faction Leader Audience themes (`bgm_faction_terran`, `bgm_faction_colony`, `bgm_faction_zaibatsu`, `bgm_faction_syndicate`, `bgm_faction_mars`) per `docs/68_iwatsuki_snes_soundtrack_direction.md` Part D.
+- [ ] **Priority 3 — Live GameMaker LTS 2026 Playtest & Windows `.exe` Export Smoke Test:**
+  * Open `MechMakerConcept.yyp` (`4244c66+`) in GameMaker LTS 2026 on the other machine and run a live multi-turn campaign playtest covering Wave 2 systems:
+    * Sovereign War Bonds & Collapse Shorts, Sub-Contracting Cartels & Knockoff leaks, Black-Market Salvage Auctions
+    * Supply Corridor Integrity, Syndicate Smuggler Charters, 8-Turn Foundry Compliance Audits & SIGINT falsification
+    * Automatic Heroic Wingman Support Defense, 3 Squadron Formations, `USN-X Hephaestus` `[OVERWATCH CIWS]`
+    * `[EW PING]` Lock-On & `ECM_CHAFE_CLOUD`, Destructible Cover -> Craterization, Pilot Trauma & Medbay/Zaibatsu Rehab
+    * Counter-Hegemony Bloc, Sol Peace & Partition Conference, Endless Contracts, Power-Fantasy `legacy_vault.json` NG+ & 4 Title Screen Mutators
+  * Verify **zero runtime GML exceptions** and clean `boot_log.txt` / save-load round-trips.
+  * Rebuild a fresh untracked Co-Dev Playtest snapshot via:
+    `git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD`
+  * Run a standalone Windows **`IronVanguard.exe`** export + fresh-install smoke test.
+- [ ] **Priority 4 — Multi-Frame Combat Attack Strips *(Optional Polish)*:**
+  * Once Wave B/C idle rosters are complete, upgrade idle-only GBA sprites with dedicated 3–4 frame `_fire`, `_melee`, and `_hit_kinetic` strips.
+
+> [!NOTE]
+> **Multi-Machine Agents & Automations Registry (`docs/71`):**
+> Switching machines or running unattended background automations across both PCs? See **`docs/71_multi_machine_agents_and_automations_registry.md`** for the complete catalog of all **23 `.agents/rules/*.md` personas** (including Gate 5 IP Originality), all **10 scheduled Antigravity automations**, and the **`[Machine-A]` vs. `[Machine-B]` concurrent sync & git rebase rules** so both PCs can run without push collisions.
 
 > [!NOTE]
 > **Standing User Commitments (Preserve Across All Sessions):**
-> - **Quota Check:** After completing each module/component, commit & push cleanly to `origin/master`, update this doc (`docs/65`), and include a brief **Quota Check** prompt so the user can check their Antigravity daily/weekly/monthly credit meter before starting the next chunk.
+> - **Quota Check:** After completing each module/component, commit & push cleanly to `origin/master`, update `docs/65` & `docs/69`, and include a brief **Quota Check** prompt so the user can check their credit meter before starting the next chunk.
 > - **Auto-Fix Runtime/QA Errors:** Fix any compile, runtime, or QA errors immediately without asking for confirmation.
-> - **Never Commit Archives:** Never `git add` `MechMakerConcept_1.0_CoDev_Playtest.zip` or any build artifacts.
+> - **NEVER Commit Playtest Archives:** NEVER `git add` or commit `MechMakerConcept_1.0_CoDev_Playtest.zip`, `MechMakerConcept_1.0_CoDev_Playtest/`, or any compiled build artifacts.
 > - **Live Playtest Battle Fixes Already Locked (`d879ad4`..`a4c76a8`):** Player sprites face 3/4 FRONT-RIGHT, Era 0 enemies use conventional vehicles (`veh_*`) until reverse-engineered (`>=100%`) or Era 2+, Prologue is in Space theater (`load_map(10)`), Battle hex grid flushes `pr_trianglelist`/`pr_linelist` **per column** (prevents GM ~1,000-vertex cutoff), and `obj_BattleManager` locks GUI to `1366×768` with responsive `_gw`/`_gh` anchoring.
 
 ### 🛠️ Mandatory 8-Suite QA Command (Run Before Every Push to `master`)
@@ -135,18 +89,35 @@ python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && 
 
 ---
 
-## 1. Quick-Start: How to Resume on a New PC
+## 1. Quick-Start: How to Resume on Another Machine
 
 > [!IMPORTANT]
-> **Why Chat History Doesn't Transfer Across Machines**:
-> Antigravity conversation threads and scratchpad brains are stored locally on each physical machine (`~/.gemini/antigravity/brain/...`). When you clone or pull the git repository on a new PC, the local code and documents transfer via git, but the local agent's chat history does not.
->
-> **The 1-Step Prompt to Resume Anywhere**:
-> Whenever you start a new chat on any PC, simply give the agent this exact prompt:
-> ```text
-> Please read docs/65_session_refresher_active_work_and_migration_handover.md to get up to speed on our architecture, recent design decisions, and active tasks, then resume where we left off.
-> ```
-> The agent will instantly ingest the full architectural context, current codebase state, and active priorities.
+> **Why Chat History Doesn't Transfer Across Machines:**
+> Antigravity conversation threads and scratchpad brains are stored locally on each physical machine (`~/.gemini/antigravity/brain/...`). When you pull `origin/master` on another PC, all code, sprites, sounds, and docs transfer via git, while chat history starts fresh.
+
+### Step 1 — Pull Latest `master` & Check Clean Working Tree
+```bash
+git pull origin master
+git status
+```
+*Confirm `HEAD` is at `4244c66` (or newer) and `MechMakerConcept_1.0_CoDev_Playtest.zip` / `MechMakerConcept_1.0_CoDev_Playtest/` are NOT tracked or staged. If setting up or syncing scheduled automations on your secondary PC (`[Machine-B]`), consult **`docs/71_multi_machine_agents_and_automations_registry.md`** for exact sidecar specs and `git pull --rebase origin master` concurrency rules.*
+
+### Step 2 — Run the Mandatory 8-Suite QA Baseline
+```bash
+python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && python3 tools/test_debug_mech_builder_and_mining.py && python3 tools/test_sortie_flow.py && python3 tools/test_onboarding_tutorial_pipeline.py && python3 tools/test_refined_combat_system.py && python3 tools/test_main_gameplay_loop.py && python3 tools/test_release_readiness.py
+```
+All 8 suites should print `0` errors before making any new changes.
+
+### Step 3 — Pick Up Priority 1–4 (or Paste the 1-Step AI Resume Prompt)
+1. **Priority 1:** Wave B & C 100% Original-IP GBA-SRW Art Sprint (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`, Era 1–4 rivals, Stage 2B portrait audit/polish for `spr_portrait_briggs`/`zhao`/`jackal`/`jin` & remaining Tier-3/4 portraits) + Gate 5 audit + `docs/art_showcase/<faction>/` 2× GIF/PNG exports.
+2. **Priority 2:** Replace `sounds/bgm_defeat_somber/bgm_defeat_somber.wav` with full-length `bgm_defeat_somber.ogg` (6/6 core BGM) + optional 5 `bgm_faction_*` tracks.
+3. **Priority 3:** Open `MechMakerConcept.yyp` in GameMaker LTS 2026, live-playtest Wave 2 (`4244c66`) end-to-end, export Windows `IronVanguard.exe` smoke test, and rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` (`git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD`).
+4. **Priority 4:** Optional 3–4 frame attack/melee/hit strips once Wave B/C idle rosters finish.
+
+**1-Step Prompt to Resume in Any New AI Chat:**
+```text
+Please read docs/65_session_refresher_active_work_and_migration_handover.md, docs/69_automation_run_log.md, and docs/71_multi_machine_agents_and_automations_registry.md to get up to speed on our shipped Wave 2 baseline (HEAD 4244c66), locked design decisions, Priority 1–4 checklist, and multi-machine agent/automation registry, then resume where we left off.
+```
 
 ---
 
@@ -243,15 +214,11 @@ When starting a campaign, the player chooses one of 3 base chassis lines that es
 
 ## 5. How to Run Automated Verification Tests
 
-Before committing any new code, always run the automated Python test suite:
+Before committing or pushing any new code, always run the full **8-suite mandatory QA command** (plus sprite audit when touching art):
 ```bash
-# Verify Mech Builder, 50 Distinct Looks, 10 Alloys, and 3 Lineages:
-python3 tools/test_debug_mech_builder_and_mining.py
+python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && python3 tools/test_debug_mech_builder_and_mining.py && python3 tools/test_sortie_flow.py && python3 tools/test_onboarding_tutorial_pipeline.py && python3 tools/test_refined_combat_system.py && python3 tools/test_main_gameplay_loop.py && python3 tools/test_release_readiness.py
 
-# Verify Master Campaign & Systems Integration:
-python3 tools/test_phase4_validation.py
-
-# Audit all 264 sprites for missing layers, pinholes, white halos, and frozen frames:
+# Audit sprites for missing layers, pinholes, white halos, and frozen frames:
 python3 tools/audit_sprites.py
 ```
 
@@ -290,15 +257,12 @@ python3 tools/audit_sprites.py
 * **Pre-Clash Tactical Command Menu (Done)**: Added `COMBAT_STATE.CLASH_PROMPT` (`[1] CHARGE`, `[2] VOLLEY`, `[3] DEFEND`, `[4] RETREAT`) wired directly into `start_battle_cinematic` hit/damage/counter multipliers (`obj_BattleManager/Create_0.gml`, `Step_0.gml`, `Draw_64.gml`).
 * **Supply Lines & Base Capture (Done)**: Added `grid_base_owner`, `check_base_capture` (+250 CR + colored `BASE [PMC]`/`BASE [FOE]` hex markers), `is_unit_in_supply` (7-hex supply radius, `-10%` ACC / `+5` Heat when cut off), and `process_turn_supply` (+15% HP / -25 Heat on friendly bases).
 
-### ⏳ Milestone 5 — Complete Remaining Art & Animation Roster *(Blocked on Image API Quota Reset: 2026-11-20 14:16 UTC)*
-* **Finish Final 3 Batch 3 PMC Strips**: `spr_ms_pmc_colossus_forge_destroyed`, `spr_ms_pmc_stratos_vector_hit_kinetic`, and `spr_ms_pmc_stratos_vector_destroyed`.
-* **Batch 4 Faction Core Combat Suites**: Fill in missing `boost`, `hit`, and `destroyed` strips for core rival faction mobile suits (Colony, Syndicate, Zaibatsu) and run `SOCKET QA [U]` in `F7`.
-
-### ✅ Milestone 6 — Full Campaign Arc, Title Screen & Release Prep *(Code Complete; Ready for Live Test & Export)*
-* **Main Menu & Title Screen Flow (Done)**: Wired dedicated `title_screen_active` overlay (`NEW CAMPAIGN`, `CONTINUE / LOAD SLOT 1`, `SYSTEM SETTINGS & AUDIO`, `QUIT TO DESKTOP`) in `obj_HQTerminal` + cleaned duplicate `research_system` key in `scr_save_system.gml`.
-* **Era II–IV Escalation Narrative & 4 Grand Victory Endings (Done)**: Added `ep_era2_industrial_escalation`, `ep_era3_total_strategic_war`, and `ep_era4_apex_crisis` VN episodes in `scr_vn_engine.gml` wired to `timeline_era` transitions in `obj_GameManager/Create_0.gml`; verified all 4 Grand Victory endings (`MONOPOLIST`, `WARLORD`, `ARCHEOTECH`, `CRISIS_SAVIOR`) with Endless Sandbox / Retirement Dossier controls.
-* **Audio Architecture (Verified)**: `scr_audio_manager.gml` provides full BGM crossfading, pitch-randomized Foley SFX, and UI feedback across HQ, Title Screen, Pre-Clash Prompt, and Base Capture.
-* **Remaining Post-Playtest**: Generate final 3 Batch 3 PMC strips once image quota resets (Milestone 5) and export standalone Windows/Linux builds via GameMaker Igor.
+### ✅ Milestone 5 & 6 — Art Production Queue, Campaign Arc & Release Prep *(Code Complete; Post-Wave-2 Polish Tracked in Section 0)*
+* **Base Art Production Queue (Done):** `0` unchecked items remain in `docs/production_queue.md`, Wave A (`12/12`) GBA-SRW sprites are complete (`f476c83`), and Wave B has begun with `ZX-M03 Muramasa` (`d534a15`). Ongoing Wave B/C rival suits & Stage 2B portrait Gate 5 polish are tracked in **Section 0 — Priority 1**.
+* **Main Menu & Title Screen Flow (Done):** Dedicated `title_screen_active` overlay (`NEW CAMPAIGN`, `CONTINUE / LOAD`, `SYSTEM SETTINGS & AUDIO`, `4 COMBINABLE MUTATORS`, `QUIT TO DESKTOP`) in `obj_HQTerminal`, with `dev_fast_boot_to_war_map = false` active for full cold boot.
+* **Era II–IV Escalation, Wave 2 Endgame & 4 Grand Victory Endings (Done):** `ep_era2_industrial_escalation`, `ep_era3_total_strategic_war`, `ep_era4_apex_crisis`, 4 Grand Victory endings (`MONOPOLIST`, `WARLORD`, `ARCHEOTECH`, `CRISIS_SAVIOR`), plus Wave 2 (`4244c66`) Counter-Hegemony Bloc, Sol Peace & Partition Conference, Victory-Path Endless Ops, and Power-Fantasy `legacy_vault.json` NG+.
+* **Audio Architecture (Verified):** `scr_audio_manager.gml` provides BGM crossfading, sidechain ducking, pitch-randomized Foley SFX, and `bgm_defeat_somber` fallback readiness (`5/6` full `.ogg` BGM + `25/25` SFX live; `bgm_defeat_somber.ogg` drop-in tracked in **Section 0 — Priority 2**).
+* **Remaining Post-Wave-2 Actions:** Tracked cleanly in **Section 0 — Priority 1–4** (Wave B/C GBA-SRW Art + Gate 5, `bgm_defeat_somber.ogg`, Live GameMaker LTS 2026 Playtest + `IronVanguard.exe` export smoke test, and optional multi-frame attack strips).
 
 ---
 

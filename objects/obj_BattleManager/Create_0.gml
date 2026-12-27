@@ -4275,6 +4275,16 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
     is_crisis_boss_battle = true;
     obj_GameManager.active_crisis_boss_sortie = false;
     setup_apex_crisis_boss();
+} else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && (variable_struct_get(obj_GameManager.active_combat_context, "endless_mode") ?? "") == "VOID_ANOMALY") {
+    setup_apex_crisis_boss();
+    if (array_length(units) > 8 && is_struct(units[8])) {
+        var _v_phase = variable_struct_get(obj_GameManager.active_combat_context, "boss_phase") ?? 1;
+        units[8].callsign = "VOID ANOMALY: OUROBOROS REMNANT P" + string(_v_phase);
+        units[8].components.torso.max = floor(2500 * (0.85 + 0.25 * _v_phase));
+        units[8].components.torso.cur = units[8].components.torso.max;
+        units[8].barrier_max = 600 + (_v_phase * 200);
+        units[8].barrier_cur = units[8].barrier_max;
+    }
 }
 
 // =========================================================================
@@ -5723,11 +5733,12 @@ update_battle_cinematic = function() {
                             scr_research_award_salvage_intel("WEAPONS", 25);
                         }
 
-                        // 3b. Pillar 1 + Pass N SCARCITY_PROTOCOL: Battlefield Salvage -> Raw Scrap & Foreign Chassis Reverse-Engineering
+                        // 3b. Pillar 1 + Pass N SCARCITY_PROTOCOL + Pass M TOTAL_LIQUIDATION: Battlefield Salvage -> Raw Scrap & Foreign Chassis Reverse-Engineering
                         if (_def.team == "HOSTILE" && instance_exists(obj_GameManager)) {
                             var _scarcity_pk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
-                            var _salv_tung = _scarcity_pk ? 4 : 3;
-                            var _salv_sil  = _scarcity_pk ? 2 : 1;
+                            var _liq_pk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
+                            var _salv_tung = (_scarcity_pk ? 4 : 3) * _liq_pk;
+                            var _salv_sil  = (_scarcity_pk ? 2 : 1) * _liq_pk;
                             obj_GameManager.add_raw_material("mat_tungsten", _salv_tung);
                             obj_GameManager.add_raw_material("mat_silica_carb", _salv_sil);
                             if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {
@@ -5741,9 +5752,10 @@ update_battle_cinematic = function() {
                         }
 
                         // 4. Boss Defeat & Victory Path 4 Trigger (Goal G)
-                        if (variable_struct_exists(_def, "is_boss") && _def.is_boss) {
+                        if (variable_struct_exists(_def, "is_boss") && _def.is_boss && ((variable_instance_exists(id, "is_crisis_boss_battle") && is_crisis_boss_battle) || _def.id == "BOSS_OUROBOROS")) {
                             crisis_defeated = true;
                             if (instance_exists(obj_GameManager)) {
+                                obj_GameManager.crisis_defeated = true;
                                 obj_GameManager.evaluate_campaign_victory();
                             }
                         }
@@ -5973,7 +5985,7 @@ skip_battle_cinematic = function() {
                     }
 
                     // Goal G: Apex Crisis Boss Defeat & Campaign Victory Path 4
-                    if (_def.id == "BOSS_OUROBOROS" || (variable_struct_exists(_def, "is_apex_boss") && _def.is_apex_boss)) {
+                    if (_def.id == "BOSS_OUROBOROS" || (variable_struct_exists(_def, "is_apex_boss") && _def.is_apex_boss) || (variable_struct_exists(_def, "is_boss") && _def.is_boss && variable_instance_exists(id, "is_crisis_boss_battle") && is_crisis_boss_battle)) {
                         if (instance_exists(obj_GameManager)) {
                             obj_GameManager.crisis_defeated = true;
                             obj_GameManager.funds += 500000;
@@ -5993,8 +6005,9 @@ skip_battle_cinematic = function() {
                     }
                     if (_def.team == "HOSTILE" && instance_exists(obj_GameManager)) {
                         var _scarcity_sk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
-                        var _salv_sk_t = _scarcity_sk ? 4 : 3;
-                        var _salv_sk_s = _scarcity_sk ? 2 : 1;
+                        var _liq_sk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
+                        var _salv_sk_t = (_scarcity_sk ? 4 : 3) * _liq_sk;
+                        var _salv_sk_s = (_scarcity_sk ? 2 : 1) * _liq_sk;
                         obj_GameManager.add_raw_material("mat_tungsten", _salv_sk_t);
                         obj_GameManager.add_raw_material("mat_silica_carb", _salv_sk_s);
                         if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {

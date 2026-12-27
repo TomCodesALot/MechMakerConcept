@@ -99,6 +99,11 @@ assert "scr_pilot_roll_witness_trauma" in nem_gml, "Pass L witness wingman traum
 assert "SCARCITY_PROTOCOL" in draw64_gml and "SCARCITY_PROTOCOL" in create_gml, "Pass N SCARCITY_PROTOCOL salvage hook missing"
 assert "LETHAL_COCKPITS" in nem_gml, "Pass N LETHAL_COCKPITS threshold missing"
 
+# Pass M Regression: Endless Contracts & TOTAL_LIQUIDATION 2x Salvage in Combat
+assert "endless_mode" in create_gml and "VOID_ANOMALY" in create_gml, "Pass M VOID_ANOMALY Ouroboros boss hook missing in obj_BattleManager/Create_0.gml"
+assert "endless_mode" in draw64_gml and "endless_contracts_completed" in draw64_gml, "Pass M Endless Ops AAR reward & completion tracking missing in obj_BattleManager/Draw_64.gml"
+assert "salvage_double_active" in create_gml or "salvage_double_active" in draw64_gml, "Pass M TOTAL_LIQUIDATION salvage_double_active (2.0x salvage) never applied in obj_BattleManager"
+
 print("[PASS] 9. Wave 2 W2-M1 (Knockoffs, Support Guard, 3 Formations, Overwatch CIWS, EW Ping, Destructible Cover, Trauma/Splice, Mutators) verified.")
 
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

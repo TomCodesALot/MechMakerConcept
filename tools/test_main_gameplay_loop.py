@@ -351,6 +351,44 @@ def check_gameplay_loop_contracts():
         if w2_save_key not in save_sys:
             issues.append(f"Stage 7 (Save/Load): Missing '{w2_save_key}' in scr_save_system.gml")
 
+    # Stage 8: Wave 2 Cross-Module Contract Regression Checks
+    # 8a. Counter-Hegemony Bloc must NOT be double-ticked per turn (once in evaluate_faction_ai_turn, not duplicated in end_turn)
+    end_turn_pos = gm_create.find("end_turn = function()")
+    end_turn_next = gm_create.find("apply_commander_background = function(", end_turn_pos)
+    if end_turn_next == -1:
+        end_turn_next = end_turn_pos + 45000
+    if end_turn_pos != -1 and "evaluate_counter_hegemony_bloc()" in fm_create:
+        ai_fn_pos = fm_create.find("evaluate_faction_ai_turn = function()")
+        ai_fn_end = fm_create.find("evaluate_flagship_siege_assault", ai_fn_pos)
+        if ai_fn_pos != -1 and ai_fn_end != -1 and "evaluate_counter_hegemony_bloc()" in fm_create[ai_fn_pos:ai_fn_end]:
+            et_slice = gm_create[end_turn_pos:end_turn_next]
+            if "evaluate_faction_ai_turn()" in et_slice and "evaluate_counter_hegemony_bloc()" in et_slice:
+                issues.append("Stage 8 (Pass M) [BUG]: evaluate_counter_hegemony_bloc() is invoked twice per turn (in evaluate_faction_ai_turn AND obj_GameManager.end_turn), halving peace truce duration & doubling cohesion!")
+
+    # 8b. War Bond faction_e vs faction_f consistency (War Ledger/Audience use faction_e, war_demographics uses faction_f)
+    buy_wb_pos = gm_create.find("buy_war_bond = function(")
+    buy_wb_end = gm_create.find("flag_bond_conflict_of_interest = function(", buy_wb_pos)
+    if buy_wb_pos != -1 and buy_wb_end != -1:
+        buy_wb_body = gm_create[buy_wb_pos:buy_wb_end]
+        if '"faction_e"' in hq_draw and '"faction_e"' not in fm_create[fm_create.find("war_demographics ="):fm_create.find("war_demographics =") + 1200] and '"faction_e"' not in buy_wb_body:
+            issues.append("Stage 8 (Pass H) [BUG]: buy_war_bond() checks war_demographics[_fid], which lacks 'faction_e' (uses 'faction_f'), causing War Bonds/Shorts for Sidereal/Tharsis in War Ledger & Audience to fail!")
+
+    # 8c. Pass J Smuggler Intercept mission_objective_type -> mission_objective forwarding
+    sd_modal_pos = hq_draw.find("FRONTLINE COUNTER-OFFENSIVE ALERT!")
+    if sd_modal_pos != -1:
+        sd_modal_slice = hq_draw[sd_modal_pos:sd_modal_pos + 1800]
+        if "mission_objective" not in sd_modal_slice:
+            issues.append("Stage 8 (Pass J) [BUG]: pending_sector_defense launch modal in obj_HQTerminal/Draw_64.gml omits mission_objective from _sd.mission_objective_type, breaking Smuggler Intercept 'ESCORT' objective!")
+
+    # 8d. Beta 1.0 Save Load must reset Wave 2 structs when missing from old save
+    load_pos = save_sys.find("function scr_load_game(")
+    if load_pos != -1:
+        load_slice = save_sys[load_pos:]
+        for reset_sym in ["blueprint_weakness_bonuses", "subcontract_arms_race_heat", "counter_hegemony_bloc"]:
+            pat_reset = re.search(rf'variable_struct_exists\([^,]+,\s*"{reset_sym}"\)[^\n]*\n\s*else\b', load_slice)
+            if not pat_reset:
+                issues.append(f"Stage 8 (Save/Load) [GAP]: scr_load_game() lacks 'else' reset default for '{reset_sym}' when loading a Beta 1.0 save mid-session")
+
     return issues
 
 

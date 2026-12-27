@@ -74,6 +74,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 pending_foundry_audit: (variable_instance_exists(obj_GameManager, "pending_foundry_audit") ? obj_GameManager.pending_foundry_audit : undefined),
                 active_squad_formation: (variable_instance_exists(obj_GameManager, "active_squad_formation") ? obj_GameManager.active_squad_formation : "NONE"),
                 post_victory_contract_mode: (variable_instance_exists(obj_GameManager, "post_victory_contract_mode") ? obj_GameManager.post_victory_contract_mode : ""),
+                antitrust_threat_pending: (variable_instance_exists(obj_GameManager, "antitrust_threat_pending") ? obj_GameManager.antitrust_threat_pending : false),
                 endless_contracts_completed: (variable_instance_exists(obj_GameManager, "endless_contracts_completed") ? obj_GameManager.endless_contracts_completed : 0),
                 active_mutators: (variable_instance_exists(obj_GameManager, "active_mutators") ? obj_GameManager.active_mutators : []),
                 ng_plus_legacy_enabled: (variable_instance_exists(obj_GameManager, "ng_plus_legacy_enabled") ? obj_GameManager.ng_plus_legacy_enabled : false),
@@ -299,6 +300,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             else obj_GameManager.active_squad_formation = "NONE";
             if (variable_struct_exists(_gs, "post_victory_contract_mode") && is_string(_gs.post_victory_contract_mode)) obj_GameManager.post_victory_contract_mode = _gs.post_victory_contract_mode;
             else obj_GameManager.post_victory_contract_mode = "";
+            if (variable_struct_exists(_gs, "antitrust_threat_pending")) obj_GameManager.antitrust_threat_pending = _gs.antitrust_threat_pending;
+            else obj_GameManager.antitrust_threat_pending = false;
             if (variable_struct_exists(_gs, "endless_contracts_completed") && is_numeric(_gs.endless_contracts_completed)) obj_GameManager.endless_contracts_completed = _gs.endless_contracts_completed;
             else obj_GameManager.endless_contracts_completed = 0;
             if (variable_struct_exists(_gs, "active_mutators") && is_array(_gs.active_mutators)) obj_GameManager.active_mutators = _gs.active_mutators;
@@ -310,6 +313,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "battle_attacked_factions") && is_array(_gs.battle_attacked_factions)) obj_GameManager.battle_attacked_factions = _gs.battle_attacked_factions;
             else obj_GameManager.battle_attacked_factions = [];
             if (variable_struct_exists(_gs, "blueprint_weakness_bonuses") && is_struct(_gs.blueprint_weakness_bonuses)) obj_GameManager.blueprint_weakness_bonuses = _gs.blueprint_weakness_bonuses;
+            else obj_GameManager.blueprint_weakness_bonuses = {};
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
@@ -334,7 +338,9 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "global_casualties_m")) obj_FactionManager.global_casualties_m = _fs.global_casualties_m;
             if (variable_struct_exists(_fs, "pending_peace_settlement") && is_struct(_fs.pending_peace_settlement)) obj_FactionManager.pending_peace_settlement = _fs.pending_peace_settlement;
             if (variable_struct_exists(_fs, "subcontract_arms_race_heat") && is_struct(_fs.subcontract_arms_race_heat)) obj_FactionManager.subcontract_arms_race_heat = _fs.subcontract_arms_race_heat;
+            else obj_FactionManager.subcontract_arms_race_heat = { faction_a: 0, faction_b: 0, faction_c: 0, faction_d: 0, faction_e: 0, faction_f: 0 };
             if (variable_struct_exists(_fs, "counter_hegemony_bloc") && is_struct(_fs.counter_hegemony_bloc)) obj_FactionManager.counter_hegemony_bloc = _fs.counter_hegemony_bloc;
+            else obj_FactionManager.counter_hegemony_bloc = { active: false, cohesion: 0, member_factions: [], peace_truce_turns_left: 0, summit_resolved: false };
             if (variable_struct_exists(_fs, "pending_sol_peace_conference")) obj_FactionManager.pending_sol_peace_conference = _fs.pending_sol_peace_conference;
             else obj_FactionManager.pending_sol_peace_conference = false;
             if (variable_struct_exists(_fs, "peace_annex_only")) obj_FactionManager.peace_annex_only = _fs.peace_annex_only;

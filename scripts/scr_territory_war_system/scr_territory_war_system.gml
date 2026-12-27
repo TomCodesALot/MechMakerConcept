@@ -1000,11 +1000,16 @@ function scr_territory_resolve_ai_skirmishes() {
     var _fm = instance_exists(obj_FactionManager) ? instance_find(obj_FactionManager, 0) : noone;
     if (_fm == noone || !variable_instance_exists(_fm, "territory_database")) return;
 
+    var _sol_truce_active = (variable_instance_exists(_fm, "peace_annex_only") && _fm.peace_annex_only &&
+                             variable_instance_exists(_fm, "counter_hegemony_bloc") && is_struct(_fm.counter_hegemony_bloc) &&
+                             (variable_struct_get(_fm.counter_hegemony_bloc, "peace_truce_turns_left") ?? 0) > 0);
+
     var _keys = variable_struct_get_names(_fm.territory_database);
     var _unlocked_keys = [];
     for (var i = 0; i < array_length(_keys); i++) {
         var _t = variable_struct_get(_fm.territory_database, _keys[i]);
-        if (_t.is_unlocked && _t.controlling_faction != "pmc") {
+        if (_t.controlling_faction == "pmc") continue;
+        if (_t.is_unlocked) {
             array_push(_unlocked_keys, _keys[i]);
         }
     }
@@ -1017,7 +1022,10 @@ function scr_territory_resolve_ai_skirmishes() {
     var _target_candidates = [];
     for (var c = 0; c < array_length(_atk_t.connected_ids); c++) {
         var _cand = scr_territory_get(_atk_t.connected_ids[c]);
-        if (!is_undefined(_cand) && _cand.is_unlocked && _cand.controlling_faction != _atk_t.controlling_faction && _cand.controlling_faction != "pmc") {
+        if (is_undefined(_cand) || !_cand.is_unlocked) continue;
+        if (_cand.controlling_faction == "pmc") continue;
+        if (_sol_truce_active && (_cand.controlling_faction == "pmc" || _atk_t.controlling_faction == "pmc")) continue;
+        if (_cand.controlling_faction != _atk_t.controlling_faction) {
             array_push(_target_candidates, _cand);
         }
     }
@@ -1025,6 +1033,7 @@ function scr_territory_resolve_ai_skirmishes() {
     if (array_length(_target_candidates) == 0) return;
 
     var _def_t = _target_candidates[irandom(array_length(_target_candidates) - 1)];
+    if (_sol_truce_active && _def_t.controlling_faction == "pmc") return [];
 
     var _roll = irandom(100);
     if (_roll > _def_t.defense_rating) {
