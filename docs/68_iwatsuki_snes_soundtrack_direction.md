@@ -129,3 +129,198 @@ When opening a **Diplomatic Audience** (full office/war-room backdrop + large an
 > [!TIP]
 > **Audience Theme Drop-In Hooks Verified (`2026-12-27`):** `scr_audio_play_location_bgm()` in `scripts/scr_audio_manager/scr_audio_manager.gml` maps `"audience_faction_a"`..`"audience_faction_f"` (including `"audience_faction_f"` for Tharsis Machine Consensus alongside `"audience_faction_e"` / `"audience_faction_mars"`) via `asset_get_index(...)` + `audio_exists(...)` with fallback to core BGM tracks (`bgm_hq_ambience` / `bgm_nemesis_incursion` / `bgm_prototyping_bay`). When dropping any of the 5 `bgm_faction_*.ogg` assets into `sounds/bgm_faction_*/`, register them in `MechMakerConcept.yyp` with `"compression": 3`, `"preload": false`, and `"audioGroupId": audiogroup_default`.
 
+---
+
+## PART E — Lead Composer: 16 Signature Character Leitmotif Suno Prompt Cards
+
+When one of the 16 Tier 3–4 Iconic Aces activates an **Ace Active Skill Cut-In**, enters a **Final Duel**, or joins as a flagship Squadron Leader, `obj_AudioManager` can crossfade or sidechain-trigger that character's personal **16-bit SNES SPC700 Leitmotif** (`bgm_char_<slug>`). Every card below strictly follows the **Hiroyuki Iwatsuki & Haruo Ohashi** Natsume SPC700 architecture: 8-channel BRR arrangement, crisp gated 1990s arcade rock percussion, punchy slap/octave synth bass, dual lead trading between gritty sampled electric guitar and bright synth brass/FM leads, and tight seamless loop bars.
+
+### 1. Summary Table — 16 Ace Character Leitmotifs (`bgm_char_<slug>`)
+
+| Asset ID | `char_id` | Character & Faction | BPM & Key | Loop Spec (Intro -> Loop) | Mood & Signature Motif |
+|---|---|---|---|---|---|
+| **`bgm_char_vance`** | `char_terran_vance` | **Gen. Deborah Vance** (Terran Coalition) | **132 BPM**, D minor | **4-bar snare/brass intro** -> Loop Bars **5–36** | Iron command resolve; heavy brass fanfare & chugging palm-muted guitar |
+| **`bgm_char_briggs`** | `char_terran_briggs` | **Gen. Gregory Briggs** (Terran Coalition) | **124 BPM**, C minor | **4-bar anvil/timpani intro** -> Loop Bars **5–36** | Immovable siege fortress; grinding low octave bass & half-time snare stomp |
+| **`bgm_char_cole`** | `pilot_terran_cole` | **Lt. Marcus Cole** (Terran Coalition) | **142 BPM**, E minor | **4-bar drum-fill intro** -> Loop Bars **5–44** | Gritty frontline guardian; heroic twin-guitar harmony & driving punk-rock bass |
+| **`bgm_char_cassian`** | `char_colony_cassian` | **Fleet Cmdr. Cassian Vane** (Outer Colony League) | **144 BPM**, A minor | **4-bar arpeggio/brass intro** -> Loop Bars **5–44** | Noble zero-G chivalry; soaring synth horn melody & crisp snare march |
+| **`bgm_char_sorren`** | `pilot_colony_sorren` | **Sorren 'Ghost' Lin** (Outer Colony League) | **136 BPM**, F# minor | **4-bar sonar/echo intro** -> Loop Bars **5–36** | Cold orbital precision; stealthy slap-bass groove & glassy FM bell counter-melody |
+| **`bgm_char_elysium`** | `pilot_colony_elysium_zero` | **Ace-01 Elysium** (Outer Colony League) | **164 BPM**, G minor | **4-bar shred/siren intro** -> Loop Bars **5–52** | Blistering crimson comet speed; shredding Endless Duel guitar & rapid 16th arps |
+| **`bgm_char_zhao`** | `char_colony_helmut_zhao` | **Adm. Helmut Zhao** (Outer Colony League) | **128 BPM**, B minor | **4-bar carrier horn intro** -> Loop Bars **5–36** | Aristocratic fleet broadside; sweeping SNES synth strings & brass call-and-response |
+| **`bgm_char_cruz`** | `char_syndicate_cruz` | **Madame Rosalind Cruz** (Rim-Syndicate Cartel) | **130 BPM**, E minor | **4-bar slide-guitar intro** -> Loop Bars **5–36** | Ruthless cartel glamour; Wild Guns outlaw twang guitar & swaggering slap bass |
+| **`bgm_char_nadia`** | `pilot_syndicate_nadia` | **Nadia 'Spark' Ortiz** (Rim-Syndicate Cartel) | **152 BPM**, A minor | **4-bar welding/hi-hat intro** -> Loop Bars **5–44** | Manic thermite energy; hyperactive synth-brass stabs & metallic anvil percussion |
+| **`bgm_char_torval`** | `pilot_syndicate_apex_chimera_dread` | **Capt. 'Wreckage' Torval** (Rim-Syndicate Cartel) | **156 BPM**, D minor | **4-bar thrash/clank intro** -> Loop Bars **5–52** | Ferocious corsair terror; ferocious chromatic guitar riffs & double-kick arcade drums |
+| **`bgm_char_jackal`** | `pilot_syndicate_jackal` | **Jax 'Jackal' Vance** (Rim-Syndicate Cartel) | **154 BPM**, F minor | **4-bar bass-slap intro** -> Loop Bars **5–44** | Unhinged renegade fury; snarling wah-style SNES lead & aggressive tom breaks |
+| **`bgm_char_renzo`** | `char_zaibatsu_renzo` | **Dir. Renzo Takahashi** (Apex Zaibatsu) | **148 BPM**, C# minor | **4-bar telemetry/arp intro** -> Loop Bars **5–44** | Cold executive supremacy; razor-sharp synth sequence, slap bass & shamisen plucks |
+| **`bgm_char_null07`** | `pilot_zaibatsu_null07` | **Null-07 (Ren)** (Apex Zaibatsu) | **162 BPM**, B minor | **4-bar glitch-pulse intro** -> Loop Bars **5–52** | Tragic transhuman ghost; frantic minor-key arps over weeping clean-guitar motif |
+| **`bgm_char_kuroda`** | `char_zaibatsu_shiro_kuroda` | **Board Member Kuroda** (Apex Zaibatsu) | **122 BPM**, G minor | **4-bar neon-bass intro** -> Loop Bars **5–36** | Shadowy corporate puppetmaster; cool cyber-noir fusion electric piano & slap bass |
+| **`bgm_char_jin`** | `pilot_indep_transhuman_nomad_jin` | **Jin Takahashi-Chen** (Independent) | **150 BPM**, E minor | **4-bar blade-draw intro** -> Loop Bars **5–44** | Unbound wandering ronin; blazing SNES koto-guitar hybrid lead & heroic rock groove |
+| **`bgm_char_node0`** | `char_martian_node0` | **Consensus Node 0-Prime** (Martian Redoubt) | **168 BPM**, F# minor | **4-bar alarm/choir intro** -> Loop Bars **5–52** | Apocalyptic machine logic; ominous SPC700 choir hits, orchestra stabs & relentless metal-arp |
+
+---
+
+### 2. Individual Suno Prompt Cards (All 16 Character Leitmotifs)
+
+#### Card 01 — `bgm_char_vance` (General Deborah Vance)
+- **Asset ID:** `bgm_char_vance` (`char_terran_vance`)
+- **Character & Faction:** General Deborah Vance `[Iron Matron]` — Terran Coalition
+- **BPM & Key:** `132 BPM`, D minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-36` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 locked picked bass & heavy gated military snare; Channels 3–4 heroic 16-bit synth brass fanfare answered by tight palm-muted distorted guitar chugs; Channels 5–6 disciplined synth string pads; Channels 7–8 pitched timpani hits & orbital radar pings.
+- **Mood:** Unyielding supreme commander resolve; stoic, heavy planetary defense urgency.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki and Haruo Ohashi Natsume Gundam Wing Endless Duel military commander boss theme, 132 BPM D minor, punchy picked electric bass, heavy gated military snare march, bright 16-bit synth brass fanfare trading bars with tight palm-muted SNES distorted electric guitar, pitched timpani hits, stern heroic tactical command mood, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 02 — `bgm_char_briggs` (General Gregory Briggs)
+- **Asset ID:** `bgm_char_briggs` (`char_terran_briggs`)
+- **Character & Faction:** General Gregory Briggs `[Trenchwall]` — Terran Coalition
+- **BPM & Key:** `124 BPM`, C minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-36` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 massive low octave synth bass & slow stomping half-time rock drums; Channels 3–4 grinding low-register SNES electric guitar power chords & stern low French-horn brass stabs; Channels 5–6 industrial rhythmic clanks; Channels 7–8 cavernous SPC700 echo timpani slams.
+- **Mood:** Immovable bunker fortress; crushing siege endurance in mud and steel.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki The Ninja Warriors Again heavy armored fortress stage theme, 124 BPM C minor, crushing low octave synth bass, heavy half-time rock drum stomp, grinding SNES distorted guitar power chords, stern low synth horn stabs, metallic anvil clanks, immovable siege bunker atmosphere, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 03 — `bgm_char_cole` (Lt. Marcus Cole)
+- **Asset ID:** `bgm_char_cole` (`pilot_terran_cole`)
+- **Character & Faction:** Lt. Marcus Cole `[Breaker]` — Terran Coalition
+- **BPM & Key:** `142 BPM`, E minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-44` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 energetic driving 8th-note rock bass & punchy arcade snare/tom fills; Channels 3–4 gritty harmonized SNES dual electric guitar leads with heroic rising 5th hooks; Channels 5–6 bright synth brass punctuation; Channels 7–8 tight closed hi-hat 16ths.
+- **Mood:** Gritty frontline brotherhood; courageous underdog shield-wall charge.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Wild Guns frontline action rock theme, 142 BPM E minor, driving electric bassline, punchy 90s arcade snare and tom fills, gritty harmonized SNES distorted electric guitar twin-lead melody, bright synth brass accents, courageous frontline trooper energy, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 04 — `bgm_char_cassian` (Fleet Commander Cassian Vane)
+- **Asset ID:** `bgm_char_cassian` (`char_colony_cassian`)
+- **Character & Faction:** Fleet Commander Cassian Vane `[Silver Falcon]` — Outer Colony League
+- **BPM & Key:** `144 BPM`, A minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-44` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 nimble melodic slapped bass & crisp marching arcade percussion; Channels 3–4 soaring aristocratic 16-bit synth horn lead answered by clean neoclassical SNES guitar runs; Channels 5–6 sparkling 16th-note sawtooth arpeggios; Channels 7–8 bright orchestra hits.
+- **Mood:** Noble space-ace chivalry; tragic honor beneath orbital banners.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Gundam Wing Endless Duel noble space ace theme, 144 BPM A minor, nimble melodic slap bass, crisp snare march, soaring 16-bit synth horn melody trading phrases with clean neoclassical SNES electric guitar, rapid 16th-note arpeggios, orchestra hits, chivalric zero-G duel mood, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 05 — `bgm_char_sorren` (Sorren 'Ghost' Lin)
+- **Asset ID:** `bgm_char_sorren` (`pilot_colony_sorren`)
+- **Character & Faction:** Sorren 'Ghost' Lin `[Ghost of Sol]` — Outer Colony League
+- **BPM & Key:** `136 BPM`, F# minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-36` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 stealthy syncopated slapped synth bass & tight rimshot/hi-hat groove; Channels 3–4 glassy FM bell/square lead playing terse sniper motifs echoed by clean muted guitar; Channels 5–6 cool electric piano minor-9th stabs; Channels 7–8 long SPC700 echo sonar pings.
+- **Mood:** Cold surgical precision; calm lethal sniper silhouette in deep orbit.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki and Haruo Ohashi stealth sniper tactical theme, 136 BPM F-sharp minor, cool syncopated slapped synth bass, tight rimshot and 16th-note hi-hat groove, glassy 16-bit FM bell lead with muted electric guitar accents, atmospheric echo radar pings, cold orbital sniper precision, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 06 — `bgm_char_elysium` (Ace-01 Elysium)
+- **Asset ID:** `bgm_char_elysium` (`pilot_colony_elysium_zero`)
+- **Character & Faction:** Ace-01 Elysium `[Trans-Am Phantom]` — Outer Colony League
+- **BPM & Key:** `164 BPM`, G minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-52` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 blistering 16th-note octave synth bass & hyper-fast gated arcade rock drums; Channels 3–4 screaming high-velocity SNES distorted guitar solo shredding over urgent synth brass counter-stabs; Channels 5–6 relentless twin-oscillator arpeggios; Channels 7–8 dramatic orchestra hits on turnaround bars.
+- **Mood:** Supersonic crimson overdrive; dazzling, untouchable ace supremacy.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Gundam Wing Endless Duel hyper-speed rival ace theme, 164 BPM G minor, blistering 16th-note octave synth bass, fast gated 90s arcade rock drums, screaming lo-fi SNES distorted electric guitar lead solo, sharp synth brass stabs, rapid twin-arpeggios, dramatic orchestra hits, high-speed crimson comet fury, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 07 — `bgm_char_zhao` (Admiral Helmut Zhao)
+- **Asset ID:** `bgm_char_zhao` (`char_colony_helmut_zhao`)
+- **Character & Faction:** Admiral Helmut Zhao `[Starlight Vanguard]` — Outer Colony League
+- **BPM & Key:** `128 BPM`, B minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-36` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 stately rolling synth bass & crisp military snare cadence; Channels 3–4 broad sweeping 16-bit synth string & brass fleet theme with proud descending fifths; Channels 5–6 bright arpeggiated harpsichord-synth shimmer; Channels 7–8 warm timpani swells.
+- **Mood:** Veteran star-admiral gravitas; disciplined carrier-fleet authority.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Natsume 1990s space-opera fleet admiral theme, 128 BPM B minor, stately rolling synth bass, crisp military snare cadence, sweeping 16-bit synth strings and proud brass melody, shimmering harpsichord-synth arpeggios, deep timpani swells, aristocratic orbital flagship authority, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 08 — `bgm_char_cruz` (Madame Rosalind Cruz)
+- **Asset ID:** `bgm_char_cruz` (`char_syndicate_cruz`)
+- **Character & Faction:** Madame Rosalind Cruz `[Queen of Slag]` — Rim-Syndicate Cartel
+- **BPM & Key:** `130 BPM`, E minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-36` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 swaggering funky slap bass & dusty mid-tempo Wild Guns rock groove; Channels 3–4 twangy overdrive SNES electric guitar riff with bluesy bends & brass stabs; Channels 5–6 gritty organ/electric piano comping; Channels 7–8 metallic chain/anvil percussion ticks.
+- **Mood:** Dangerous black-market matriarch; smoky outlaw confidence and iron greed.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Wild Guns outlaw boss groove, 130 BPM E minor, swaggering funky slap bass, punchy dusty rock drums, twangy SNES overdriven electric guitar riff with bluesy bends, punchy synth brass stabs, gritty organ chords, metallic percussion accents, ruthless space-smuggler matriarch swagger, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 09 — `bgm_char_nadia` (Nadia 'Spark' Ortiz)
+- **Asset ID:** `bgm_char_nadia` (`pilot_syndicate_nadia`)
+- **Character & Faction:** Nadia 'Spark' Ortiz `[Spark]` — Rim-Syndicate Cartel
+- **BPM & Key:** `152 BPM`, A minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-44` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 bouncy frantic picked bass & fast punk-arcade snare/hi-hat drive; Channels 3–4 hyperactive staccato SNES synth brass & bright screaming square-lead riffs; Channels 5–6 sizzling pitch-bent arpeggios; Channels 7–8 clanging foundry anvil & spark-burst percussion hits.
+- **Mood:** Reckless pyromaniac glee; high-voltage foundry chaos and defiance.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki and Haruo Ohashi hyperactive industrial factory rock theme, 152 BPM A minor, frantic bouncy picked bass, fast punk-arcade drums, staccato 16-bit synth brass and bright square-wave guitar riffs, sizzling rapid arpeggios, metallic anvil clanks, reckless high-voltage energy, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 10 — `bgm_char_torval` (Captain 'Wreckage' Torval)
+- **Asset ID:** `bgm_char_torval` (`pilot_syndicate_apex_chimera_dread`)
+- **Character & Faction:** Captain 'Wreckage' Torval `[Apex Corsair]` — Rim-Syndicate Cartel
+- **BPM & Key:** `156 BPM`, D minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-52` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 ferocious galloping bass & punishing double-kick arcade drums; Channels 3–4 snarling chromatic SNES distorted guitar thrash riffs & aggressive low brass snarls; Channels 5–6 dissonant industrial power-chord stabs; Channels 7–8 heavy crashing scrap-metal percussion hits.
+- **Mood:** Unstoppable dreadnought pirate terror; brutal four-armed mechanical carnage.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Wild Guns brutal pirate dreadnought boss metal-rock, 156 BPM D minor, galloping heavy bass, relentless double-kick 16-bit arcade drums, snarling chromatic SNES distorted guitar thrash riffs, aggressive low brass stabs, heavy metallic scrap crashes, ferocious space corsair terror, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 11 — `bgm_char_jackal` (Jax 'Jackal' Vance)
+- **Asset ID:** `bgm_char_jackal` (`pilot_syndicate_jackal`)
+- **Character & Faction:** Jax 'Jackal' Vance `[Jackal]` — Rim-Syndicate Cartel
+- **BPM & Key:** `154 BPM`, F minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-44` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 aggressive snarling slap-bass ostinato & frantic tom-heavy arcade drum fills; Channels 3–4 feral biting SNES electric guitar lead with sharp pitch-slides; Channels 5–6 jagged staccato synth stabs; Channels 7–8 razor snare cracks.
+- **Mood:** Bitter renegade bloodlust; feral street-fighter pride against old dynasties.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Gundam Wing Endless Duel feral street-brawler rival theme, 154 BPM F minor, aggressive snarling slap bass, frantic tom-heavy 90s arcade rock drums, biting SNES distorted electric guitar lead with sharp pitch-slides, jagged synth stabs, unhinged renegade duel adrenaline, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 12 — `bgm_char_renzo` (Director Renzo Takahashi)
+- **Asset ID:** `bgm_char_renzo` (`char_zaibatsu_renzo`)
+- **Character & Faction:** Director Renzo Takahashi `[Executive Zero]` — Apex Zaibatsu
+- **BPM & Key:** `148 BPM`, C# minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-44` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 cold razor-tight slapped synth bass & crisp electronic/gated rock beat; Channels 3–4 clinical dual lead pairing shamisen-plucked 16-bit synth phrases with icy distorted guitar stabs; Channels 5–6 razor-precise 16th-note cyberpunk sequencer arps; Channels 7–8 crisp metallic rimshots & telemetry clicks.
+- **Mood:** Ruthless transhumanist technocrat; cold corporate inevitability.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Haruo Ohashi and Hiroyuki Iwatsuki The Ninja Warriors Again cyberpunk corporate warlord theme, 148 BPM C-sharp minor, razor-tight slapped synth bass, crisp electronic gated rock drums, 16-bit shamisen-style plucked synth lead trading bars with icy SNES distorted guitar, precise 16th-note sequencer arpeggios, cold megacorp supremacy mood, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 13 — `bgm_char_null07` (Null-07 (Ren))
+- **Asset ID:** `bgm_char_null07` (`pilot_zaibatsu_null07`)
+- **Character & Faction:** Null-07 (Ren) `[Neural-Zero]` — Apex Zaibatsu
+- **BPM & Key:** `162 BPM`, B minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-52` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 hyper-clinical 16th-note pulse bass & breakneck tight electronic snare/hat patterns; Channels 3–4 weeping tragic clean-guitar/FM-synth melody colliding with frantic distorted guitar bursts; Channels 5–6 relentless cascading neural-glitch arpeggios; Channels 7–8 high-pitched synth harmonic chimes.
+- **Mood:** Haunted cybernetic phantom; tragic split-second beauty trapped under firmware control.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki high-speed tragic cyber-assassin boss theme, 162 BPM B minor, hyper-tight 16th-note synth pulse bass, breakneck electronic arcade drums, melancholic weeping FM-synth melody colliding with frantic SNES distorted guitar bursts, cascading minor arpeggios, haunting transhuman tragedy mood, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 14 — `bgm_char_kuroda` (Senior Board Member Kuroda)
+- **Asset ID:** `bgm_char_kuroda` (`char_zaibatsu_shiro_kuroda`)
+- **Character & Faction:** Senior Board Member Kuroda `[The Shadow-Board]` — Apex Zaibatsu
+- **BPM & Key:** `122 BPM`, G minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-36` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 sleek jazz-fusion slap bass & tight crisp electronic rimshot beat; Channels 3–4 cool muted synth-brass & glassy cyber-koto counter-lines; Channels 5–6 moody 16-bit electric piano minor-11th chords; Channels 7–8 subtle SPC700 echo ticker-percussion ticks.
+- **Mood:** Calculating shadow-boardroom menace; velvet gloves over hostile debt takeovers.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Haruo Ohashi 1990s cyberpunk corporate espionage fusion theme, 122 BPM G minor, sleek funky slap bassline, crisp electronic rimshot beat, cool muted 16-bit synth brass and cyber-koto plucks, moody electric piano jazz-fusion chords, subtle digital ticker percussion, calculating boardroom menace, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 15 — `bgm_char_jin` (Jin Takahashi-Chen)
+- **Asset ID:** `bgm_char_jin` (`pilot_indep_transhuman_nomad_jin`)
+- **Character & Faction:** Jin Takahashi-Chen `[The Hybrid]` — Independent
+- **BPM & Key:** `150 BPM`, E minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-44` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 fierce galloping picked bass & explosive arcade rock drums; Channels 3–4 blazing 16-bit distorted guitar & sharp koto-synth unison lead with proud Japanese pentatonic turns; Channels 5–6 sweeping synth power-chords; Channels 7–8 crisp metallic blade-ring cymbal accents.
+- **Mood:** Defiant lone cyber-ronin; proud freedom forged from two warring bloodlines.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki The Ninja Warriors Again cyber-ronin duel rock theme, 150 BPM E minor, fierce galloping electric bass, explosive 90s arcade rock drums, blazing SNES distorted electric guitar in unison with sharp koto-synth pentatonic leads, sweeping power chords, proud defiant lone warrior spirit, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+#### Card 16 — `bgm_char_node0` (Consensus Node 0-Prime)
+- **Asset ID:** `bgm_char_node0` (`char_martian_node0`)
+- **Character & Faction:** Consensus Node 0-Prime `[Ares Primus]` — Martian Redoubt
+- **BPM & Key:** `168 BPM`, F# minor
+- **Loop Spec:** `4-bar intro -> Loop Bars 5-52` (seamless)
+- **SPC700 Instrumentation & Lead Motif:** Channels 1–2 relentless machine-locked 16th-note sub-octave bass & punishing double-time industrial arcade drums; Channels 3–4 ominous SPC700 synthetic choir stabs trading apocalyptic phrases with jagged neoclassical SNES guitar; Channels 5–6 razor-fast diminished arpeggios; Channels 7–8 booming orchestra hits & crimson alarm pulses.
+- **Mood:** Apocalyptic ancient AI singularity; terrifying inhuman precision beneath Martian basalt.
+- **Suno-Safe SNES SPC700 Prompt (Instrumental ON):**
+  > *16-bit SNES SPC700 soundfont, Hiroyuki Iwatsuki Wild Guns final apocalypse machine-god boss theme, 168 BPM F-sharp minor, relentless machine-locked 16th-note octave synth bass, punishing double-time industrial arcade drums, ominous 16-bit synth choir stabs trading bars with jagged neoclassical SNES distorted guitar, diminished arpeggios, booming orchestra hits, terrifying AI singularity climax, clean 4-bar intro seamless loop, instrumental, no vocals.*
+
+> [!TIP]
+> **Leitmotif Drop-In Convention:** When exporting `.ogg` stems for any of the 16 `bgm_char_<slug>` tracks into `sounds/bgm_char_<slug>/`, register them in `MechMakerConcept.yyp` with `"compression": 3`, `"preload": false`, and `"audioGroupId": audiogroup_default` (matching Parts A & D). In `obj_BattleManager` or `obj_AudioManager`, resolve via `asset_get_index("bgm_char_" + _slug)` + `audio_exists(...)` with graceful fallback to `bgm_combat_engage` / `bgm_nemesis_incursion`.
+
+

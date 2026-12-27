@@ -1836,3 +1836,236 @@ function scr_pilot_record_shared_sorties(_deployed_pilots_array) {
     }
     return _pairs;
 }
+
+// =============================================================================
+// SRW ACE FANTASY HELPER LAYER (Liveries, Active Skills, Passive Auras, Banter)
+// =============================================================================
+
+/// @function scr_ace_resolve_char_id(_char_id)
+/// @description Normalizes legacy character ID aliases to canonical roster IDs.
+function scr_ace_resolve_char_id(_char_id) {
+    if (!is_string(_char_id) || _char_id == "") return "";
+    if (_char_id == "pilot_colony_elysium") return "pilot_colony_elysium_zero";
+    return _char_id;
+}
+
+/// @function scr_ace_load_roster_fallback()
+/// @description Lazily loads and caches characters_roster.json once when obj_NemesisManager is unavailable.
+function scr_ace_load_roster_fallback() {
+    static _cache = { attempted: false, chars_map: {}, banter: [] };
+    if (_cache.attempted) return _cache;
+    _cache.attempted = true;
+
+    var _paths = [
+        "characters_roster.json",
+        "datafiles/characters_roster.json",
+        working_directory + "characters_roster.json",
+        working_directory + "datafiles/characters_roster.json"
+    ];
+
+    var _resolved = "";
+    for (var _pi = 0; _pi < array_length(_paths); _pi++) {
+        if (file_exists(_paths[_pi])) {
+            _resolved = _paths[_pi];
+            break;
+        }
+    }
+
+    if (_resolved == "") return _cache;
+
+    var _buf = -1;
+    try {
+        _buf = buffer_load(_resolved);
+        if (_buf != -1 && buffer_get_size(_buf) > 0) {
+            buffer_seek(_buf, buffer_seek_start, 0);
+            var _json_str = buffer_read(_buf, buffer_text);
+            var _parsed = json_parse(_json_str);
+            if (is_struct(_parsed)) {
+                if (variable_struct_exists(_parsed, "characters") && is_array(_parsed.characters)) {
+                    var _chars = _parsed.characters;
+                    var _len = array_length(_chars);
+                    for (var _ci = 0; _ci < _len; _ci++) {
+                        var _entry = _chars[_ci];
+                        if (is_struct(_entry) && variable_struct_exists(_entry, "id") && is_string(_entry.id)) {
+                            variable_struct_set(_cache.chars_map, _entry.id, _entry);
+                        }
+                    }
+                }
+                if (variable_struct_exists(_parsed, "cross_character_banter") && is_array(_parsed.cross_character_banter)) {
+                    _cache.banter = _parsed.cross_character_banter;
+                }
+            }
+        }
+    } catch (_ex) {
+        show_debug_message("[scr_ace_load_roster_fallback] JSON parse error: " + string(_ex));
+    } finally {
+        if (_buf != -1 && buffer_exists(_buf)) {
+            buffer_delete(_buf);
+        }
+    }
+
+    return _cache;
+}
+
+/// @function scr_ace_parse_hex_color(_hex_str)
+/// @description Safely parses an #RRGGBB hex string into a GML color integer, returning c_white on invalid input.
+function scr_ace_parse_hex_color(_hex_str) {
+    if (!is_string(_hex_str)) return c_white;
+    var _clean = _hex_str;
+    if (string_length(_clean) == 7 && string_char_at(_clean, 1) == "#") {
+        _clean = string_copy(_clean, 2, 6);
+    } else if (string_length(_clean) != 6) {
+        return c_white;
+    }
+
+    _clean = string_upper(_clean);
+    var _digits = "0123456789ABCDEF";
+    var _vals = array_create(6, 0);
+    for (var _hi = 0; _hi < 6; _hi++) {
+        var _ch = string_char_at(_clean, _hi + 1);
+        var _dv = string_pos(_ch, _digits) - 1;
+        if (_dv < 0) return c_white;
+        _vals[_hi] = _dv;
+    }
+
+    var _r = _vals[0] * 16 + _vals[1];
+    var _g = _vals[2] * 16 + _vals[3];
+    var _b = _vals[4] * 16 + _vals[5];
+    return make_color_rgb(_r, _g, _b);
+}
+
+/// @function scr_ace_get_profile(_char_id)
+/// @description Returns the full character struct for _char_id (with alias resolution) or undefined.
+function scr_ace_get_profile(_char_id) {
+    if (!is_string(_char_id) || _char_id == "") return undefined;
+    var _cid = scr_ace_resolve_char_id(_char_id);
+    if (_cid == "") return undefined;
+
+    if (instance_exists(obj_NemesisManager)) {
+        var _mgr = instance_find(obj_NemesisManager, 0);
+        if (_mgr != noone && variable_instance_exists(_mgr, "characters_map") && is_struct(_mgr.characters_map)) {
+            if (variable_struct_exists(_mgr.characters_map, _cid)) {
+                return variable_struct_get(_mgr.characters_map, _cid);
+            }
+            if (variable_struct_names_count(_mgr.characters_map) > 0) {
+                return undefined;
+            }
+        }
+    }
+
+    var _cache = scr_ace_load_roster_fallback();
+    if (is_struct(_cache) && is_struct(_cache.chars_map) && variable_struct_exists(_cache.chars_map, _cid)) {
+        return variable_struct_get(_cache.chars_map, _cid);
+    }
+    return undefined;
+}
+
+/// @function scr_ace_get_livery_color(_char_id)
+/// @description Returns GML color integer from ace_livery.gml_tint_rgb or primary_hex, defaulting to c_white.
+function scr_ace_get_livery_color(_char_id) {
+    var _prof = scr_ace_get_profile(_char_id);
+    if (!is_struct(_prof)) return c_white;
+    if (!variable_struct_exists(_prof, "ace_livery")) return c_white;
+    var _liv = variable_struct_get(_prof, "ace_livery");
+    if (!is_struct(_liv)) return c_white;
+
+    if (variable_struct_exists(_liv, "gml_tint_rgb")) {
+        var _rgb = variable_struct_get(_liv, "gml_tint_rgb");
+        if (is_array(_rgb) && array_length(_rgb) >= 3) {
+            if (is_numeric(_rgb[0]) && is_numeric(_rgb[1]) && is_numeric(_rgb[2])) {
+                var _r = clamp(floor(real(_rgb[0])), 0, 255);
+                var _g = clamp(floor(real(_rgb[1])), 0, 255);
+                var _b = clamp(floor(real(_rgb[2])), 0, 255);
+                return make_color_rgb(_r, _g, _b);
+            }
+        }
+    }
+
+    if (variable_struct_exists(_liv, "primary_hex")) {
+        var _phex = variable_struct_get(_liv, "primary_hex");
+        if (is_string(_phex) && _phex != "") {
+            return scr_ace_parse_hex_color(_phex);
+        }
+    }
+
+    return c_white;
+}
+
+/// @function scr_ace_get_active_skill(_char_id)
+/// @description Returns the ace_active_skill struct for _char_id, or undefined if missing.
+function scr_ace_get_active_skill(_char_id) {
+    var _prof = scr_ace_get_profile(_char_id);
+    if (!is_struct(_prof)) return undefined;
+    if (!variable_struct_exists(_prof, "ace_active_skill")) return undefined;
+    var _sk = variable_struct_get(_prof, "ace_active_skill");
+    if (!is_struct(_sk)) return undefined;
+    return _sk;
+}
+
+/// @function scr_ace_get_passive_aura(_char_id)
+/// @description Returns the ace_passive_aura struct for _char_id, or undefined if missing.
+function scr_ace_get_passive_aura(_char_id) {
+    var _prof = scr_ace_get_profile(_char_id);
+    if (!is_struct(_prof)) return undefined;
+    if (!variable_struct_exists(_prof, "ace_passive_aura")) return undefined;
+    var _au = variable_struct_get(_prof, "ace_passive_aura");
+    if (!is_struct(_au)) return undefined;
+    return _au;
+}
+
+/// @function scr_ace_get_rivalry_line(_char_id, _stage)
+/// @description Returns the rivalry_dialogue line string for _char_id and _stage, or "" if missing.
+function scr_ace_get_rivalry_line(_char_id, _stage) {
+    if (!is_string(_stage) || _stage == "") return "";
+    var _prof = scr_ace_get_profile(_char_id);
+    if (!is_struct(_prof)) return "";
+    if (!variable_struct_exists(_prof, "rivalry_dialogue")) return "";
+    var _rd = variable_struct_get(_prof, "rivalry_dialogue");
+    if (!is_struct(_rd)) return "";
+    if (!variable_struct_exists(_rd, _stage)) return "";
+    var _val = variable_struct_get(_rd, _stage);
+    if (is_undefined(_val)) return "";
+    return string(_val);
+}
+
+/// @function scr_nemesis_get_cross_banter(_char_id_a, _char_id_b)
+/// @description Returns the bidirectional cross_character_banter struct matching two character IDs, or undefined.
+function scr_nemesis_get_cross_banter(_char_id_a, _char_id_b) {
+    if (!is_string(_char_id_a) || _char_id_a == "") return undefined;
+    if (!is_string(_char_id_b) || _char_id_b == "") return undefined;
+
+    var _id_a = scr_ace_resolve_char_id(_char_id_a);
+    var _id_b = scr_ace_resolve_char_id(_char_id_b);
+    if (_id_a == "" || _id_b == "" || _id_a == _id_b) return undefined;
+
+    var _banter_list = undefined;
+    if (instance_exists(obj_NemesisManager)) {
+        var _mgr = instance_find(obj_NemesisManager, 0);
+        if (_mgr != noone && variable_instance_exists(_mgr, "cross_character_banter") && is_array(_mgr.cross_character_banter)) {
+            _banter_list = _mgr.cross_character_banter;
+        }
+    }
+
+    if (!is_array(_banter_list)) {
+        var _cache = scr_ace_load_roster_fallback();
+        if (is_struct(_cache) && variable_struct_exists(_cache, "banter") && is_array(_cache.banter)) {
+            _banter_list = _cache.banter;
+        }
+    }
+
+    if (!is_array(_banter_list)) return undefined;
+
+    var _cnt = array_length(_banter_list);
+    for (var _bi = 0; _bi < _cnt; _bi++) {
+        var _entry = _banter_list[_bi];
+        if (!is_struct(_entry)) continue;
+        if (!variable_struct_exists(_entry, "char_id_a") || !variable_struct_exists(_entry, "char_id_b")) continue;
+        var _ea = scr_ace_resolve_char_id(string(variable_struct_get(_entry, "char_id_a")));
+        var _eb = scr_ace_resolve_char_id(string(variable_struct_get(_entry, "char_id_b")));
+        if ((_ea == _id_a && _eb == _id_b) || (_ea == _id_b && _eb == _id_a)) {
+            return _entry;
+        }
+    }
+
+    return undefined;
+}
