@@ -139,8 +139,79 @@ for (var c = _c_min; c <= _c_max; c++) {
     draw_primitive_end();
 }
 
+// Resolve active Iconic Ace passive aura source (hovered living Ace takes priority, else selected living Ace)
+var _aura_u = undefined;
+var _aura_au = undefined;
+var _aura_col = c_white;
+var _aura_ring_col = c_white;
+var _aura_rad_hex = 2;
+if (hover_c >= 0 && hover_c < grid_cols && hover_r >= 0 && hover_r < grid_rows) {
+    if (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+        var _su = units[selected_unit_idx];
+        if (is_struct(_su) && !(_su[$ "is_destroyed"] ?? false) && _su.grid_c == hover_c && _su.grid_r == hover_r) {
+            var _s_cid = _su[$ "ace_character_id"] ?? "";
+            if (_s_cid != "") {
+                var _s_au = scr_ace_get_passive_aura(_s_cid);
+                if (is_struct(_s_au)) {
+                    _aura_u = _su;
+                    _aura_au = _s_au;
+                }
+            }
+        }
+    }
+    if (is_undefined(_aura_u)) {
+        for (var _ahu = 0; _ahu < array_length(units); _ahu++) {
+            var _hu = units[_ahu];
+            if (!is_struct(_hu) || (_hu[$ "is_destroyed"] ?? false)) continue;
+            if (_hu.grid_c != hover_c || _hu.grid_r != hover_r) continue;
+            var _h_cid = _hu[$ "ace_character_id"] ?? "";
+            if (_h_cid == "") continue;
+            var _h_au = scr_ace_get_passive_aura(_h_cid);
+            if (is_struct(_h_au)) {
+                _aura_u = _hu;
+                _aura_au = _h_au;
+                break;
+            }
+        }
+    }
+}
+if (is_undefined(_aura_u) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+    var _su = units[selected_unit_idx];
+    if (is_struct(_su) && !(_su[$ "is_destroyed"] ?? false)) {
+        var _s_cid = _su[$ "ace_character_id"] ?? "";
+        if (_s_cid != "") {
+            var _s_au = scr_ace_get_passive_aura(_s_cid);
+            if (is_struct(_s_au)) {
+                _aura_u = _su;
+                _aura_au = _s_au;
+            }
+        }
+    }
+}
+if (!is_undefined(_aura_u) && is_struct(_aura_au)) {
+    _aura_rad_hex = max(1, _aura_au[$ "radius_hex"] ?? 2);
+    _aura_col = _aura_u[$ "ace_livery_color"] ?? scr_ace_get_livery_color(_aura_u.ace_character_id);
+    _aura_ring_col = merge_color(_aura_col, c_white, 0.35);
+}
+
 // PASS 1A-2: Direct O(K) Movement / Attack Range Fill Overlays in a clean dedicated batch!
 draw_primitive_begin(pr_trianglelist);
+if (!is_undefined(_aura_u) && is_struct(_aura_au)) {
+    var _af_rad = _hex_rad * 0.95;
+    var _ac0 = max(_c_min, _aura_u.grid_c - _aura_rad_hex);
+    var _ac1 = min(_c_max, _aura_u.grid_c + _aura_rad_hex);
+    var _ar0 = max(_r_min, _aura_u.grid_r - _aura_rad_hex);
+    var _ar1 = min(_r_max, _aura_u.grid_r + _aura_rad_hex);
+    for (var c = _ac0; c <= _ac1; c++) {
+        var _ahx = floor(c * _hex_dx + _cam_px);
+        var _aodd = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+        for (var r = _ar0; r <= _ar1; r++) {
+            if (calculate_distance(_aura_u.grid_c, _aura_u.grid_r, c, r) <= _aura_rad_hex) {
+                draw_hex_batch_fill_verts(_ahx, floor(r * _hex_dy + _aodd + _cam_py), _af_rad, _aura_col, 0.18);
+            }
+        }
+    }
+}
 if (state == COMBAT_STATE.MOVE_MODE) {
     var _mv_fill = make_color_rgb(50, 190, 255);
     var _mv_rad = _hex_rad * 0.94;
@@ -223,6 +294,24 @@ for (var c = _c_min; c <= _c_max; c++) {
 
 // PASS 1B-2: Range Outlines & Hover Reticle in a clean dedicated batch!
 draw_primitive_begin(pr_linelist);
+
+if (!is_undefined(_aura_u) && is_struct(_aura_au)) {
+    var _al_rad = _hex_rad * 0.90;
+    var _lc0 = max(_c_min, _aura_u.grid_c - _aura_rad_hex);
+    var _lc1 = min(_c_max, _aura_u.grid_c + _aura_rad_hex);
+    var _lr0 = max(_r_min, _aura_u.grid_r - _aura_rad_hex);
+    var _lr1 = min(_r_max, _aura_u.grid_r + _aura_rad_hex);
+    for (var c = _lc0; c <= _lc1; c++) {
+        var _lhx = floor(c * _hex_dx + _cam_px);
+        var _lodd = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+        for (var r = _lr0; r <= _lr1; r++) {
+            var _ld = calculate_distance(_aura_u.grid_c, _aura_u.grid_r, c, r);
+            if (_ld <= _aura_rad_hex) {
+                draw_hex_batch_line_verts(_lhx, floor(r * _hex_dy + _lodd + _cam_py), _al_rad, _aura_ring_col, 0.85);
+            }
+        }
+    }
+}
 
 if (state == COMBAT_STATE.MOVE_MODE) {
     var _mv_bd = make_color_rgb(110, 235, 255);

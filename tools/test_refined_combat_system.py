@@ -187,4 +187,136 @@ assert "SRW TWIN / COMBO TEAM ATTACKS" in hq_draw_gml, "W3-A: Field Guide missin
 
 print("[PASS] 10. Wave 3 W3-A (SRW Twin/Combo Team Attacks, Shared Sorties, Dual Cut-In, BGM Ducking, 1.65x/0.65 Armor, Field Guide) verified.")
 
+# 11. Ace Fantasy Combat & setup_apex_crisis_boss() Initialization
+import json
+
+with open('datafiles/characters_roster.json', encoding='utf-8') as f:
+    roster_data = json.load(f)
+roster_chars = roster_data.get("characters", roster_data) if isinstance(roster_data, dict) else roster_data
+
+expected_ace_effects = {
+    "MAP_AOE_BOMBARDMENT",
+    "FORTRESS_BASTION_AEGIS",
+    "BARRIER_REGEN_BEAM_SWEEP",
+    "DOUBLE_TURN_OVERDRIVE",
+    "ZERO_RANGE_PIERCE_SNIPE",
+    "PLUNDER_SALVAGE_BREACH",
+    "ENEMY_OVERHEAT_KILLSWITCH",
+    "ARMOR_SHRED_CLEAVE",
+    "MORALE_EMP_DOMINATION",
+    "PERFECT_DODGE_PHASE",
+}
+roster_ace_effects = {
+    c["ace_active_skill"]["effect_type"]
+    for c in roster_chars
+    if isinstance(c, dict) and isinstance(c.get("ace_active_skill"), dict) and c["ace_active_skill"].get("effect_type")
+}
+assert expected_ace_effects.issubset(roster_ace_effects), (
+    f"Ace Fantasy: Missing expected effect_type(s) in characters_roster.json: {sorted(expected_ace_effects - roster_ace_effects)}"
+)
+
+trigger_ace_body = _extract_gml_fn(create_gml, "trigger_ace_active_skill")
+assert trigger_ace_body is not None, "Ace Fantasy: trigger_ace_active_skill() missing in obj_BattleManager/Create_0.gml"
+for _eff_type in sorted(roster_ace_effects):
+    assert f'"{_eff_type}"' in trigger_ace_body, (
+        f"Ace Fantasy: effect_type '{_eff_type}' from characters_roster.json not handled in trigger_ace_active_skill()"
+    )
+
+# 11b. Overdrive readiness, skill execution, damage helper, HUD button & hostile auto-trigger
+overdrive_ready_body = _extract_gml_fn(create_gml, "is_ace_overdrive_ready")
+apply_ace_dmg_body = _extract_gml_fn(create_gml, "apply_ace_skill_damage")
+assert overdrive_ready_body is not None, "Ace Fantasy: is_ace_overdrive_ready() missing in obj_BattleManager/Create_0.gml"
+assert apply_ace_dmg_body is not None, "Ace Fantasy: apply_ace_skill_damage() missing in obj_BattleManager/Create_0.gml"
+assert "[ACE OVERDRIVE]" in draw64_gml and "trigger_ace_active_skill" in draw64_gml, (
+    "Ace Fantasy: [ACE OVERDRIVE] button or trigger_ace_active_skill wiring missing in obj_BattleManager/Draw_64.gml"
+)
+assert "is_ace_overdrive_ready" in bm_step_gml and "trigger_ace_active_skill" in bm_step_gml and 'team == "HOSTILE"' in bm_step_gml, (
+    "Ace Fantasy: Hostile Ace auto-trigger missing in obj_BattleManager/Step_0.gml"
+)
+
+# 11c. Passive 2-hex aura mods, Draw_0 2-hex aura ring, and Draw_64 [AURA ACTIVE] badge
+aura_mods_body = _extract_gml_fn(create_gml, "get_unit_ace_aura_mods")
+assert aura_mods_body is not None and "calculate_distance" in aura_mods_body and ("> 2" in aura_mods_body or "<= 2" in aura_mods_body), (
+    "Ace Fantasy: get_unit_ace_aura_mods() with 2-hex check missing in obj_BattleManager/Create_0.gml"
+)
+assert "scr_ace_get_passive_aura" in bm_draw0_gml and "_aura_rad_hex" in bm_draw0_gml and "<= _aura_rad_hex" in bm_draw0_gml, (
+    "Ace Fantasy: 2-hex aura ring rendering missing in obj_BattleManager/Draw_0.gml"
+)
+assert "get_unit_ace_aura_mods" in draw64_gml and "[AURA ACTIVE]" in draw64_gml, (
+    "Ace Fantasy: [AURA ACTIVE] badge or get_unit_ace_aura_mods() missing in obj_BattleManager/Draw_64.gml"
+)
+
+# 11d. Ace livery color wiring to image_blend / ace_livery_color
+init_ace_body = _extract_gml_fn(create_gml, "init_unit_ace_fantasy")
+assert init_ace_body is not None, "Ace Fantasy: init_unit_ace_fantasy() missing in obj_BattleManager/Create_0.gml"
+assert "scr_ace_get_livery_color" in init_ace_body and "ace_livery_color" in init_ace_body and "image_blend" in init_ace_body, (
+    "Ace Fantasy: scr_ace_get_livery_color wiring to ace_livery_color/image_blend missing in init_unit_ace_fantasy()"
+)
+
+# 11e. Cross-character banter, intercom, first-clash hooks, and <= 3 hex proximity check
+banter_body = _extract_gml_fn(create_gml, "try_trigger_cross_character_banter")
+prox_banter_body = _extract_gml_fn(create_gml, "check_proximity_cross_banter")
+legacy_proj_body = _extract_gml_fn(create_gml, "legacy_spawn_combat_projectile")
+assert "cross_banter_triggered_pairs" in create_gml and banter_body is not None, (
+    "Ace Fantasy: cross_banter_triggered_pairs or try_trigger_cross_character_banter() missing in obj_BattleManager/Create_0.gml"
+)
+assert "cross_banter_triggered_pairs" in banter_body and "scr_vn_trigger_combat_intercom" in banter_body, (
+    "Ace Fantasy: try_trigger_cross_character_banter() must track cross_banter_triggered_pairs and call scr_vn_trigger_combat_intercom()"
+)
+assert legacy_proj_body is not None and "try_trigger_cross_character_banter" in legacy_proj_body and "try_trigger_cross_character_banter" in start_body, (
+    "Ace Fantasy: First-clash cross-banter hooks missing in legacy_spawn_combat_projectile() / start_battle_cinematic()"
+)
+assert prox_banter_body is not None and "<= 3" in prox_banter_body and "check_proximity_cross_banter()" in bm_step_gml, (
+    "Ace Fantasy: <= 3 hex proximity cross-banter check missing between Create_0.gml and Step_0.gml"
+)
+
+# 11f. setup_apex_crisis_boss() field completeness for Step_0 / Draw_0 / ace_*
+boss_setup_body = _extract_gml_fn(create_gml, "setup_apex_crisis_boss")
+assert boss_setup_body is not None, "Ace Fantasy: setup_apex_crisis_boss() missing in obj_BattleManager/Create_0.gml"
+required_boss_fields = [
+    "braced", "is_overheated", "sprite_asset", "support_fire_used", "support_def_used",
+    "ew_lock_stacks", "hits_taken_this_turn", "ace_skill_used", "ace_perfect_evade_turns",
+    "ace_character_id", "visual_x", "visual_y", "recoil_x", "recoil_y", "recoil_shake",
+    "anim_state", "anim_timer", "anim_frame", "anim_speed", "current_heat", "max_heat",
+    "heat_dissipation", "image_blend", "mech_type",
+]
+for _bf in required_boss_fields:
+    assert re.search(rf'\b{re.escape(_bf)}\s*:', boss_setup_body) is not None, (
+        f"Ace Fantasy: setup_apex_crisis_boss() missing required field '{_bf}'"
+    )
+
+# 11g. Gate 2 Regression Guards (resolve_unit_ace_id, Step_0 dynamic spawns, PLAYER_PHASE DOUBLE_TURN_OVERDRIVE deferral)
+resolve_ace_body = _extract_gml_fn(create_gml, "resolve_unit_ace_id")
+assert resolve_ace_body is not None, "Gate 2: resolve_unit_ace_id() missing in obj_BattleManager/Create_0.gml"
+assert re.search(
+    r'if\s*\(\s*is_struct\s*\(\s*_prof\s*\)\s*\)\s*\{\s*if\s*\(\s*variable_struct_exists\s*\(\s*_prof\s*,\s*"ace_active_skill"\s*\)\s*\)\s*\{\s*return\s+_res\s*;\s*\}\s*return\s+""\s*;\s*\}',
+    resolve_ace_body,
+    re.DOTALL,
+) is not None, (
+    "Gate 2: resolve_unit_ace_id() must return \"\" when resolved _prof lacks ace_active_skill"
+)
+assert '"shiro kuroda"' in resolve_ace_body and 'string_pos("kuroda"' not in resolve_ace_body, (
+    "Gate 2: resolve_unit_ace_id() must match 'shiro kuroda' (never bare 'kuroda')"
+)
+
+drone_blk_m = re.search(r'id:\s*"ARCHEO_DRONE_".*?components:\s*\{', bm_step_gml, re.DOTALL)
+nem_blk_m = re.search(r'id:\s*"NEMESIS_".*?components:\s*create_components', bm_step_gml, re.DOTALL)
+assert drone_blk_m is not None and re.search(r'\bis_aimed_shot\s*:', drone_blk_m.group(0)) is not None, (
+    "Gate 2: ARCHEO_DRONE_* spawn in obj_BattleManager/Step_0.gml must initialize is_aimed_shot"
+)
+assert nem_blk_m is not None and re.search(r'\bis_aimed_shot\s*:', nem_blk_m.group(0)) is not None and re.search(r'\bsquad_type\s*:', nem_blk_m.group(0)) is not None, (
+    "Gate 2: NEMESIS_* spawn in obj_BattleManager/Step_0.gml must initialize is_aimed_shot and squad_type"
+)
+
+pp_blk_m = re.search(r'case COMBAT_STATE\.PLAYER_PHASE:(.*?)case COMBAT_STATE\.EW_PING_MODE:', bm_step_gml, re.DOTALL)
+ai_blk_m = re.search(r'case COMBAT_STATE\.AI_PHASE:(.*?)case COMBAT_STATE\.NEMESIS_INCURSION:', bm_step_gml, re.DOTALL)
+assert pp_blk_m is not None and '!= "DOUBLE_TURN_OVERDRIVE"' in pp_blk_m.group(1) and "scr_ace_get_active_skill" in pp_blk_m.group(1), (
+    "Gate 2: PLAYER_PHASE hostile Ace auto-trigger in Step_0.gml must skip DOUBLE_TURN_OVERDRIVE"
+)
+assert ai_blk_m is not None and "is_ace_overdrive_ready(_ai_u)" in ai_blk_m.group(1) and "trigger_ace_active_skill(_ai_u)" in ai_blk_m.group(1), (
+    "Gate 2: AI_PHASE in Step_0.gml must auto-trigger hostile Ace overdrive (including DOUBLE_TURN_OVERDRIVE)"
+)
+
+print("[PASS] 11. Ace Fantasy Combat (10 Skill Effects, Overdrive, 2-Hex Aura, Livery, Cross-Banter, Apex Boss Init, Gate 2 Guards) verified.")
+
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

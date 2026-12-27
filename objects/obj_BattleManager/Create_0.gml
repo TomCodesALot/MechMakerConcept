@@ -2315,6 +2315,9 @@ if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.f
         if (_un.team == "ALLIED" && _allied_idx < array_length(_r_pilots)) {
             var _pilot = _r_pilots[_allied_idx];
             if (_pilot.status == "ACTIVE") {
+                _un.character_id = variable_struct_get(_pilot, "character_id") ?? (variable_struct_get(_pilot, "id") ?? "");
+                _un.pilot_id = _un.character_id;
+                if (variable_struct_exists(_pilot, "wingman_id")) _un.wingman_id = _pilot.wingman_id;
                 _un.pilot_name = _pilot.name;
                 _un.callsign = _pilot.callsign + " [" + string_upper(_un.mech_type) + "]";
                 _un.accuracy = max(55, _pilot.accuracy);
@@ -3150,6 +3153,7 @@ if (instance_exists(obj_GameManager)) {
                     _eu.pilot_struct = _rv_char;
                     _eu.pilot_name = _named_rv.name;
                     _eu.character_id = _named_rv.pilot_id;
+                    _eu.pilot_id = _eu.character_id;
                     _eu.pilot_rank = "ACE";
                     _eu.is_pilot_ace = true;
                     _eu.is_nemesis = true;
@@ -3196,6 +3200,7 @@ if (instance_exists(obj_GameManager)) {
                     _eu.pilot_struct   = _ep_pick;
                     _eu.pilot_name     = _ep_pick.name;
                     _eu.character_id   = _ep_pick.id;
+                    _eu.pilot_id       = _eu.character_id;
                     _eu.pilot_rank     = _ep_pick.rank;
                     _eu.is_pilot_ace   = _ep_pick.is_ace;
                     _eu.pilot_ace_perk = _ep_pick.ace_perk;
@@ -3807,9 +3812,704 @@ calculate_distance = function(_c1, _r1, _c2, _r2) {
     return iso_distance(_c1, _r1, _c2, _r2);
 };
 
+// =========================================================================
+// 9B. SRW ACE FANTASY ENGINE: LIVERIES, ACTIVE SKILLS, 2-HEX AURAS & BANTER
+// =========================================================================
+cross_banter_triggered_pairs = {};
+hostile_turn_ace_ticked = false;
+
+resolve_unit_ace_id = function(_u) {
+    if (!is_struct(_u)) return "";
+    var _ex = _u[$ "ace_character_id"] ?? "";
+    if (is_string(_ex) && _ex != "") {
+        var _ex_res = scr_ace_resolve_char_id(_ex);
+        var _ex_p = scr_ace_get_profile(_ex_res);
+        if (is_struct(_ex_p) && variable_struct_exists(_ex_p, "ace_active_skill")) return _ex_res;
+    }
+    var _cands = [
+        _u[$ "character_id"] ?? "",
+        _u[$ "pilot_id"] ?? "",
+        _u[$ "nemesis_id"] ?? "",
+        _u[$ "pilot_ref_id"] ?? "",
+        string_replace(string(_u[$ "id"] ?? ""), "NEMESIS_", "")
+    ];
+    var _ps = _u[$ "pilot_struct"];
+    if (is_struct(_ps)) {
+        array_push(_cands, _ps[$ "character_id"] ?? "");
+        array_push(_cands, _ps[$ "id"] ?? "");
+    }
+    for (var _ci = 0; _ci < array_length(_cands); _ci++) {
+        var _raw = _cands[_ci];
+        if (!is_string(_raw) || _raw == "") continue;
+        var _res = scr_ace_resolve_char_id(_raw);
+        var _prof = scr_ace_get_profile(_res);
+        if (is_struct(_prof)) {
+            if (variable_struct_exists(_prof, "ace_active_skill")) {
+                return _res;
+            }
+            return "";
+        }
+    }
+    var _pname = string_lower(string(_u[$ "pilot_name"] ?? ""));
+    var _csign = string_lower(string(_u[$ "callsign"] ?? ""));
+    if (string_pos("deborah vance", _pname) > 0 || string_pos("iron matron", _pname) > 0 || string_pos("iron matron", _csign) > 0) return "char_terran_vance";
+    if (string_pos("gregory briggs", _pname) > 0 || string_pos("trenchwall", _pname) > 0 || string_pos("trenchwall", _csign) > 0) return "char_terran_briggs";
+    if (string_pos("marcus cole", _pname) > 0 || string_pos("marcus 'breaker' cole", _pname) > 0 || _csign == "breaker" || string_pos("'breaker'", _csign) > 0 || string_pos("[breaker]", _csign) > 0 || string_pos("breaker [", _csign) > 0) return "pilot_terran_cole";
+    if (string_pos("cassian vane", _pname) > 0 || string_pos("silver falcon", _pname) > 0 || string_pos("silver falcon", _csign) > 0) return "char_colony_cassian";
+    if (string_pos("sorren", _pname) > 0 || string_pos("ghost of sol", _pname) > 0 || string_pos("ghost of sol", _csign) > 0) return "pilot_colony_sorren";
+    if (string_pos("elysium", _pname) > 0 || string_pos("elysium", _csign) > 0 || string_pos("trans-am phantom", _pname) > 0 || string_pos("trans-am phantom", _csign) > 0) return "pilot_colony_elysium_zero";
+    if (string_pos("helmut zhao", _pname) > 0 || string_pos("starlight vanguard", _pname) > 0 || string_pos("starlight vanguard", _csign) > 0) return "char_colony_helmut_zhao";
+    if (string_pos("rosalind cruz", _pname) > 0 || string_pos("queen of slag", _pname) > 0 || string_pos("queen of slag", _csign) > 0) return "char_syndicate_cruz";
+    if (string_pos("nadia ortiz", _pname) > 0 || string_pos("nadia 'spark' ortiz", _pname) > 0 || string_pos("arc spark", _pname) > 0 || string_pos("arc spark", _csign) > 0) return "pilot_syndicate_nadia";
+    if (string_pos("wreckage", _pname) > 0 || string_pos("wreckage", _csign) > 0 || string_pos("apex corsair", _pname) > 0 || string_pos("apex corsair", _csign) > 0 || string_pos("chimera", _csign) > 0) return "pilot_syndicate_apex_chimera_dread";
+    if (string_pos("jax 'jackal' vance", _pname) > 0 || string_pos("jax vance", _pname) > 0 || _csign == "jackal" || string_pos("'jackal'", _csign) > 0 || string_pos("[jackal]", _csign) > 0 || string_pos("jackal [", _csign) > 0) return "pilot_syndicate_jackal";
+    if (string_pos("renzo takahashi", _pname) > 0 || string_pos("executive zero", _pname) > 0 || string_pos("executive zero", _csign) > 0) return "char_zaibatsu_renzo";
+    if (string_pos("null-07", _pname) > 0 || string_pos("null07", _pname) > 0 || string_pos("null-07", _csign) > 0 || string_pos("neural-zero", _pname) > 0 || string_pos("neural-zero", _csign) > 0) return "pilot_zaibatsu_null07";
+    if (string_pos("shiro kuroda", _pname) > 0 || string_pos("board member kuroda", _pname) > 0 || string_pos("shadow-board", _pname) > 0 || string_pos("shadow-board", _csign) > 0) return "char_zaibatsu_shiro_kuroda";
+    if (string_pos("jin takahashi-chen", _pname) > 0 || string_pos("the hybrid", _pname) > 0 || string_pos("the hybrid", _csign) > 0) return "pilot_indep_transhuman_nomad_jin";
+    if (string_pos("consensus node 0", _pname) > 0 || string_pos("node 0-prime", _pname) > 0 || string_pos("ares primus", _pname) > 0 || string_pos("ares primus", _csign) > 0) return "char_martian_node0";
+    return "";
+};
+
+init_unit_ace_fantasy = function(_u) {
+    if (!is_struct(_u)) return;
+    if (!variable_struct_exists(_u, "squad_type")) _u.squad_type = "SOLO";
+    if (!variable_struct_exists(_u, "squad_members_count")) _u.squad_members_count = 1;
+    if (!variable_struct_exists(_u, "squad_max_count")) _u.squad_max_count = _u.squad_members_count;
+    if (!variable_struct_exists(_u, "is_aimed_shot")) _u.is_aimed_shot = false;
+    if (!variable_struct_exists(_u, "ace_skill_used")) _u.ace_skill_used = false;
+    if (!variable_struct_exists(_u, "ace_perfect_evade_turns")) _u.ace_perfect_evade_turns = 0;
+    if (!variable_struct_exists(_u, "ace_double_turn_ready")) _u.ace_double_turn_ready = false;
+    if (!variable_struct_exists(_u, "ace_character_id")) _u.ace_character_id = "";
+    if (!variable_struct_exists(_u, "ace_livery_color")) _u.ace_livery_color = c_white;
+    if (!variable_struct_exists(_u, "ace_bastion_turns")) _u.ace_bastion_turns = 0;
+    if (!variable_struct_exists(_u, "ace_bastion_dmg_red_pct")) _u.ace_bastion_dmg_red_pct = 0;
+    if (!variable_struct_exists(_u, "ace_bastion_counter_mult")) _u.ace_bastion_counter_mult = 1.0;
+    if (!variable_struct_exists(_u, "ace_perfect_evade_counter_mult")) _u.ace_perfect_evade_counter_mult = 1.0;
+    if (!variable_struct_exists(_u, "ace_overdrive_turns")) _u.ace_overdrive_turns = 0;
+    if (!variable_struct_exists(_u, "ace_overdrive_dmg_mult")) _u.ace_overdrive_dmg_mult = 1.0;
+    if (!variable_struct_exists(_u, "ace_overdrive_crit_pct")) _u.ace_overdrive_crit_pct = 0;
+    if (!variable_struct_exists(_u, "ace_overdrive_evasion_pct")) _u.ace_overdrive_evasion_pct = 0;
+    if (!variable_struct_exists(_u, "ace_armor_shred_pct")) _u.ace_armor_shred_pct = 0;
+    if (!variable_struct_exists(_u, "ace_salvage_bonus_pct")) _u.ace_salvage_bonus_pct = 0;
+
+    _u.ace_character_id = resolve_unit_ace_id(_u);
+    if (_u.ace_character_id != "") {
+        _u.is_pilot_ace = true;
+        if ((_u[$ "squad_members_count"] ?? 1) <= 1) {
+            _u.squad_type = "SUPER_ACE";
+        }
+        var _liv = scr_ace_get_livery_color(_u.ace_character_id);
+        _u.ace_livery_color = _liv;
+        _u.image_blend = _liv;
+    } else {
+        _u.ace_livery_color = c_white;
+    }
+};
+
+get_unit_ace_aura_mods = function(_unit) {
+    var _res = {
+        friendly_active: false,
+        enemy_active: false,
+        source_count: 0,
+        aura_color: c_white,
+        armor_pct: 0,
+        accuracy_pct: 0,
+        evasion_pct: 0,
+        dmg_pct: 0,
+        crit_pct: 0,
+        beam_dmg_pct: 0,
+        melee_dmg_pct: 0,
+        counter_dmg_pct: 0,
+        splash_dmg_taken_pct: 0,
+        salvage_yield_pct: 0,
+        will_per_turn: 0,
+        heat_disp_delta: 0,
+        enemy_heat_per_turn: 0
+    };
+    if (!is_struct(_unit) || (_unit[$ "is_destroyed"] ?? false)) return _res;
+    if (!variable_instance_exists(id, "units") || !is_array(units)) return _res;
+
+    var _ulen = array_length(units);
+    for (var _ai = 0; _ai < _ulen; _ai++) {
+        var _owner = units[_ai];
+        if (!is_struct(_owner) || (_owner[$ "is_destroyed"] ?? false)) continue;
+        var _ocid = _owner[$ "ace_character_id"] ?? "";
+        if (_ocid == "") continue;
+        if (calculate_distance(_owner.grid_c, _owner.grid_r, _unit.grid_c, _unit.grid_r) > 2) continue;
+
+        var _aura = scr_ace_get_passive_aura(_ocid);
+        if (!is_struct(_aura) || !variable_struct_exists(_aura, "stat_mods") || !is_struct(_aura.stat_mods)) continue;
+
+        var _sm = _aura.stat_mods;
+        var _scope = string_upper(string(_sm[$ "target_scope"] ?? "ALLY"));
+        if (_owner.team == _unit.team && (_scope == "ALLY" || _scope == "BOTH")) {
+            _res.armor_pct += (_sm[$ "armor_pct"] ?? 0);
+            _res.accuracy_pct += (_sm[$ "accuracy_pct"] ?? 0);
+            _res.evasion_pct += (_sm[$ "evasion_pct"] ?? 0);
+            _res.dmg_pct += (_sm[$ "dmg_pct"] ?? 0);
+            _res.crit_pct += (_sm[$ "crit_pct"] ?? 0);
+            _res.beam_dmg_pct += (_sm[$ "beam_dmg_pct"] ?? 0);
+            _res.melee_dmg_pct += (_sm[$ "melee_dmg_pct"] ?? 0);
+            _res.counter_dmg_pct += (_sm[$ "counter_dmg_pct"] ?? 0);
+            _res.splash_dmg_taken_pct += (_sm[$ "splash_dmg_taken_pct"] ?? 0);
+            _res.salvage_yield_pct += (_sm[$ "salvage_yield_pct"] ?? 0);
+            _res.will_per_turn += (_sm[$ "will_per_turn"] ?? 0);
+            _res.heat_disp_delta += (_sm[$ "heat_disp_delta"] ?? 0);
+            _res.friendly_active = true;
+            _res.source_count += 1;
+            if (_res.aura_color == c_white) {
+                _res.aura_color = _owner[$ "ace_livery_color"] ?? scr_ace_get_livery_color(_ocid);
+            }
+        } else if (_owner.team != _unit.team && (_scope == "ENEMY" || _scope == "BOTH")) {
+            _res.armor_pct += (_sm[$ "enemy_armor_pct"] ?? 0);
+            _res.accuracy_pct += (_sm[$ "enemy_accuracy_pct"] ?? 0);
+            _res.evasion_pct += (_sm[$ "enemy_evasion_pct"] ?? 0);
+            _res.dmg_pct += (_sm[$ "enemy_dmg_pct"] ?? 0);
+            _res.crit_pct += (_sm[$ "enemy_crit_pct"] ?? 0);
+            _res.will_per_turn += (_sm[$ "enemy_will_per_turn"] ?? 0);
+            _res.enemy_heat_per_turn += (_sm[$ "enemy_heat_per_turn"] ?? 0);
+            _res.enemy_active = true;
+        }
+    }
+    return _res;
+};
+
+tick_team_ace_durations = function(_team) {
+    if (!variable_instance_exists(id, "units") || !is_array(units)) return;
+    for (var _ti = 0; _ti < array_length(units); _ti++) {
+        var _tu = units[_ti];
+        if (!is_struct(_tu) || (_tu[$ "is_destroyed"] ?? false) || _tu.team != _team) continue;
+        if ((_tu[$ "ace_bastion_turns"] ?? 0) > 0) {
+            _tu.ace_bastion_turns = max(0, _tu.ace_bastion_turns - 1);
+            if (_tu.ace_bastion_turns <= 0) {
+                _tu.ace_bastion_dmg_red_pct = 0;
+                _tu.ace_bastion_counter_mult = 1.0;
+            }
+        }
+        if ((_tu[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+            _tu.ace_perfect_evade_turns = max(0, _tu.ace_perfect_evade_turns - 1);
+            if (_tu.ace_perfect_evade_turns <= 0) {
+                _tu.ace_perfect_evade_counter_mult = 1.0;
+            }
+        }
+        if ((_tu[$ "ace_overdrive_turns"] ?? 0) > 0) {
+            _tu.ace_overdrive_turns = max(0, _tu.ace_overdrive_turns - 1);
+            if (_tu.ace_overdrive_turns <= 0) {
+                _tu.ace_overdrive_dmg_mult = 1.0;
+                _tu.ace_overdrive_crit_pct = 0;
+                _tu.ace_overdrive_evasion_pct = 0;
+            }
+        }
+        _tu.ace_double_turn_ready = false;
+    }
+};
+
+is_ace_overdrive_ready = function(_u) {
+    if (!is_struct(_u) || (_u[$ "is_destroyed"] ?? false)) return false;
+    if (_u[$ "ace_skill_used"] ?? false) return false;
+    var _acid = _u[$ "ace_character_id"] ?? "";
+    if (_acid == "") return false;
+    if (!is_struct(scr_ace_get_active_skill(_acid))) return false;
+    var _will_ok = ((_u[$ "will"] ?? 100) >= 120);
+    var _hp_ok = false;
+    if (variable_struct_exists(_u, "components") && is_struct(_u.components) && variable_struct_exists(_u.components, "torso")) {
+        _hp_ok = ((_u.components.torso.cur / max(1, _u.components.torso.max)) <= 0.40);
+    }
+    return (_will_ok || _hp_ok);
+};
+
+apply_ace_skill_damage = function(_caster, _target, _raw_dmg, _acc_pct, _armor_pierce_pct, _crit_bonus_pct) {
+    if (!is_struct(_target) || (_target[$ "is_destroyed"] ?? false)) return false;
+    var _tsx = iso_to_screen_x(_target.grid_c, _target.grid_r, _target.elev, cam_x, cam_y, zoom);
+    var _tsy = iso_to_screen_y(_target.grid_c, _target.grid_r, _target.elev, cam_x, cam_y, zoom) - (40 * zoom);
+
+    if ((_target[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+        add_floating_text(_tsx, _tsy - 34, "EVADED // MIRAGE", make_color_rgb(90, 240, 255));
+        add_log("[ACE SKILL EVADED] " + _target.callsign + " phased through incoming strike!");
+        return false;
+    }
+
+    var _c_aura = get_unit_ace_aura_mods(_caster);
+    var _t_aura = get_unit_ace_aura_mods(_target);
+
+    var _hit = true;
+    if (_acc_pct < 100) {
+        var _t_od_eva = ((_target[$ "ace_overdrive_turns"] ?? 0) > 0) ? (_target[$ "ace_overdrive_evasion_pct"] ?? 0) : 0;
+        var _eff_hit = clamp(round(_acc_pct - ((_target.evasion + _t_aura.evasion_pct + _t_od_eva) * 0.28)), 25, 98);
+        _hit = (irandom_range(1, 100) <= _eff_hit);
+    }
+    if (!_hit) {
+        array_push(combat_fx, { sprite: spr_fx_spark, x: _tsx, y: _tsy, frame: 0.0, speed: 0.35, scale: 1.0 * zoom });
+        add_floating_text(_tsx, _tsy - 30, "EVADED", c_aqua);
+        add_log("[ACE SKILL MISS] " + _target.callsign + " evaded " + _caster.callsign + "'s strike!");
+        return false;
+    }
+
+    var _limb = _target.components.torso;
+    var _shred_f = max(0.25, 1.0 - ((_target[$ "ace_armor_shred_pct"] ?? 0) / 100.0));
+    var _pierce_f = max(0.0, 1.0 - (clamp(_armor_pierce_pct, 0, 100) / 100.0));
+    var _aura_arm_f = max(0.25, 1.0 + (_t_aura.armor_pct / 100.0));
+    var _eff_arm = floor(_limb.armor * _shred_f * _pierce_f * _aura_arm_f);
+    var _dmg = max(15, floor(_raw_dmg) - _eff_arm);
+
+    if ((_target[$ "ace_bastion_turns"] ?? 0) > 0) {
+        _dmg = max(5, floor(_dmg * max(0.10, 1.0 - ((_target[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
+    }
+    if (_target[$ "braced"] ?? false) {
+        _dmg = max(5, floor(_dmg * 0.60));
+    }
+
+    var _c_od_crit = ((_caster[$ "ace_overdrive_turns"] ?? 0) > 0) ? (_caster[$ "ace_overdrive_crit_pct"] ?? 0) : 0;
+    var _crit_c = 5 + _crit_bonus_pct + _c_aura.crit_pct + _c_od_crit;
+    var _is_crit = (irandom(99) < _crit_c);
+    if (_is_crit) _dmg = floor(_dmg * 1.5);
+
+    if ((_target[$ "barrier_cur"] ?? 0) > 0) {
+        var _abs = min(_target.barrier_cur, _dmg);
+        _target.barrier_cur -= _abs;
+        _dmg -= _abs;
+        add_log("[BARRIER ABSORB] Phase Barrier absorbed " + string(_abs) + " damage! (" + string(_target.barrier_cur) + " remaining)");
+    }
+
+    _limb.cur = max(0, _limb.cur - _dmg);
+    _target.recoil_shake = 8.0;
+    _target.anim_state = "hit";
+    _target.anim_timer = 24;
+    screen_shake = max(screen_shake, 9.0);
+    array_push(combat_fx, { sprite: spr_fx_explosion, x: _tsx, y: _tsy, frame: 0.0, speed: 0.28, scale: 1.3 * zoom });
+    add_floating_text(_tsx, _tsy - 34, "-" + string(_dmg) + (_is_crit ? " CRIT!" : "!"), _is_crit ? make_color_rgb(255, 225, 80) : c_yellow);
+    add_log("[ACE SKILL HIT] " + _caster.callsign + " dealt " + string(_dmg) + " HULL to " + _target.callsign + (_is_crit ? " [CRIT]" : "") + "!");
+
+    if (_limb.cur <= 0 && _limb.intact) {
+        _limb.intact = false;
+        if (variable_struct_exists(_target, "damaged_parts") && is_struct(_target.damaged_parts)) {
+            _target.damaged_parts.torso = true;
+        }
+        _target.is_destroyed = true;
+        _target.anim_state = "destroyed";
+        _target.anim_timer = 40;
+        screen_shake = max(screen_shake, 14.0);
+        scr_audio_play_sfx(snd_explosion_large, 1.0, 0.05);
+        add_floating_text(_tsx, _tsy - 68, "CHASSIS DESTROYED!", c_red);
+        add_log("[CATASTROPHIC KILL] " + _target.callsign + " destroyed by Ace Overdrive!");
+
+        if (is_struct(_caster)) {
+            _caster.will = clamp((_caster[$ "will"] ?? 100) + 10, 50, _caster[$ "max_will"] ?? 150);
+            _caster.kills = (_caster[$ "kills"] ?? 0) + 1;
+        }
+        grid_cover[_target.grid_c][_target.grid_r] = 2;
+        grid_cover_hp[_target.grid_c][_target.grid_r] = 220;
+
+        if (is_struct(_caster) && variable_struct_exists(_caster, "pilot_struct") && is_struct(_caster.pilot_struct)) {
+            _caster.battle_kills = (variable_struct_get(_caster, "battle_kills") ?? 0) + 1;
+            var _atk_lbl_s = (_caster.team == "ALLIED") ? "PMC" : "Hostile";
+            var _xp_res_s = scr_pilot_award_xp(_caster.pilot_struct, 80, 1, _atk_lbl_s);
+            if (_xp_res_s.promoted) {
+                add_log("[RANK UP!] " + _caster.pilot_name + " promoted to " + string_upper(_xp_res_s.new_rank) + "!");
+            }
+        }
+        if (variable_struct_exists(_target, "pilot_struct") && is_struct(_target.pilot_struct)) {
+            var _ovk_s = max(0, -_limb.cur) / max(1, _limb.max);
+            var _k_id_s = is_struct(_caster) ? (variable_struct_get(_caster, "character_id") ?? "player") : "player";
+            var _ctx_sec_s = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+            var _dest_res_s = scr_pilot_resolve_destruction(_target.pilot_struct, (_target.team == "ALLIED"), _ovk_s, _k_id_s, _ctx_sec_s);
+            add_log("[PILOT FATE] " + _target.pilot_name + ": " + _dest_res_s.summary);
+        } else if (instance_exists(obj_NemesisManager)) {
+            var _vic_id_s = _target[$ "character_id"] ?? (_target[$ "pilot_name"] ?? _target.id);
+            var _atk_id_s = is_struct(_caster) ? (_caster[$ "character_id"] ?? (_caster[$ "pilot_name"] ?? "player")) : "player";
+            scr_nemesis_event_dispatch(_vic_id_s, _atk_id_s, "combat_kill");
+        }
+
+        if (variable_struct_get(_target, "is_named_rival") ?? false) {
+            var _atk_pid_s = is_struct(_caster) ? (variable_struct_get(_caster, "character_id") ?? (variable_struct_get(_caster, "id") ?? "")) : "";
+            var _atk_pnm_s = is_struct(_caster) ? (variable_struct_get(_caster, "pilot_name") ?? _caster.callsign) : "Vanguard";
+            var _rv_upd_s = scr_nemesis_record_rival_clash(_target.rival_id, _atk_pid_s, _atk_pnm_s, "DEFEATED");
+            if (!is_undefined(_rv_upd_s) && instance_exists(obj_GameManager)) {
+                obj_GameManager.last_rival_aar_note = _rv_upd_s.post_battle_quip;
+                if (variable_instance_exists(obj_GameManager, "record_ace_part_salvage")) {
+                    var _ap_salv_s = obj_GameManager.record_ace_part_salvage(_rv_upd_s.name, _rv_upd_s.faction_id, _rv_upd_s.signature_chassis_tiers[_rv_upd_s.era_tier]);
+                    add_log("[ACE SALVAGE] Recovered " + _ap_salv_s.name + " (" + _ap_salv_s.bonus_lbl + ")!");
+                }
+            }
+        } else if (variable_struct_exists(_target, "character_id") && (_target[$ "character_id"] ?? "") != "" && (_target[$ "is_nemesis"] ?? false)) {
+            if (instance_exists(obj_NemesisManager)) {
+                obj_NemesisManager.add_prisoner(_target.character_id, _target[$ "pilot_name"] ?? _target.callsign);
+            }
+            if (instance_exists(obj_GameManager)) {
+                obj_GameManager.funds += 150000;
+                add_log("[NEMESIS BOUNTY] +150,000 Cr bounty awarded!");
+                if ((_target[$ "is_pilot_ace"] ?? false) && variable_instance_exists(obj_GameManager, "record_ace_part_salvage")) {
+                    var _ap_salv_s2 = obj_GameManager.record_ace_part_salvage(_target[$ "pilot_name"] ?? _target.callsign, _target[$ "faction_id"] ?? "independent", _target.callsign);
+                    add_log("[ACE SALVAGE] Recovered " + _ap_salv_s2.name + " (" + _ap_salv_s2.bonus_lbl + ")!");
+                }
+            }
+            scr_research_award_salvage_intel("WEAPONS", 25);
+        }
+
+        if (_target.id == "apex_boss_ouroboros" || _target.id == "BOSS_OUROBOROS" || (_target[$ "is_apex_boss"] ?? false) || ((_target[$ "is_boss"] ?? false) && is_crisis_boss_battle)) {
+            crisis_defeated = true;
+            if (instance_exists(obj_GameManager)) {
+                obj_GameManager.crisis_defeated = true;
+                obj_GameManager.funds += 500000;
+                obj_GameManager.evaluate_campaign_victory();
+            }
+            scr_research_award_salvage_intel(choose("WEAPONS", "REACTORS", "SHIELDS", "UPGRADES"), 1.00);
+            add_log("[APEX CRISIS DEFEATED] DEUS-MACHINA: OUROBOROS PRIME CORE DESTROYED! Sol System Saved!");
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast("APEX CRISIS VANQUISHED! SOL SYSTEM SAVED! +500,000 Cr & Eureka Tech!", c_lime);
+            }
+        }
+
+        if (instance_exists(obj_BlueprintManager)) {
+            var _vic_cs = _target[$ "chassis_id"] ?? (_target[$ "mech_type"] ?? "ironclad");
+            var _atk_cs = is_struct(_caster) ? (_caster[$ "chassis_id"] ?? (_caster[$ "mech_type"] ?? "ironclad")) : "ironclad";
+            obj_BlueprintManager.record_suit_casualty(_vic_cs, _atk_cs);
+        }
+        if (_target.team == "HOSTILE" && instance_exists(obj_GameManager)) {
+            var _scarcity_s = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
+            var _liq_s = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
+            obj_GameManager.add_raw_material("mat_tungsten", (_scarcity_s ? 4 : 3) * _liq_s);
+            obj_GameManager.add_raw_material("mat_silica_carb", (_scarcity_s ? 2 : 1) * _liq_s);
+            if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {
+                var _def_cs_s = _target[$ "chassis_id"] ?? (_target[$ "mech_type"] ?? "ironclad");
+                obj_GameManager.record_chassis_salvage(_def_cs_s, _target.callsign);
+            }
+        }
+    }
+    return true;
+};
+
+trigger_ace_active_skill = function(_u, _target_override = undefined) {
+    if (!is_ace_overdrive_ready(_u)) return false;
+    var _sk = scr_ace_get_active_skill(_u.ace_character_id);
+    if (!is_struct(_sk)) return false;
+
+    _u.ace_skill_used = true;
+    var _sk_name = string(_sk[$ "name"] ?? "ACE OVERDRIVE");
+    var _sk_quote = string(_sk[$ "cutin_quote"] ?? "");
+    var _eff = string(_sk[$ "effect_type"] ?? "");
+    var _params = (variable_struct_exists(_sk, "params") && is_struct(_sk.params)) ? _sk.params : {};
+
+    trigger_srw_cutin(_u, _sk_name, _sk_quote);
+
+    // Select primary opposing target
+    var _primary = undefined;
+    if (is_struct(_target_override) && !(_target_override[$ "is_destroyed"] ?? false) && _target_override.team != _u.team) {
+        _primary = _target_override;
+    } else if (target_unit_idx >= 0 && target_unit_idx < array_length(units)) {
+        var _t_sel = units[target_unit_idx];
+        if (is_struct(_t_sel) && !(_t_sel[$ "is_destroyed"] ?? false) && _t_sel.team != _u.team) {
+            _primary = _t_sel;
+        }
+    }
+    if (is_undefined(_primary)) {
+        var _best_d = 999999;
+        for (var _ui = 0; _ui < array_length(units); _ui++) {
+            var _cand = units[_ui];
+            if (!is_struct(_cand) || (_cand[$ "is_destroyed"] ?? false) || _cand.team == _u.team) continue;
+            var _d = calculate_distance(_u.grid_c, _u.grid_r, _cand.grid_c, _cand.grid_r);
+            if (_d < _best_d) {
+                _best_d = _d;
+                _primary = _cand;
+            }
+        }
+    }
+
+    // Baseline weapon damage scaled by caster's aura dmg_pct
+    var _base_wdmg = 160;
+    if (variable_struct_exists(_u, "weapons") && is_array(_u.weapons) && array_length(_u.weapons) > 0) {
+        _base_wdmg = 0;
+        for (var _wi = 0; _wi < array_length(_u.weapons); _wi++) {
+            var _wd = _u.weapons[_wi][$ "damage"] ?? 0;
+            if (_wd > _base_wdmg) _base_wdmg = _wd;
+        }
+        if (_base_wdmg <= 0) _base_wdmg = 160;
+    }
+    var _u_aura = get_unit_ace_aura_mods(_u);
+    _base_wdmg = floor(_base_wdmg * max(0.25, 1.0 + (_u_aura.dmg_pct / 100.0)));
+
+    var _usx = iso_to_screen_x(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
+    var _usy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom) - (40 * zoom);
+    add_floating_text(_usx, _usy - 62, string_upper(_sk_name) + "!", make_color_rgb(255, 225, 85));
+    add_log("[ACE OVERDRIVE] " + _u.callsign + " activated " + _sk_name + " (" + _eff + ")!");
+
+    if (_eff == "MAP_AOE_BOMBARDMENT") {
+        var _dmg_m = _params[$ "dmg_mult"] ?? 1.5;
+        var _rad_h = _params[$ "radius_hex"] ?? 4;
+        var _shred_p = _params[$ "armor_shred_pct"] ?? 0;
+        var _will_d = _params[$ "will_delta"] ?? 0;
+        var _acc_p = _params[$ "accuracy_pct"] ?? 95;
+        var _beam_b = _params[$ "beam_bonus_pct"] ?? 0;
+        var _aoe_dmg = floor(_base_wdmg * _dmg_m * (1.0 + (_beam_b / 100.0)));
+        if (_will_d != 0) {
+            _u.will = clamp((_u[$ "will"] ?? 100) + _will_d, 50, _u[$ "max_will"] ?? 150);
+        }
+        if (!is_undefined(_primary)) {
+            var _targets = [];
+            for (var _oi = 0; _oi < array_length(units); _oi++) {
+                var _opp = units[_oi];
+                if (!is_struct(_opp) || (_opp[$ "is_destroyed"] ?? false) || _opp.team == _u.team) continue;
+                if (_opp == _primary || calculate_distance(_primary.grid_c, _primary.grid_r, _opp.grid_c, _opp.grid_r) <= _rad_h) {
+                    array_push(_targets, _opp);
+                }
+            }
+            for (var _ti = 0; _ti < array_length(_targets); _ti++) {
+                var _tgt = _targets[_ti];
+                if (_shred_p > 0) {
+                    _tgt.ace_armor_shred_pct = min(60, (_tgt[$ "ace_armor_shred_pct"] ?? 0) + _shred_p);
+                }
+                apply_ace_skill_damage(_u, _tgt, _aoe_dmg, _acc_p, 0, 0);
+            }
+        }
+    } else if (_eff == "FORTRESS_BASTION_AEGIS") {
+        var _dmg_red = _params[$ "dmg_reduction_pct"] ?? 50;
+        var _cnt_mult = _params[$ "counter_dmg_mult"] ?? 1.4;
+        var _rad_b = _params[$ "radius_hex"] ?? 2;
+        var _turns_b = max(1, _params[$ "turns"] ?? 2);
+        for (var _bi = 0; _bi < array_length(units); _bi++) {
+            var _ally = units[_bi];
+            if (!is_struct(_ally) || (_ally[$ "is_destroyed"] ?? false) || _ally.team != _u.team) continue;
+            if (_ally == _u || calculate_distance(_u.grid_c, _u.grid_r, _ally.grid_c, _ally.grid_r) <= _rad_b) {
+                _ally.ace_bastion_turns = max(_ally[$ "ace_bastion_turns"] ?? 0, _turns_b);
+                _ally.ace_bastion_dmg_red_pct = max(_ally[$ "ace_bastion_dmg_red_pct"] ?? 0, _dmg_red);
+                _ally.ace_bastion_counter_mult = max(_ally[$ "ace_bastion_counter_mult"] ?? 1.0, _cnt_mult);
+            }
+        }
+        add_log("[BASTION AEGIS] " + _u.callsign + " & nearby allies gain -" + string(_dmg_red) + "% DMG & " + string(_cnt_mult) + "x Counter for " + string(_turns_b) + "T!");
+    } else if (_eff == "BARRIER_REGEN_BEAM_SWEEP") {
+        var _heal_p = _params[$ "heal_pct"] ?? 35;
+        var _bar_hp = _params[$ "barrier_hp"] ?? 450;
+        var _dmg_mb = _params[$ "dmg_mult"] ?? 1.55;
+        var _line_r = _params[$ "line_range_hex"] ?? 4;
+        if (variable_struct_exists(_u, "components") && variable_struct_exists(_u.components, "torso")) {
+            _u.components.torso.cur = min(_u.components.torso.max, _u.components.torso.cur + floor(_u.components.torso.max * (_heal_p / 100.0)));
+        }
+        _u.barrier_max = max(_u[$ "barrier_max"] ?? 0, _bar_hp);
+        _u.barrier_cur = min(_u.barrier_max, (_u[$ "barrier_cur"] ?? 0) + _bar_hp);
+        var _cands_sw = [];
+        for (var _si = 0; _si < array_length(units); _si++) {
+            var _opp_sw = units[_si];
+            if (!is_struct(_opp_sw) || (_opp_sw[$ "is_destroyed"] ?? false) || _opp_sw.team == _u.team) continue;
+            var _sd = calculate_distance(_u.grid_c, _u.grid_r, _opp_sw.grid_c, _opp_sw.grid_r);
+            if (_sd <= _line_r) {
+                array_push(_cands_sw, { unit: _opp_sw, dist: (_opp_sw == _primary ? -1 : _sd) });
+            }
+        }
+        for (var _a = 1; _a < array_length(_cands_sw); _a++) {
+            var _k = _cands_sw[_a];
+            var _j = _a - 1;
+            while (_j >= 0 && _cands_sw[_j].dist > _k.dist) {
+                _cands_sw[_j + 1] = _cands_sw[_j];
+                _j--;
+            }
+            _cands_sw[_j + 1] = _k;
+        }
+        var _sw_dmg = floor(_base_wdmg * _dmg_mb);
+        for (var _hi = 0; _hi < min(3, array_length(_cands_sw)); _hi++) {
+            apply_ace_skill_damage(_u, _cands_sw[_hi].unit, _sw_dmg, 95, 0, 0);
+        }
+    } else if (_eff == "DOUBLE_TURN_OVERDRIVE") {
+        var _ap_b = _params[$ "ap_bonus"] ?? 4;
+        var _od_dmg = _params[$ "dmg_mult"] ?? 1.35;
+        var _od_crit = _params[$ "crit_pct"] ?? 25;
+        var _od_eva = _params[$ "evasion_pct"] ?? 20;
+        var _od_t = max(1, _params[$ "turns"] ?? 1);
+        _u.ace_double_turn_ready = true;
+        _u.current_ap += _ap_b;
+        _u.ace_overdrive_turns = max(_u[$ "ace_overdrive_turns"] ?? 0, _od_t);
+        _u.ace_overdrive_dmg_mult = max(_u[$ "ace_overdrive_dmg_mult"] ?? 1.0, _od_dmg);
+        _u.ace_overdrive_crit_pct = max(_u[$ "ace_overdrive_crit_pct"] ?? 0, _od_crit);
+        _u.ace_overdrive_evasion_pct = max(_u[$ "ace_overdrive_evasion_pct"] ?? 0, _od_eva);
+        if (_u.team == "ALLIED") recalculate_moves();
+        add_log("[DOUBLE TURN OVERDRIVE] " + _u.callsign + " gained +" + string(_ap_b) + " AP & " + string(_od_dmg) + "x DMG!");
+    } else if (_eff == "ZERO_RANGE_PIERCE_SNIPE") {
+        var _sn_acc = _params[$ "accuracy_pct"] ?? 100;
+        var _sn_prc = _params[$ "pierce_pct"] ?? 85;
+        var _sn_dmg = _params[$ "dmg_mult"] ?? 1.85;
+        var _sn_crt = _params[$ "crit_pct"] ?? 40;
+        if (!is_undefined(_primary)) {
+            apply_ace_skill_damage(_u, _primary, floor(_base_wdmg * _sn_dmg), _sn_acc, _sn_prc, _sn_crt);
+        }
+    } else if (_eff == "PLUNDER_SALVAGE_BREACH") {
+        var _pl_dmg = _params[$ "dmg_mult"] ?? 1.5;
+        var _pl_hits = max(1, _params[$ "hits"] ?? 3);
+        var _pl_salv = _params[$ "salvage_bonus_pct"] ?? 40;
+        var _pl_cred = _params[$ "credit_bonus"] ?? 15000;
+        if (!is_undefined(_primary)) {
+            var _per_hit = max(25, floor((_base_wdmg * _pl_dmg) / _pl_hits));
+            for (var _ph = 0; _ph < _pl_hits; _ph++) {
+                if (_primary.is_destroyed) break;
+                apply_ace_skill_damage(_u, _primary, _per_hit, 95, 0, 10);
+            }
+        }
+        _u.ace_salvage_bonus_pct = (_u[$ "ace_salvage_bonus_pct"] ?? 0) + _pl_salv;
+        if (_u.team == "ALLIED" && _pl_cred > 0 && instance_exists(obj_GameManager)) {
+            obj_GameManager.add_funds(_pl_cred);
+            add_log("[PLUNDER BREACH] Seized +" + string(_pl_cred) + " Cr & +" + string(_pl_salv) + "% Salvage Yield!");
+        }
+    } else if (_eff == "ENEMY_OVERHEAT_KILLSWITCH") {
+        var _oh_heat = _params[$ "heat_delta"] ?? 55;
+        var _oh_rad = _params[$ "radius_hex"] ?? 3;
+        var _oh_dmg_m = _params[$ "dmg_mult"] ?? 0;
+        var _oh_shred = _params[$ "armor_shred_pct"] ?? 0;
+        var _oh_will = _params[$ "will_delta"] ?? 0;
+        var _oh_ap = _params[$ "ap_drain"] ?? 0;
+        var _oh_ctr = !is_undefined(_primary) ? _primary : _u;
+        var _oh_tgts = [];
+        for (var _ohi = 0; _ohi < array_length(units); _ohi++) {
+            var _opp_oh = units[_ohi];
+            if (!is_struct(_opp_oh) || (_opp_oh[$ "is_destroyed"] ?? false) || _opp_oh.team == _u.team) continue;
+            if (_opp_oh == _primary || calculate_distance(_oh_ctr.grid_c, _oh_ctr.grid_r, _opp_oh.grid_c, _opp_oh.grid_r) <= _oh_rad) {
+                array_push(_oh_tgts, _opp_oh);
+            }
+        }
+        for (var _oti = 0; _oti < array_length(_oh_tgts); _oti++) {
+            var _ot = _oh_tgts[_oti];
+            var _ot_mh = _ot[$ "max_heat"] ?? 100;
+            _ot.current_heat = min(_ot_mh * 1.25, (_ot[$ "current_heat"] ?? 0) + _oh_heat);
+            if (_ot.current_heat >= _ot_mh) _ot.is_overheated = true;
+            if (_oh_shred > 0) _ot.ace_armor_shred_pct = min(60, (_ot[$ "ace_armor_shred_pct"] ?? 0) + _oh_shred);
+            if (_oh_will != 0) _ot.will = clamp((_ot[$ "will"] ?? 100) + _oh_will, 50, _ot[$ "max_will"] ?? 150);
+            if (_oh_ap > 0) _ot.current_ap = max(0, _ot.current_ap - _oh_ap);
+            if (_oh_dmg_m > 0) {
+                apply_ace_skill_damage(_u, _ot, floor(_base_wdmg * _oh_dmg_m), 95, 0, 0);
+            } else {
+                var _osx = iso_to_screen_x(_ot.grid_c, _ot.grid_r, _ot.elev, cam_x, cam_y, zoom);
+                var _osy = iso_to_screen_y(_ot.grid_c, _ot.grid_r, _ot.elev, cam_x, cam_y, zoom) - (40 * zoom);
+                add_floating_text(_osx, _osy - 36, "KILL-SWITCH +" + string(_oh_heat) + " HEAT!", c_orange);
+            }
+        }
+    } else if (_eff == "ARMOR_SHRED_CLEAVE") {
+        var _cl_dmg_m = _params[$ "dmg_mult"] ?? 1.7;
+        var _cl_shred = _params[$ "armor_shred_pct"] ?? 35;
+        var _cl_rad = _params[$ "radius_hex"] ?? 1;
+        var _cl_crit = _params[$ "crit_pct"] ?? 0;
+        var _cl_hits = max(1, _params[$ "hits"] ?? 1);
+        if (!is_undefined(_primary)) {
+            var _cl_tgts = [];
+            for (var _cli = 0; _cli < array_length(units); _cli++) {
+                var _opp_cl = units[_cli];
+                if (!is_struct(_opp_cl) || (_opp_cl[$ "is_destroyed"] ?? false) || _opp_cl.team == _u.team) continue;
+                if (_opp_cl == _primary || calculate_distance(_primary.grid_c, _primary.grid_r, _opp_cl.grid_c, _opp_cl.grid_r) <= _cl_rad) {
+                    array_push(_cl_tgts, _opp_cl);
+                }
+            }
+            var _cl_per_hit = max(25, floor((_base_wdmg * _cl_dmg_m) / _cl_hits));
+            for (var _cti = 0; _cti < array_length(_cl_tgts); _cti++) {
+                var _ct = _cl_tgts[_cti];
+                _ct.ace_armor_shred_pct = min(60, (_ct[$ "ace_armor_shred_pct"] ?? 0) + _cl_shred);
+                for (var _ch = 0; _ch < _cl_hits; _ch++) {
+                    if (_ct.is_destroyed) break;
+                    apply_ace_skill_damage(_u, _ct, _cl_per_hit, 95, 0, _cl_crit);
+                }
+            }
+        }
+    } else if (_eff == "MORALE_EMP_DOMINATION") {
+        var _ew_d = _params[$ "enemy_will_delta"] ?? -30;
+        var _aw_d = _params[$ "ally_will_delta"] ?? 25;
+        var _eap_d = _params[$ "enemy_ap_drain"] ?? 2;
+        var _m_rad = _params[$ "radius_hex"] ?? 5;
+        for (var _mi = 0; _mi < array_length(units); _mi++) {
+            var _mu = units[_mi];
+            if (!is_struct(_mu) || (_mu[$ "is_destroyed"] ?? false)) continue;
+            var _md = calculate_distance(_u.grid_c, _u.grid_r, _mu.grid_c, _mu.grid_r);
+            if (_mu.team == _u.team && _md <= _m_rad) {
+                _mu.will = clamp((_mu[$ "will"] ?? 100) + _aw_d, 50, _mu[$ "max_will"] ?? 150);
+            } else if (_mu.team != _u.team && (_md <= _m_rad || (!is_undefined(_primary) && calculate_distance(_primary.grid_c, _primary.grid_r, _mu.grid_c, _mu.grid_r) <= _m_rad))) {
+                _mu.will = clamp((_mu[$ "will"] ?? 100) + _ew_d, 50, _mu[$ "max_will"] ?? 150);
+                _mu.current_ap = max(0, _mu.current_ap - _eap_d);
+            }
+        }
+        add_log("[MORALE DOMINATION] Enemy Will " + string(_ew_d) + " / -" + string(_eap_d) + " AP, Allied Will +" + string(_aw_d) + "!");
+    } else if (_eff == "PERFECT_DODGE_PHASE") {
+        var _pd_cnt = _params[$ "counter_dmg_mult"] ?? 1.6;
+        var _pd_crit = _params[$ "crit_pct"] ?? 30;
+        var _pd_t = max(1, _params[$ "turns"] ?? 1);
+        _u.ace_perfect_evade_turns = max(_u[$ "ace_perfect_evade_turns"] ?? 0, _pd_t);
+        _u.ace_perfect_evade_counter_mult = max(_u[$ "ace_perfect_evade_counter_mult"] ?? 1.0, _pd_cnt);
+        _u.ace_overdrive_crit_pct = max(_u[$ "ace_overdrive_crit_pct"] ?? 0, _pd_crit);
+        _u.spirit_mirage = true;
+        add_log("[PERFECT DODGE PHASE] " + _u.callsign + " entered Zero-Latency Mirage (100% Dodge, " + string(_pd_cnt) + "x Counter)!");
+    }
+
+    check_combat_resolution();
+    return true;
+};
+
+try_trigger_cross_character_banter = function(_ua, _ub, _force_override = false) {
+    if (!is_struct(_ua) || !is_struct(_ub) || _ua == _ub) return false;
+    if ((_ua[$ "is_destroyed"] ?? false) || (_ub[$ "is_destroyed"] ?? false)) return false;
+    var _ca = _ua[$ "ace_character_id"] ?? "";
+    var _cb = _ub[$ "ace_character_id"] ?? "";
+    if (_ca == "" || _cb == "" || _ca == _cb) return false;
+
+    var _b = scr_nemesis_get_cross_banter(_ca, _cb);
+    if (!is_struct(_b)) return false;
+
+    var _pid = string(_b[$ "pair_id"] ?? (_ca + "_" + _cb));
+    if (variable_struct_exists(cross_banter_triggered_pairs, _pid)) return false;
+
+    if (!_force_override && variable_global_exists("combat_intercom") && is_struct(global.combat_intercom) && (global.combat_intercom[$ "active"] ?? false)) {
+        return false;
+    }
+
+    cross_banter_triggered_pairs[$ _pid] = true;
+    var _ba_id = scr_ace_resolve_char_id(string(_b[$ "char_id_a"] ?? ""));
+    var _ca_res = scr_ace_resolve_char_id(_ca);
+    var _line_1 = (_ca_res == _ba_id) ? string(_b[$ "line_a_to_b"] ?? "") : string(_b[$ "line_b_to_a"] ?? "");
+    var _line_2 = (_ca_res == _ba_id) ? string(_b[$ "line_b_to_a"] ?? "") : string(_b[$ "line_a_to_b"] ?? "");
+    var _ua_name = string(_ua[$ "pilot_name"] ?? _ua.callsign);
+    var _ub_name = string(_ub[$ "pilot_name"] ?? _ub.callsign);
+    var _combined = _line_1 + ((_line_2 != "") ? ("  //  " + _ub_name + ": " + _line_2) : "");
+
+    var _ua_port = spr_portrait_commander_male;
+    var _p_cand = _ua[$ "portrait"];
+    if (!is_undefined(_p_cand) && is_numeric(_p_cand) && sprite_exists(_p_cand)) {
+        _ua_port = _p_cand;
+    } else {
+        var _prof_a = scr_ace_get_profile(_ca_res);
+        var _pa_str = is_struct(_prof_a) ? string(_prof_a[$ "portrait_asset"] ?? "") : "";
+        var _pa_idx = (_pa_str != "") ? asset_get_index(_pa_str) : -1;
+        if (_pa_idx != -1 && sprite_exists(_pa_idx)) {
+            _ua_port = _pa_idx;
+        } else if (variable_struct_exists(_ua, "sprite_asset") && sprite_exists(_ua.sprite_asset)) {
+            _ua_port = _ua.sprite_asset;
+        }
+    }
+
+    var _ua_col = (_ua.team == "ALLIED") ? make_color_rgb(100, 225, 255) : make_color_rgb(255, 110, 95);
+    scr_vn_trigger_combat_intercom(_ua_name + " [" + _ua.callsign + "]", _ua_port, _combined, 220, _ua_col);
+    add_log("[CROSS BANTER // " + string(_b[$ "relationship_tag"] ?? "RIVALRY") + "] " + _ua_name + " <-> " + _ub_name);
+    return true;
+};
+
+check_proximity_cross_banter = function() {
+    if (!variable_instance_exists(id, "units") || !is_array(units)) return;
+    var _ulen = array_length(units);
+    for (var _i = 0; _i < _ulen; _i++) {
+        var _ua = units[_i];
+        if (!is_struct(_ua) || (_ua[$ "is_destroyed"] ?? false)) continue;
+        if ((_ua[$ "ace_character_id"] ?? "") == "") continue;
+        for (var _j = _i + 1; _j < _ulen; _j++) {
+            var _ub = units[_j];
+            if (!is_struct(_ub) || (_ub[$ "is_destroyed"] ?? false)) continue;
+            if ((_ub[$ "ace_character_id"] ?? "") == "") continue;
+            if (calculate_distance(_ua.grid_c, _ua.grid_r, _ub.grid_c, _ub.grid_r) <= 3) {
+                if (try_trigger_cross_character_banter(_ua, _ub, false)) return;
+            }
+        }
+    }
+};
+
 calculate_hit_chance = function(_atk, _def, _dist, _wpn = undefined) {
-    var _base = _atk.accuracy;
-    var _eva = _def.evasion;
+    if (is_struct(_def) && (_def[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+        return 0;
+    }
+    var _atk_aura = get_unit_ace_aura_mods(_atk);
+    var _def_aura = get_unit_ace_aura_mods(_def);
+    var _base = _atk.accuracy + _atk_aura.accuracy_pct;
+    var _eva = _def.evasion + _def_aura.evasion_pct + (((_def[$ "ace_overdrive_turns"] ?? 0) > 0) ? (_def[$ "ace_overdrive_evasion_pct"] ?? 0) : 0);
     if (_atk.team == "ALLIED") {
         _base += floor(scr_research_get_bonus("hit_accuracy") * 100);
     }
@@ -4224,14 +4924,19 @@ cycle_unit_facing = function(_u) {
 
 // 12. Spawn Physical Projectile Across Screen & Platoon Synchronized Volleys
 legacy_spawn_combat_projectile = function(_atk, _def, _wpn) {
+    try_trigger_cross_character_banter(_atk, _def, true);
     var _sx = iso_to_screen_x(_atk.grid_c, _atk.grid_r, _atk.elev, cam_x, cam_y, zoom);
     var _sy = iso_to_screen_y(_atk.grid_c, _atk.grid_r, _atk.elev, cam_x, cam_y, zoom) - (40 * zoom);
     var _tx = iso_to_screen_x(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
     var _ty = iso_to_screen_y(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom) - (40 * zoom);
 
     var _dist = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
-    var _hit_chance = calculate_hit_chance(_atk, _def, _dist);
-    if (_atk.is_aimed_shot) _hit_chance = max(10, _hit_chance - 15);
+    var _hit_chance = calculate_hit_chance(_atk, _def, _dist, _wpn);
+    if ((_def[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+        _hit_chance = 0;
+    } else if (_atk.is_aimed_shot) {
+        _hit_chance = max(10, _hit_chance - 15);
+    }
 
     var _cb = method({ atk: _atk, def: _def, wpn: _wpn, hit_pct: _hit_chance, mgr: id }, function() {
         mgr.resolve_combat_impact(atk, def, wpn, hit_pct);
@@ -4283,13 +4988,17 @@ spawn_twin_non_duel_projectiles = function(_atk, _wing, _def, _wpn, _wing_wpn, _
 
 // 13. Resolve Impact, Front Mission Modular Limb Damage & Platoon Attrition
 resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_override = -1, _armor_mult = 1.0, _is_twin = false) {
+    var _perfect_dodged = (is_struct(_def) && (_def[$ "ace_perfect_evade_turns"] ?? 0) > 0);
+    if (_perfect_dodged) _hit_chance = 0;
     var _roll = irandom_range(1, 100);
-    var _hit = (_roll <= _hit_chance);
+    var _hit = (!_perfect_dodged) && (_roll <= _hit_chance);
 
     var _def_sx = iso_to_screen_x(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
     var _def_sy = iso_to_screen_y(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom) - (40 * zoom);
 
     if (_hit) {
+        var _atk_aura = get_unit_ace_aura_mods(_atk);
+        var _def_aura = get_unit_ace_aura_mods(_def);
         screen_shake = max(screen_shake, 7.0);
         _def.recoil_shake = 8.0;
         _def.anim_state = "hit";
@@ -4341,7 +5050,18 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
             _raw_dmg = floor(_raw_dmg * (1.0 + scr_research_get_bonus("melee_pen")));
         }
     }
-    var _eff_limb_armor = floor(_limb.armor * _armor_mult);
+    var _r_wtype = string_upper(string(_wpn[$ "type"] ?? (_wpn[$ "dmg_type"] ?? "")));
+    var _r_ptype = string_upper(string(_wpn[$ "proj_type"] ?? ""));
+    var _r_is_beam = (_r_wtype == "ENERGY" || _r_wtype == "BEAM" || _r_wtype == "PLASMA" || string_pos("BEAM", _r_ptype) > 0 || string_pos("PLASMA", _r_ptype) > 0 || string_pos("TACHYON", _r_ptype) > 0);
+    var _r_is_melee = (_r_wtype == "MELEE" || string_pos("MELEE", _r_wtype) > 0 || _r_ptype == "MELEE");
+    var _r_aura_dmg_pct = _atk_aura.dmg_pct + (_r_is_beam ? _atk_aura.beam_dmg_pct : 0) + (_r_is_melee ? _atk_aura.melee_dmg_pct : 0);
+    _raw_dmg = floor(_raw_dmg * max(0.25, 1.0 + (_r_aura_dmg_pct / 100.0)));
+    if ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0) {
+        _raw_dmg = floor(_raw_dmg * (_atk[$ "ace_overdrive_dmg_mult"] ?? 1.0));
+    }
+    var _def_shred_f_r = max(0.25, 1.0 - ((_def[$ "ace_armor_shred_pct"] ?? 0) / 100.0));
+    var _def_aura_arm_f_r = max(0.25, 1.0 + (_def_aura.armor_pct / 100.0));
+    var _eff_limb_armor = floor(_limb.armor * _armor_mult * _def_shred_f_r * _def_aura_arm_f_r);
     if (_is_twin) {
         add_floating_text(_def_sx, _def_sy - 54, "TWIN COMBO! 1.65x", make_color_rgb(255, 220, 75));
     }
@@ -4365,6 +5085,14 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         }
         _mitigated_dmg = floor(_mitigated_dmg * (1.0 - scr_research_get_bonus("barrier_absorb")));
         _mitigated_dmg = max(5, _mitigated_dmg);
+    }
+    if ((_def[$ "ace_bastion_turns"] ?? 0) > 0) {
+        _mitigated_dmg = max(5, floor(_mitigated_dmg * max(0.10, 1.0 - ((_def[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
+    }
+    var _r_od_crit = ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0) ? (_atk[$ "ace_overdrive_crit_pct"] ?? 0) : 0;
+    var _r_crit_c = 5 + (_atk[$ "crit_chance"] ?? 0) + _atk_aura.crit_pct + _r_od_crit;
+    if (irandom(99) < _r_crit_c) {
+        _mitigated_dmg = floor(_mitigated_dmg * 1.5);
     }
         scr_audio_play_impact("kinetic", (_mitigated_dmg > 50));
 
@@ -4402,6 +5130,9 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
                 support_guard_vfx = { active: true, timer: 45, max_timer: 45, gc: _guard_r.grid_c, gr: _guard_r.grid_r, tc: _def.grid_c, tr: _def.grid_r };
                 add_log("[WINGMAN // SUPPORT GUARD] " + _guard_r.callsign + " intercepted lethal fire for " + _def.callsign + "!");
                 _def = _guard_r;
+                if ((_def[$ "ace_bastion_turns"] ?? 0) > 0) {
+                    _mitigated_dmg = max(5, floor(_mitigated_dmg * max(0.10, 1.0 - ((_def[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
+                }
                 _limb = _def.components[$ _hit_part];
                 _def_sx = iso_to_screen_x(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
                 _def_sy = iso_to_screen_y(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom) - (40 * zoom);
@@ -4533,8 +5264,8 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
             speed: 0.35,
             scale: 1.0 * zoom
         });
-        add_floating_text(_def_sx, _def_sy - 25, "DEFLECTED // GLANCING", c_aqua);
-        add_log("[DEFLECTION] Attack glanced off " + _def.callsign + " armor!");
+        add_floating_text(_def_sx, _def_sy - 25, _perfect_dodged ? "EVADED // MIRAGE" : "DEFLECTED // GLANCING", c_aqua);
+        add_log(_perfect_dodged ? ("[PERFECT DODGE] " + _def.callsign + " phased through attack!") : ("[DEFLECTION] Attack glanced off " + _def.callsign + " armor!"));
 
         // Deflection / Glancing Intercom Bark (Doc 53)
         if (irandom_range(1, 100) <= 25) {
@@ -4561,6 +5292,7 @@ setup_apex_crisis_boss = function() {
         pilot_name: "ARCHEOTECH SINGULARITY AI",
         squad_type: "SUPER_ACE",
         squad_members_count: 1,
+        squad_max_count: 1,
         team: "HOSTILE",
         grid_c: 9,
         grid_r: 9,
@@ -4568,16 +5300,69 @@ setup_apex_crisis_boss = function() {
         facing: 2,
         is_aircraft: false,
         move_type: "hover",
+        space_adapted: true,
+        move_range: 5,
+        formation_slot: 0,
         max_ap: 8,
         current_ap: 8,
         accuracy: 95,
         evasion: 25,
+        crit_chance: 15,
+        braced: false,
+        is_overheated: false,
+        is_suppressed: false,
+        out_of_supply: false,
+        support_fire_used: false,
+        support_def_used: false,
+        ew_lock_stacks: 0,
+        hits_taken_this_turn: 0,
+        skill_acc_buff: 0,
+        skill_dmg_buff: 0,
+        skill_eva_buff: 0,
+        skill_used: false,
+        nemesis_target_id: "",
+        will: 100,
+        max_will: 150,
+        sp_cur: 55,
+        sp_max: 55,
+        spirit_bullseye: false,
+        spirit_mirage: false,
+        spirit_valor: false,
+        spirit_discount: 0,
+        targeted_limb: "body",
+        is_aimed_shot: false,
+        is_pilot_ace: false,
+        is_custom_ace: false,
+        is_former_rival: false,
+        pilot_id: "",
+        character_id: "",
+        wingman_id: "",
+        bond_rank: 0,
+        power_output: 12,
+        kills: 0,
+        alloy_trait: "ARCHEOTECH",
+        ace_skill_used: false,
+        ace_perfect_evade_turns: 0,
+        ace_double_turn_ready: false,
+        ace_character_id: "",
+        ace_livery_color: c_white,
+        ace_bastion_turns: 0,
+        ace_bastion_dmg_red_pct: 0,
+        ace_bastion_counter_mult: 1.0,
+        ace_perfect_evade_counter_mult: 1.0,
+        ace_overdrive_turns: 0,
+        ace_overdrive_dmg_mult: 1.0,
+        ace_overdrive_crit_pct: 0,
+        ace_overdrive_evasion_pct: 0,
+        ace_armor_shred_pct: 0,
+        ace_salvage_bonus_pct: 0,
         is_boss: true,
         is_apex_boss: true,
         is_destroyed: false,
         mech_type: "chronos",
-        visual_x: 0,
-        visual_y: 0,
+        sprite_asset: spr_ms_chronos_idle,
+        visual_x: iso_to_screen_x(9, 9, 2, cam_x, cam_y, zoom),
+        visual_y: iso_to_screen_y(9, 9, 2, cam_x, cam_y, zoom),
         recoil_x: 0,
         recoil_y: 0,
         recoil_shake: 0,
@@ -4744,6 +5529,29 @@ for (var u = 0; u < array_length(units); u++) {
             }
         }
     }
+    if (!variable_struct_exists(units[u], "braced")) units[u].braced = false;
+    if (!variable_struct_exists(units[u], "is_overheated")) units[u].is_overheated = false;
+    if (!variable_struct_exists(units[u], "support_fire_used")) units[u].support_fire_used = false;
+    if (!variable_struct_exists(units[u], "support_def_used")) units[u].support_def_used = false;
+    if (!variable_struct_exists(units[u], "ew_lock_stacks")) units[u].ew_lock_stacks = 0;
+    if (!variable_struct_exists(units[u], "hits_taken_this_turn")) units[u].hits_taken_this_turn = 0;
+    if (!variable_struct_exists(units[u], "is_suppressed")) units[u].is_suppressed = false;
+    if (!variable_struct_exists(units[u], "out_of_supply")) units[u].out_of_supply = false;
+    if (!variable_struct_exists(units[u], "skill_acc_buff")) units[u].skill_acc_buff = 0;
+    if (!variable_struct_exists(units[u], "skill_dmg_buff")) units[u].skill_dmg_buff = 0;
+    if (!variable_struct_exists(units[u], "skill_eva_buff")) units[u].skill_eva_buff = 0;
+    if (!variable_struct_exists(units[u], "skill_used")) units[u].skill_used = false;
+    if (!variable_struct_exists(units[u], "will")) units[u].will = 100;
+    if (!variable_struct_exists(units[u], "max_will")) units[u].max_will = 150;
+    if (!variable_struct_exists(units[u], "sp_cur")) units[u].sp_cur = 55;
+    if (!variable_struct_exists(units[u], "sp_max")) units[u].sp_max = 55;
+    if (!variable_struct_exists(units[u], "spirit_bullseye")) units[u].spirit_bullseye = false;
+    if (!variable_struct_exists(units[u], "spirit_mirage")) units[u].spirit_mirage = false;
+    if (!variable_struct_exists(units[u], "spirit_valor")) units[u].spirit_valor = false;
+    if (!variable_struct_exists(units[u], "spirit_discount")) units[u].spirit_discount = 0;
+    if (!variable_struct_exists(units[u], "crit_chance")) units[u].crit_chance = 5;
+    if (!variable_struct_exists(units[u], "kills")) units[u].kills = 0;
+    init_unit_ace_fantasy(units[u]);
 }
 
 get_stack_at_tile = function(_c, _r, _team = undefined) {
@@ -5066,6 +5874,7 @@ spawn_combat_projectile = function(_atk, _def, _wpn) {
 };
 
 start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE.PLAYER_PHASE, _atk_stack_override = undefined, _def_stack_override = undefined) {
+    try_trigger_cross_character_banter(_atk, _def, true);
     // Reset Twin Attack & accumulator state at start of every cinematic invocation
     battle_cinematic.ap_heat_prepaid = false;
     battle_cinematic.is_twin_attack = false;
@@ -5139,16 +5948,21 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         if (_stance == "CHARGE") _hit_chance = clamp(_hit_chance + 10, 5, 99);
     }
 
-    // SRW Spirit Commands: BULLSEYE (100% Hit) & MIRAGE (Auto-Dodge)
+    // SRW Spirit Commands: BULLSEYE (100% Hit), MIRAGE (Auto-Dodge) & Ace Perfect Dodge
     var _used_bullseye = false;
     var _used_mirage = false;
+    var _used_ace_dodge = false;
     if (variable_struct_get(_atk, "spirit_bullseye") ?? false) {
         _hit_chance = 100;
         _atk.spirit_bullseye = false;
         _used_bullseye = true;
         add_log("[SPIRIT: BULLSEYE] " + _atk.callsign + " locked firing solution (100% HIT)!");
     }
-    if (variable_struct_get(_def, "spirit_mirage") ?? false) {
+    if ((_def[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+        _hit_chance = 0;
+        _used_ace_dodge = true;
+        add_log("[PERFECT DODGE] " + _def.callsign + " phased through incoming volley!");
+    } else if (variable_struct_get(_def, "spirit_mirage") ?? false) {
         _hit_chance = 0;
         _def.spirit_mirage = false;
         _used_mirage = true;
@@ -5156,7 +5970,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
 
     var _roll = irandom_range(1, 100);
-    var _is_hit = _used_mirage ? false : (_used_bullseye ? true : (_roll <= _hit_chance));
+    var _is_hit = (_used_mirage || _used_ace_dodge) ? false : (_used_bullseye ? true : (_roll <= _hit_chance));
+    var _atk_aura = get_unit_ace_aura_mods(_atk);
+    var _def_aura = get_unit_ace_aura_mods(_def);
 
     // Single Unified HP Bar: all hits route to main hull ("torso")
     var _hit_part = "torso";
@@ -5229,6 +6045,14 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
     if ((variable_struct_get(_atk, "will") ?? 100) >= 130) {
         _raw_dmg = floor(_raw_dmg * 1.15);
+    }
+    var _s_ptype = string_upper(string(_wpn[$ "proj_type"] ?? ""));
+    var _s_is_beam = (_wpn_type == "ENERGY" || _wpn_type == "BEAM" || _wpn_type == "PLASMA" || string_pos("BEAM", _s_ptype) > 0 || string_pos("PLASMA", _s_ptype) > 0 || string_pos("TACHYON", _s_ptype) > 0);
+    var _s_is_melee = (_wpn_type == "MELEE" || string_pos("MELEE", _wpn_type) > 0 || _s_ptype == "MELEE");
+    var _s_aura_dmg_pct = _atk_aura.dmg_pct + (_s_is_beam ? _atk_aura.beam_dmg_pct : 0) + (_s_is_melee ? _atk_aura.melee_dmg_pct : 0);
+    _raw_dmg = floor(_raw_dmg * max(0.25, 1.0 + (_s_aura_dmg_pct / 100.0)));
+    if ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0) {
+        _raw_dmg = floor(_raw_dmg * (_atk[$ "ace_overdrive_dmg_mult"] ?? 1.0));
     }
     // Pass B: [FORMER RIVAL] Brig-Recruited Ace deals +12% DMG vs. their former faction
     var _atk_fr_fac = variable_struct_get(_atk, "former_rival_faction") ?? "";
@@ -5310,7 +6134,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     // Mitigation Calculation with Brace Stance, Blueprint Weakness Intel & Vanguard Screening (Refined Combat System)
     var _limb = variable_struct_get(_def.components, _hit_part);
     var _is_braced = variable_struct_exists(_def, "braced") && _def.braced;
-    var _eff_limb_armor = _limb.armor;
+    var _def_shred_f_s = max(0.25, 1.0 - ((_def[$ "ace_armor_shred_pct"] ?? 0) / 100.0));
+    var _def_aura_arm_f_s = max(0.25, 1.0 + (_def_aura.armor_pct / 100.0));
+    var _eff_limb_armor = floor(_limb.armor * _def_shred_f_s * _def_aura_arm_f_s);
     var _weak_crit = 0;
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "blueprint_weakness_bonuses") && is_struct(obj_GameManager.blueprint_weakness_bonuses)) {
         if (_atk.team == "HOSTILE" && _def.team == "ALLIED") {
@@ -5337,6 +6163,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
     if (_is_braced) {
         _mitigated_dmg = max(10, floor(_mitigated_dmg * 0.60));
+    }
+    if ((_def[$ "ace_bastion_turns"] ?? 0) > 0) {
+        _mitigated_dmg = max(5, floor(_mitigated_dmg * max(0.10, 1.0 - ((_def[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
     }
     // Wave 2 Pass K: AEGIS_PHALANX (+12% Armor DMG reduction when adjacent to ally & power_output >= 10)
     if (_def.team == "ALLIED" && _cur_form_sb == "AEGIS_PHALANX" && (variable_struct_get(_def, "power_output") ?? 12) >= 10) {
@@ -5372,10 +6201,14 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
             if (!_vu.is_destroyed && variable_struct_exists(_vu, "formation_slot") && _vu.formation_slot < 3) {
                 _def = _vu;
                 _limb = variable_struct_get(_def.components, _hit_part);
-                var _eff_v_armor = _is_twin_exec ? floor(_limb.armor * 0.65) : _limb.armor;
+                _def_aura = get_unit_ace_aura_mods(_def);
+                var _eff_v_armor = floor((_is_twin_exec ? floor(_limb.armor * 0.65) : _limb.armor) * max(0.25, 1.0 - ((_def[$ "ace_armor_shred_pct"] ?? 0) / 100.0)) * max(0.25, 1.0 + (_def_aura.armor_pct / 100.0)));
                 _mitigated_dmg = max(15, _raw_dmg - _eff_v_armor);
                 if (variable_struct_exists(_def, "braced") && _def.braced) {
                     _mitigated_dmg = max(10, floor(_mitigated_dmg * 0.60));
+                }
+                if ((_def[$ "ace_bastion_turns"] ?? 0) > 0) {
+                    _mitigated_dmg = max(5, floor(_mitigated_dmg * max(0.10, 1.0 - ((_def[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
                 }
                 add_log("[VANGUARD SCREEN] " + _vu.callsign + " intercepted incoming fire aimed at rear support line!");
                 break;
@@ -5388,8 +6221,8 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     if (_def_cover == 2) _mitigated_dmg = floor(_mitigated_dmg * 0.70);
     else if (_def_cover == 1) _mitigated_dmg = floor(_mitigated_dmg * 0.85);
 
-    // Critical Hit Roll (5% base + 15% if flank/rear + EW Lock + Spearhead + Weakness Intel)
-    var _crit_chance = 5 + (_is_rear ? 20 : (_is_flank ? 10 : 0)) + _weak_crit;
+    // Critical Hit Roll (5% base + 15% if flank/rear + EW Lock + Spearhead + Weakness Intel + Ace Aura/Overdrive)
+    var _crit_chance = 5 + (_is_rear ? 20 : (_is_flank ? 10 : 0)) + _weak_crit + _atk_aura.crit_pct + (((_atk[$ "ace_overdrive_turns"] ?? 0) > 0) ? (_atk[$ "ace_overdrive_crit_pct"] ?? 0) : 0);
     if (_atk.team == "ALLIED") {
         _crit_chance += ((variable_struct_get(_def, "ew_lock_stacks") ?? 0) * 10);
         if (_cur_form_sb == "SPEARHEAD_WEDGE" && (variable_struct_get(_atk, "formation_role_idx") ?? 0) == 0) {
@@ -5448,6 +6281,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
             support_guard_vfx = { active: true, timer: 45, max_timer: 45, gc: _guard.grid_c, gr: _guard.grid_r, tc: _def.grid_c, tr: _def.grid_r };
             add_log("[WINGMAN // SUPPORT GUARD] " + _guard.callsign + " intercepted lethal hit for " + _def.callsign + " (" + string(_has_rico ? 50 : 65) + "% DMG, +8 Will each)!");
             _def = _guard;
+            _def_aura = get_unit_ace_aura_mods(_def);
+            if ((_def[$ "ace_bastion_turns"] ?? 0) > 0) {
+                _mitigated_dmg = max(5, floor(_mitigated_dmg * max(0.10, 1.0 - ((_def[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
+            }
             _limb = variable_struct_get(_def.components, _hit_part);
             _is_braced = variable_struct_exists(_def, "braced") && _def.braced;
         }
@@ -5491,7 +6328,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         if (_has_counter && !is_undefined(_counter_w)) {
             _counter_hit_chance = calculate_hit_chance(_def, _atk, _dist, _counter_w);
             if (_atk.team == "ALLIED" && _stance == "DEFEND") _counter_hit_chance = clamp(_counter_hit_chance - 15, 5, 95);
-            if (variable_struct_get(_atk, "spirit_mirage") ?? false) {
+            if ((_atk[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+                _counter_hit_chance = 0;
+                add_log("[PERFECT DODGE] " + _atk.callsign + " phased through counter-fire!");
+            } else if (variable_struct_get(_atk, "spirit_mirage") ?? false) {
                 _counter_hit_chance = 0;
                 _atk.spirit_mirage = false;
                 add_log("[SPIRIT: MIRAGE] " + _atk.callsign + " evaded counter-fire with afterimage!");
@@ -5501,13 +6341,24 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
             _counter_hit_part = "torso";
 
             var _catk_armor = variable_struct_get(_atk.components, _counter_hit_part).armor;
-            _counter_dmg = max(1, _counter_w.damage - floor(_catk_armor * 0.5));
+            var _catk_eff_arm = floor(_catk_armor * max(0.25, 1.0 - ((_atk[$ "ace_armor_shred_pct"] ?? 0) / 100.0)) * max(0.25, 1.0 + (_atk_aura.armor_pct / 100.0)));
+            _counter_dmg = max(1, _counter_w.damage - floor(_catk_eff_arm * 0.5));
             if (_def_is_veh && !_atk_is_veh) {
                 _counter_dmg = max(5, floor(_counter_dmg * 0.40));
             }
             if (_atk.team == "ALLIED") {
                 if (_stance == "CHARGE") _counter_dmg = floor(_counter_dmg * 1.15);
                 else if (_stance == "DEFEND") _counter_dmg = max(1, floor(_counter_dmg * 0.65));
+            }
+            _counter_dmg = floor(_counter_dmg * max(0.5, 1.0 + (_def_aura.counter_dmg_pct / 100.0)));
+            if ((_def[$ "ace_bastion_turns"] ?? 0) > 0) {
+                _counter_dmg = floor(_counter_dmg * (_def[$ "ace_bastion_counter_mult"] ?? 1.0));
+            }
+            if ((_def[$ "ace_perfect_evade_turns"] ?? 0) > 0) {
+                _counter_dmg = floor(_counter_dmg * (_def[$ "ace_perfect_evade_counter_mult"] ?? 1.0));
+            }
+            if ((_atk[$ "ace_bastion_turns"] ?? 0) > 0) {
+                _counter_dmg = max(5, floor(_counter_dmg * max(0.10, 1.0 - ((_atk[$ "ace_bastion_dmg_red_pct"] ?? 0) / 100.0))));
             }
         }
     }
@@ -6167,7 +7018,8 @@ step_battle_cinematic_tick = function() {
                 for (var _si = 0; _si < array_length(_def_hex_stk); _si++) {
                     var _su_sp = _def_hex_stk[_si];
                     if (_su_sp == _def || _su_sp.is_destroyed) continue;
-                    _su_sp.components.torso.cur = max(0, _su_sp.components.torso.cur - _spl_dmg);
+                    var _sp_u_dmg = max(5, floor(_spl_dmg * max(0.25, 1.0 + (get_unit_ace_aura_mods(_su_sp).splash_dmg_taken_pct / 100.0))));
+                    _su_sp.components.torso.cur = max(0, _su_sp.components.torso.cur - _sp_u_dmg);
                     _spl_hits++;
                     if (_su_sp.components.torso.cur <= 0) {
                         _su_sp.is_destroyed = true;
@@ -6530,7 +7382,8 @@ skip_battle_cinematic = function() {
             for (var _ski = 0; _ski < array_length(_sk_hex_stk); _ski++) {
                 var _su_sk = _sk_hex_stk[_ski];
                 if (_su_sk == _def || _su_sk.is_destroyed) continue;
-                _su_sk.components.torso.cur = max(0, _su_sk.components.torso.cur - _sk_spl);
+                var _sk_u_dmg = max(5, floor(_sk_spl * max(0.25, 1.0 + (get_unit_ace_aura_mods(_su_sk).splash_dmg_taken_pct / 100.0))));
+                _su_sk.components.torso.cur = max(0, _su_sk.components.torso.cur - _sk_u_dmg);
                 _sk_hits++;
                 if (_su_sk.components.torso.cur <= 0) {
                     _su_sk.is_destroyed = true;

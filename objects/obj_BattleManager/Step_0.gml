@@ -316,6 +316,19 @@ switch (state) {
     // A. PLAYER PHASE: Commander Orders
     // ---------------------------------------------------------------------
     case COMBAT_STATE.PLAYER_PHASE:
+        if (!srw_cutin.active) {
+            for (var _hi = 0; _hi < array_length(units); _hi++) {
+                var _hu = units[_hi];
+                if (_hu.team == "HOSTILE" && !_hu.is_destroyed && is_ace_overdrive_ready(_hu)) {
+                    var _h_sk = scr_ace_get_active_skill(_hu.ace_character_id);
+                    if (is_struct(_h_sk) && (_h_sk[$ "effect_type"] ?? "") != "DOUBLE_TURN_OVERDRIVE") {
+                        trigger_ace_active_skill(_hu);
+                        break;
+                    }
+                }
+            }
+            if (state != COMBAT_STATE.PLAYER_PHASE) exit;
+        }
         // Clicking units on the isometric battlefield (with Gihren's Greed Stack Cycling)
         if (_click && !_hud_blocked) {
             var _clicked_unit = false;
@@ -521,6 +534,7 @@ switch (state) {
                         add_floating_text(_z_sx, _z_sy - 48, "SONIC VERNIER OVERDRIVE!", make_color_rgb(80, 240, 255));
                         scr_vn_trigger_combat_intercom("ADM. HELMUT ZHAO [OBSERVER]", spr_portrait_zhao, "Look at those radar tracks! That Mobile Suit just out-accelerated our assault choppers in a standing burn - nothing in our fleet can catch it!", 230, make_color_rgb(100, 235, 195));
                     }
+                    check_proximity_cross_banter();
                     state = COMBAT_STATE.PLAYER_PHASE;
                     exit;
                 }
@@ -691,6 +705,10 @@ switch (state) {
     // E. AI PHASE: Hostile Syndicate Battlegroup Sequencing
     // ---------------------------------------------------------------------
     case COMBAT_STATE.AI_PHASE:
+        if (!hostile_turn_ace_ticked) {
+            hostile_turn_ace_ticked = true;
+            tick_team_ace_durations("HOSTILE");
+        }
         ai_action_timer++;
         if (ai_action_timer >= 28) {
             ai_action_timer = 0;
@@ -708,6 +726,16 @@ switch (state) {
 
             if (_found_actor) {
                 var _ai_u = units[ai_unit_index];
+
+                if (!srw_cutin.active && is_ace_overdrive_ready(_ai_u)) {
+                    trigger_ace_active_skill(_ai_u);
+                    if (state != COMBAT_STATE.AI_PHASE || _ai_u.is_destroyed) {
+                        ai_unit_index++;
+                        exit;
+                    }
+                }
+
+                var _ap_before = _ai_u.current_ap;
 
                 // Find closest living allied unit (or Nemesis Priority Target)
                 var _best_target = undefined;
@@ -837,17 +865,24 @@ switch (state) {
                                 _ai_u.current_ap -= min(_ai_u.current_ap, max(1, _m_cost));
                                 add_log("[HOSTILE ADVANCE] " + _ai_u.callsign + " maneuvers across terrain!");
                                 scr_audio_play_sfx(snd_mech_step, 0.75, 0.10);
+                                check_proximity_cross_banter();
                                 break;
                             }
                         }
                     }
                 }
 
-                ai_unit_index++;
+                if ((_ai_u[$ "ace_double_turn_ready"] ?? false) && _ap_before > _ai_u.current_ap && _ai_u.current_ap >= 2 && !_ai_u.is_destroyed && (state == COMBAT_STATE.AI_PHASE || state == COMBAT_STATE.ATTACK_EXECUTION)) {
+                    // Keep ai_unit_index on _ai_u for DOUBLE_TURN_OVERDRIVE bonus action
+                } else {
+                    ai_unit_index++;
+                }
             } else {
                 // Hostile Phase Complete -> Refresh Next Turn & Process Supply Lines
                 turn_number++;
                 if (check_combat_resolution()) exit;
+                tick_team_ace_durations("ALLIED");
+                hostile_turn_ace_ticked = false;
                 process_turn_supply("ALLIED");
                 process_turn_supply("HOSTILE");
                 if (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) {
@@ -869,11 +904,20 @@ switch (state) {
                 for (var u = 0; u < array_length(units); u++) {
                     var _u = units[u];
                     _u.current_ap = _u.max_ap;
+                    var _aura = (!_u.is_destroyed) ? get_unit_ace_aura_mods(_u) : { will_per_turn: 0, heat_disp_delta: 0, enemy_heat_per_turn: 0 };
                     var _hz_pen = (variable_instance_exists(id, "grid_hazards") && _u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows && grid_hazards[_u.grid_c][_u.grid_r] == 4) ? 6 : 0;
-                    var _eff_diss = max(4, _u.heat_dissipation - _hz_pen);
+                    var _eff_diss = max(4, _u.heat_dissipation - _hz_pen + _aura.heat_disp_delta);
                     _u.current_heat = max(0, _u.current_heat - _eff_diss);
                     if (_u.team == "ALLIED" && !_u.is_destroyed && variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SPEARHEAD_WEDGE" && (variable_struct_get(_u, "formation_role_idx") ?? 0) == 0) {
                         _u.current_heat = min((_u[$ "max_heat"] ?? 100) * 1.25, _u.current_heat + 4);
+                    }
+                    if (!_u.is_destroyed && _aura.enemy_heat_per_turn > 0) {
+                        var _mh_a = _u[$ "max_heat"] ?? 100;
+                        _u.current_heat = min(_mh_a * 1.25, _u.current_heat + _aura.enemy_heat_per_turn);
+                        if (_u.current_heat >= _mh_a) _u.is_overheated = true;
+                    }
+                    if (!_u.is_destroyed && _aura.will_per_turn != 0) {
+                        _u.will = clamp((_u[$ "will"] ?? 100) + _aura.will_per_turn, 50, _u[$ "max_will"] ?? 150);
                     }
                     if ((_u[$ "is_overheated"] ?? false) && _u.current_heat < (_u[$ "max_heat"] ?? 100) * 0.75) {
                         _u.is_overheated = false;
@@ -926,10 +970,20 @@ switch (state) {
                                     grid_c: _dc, grid_r: _drr, elev: grid_elev[_dc][_drr],
                                     visual_x: iso_to_screen_x(_dc, _drr, grid_elev[_dc][_drr], cam_x, cam_y, zoom),
                                     visual_y: iso_to_screen_y(_dc, _drr, grid_elev[_dc][_drr], cam_x, cam_y, zoom),
-                                    recoil_x: 0, recoil_y: 0, facing: 3, anim_state: "idle", anim_frame: 0, anim_timer: 0,
+                                    recoil_x: 0, recoil_y: 0, recoil_shake: 0, facing: 3, anim_state: "idle", anim_frame: 0, anim_speed: 0.18, anim_timer: 0,
                                     image_blend: make_color_rgb(255, 110, 140),
                                     max_ap: 4, current_ap: 4, move_range: 4, accuracy: 86, evasion: 30,
-                                    current_heat: 0, max_heat: 100, heat_dissipation: 25, is_destroyed: false, braced: false, hits_taken_this_turn: 0,
+                                    current_heat: 0, max_heat: 100, heat_dissipation: 25,
+                                    is_destroyed: false, braced: false, is_aimed_shot: false, is_overheated: false,
+                                    support_fire_used: false, support_def_used: false,
+                                    ew_lock_stacks: 0, hits_taken_this_turn: 0,
+                                    skill_acc_buff: 0, skill_dmg_buff: 0, skill_eva_buff: 0,
+                                    ace_skill_used: false, ace_perfect_evade_turns: 0, ace_double_turn_ready: false,
+                                    ace_character_id: "", ace_livery_color: c_white,
+                                    ace_bastion_turns: 0, ace_bastion_dmg_red_pct: 0, ace_bastion_counter_mult: 1.0,
+                                    ace_perfect_evade_counter_mult: 1.0,
+                                    ace_overdrive_turns: 0, ace_overdrive_dmg_mult: 1.0, ace_overdrive_crit_pct: 0, ace_overdrive_evasion_pct: 0,
+                                    ace_armor_shred_pct: 0, ace_salvage_bonus_pct: 0,
                                     components: {
                                         torso: { cur: 140, max: 140, armor: 18, intact: true },
                                         arm_left: { cur: 80, max: 80, armor: 12, intact: true },
@@ -978,6 +1032,7 @@ switch (state) {
                     }
                 }
 
+                check_proximity_cross_banter();
                 state = COMBAT_STATE.PLAYER_PHASE;
             }
         }
@@ -1085,7 +1140,12 @@ switch (state) {
                     team: "HOSTILE",
                     is_nemesis: true,
                     nemesis_target_id: "ALLIED_0",
+                    character_id: incursion_data.nemesis_id,
+                    faction_id: incursion_data.faction_id,
                     mech_type: _type,
+                    squad_type: "SUPER_ACE",
+                    squad_members_count: 1,
+                    squad_max_count: 1,
                     grid_c: _tc,
                     grid_r: _tr,
                     elev: grid_elev[_tc][_tr],
@@ -1100,6 +1160,30 @@ switch (state) {
                     accuracy: 94,
                     evasion: 55,
                     braced: false,
+                    is_aimed_shot: false,
+                    is_overheated: false,
+                    support_fire_used: false,
+                    support_def_used: false,
+                    ew_lock_stacks: 0,
+                    hits_taken_this_turn: 0,
+                    skill_acc_buff: 0,
+                    skill_dmg_buff: 0,
+                    skill_eva_buff: 0,
+                    ace_skill_used: false,
+                    ace_perfect_evade_turns: 0,
+                    ace_double_turn_ready: false,
+                    ace_character_id: "",
+                    ace_livery_color: c_white,
+                    ace_bastion_turns: 0,
+                    ace_bastion_dmg_red_pct: 0,
+                    ace_bastion_counter_mult: 1.0,
+                    ace_perfect_evade_counter_mult: 1.0,
+                    ace_overdrive_turns: 0,
+                    ace_overdrive_dmg_mult: 1.0,
+                    ace_overdrive_crit_pct: 0,
+                    ace_overdrive_evasion_pct: 0,
+                    ace_armor_shred_pct: 0,
+                    ace_salvage_bonus_pct: 0,
                     components: create_components(850, 520, 680, 240, 310, 36),
                     weapons: [
                         { name: "Nemesis Overcharged Cannon", short_name: "120MM SABOT", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 16, range_min: 1, range_max: 7, damage: 220, anim_state: "fire_rifle", desc: "Overcharged sabot with explosive breach." },
@@ -1117,6 +1201,8 @@ switch (state) {
                     image_blend: make_color_rgb(255, 90, 80),
                     is_destroyed: false
                 };
+
+                init_unit_ace_fantasy(_nem_u);
 
                 if (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) {
                     _nem_u.components.torso.cur = floor(_nem_u.components.torso.max * 0.80);
