@@ -259,11 +259,11 @@ hover_r = screen_to_iso_row(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 
 // Check if mouse is hovering over interactive HUD regions (Responsive to live _gw/_gh & stack_drawer_x)
 var _cur_gh = display_get_gui_height();
-var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 132 : 88;
+var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 156 : 88;
 var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24);
 
-// Snappy 1-Click Combat Stance Hotkey [V] (cycles VOLLEY -> CHARGE -> DEFEND)
-if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("V"))) {
+// Snappy 1-Click Combat Stance Hotkey [X] (cycles VOLLEY -> CHARGE -> DEFEND)
+if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("X"))) {
     if (selected_combat_stance == "VOLLEY") selected_combat_stance = "CHARGE";
     else if (selected_combat_stance == "CHARGE") selected_combat_stance = "DEFEND";
     else selected_combat_stance = "VOLLEY";
@@ -380,7 +380,7 @@ switch (state) {
             if (unit_has_ew_ping(_ew_sel) && _ew_sel.current_ap >= 2) {
                 state = COMBAT_STATE.EW_PING_MODE;
                 scr_audio_play_ui("click");
-                add_log("[EW PING] Click a hostile unit (Lock-On) or hex (ECM_CHAFE_CLOUD) within range.");
+                add_log("[EW PING] Click a hostile unit (Lock-On) or hex (ECM Chaff Cloud) within range.");
             } else {
                 scr_audio_play_ui("cancel");
                 add_log("[EW PING] Requires Recon/EW unit with >= 2 AP!");
@@ -675,7 +675,7 @@ switch (state) {
                 var _best_dist = 999;
 
                 // Nemesis Threat Priority Override (Document 19)
-                if (variable_struct_get(_ai_u, "is_nemesis") == true) {
+                if (variable_struct_get(_ai_u, "is_nemesis") == true && variable_struct_exists(_ai_u, "nemesis_target_id") && _ai_u.nemesis_target_id != "") {
                     for (var u = 0; u < array_length(units); u++) {
                         if (units[u].id == _ai_u.nemesis_target_id && !units[u].is_destroyed) {
                             _best_target = units[u];

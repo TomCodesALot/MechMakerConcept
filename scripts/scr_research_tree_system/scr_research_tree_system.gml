@@ -1590,6 +1590,7 @@ function scr_draw_hoi4_tech_icon(_ix, _iy, _sz, _tech, _accent_col) {
 function scr_research_add_eureka(_category, _boost_ratio = 0.25) {
     if (!instance_exists(obj_GameManager)) return false;
     var _pts = max(10, floor(_boost_ratio * 120));
+    if (!variable_instance_exists(obj_GameManager, "rd_points")) obj_GameManager.rd_points = 0;
     obj_GameManager.rd_points += _pts;
     if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
         array_push(obj_GameManager.last_turn_events, "★ COMBAT EUREKA [" + string_upper(string(_category)) + "]: +" + string(_pts) + " R&D Telemetry Points!");

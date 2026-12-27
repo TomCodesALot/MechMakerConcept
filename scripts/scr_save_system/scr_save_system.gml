@@ -21,6 +21,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
             _save_data.game_state = {
                 funds: obj_GameManager.funds,
                 escrow_funds: obj_GameManager.escrow_funds,
+                rd_points: (variable_instance_exists(obj_GameManager, "rd_points") ? obj_GameManager.rd_points : 0),
                 current_turn: obj_GameManager.current_turn,
                 current_cycle_year: obj_GameManager.current_cycle_year,
                 current_cycle_day: obj_GameManager.current_cycle_day,
@@ -232,6 +233,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             var _gs = _save_data.game_state;
             if (variable_struct_exists(_gs, "funds")) obj_GameManager.funds = _gs.funds;
             if (variable_struct_exists(_gs, "escrow_funds")) obj_GameManager.escrow_funds = _gs.escrow_funds;
+            if (variable_struct_exists(_gs, "rd_points") && is_numeric(_gs.rd_points)) obj_GameManager.rd_points = _gs.rd_points;
+            else obj_GameManager.rd_points = 0;
             if (variable_struct_exists(_gs, "current_turn")) obj_GameManager.current_turn = _gs.current_turn;
             if (variable_struct_exists(_gs, "current_cycle_year")) obj_GameManager.current_cycle_year = _gs.current_cycle_year;
             if (variable_struct_exists(_gs, "current_cycle_day")) obj_GameManager.current_cycle_day = _gs.current_cycle_day;

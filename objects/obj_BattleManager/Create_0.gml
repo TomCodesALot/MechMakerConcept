@@ -2126,6 +2126,24 @@ for (var i = 0; i < array_length(units); i++) {
 
 // Tactical Radio Comms Opening Intercom Bark (Doc 52)
 var _is_board_ctx = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_boarding_defense") && _combat_ctx.is_boarding_defense);
+if (_is_board_ctx) {
+    // Beat 3 Maiden Boarding Defense: deploy only the player's active sortie prototype(s) (solo maiden sortie)
+    var _bd_keep = 1;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "selected_sortie_indices") && is_array(obj_GameManager.selected_sortie_indices)) {
+        _bd_keep = clamp(array_length(obj_GameManager.selected_sortie_indices), 1, 4);
+    }
+    var _bd_kept = 0;
+    for (var _bdi = 0; _bdi < array_length(units); _bdi++) {
+        if (units[_bdi].team == "ALLIED") {
+            if (_bd_kept < _bd_keep) {
+                _bd_kept++;
+            } else {
+                array_delete(units, _bdi, 1);
+                _bdi--;
+            }
+        }
+    }
+}
 if ((is_undefined(_combat_ctx) || !variable_struct_exists(_combat_ctx, "is_prologue") || !_combat_ctx.is_prologue) && !_is_board_ctx && array_length(units) > 0) {
     var _first_enemy = undefined;
     for (var u = 0; u < array_length(units); u++) {
@@ -2499,7 +2517,7 @@ if (instance_exists(obj_GameManager)) {
                         if (units[_bu].team == "HOSTILE") { _b_enemy = units[_bu]; break; }
                     }
                     var _b_port = (!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "portrait") && sprite_exists(_b_enemy.portrait)) ? _b_enemy.portrait : ((!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "sprite_asset") && sprite_exists(_b_enemy.sprite_asset)) ? _b_enemy.sprite_asset : spr_veh_syndicate_technical_idle);
-                    scr_vn_trigger_combat_intercom("HYENA RAIDER LEAD [BOARDING FORCE]", _b_port, "WHAT THE HELL IS THAT?! A walking armored giant just breached the apron?! Open fire with everything—stop that thing!", 220, make_color_rgb(255, 130, 75));
+                    scr_vn_trigger_combat_intercom("HYENA RAIDER LEAD [BOARDING FORCE]", _b_port, "WHAT THE HELL IS THAT?! A walking armored giant just breached the apron?! Open fire with everything -- stop that thing!", 220, make_color_rgb(255, 130, 75));
                     add_log("[HEPHAESTUS FORGE OS] TACTICAL LOCK ENGAGED: First bipedal Mobile Suit sortie vs. conventional Hyena raiders. Break the boarding spearhead!");
                 }
             }
@@ -2954,6 +2972,7 @@ if (instance_exists(obj_GameManager)) {
             if (!variable_struct_exists(_su, "spirit_mirage")) _su.spirit_mirage = false;
             if (!variable_struct_exists(_su, "spirit_valor")) _su.spirit_valor = false;
             if (!variable_struct_exists(_su, "max_will")) _su.max_will = 150;
+            if (!variable_struct_exists(_su, "nemesis_target_id")) _su.nemesis_target_id = "";
             if (!variable_struct_exists(_su, "support_def_used")) _su.support_def_used = false;
             if (!variable_struct_exists(_su, "ew_lock_stacks")) _su.ew_lock_stacks = 0;
             if (!variable_struct_exists(_su, "power_output")) _su.power_output = 12;
@@ -2989,6 +3008,15 @@ if (instance_exists(obj_GameManager)) {
                     _eu.pilot_rank = "ACE";
                     _eu.is_pilot_ace = true;
                     _eu.is_nemesis = true;
+                    _eu.nemesis_target_id = "";
+                    if (_named_rv.vendetta_pilot_id != "") {
+                        for (var _vt_i = 0; _vt_i < array_length(units); _vt_i++) {
+                            if (units[_vt_i].team == "ALLIED" && !units[_vt_i].is_destroyed && (variable_struct_get(units[_vt_i], "character_id") ?? "") == _named_rv.vendetta_pilot_id) {
+                                _eu.nemesis_target_id = units[_vt_i].id;
+                                break;
+                            }
+                        }
+                    }
                     _eu.is_named_rival = true;
                     _eu.rival_id = _named_rv.rival_id;
                     _eu.vendetta_pilot_id = _named_rv.vendetta_pilot_id;
@@ -6324,11 +6352,6 @@ draw_battle_cinematic_stage = function() {
         draw_circle(_gw * 0.72, _gh * 1.05, 432, true);
         draw_set_alpha(1.0);
 
-        draw_set_color(make_color_rgb(20, 32, 54));
-        draw_rectangle(240, 210, 480, 265, false);
-        draw_set_color(make_color_rgb(40, 65, 105));
-        draw_rectangle(240, 210, 480, 265, true);
-
         for (var i = 0; i < 70; i++) {
             var _sx = (i * 197 + 53) % _gw;
             var _sy = _top_y + ((i * 131 + 29) % max(1, _bot_y - _top_y));
@@ -6621,6 +6644,38 @@ draw_battle_cinematic_stage = function() {
     if (_shut >= 60) {
         var _hud_h = 100;
         var _hud_y = _bot_y + 8;
+        var _cursor = ((current_time / 250) % 2 >= 1) ? "_" : " ";
+
+        // Helper: Resolve human-readable unit display name (never show raw IDs like VEH_SYNDICATE_TECHNICAL)
+        var _fmt_clash_unit_name = function(_u_st) {
+            var _raw = string(variable_struct_get(_u_st, "mech_type") ?? "");
+            var _db_u = scr_ms_db_get_unit(_raw);
+            if (is_undefined(_db_u)) _db_u = scr_ms_db_get_unit("ms_" + _raw);
+            if (!is_undefined(_db_u) && variable_struct_exists(_db_u, "name")) return _db_u.name;
+            var _low = string_lower(_raw);
+            if (_low == "pmc_aegis_visor") return "GHA-00 Aegis Prototype";
+            if (_low == "pmc_colossus_forge") return "Hephaestus Sentry Frame";
+            if (_low == "ironclad") return "GHA-07 Ironclad";
+            if (_low == "aether") return "OC-A01 Aether Striker";
+            if (_low == "muramasa") return "ZX-M03 Muramasa";
+            if (_low == "siegebreaker") return "TH-S01 Siegebreaker";
+            if (_low == "hyena") return "RS-H12 Hyena";
+            var _clean = string_replace_all(_raw, "_", " ");
+            if (string_copy(_low, 1, 4) == "veh " || string_copy(_low, 1, 4) == "inf ") {
+                _clean = string_delete(_clean, 1, 4);
+            } else if (string_copy(_low, 1, 3) == "ms ") {
+                _clean = string_delete(_clean, 1, 3);
+            }
+            var _words = string_split(_clean, " ");
+            var _out = "";
+            for (var _wi = 0; _wi < array_length(_words); _wi++) {
+                var _wd = _words[_wi];
+                if (_wd == "") continue;
+                var _cap = string_upper(string_copy(_wd, 1, 1)) + string_lower(string_delete(_wd, 1, 1));
+                _out += (_out == "" ? "" : " ") + _cap;
+            }
+            return (_out != "") ? _out : "Mobile Suit";
+        };
 
         // 1. LEFT COCKPIT (ATTACKER)
         var _atk_panel_w = 460;
@@ -6632,17 +6687,30 @@ draw_battle_cinematic_stage = function() {
             draw_rectangle(24, _hud_y + 10, 24 + 80, _hud_y + 10 + 80, true);
         }
 
+        var _atk_txt_x = 112;
+        var _atk_txt_max_w = max(120, (16 + _atk_panel_w - 10) - _atk_txt_x);
+
         // Attacker Pilot & Expression Badge
         var _expr_col = (battle_cinematic.atk_expr == "CRITICAL_SUCCESS") ? make_color_rgb(255, 220, 60) : ((battle_cinematic.atk_expr == "TAKING_HIT") ? make_color_rgb(255, 80, 80) : make_color_rgb(60, 240, 120));
+        var _atk_hdr = "[" + battle_cinematic.atk_expr + "] " + _atk.pilot_name;
+        var _atk_hdr_sc = min(0.90, _atk_txt_max_w / max(1, string_width(_atk_hdr)));
         draw_set_color(_expr_col);
-        draw_text(112, _hud_y + 8, "[" + battle_cinematic.atk_expr + "] " + _atk.pilot_name);
-        draw_set_color(make_color_rgb(180, 210, 240));
-        draw_text(112, _hud_y + 24, _atk.callsign + " | " + string_upper(_atk.mech_type));
+        draw_text_transformed(_atk_txt_x, _hud_y + 6, _atk_hdr, _atk_hdr_sc, _atk_hdr_sc, 0);
 
-        // Radio Bark Ticker
-        var _cursor = ((current_time / 250) % 2 >= 1) ? "_" : " ";
+        var _atk_disp_name = _fmt_clash_unit_name(_atk);
+        var _atk_sub_txt = _atk.callsign + " | " + _atk_disp_name;
+        var _atk_sub_sc = min(0.82, _atk_txt_max_w / max(1, string_width(_atk_sub_txt)));
+        draw_set_color(make_color_rgb(180, 210, 240));
+        draw_text_transformed(_atk_txt_x, _hud_y + 21, _atk_sub_txt, _atk_sub_sc, _atk_sub_sc, 0);
+
+        // Radio Bark Ticker (wrapped cleanly inside left panel before center telemetry box)
+        var _atk_bark_txt = "> " + chr(34) + battle_cinematic.atk_radio_bark + _cursor + chr(34);
+        var _atk_bark_sc = 0.72;
+        if (string_height_ext(_atk_bark_txt, 14, floor(_atk_txt_max_w / _atk_bark_sc)) * _atk_bark_sc > 24) {
+            _atk_bark_sc = 0.62;
+        }
         draw_set_color(make_color_rgb(60, 240, 120));
-        draw_text(112, _hud_y + 42, "> " + chr(34) + battle_cinematic.atk_radio_bark + _cursor + chr(34));
+        draw_text_ext_transformed(_atk_txt_x, _hud_y + 37, _atk_bark_txt, 14, floor(_atk_txt_max_w / _atk_bark_sc), _atk_bark_sc, _atk_bark_sc, 0);
 
         // 5 Front Mission Limb Bars (Attacker)
         var _parts = ["head", "torso", "arm_left", "arm_right", "legs"];
@@ -6668,22 +6736,37 @@ draw_battle_cinematic_stage = function() {
         // 2. RIGHT COCKPIT (DEFENDER)
         var _def_panel_w = 460;
         var _def_px = _gw - _def_panel_w - 16;
+        var _portrait_x = _gw - 104;
         scr_draw_snes_panel(_def_px, _hud_y, _def_panel_w, _hud_h, "", -1, false, 0.04);
 
         if (sprite_exists(battle_cinematic.def_portrait)) {
-            draw_sprite_ext(battle_cinematic.def_portrait, 0, _gw - 104, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
+            draw_sprite_ext(battle_cinematic.def_portrait, 0, _portrait_x, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
             draw_set_color(make_color_rgb(255, 80, 80));
-            draw_rectangle(_gw - 104, _hud_y + 10, _gw - 104 + 80, _hud_y + 10 + 80, true);
+            draw_rectangle(_portrait_x, _hud_y + 10, _portrait_x + 80, _hud_y + 10 + 80, true);
         }
 
-        var _d_expr_col = (battle_cinematic.def_expr == "CRIPPLED") ? make_color_rgb(255, 50, 50) : ((battle_cinematic.def_expr == "EVADED") ? make_color_rgb(80, 240, 255) : make_color_rgb(255, 140, 80));
-        draw_set_color(_d_expr_col);
-        draw_text(_def_px + 14, _hud_y + 8, "[" + battle_cinematic.def_expr + "] " + _def.pilot_name);
-        draw_set_color(make_color_rgb(180, 210, 240));
-        draw_text(_def_px + 14, _hud_y + 24, _def.callsign + " | " + string_upper(_def.mech_type));
+        var _def_txt_x = _def_px + 14;
+        var _def_txt_max_w = max(120, (_portrait_x - 12) - _def_txt_x);
 
+        var _d_expr_col = (battle_cinematic.def_expr == "CRIPPLED") ? make_color_rgb(255, 50, 50) : ((battle_cinematic.def_expr == "EVADED") ? make_color_rgb(80, 240, 255) : make_color_rgb(255, 140, 80));
+        var _def_hdr = "[" + battle_cinematic.def_expr + "] " + _def.pilot_name;
+        var _def_hdr_sc = min(0.90, _def_txt_max_w / max(1, string_width(_def_hdr)));
+        draw_set_color(_d_expr_col);
+        draw_text_transformed(_def_txt_x, _hud_y + 6, _def_hdr, _def_hdr_sc, _def_hdr_sc, 0);
+
+        var _def_disp_name = _fmt_clash_unit_name(_def);
+        var _def_sub_txt = _def.callsign + " | " + _def_disp_name;
+        var _def_sub_sc = min(0.80, _def_txt_max_w / max(1, string_width(_def_sub_txt)));
+        draw_set_color(make_color_rgb(180, 210, 240));
+        draw_text_ext_transformed(_def_txt_x, _hud_y + 21, _def_sub_txt, 14, floor(_def_txt_max_w / _def_sub_sc), _def_sub_sc, _def_sub_sc, 0);
+
+        var _def_bark_txt = "> " + chr(34) + battle_cinematic.def_radio_bark + _cursor + chr(34);
+        var _def_bark_sc = 0.72;
+        if (string_height_ext(_def_bark_txt, 14, floor(_def_txt_max_w / _def_bark_sc)) * _def_bark_sc > 24) {
+            _def_bark_sc = 0.62;
+        }
         draw_set_color(make_color_rgb(255, 180, 60));
-        draw_text(_def_px + 14, _hud_y + 42, "> " + chr(34) + battle_cinematic.def_radio_bark + _cursor + chr(34));
+        draw_text_ext_transformed(_def_txt_x, _hud_y + 37, _def_bark_txt, 14, floor(_def_txt_max_w / _def_bark_sc), _def_bark_sc, _def_bark_sc, 0);
 
         // 5 Front Mission Limb Bars (Defender)
         for (var p = 0; p < 5; p++) {
@@ -6711,20 +6794,29 @@ draw_battle_cinematic_stage = function() {
         // 3. CENTER COMBAT COMPUTER TERMINAL
         var _cen_x = 484;
         var _cen_w = _def_px - _cen_x - 12;
+        var _cen_txt_max_w = max(120, _cen_w - 24);
         scr_draw_snes_panel(_cen_x, _hud_y, _cen_w, _hud_h, "TACTICAL TELEMETRY", make_color_rgb(0, 200, 255), false);
 
+        var _ord_txt = "ORDNANCE: " + battle_cinematic.weapon.name;
+        var _ord_sc = min(0.86, _cen_txt_max_w / max(1, string_width(_ord_txt)));
         draw_set_color(make_color_rgb(255, 215, 80));
-        draw_text(_cen_x + 12, _hud_y + 24, "ORDNANCE: " + battle_cinematic.weapon.name);
+        draw_text_transformed(_cen_x + 12, _hud_y + 34, _ord_txt, _ord_sc, _ord_sc, 0);
+
+        var _hit_txt = "HIT: " + string(battle_cinematic.hit_chance) + "% | EVADE: " + string(_def.evasion) + "%";
+        var _hit_sc = min(0.84, _cen_txt_max_w / max(1, string_width(_hit_txt)));
         draw_set_color(make_color_rgb(160, 200, 240));
-        draw_text(_cen_x + 12, _hud_y + 42, "HIT: " + string(battle_cinematic.hit_chance) + "% | EVADE: " + string(_def.evasion) + "%");
+        draw_text_transformed(_cen_x + 12, _hud_y + 50, _hit_txt, _hit_sc, _hit_sc, 0);
+
+        var _dmg_txt = "CALC DMG: " + string(battle_cinematic.mitigated_dmg) + " " + battle_cinematic.flank_tag + " " + battle_cinematic.elev_tag;
+        var _dmg_sc = min(0.84, _cen_txt_max_w / max(1, string_width(_dmg_txt)));
         draw_set_color(make_color_rgb(80, 240, 120));
-        draw_text(_cen_x + 12, _hud_y + 60, "CALC DMG: " + string(battle_cinematic.mitigated_dmg) + " " + battle_cinematic.flank_tag + " " + battle_cinematic.elev_tag);
+        draw_text_transformed(_cen_x + 12, _hud_y + 66, _dmg_txt, _dmg_sc, _dmg_sc, 0);
 
         // Fast-Forward Key hint
         var _sk_pulse = 0.7 + 0.3 * sin(current_time * 0.008);
         draw_set_color(make_color_rgb(0, 210, 255));
         draw_set_alpha(_sk_pulse);
-        draw_text(_cen_x + 12, _hud_y + 78, "[SPACE / CLICK] FAST-FORWARD >>");
+        draw_text_transformed(_cen_x + 12, _hud_y + 82, "[SPACE / CLICK] FAST-FORWARD >>", 0.80, 0.80, 0);
         draw_set_alpha(1.0);
     }
 };
@@ -6850,8 +6942,8 @@ apply_ew_ping = function(_atk, _c, _r) {
     } else {
         grid_hazards[_c][_r] = 4; // ECM_CHAFE_CLOUD
         grid_hazard_timers[_c][_r] = 2;
-        add_log("[EW PING] Deployed 2-turn ECM_CHAFE_CLOUD at (" + string(_c) + ", " + string(_r) + ") (-20% Ranged Hit, -6 Beam Heat Disp)!");
-        add_floating_text(_px_e, _py_e - 42, "ECM_CHAFE_CLOUD [2T]", make_color_rgb(120, 235, 255));
+        add_log("[EW PING] Deployed 2-turn ECM Chaff Cloud at (" + string(_c) + ", " + string(_r) + ") (-20% Ranged Hit, -6 Beam Heat Disp)!");
+        add_floating_text(_px_e, _py_e - 42, "ECM CHAFF [2T]", make_color_rgb(120, 235, 255));
     }
     scr_audio_play_ui("confirm");
     recalculate_moves();

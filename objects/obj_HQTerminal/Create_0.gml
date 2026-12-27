@@ -73,6 +73,69 @@ patron_summons_modal = false; // Fires right after winning the Beat 3 Pirate Boa
 war_ledger_open = false;      // HOI4-Style Sol Population, Manpower & War Score Ledger Modal
 audience_faction_id = "";     // Pass E: Active Civ-Style Faction Leader Diplomatic Audience Room
 field_guide_open = false;     // Pass I: Compact [?] Tactical & Foundry Field Guide Modal
+field_guide_page = 0;         // Paginated Field Guide (0 = Core Systems, 1 = Advanced Systems)
+
+format_display_label = function(_raw) {
+    var _s = string(_raw);
+    if (_s == "mat_tungsten") return "Tungsten";
+    if (_s == "mat_silica_carb") return "Silica Carbide";
+    if (_s == "mat_tritium") return "Tritium";
+    if (_s == "mat_syn_flux") return "Synthetic Flux";
+    if (_s == "mat_titanium") return "Titanium";
+    if (_s == "OIL_QUENCH") return "Oil Quench";
+    if (_s == "CRYO_LN2") return "Cryo LN2";
+    if (_s == "PLASMA_ANNEAL") return "Plasma Anneal";
+    if (_s == "MAGNETIC_PULSE") return "Magnetic Pulse";
+    if (_s == "ARC_SMELT") return "Arc Smelt";
+    if (_s == "VACUUM_INDUCTION") return "Vacuum Induction";
+    if (_s == "PLASMA_SINTERING") return "Plasma Sintering";
+    if (_s == "CRYO_QUENCH") return "Cryo Quench";
+    if (_s == "KINETIC_RICOCHET") return "Kinetic Ricochet";
+    if (_s == "KINETIC_HARDENED") return "Kinetic Hardened";
+    if (_s == "FEATHERWEIGHT_VERNIER") return "Featherweight Vernier";
+    if (_s == "BEAM_AMPLIFIER") return "Beam Amplifier";
+    if (_s == "STEALTH_RAM") return "Stealth RAM";
+    if (_s == "THERMAL_SUPERCONDUCTOR") return "Thermal Superconductor";
+    if (_s == "ABLATIVE_ARMOR") return "Ablative Armor";
+    if (_s == "CRYO_DISSIPATOR") return "Cryo Dissipator";
+    if (_s == "HIGH_DENSITY_BALLISTIC") return "High-Density Ballistic";
+    if (_s == "alloy_vanguard_comp") return "Vanguard Composite";
+    if (_s == "alloy_hyperion_matrix") return "Hyperion Matrix";
+    if (_s == "alloy_aerosteel_flux") return "AeroSteel Flux";
+    if (_s == "alloy_adamantine_carbide") return "Adamantine Carbide";
+    if (_s == "alloy_chobham_reactive") return "Chobham Reactive";
+    if (_s == "alloy_reactive_damascus") return "Reactive Damascus";
+    if (_s == "alloy_tachyon_superalloy") return "Tachyon Superalloy";
+    if (_s == "alloy_lunar_aerogel") return "Lunar Aerogel";
+    if (_s == "alloy_sol_ferrite") return "Sol Ferrite";
+    if (_s == "alloy_scrapper_slag") return "Scrapper Slag";
+    if (_s == "alloy_carbon_nanoweave") return "Carbon Nanoweave";
+    if (_s == "alloy_solar_crimson") return "Solar Crimson";
+    if (_s == "alloy_depleted_actinide") return "Depleted Actinide";
+    if (_s == "faction_a" || _s == "FACTION_A") return "Terran";
+    if (_s == "faction_b" || _s == "FACTION_B") return "Colonies";
+    if (_s == "faction_c" || _s == "FACTION_C") return "Syndicate";
+    if (_s == "faction_d" || _s == "FACTION_D") return "Zaibatsu";
+    if (_s == "faction_e" || _s == "FACTION_E") return "Sidereal";
+    if (_s == "faction_f" || _s == "FACTION_F") return "Tharsis";
+    if (_s == "pmc" || _s == "PMC") return "PMC";
+    if (_s == "SHELL_SHOCK") return "Shell Shock";
+    if (_s == "HYPER_VIGILANCE") return "Hyper-Vigilance";
+    if (_s == "PHANTOM_PAIN") return "Phantom Pain";
+    if (_s == "CYBER_REFLEX_SPLICE") return "Cyber Reflex Splice";
+    return string_replace_all(_s, "_", " ");
+};
+
+get_war_node_pos = function(_t, _rad_x, _rad_y, _rad_w, _rad_h, _is_global_earth) {
+    var _gx_scale = (_rad_w - 24) / 1376.0;
+    var _gy_scale = (_rad_h - 38) / 768.0;
+    var _raw_x = (_is_global_earth && variable_struct_exists(_t, "global_map_x")) ? (_rad_x + 12 + floor(_t.global_map_x * _gx_scale)) : (_rad_x + 40 + floor(_t.map_x * 1.34));
+    var _raw_y = (_is_global_earth && variable_struct_exists(_t, "global_map_y")) ? (_rad_y + 26 + floor(_t.global_map_y * _gy_scale)) : (_rad_y + 48 + floor(_t.map_y * 1.48));
+    return {
+        x: clamp(_raw_x, _rad_x + 56, _rad_x + _rad_w - 56),
+        y: clamp(_raw_y, _rad_y + 52, _rad_y + _rad_h - 38)
+    };
+};
 if (dev_fast_boot_to_war_map && instance_exists(obj_GameManager)) {
     obj_GameManager.has_dismissed_title_screen = true;
     obj_GameManager.has_completed_intro = true;
@@ -247,7 +310,7 @@ save_custom_blueprint = function() {
     show_toast("ARCHIVED TO CANONICAL BLUEPRINTS: " + assembly_custom_name + " (" + _code + ")!", c_lime);
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2) {
         obj_GameManager.advance_tutorial_step();
-        show_toast("★ STEP 2 COMPLETE: GHA-07 PROTOTYPE ASSEMBLED! REPORT TO WAR MAP [1] ★", make_color_rgb(60, 240, 140));
+        show_toast("* STEP 2 COMPLETE: GHA-07 PROTOTYPE ASSEMBLED! REPORT TO WAR MAP [1] *", make_color_rgb(60, 240, 140));
     }
     return true;
 };
@@ -470,9 +533,11 @@ crucible_load_mat = function(_mat_id) {
         if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
             volatility_meter = min(65, volatility_meter + 10.0);
         }
-        show_toast("HOPPER LOADED: +1 " + _mat_id, c_lime);
+        var _mat_disp = format_display_label(_mat_id);
+        show_toast("HOPPER LOADED: +1 " + _mat_disp, c_lime);
     } else {
-        show_toast("INVENTORY DEPLETED: No " + _mat_id + " in warehouse!", c_red);
+        var _mat_disp_miss = format_display_label(_mat_id);
+        show_toast("INVENTORY DEPLETED: No " + _mat_disp_miss + " in warehouse!", c_red);
     }
 };
 
@@ -526,7 +591,7 @@ crucible_execute_synthesis = function() {
             crucible_batch.mat_tungsten = 0;
             crucible_batch.mat_silica_carb = 0;
             obj_GameManager.add_raw_material("item_slag", 1);
-            crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550°C — carbon burned off!");
+            crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550°C -- carbon burned off!");
             show_toast("OVERHEAT FAILURE: Carbon burned off -> Contaminated into Slag!", c_red);
             return;
         }
@@ -553,7 +618,7 @@ crucible_execute_synthesis = function() {
             alloy_spec_modal = {
                 alloy_id: "alloy_vanguard_comp", name: "Vanguard Composite", grade: _q_grd, qty: _q_yield,
                 armor_hp: 950, thermal_rate: 35, density_g_cm3: 9.2, superconductivity: 0.25,
-                primary_trait: "KINETIC_HARDENED", field_verdict: "+30% Kinetic Armor Plating — proven frontline chassis steel!",
+                primary_trait: "KINETIC_HARDENED", field_verdict: "+30% Kinetic Armor Plating -- proven frontline chassis steel!",
                 color: make_color_rgb(130, 145, 165), is_new: _was_new_m1, is_custom: false, patented: false
             };
         }
@@ -1036,28 +1101,28 @@ trial_faction_theater = {
         rival_sender: "The Outer Colonies",
         s0_obs_hit: [
             "First 120mm sabot away. Let's see how this PMC plate handles real steel.",
-            "Wait—zero penetration on impact two?! Vance, verify the propellant charge!",
+            "Wait--zero penetration on impact two?! Vance, verify the propellant charge!",
             "Three direct Mammoth rounds deflected! Our entire armored corps is obsolete!"
         ],
         s0_off_hit: [
-            "VANCE: Impact confirmed on chest plate — telemetry reads ZERO spalling!",
+            "VANCE: Impact confirmed on chest plate -- telemetry reads ZERO spalling!",
             "VANCE: General, the tungsten penetrator shattered cleanly on contact!",
             "VANCE: Hull sensors flatline at 100%! It didn't even scratch the primer!"
         ],
         s0_obs_dent: [
             "Round one bit into the skirt armor. Standard metallurgical stress.",
-            "Plate is buckling slightly — staying upright under sustained tank fire.",
+            "Plate is buckling slightly -- staying upright under sustained tank fire.",
             "It survived the battery, though our workshops will want thicker ERA blocks."
         ],
         s1_beats: [
             "Stage 2: Vernier Sprint! Outrun a Skyhammer wing or stay a garrison brick.",
-            "Look at that thruster wash — it's closing the gap on full afterburner!",
+            "Look at that thruster wash -- it's closing the gap on full afterburner!",
             "INCREDIBLE! It just blew past our assault gunships at ground level!"
         ],
         s1_off: "VANCE: Doppler radar lost track at Mach-burst! Ground crews are cheering!",
         s2_beats: [
             "Stage 3: Saturation barrage & thermal soak! Hammer those actuators!",
-            "Continuous impacts — zero hydraulic bleed, zero knee-joint buckle!",
+            "Continuous impacts -- zero hydraulic bleed, zero knee-joint buckle!",
             "Reactor temp is ice-cold! That frame could fight a 72-hour siege!"
         ],
         s2_off: "VANCE: Core output nominal! Not a single micro-fracture on the frame!",
@@ -1066,7 +1131,7 @@ trial_faction_theater = {
             "Tight grouping! Look at the muzzle stabilization on that burst!",
             "TARGET VAPORIZED! One salvo punched clean through a heavy Ironclad!"
         ],
-        s3_off: "VANCE: Range clear — nothing left of the target hulk except molten slag!",
+        s3_off: "VANCE: Range clear -- nothing left of the target hulk except molten slag!",
         verdict_s: "Sign the paper NOW before Colony scouts get wind of this alloy.",
         verdict_a: "Solid battlefield iron. Put our crest on the pauldron and ship them.",
         verdict_b: "Passable for garrison duty. We'll authorize a limited field batch."
@@ -1083,23 +1148,23 @@ trial_faction_theater = {
         rival_id: "faction_a",
         rival_sender: "The Terran Coalition",
         s0_obs_hit: [
-            "Rail-battery, fire! Our pilots die in paper cans — show me real protection!",
+            "Rail-battery, fire! Our pilots die in paper cans -- show me real protection!",
             "By the Belt... that round ricocheted straight back into the void!",
             "Three hyper-velocity slugs and it hasn't shifted a millimeter! Give us that hull!"
         ],
         s0_off_hit: [
-            "LIN: Hyper-velocity impact — armor integrity holding at 100%!",
+            "LIN: Hyper-velocity impact -- armor integrity holding at 100%!",
             "LIN: Admiral! The sabot bounced off the torso slope completely intact!",
             "LIN: If our Phobos squadrons had this alloy, the blockade would break tonight!"
         ],
         s0_obs_dent: [
-            "Clean hit — plating dented, but the cockpit pod stayed sealed.",
+            "Clean hit -- plating dented, but the cockpit pod stayed sealed.",
             "Holding pressure in vacuum conditions. Better than standard Aether foil.",
             "Took the barrage upright. Needs more mass-reduction for orbital drops."
         ],
         s1_beats: [
             "Stage 2: Zero-G Vernier Sprint! Keep pace with our fastest intercept wing!",
-            "Those attitude thrusters — it's carving vectors our Aethers can't pull!",
+            "Those attitude thrusters -- it's carving vectors our Aethers can't pull!",
             "IT JUST LAPPED THE GUNSHIP! That pilot must be pulling 9Gs in there!"
         ],
         s1_off: "LIN: Telemetry spiked off the chart! Vernier burn efficiency is unreal!",
@@ -1108,10 +1173,10 @@ trial_faction_theater = {
             "No heat-soak alarm! Even without atmosphere to vent into!",
             "The reactor didn't even blink! Our dockyard crews need these schematics!"
         ],
-        s2_off: "LIN: Thermal dissipation nominal — radiator fins aren't even glowing!",
+        s2_off: "LIN: Thermal dissipation nominal -- radiator fins aren't even glowing!",
         s3_beats: [
             "Stage 4: Live-Fire! Clear the orbital drone screen!",
-            "Tracking lock acquired in 0.2 seconds — firing!",
+            "Tracking lock acquired in 0.2 seconds -- firing!",
             "DIRECT KILL! One volley turned a frontline drone into orbital confetti!"
         ],
         s3_off: "LIN: Target signal terminated! Debris cleared the tether lane!",
@@ -1136,7 +1201,7 @@ trial_faction_theater = {
             "Zero structural degradation across three salvos. Our metallurgists will weep."
         ],
         s0_off_hit: [
-            "SATO: Impact 01 — surface shear within 0.02mm tolerance. Remarkable.",
+            "SATO: Impact 01 -- surface shear within 0.02mm tolerance. Remarkable.",
             "SATO: Director, the projectile deflected at a 42-degree clean ricochet!",
             "SATO: Patent-grade molecular density! This outperforms our lab composites!"
         ],
@@ -1147,7 +1212,7 @@ trial_faction_theater = {
         ],
         s1_beats: [
             "Stage 2: Actuator velocity benchmark. Engage full-burn telemetry.",
-            "Fascinating servo response — zero latency between thruster and hip gyros.",
+            "Fascinating servo response -- zero latency between thruster and hip gyros.",
             "Superior! It outpaced our rotor-interceptors before exiting grid Alpha!"
         ],
         s1_off: "SATO: Speed curve exceeds ZAI-03 Muramasa baseline by 34%!",
@@ -1156,7 +1221,7 @@ trial_faction_theater = {
             "Thermal load remains flat. Proprietary crucible synthesis confirmed.",
             "Immaculate durability. The ROI on mass-licensing this frame is astronomical."
         ],
-        s2_off: "SATO: Joint stress nominal — actuators operating at 99.4% efficiency!",
+        s2_off: "SATO: Joint stress nominal -- actuators operating at 99.4% efficiency!",
         s3_beats: [
             "Stage 4: Live-Fire lethality audit. Terminate the target unit.",
             "Clean ballistic solution. Zero wasted motion.",
@@ -1345,7 +1410,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     if (_ms_race_live) {
         _riv_name = (_cur_era >= 2) ? "TH-C02 CENTURION MS" : "GHA-07 IRONCLAD MS";
         _riv_spr  = (_cur_era >= 2) ? spr_ms_centurion_idle : spr_ms_ironclad_idle;
-        _riv_trash = (_cur_era >= 2) ? "\"Our Centurion already crushed your old blueprints — let's settle this!\"" : "\"We reverse-engineered your bipedal trick. Our Ironclad beats it on price AND armor!\"";
+        _riv_trash = (_cur_era >= 2) ? "\"Our Centurion already crushed your old blueprints -- let's settle this!\"" : "\"We reverse-engineered your bipedal trick. Our Ironclad beats it on price AND armor!\"";
         _rs_arm = (_cur_era >= 2) ? 88 : 82; _rs_spd = (_cur_era >= 2) ? 68 : 62; _rs_dur = (_cur_era >= 2) ? 85 : 80; _rs_cmb = (_cur_era >= 2) ? 82 : 76;
     }
 
@@ -1643,14 +1708,14 @@ update_military_trial_showcase = function() {
                 _ts.deflection_pct = 100;
                 array_push(_ts.shells, { x: 445, y: 315, vx: random_range(9, 15), vy: random_range(-14, -9), ricochet: true, ang: 30, vang: 28, col: make_color_rgb(100, 245, 255), life: 34 });
                 array_push(_ts.rings, { x: 445, y: 315, r: 10, vr: 6.5, alpha: 0.85, col: make_color_rgb(100, 245, 255), oval: 1.0 });
-                array_push(_ts.popups, { txt: "★ RICOCHET! 0 DMG! ★", x: 430, y: 265, col: make_color_rgb(100, 245, 255), life: 48 });
+                array_push(_ts.popups, { txt: "* RICOCHET! 0 DMG! *", x: 430, y: 265, col: make_color_rgb(100, 245, 255), life: 48 });
                 _ts.observer_bark = _ft.s0_obs_hit[_bidx];
                 _ts.range_bark = _ft.s0_off_hit[_bidx];
             } else {
                 _ts.deflection_pct = max(25, _ts.deflection_pct - 22);
                 array_push(_ts.popups, { txt: "ARMOR DENT! -45", x: 430, y: 265, col: make_color_rgb(255, 130, 80), life: 48 });
                 _ts.observer_bark = _ft.s0_obs_dent[_bidx];
-                _ts.range_bark = _ft.officer_name + ": Structural dent logged — cockpit pod intact.";
+                _ts.range_bark = _ft.officer_name + ": Structural dent logged -- cockpit pod intact.";
             }
             for (var s = 0; s < 12; s++) {
                 array_push(_ts.sparks, { x: 445, y: 315, vx: random_range(-4, 10), vy: random_range(-9, 2), col: make_color_rgb(255, 235, 120), life: irandom_range(16, 28) });
@@ -1663,7 +1728,7 @@ update_military_trial_showcase = function() {
         if (_t == 1) {
             scr_audio_play_sfx(snd_mech_boost, 1.0, 0.05);
             _ts.observer_bark = _ft.s1_beats[0];
-            _ts.range_bark = _ft.officer_name + ": Vernier telemetry live — clocking full-burn acceleration!";
+            _ts.range_bark = _ft.officer_name + ": Vernier telemetry live -- clocking full-burn acceleration!";
         }
         if (_t == 42) {
             _ts.observer_bark = _ft.s1_beats[1];
@@ -1686,8 +1751,8 @@ update_military_trial_showcase = function() {
             if (_fast_win) {
                 array_push(_ts.rings, { x: _mx_o, y: 350, r: 14, vr: 9.5, alpha: 0.95, col: make_color_rgb(90, 240, 255), oval: 0.55 });
             }
-            array_push(_ts.popups, { txt: _fast_win ? ("★ SONIC OVERDRIVE: " + string(_ts.final_spd) + " km/h! ★") : ("CRUISE SPEED: " + string(_ts.final_spd) + " km/h"), x: 620, y: 245, col: make_color_rgb(80, 240, 255), life: 65 });
-            _ts.observer_bark = _fast_win ? _ft.s1_beats[2] : "Solid heavy-armor ground pace — steady maneuverability under load.";
+            array_push(_ts.popups, { txt: _fast_win ? ("* SONIC OVERDRIVE: " + string(_ts.final_spd) + " km/h! *") : ("CRUISE SPEED: " + string(_ts.final_spd) + " km/h"), x: 620, y: 245, col: make_color_rgb(80, 240, 255), life: 65 });
+            _ts.observer_bark = _fast_win ? _ft.s1_beats[2] : "Solid heavy-armor ground pace -- steady maneuverability under load.";
             _ts.range_bark = _ft.s1_off;
         }
     }

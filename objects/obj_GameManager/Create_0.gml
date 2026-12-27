@@ -22,6 +22,7 @@ alloy_spec_tenders = [
     { id: "t_zai_beam",     fac_id: "faction_d", fac_lbl: "ZAIBATSU", title: "BEAM-CORE TENDER: Supercon >= 1.15 + BEAM_AMPLIFIER (3x)",    req_trait: "BEAM_AMPLIFIER",        req_qty: 3, pay: 195000, rep: 18, bonus_dopant: "mat_060_nd", done: false }
 ];
 escrow_funds = 0;       // Escrow withheld for pending operations
+rd_points = 0;          // R&D Telemetry Points earned from combat eureka & flashpoints
 show_campaign_victory_modal = false;
 campaign_difficulty = "STANDARD"; // "STORY" | "STANDARD" | "IRONMAN"
 
@@ -2557,7 +2558,7 @@ end_turn = function() {
     if (!is_undefined(_dock_t)) {
         var _is_hostile_dock = (_dock_t.controlling_faction == "faction_c");
         if (!_is_hostile_dock && _dock_t.controlling_faction != "pmc" && instance_exists(obj_FactionManager)) {
-            var _rep_d = obj_FactionManager.get_reputation(_dock_t.controlling_faction);
+            var _rep_d = obj_FactionManager.get_standing(_dock_t.controlling_faction);
             if (_rep_d < 0) _is_hostile_dock = true;
         }
         if (_is_hostile_dock) {

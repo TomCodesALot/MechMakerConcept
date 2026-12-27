@@ -1475,6 +1475,10 @@ get_standing = function(_faction_id) {
     return variable_struct_get(faction_standing, _faction_id) ?? 0;
 };
 
+get_reputation = function(_fk) {
+    return get_standing(_fk);
+};
+
 set_standing = function(_faction_id, _val) {
     var _clamped = clamp(_val, -100, 100);
     variable_struct_set(faction_standing, _faction_id, _clamped);

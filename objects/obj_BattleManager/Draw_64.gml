@@ -41,19 +41,19 @@ var _hdr_line = _hdr_sec_name + " // THEATER: " + string_upper(map_definitions[c
 var _hdr_sc = min(0.92, (_gw * 0.31) / max(1, string_width(_hdr_line)));
 draw_text_transformed(16, 6, _hdr_line, _hdr_sc, _hdr_sc, 0);
 
-var _phase_str = "YOUR TURN — PICK AN ACTION";
+var _phase_str = "YOUR TURN - PICK AN ACTION";
 var _phase_col = make_color_rgb(60, 240, 100);
 if (state == COMBAT_STATE.AI_PHASE) {
-    _phase_str = "ENEMY TURN — HOSTILES MOVING";
+    _phase_str = "ENEMY TURN - HOSTILES MOVING";
     _phase_col = make_color_rgb(255, 80, 80);
 } else if (state == COMBAT_STATE.MOVE_MODE) {
-    _phase_str = (split_mode_active ? "SPLIT MOVE — CLICK A BLUE HEX" : "MOVE MODE — CLICK A BLUE HEX");
+    _phase_str = (split_mode_active ? "SPLIT MOVE - CLICK A BLUE HEX" : "MOVE MODE - CLICK A BLUE HEX");
     _phase_col = make_color_rgb(100, 220, 255);
 } else if (state == COMBAT_STATE.TARGET_MODE) {
-    _phase_str = "ATTACK MODE — CLICK A RED ENEMY";
+    _phase_str = "ATTACK MODE - CLICK A RED ENEMY";
     _phase_col = make_color_rgb(255, 200, 80);
 } else if (state == COMBAT_STATE.EW_PING_MODE) {
-    _phase_str = "EW PING MODE — CLICK ENEMY (LOCK-ON) OR HEX (ECM CHAFF)";
+    _phase_str = "EW PING MODE - CLICK ENEMY (LOCK-ON) OR HEX (ECM CHAFF)";
     _phase_col = make_color_rgb(90, 245, 255);
 } else if (state == COMBAT_STATE.AUTO_SIM) {
     _phase_str = "AUTO-BATTLE ACTIVE";
@@ -73,11 +73,11 @@ for (var u = 0; u < array_length(units); u++) {
 }
 
 draw_set_color(make_color_rgb(60, 220, 255));
-draw_text(_gw * 0.34, 14, "SQUAD: " + string(_allied_alive) + " UNITS");
+draw_text(_gw * 0.34, 14, "SQUAD: " + string(_allied_alive) + (_allied_alive == 1 ? " UNIT" : " UNITS"));
 draw_set_color(make_color_rgb(140, 170, 200));
 draw_text(_gw * 0.34 + 145, 14, "|");
 draw_set_color(make_color_rgb(255, 90, 80));
-draw_text(_gw * 0.34 + 160, 14, "ENEMIES: " + string(_hostile_alive) + " UNITS");
+draw_text(_gw * 0.34 + 160, 14, "ENEMIES: " + string(_hostile_alive) + (_hostile_alive == 1 ? " UNIT" : " UNITS"));
 
 var _obj_lbl = "GOAL: DEFEAT ALL ENEMIES";
 var _obj_col = make_color_rgb(160, 220, 255);
@@ -124,7 +124,7 @@ if (_aud_hov && _click) {
     scr_audio_play_ui("click");
 }
 var _is_aud_muted = scr_audio_is_muted();
-scr_draw_snes_button(_aud_x, _btn_y, _aud_w, _btn_h, _is_aud_muted ? "[MUTED]" : "[⚙ AUDIO]", _aud_hov, _is_aud_muted, _is_aud_muted ? make_color_rgb(255, 90, 90) : make_color_rgb(100, 220, 255));
+scr_draw_snes_button(_aud_x, _btn_y, _aud_w, _btn_h, _is_aud_muted ? "[MUTED]" : "[AUDIO]", _aud_hov, _is_aud_muted, _is_aud_muted ? make_color_rgb(255, 90, 90) : make_color_rgb(100, 220, 255));
 
 // [ESC] Retreat Button
 var _ret_x = _aud_x + _aud_w + 8;
@@ -208,18 +208,24 @@ if (_cur_u != undefined) {
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_stat_x + 12, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
-    // AP Battery Pips (compact 13px stride so 8-10 AP never collides with Heat bar)
+    // AP Battery Pips (compact stride; bonus AP over max_ap shown cleanly as +N & gold pips)
     var _ap_y = _stat_y + 8;
-    draw_set_color(c_white);
-    draw_text(_ap_x, _ap_y, "AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap));
-    for (var p = 0; p < _cur_u.max_ap; p++) {
-        var _px = _ap_x + p * 13;
+    var _ap_bonus = max(0, _cur_u.current_ap - _cur_u.max_ap);
+    var _ap_str = (_ap_bonus > 0) ? ("AP: " + string(_cur_u.max_ap) + " (+" + string(_ap_bonus) + ")") : ("AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap));
+    draw_set_color((_ap_bonus > 0) ? make_color_rgb(255, 225, 90) : c_white);
+    draw_text(_ap_x, _ap_y, _ap_str);
+    var _tot_pips = max(_cur_u.max_ap, _cur_u.current_ap);
+    var _pip_stride = (_tot_pips > 10) ? 10 : 13;
+    var _pip_w = (_tot_pips > 10) ? 8 : 10;
+    for (var p = 0; p < _tot_pips; p++) {
+        var _px = _ap_x + p * _pip_stride;
         var _py = _ap_y + 18;
+        var _is_bonus_pip = (p >= _cur_u.max_ap);
         var _has_ap = (p < _cur_u.current_ap);
-        draw_set_color(_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(26, 38, 30));
-        draw_rectangle(_px, _py, _px + 10, _py + 10, false);
-        draw_set_color(make_color_rgb(80, 255, 140));
-        draw_rectangle(_px, _py, _px + 10, _py + 10, true);
+        draw_set_color(_is_bonus_pip ? make_color_rgb(255, 215, 70) : (_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(26, 38, 30)));
+        draw_rectangle(_px, _py, _px + _pip_w, _py + 10, false);
+        draw_set_color(_is_bonus_pip ? make_color_rgb(255, 245, 160) : make_color_rgb(80, 255, 140));
+        draw_rectangle(_px, _py, _px + _pip_w, _py + 10, true);
     }
 
     // Heat Gauge & Hull HP Bar
@@ -360,7 +366,7 @@ draw_rectangle(_tab_x, _tab_y, _tab_x + _tab_w, _tab_y + _tab_h, false);
 draw_set_color(_tab_hov ? make_color_rgb(0, 220, 255) : make_color_rgb(70, 95, 125));
 draw_rectangle(_tab_x, _tab_y, _tab_x + _tab_w, _tab_y + _tab_h, true);
 draw_set_color(c_white);
-draw_text(_tab_x + 6, _tab_y + 22, stack_drawer_open ? "▶" : "◀");
+draw_text(_tab_x + 8, _tab_y + 22, stack_drawer_open ? ">" : "<");
 
 if (_dr_x < _gw - 30) {
     // Render Expanded 16-Bit Metallic Console Drawer
@@ -397,11 +403,11 @@ if (_dr_x < _gw - 30) {
 
     // Section 1: Vanguard (Frontline 1-3)
     draw_set_color(make_color_rgb(255, 215, 60));
-    draw_text_transformed(_dr_x + 14, _dr_y + 82, "── VANGUARD (FRONTLINE 1–3) ──", 0.88, 0.88, 0);
+    draw_text_transformed(_dr_x + 14, _dr_y + 82, "-- VANGUARD (FRONTLINE 1-3) --", 0.88, 0.88, 0);
 
     // Section 2: Support (Rearguard 4-6)
     draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text_transformed(_dr_x + 14, _dr_y + 372, "── SUPPORT (REARGUARD 4–6) ──", 0.88, 0.88, 0);
+    draw_text_transformed(_dr_x + 14, _dr_y + 372, "-- SUPPORT (REARGUARD 4-6) --", 0.88, 0.88, 0);
 
     // Render Compact Unit Cards (up to 6 units, zero title-bar overlap)
     for (var s = 0; s < 6; s++) {
@@ -460,14 +466,18 @@ if (_dr_x < _gw - 30) {
             // AP Pips
             draw_set_color(make_color_rgb(120, 150, 180));
             draw_text_transformed(_card_x + 64, _card_y + 60, "AP:", 0.80, 0.80, 0);
-            for (var ap = 0; ap < _su.max_ap; ap++) {
-                var _apx = _card_x + 88 + ap * 11;
+            var _su_tot_ap = max(_su.max_ap, _su.current_ap);
+            var _su_ap_stride = (_su_tot_ap > 10) ? 9 : 11;
+            var _su_ap_w = (_su_tot_ap > 10) ? 6 : 8;
+            for (var ap = 0; ap < _su_tot_ap; ap++) {
+                var _apx = _card_x + 88 + ap * _su_ap_stride;
                 var _apy = _card_y + 62;
+                var _su_bonus_ap = (ap >= _su.max_ap);
                 var _has_ap = (ap < _su.current_ap);
-                draw_set_color(_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(24, 34, 28));
-                draw_rectangle(_apx, _apy, _apx + 8, _apy + 7, false);
-                draw_set_color(make_color_rgb(60, 180, 100));
-                draw_rectangle(_apx, _apy, _apx + 8, _apy + 7, true);
+                draw_set_color(_su_bonus_ap ? make_color_rgb(255, 215, 70) : (_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(24, 34, 28)));
+                draw_rectangle(_apx, _apy, _apx + _su_ap_w, _apy + 7, false);
+                draw_set_color(_su_bonus_ap ? make_color_rgb(255, 245, 160) : make_color_rgb(60, 180, 100));
+                draw_rectangle(_apx, _apy, _apx + _su_ap_w, _apy + 7, true);
             }
 
             // Detach / Split Button
@@ -482,7 +492,7 @@ if (_dr_x < _gw - 30) {
                     else split_selected_units[$ _su.id] = true;
                     scr_audio_play_ui("click");
                 }
-                scr_draw_snes_button(_sp_btn_x, _sp_btn_y, _sp_btn_w, 22, _is_sp ? "[✓] PEEL" : "[+] PEEL", _sphov, _is_sp, _is_sp ? make_color_rgb(0, 240, 140) : make_color_rgb(240, 190, 50));
+                scr_draw_snes_button(_sp_btn_x, _sp_btn_y, _sp_btn_w, 22, _is_sp ? "[*] PEEL" : "[+] PEEL", _sphov, _is_sp, _is_sp ? make_color_rgb(0, 240, 140) : make_color_rgb(240, 190, 50));
             } else {
                 var _det_btn_w = 64;
                 var _det_btn_x = _card_x + _card_w - _det_btn_w - 6;
@@ -548,13 +558,14 @@ if (_dr_x < _gw - 30) {
 var _act_x = 20;
 var _act_h = 50;
 var _act_y = _gh - _act_h - 10;
-var _act_w = min(1010, stack_drawer_x - 36);
+var _act_w = min(1016, stack_drawer_x - 32);
 
-// Plain-English Context Help Strip (anchored cleanly above bottom bar)
-var _help_txt = "HOW TO PLAY: [M] Move to blue hex  |  [A] Click a RED enemy to Attack immediately  |  [V] Switch Stance  |  [SPACE] End Turn";
-if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles ▲ give +10% Hit & +15% DMG)";
+// Plain-English Context Help Strip (positioned cleanly above open drawers)
+var _help_txt = "HOW TO PLAY: [M] Move to blue hex  |  [A] Click a RED enemy to Attack  |  [X] Switch Stance  |  [V] Mute  |  [SPACE] End Turn";
+var _any_btn_hov = false;
+if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles E+ give +10% Hit & +15% DMG)";
 else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to fire immediately! (Hits splash ALL units stacked on that hex!)";
-else if (state == COMBAT_STATE.EW_PING_MODE) _help_txt = "EW PING [2 AP / +10 Heat]: Click a RED enemy for Sensor Lock (+15% Acc/+10% Crit) or an empty hex for ECM_CHAFE_CLOUD!";
+else if (state == COMBAT_STATE.EW_PING_MODE) _help_txt = "EW PING [2 AP / +10 Heat]: Click a RED enemy for Sensor Lock (+15% Acc/+10% Crit) or an empty hex for ECM Chaff [2T]!";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
@@ -563,25 +574,34 @@ var _tact_has_active = (split_mode_active || auto_combat_enabled || (variable_in
 var _tact_lbl = combat_tactics_open ? "[- TACTICS]" : (_tact_has_active ? "[+ TACTICS *]" : "[+ TACTICS]");
 var _st_col = (selected_combat_stance == "CHARGE") ? make_color_rgb(255, 110, 80) : ((selected_combat_stance == "DEFEND") ? make_color_rgb(80, 225, 165) : make_color_rgb(100, 210, 255));
 var _cmd_buttons = [
-    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn." },
-    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Click a red enemy to fire immediately in your active stance!" },
-    { label: "[V] " + selected_combat_stance, stance_cycle: true, col: _st_col, tip: "STANCE [V]: VOLLEY (Balanced) | CHARGE (+20% DMG/+10% Hit) | DEFEND (-35% Counter DMG)." },
-    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat." },
-    { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Bullseye, Mirage, Valor, Coolant)." },
-    { label: _tact_lbl, tactics_toggle: true, col: make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Orbital Strike, Auto-Battle)." },
-    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn so the enemy responds and your mechs cool down." }
+    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn.", w_weight: 0.92 },
+    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Click a red enemy to fire immediately in your active stance!", w_weight: 0.98 },
+    { label: "[X] " + selected_combat_stance, stance_cycle: true, col: _st_col, tip: "STANCE [X]: VOLLEY (Balanced) | CHARGE (+20% DMG/+10% Hit) | DEFEND (-35% Counter DMG).", w_weight: 0.98 },
+    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat.", w_weight: 0.96 },
+    { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Bullseye, Mirage, Valor, Coolant).", w_weight: 0.96 },
+    { label: _tact_lbl, tactics_toggle: true, col: make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Formation, EW Ping, CIWS, Orbital).", w_weight: 1.05 },
+    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn so the enemy responds and your mechs cool down.", w_weight: 1.15 }
 ];
 
 var _num_btns = array_length(_cmd_buttons);
-var _cb_w = floor((_act_w - 24 - (_num_btns - 1) * 8) / _num_btns);
+var _btn_gap = 6;
+var _avail_btn_w = _act_w - 20 - (_num_btns - 1) * _btn_gap;
+var _sum_w = 0;
+for (var bw = 0; bw < _num_btns; bw++) _sum_w += _cmd_buttons[bw].w_weight;
 var _cb_h = 34;
+var _cur_bx = _act_x + 10;
 
 for (var b = 0; b < _num_btns; b++) {
     var _cmd = _cmd_buttons[b];
-    var _bx = _act_x + 12 + b * (_cb_w + 8);
+    var _cb_w = (b == _num_btns - 1) ? ((_act_x + _act_w - 10) - _cur_bx) : floor(_avail_btn_w * (_cmd.w_weight / _sum_w));
+    var _bx = _cur_bx;
     var _by = _act_y + 8;
+    _cur_bx += _cb_w + _btn_gap;
     var _bhov = (_mx >= _bx && _mx <= _bx + _cb_w && _my >= _by && _my <= _by + _cb_h);
-    if (_bhov && variable_struct_exists(_cmd, "tip")) _help_txt = _cmd.tip;
+    if (_bhov && variable_struct_exists(_cmd, "tip")) {
+        _help_txt = _cmd.tip;
+        _any_btn_hov = true;
+    }
 
     if (_bhov && _click) {
         if (variable_struct_exists(_cmd, "tactics_toggle")) {
@@ -656,7 +676,10 @@ if (spirit_tray_open && _cur_u != undefined) {
         var _sbx = _st_x + 10 + sb * (_sb_w + 6);
         var _sby = _st_y + 6;
         var _shov = (_mx >= _sbx && _mx <= _sbx + _sb_w && _my >= _sby && _my <= _sby + 28);
-        if (_shov) _help_txt = _scmd.tip;
+        if (_shov) {
+            _help_txt = _scmd.tip;
+            _any_btn_hov = true;
+        }
         if (_shov && _click) {
             if (_scmd.id == "SIG_SKILL") {
                 if (trigger_unit_pilot_skill(_cur_u)) spirit_tray_open = false;
@@ -678,19 +701,19 @@ if (combat_tactics_open) {
     var _tt_x = _act_x + _act_w - _tt_w;
     scr_draw_snes_panel(_tt_x, _tt_y, _tt_w, _tt_h, "", make_color_rgb(90, 150, 210), false, 0.04);
 
-    var _orb_lbl = !orbital_support_in_range ? "[O] ORBITAL (FAR)" : ("[O] ORBITAL (" + string(orbital_charges_left) + ")");
+    var _orb_lbl = !orbital_support_in_range ? "[O] ORBIT (FAR)" : ("[O] ORBITAL (" + string(orbital_charges_left) + ")");
     var _ciws_def_t = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.flagship, "upgrades") && variable_struct_exists(obj_GameManager.flagship.upgrades, "defense_tier")) ? obj_GameManager.flagship.upgrades.defense_tier : 1;
     var _ciws_ok = (orbital_support_in_range && orbital_charges_left > 0 && carrier_overwatch_turns == 0 && _ciws_def_t >= 2);
     var _ciws_lbl = (carrier_overwatch_turns > 0) ? ("[CIWS: " + string(carrier_overwatch_turns) + "T]") : ((_ciws_def_t < 2) ? "[CIWS T2 REQ]" : "[OVERWATCH CIWS]");
-    var _form_lbl = "FORM: " + ((active_squad_formation == "NONE") ? "STANDARD" : ((active_squad_formation == "SPEARHEAD_WEDGE") ? "WEDGE" : ((active_squad_formation == "AEGIS_PHALANX") ? "PHALANX" : "ECW")));
+    var _form_lbl = "FORM: " + ((active_squad_formation == "SPEARHEAD_WEDGE") ? "WEDGE" : ((active_squad_formation == "AEGIS_PHALANX") ? "PHALANX" : ((active_squad_formation == "SKIRMISH_ECW") ? "ECW" : "STD")));
     var _ew_btn_ok = (_cur_u != undefined && unit_has_ew_ping(_cur_u) && _cur_u.current_ap >= 2);
     var _adv_cmds = [
-        { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Separate individual mechs out of a stacked hex." },
+        { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Peel individual mechs out of a stacked hex." },
         { label: "[R] REORDER", reorg_action: true, tip: "REORDER [R]: Swap front-row Vanguard (1-3) and back-row Support (4-6)." },
-        { label: _form_lbl, form_cycle: true, tip: "FORMATION (2 AP): Cycle STANDARD -> SPEARHEAD_WEDGE -> AEGIS_PHALANX -> SKIRMISH_ECW." },
-        { label: _ew_btn_ok ? "[E] EW PING" : "[E] EW (N/A)", ew_ping_btn: true, tip: "EW PING [E] (2 AP, +10 Heat): Paint target (ew_lock_stacks) or deploy 2T ECM_CHAFE_CLOUD." },
-        { label: _ciws_lbl, ciws_btn: true, tip: "OVERWATCH CIWS (1 Charge, Def Tier 2+): 2 turns of -45% Missile DMG & -20% Drop-Pod HP." },
-        { label: _orb_lbl, orbital_strike: true, tip: "ORBITAL [O]: Fire USN-X Hephaestus 600mm Mass-Driver (requires ship <=1 hop on War Map)." },
+        { label: _form_lbl, form_cycle: true, tip: "FORMATION (2 AP): Cycle Standard -> Wedge (+DMG/+Crit) -> Phalanx (+Armor) -> ECW (+Eva/+EW)." },
+        { label: _ew_btn_ok ? "[E] EW PING" : "[E] EW (REQ)", ew_ping_btn: true, tip: "EW PING [E] (2 AP, +10 Heat, Recon/EW): Lock-On enemy (+15% Acc/+10% Crit) or deploy 2T ECM Chaff (-20% Hit)." },
+        { label: _ciws_lbl, ciws_btn: true, tip: "OVERWATCH CIWS (1 Charge, Def Tier 2+): 2T Missile Defense (-45% Missile DMG, -20% Drop-Pod HP)." },
+        { label: _orb_lbl, orbital_strike: true, tip: "ORBITAL [O]: Fire Hephaestus 600mm Mass-Driver at targeted enemy (Ship <=1 hop on War Map)." },
         { label: auto_combat_enabled ? "[U] AUTO: ON" : "[U] AUTO-BATTLE", auto_sim: true, tip: "AUTO-BATTLE [U]: Let the AI control your squad automatically." }
     ];
     var _an = array_length(_adv_cmds);
@@ -700,7 +723,10 @@ if (combat_tactics_open) {
         var _abx = _tt_x + 10 + ab * (_ab_w + 6);
         var _aby = _tt_y + 6;
         var _ahov = (_mx >= _abx && _mx <= _abx + _ab_w && _my >= _aby && _my <= _aby + 28);
-        if (_ahov) _help_txt = _ac.tip;
+        if (_ahov) {
+            _help_txt = _ac.tip;
+            _any_btn_hov = true;
+        }
         if (_ahov && _click) {
             if (variable_struct_exists(_ac, "split_toggle")) {
                 split_mode_active = !split_mode_active;
@@ -744,13 +770,15 @@ if (combat_tactics_open) {
         scr_draw_snes_button(_abx, _aby, _ab_w, 28, _ac.label, _ahov, _a_act, _a_col);
     }
 }
+var _drawer_open = (combat_tactics_open || (spirit_tray_open && _cur_u != undefined));
+var _help_y = _drawer_open ? (_act_y - 92) : (_act_y - 24);
 draw_set_color(make_color_rgb(12, 18, 28));
-draw_rectangle(_act_x, _act_y - 24, _act_x + _act_w, _act_y - 4, false);
-draw_set_color(make_color_rgb(35, 70, 105));
-draw_rectangle(_act_x, _act_y - 24, _act_x + _act_w, _act_y - 4, true);
-draw_set_color(make_color_rgb(175, 225, 255));
+draw_rectangle(_act_x, _help_y, _act_x + _act_w, _help_y + 20, false);
+draw_set_color(_any_btn_hov ? make_color_rgb(90, 210, 255) : make_color_rgb(35, 70, 105));
+draw_rectangle(_act_x, _help_y, _act_x + _act_w, _help_y + 20, true);
+draw_set_color(_any_btn_hov ? make_color_rgb(255, 230, 120) : make_color_rgb(175, 225, 255));
 var _hlp_sc = min(0.78, (_act_w - 16) / max(1, string_width(_help_txt)));
-draw_text_transformed(_act_x + 8, _act_y - 20, _help_txt, _hlp_sc, _hlp_sc, 0);
+draw_text_transformed(_act_x + 8, _help_y + 4, _help_txt, _hlp_sc, _hlp_sc, 0);
 
 // =========================================================================
 // 6. FLOATING COMBAT TEXT LAYER (GUI SPACE)
@@ -1877,14 +1905,14 @@ if (show_settings_modal) {
         draw_text(_dsp_x + 14, _kb_y + 12, "TACTICAL HOTKEYS & RAPID COMMAND SHORTCUTS:");
 
         var _shortcuts = [
-            { key: "[M]", desc: "Move Mode — Highlight blue tiles your unit can reach" },
-            { key: "[A]", desc: "Attack Mode — Select a red enemy in range to fire" },
-            { key: "[B]", desc: "Defend (2 AP) — -40% DMG taken, +35% Evasion, cool Heat" },
-            { key: "[K]", desc: "Pilot Skill (2 AP) — Trigger once-per-battle ability" },
-            { key: "[SPACE]", desc: "End Turn — Pass initiative to enemies & cool weapons" },
+            { key: "[M]", desc: "Move Mode - Highlight blue tiles your unit can reach" },
+            { key: "[A]", desc: "Attack Mode - Select a red enemy in range to fire" },
+            { key: "[X]", desc: "Switch Stance - Cycle Volley / Charge / Defend" },
+            { key: "[B]", desc: "Defend (2 AP) - -40% DMG taken, +35% Evasion, cool Heat" },
+            { key: "[K]", desc: "Spirit / Skill - Open Pilot Spirit & Tactical Skills" },
+            { key: "[SPACE]", desc: "End Turn - Pass initiative to enemies & cool weapons" },
             { key: "[C]", desc: "Toggle Cinematic 2D Battle Duels (ON / OFF)" },
-            { key: "[U]", desc: "Toggle Auto-Battle AI control for your squad" },
-            { key: "[ESC]", desc: "Close active menu or Retreat back to HQ" }
+            { key: "[V]", desc: "Toggle Audio Mute (Silent / Active)" }
         ];
 
         for (var ki = 0; ki < array_length(_shortcuts); ki++) {

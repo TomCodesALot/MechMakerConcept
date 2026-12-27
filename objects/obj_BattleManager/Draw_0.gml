@@ -310,7 +310,8 @@ for (var c = _c_min; c <= _c_max; c++) {
         } else if (variable_instance_exists(id, "grid_hazards") && grid_hazards[c][r] > 0) {
             var _hz_v = grid_hazards[c][r];
             var _hz_col = (_hz_v == 1) ? make_color_rgb(160, 210, 240) : ((_hz_v == 2) ? make_color_rgb(200, 155, 95) : ((_hz_v == 4) ? make_color_rgb(140, 245, 255) : make_color_rgb(110, 235, 255)));
-            var _hz_lbl = (_hz_v == 1) ? "DEBRIS" : ((_hz_v == 2) ? "CRATER" : ((_hz_v == 4) ? "[ECM]" : "ION"));
+            var _hz_t = (variable_instance_exists(id, "grid_hazard_timers") && is_array(grid_hazard_timers)) ? grid_hazard_timers[c][r] : 2;
+            var _hz_lbl = (_hz_v == 1) ? "DEBRIS" : ((_hz_v == 2) ? "CRATER" : ((_hz_v == 4) ? ("ECM CHAFF [" + string(max(1, _hz_t)) + "T]") : "ION"));
             if (_hz_v == 4) {
                 // Pure-GML cyan/silver drifting chaff dots for ECM_CHAFE_CLOUD
                 for (var _cf_i = 0; _cf_i < 6; _cf_i++) {
@@ -324,7 +325,7 @@ for (var c = _c_min; c <= _c_max; c++) {
             draw_text_transformed(_hx, _hy + 12 * zoom, _hz_lbl, _cv_sc, _cv_sc, 0);
         } else if (grid_elev[c][r] > 0) {
             draw_set_color(_el_col);
-            draw_text_transformed(_hx, _hy + 14 * zoom, "▲" + string(grid_elev[c][r]), _el_sc, _el_sc, 0);
+            draw_text_transformed(_hx, _hy + 14 * zoom, "E+" + string(grid_elev[c][r]), _el_sc, _el_sc, 0);
         }
     }
 }
