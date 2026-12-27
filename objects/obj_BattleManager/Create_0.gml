@@ -2775,9 +2775,29 @@ if (instance_exists(obj_GameManager)) {
                     _au.head_id = variable_struct_get(_dm.part_composition.head, "id") ?? "";
                 }
 
-                // Game Master Wiring: Sync Built Mech Sprite, Custom Paint, Armor, Speed & Research Passives
+                // Game Master Wiring: Sync Built Mech Sprite, Mech Type, Custom Paint, Armor, Speed & Research Passives
+                if (variable_struct_exists(_dm, "lineage_idx")) {
+                    _au.lineage_idx = _dm.lineage_idx;
+                }
+                if (variable_struct_exists(_dm, "chassis_id") && is_string(_dm.chassis_id) && _dm.chassis_id != "") {
+                    _au.mech_type = _dm.chassis_id;
+                } else if (variable_struct_exists(_dm, "mech_type") && is_string(_dm.mech_type) && _dm.mech_type != "") {
+                    _au.mech_type = _dm.mech_type;
+                } else if (variable_struct_exists(_dm, "lineage_idx")) {
+                    if (_dm.lineage_idx == 2) _au.mech_type = "pmc_stratos_vector";
+                    else if (_dm.lineage_idx == 1) _au.mech_type = "pmc_colossus_forge";
+                    else if (_dm.lineage_idx == 0) _au.mech_type = "pmc_aegis_visor";
+                }
                 if (variable_struct_exists(_dm, "sprite_asset") && !is_undefined(_dm.sprite_asset) && _dm.sprite_asset != -1 && sprite_exists(_dm.sprite_asset)) {
                     _au.sprite_idle = _dm.sprite_asset;
+                    _au.sprite_asset = _dm.sprite_asset;
+                    if (string_pos("stratos", string_lower(sprite_get_name(_dm.sprite_asset))) > 0) {
+                        _au.mech_type = "pmc_stratos_vector";
+                    } else if (string_pos("colossus", string_lower(sprite_get_name(_dm.sprite_asset))) > 0) {
+                        _au.mech_type = "pmc_colossus_forge";
+                    } else if (string_pos("aegis", string_lower(sprite_get_name(_dm.sprite_asset))) > 0) {
+                        _au.mech_type = "pmc_aegis_visor";
+                    }
                 }
                 if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1) {
                     _au.custom_paint_color = _dm.custom_paint_color;

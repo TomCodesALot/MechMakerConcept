@@ -20,9 +20,11 @@ var _cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units))
 if (battle_cinematic.active) {
     draw_battle_cinematic_stage();
     if (battle_cinematic.is_twin_attack) {
+        var _tw_hdr = "* TWIN COMBO SYNCHRONIZED STRIKE *";
+        var _tw_hdr_sc = min(0.88, 380 / max(1, string_width(_tw_hdr)));
         draw_set_halign(fa_right);
         draw_set_color(make_color_rgb(255, 220, 75));
-        draw_text(_gw - 24, 14, "* TWIN COMBO SYNCHRONIZED STRIKE *");
+        draw_text_transformed(_gw - 150, 14, _tw_hdr, _tw_hdr_sc, _tw_hdr_sc, 0);
         draw_set_halign(fa_left);
     }
     draw_srw_cutin_banner();

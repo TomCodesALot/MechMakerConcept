@@ -324,6 +324,8 @@ if (_sv_hov && _click) {
     } else {
         open_save_modal("SAVE");
     }
+    _raw_click = false;
+    _click = false;
     scr_audio_play_ui("click");
 }
 draw_set_color(_sv_hov ? make_color_rgb(24, 58, 86) : make_color_rgb(14, 30, 46));
@@ -338,6 +340,8 @@ var _ld_w = 54;
 var _ld_hov = (!weld_active && _mx >= _ld_x && _mx <= _ld_x + _ld_w && _my >= _d_y && _my <= _d_y + _d_h);
 if (_ld_hov && _click) {
     open_save_modal("LOAD");
+    _raw_click = false;
+    _click = false;
     scr_audio_play_ui("click");
 }
 draw_set_color(_ld_hov ? make_color_rgb(24, 58, 86) : make_color_rgb(14, 30, 46));
@@ -12239,6 +12243,8 @@ if (title_screen_active) {
                 scr_audio_play_ui("confirm");
             } else if (_tb.id == "CONTINUE") {
                 open_save_modal("LOAD");
+                _raw_click = false;
+                _click = false;
                 scr_audio_play_ui("click");
             } else if (_tb.id == "SETTINGS") {
                 show_settings_modal = true;
@@ -12584,7 +12590,7 @@ if (show_settings_modal) {
             { key: "[F11]", desc: "Toggle Fullscreen / Windowed mode (Alt+Enter)" },
             { key: "[F5]", desc: "Quick Save game state to local persistent memory" },
             { key: "[F9]", desc: "Quick Load last saved PMC career state" },
-            { key: "[1 - 6]", desc: "Switch Screens: 1:War Map, 2:Hangar, 3:R&D, 4:Contracts, 5:Flagship, 6:Pilots" },
+            { key: "[1 - 6]", desc: "Switch Decks: 1 War Map .. 6 Pilots" },
             { key: "[L]", desc: "Open Turn Ledger & Transaction Briefing modal" },
             { key: "[?] / [F1]", desc: "Access the Field Manual & Tutorial Codex" }
         ];
@@ -12597,10 +12603,10 @@ if (show_settings_modal) {
             var _ry = _kb_y + 38 + _row * 32;
 
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text_transformed(_rx, _ry, _sc.key, 0.82, 0.82, 0);
+            draw_text_transformed(_rx, _ry, _sc.key, 0.80, 0.80, 0);
             draw_set_color(make_color_rgb(200, 220, 240));
-            var _dsc_hq = min(0.76, 272 / max(1, string_width(_sc.desc)));
-            draw_text_transformed(_rx + 68, _ry + 1, _sc.desc, _dsc_hq, _dsc_hq, 0);
+            var _dsc_hq = min(0.76, 260 / max(1, string_width(_sc.desc)));
+            draw_text_transformed(_rx + 80, _ry + 1, _sc.desc, _dsc_hq, _dsc_hq, 0);
         }
     }
 
@@ -13045,7 +13051,7 @@ if (save_modal_mode != "") {
 
     var _slot_labels = ["AUTOSAVE (END-OF-TURN)", "MANUAL SLOT 1", "MANUAL SLOT 2", "MANUAL SLOT 3"];
     var _slot_files  = ["pmc_autosave.json", "pmc_save_slot_1.json", "pmc_save_slot_2.json", "pmc_save_slot_3.json"];
-    var _sm_click = mouse_check_button_pressed(mb_left);
+    var _sm_click = (_raw_click && mouse_check_button_pressed(mb_left));
 
     for (var si = 0; si < 4; si++) {
         var _sy_b = _sm_y + 54 + si * 76;

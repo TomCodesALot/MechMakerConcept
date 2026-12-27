@@ -485,7 +485,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         }
         show_debug_message("[scr_save_system] Game successfully restored from '" + string(_slot_name) + "'");
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("GAME LOADED: '" + string(_slot_name) + "'", c_cyan);
+            obj_HQTerminal.show_toast("GAME LOADED: '" + string(_slot_name) + "'", c_aqua);
         }
         return true;
     } catch (_ex) {

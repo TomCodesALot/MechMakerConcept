@@ -1,5 +1,5 @@
 # Document 67: Master Visual Godprint — Mobile Suits & Characters
-**Version:** 1.0.0 (Locked 2026-12-21 — Branch: `master`)  
+**Version:** 1.1.0 (Updated 2026-12-27 — Branch: `master` @ Wave 3 100% Combat Strip Parity)  
 **Visual North Star:** **GBA Super Robot Taisen (`SRW: Original Generation 1 & 2` / `SRW J`)** + **Classic Universal Century Gundam**  
 **Purpose:** Single authoritative aesthetic reference for **all Mobile Suits, Vehicles, and Characters** so every AI agent and artist on every machine maintains 100% cohesive pixel art, silhouettes, palettes, and faction identity.
 
@@ -56,48 +56,48 @@
 |---|---|---|---|---|
 | `ms_terran_ironclad_07` | **GHA-07 Ironclad** | Biped | Workhorse olive heavy trooper; 120mm battle rifle + cybernetic mace. | ✅ Full Suite |
 | `ms_terran_centurion_02` | **TH-C02 Centurion** | Biped | Roman/Spartan shock-assault trooper; rotary chain vulcan, thermal gladius & braced tower shield. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire_chaingun` / `_attack_melee` / `_hit_kinetic`) |
-| `ms_terran_ballista_04` | **TH-M04 Ballista** | Tread | Tank-tread artillery mobile suit; twin 155mm/180mm recoil howitzers & armored sensor hood. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_terran_trenchcoat_09` | **TH-T09 Trenchcoat** | Biped | Olive/navy ERA-skirted riot-shield breacher; matte gunmetal combat shotgun & ballistic mantlet. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_terran_siegebreaker_01` | **TH-S01 Siegebreaker** | Tread | Superheavy treaded bunker-buster fortress with NATO slab-turret visor head, twin 280mm siege railguns & hydraulic ground spades. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_terran_titan_04` | **TH-X04 Titan Prime** | Biped | 100% original Terran command dreadnought; sloped ERA torso, recessed twin-optic visor & swept telemetry fin, twin shoulder railcannons. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_terran_ballista_04` | **TH-M04 Ballista** | Tread | Tank-tread artillery mobile suit; twin 155mm/180mm recoil howitzers & armored sensor hood. | ✅ Full Suite (`W3-B` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_terran_trenchcoat_09` | **TH-T09 Trenchcoat** | Biped | Olive/navy ERA-skirted riot-shield breacher; matte gunmetal combat shotgun & ballistic mantlet. | ✅ Full Suite (`W3-B` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_terran_siegebreaker_01` | **TH-S01 Siegebreaker** | Tread | Superheavy treaded bunker-buster fortress with NATO slab-turret visor head, twin 280mm siege railguns & hydraulic ground spades. | ✅ Full Suite (`W3-B` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_terran_titan_04` | **TH-X04 Titan Prime** | Biped | 100% original Terran command dreadnought; sloped ERA torso, recessed twin-optic visor & swept telemetry fin, twin shoulder railcannons. | ✅ Full Suite (`W3-B` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
 
 ### C. Outer Colony League (`faction_b`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
 | `ms_colony_aether_01` | **OC-A01 Aether Striker** | Aero | Sleek pearl-white/azure zero-G interceptor with dual swept vernier binders & beam carbine. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire_beam` / `_attack_saber` / `_hit_kinetic`) |
-| `ms_colony_kepler_02` | **OC-K02 Kepler** | Hover | Long-range hover-skirt sniper with high-gain sensor dome & spinal capacitor railgun. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_colony_sylph_01` | **AOD-01 Sylph Interceptor** | Aero | Ultra-light pearl/azure aero-skirmisher; needle beam rifle & vernier thruster pods. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_colony_oberon_08` | **OC-O08 Oberon** | Biped | Aristocratic royal guard suit with ornate gold-trimmed mantle-pauldrons & beam lance. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_colony_chronos_01` | **OC-X04 Chronos Sovereign** | Aero | 100% original aerospace sovereign; sleek swept dual-canard sensor cowl, multi-fin wing binders & tachyon beam cannon. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_colony_cassian_custom` | **Aether Commander (Cassian Custom)** | Aero | 100% original Colony Ace command interceptor; armored azure visor cowl with swept sensor fins, 4 vector thruster wings & long beam carbine. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_colony_kepler_02` | **OC-K02 Kepler** | Hover | Long-range hover-skirt sniper with high-gain sensor dome & spinal capacitor railgun. | ✅ Full Suite (`W3-C` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_colony_sylph_01` | **AOD-01 Sylph Interceptor** | Aero | Ultra-light pearl/azure aero-skirmisher; needle beam rifle & vernier thruster pods (`spr_ms_zephyr_*`). | ✅ Full Suite (`W3-C` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_colony_oberon_08` | **OC-O08 Oberon** | Biped | Aristocratic royal guard suit with ornate gold-trimmed mantle-pauldrons & beam lance. | ✅ Full Suite (`W3-C` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_colony_chronos_01` | **OC-X04 Chronos Sovereign** | Aero | 100% original aerospace sovereign; sleek swept dual-canard sensor cowl, multi-fin wing binders & tachyon beam cannon. | ✅ Full Suite (`W3-C` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, Gate 5 V-fin replaced, `origin=9`) |
+| `ms_colony_cassian_custom` | **Aether Commander (Cassian Custom)** | Aero | 100% original Colony Ace command interceptor; armored azure visor cowl with swept sensor fins, 4 vector thruster wings & long beam carbine. | ✅ Full Suite (`W3-C` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
 
 ### D. Rim-Syndicate Cartel (`faction_c`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
 | `ms_syndicate_hyena_12` | **RS-H12 Hyena** | Biped | Asymmetric rust-ochre/hazard-yellow raider; welded steel rollcage head, recessed amber sensor slit, hazard-striped ERA bumper, scrap vulcan & industrial jaw-claw. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire_flak` / `_attack_claw` / `_hit_kinetic`) |
-| `ms_syndicate_gorgon_04` | **RS-G04 Gorgon** | Biped | Heavy rust-ochre/charcoal flak & missile-pod bruiser with twin rotary autocannons. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_syndicate_bloodhound_06` | **RS-B06 Bloodhound** | Tread | Low-slung treaded salvage hunter with harpoon tether & plasma cutter. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_syndicate_scrapper_01` | **RS-V03 Vandal Scrapper** | Biped | Welded industrial salvage-loader combat rig; cage rollbar, hydraulic crusher claw & 105mm drum gun. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_syndicate_marauder_02` | **RS-M02 Marauder Brawler** | Biped | Heavy melee junk-knight with welded slag-plate pauldrons, serrated heat cleaver & furnace exhausts. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_syndicate_iron_reaver_09` | **RS-R09 Iron Reaver** | Tread | Cartel treaded dreadnought boss rig; quad weapon mounts, armored ramming prow & slag-furnace core. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_syndicate_gorgon_04` | **RS-G04 Gorgon** | Biped | Heavy rust-ochre/charcoal flak & missile-pod bruiser with twin rotary autocannons. | ✅ Full Suite (`W3-D` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, 3/4 FRONT-RIGHT, `origin=9`) |
+| `ms_syndicate_bloodhound_06` | **RS-B06 Bloodhound** | Tread | Low-slung treaded salvage hunter with harpoon tether & plasma cutter. | ✅ Full Suite (`W3-D` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, 3/4 FRONT-RIGHT, `origin=9`) |
+| `ms_syndicate_scrapper_01` | **RS-V03 Vandal Scrapper** | Biped | Welded industrial salvage-loader combat rig; cage rollbar, hydraulic crusher claw & 105mm drum gun. | ✅ Full Suite (`W3-D` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, 3/4 FRONT-RIGHT, `origin=9`) |
+| `ms_syndicate_marauder_02` | **RS-M02 Marauder Brawler** | Biped | Heavy melee junk-knight with welded slag-plate pauldrons, serrated heat cleaver & furnace exhausts. | ✅ Full Suite (`W3-D` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, 3/4 FRONT-RIGHT, `origin=9`) |
+| `ms_syndicate_iron_reaver_09` | **RS-R09 Iron Reaver** | Tread | Cartel treaded dreadnought boss rig; quad weapon mounts, armored ramming prow & slag-furnace core. | ✅ Full Suite (`W3-D` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, 3/4 FRONT-RIGHT, `origin=9`) |
 
 ### E. Apex Zaibatsu (`faction_d`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
-| `ms_zaibatsu_kamaitachi_03` | **ZX-K03 Kamaitachi** | Biped | Agile obsidian/cyber-teal/neon-cyan cyber-ninja frame; twin high-frequency monoblades. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_zaibatsu_ronin_04` | **ZX-R04 Ronin Master** | Biped | Original lamellar carbon cyber-samurai with tactical sensor fin crest, katana & rail-carbine. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_zaibatsu_kage_07` | **ZX-K07 Kage** | Biped | Obsidian/cyber-teal stealth optical-camo assassin with glowing cyan visor slit & silenced rail-rifle. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_zaibatsu_tessen_09` | **ZX-T09 Tessen** | Biped | Obsidian/cyber-teal/neon-cyan EW & sub-drone commander suit with holographic fan-shaped sensor array. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
-| `ms_zaibatsu_muramasa_03` | **ZX-M03 Muramasa** | Biped | Original obsidian/cyber-teal stealth-recon cyber-duelist; glowing neon-cyan T-visor, High-Frequency Plasma Nodachi & Corporate Rail-Carbine. | ✅ **UPGRADED (GBA SRW 160×160 — IP AUDITED)** |
-| `ms_zaibatsu_takahashi_custom` | **Muramasa Shadow (Takahashi Custom)** | Biped | Renzo Takahashi's 100% original obsidian/gold/neon-cyan executive custom; angular cyber-sensor cowl & twin tachyon sabers. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_zaibatsu_kamaitachi_03` | **ZX-K03 Kamaitachi** | Biped | Agile obsidian/cyber-teal/neon-cyan cyber-ninja frame; twin high-frequency monoblades. | ✅ Full Suite (`W3-E` 4f `_fire_plasma` / `_attack_blade` / `_hit_kinetic` + `_boost` cleaned, `origin=9`) |
+| `ms_zaibatsu_ronin_04` | **ZX-R04 Ronin Master** | Biped | Original lamellar carbon cyber-samurai with tactical sensor fin crest, katana & rail-carbine. | ✅ Full Suite (`W3-E` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_zaibatsu_kage_07` | **ZX-K07 Kage** | Biped | Obsidian/cyber-teal stealth optical-camo assassin with glowing cyan visor slit & silenced rail-rifle. | ✅ Full Suite (`W3-E` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_zaibatsu_tessen_09` | **ZX-T09 Tessen** | Biped | Obsidian/cyber-teal/neon-cyan EW & sub-drone commander suit with holographic fan-shaped sensor array. | ✅ Full Suite (`W3-E` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
+| `ms_zaibatsu_muramasa_03` | **ZX-M03 Muramasa** | Biped | Original obsidian/cyber-teal stealth-recon cyber-duelist; glowing neon-cyan T-visor, High-Frequency Plasma Nodachi & Corporate Rail-Carbine. | ✅ Full Suite (`W3-E` 4f `_fire_plasma` / `_attack_blade` / `_hit_kinetic`, Gate 5 red V-fin replaced, `origin=9`) |
+| `ms_zaibatsu_takahashi_custom` | **Muramasa Shadow (Takahashi Custom)** | Biped | Renzo Takahashi's 100% original obsidian/gold/neon-cyan executive custom; angular cyber-sensor cowl & twin tachyon sabers. | ✅ Full Suite (`W3-E` 4f `_fire` / `_attack_melee` / `_hit_kinetic`, `origin=9`) |
 
 ### F. Martian Redoubt / Tharsis Machine Consensus (`faction_martian` / `faction_f`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
 | `ms_martian_seeker_01` (`martian_seeker`) | **THS-01 Cryo-Seeker** (`Martian Seeker`) | Biped | 100% original Martian deep-crimson/dark-iron/copper subterranean cryo-skirmisher facing 3/4 front-right; glowing red logic-eye optic, cryo-radiator vents, Type-09 magnetic rail-carbine & sub-zero cryo-blade. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire` / `_attack_melee` / `_hit_kinetic`) |
 
-### F2. Priority 4 (M4) Multi-Frame Combat Attack Strip Suite (21 Upgraded 4-Frame `160×160` GBA-SRW Strips)
-All 7 flagship & PMC units below now feature cohesive, 100% Original-IP 4-frame (`640×160`, anchor `(80, 145)`) GBA-SRW combat action strips (`12.0` FPS for `_fire*` / `_attack_*`, `10.0` FPS for `_hit_kinetic`):
+### F2. Priority 4 (M4) + Wave 3 Multi-Frame Combat Attack Strip Suite (`100%` Roster Parity — `3` PMC + `24` Faction/Martian Suits)
+All 7 core flagship/PMC units (Priority 4 `2f5490b`) AND all 20 remaining Era 1–4 rival Mobile Suits (Wave 3 `W3-B`..`W3-E`) now feature cohesive, 100% Original-IP 4-frame (`640×160`, anchor `(80, 145)`, `origin=9`) GBA-SRW combat action strips (`10.0–12.0` FPS for `_fire*` / `_attack_*`, `10.0` FPS for `_hit_kinetic`), with measured Frame 1 barrel sockets in `scr_get_mech_barrel_socket()` and full `scr_ms_db_get_roster()` / `obj_BattleManager.get_unit_sprite()` wiring (`367` total registered sprites, `0` audit issues):
 * **PMC Aegis Visor (`pmc_aegis_visor`):** `spr_ms_pmc_aegis_visor_fire_rifle`, `spr_ms_pmc_aegis_visor_attack_melee`, `spr_ms_pmc_aegis_visor_hit_kinetic`
 * **PMC Colossus Forge (`pmc_colossus_forge`):** `spr_ms_pmc_colossus_forge_fire_rifle`, `spr_ms_pmc_colossus_forge_attack_melee`, `spr_ms_pmc_colossus_forge_hit_kinetic`
 * **PMC Stratos Vector (`pmc_stratos_vector` — Gate 5 crest polish):** `spr_ms_pmc_stratos_vector_fire_rifle`, `spr_ms_pmc_stratos_vector_attack_melee`, `spr_ms_pmc_stratos_vector_hit_kinetic` *(newly registered in `.yyp`)*
