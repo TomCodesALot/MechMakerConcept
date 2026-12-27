@@ -35,6 +35,7 @@ if (fade_state == 1) {
             fade_state = 2;
             fade_timer = 0;
             current_bgm_asset = target_bgm_asset;
+            current_bgm_loop = target_bgm_loop;
             current_bgm_inst = audio_play_sound(current_bgm_asset, 10, target_bgm_loop);
             if (current_bgm_inst != noone) {
                 audio_sound_gain(current_bgm_inst, 0.0, 0);
@@ -43,6 +44,8 @@ if (fade_state == 1) {
             fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
         } else {
             fade_state = 0; // IDLE
+            duck_factor = 1.0;
+            duck_timer = 0;
         }
     }
 } else if (fade_state == 2) {
@@ -59,4 +62,12 @@ if (fade_state == 1) {
     if (_progress >= 1.0) {
         fade_state = 0; // Finished transition
     }
+}
+
+// Natural completion cleanup for one-shot (non-looping) BGM tracks
+if (fade_state == 0 && current_bgm_inst != noone && !target_bgm_loop && !audio_is_playing(current_bgm_inst)) {
+    current_bgm_inst = noone;
+    current_bgm_asset = noone;
+    duck_factor = 1.0;
+    duck_timer = 0;
 }

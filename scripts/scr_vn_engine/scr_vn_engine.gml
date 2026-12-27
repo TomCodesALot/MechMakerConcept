@@ -2427,6 +2427,8 @@ function scr_vn_close() {
                 obj_GameManager.has_completed_dossier = true;
             }
             if (room_exists(rm_combat)) room_goto(rm_combat);
+        } else if (_cur_ep == "ep_dynamic_memorial_wake") {
+            scr_audio_play_location_bgm((instance_exists(obj_HQTerminal) && obj_HQTerminal.active_tab == 0) ? "prototyping" : "hq");
         }
     }
 }
@@ -2623,6 +2625,9 @@ function scr_vn_draw(_mx, _my, _click) {
                 scr_audio_play_ui("click");
                 if (global.vn_state.step_idx >= array_length(_nodes)) {
                     global.vn_state.active = false;
+                    if (global.vn_state.episode_id == "ep_dynamic_memorial_wake") {
+                        scr_audio_play_location_bgm((instance_exists(obj_HQTerminal) && obj_HQTerminal.active_tab == 0) ? "prototyping" : "hq");
+                    }
                 }
             }
         }
@@ -2655,6 +2660,9 @@ function scr_vn_draw(_mx, _my, _click) {
                     global.vn_state.last_tick_char = 0;
                     if (global.vn_state.step_idx >= array_length(_nodes)) {
                         global.vn_state.active = false;
+                        if (global.vn_state.episode_id == "ep_dynamic_memorial_wake") {
+                            scr_audio_play_location_bgm((instance_exists(obj_HQTerminal) && obj_HQTerminal.active_tab == 0) ? "prototyping" : "hq");
+                        }
                     }
                     return;
                 }
@@ -3066,5 +3074,6 @@ function scr_vn_start_memorial_wake(_wake) {
     };
 
     scr_vn_start_episode("ep_dynamic_memorial_wake");
+    scr_audio_play_location_bgm("defeat");
     return true;
 }

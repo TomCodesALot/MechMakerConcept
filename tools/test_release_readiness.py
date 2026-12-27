@@ -70,6 +70,99 @@ def main():
         errors.append("obj_DebugManager must initialize with is_open = false;")
     print("  [OK] Debug Sandbox defaults to closed on boot")
 
+    # 6. Guarded boot_log.txt file I/O (prevent read-only Windows export crash)
+    for boot_gml in [
+        "objects/obj_HQTerminal/Create_0.gml",
+        "objects/obj_NemesisManager/Create_0.gml",
+    ]:
+        btxt = open(boot_gml, encoding="utf-8").read()
+        matches = list(re.finditer(r'file_text_open_\w+\(\s*"boot_log\.txt"\s*\)', btxt))
+        if not matches:
+            errors.append(f"{boot_gml}: expected guarded boot_log.txt open call")
+        for m in matches:
+            pre = btxt[max(0, m.start() - 120):m.start()]
+            post = btxt[m.end():min(len(btxt), m.end() + 220)]
+            if "try" not in pre or "!= -1" not in post:
+                errors.append(f"{boot_gml}: boot_log.txt open at offset {m.start()} must be wrapped in try and guarded with != -1")
+    print("  [OK] boot_log.txt file handles guarded in HQTerminal & NemesisManager")
+
+    # 7. Defeat BGM fallback readiness & one-shot completion cleanup
+    aud_mgr = open("scripts/scr_audio_manager/scr_audio_manager.gml", encoding="utf-8").read()
+    defeat_m = re.search(r'case\s+"defeat"\s*:(.*?)break;', aud_mgr, re.DOTALL)
+    if not defeat_m:
+        errors.append('scr_audio_manager.gml: missing case "defeat": handler')
+    else:
+        defeat_blk = defeat_m.group(1)
+        if 'asset_get_index("bgm_defeat_somber")' not in defeat_blk or "audio_exists(" not in defeat_blk or "bgm_hq_ambience" not in defeat_blk:
+            errors.append('scr_audio_manager.gml: case "defeat" must safely resolve bgm_defeat_somber via asset_get_index + audio_exists with bgm_hq_ambience fallback')
+
+    aud_step = open("objects/obj_AudioManager/Step_0.gml", encoding="utf-8").read()
+    if "!target_bgm_loop" not in aud_step or "!audio_is_playing(current_bgm_inst)" not in aud_step or "current_bgm_inst = noone;" not in aud_step or "current_bgm_asset = noone;" not in aud_step:
+        errors.append("obj_AudioManager/Step_0.gml: missing natural completion cleanup for one-shot BGM tracks")
+    print("  [OK] Defeat BGM fallback & one-shot audio cleanup verified")
+
+    # 8. Restored HQTerminal UI modals & DIV 3-6 Flagship Divisions
+    hq_draw = open("objects/obj_HQTerminal/Draw_64.gml", encoding="utf-8").read()
+    if "field_guide_open" not in hq_draw or "HEPHAESTUS FIELD GUIDE" not in hq_draw:
+        errors.append("obj_HQTerminal/Draw_64.gml: missing field_guide_open modal")
+    if 'audience_faction_id != ""' not in hq_draw or "DIPLOMATIC AUDIENCE //" not in hq_draw:
+        errors.append("obj_HQTerminal/Draw_64.gml: missing audience_faction_id diplomatic modal")
+
+    divs_m = re.search(r'var\s+_divisions\s*=\s*\[(.*?)\n\s*\];', hq_draw, re.DOTALL)
+    if not divs_m:
+        errors.append("obj_HQTerminal/Draw_64.gml: could not locate Flagship _divisions array")
+    else:
+        divs_blk = divs_m.group(1)
+        for div_num, div_id in [
+            ("DIV 3", "defense_tier"),
+            ("DIV 4", "weapons_tier"),
+            ("DIV 5", "propulsion_tier"),
+            ("DIV 6", "pilot_suite_tier"),
+        ]:
+            dm = re.search(rf'id:\s*"{div_id}".*?(?=\n\s*\{{|\Z)', divs_blk, re.DOTALL)
+            if not dm:
+                errors.append(f"obj_HQTerminal/Draw_64.gml: missing {div_num} ({div_id}) in Flagship _divisions")
+            else:
+                d_entry = dm.group(0)
+                for req_key in ("desc:", "tiers:", "alloys:", "costs:"):
+                    if req_key not in d_entry:
+                        errors.append(f"obj_HQTerminal/Draw_64.gml: {div_num} ({div_id}) missing '{req_key}' field")
+    print("  [OK] HQTerminal field_guide_open, audience_faction_id & DIV 3-6 Flagship Divisions verified")
+
+    # 9. HQTerminal Step_0 modal guards against hotkey/VN leaks
+    hq_step = open("objects/obj_HQTerminal/Step_0.gml", encoding="utf-8").read()
+    vn_guard_m = re.search(r'if\s*\(!weld_active\s*&&\s*!quench_active\)\s*\{(.*?)\n\}', hq_step, re.DOTALL)
+    if not vn_guard_m or "salvager_intro_active" not in vn_guard_m.group(1) or "patron_summons_modal" not in vn_guard_m.group(1):
+        errors.append("obj_HQTerminal/Step_0.gml: post-prologue VN trigger must guard against salvager_intro_active and patron_summons_modal")
+    hk_guard_m = re.search(r'var\s+_hq_modal_blocked\s*=\s*\((.*?)\);', hq_step, re.DOTALL)
+    if not hk_guard_m or "salvager_intro_active" not in hk_guard_m.group(1) or "patron_summons_modal" not in hk_guard_m.group(1):
+        errors.append("obj_HQTerminal/Step_0.gml: _hq_modal_blocked must guard salvager_intro_active and patron_summons_modal against hotkey leaks")
+    print("  [OK] HQTerminal Step_0 salvager_intro_active & patron_summons_modal guards verified")
+
+    # 10. AudioManager play_bgm fade-out race guard
+    aud_create = open("objects/obj_AudioManager/Create_0.gml", encoding="utf-8").read()
+    play_bgm_m = re.search(r'play_bgm\s*=\s*function\(_asset,\s*_fade_ms\s*=\s*800,\s*_loop\s*=\s*true\)\s*\{(.*?)\n\};', aud_create, re.DOTALL)
+    if not play_bgm_m:
+        errors.append("obj_AudioManager/Create_0.gml: could not locate play_bgm function")
+    else:
+        pb_body = play_bgm_m.group(1)
+        if "fade_state != 1" not in pb_body or "current_bgm_loop == _loop" not in pb_body:
+            errors.append("obj_AudioManager/Create_0.gml: play_bgm must verify fade_state != 1 and current_bgm_loop == _loop before early-returning")
+    print("  [OK] obj_AudioManager play_bgm fade-out race guard verified")
+
+    # 11. stronghold_defeat_modal_open & debrief_modal_open input/ESC guards
+    draw_blk_m = re.search(r'var\s+_modal_blocking\s*=\s*\((.*?)\);', hq_draw, re.DOTALL)
+    if not draw_blk_m or "stronghold_defeat_modal_open" not in draw_blk_m.group(1) or "debrief_modal_open" not in draw_blk_m.group(1):
+        errors.append("obj_HQTerminal/Draw_64.gml: _modal_blocking must include stronghold_defeat_modal_open and debrief_modal_open")
+
+    if not hk_guard_m or "stronghold_defeat_modal_open" not in hk_guard_m.group(1) or "debrief_modal_open" not in hk_guard_m.group(1):
+        errors.append("obj_HQTerminal/Step_0.gml: _hq_modal_blocked must include stronghold_defeat_modal_open and debrief_modal_open")
+
+    esc_blk_m = re.search(r'if\s*\(keyboard_check_pressed\(vk_escape\)\)\s*\{(.*?)\n\}', hq_step, re.DOTALL)
+    if not esc_blk_m or "stronghold_defeat_modal_open" not in esc_blk_m.group(1) or "debrief_modal_open" not in esc_blk_m.group(1):
+        errors.append("obj_HQTerminal/Step_0.gml: [ESC] handler must cover stronghold_defeat_modal_open and debrief_modal_open")
+    print("  [OK] stronghold_defeat_modal_open & debrief_modal_open Draw/Step/ESC guards verified")
+
     if errors:
         print("\nRELEASE READINESS FAILED:")
         for e in errors:

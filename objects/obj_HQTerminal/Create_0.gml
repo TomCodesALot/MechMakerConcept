@@ -1,6 +1,12 @@
-var _log_f = file_text_open_append("boot_log.txt");
-file_text_write_string(_log_f, "[BOOT] obj_HQTerminal Create event started!\n");
-file_text_close(_log_f);
+try {
+    var _log_f = file_text_open_append("boot_log.txt");
+    if (_log_f != -1) {
+        file_text_write_string(_log_f, "[BOOT] obj_HQTerminal Create event started!\n");
+        file_text_close(_log_f);
+    }
+} catch (_e_boot1) {
+    show_debug_message("[BOOT] boot_log.txt start skipped: " + string(_e_boot1));
+}
 /// @description obj_HQTerminal Create Event
 // Unified Command Deck Terminal UI State Machine & Simulation Hub
 // Strictly implements docs/09_ui_ux_flow.md, docs/02_alloy_chemistry.md & docs/03_prototyping_minigames.md
@@ -1262,7 +1268,8 @@ trial_showcase = {
     rings: [],
     explosions: [],
     spark_fx: [],
-    target_dead: false
+    target_dead: false,
+    verdict_timer: 0
 };
 
 start_military_trial_showcase = function(_fac_id, _sm) {
@@ -1512,6 +1519,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.explosions = [];
     trial_showcase.spark_fx = [];
     trial_showcase.target_dead = false;
+    trial_showcase.verdict_timer = 0;
     scr_audio_play_sfx(snd_mech_servo, 0.9, 0.05);
     scr_audio_play_bgm(bgm_combat_engage, 350, true);
 };
@@ -1573,6 +1581,7 @@ update_military_trial_showcase = function() {
 
     if (_ts.stage < 0) return; // Stage -1: Pre-Trial VS Lineup Card waits for [LAUNCH LIVE TRIAL]!
     if (_ts.stage >= 4) {
+        _ts.verdict_timer++;
         // Award +40 Pilot XP once on entering Verdict (zero fatigue!)
         if (!_ts.pilot_xp_awarded) {
             _ts.pilot_xp_awarded = true;
@@ -1594,10 +1603,11 @@ update_military_trial_showcase = function() {
         return;
     }
 
-    // [SPACE] fast-forwards to next showcase stage
-    if (keyboard_check_pressed(vk_space)) {
+    // [SPACE] / [ENTER] fast-forwards to next showcase stage
+    if (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
         _ts.stage++;
         _ts.timer = 0;
+        _ts.verdict_timer = 0;
         _ts.shells = [];
         _ts.explosions = [];
         _ts.rings = [];
@@ -1749,6 +1759,7 @@ update_military_trial_showcase = function() {
     if (_ts.timer >= _ts.stage_len) {
         _ts.stage++;
         _ts.timer = 0;
+        _ts.verdict_timer = 0;
         _ts.shells = [];
         _ts.explosions = [];
         _ts.rings = [];
@@ -2175,9 +2186,15 @@ catalog_scroll_offset = 0;
 trial_candidate_dossier_idx = 0; // 0..3 for inspecting the 4 mass production candidates
 trial_view_candidates_mode = false; // Toggle between flyoff arena and candidate pool comparison
 
-var _log_f2 = file_text_open_append("boot_log.txt");
-file_text_write_string(_log_f2, "[BOOT] obj_HQTerminal Create event finished successfully!\n");
-file_text_close(_log_f2);
+try {
+    var _log_f2 = file_text_open_append("boot_log.txt");
+    if (_log_f2 != -1) {
+        file_text_write_string(_log_f2, "[BOOT] obj_HQTerminal Create event finished successfully!\n");
+        file_text_close(_log_f2);
+    }
+} catch (_e_boot2) {
+    show_debug_message("[BOOT] boot_log.txt finish skipped: " + string(_e_boot2));
+}
 
 // =========================================================================
 // TACTICAL ORDER DISPATCH & UNIT TRANSIT ENGINE (Shin Gihren's Greed System)

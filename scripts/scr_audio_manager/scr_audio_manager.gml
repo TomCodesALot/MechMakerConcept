@@ -247,7 +247,9 @@ function scr_audio_play_location_bgm(_context) {
             scr_audio_play_bgm(bgm_victory_fanfare, 300, false);
             break;
         case "defeat":
-            scr_audio_play_bgm(bgm_defeat_somber, 400, false);
+            var _def_bgm = asset_get_index("bgm_defeat_somber");
+            var _def_ok = (_def_bgm != -1 && audio_exists(_def_bgm));
+            scr_audio_play_bgm(_def_ok ? _def_bgm : bgm_hq_ambience, 400, !_def_ok);
             break;
         case "audience_faction_a":
         case "audience_faction_terran":

@@ -8,6 +8,10 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _click = mouse_check_button_pressed(mb_left);
 
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+draw_set_alpha(1.0);
+
 var _cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
 
 // -------------------------------------------------------------------------
@@ -1119,7 +1123,9 @@ if (state == COMBAT_STATE.NEMESIS_INCURSION) {
     draw_rectangle(_banner_x, _banner_y, _banner_x + _banner_w, _banner_y + _banner_h, true);
 
     draw_set_color(c_white);
-    draw_text(_banner_x + 22, _banner_y + 10, "▲ EMERGENCY WARNING: UNIDENTIFIED DROP-POD TRAJECTORY DETECTED // SECTOR BREACH ▲");
+    var _drop_msg = "▲ EMERGENCY WARNING: UNIDENTIFIED DROP-POD TRAJECTORY DETECTED // SECTOR BREACH ▲";
+    var _drop_sc = min(1.0, (_banner_w - 44) / max(1, string_width(_drop_msg)));
+    draw_text_transformed(_banner_x + 22, _banner_y + 10, _drop_msg, _drop_sc, _drop_sc, 0);
     draw_set_color(make_color_rgb(255, 220, 120));
     var _alt_str = (incursion_data.pod_altitude > 0) ? ("DESCENT ALTITUDE: " + string(floor(incursion_data.pod_altitude)) + " METERS // IMPACT IMMINENT") : "ATMOSPHERIC PENETRATION CONFIRMED // TARGET ON GRID";
     draw_text(_banner_x + 22, _banner_y + 28, _alt_str);
@@ -1781,7 +1787,9 @@ if (show_settings_modal) {
         scr_draw_snes_button(_shk_x, _dsp_y + 38, _shk_w, 30, settings_screen_shake ? "[✓] SCREEN SHAKE: ON" : "[X] SCREEN SHAKE: OFF", _shk_hov, settings_screen_shake, settings_screen_shake ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
 
         draw_set_color(make_color_rgb(150, 180, 210));
-        draw_text(_dsp_x + 14, _dsp_y + 78, "Authentic 1990s cathode-ray CRT phosphor scanline simulation and ballistic impact vibration.");
+        var _crt_desc = "Authentic 1990s cathode-ray CRT phosphor scanline simulation and ballistic impact vibration.";
+        var _crt_sc = min(0.82, (_dsp_w - 28) / max(1, string_width(_crt_desc)));
+        draw_text_transformed(_dsp_x + 14, _dsp_y + 78, _crt_desc, _crt_sc, _crt_sc, 0);
 
         // Tactical Keyboard Shortcuts Cheatsheet Card
         var _kb_y = _dsp_y + 124;
@@ -1950,3 +1958,7 @@ if (_srw_active_now) {
     draw_text_transformed(_tx, _band_y + 84, _sh_str, _sh_sc, _sh_sc, 0);
     draw_set_alpha(1.0);
 }
+
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+draw_set_alpha(1.0);

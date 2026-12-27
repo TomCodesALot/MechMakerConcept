@@ -366,6 +366,12 @@ save_hall_of_fame_entry = function(_vdata) {
                 if (is_struct(facilities.roster_pilots[_pi]) && (variable_struct_get(facilities.roster_pilots[_pi], "is_ace") ?? false)) _aces_n++;
             }
         }
+        var _fallen_n = 0;
+        if (is_struct(facilities) && variable_struct_exists(facilities, "pmc_memorial_wall") && is_array(facilities.pmc_memorial_wall)) {
+            _fallen_n = array_length(facilities.pmc_memorial_wall);
+        } else if (variable_instance_exists(self, "pmc_memorial_wall") && is_array(pmc_memorial_wall)) {
+            _fallen_n = array_length(pmc_memorial_wall);
+        }
         var _entry = {
             commander: (variable_struct_exists(pmc_profile, "commander_name") ? pmc_profile.commander_name : "Commander Vance"),
             victory_path: is_struct(_vdata) ? (variable_struct_get(_vdata, "path") ?? "WARLORD") : "WARLORD",
@@ -374,7 +380,7 @@ save_hall_of_fame_entry = function(_vdata) {
             era: timeline_era,
             funds: funds,
             aces: _aces_n,
-            fallen: (variable_instance_exists(self, "pmc_memorial_wall") && is_array(pmc_memorial_wall)) ? array_length(pmc_memorial_wall) : 0,
+            fallen: _fallen_n,
             blueprints: (variable_instance_exists(self, "certified_blueprints") && is_array(certified_blueprints)) ? array_length(certified_blueprints) : 0,
             date: string(current_year) + "-" + string(current_month) + "-" + string(current_day)
         };
@@ -404,6 +410,7 @@ reverse_engineering_unlocked = false;
 timeline_era_year_start = 214;
 
 // 3d. Player Commander Executive Dossier & Origins (Doc 51 RPG Framework)
+has_dismissed_title_screen = false;
 has_completed_dossier = false;
 has_completed_prologue = false;
 prologue_active = false;
@@ -800,9 +807,10 @@ skip_tutorial = function() {
     }
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.salvager_intro_active = false;
-        obj_HQTerminal.active_tab = 2; // Open War Map Sandbox
+        obj_HQTerminal.active_tab = 3; // Open War Map Sandbox
         obj_HQTerminal.show_toast("SALVAGER INTRO BYPASSED | FULL SANDBOX & STARTER MECH READY!", c_orange);
     }
+    scr_audio_play_location_bgm("hq");
     scr_audio_play_ui("cancel");
 };
 

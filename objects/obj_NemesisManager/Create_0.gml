@@ -1,6 +1,12 @@
-var _log_f = file_text_open_append("boot_log.txt");
-file_text_write_string(_log_f, "[BOOT] obj_NemesisManager Create event started!\n");
-file_text_close(_log_f);
+try {
+    var _log_f = file_text_open_append("boot_log.txt");
+    if (_log_f != -1) {
+        file_text_write_string(_log_f, "[BOOT] obj_NemesisManager Create event started!\n");
+        file_text_close(_log_f);
+    }
+} catch (_log_ex) {
+    show_debug_message("[obj_NemesisManager] boot_log.txt write skipped: " + string(_log_ex));
+}
 /// @description obj_NemesisManager Create Event
 // Singleton Relational Graph Manager, Monolith Nemesis Engine & Dynamic Roster State
 // Strictly implements Document 19: Pilot Nemesis System & Dynamic Character Relationship Web
@@ -401,6 +407,12 @@ if (instance_exists(obj_GameManager)) {
     }
 }
 
-var _log_f2 = file_text_open_append("boot_log.txt");
-file_text_write_string(_log_f2, "[BOOT] obj_NemesisManager Create event finished!\n");
-file_text_close(_log_f2);
+try {
+    var _log_f2 = file_text_open_append("boot_log.txt");
+    if (_log_f2 != -1) {
+        file_text_write_string(_log_f2, "[BOOT] obj_NemesisManager Create event finished!\n");
+        file_text_close(_log_f2);
+    }
+} catch (_log_ex2) {
+    show_debug_message("[obj_NemesisManager] boot_log.txt write skipped: " + string(_log_ex2));
+}

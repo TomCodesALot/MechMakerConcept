@@ -1282,6 +1282,9 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
     _target_map_id = scr_territory_get_battle_map_id(_combat_ctx.sector_id);
 }
 load_map(_target_map_id);
+if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_boarding_defense") && _combat_ctx.is_boarding_defense) {
+    scr_audio_play_location_bgm("boarding");
+}
 
 // Pass F: 3 Simple Top-Down Tile Hazards (1=Debris +15% Eva, 2=Crater -20% DMG, 3=Ion Storm +15 Heat)
 grid_hazards = array_create(grid_cols);
@@ -2087,7 +2090,8 @@ for (var i = 0; i < array_length(units); i++) {
 }
 
 // Tactical Radio Comms Opening Intercom Bark (Doc 52)
-if ((is_undefined(_combat_ctx) || !variable_struct_exists(_combat_ctx, "is_prologue") || !_combat_ctx.is_prologue) && array_length(units) > 0) {
+var _is_board_ctx = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_boarding_defense") && _combat_ctx.is_boarding_defense);
+if ((is_undefined(_combat_ctx) || !variable_struct_exists(_combat_ctx, "is_prologue") || !_combat_ctx.is_prologue) && !_is_board_ctx && array_length(units) > 0) {
     var _first_enemy = undefined;
     for (var u = 0; u < array_length(units); u++) {
         if (units[u].team == "HOSTILE") {
@@ -2454,6 +2458,15 @@ if (instance_exists(obj_GameManager)) {
                     }
                 }
                 add_log("[ERA 0/1 CONVENTIONAL ARMOR] " + _opp_tag + " has not reverse-engineered Mobile Suits yet (" + string(floor(_re_prog)) + "%) — engaging conventional armor & air wings!");
+                if (_is_board_def) {
+                    var _b_enemy = undefined;
+                    for (var _bu = 0; _bu < array_length(units); _bu++) {
+                        if (units[_bu].team == "HOSTILE") { _b_enemy = units[_bu]; break; }
+                    }
+                    var _b_port = (!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "portrait") && sprite_exists(_b_enemy.portrait)) ? _b_enemy.portrait : ((!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "sprite_asset") && sprite_exists(_b_enemy.sprite_asset)) ? _b_enemy.sprite_asset : spr_veh_syndicate_technical_idle);
+                    scr_vn_trigger_combat_intercom("HYENA RAIDER LEAD [BOARDING FORCE]", _b_port, "WHAT THE HELL IS THAT?! A walking armored giant just breached the apron?! Open fire with everything—stop that thing!", 220, make_color_rgb(255, 130, 75));
+                    add_log("[HEPHAESTUS FORGE OS] TACTICAL LOCK ENGAGED: First bipedal Mobile Suit sortie vs. conventional Hyena raiders. Break the boarding spearhead!");
+                }
             }
             if (_mp_deployed) {
                 var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? (variable_struct_get(_mp, "sprite_asset") ?? -1);

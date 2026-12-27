@@ -65,6 +65,7 @@ audio_stop_all();
 // BGM State Machine
 current_bgm_asset = noone;
 current_bgm_inst = noone;
+current_bgm_loop = true;
 target_bgm_asset = noone;
 target_bgm_loop = true;
 target_bgm_fade_ms = 800;
@@ -169,7 +170,20 @@ set_sfx_muted = function(_mute) {
 play_bgm = function(_asset, _fade_ms = 800, _loop = true) {
     if (!audio_exists(_asset)) return;
     if (current_bgm_asset == _asset && current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
-        return; // Already playing this track
+        if (fade_state != 1 && current_bgm_loop == _loop) {
+            return; // Already playing this track
+        }
+        if (fade_state == 1 && current_bgm_loop == _loop) {
+            fade_state = 2;
+            fade_timer = 0;
+            target_bgm_asset = _asset;
+            target_bgm_loop = _loop;
+            target_bgm_fade_ms = max(100, _fade_ms);
+            fade_duration_steps = max(6, floor((_fade_ms / 1000.0) * game_get_speed(gamespeed_fps)));
+            fade_start_vol = audio_sound_get_gain(current_bgm_inst);
+            fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
+            return;
+        }
     }
     target_bgm_asset = _asset;
     target_bgm_loop = _loop;
@@ -186,6 +200,7 @@ play_bgm = function(_asset, _fade_ms = 800, _loop = true) {
         fade_state = 2;
         fade_timer = 0;
         current_bgm_asset = target_bgm_asset;
+        current_bgm_loop = target_bgm_loop;
         current_bgm_inst = audio_play_sound(current_bgm_asset, 10, target_bgm_loop);
         if (current_bgm_inst != noone) {
             audio_sound_gain(current_bgm_inst, 0.0, 0);

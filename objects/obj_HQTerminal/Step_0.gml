@@ -268,12 +268,14 @@ if (weld_active && build_mg_stage >= 5) {
 
 // Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
 if (!weld_active && !quench_active) {
-    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
+    var _salv_blk = (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active);
+    var _pat_blk = (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal);
+    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk) {
         scr_vn_start_episode("ep_foundry_calibration");
-    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal) {
+    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk) {
         obj_GameManager.has_seen_syndicate_standdown = true;
         scr_vn_start_episode("ep_syndicate_standdown");
-    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !show_commander_modal && !title_screen_active) {
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !show_commander_modal && !title_screen_active && !_salv_blk && !_pat_blk) {
         var _mw_data = obj_GameManager.pending_memorial_wake;
         obj_GameManager.pending_memorial_wake = undefined;
         scr_vn_start_memorial_wake(_mw_data);
@@ -286,17 +288,47 @@ if (scr_vn_is_active()) {
 }
 
 // 4. Global Hotkey Shortcuts (docs/09)
-if (keyboard_check_pressed(vk_f5)) {
-    scr_save_game();
-}
-if (keyboard_check_pressed(vk_f9)) {
-    scr_load_game();
+var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
+    || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
+    || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
+    || (save_modal_mode != "")
+    || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
+    || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
+    || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
+    || show_commander_modal
+    || intro_active);
+
+if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
+    if (keyboard_check_pressed(vk_f5)) {
+        scr_save_game();
+    }
+    if (keyboard_check_pressed(vk_f9)) {
+        scr_load_game();
+    }
 }
 if (keyboard_check_pressed(vk_f1) || keyboard_check_pressed(ord("H"))) {
-    active_tutorial_modal = (active_tutorial_modal == "") ? "PMC_MANUAL" : "";
+    if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
+        field_guide_open = false;
+        scr_audio_play_ui("select");
+    } else if (active_tutorial_modal != "") {
+        active_tutorial_modal = "";
+        scr_audio_play_ui("select");
+    } else if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open)) {
+        active_tutorial_modal = "PMC_MANUAL";
+        scr_audio_play_ui("click");
+    }
 }
 if (keyboard_check_pressed(ord("L"))) {
-    show_turn_briefing_modal = !show_turn_briefing_modal;
+    if (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) {
+        war_ledger_open = false;
+        scr_audio_play_ui("cancel");
+    } else if (show_turn_briefing_modal) {
+        show_turn_briefing_modal = false;
+        scr_audio_play_ui("cancel");
+    } else if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "field_guide_open") && field_guide_open) && active_tutorial_modal == "") {
+        show_turn_briefing_modal = true;
+        scr_audio_play_ui("click");
+    }
 }
 // Mute audio toggle shortcut [M]
 if (keyboard_check_pressed(ord("M"))) {
@@ -306,20 +338,86 @@ if (keyboard_check_pressed(ord("M"))) {
 
 // Settings modal toggle shortcut [O]
 if (keyboard_check_pressed(ord("O"))) {
-    show_settings_modal = !show_settings_modal;
-    scr_audio_play_ui("click");
+    if (show_settings_modal) {
+        show_settings_modal = false;
+        scr_audio_play_ui("cancel");
+    } else if (!_high_prio_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
+        show_settings_modal = true;
+        scr_audio_play_ui("click");
+    }
 }
 
+var _esc_handled = false;
 if (keyboard_check_pressed(vk_escape)) {
     if (show_settings_modal) {
         show_settings_modal = false;
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (save_modal_mode != "") {
+        save_modal_mode = "";
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) {
+        stronghold_defeat_modal_open = false;
+        stronghold_defeat_acknowledged = true;
+        earth_view_mode = "GLOBAL";
+        stronghold_terrain_grid = undefined;
+        stronghold_hex_units = [];
+        stronghold_fog_grid = undefined;
+        scr_audio_play_ui("cancel");
+        scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
+        show_toast("SURVIVORS EVACUATED TO GLOBAL WAR ROOM.", make_color_rgb(255, 170, 50));
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) {
+        debrief_modal_open = false;
+        debrief_report = undefined;
+        scr_audio_play_ui("click");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) {
+        if (salvager_intro_slide > 0) {
+            salvager_intro_slide = max(0, salvager_intro_slide - 1);
+            scr_audio_play_ui("tab");
+        }
+        _esc_handled = true;
+    } else if (!title_screen_active && (show_commander_modal || intro_active)) {
+        if (intro_page == 1) {
+            intro_page = 0;
+            scr_audio_play_ui("click");
+        } else if (show_commander_modal && !intro_active) {
+            show_commander_modal = false;
+            scr_audio_play_ui("cancel");
+        }
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) {
+        alloy_spec_modal = undefined;
+        alloy_rename_active = false;
+        scr_audio_play_ui("select");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") {
+        audience_faction_id = "";
+        scr_audio_play_ui("select");
+        scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
+        field_guide_open = false;
+        scr_audio_play_ui("select");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) {
+        war_ledger_open = false;
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) {
+        patron_summons_modal = false;
+        scr_audio_play_ui("select");
+        _esc_handled = true;
     } else if (scr_research_get_system() != undefined && variable_struct_exists(scr_research_get_system(), "dossier_tech_id") && scr_research_get_system().dossier_tech_id != "") {
         scr_research_get_system().dossier_tech_id = "";
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") && obj_GameManager.show_campaign_victory_modal) {
         obj_GameManager.show_campaign_victory_modal = false;
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else {
         active_tutorial_modal = "";
         show_turn_briefing_modal = false;
@@ -338,7 +436,18 @@ if (keyboard_check_pressed(vk_escape)) {
 }
 
 // Goal H: Universal Number Keys 1-5 for Primary Tabs, Q/E for Subtabs, and Space for Turn Advance
-if (!title_screen_active && !show_settings_modal && !intro_active && !show_commander_modal) {
+var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_active || show_commander_modal
+    || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
+    || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
+    || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open)
+    || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
+    || (variable_instance_exists(id, "field_guide_open") && field_guide_open)
+    || (save_modal_mode != "")
+    || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
+    || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
+    || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
+    || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active));
+if (!_hq_modal_blocked) {
     if (keyboard_check_pressed(ord("1"))) { active_tab = 3; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
     if (keyboard_check_pressed(ord("2"))) { active_tab = 1; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
     if (keyboard_check_pressed(ord("3"))) { active_tab = 0; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("prototyping"); }
@@ -411,15 +520,6 @@ if (!title_screen_active && !show_settings_modal && (intro_active || show_comman
             scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
         }
     }
-    if (keyboard_check_pressed(vk_escape)) {
-        if (intro_page == 1) {
-            intro_page = 0;
-            scr_audio_play_ui("click");
-        } else if (show_commander_modal && !intro_active) {
-            show_commander_modal = false;
-            scr_audio_play_ui("cancel");
-        }
-    }
 }
 
 // 5. Minigame 0: Real-Time Slider Alignment Computation
@@ -478,21 +578,24 @@ for (var ti = array_length(active_transits) - 1; ti >= 0; ti--) {
 }
 
 // 9. Order Dispatch / Combat Modals Keyboard Dismiss
-if (keyboard_check_pressed(vk_escape)) {
+if (!_esc_handled && keyboard_check_pressed(vk_escape)) {
     if (combat_modal_active) {
         combat_modal_active = false;
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else if (order_modal_active) {
         order_modal_active = false;
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else if (order_dispatch_mode) {
         order_dispatch_mode = false;
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
     }
 }
 
 // Stronghold View Zoom-Out via ESC
-if (keyboard_check_pressed(vk_escape)) {
+if (!_esc_handled && keyboard_check_pressed(vk_escape)) {
     if (earth_view_mode == "STRONGHOLD") {
         earth_view_mode = "GLOBAL";
         scr_audio_play_ui("cancel");

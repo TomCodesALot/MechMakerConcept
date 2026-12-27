@@ -7,7 +7,12 @@ var _mx = device_mouse_x_to_gui(0);
 var _my = device_mouse_y_to_gui(0);
 var _raw_click = mouse_check_button_pressed(mb_left);
 var _raw_down = mouse_check_button(mb_left);
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal));
+
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+draw_set_alpha(1.0);
+
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open));
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -22,6 +27,7 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
         show_toast("★ TACTICAL VICTORY! " + string_upper(_lbr.sector_name) + " CONQUERED VIA MANUAL SORTIE! ★", make_color_rgb(255, 215, 60));
         scr_audio_play_ui("confirm");
         if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+            obj_GameManager.has_completed_prologue = true;
             obj_GameManager.advance_tutorial_step();
             debrief_modal_open = false;
             patron_summons_modal = true;
@@ -495,7 +501,9 @@ if (order_dispatch_mode) {
     draw_set_color(make_color_rgb(255, 220, 60));
     draw_rectangle(_rad_x, _ob_y, _rad_x + _rad_w, _ob_y + 24, true);
     draw_set_color(c_white);
-    draw_text(_rad_x + 12, _ob_y + 4, "⚡ TACTICAL DISPATCH MODE ACTIVE: SELECT AN ADJACENT CONNECTED NODE ALONG HYPERLANE TO ISSUE SQUADRON DIRECTIVE   [ESC TO CANCEL]");
+    var _od_msg = "⚡ TACTICAL DISPATCH MODE ACTIVE: SELECT AN ADJACENT CONNECTED NODE ALONG HYPERLANE TO ISSUE SQUADRON DIRECTIVE   [ESC TO CANCEL]";
+    var _od_sc = min(0.84, (_rad_w - 24) / max(1, string_width(_od_msg)));
+    draw_text_transformed(_rad_x + 12, _ob_y + 5, _od_msg, _od_sc, _od_sc, 0);
 }
 
 var _panel_title = _region_str + " THEATER TACTICAL RADAR";
@@ -534,11 +542,15 @@ if (_mars_locked) {
     draw_rectangle(_rad_x + 12, _rad_y + 26, _rad_x + _rad_w - 12, _rad_y + _rad_h - 12, true);
 
     draw_set_color(make_color_rgb(255, 60, 60));
-    draw_text(_rad_x + 40, _rad_y + 60, "⚠ THARSIS SENSOR BLACKOUT // PROTOCOL OMEGA ACTIVE ⚠");
+    var _mb_hdr = "⚠ THARSIS SENSOR BLACKOUT // PROTOCOL OMEGA ACTIVE ⚠";
+    draw_text_transformed(_rad_x + 40, _rad_y + 60, _mb_hdr, min(1.0, (_rad_w - 80) / max(1, string_width(_mb_hdr))), 1.0, 0);
     draw_set_color(c_white);
-    draw_text(_rad_x + 40, _rad_y + 90, "The Martian theater is currently offline. Long-range telemetry indicates");
-    draw_text(_rad_x + 40, _rad_y + 110, "the Tharsis Revolutionary Front is gathering military forces in underground calderas.");
-    draw_text(_rad_x + 40, _rad_y + 130, "Reconnaissance satellite links will initialize upon Year 215 or manual override.");
+    var _mb_l1 = "The Martian theater is currently offline. Long-range telemetry indicates";
+    var _mb_l2 = "the Tharsis Revolutionary Front is gathering military forces in underground calderas.";
+    var _mb_l3 = "Reconnaissance satellite links will initialize upon Year 215 or manual override.";
+    draw_text_transformed(_rad_x + 40, _rad_y + 90, _mb_l1, min(1.0, (_rad_w - 80) / max(1, string_width(_mb_l1))), 1.0, 0);
+    draw_text_transformed(_rad_x + 40, _rad_y + 110, _mb_l2, min(1.0, (_rad_w - 80) / max(1, string_width(_mb_l2))), 1.0, 0);
+    draw_text_transformed(_rad_x + 40, _rad_y + 130, _mb_l3, min(1.0, (_rad_w - 80) / max(1, string_width(_mb_l3))), 1.0, 0);
 
     var _ovr_x = _rad_x + 40;
     var _ovr_y = _rad_y + 180;
@@ -670,7 +682,7 @@ if (_mars_locked) {
             
             if (_pmc_total > 0 && _pmc_alive == 0) {
                 stronghold_defeat_modal_open = true;
-                scr_audio_play_bgm(bgm_defeat_somber, 400, false);
+                scr_audio_play_location_bgm("defeat");
                 scr_audio_play_ui("cancel");
                 
                 var _v_sh = scr_stronghold_get_layout(active_stronghold_id);
@@ -3134,7 +3146,7 @@ if (stronghold_defeat_modal_open && !is_undefined(stronghold_defeat_data)) {
     var _ebtn_y = _dmy + _dmh - 58;
     var _eb_hov = (_mx >= _ebtn_x && _mx <= _ebtn_x + _ebtn_w && _my >= _ebtn_y && _my <= _ebtn_y + _ebtn_h);
     
-    if ((_eb_hov && _click) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter)) {
+    if ((_eb_hov && _raw_click) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter)) {
         stronghold_defeat_modal_open = false;
         stronghold_defeat_acknowledged = true;
         earth_view_mode = "GLOBAL";
@@ -7424,7 +7436,9 @@ else if (active_tab == 2) {
 
                     draw_set_color(make_color_rgb(180, 210, 240));
                     draw_text(_col2_x + 24, _dash_y + 100, "Turn Royalty Revenue: +" + string(_cur_mp.royalty_per_turn) + " Cr/turn   |   Cumulative Paid: +" + string(_cur_mp.cumulative_royalties_paid) + " Cr");
-                    draw_text(_col2_x + 24, _dash_y + 120, "Arms Dealer Paradox: Player squad gains +15% Crit / +20% AP against this chassis.");
+                    var _ad_txt = "Arms Dealer Paradox: Player squad gains +15% Crit / +20% AP against this chassis.";
+                    var _ad_sc = min(1.0, (_col2_w - 48) / max(1, string_width(_ad_txt)));
+                    draw_text_transformed(_col2_x + 24, _dash_y + 120, _ad_txt, _ad_sc, _ad_sc, 0);
 
                     // Modernization Upgrade Cards (Block II / Block III)
                     var _upg_btn_y = _dash_y + 155;
@@ -7446,7 +7460,9 @@ else if (active_tab == 2) {
                         scr_draw_snes_button(_col2_x + 24, _upg_btn_y, _upg_btn_w, _upg_btn_h, ">> UPGRADE TO BLOCK III ACE CUSTOM // CLAIM +750,000 Cr & FREE ACE HANGAR MECH <<", _b3_hov, false, make_color_rgb(80, 240, 180));
                     } else {
                         draw_set_color(make_color_rgb(80, 255, 140));
-                        draw_text(_col2_x + 24, _upg_btn_y + 14, "*** APEX PROTOCOL: BLOCK III VANGUARD STANDARD ACHIEVED // MAXIMUM REFINEMENT ***");
+                        var _apx_txt = "*** APEX PROTOCOL: BLOCK III VANGUARD STANDARD ACHIEVED // MAXIMUM REFINEMENT ***";
+                        var _apx_sc = min(1.0, (_col2_w - 48) / max(1, string_width(_apx_txt)));
+                        draw_text_transformed(_col2_x + 24, _upg_btn_y + 14, _apx_txt, _apx_sc, _apx_sc, 0);
                     }
                 }
 
@@ -8117,6 +8133,59 @@ else if (active_tab == 4) {
                 {
                     id: "defense_tier", cat: 1,
                     title: "DIV 3: HULL ARMOR, DEFLECTION & CIWS", icon: "DEFENSE",
+                    desc: "Point-defense turret batteries and kinetic barriers shielding the flagship and outposts.",
+                    tiers: [
+                        "T1: Standard Reactive Plate (8,000 HP, Baseline Raid Defense)",
+                        "T2: Twin Flak CIWS (12,000 HP, +25% Pirate Raid Defense Rate)",
+                        "T3: Hard-Light Kinetic Deflection (18,000 HP, +50% Pirate Raid Defense)",
+                        "T4: Phase Displacement Matrix (26,000 HP, Outpost Mining Raids Nullified)",
+                        "T5: Aegis Sovereign Fortress Barrier (40,000 HP, Sol-Wide Raid Immunity!)"
+                    ],
+                    alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_chobham_reactive"],
+                    costs: [180000, 450000, 1100000, 2800000]
+                },
+                {
+                    id: "weapons_tier", cat: 1,
+                    title: "DIV 4: SPINAL ARTILLERY & FIRE SUPPORT", icon: "WEAPONS",
+                    desc: "Spinal kinetic cannons and particle beams delivering tactical strikes in combat.",
+                    tiers: [
+                        "T1: Point-Defense Autocannons (No Tactical Bombardment)",
+                        "T2: Twin 600mm Mass Drivers (Orbital Strike: 600-1100 Dmg, 3T CD)",
+                        "T3: Spinal Particle Lance (High Beam Strike: 1200-1800 Dmg, 2T CD)",
+                        "T4: Tungsten Kinetic Rod Array (Catastrophic Rods: 2000-3000 Dmg, 2T CD)",
+                        "T5: Doomsday Tachyon Cleaver (Apocalyptic Strike: 3500-5000 Dmg, 1T CD!)"
+                    ],
+                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
+                    costs: [350000, 800000, 2000000, 4500000]
+                },
+
+                // Category 2: Drives & Pilots
+                {
+                    id: "propulsion_tier", cat: 2,
+                    title: "DIV 5: PROPULSION & TACHYON FTL DRIVE", icon: "DRIVE",
+                    desc: "High-thrust graviton manifolds enabling high-speed planetary transit across Sol.",
+                    tiers: [
+                        "T1: Ion Thruster Verniers (Standard Sol Transit: 2-3 Turns)",
+                        "T2: Fusion-Plasma Drive Manifolds (Reduced Transit: 1-2 Turns)",
+                        "T3: Graviton Compression Drive (Rapid Transit: Exactly 1 Turn Across Sol)",
+                        "T4: Sub-Space Micro-Warp Drive (1 Turn Transit + Tactical Emergency Warp)",
+                        "T5: Tachyon Fold Warp Core (Instantaneous 0-Turn Planetary Transit!)"
+                    ],
+                    alloys: ["alloy_vanguard_comp", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_reactive_damascus"],
+                    costs: [220000, 550000, 1300000, 3200000]
+                },
+                {
+                    id: "pilot_suite_tier", cat: 2,
+                    title: "DIV 6: NEURAL HOLODECKS & MED-BAY", icon: "PILOT",
+                    desc: "Cryo-regen pods and neural simulators for pilot training and psychological therapy.",
+                    tiers: [
+                        "T1: Standard Crew Bunks (Baseline Fatigue Recovery)",
+                        "T2: Cryo-Regen Medical Pods (Hospitalized Pilots Recover 2x Faster)",
+                        "T3: Neural Link Sync Holodeck (All Roster Pilots Passively +1 Combat Stat/T)",
+                        "T4: Cybernetic Neural Calibrator (Genkai Pilot Reflex Limit +20% Evasion)",
+                        "T5: Tachyon Mind-Link Nexus (Trauma Therapy: Stabilizes Berserkers to Masters!)"
+                    ],
+                    alloys: ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_adamantine_carbide", "alloy_chobham_reactive"],
                     costs: [190000, 480000, 1250000, 2900000]
                 },
 
@@ -8166,8 +8235,22 @@ else if (active_tab == 4) {
                 var _div = _cat_divs[cd];
                 var _card_x = _fx + cd * (_card_w + 16);
                 var _cur_t = variable_struct_get(_fs.upgrades, _div.id) ?? 1;
-                var _pip_x_start = _card_x + 140;
-                var _pip_y = _card_y_start + 12;
+
+                draw_set_color(make_color_rgb(10, 16, 24));
+                draw_rectangle(_card_x, _card_y_start, _card_x + _card_w, _card_y_start + _card_h, false);
+                draw_set_color(make_color_rgb(30, 50, 75));
+                draw_rectangle(_card_x, _card_y_start, _card_x + _card_w, _card_y_start + _card_h, true);
+
+                // Division Header & Tier Badge
+                draw_set_color(make_color_rgb(255, 215, 80));
+                var _div_t_sc = min(1.0, (_card_w - 134) / max(1, string_width(_div.title)));
+                draw_text_transformed(_card_x + 14, _card_y_start + 8, _div.title, _div_t_sc, _div_t_sc, 0);
+                draw_set_color(make_color_rgb(0, 220, 255));
+                draw_text(_card_x + _card_w - 110, _card_y_start + 8, "[TIER " + string(_cur_t) + " / 5]");
+
+                // 5 Visual Progression Pips
+                var _pip_x_start = _card_x + 14;
+                var _pip_y = _card_y_start + 30;
 
                 for (var p = 1; p <= 5; p++) {
                     var _px = _pip_x_start + (p - 1) * 24;
@@ -11173,7 +11256,9 @@ if (!_has_cadre && !intro_active && !show_commander_modal && !scr_vn_is_active()
     draw_text_transformed(_tick_x + 18 + _sx, _tick_y + 5 + _sy, "GALACTIC INTEL WIRE //", 0.80, 0.80, 0);
 
     draw_set_color(make_color_rgb(200, 230, 255));
-    draw_text_transformed(_tick_x + 180 + _sx, _tick_y + 5 + _sy, alerts_feed[alert_index], 0.80, 0.80, 0);
+    var _wire_s = string(alerts_feed[alert_index]);
+    var _wire_sc = min(0.80, (_tick_w - 196) / max(1, string_width(_wire_s)));
+    draw_text_transformed(_tick_x + 180 + _sx, _tick_y + 5 + _sy, _wire_s, _wire_sc, _wire_sc, 0);
 }
 } // end if (!title_screen_active)
 
@@ -11313,7 +11398,7 @@ if (show_settings_modal) {
     var _mw = 800;
     var _mh = 540;
     var _mx0 = floor((_gw - _mw) / 2);
-    var _my0 = floor((768 - _mh) / 2);
+    var _my0 = floor((_gh - _mh) / 2);
 
     // Tactical SNES Border Panel
     scr_draw_snes_panel(_mx0, _my0, _mw, _mh, "TERMINAL CONFIGURATION // AUDIO & SYSTEM SETTINGS", 0, true, 0.08);
@@ -11568,7 +11653,9 @@ if (show_settings_modal) {
         scr_draw_snes_button(_shk_x, _dsp_y + 38, _shk_w, 30, settings_screen_shake ? "[✓] SCREEN SHAKE: ON" : "[X] SCREEN SHAKE: OFF", _shk_hov, settings_screen_shake, settings_screen_shake ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
 
         draw_set_color(make_color_rgb(150, 180, 210));
-        draw_text(_dsp_x + 14, _dsp_y + 78, "Authentic 1990s cathode-ray CRT phosphor scanline simulation and ballistic impact vibration.");
+        var _crt_desc_hq = "Authentic 1990s cathode-ray CRT phosphor scanline simulation and ballistic impact vibration.";
+        var _crt_sc_hq = min(0.82, (_dsp_w - 28) / max(1, string_width(_crt_desc_hq)));
+        draw_text_transformed(_dsp_x + 14, _dsp_y + 78, _crt_desc_hq, _crt_sc_hq, _crt_sc_hq, 0);
 
         // Tactical Keyboard Shortcuts Cheatsheet Card
         var _kb_y = _dsp_y + 124;
@@ -11973,7 +12060,14 @@ if (!title_screen_active && !debrief_modal_open && !campaign_victory_shown && !c
     draw_set_color(make_color_rgb(200, 90, 90));
     draw_rectangle(_rcx, _vy0 + 236, _rcx + _rcw, _vy0 + 350, true);
     draw_text(_rcx + 12, _vy0 + 244, "IN MEMORIAM // FALLEN PILOTS:");
-    var _mem = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pmc_memorial_wall") && is_array(obj_GameManager.pmc_memorial_wall)) ? obj_GameManager.pmc_memorial_wall : [];
+    var _mem = [];
+    if (instance_exists(obj_GameManager)) {
+        if (variable_struct_exists(obj_GameManager.facilities, "pmc_memorial_wall") && is_array(obj_GameManager.facilities.pmc_memorial_wall)) {
+            _mem = obj_GameManager.facilities.pmc_memorial_wall;
+        } else if (variable_instance_exists(obj_GameManager, "pmc_memorial_wall") && is_array(obj_GameManager.pmc_memorial_wall)) {
+            _mem = obj_GameManager.pmc_memorial_wall;
+        }
+    }
     if (array_length(_mem) == 0) {
         draw_set_color(make_color_rgb(130, 235, 160));
         draw_text_transformed(_rcx + 14, _vy0 + 276, "Zero Permanent Casualties — Every Pilot Returned Home.", 0.82, 0.82, 0);
@@ -12065,8 +12159,13 @@ if (save_modal_mode != "") {
                     show_boot_continue_modal = false;
                     intro_active = false;
                     show_commander_modal = false;
+                    salvager_intro_active = false;
+                    patron_summons_modal = false;
+                    debrief_modal_open = false;
+                    if (scr_vn_is_active()) scr_vn_close();
                     if (instance_exists(obj_GameManager)) obj_GameManager.has_dismissed_title_screen = true;
                     scr_audio_play_ui("confirm");
+                    scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
                 } else {
                     show_toast("FAILED TO LOAD " + _slot_labels[si] + "!", c_red);
                     scr_audio_play_ui("cancel");
@@ -12242,9 +12341,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         // Launch & Cancel Buttons
         var _lb_y = _py_s + 66;
         var _go_hov = point_in_rectangle(_mx, _my, _vx, _lb_y, _vx + 680, _lb_y + 62);
-        if ((_go_hov && _raw_click) || keyboard_check_pressed(vk_space)) {
+        if ((_go_hov && _raw_click) || keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
             _ts.stage = 0;
             _ts.timer = 0;
+            _ts.verdict_timer = 0;
             scr_audio_play_ui("confirm");
             scr_audio_play_sfx(snd_mech_boost, 0.85, 0.05);
         }
@@ -12269,49 +12369,108 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         var _hor_y = _vy + 235;
         var _scroll_x = (_ts.stage == 1) ? ((_ts.timer * 18) mod 64) : 0;
 
-        // 3 Faction-Unique Proving-Ground Backdrops
+        // 3 Faction-Unique Proving-Ground Backdrops + Animated Telemetry Environments
         if (_ts.faction_id == "faction_a") {
-            // TERRAN: Mojave Blast Bunkers & Radar Mast
+            // TERRAN: Mojave Blast Bunkers, Rotating Radar Sweep, Dust Haze & Horizon Muzzle Flickers
             draw_rectangle_color(_vx, _vy, _vx + _vw, _hor_y, make_color_rgb(16, 22, 34), make_color_rgb(16, 22, 34), make_color_rgb(46, 36, 28), make_color_rgb(46, 36, 28), false);
             draw_set_color(make_color_rgb(28, 30, 36));
             draw_rectangle(_vx + 60, _hor_y - 44, _vx + 195, _hor_y, false);
             draw_rectangle(_vx + 225, _hor_y - 26, _vx + 315, _hor_y, false);
             draw_rectangle(_vx + 680, _hor_y - 52, _vx + 840, _hor_y, false);
+            // Distant horizon muzzle-flash flickers
+            if ((_ts.timer mod 47) < 3) {
+                var _mfl_x = _vx + 260 + (((_ts.timer div 47) * 193) mod 480);
+                draw_set_alpha(0.70);
+                draw_set_color(make_color_rgb(255, 195, 80));
+                draw_circle(_mfl_x, _hor_y - 16, 7, false);
+                draw_set_alpha(1.0);
+            }
+            // Radar Mast + Rotating Sweep Beam & Pulsing Blip
             draw_set_color(make_color_rgb(75, 95, 115));
             draw_line_width(_vx + 125, _hor_y - 44, _vx + 125, _hor_y - 96, 2);
             draw_circle(_vx + 125, _hor_y - 96, 5, true);
+            var _rad_ang = (_ts.timer * 5.0) mod 360;
+            draw_set_alpha(0.35);
+            draw_set_color(make_color_rgb(90, 240, 145));
+            draw_circle(_vx + 125, _hor_y - 96, 24, true);
+            draw_line_width(_vx + 125, _hor_y - 96, _vx + 125 + lengthdir_x(24, _rad_ang), _hor_y - 96 + lengthdir_y(24, _rad_ang), 2);
+            var _blip_a = 0.5 + 0.5 * sin(_ts.timer * 0.25);
+            draw_set_alpha(_blip_a);
+            draw_set_color(make_color_rgb(130, 255, 175));
+            draw_circle(_vx + 137, _hor_y - 104, 2.5, false);
+            draw_set_alpha(1.0);
+            // Ground + Drifting Desert Dust Haze Streaks
             draw_set_color(make_color_rgb(38, 36, 28));
             draw_rectangle(_vx, _hor_y, _vx + _vw, _vy + _vh, false);
+            draw_set_alpha(0.14);
+            draw_set_color(make_color_rgb(205, 170, 115));
+            for (var _dd = 0; _dd < 6; _dd++) {
+                var _dhx = _vx + (((_dd * 185 - _ts.timer * (2 + (_dd mod 2)) - _scroll_x * 2) mod _vw + _vw) mod _vw);
+                var _dhy = _hor_y + 12 + _dd * 14;
+                draw_rectangle(_dhx, _dhy, min(_vx + _vw, _dhx + 95), _dhy + 3, false);
+            }
+            draw_set_alpha(1.0);
+            // Scrolling Blast-Wall Range Markers during Stage 1
+            if (_ts.stage == 1) {
+                draw_set_color(make_color_rgb(165, 145, 95));
+                for (var _mk_i = 0; _mk_i < 5; _mk_i++) {
+                    var _mkx = _vx + (((_mk_i * 210 - _ts.timer * 14) mod _vw + _vw) mod _vw);
+                    draw_rectangle(_mkx, _hor_y - 14, _mkx + 36, _hor_y, false);
+                    draw_set_color(make_color_rgb(255, 215, 110));
+                    draw_text_transformed(_mkx + 4, _hor_y - 13, string((_mk_i + 1) * 50) + "m", 0.52, 0.52, 0);
+                    draw_set_color(make_color_rgb(165, 145, 95));
+                }
+            }
             draw_set_color(make_color_rgb(135, 115, 78));
             draw_line(_vx, _hor_y, _vx + _vw, _hor_y);
         } else if (_ts.faction_id == "faction_b") {
-            // COLONY: L4 Zero-G Orbital Tether Track & Curved Planetary Horizon
+            // COLONY: L4 Zero-G Orbital Tether Track, Twinkling Starfield, Sun-Glint & Docking Beacons
             draw_set_color(make_color_rgb(6, 10, 20));
             draw_rectangle(_vx, _vy, _vx + _vw, _hor_y, false);
-            draw_set_color(make_color_rgb(175, 225, 255));
             for (var _st = 0; _st < 28; _st++) {
                 var _stx = _vx + ((_st * 137 + 41) mod _vw);
                 var _sty = _vy + ((_st * 73 + 19) mod 175);
+                var _st_a = 0.45 + 0.55 * sin(_ts.timer * 0.14 + _st * 1.3);
+                draw_set_alpha(_st_a);
+                draw_set_color((_st mod 4 == 0) ? make_color_rgb(130, 240, 255) : make_color_rgb(195, 230, 255));
                 draw_point(_stx, _sty);
             }
-            // Curved orbital planet limb + scrolling vertical tether cables
+            // Drifting Zero-G Ice/Debris Motes
+            draw_set_alpha(0.55);
+            draw_set_color(make_color_rgb(140, 225, 240));
+            for (var _mt = 0; _mt < 10; _mt++) {
+                var _mtx = _vx + (((_mt * 113 - _ts.timer * (1.2 + (_mt mod 3) * 0.6) - _scroll_x) mod _vw + _vw) mod _vw);
+                var _mty = _vy + 24 + ((_mt * 47 + floor(sin(_ts.timer * 0.05 + _mt) * 10)) mod 180);
+                draw_circle(_mtx, _mty, (_mt mod 2 == 0) ? 1.5 : 2.2, false);
+            }
+            // Curved orbital planet limb + Sun-Glint Arc + Scrolling Tether Cables with Docking Beacons
             draw_set_alpha(0.22);
             draw_set_color(make_color_rgb(60, 195, 180));
             draw_circle(_vx + _vw * 0.5, _hor_y + 260, 420, false);
-            draw_set_alpha(0.60);
+            draw_set_alpha(0.75);
+            draw_set_color(make_color_rgb(160, 255, 245));
             draw_circle(_vx + _vw * 0.5, _hor_y + 260, 420, true);
+            draw_set_alpha(0.35);
+            draw_set_color(make_color_rgb(255, 245, 200));
+            draw_line_width(_vx + _vw * 0.34, _hor_y - 146, _vx + _vw * 0.56, _hor_y - 158, 3);
             draw_set_alpha(1.0);
-            draw_set_color(make_color_rgb(45, 95, 115));
             for (var _tc = 0; _tc < 6; _tc++) {
                 var _tcx = _vx + 90 + ((_tc * 165 - _scroll_x * 2 + _vw) mod _vw);
+                draw_set_color(make_color_rgb(45, 95, 115));
                 draw_line_width(_tcx, _vy, _tcx, _hor_y, 2);
+                var _bc_a = 0.4 + 0.6 * abs(sin(_ts.timer * 0.12 + _tc * 0.9));
+                draw_set_alpha(_bc_a);
+                draw_set_color((_tc mod 2 == 0) ? make_color_rgb(255, 195, 65) : make_color_rgb(80, 245, 255));
+                draw_circle(_tcx, _hor_y - 12, 3.5, false);
+                draw_circle(_tcx, _vy + 14, 2.5, false);
+                draw_set_alpha(1.0);
             }
             draw_set_color(make_color_rgb(16, 26, 36));
             draw_rectangle(_vx, _hor_y, _vx + _vw, _vy + _vh, false);
             draw_set_color(make_color_rgb(80, 220, 195));
             draw_line(_vx, _hor_y, _vx + _vw, _hor_y);
         } else {
-            // ZAIBATSU: Shinsei Neon Geodesic Cyber Dome
+            // ZAIBATSU: Shinsei Neon Geodesic Cyber Dome, Laser-Grid Scan, Holonodes & Equalizer Bars
             draw_rectangle_color(_vx, _vy, _vx + _vw, _hor_y, make_color_rgb(16, 10, 28), make_color_rgb(16, 10, 28), make_color_rgb(32, 16, 52), make_color_rgb(32, 16, 52), false);
             draw_set_alpha(0.32);
             draw_set_color(make_color_rgb(185, 95, 255));
@@ -12319,6 +12478,28 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 var _drx = _vx + _dr * 135;
                 draw_line(_drx, _vy, _drx + 95, _hor_y);
                 draw_line(_drx + 95, _vy, _drx, _hor_y);
+            }
+            // Pulsing Holographic Ceiling Nodes
+            for (var _nd = 0; _nd < 7; _nd++) {
+                var _ndx = _vx + 48 + _nd * 135;
+                var _ndy = _vy + 116;
+                var _nd_a = 0.45 + 0.55 * sin(_ts.timer * 0.16 + _nd);
+                draw_set_alpha(_nd_a);
+                draw_set_color(make_color_rgb(90, 240, 255));
+                draw_circle(_ndx, _ndy, 3.5, false);
+            }
+            // Horizontal Laser-Grid Scanner Sweep
+            var _scan_y = _vy + 14 + floor((0.5 + 0.5 * sin(_ts.timer * 0.06)) * (_hor_y - _vy - 28));
+            draw_set_alpha(0.55);
+            draw_set_color(make_color_rgb(100, 245, 255));
+            draw_line_width(_vx, _scan_y, _vx + _vw, _scan_y, 2);
+            // Animated Cyber-Telemetry Spectrum Equalizer Bars along Back Wall
+            draw_set_alpha(0.45);
+            for (var _eq = 0; _eq < 22; _eq++) {
+                var _eq_x = _vx + 28 + _eq * 40;
+                var _eq_h = 8 + floor(abs(sin(_ts.timer * 0.18 + _eq * 0.65)) * 28);
+                draw_set_color((_eq mod 2 == 0) ? make_color_rgb(195, 110, 255) : make_color_rgb(75, 235, 255));
+                draw_rectangle(_eq_x, _hor_y - _eq_h, _eq_x + 14, _hor_y - 2, false);
             }
             draw_set_alpha(1.0);
             draw_set_color(make_color_rgb(20, 14, 34));
@@ -12370,11 +12551,26 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             _draw_ms_spr = _ts.mech_boost_spr;
             if (_draw_ms_spr == _ts.mech_spr) _draw_ms_ang = -7;
 
-            // Vernier cyan afterimage ghosts!
+            // Vernier cyan afterimage ghosts + Dynamic Afterburner Flame Cone + Mach Shock Chevron!
             if (sprite_exists(_draw_ms_spr)) {
                 for (var _gh_i = 3; _gh_i >= 1; _gh_i--) {
                     draw_sprite_ext(_draw_ms_spr, 0, _mech_x - _gh_i * 34, _mech_y, 1.15, 1.15, _draw_ms_ang, make_color_rgb(70, 235, 255), 0.14 * (4 - _gh_i));
                 }
+            }
+            var _fl_len = 52 + ((_ts.timer * 17) mod 26);
+            var _fl_w = 12 + ((_ts.timer * 7) mod 6);
+            draw_set_alpha(0.75);
+            draw_set_color(make_color_rgb(65, 225, 255));
+            draw_triangle(_mech_x - 24, _mech_y - 78 - _fl_w, _mech_x - 24, _mech_y - 78 + _fl_w, _mech_x - 24 - _fl_len, _mech_y - 78, false);
+            draw_set_color(make_color_rgb(255, 235, 140));
+            draw_triangle(_mech_x - 22, _mech_y - 78 - _fl_w * 0.45, _mech_x - 22, _mech_y - 78 + _fl_w * 0.45, _mech_x - 22 - _fl_len * 0.55, _mech_y - 78, false);
+            draw_set_alpha(1.0);
+            if (_ts.live_spd >= 55) {
+                draw_set_alpha(0.65);
+                draw_set_color(make_color_rgb(140, 250, 255));
+                draw_line_width(_mech_x + 48, _mech_y - 72, _mech_x - 16, _mech_y - 134, 2);
+                draw_line_width(_mech_x + 48, _mech_y - 72, _mech_x - 16, _mech_y - 10, 2);
+                draw_set_alpha(1.0);
             }
 
             // Top Split-Lane Mini-Race Tracker + Climbing Speedometer HUD
@@ -12416,11 +12612,39 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_alpha(1.0);
         }
 
-        // Stage 2 Armor Heat Shimmer behind mech
+        // Stage 2 Armor Heat Shimmer + Thermal Radiator Vent Wisps + Incoming Salvo Warning Arcs
         if (_ts.stage == 2) {
             draw_set_alpha(0.16 + 0.10 * sin(_ts.timer * 0.25));
             draw_set_color(make_color_rgb(255, 165, 55));
             draw_circle(_mech_x, _mech_y - 68, 66 + sin(_ts.timer * 0.3) * 6, false);
+            for (var _wisp = 0; _wisp < 5; _wisp++) {
+                var _wy_off = ((_ts.timer * 2 + _wisp * 18) mod 54);
+                var _wx_off = sin((_ts.timer + _wisp * 14) * 0.18) * 10;
+                var _w_alpha = (1.0 - _wy_off / 54.0) * 0.55;
+                draw_set_alpha(_w_alpha);
+                draw_set_color((_wisp mod 2 == 0) ? make_color_rgb(255, 155, 65) : make_color_rgb(100, 235, 255));
+                draw_circle(_mech_x - 22 + _wisp * 11 + _wx_off, _mech_y - 98 - _wy_off, 5, false);
+            }
+            var _salvo_warn = ((_ts.timer mod 16) < 8);
+            if (_salvo_warn) {
+                draw_set_alpha(0.85);
+                draw_set_color(make_color_rgb(255, 110, 65));
+                for (var _wy_i = 0; _wy_i < 2; _wy_i++) {
+                    var _warn_y = _vy + 78 + _wy_i * 86;
+                    draw_triangle(_vx + _vw - 32, _warn_y - 12, _vx + _vw - 32, _warn_y + 12, _vx + _vw - 12, _warn_y, false);
+                    draw_set_color(c_white);
+                    draw_text_transformed(_vx + _vw - 29, _warn_y - 8, "!", 0.72, 0.72, 0);
+                    draw_set_color(make_color_rgb(255, 110, 65));
+                }
+            }
+            draw_set_alpha(1.0);
+        }
+
+        // Stage 0 Ground Impact Dust Plume under Feet
+        if (_ts.stage == 0 && _ts.hit_flash > 0) {
+            draw_set_alpha(clamp(_ts.hit_flash / 8.0, 0, 1) * 0.48);
+            draw_set_color(make_color_rgb(190, 170, 130));
+            draw_ellipse(_mech_x - 56, _mech_y - 12, _mech_x + 56, _mech_y + 10, false);
             draw_set_alpha(1.0);
         }
 
@@ -12432,8 +12656,24 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_sprite_ext(_draw_ms_spr, _m_img, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
             if (_ts.hit_flash > 5) gpu_set_fog(false, c_white, 0, 0);
         }
-        // Mech muzzle blast cone on Stage 3 firing ticks
+        // Stage 0 Glowing Heat-Scorch Ring & Ballistic Stress Pulse on Armor Hit
+        if (_ts.stage == 0 && _ts.timer >= 39) {
+            var _sc_a = (_ts.hit_flash > 0) ? 0.85 : 0.35;
+            draw_set_alpha(_sc_a);
+            draw_set_color((_ts.deflection_pct >= 90) ? make_color_rgb(100, 245, 255) : make_color_rgb(255, 120, 55));
+            draw_circle(_mech_x + 14, _mech_y - 72, (_ts.hit_flash > 0) ? 16 : 9, true);
+            draw_set_alpha(1.0);
+        }
+        // Mech muzzle blast cone + Continuous High-Energy Tracer/Beam Flash on Stage 3 firing ticks
         if (_ts.stage == 3 && _ts.mech_fire_timer > 9) {
+            var _beam_x2 = _tx0 + 700;
+            var _beam_y2 = _ty0 + 250;
+            draw_set_alpha(0.75);
+            draw_set_color(make_color_rgb(80, 240, 255));
+            draw_line_width(_mech_x + 48, _mech_y - 76, _beam_x2, _beam_y2, 6);
+            draw_set_color(c_white);
+            draw_line_width(_mech_x + 48, _mech_y - 76, _beam_x2, _beam_y2, 2);
+            draw_set_alpha(1.0);
             draw_set_color(make_color_rgb(130, 245, 255));
             draw_ellipse(_mech_x + 42, _mech_y - 88, _mech_x + 92, _mech_y - 64, false);
             draw_set_color(c_white);
@@ -12442,15 +12682,16 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         draw_set_color(make_color_rgb(120, 245, 255));
         draw_text_transformed(_mech_x - 68, _mech_y + 4, string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "]", 0.68, 0.68, 0);
 
-        // Stage 0 Top-Right Live Deflection Telemetry Box
+        // Stage 0 Top-Right Live Deflection Telemetry Box (with Shell Deflection Angle Readout)
         if (_ts.stage == 0) {
             var _df_x = _vx + _vw - 245; var _df_y = _vy + 12;
+            var _can_ric_ui = (_ts.final_hull >= 650 || _ts.mech_grade == "S" || _ts.mech_grade == "A");
             draw_set_color(make_color_rgb(10, 18, 28));
             draw_rectangle(_df_x, _df_y, _df_x + 229, _df_y + 52, false);
             draw_set_color((_ts.deflection_pct >= 90) ? make_color_rgb(90, 245, 255) : make_color_rgb(255, 165, 75));
             draw_rectangle(_df_x, _df_y, _df_x + 229, _df_y + 52, true);
             draw_set_color(make_color_rgb(180, 225, 255));
-            draw_text_transformed(_df_x + 10, _df_y + 6, "BALLISTIC TELEMETRY:", 0.66, 0.66, 0);
+            draw_text_transformed(_df_x + 10, _df_y + 6, _can_ric_ui ? "BALLISTIC: 42° RICOCHET" : "BALLISTIC: ARMOR STRESS", 0.64, 0.64, 0);
             draw_set_color((_ts.deflection_pct >= 90) ? make_color_rgb(100, 255, 210) : make_color_rgb(255, 165, 75));
             draw_text_transformed(_df_x + 10, _df_y + 24, "ARMOR DEFLECTION: " + string(_ts.deflection_pct) + "%", 0.78, 0.78, 0);
         }
@@ -12491,6 +12732,15 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 draw_set_color(make_color_rgb(255, 145, 115));
                 draw_text_transformed(_tgt_x - 68, _tgt_y + 4, _ts.stage == 0 ? string(_ts.tank_label) : string(_ts.drone_label), 0.66, 0.66, 0);
             } else {
+                // Lingering smoke & glowing embers at [ TARGET VAPORIZED ]
+                for (var _em = 0; _em < 6; _em++) {
+                    var _em_y = ((_ts.timer * 1.4 + _em * 15) mod 56);
+                    var _em_x = _tgt_x + sin(_ts.timer * 0.14 + _em * 1.7) * 26;
+                    draw_set_alpha((1.0 - _em_y / 56.0) * 0.50);
+                    draw_set_color((_em mod 2 == 0) ? make_color_rgb(95, 95, 105) : make_color_rgb(255, 165, 65));
+                    draw_circle(_em_x, _tgt_y - 18 - _em_y, (_em mod 2 == 0) ? 7 : 2.5, false);
+                }
+                draw_set_alpha(1.0);
                 draw_set_color(make_color_rgb(255, 95, 75));
                 draw_text_transformed(_tgt_x - 62, _tgt_y - 10, "[ TARGET VAPORIZED ]", 0.72, 0.72, 0);
             }
@@ -12777,15 +13027,41 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_text_transformed(_rx + 28, _vy + 320, "You keep your prototype + receive +15,000 Cr Proving Grounds Telemetry.", 0.70, 0.70, 0);
         }
 
+        // Angled Military Rubber-Stamp Seal Slam-In Animation (Pure GML)
+        var _st_t = clamp((variable_struct_exists(_ts, "verdict_timer") ? _ts.verdict_timer : 12) / 12.0, 0, 1);
+        var _st_sc = lerp(1.85, 1.0, _st_t);
+        var _st_cx = _rx + _rw - 124;
+        var _st_cy = _vy + 226;
+        var _st_ang = 11;
+        var _st_col = _ts.won_flyoff ? make_color_rgb(255, 215, 70) : make_color_rgb(255, 85, 80);
+        var _st_txt = _ts.won_flyoff ? "CONTRACT APPROVED" : "TRIAL REJECTED";
+        var _st_bw = 96 * _st_sc;
+        var _st_bh = 20 * _st_sc;
+        draw_set_alpha(0.22 + 0.65 * _st_t);
+        draw_set_color(make_color_rgb(12, 16, 22));
+        draw_rectangle(_st_cx - _st_bw, _st_cy - _st_bh, _st_cx + _st_bw, _st_cy + _st_bh, false);
+        draw_set_color(_st_col);
+        draw_rectangle(_st_cx - _st_bw, _st_cy - _st_bh, _st_cx + _st_bw, _st_cy + _st_bh, true);
+        draw_rectangle(_st_cx - _st_bw + 3, _st_cy - _st_bh + 3, _st_cx + _st_bw - 3, _st_cy + _st_bh - 3, true);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_text_transformed(_st_cx, _st_cy, _st_txt, 0.80 * _st_sc, 0.80 * _st_sc, _st_ang);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        draw_set_alpha(1.0);
+
         // Bottom Action Buttons: 3-Way Negotiation (+ Blowout Spy Counter-Bid!) OR Rejection Telemetry (if Lost)
         var _by_v = _ty0 + 478;
+        var _kb_ok = (!variable_struct_exists(_ts, "verdict_timer") || _ts.verdict_timer >= 6);
+        var _kb_go = (_kb_ok && (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)));
+        var _kb_esc = (_kb_ok && keyboard_check_pressed(vk_escape));
         if (_ts.won_flyoff) {
             var _btn_cnt = _ts.blowout_active ? 4 : 3;
             var _b_gap = 10;
             var _b3_w = floor((_vw - _b_gap * (_btn_cnt - 1)) / _btn_cnt);
             // 1. EXCLUSIVE FLEET LICENSE
             var _ex_hov = point_in_rectangle(_mx, _my, _vx, _by_v, _vx + _b3_w, _by_v + 74);
-            if (_ex_hov && _raw_click) {
+            if ((_ex_hov && _raw_click) || _kb_go) {
                 var _fake_mech = {
                     name: _desig_prev,
                     blueprint_id: "bp_trial_" + string_lower(string_replace_all(_ts.mech_name, " ", "_")),
@@ -12911,18 +13187,18 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
 
             // 4. DECLINE & KEEP PRIVATE FOR PMC
             var _dec_hov = point_in_rectangle(_mx, _my, _next_x, _by_v, _vx + _vw, _by_v + 74);
-            if (_dec_hov && _raw_click) {
+            if ((_dec_hov && _raw_click) || _kb_esc) {
                 if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(25000);
                 _ts.active = false;
                 scr_audio_play_ui("cancel");
                 scr_audio_play_location_bgm("hq");
                 show_toast("DECLINED CONTRACT — KEPT " + string(_ts.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(180, 210, 240));
             }
-            scr_draw_snes_button(_next_x, _by_v, _vx + _vw - _next_x, 74, "KEEP PRIVATE\n+25,000 Cr Telemetry", _dec_hov, false, make_color_rgb(155, 175, 205));
+            scr_draw_snes_button(_next_x, _by_v, _vx + _vw - _next_x, 74, "KEEP PRIVATE [ESC]\n+25,000 Cr Telemetry", _dec_hov, false, make_color_rgb(155, 175, 205));
         } else {
             // REJECTED: Keep Mech + Collect Telemetry to Refit & Retry!
             var _rej_hov = point_in_rectangle(_mx, _my, _vx + 160, _by_v, _vx + _vw - 160, _by_v + 74);
-            if (_rej_hov && _raw_click) {
+            if ((_rej_hov && _raw_click) || _kb_go || _kb_esc) {
                 if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(15000);
                 _ts.active = false;
                 scr_audio_play_ui("cancel");
@@ -13084,6 +13360,20 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
     var _cur_sl = _slides[clamp(salvager_intro_slide, 0, 2)];
     scr_draw_snes_panel(_sx0, _sy0, _sw, _sh, _cur_sl.hdr, _cur_sl.col, true, 0.04);
 
+    // Subtle Slide Progress Pills (01 / 02 / 03)
+    for (var _spi_s = 0; _spi_s < 3; _spi_s++) {
+        var _plx = _sx0 + _sw - 146 + _spi_s * 42;
+        var _ply = _sy0 + 7;
+        var _pl_act = (_spi_s == salvager_intro_slide);
+        var _pl_done = (_spi_s < salvager_intro_slide);
+        draw_set_color(_pl_act ? _cur_sl.col : (_pl_done ? make_color_rgb(35, 70, 52) : make_color_rgb(16, 24, 36)));
+        draw_rectangle(_plx, _ply, _plx + 36, _ply + 16, false);
+        draw_set_color(_pl_act ? c_white : make_color_rgb(65, 90, 120));
+        draw_rectangle(_plx, _ply, _plx + 36, _ply + 16, true);
+        draw_set_color(_pl_act ? c_black : make_color_rgb(175, 210, 240));
+        draw_text_transformed(_plx + 10, _ply + 1, "0" + string(_spi_s + 1), 0.72, 0.72, 0);
+    }
+
     // Starfield / Derelict Silhouette Viewport Header
     draw_set_color(make_color_rgb(8, 14, 22));
     draw_rectangle(_sx0 + 24, _sy0 + 50, _sx0 + _sw - 24, _sy0 + 148, false);
@@ -13096,9 +13386,9 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
     draw_set_color(_cur_sl.col);
     draw_text_transformed(_sx0 + 42, _sy0 + 82, _cur_sl.title, 1.35, 1.35, 0);
 
-    // Story Copy
+    // Story Copy (tightened wrap width inside _sw - 84)
     draw_set_color(make_color_rgb(225, 238, 255));
-    draw_text_ext_transformed(_sx0 + 32, _sy0 + 168, _cur_sl.body, 26, 870, 0.86, 0.86, 0);
+    draw_text_ext_transformed(_sx0 + 32, _sy0 + 168, _cur_sl.body, 26, floor((_sw - 84) / 0.86), 0.86, 0.86, 0);
 
     // Pre-War Ship AI Terminal Line
     draw_set_color(make_color_rgb(12, 22, 18));
@@ -13107,8 +13397,20 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
     draw_rectangle(_sx0 + 24, _sy0 + 318, _sx0 + _sw - 24, _sy0 + 356, true);
     draw_text_transformed(_sx0 + 36, _sy0 + 330, _cur_sl.os, min(0.76, (_sw - 72) / max(1, string_width(_cur_sl.os))), 0.76, 0);
 
-    // Buttons: Next / Begin Salvage & Skip to Sandbox
-    var _nx_hov = point_in_rectangle(_mx, _my, _sx0 + 24, _sy0 + 372, _sx0 + 540, _sy0 + 420);
+    // Buttons: [BACK] (on slides 2-3), Next / Begin Salvage & Skip to Sandbox
+    var _has_back_s = (salvager_intro_slide > 0);
+    var _nx_x = _has_back_s ? (_sx0 + 148) : (_sx0 + 24);
+    var _nx_w = _has_back_s ? 392 : 516;
+    if (_has_back_s) {
+        var _bk_hov = point_in_rectangle(_mx, _my, _sx0 + 24, _sy0 + 372, _sx0 + 138, _sy0 + 420);
+        if (_bk_hov && _raw_click) {
+            salvager_intro_slide = max(0, salvager_intro_slide - 1);
+            scr_audio_play_ui("tab");
+        }
+        scr_draw_snes_button(_sx0 + 24, _sy0 + 372, 114, 48, "[< BACK]", _bk_hov, false, make_color_rgb(130, 175, 220));
+    }
+
+    var _nx_hov = point_in_rectangle(_mx, _my, _nx_x, _sy0 + 372, _nx_x + _nx_w, _sy0 + 420);
     if ((_nx_hov && _raw_click) || keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
         if (salvager_intro_slide < 2) {
             salvager_intro_slide++;
@@ -13116,11 +13418,14 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
         } else {
             salvager_intro_active = false;
             active_tab = 0; // Start directly in [3] R&D FORGE (Crucible)
+            rd_subtab = 0;
+            crucible_subview = 0;
             scr_audio_play_ui("confirm");
+            scr_audio_play_location_bgm("prototyping");
             show_toast("FORGE OS ONLINE: Smelt your first alloy to plate humanity's first Mobile Suit!", c_lime);
         }
     }
-    scr_draw_snes_button(_sx0 + 24, _sy0 + 372, 516, 48, (salvager_intro_slide < 2) ? ">> NEXT TRANSMISSION [SPACE] <<" : ">> WAKE CRUCIBLE & BEGIN SALVAGE <<", _nx_hov, false, make_color_rgb(70, 235, 145));
+    scr_draw_snes_button(_nx_x, _sy0 + 372, _nx_w, 48, (salvager_intro_slide < 2) ? ">> NEXT TRANSMISSION [SPACE] <<" : ">> WAKE CRUCIBLE & BEGIN SALVAGE <<", _nx_hov, false, make_color_rgb(70, 235, 145));
 
     var _sks_hov = point_in_rectangle(_mx, _my, _sx0 + 556, _sy0 + 372, _sx0 + _sw - 24, _sy0 + 420);
     if (_sks_hov && _raw_click) {
@@ -13256,6 +13561,27 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
 
         draw_set_color(make_color_rgb(255, 135, 115));
         draw_text_transformed(_wlx + 575, _ry + 30, "CASUALTIES: " + _fm_wl.format_pop_m(_wd.mil_casualties_m + _wd.civ_casualties_m) + " | EXHAUST: " + string(floor(_wd.war_exhaustion)) + "%", 0.72, 0.72, 0);
+
+        // Pass C & E: Arms Race Index, Embargo Tag & [AUDIENCE] Room Trigger
+        var _aud_fk = (_wfk == "faction_f") ? "faction_e" : _wfk;
+        var _ar_idx = 50; var _ar_emb = false;
+        if (variable_instance_exists(_fm_wl, "arms_race_state") && variable_struct_exists(_fm_wl.arms_race_state, _aud_fk)) {
+            var _ar_st = variable_struct_get(_fm_wl.arms_race_state, _aud_fk);
+            _ar_idx = _ar_st.index;
+            _ar_emb = _ar_st.embargo;
+        }
+        draw_set_color(_ar_emb ? make_color_rgb(255, 90, 90) : make_color_rgb(255, 205, 95));
+        draw_text_transformed(_wlx + 575, _ry + 48, "ARMS RACE: " + string(_ar_idx) + "/100" + (_ar_emb ? " [EMBARGOED]" : ""), 0.70, 0.70, 0);
+
+        var _ab_x = _wlx + _wlw - 134; var _ab_y = _ry + 36;
+        var _ab_hov = point_in_rectangle(_mx, _my, _ab_x, _ab_y, _ab_x + 106, _ab_y + 24);
+        if (_ab_hov && _raw_click) {
+            audience_faction_id = _aud_fk;
+            war_ledger_open = false;
+            scr_audio_play_ui("confirm");
+            scr_audio_play_location_bgm("audience_" + _aud_fk);
+        }
+        scr_draw_snes_button(_ab_x, _ab_y, 106, 24, "[AUDIENCE]", _ab_hov, false, _wcol);
     }
 
     // Bottom Arms Dealer Economy & Refugee Note
@@ -13275,7 +13601,7 @@ if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionM
     scr_draw_snes_panel(_psx, _psy, _psw, _psh, "SOL PEACE CONFERENCE // " + _ps.faction_name + " CAPITULATED", make_color_rgb(255, 215, 70), true, 0.04);
 
     draw_set_color(c_white);
-    draw_text_ext_transformed(_psx + 24, _psy + 48, _ps.faction_name + " has exhausted its manpower reserves after suffering " + _ps.casualties_str + " total casualties. With your PMC War Contribution at " + string(obj_FactionManager.pmc_war_contribution) + "%, you hold decisive leverage at the Peace Conference:", 22, 860, 0.84, 0.84, 0);
+    draw_text_ext_transformed(_psx + 24, _psy + 48, _ps.faction_name + " has exhausted its manpower reserves after suffering " + _ps.casualties_str + " total casualties. With your PMC War Contribution at " + string(obj_FactionManager.pmc_war_contribution) + "%, you hold decisive leverage at the Peace Conference:", 22, floor((_psw - 56) / 0.84), 0.84, 0.84, 0);
 
     var _p1_hov = point_in_rectangle(_mx, _my, _psx + 24, _psy + 150, _psx + _psw - 24, _psy + 202);
     if (_p1_hov && _raw_click) {
@@ -13312,7 +13638,7 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
     scr_draw_snes_panel(_px0, _py0, _pw, _ph, "PRIORITY INTERCEPT | THREE-WAY STANDOFF OVER USN-X HEPHAESTUS", make_color_rgb(255, 185, 70), true, 0.04);
 
     draw_set_color(make_color_rgb(225, 238, 255));
-    draw_text_ext_transformed(_px0 + 22, _py0 + 46, "All three superpowers picked up Hephaestus's pre-war IFF ping and the leaked pirate combat feed. None can seize your dreadnought without triggering a Sol-wide war — so each is offering a veiled lifeline: prove your walking weapon on their proving grounds in exchange for a legitimate PMC Charter:", 21, 1120, 0.78, 0.78, 0);
+    draw_text_ext_transformed(_px0 + 22, _py0 + 46, "All three superpowers picked up Hephaestus's pre-war IFF ping and the leaked pirate combat feed. None can seize your dreadnought without triggering a Sol-wide war — so each is offering a veiled lifeline: prove your walking weapon on their proving grounds in exchange for a legitimate PMC Charter:", 21, floor((_pw - 52) / 0.78), 0.78, 0.78, 0);
 
     var _pats = [
         {
@@ -13358,7 +13684,7 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
         draw_set_color(c_white);
         draw_text_transformed(_cx + 12, _cy + 116, _pt.name, 0.70, 0.70, 0);
         draw_set_color(make_color_rgb(205, 222, 240));
-        draw_text_ext_transformed(_cx + 12, _cy + 136, _pt.msg, 19, 385, 0.66, 0.66, 0);
+        draw_text_ext_transformed(_cx + 12, _cy + 136, _pt.msg, 19, floor((_cw - 28) / 0.66), 0.66, 0.66, 0);
 
         var _ab_hov = point_in_rectangle(_mx, _my, _cx + 12, _cy + _ch - 42, _cx + _cw - 12, _cy + _ch - 8);
         if (_ab_hov && _raw_click) {
@@ -13390,3 +13716,196 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
     }
     scr_draw_snes_button(_px0 + 300, _py0 + _ph - 48, _pw - 600, 34, "[STAY DARK FOR NOW — RETURN TO HQ]", _def_hov, false, make_color_rgb(155, 175, 200));
 }
+
+// =========================================================================
+// PASS E: CIVILIZATION-STYLE FACTION LEADER DIPLOMATIC AUDIENCE ROOM
+// =========================================================================
+if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "" && instance_exists(obj_FactionManager)) {
+    var _afid = audience_faction_id;
+    var _fm_a = obj_FactionManager;
+    var _a_cfg = {
+        title: "GRANITE DEEP COMMAND WAR ROOM",
+        leader: "GEN. GREGORY BRIGGS",
+        faction: "TERRAN COALITION",
+        spr: spr_portrait_briggs,
+        bg_top: make_color_rgb(18, 28, 44),
+        bg_bot: make_color_rgb(10, 16, 24),
+        accent: make_color_rgb(90, 175, 255),
+        quote: "Earth's granite bastions do not bend to freelance profiteers. Speak your terms clearly, Commander."
+    };
+    if (_afid == "faction_b") {
+        _a_cfg = {
+            title: "ZERO-G ORBITAL BRIDGE // LAGRANGE-4",
+            leader: "ADM. HELMUT ZHAO",
+            faction: "OUTER COLONY LEAGUE",
+            spr: spr_portrait_zhao,
+            bg_top: make_color_rgb(10, 34, 46),
+            bg_bot: make_color_rgb(6, 16, 24),
+            accent: make_color_rgb(70, 235, 195),
+            quote: "From this bridge we watch Earth's fleets burn. Help the Colonies breathe free, and we'll fund your gantry."
+        };
+    } else if (_afid == "faction_c") {
+        _a_cfg = {
+            title: "ASTEROID SCRAPYARD CANTINA // BAY 9",
+            leader: "WARLORD JAX 'JACKAL' VEX",
+            faction: "IRON SYNDICATE",
+            spr: spr_portrait_jackal,
+            bg_top: make_color_rgb(42, 24, 14),
+            bg_bot: make_color_rgb(18, 12, 10),
+            accent: make_color_rgb(255, 175, 65),
+            quote: "Credits talk, scrap walks. Keep our raiders supplied and we won't carve your flagship for hull plates."
+        };
+    } else if (_afid == "faction_d") {
+        _a_cfg = {
+            title: "SHINSEI ARCOLOGY PENTHOUSE // NEO-TOKYO",
+            leader: "DIRECTOR KURODA",
+            faction: "APEX ZAIBATSU",
+            spr: spr_portrait_kuroda,
+            bg_top: make_color_rgb(32, 14, 48),
+            bg_bot: make_color_rgb(14, 8, 22),
+            accent: make_color_rgb(195, 130, 255),
+            quote: "Every conflict is a balance sheet. Show me superior metallurgy, and Kuroda Capital will open its vaults."
+        };
+    } else if (_afid == "faction_e") {
+        _a_cfg = {
+            title: "OLYMPUS CALDERA DOME CITADEL // MARS",
+            leader: "ARCHON SOREN KAELEN",
+            faction: "SIDEREAL SOVEREIGN LEAGUE",
+            spr: spr_portrait_sorren,
+            bg_top: make_color_rgb(48, 14, 18),
+            bg_bot: make_color_rgb(20, 8, 12),
+            accent: make_color_rgb(255, 95, 85),
+            quote: "Martian dust remembers every broken oath. Prove your lance in orbit before asking for Tharsis steel."
+        };
+    }
+
+    draw_set_alpha(0.92); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _aw = 980; var _ah = 540;
+    var _ax = floor((_gw - _aw) * 0.5); var _ay = floor((_gh - _ah) * 0.5);
+
+    // Bespoke 16-bit SNES War Room Backdrop
+    draw_rectangle_color(_ax, _ay, _ax + _aw, _ay + _ah, _a_cfg.bg_top, _a_cfg.bg_top, _a_cfg.bg_bot, _a_cfg.bg_bot, false);
+    draw_set_color(_a_cfg.accent);
+    draw_set_alpha(0.18);
+    for (var _bg_l = 0; _bg_l < 10; _bg_l++) {
+        draw_line(_ax + 24, _ay + 70 + _bg_l * 44, _ax + _aw - 24, _ay + 70 + _bg_l * 44);
+    }
+    draw_set_alpha(1.0);
+    draw_rectangle(_ax, _ay, _ax + _aw, _ay + _ah, true);
+
+    draw_set_color(_a_cfg.accent);
+    draw_text_transformed(_ax + 26, _ay + 18, "DIPLOMATIC AUDIENCE // " + _a_cfg.title, 0.96, 0.96, 0);
+
+    // Large Expressive Leader Portrait
+    var _lpx = _ax + 32; var _lpy = _ay + 62; var _lps = 220;
+    draw_set_color(make_color_rgb(10, 14, 22));
+    draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, false);
+    if (sprite_exists(_a_cfg.spr)) {
+        var _lpsc = min((_lps - 8) / max(1, sprite_get_width(_a_cfg.spr)), (_lps - 8) / max(1, sprite_get_height(_a_cfg.spr)));
+        draw_sprite_ext(_a_cfg.spr, 0, _lpx + 4, _lpy + 4, _lpsc, _lpsc, 0, c_white, 1.0);
+    }
+    draw_set_color(_a_cfg.accent);
+    draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, true);
+
+    // Leader Dossier & Live Arms Race Readout
+    var _adx = _lpx + _lps + 28;
+    var _cur_st = _fm_a.get_standing(_afid);
+    var _cur_emb = _fm_a.is_faction_embargoed(_afid);
+    var _cur_ari = (variable_instance_exists(_fm_a, "arms_race_state") && variable_struct_exists(_fm_a.arms_race_state, _afid)) ? variable_struct_get(_fm_a.arms_race_state, _afid).index : 50;
+
+    draw_set_color(_a_cfg.accent);
+    draw_text_transformed(_adx, _ay + 64, _a_cfg.faction + " — " + _a_cfg.leader, 0.96, 0.96, 0);
+    draw_set_color(c_white);
+    draw_text_transformed(_adx, _ay + 94, "STANDING: " + string(_cur_st) + "  |  ARMS RACE INDEX: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO ACTIVE]" : ""), 0.82, 0.82, 0);
+
+    draw_set_color(make_color_rgb(16, 22, 34));
+    draw_rectangle(_adx, _ay + 128, _ax + _aw - 32, _ay + 240, false);
+    draw_set_color(_a_cfg.accent);
+    draw_rectangle(_adx, _ay + 128, _ax + _aw - 32, _ay + 240, true);
+    draw_set_color(make_color_rgb(225, 238, 250));
+    draw_text_ext_transformed(_adx + 16, _ay + 144, "\"" + _a_cfg.quote + "\"", 24, floor(((_ax + _aw - 32) - (_adx + 16) - 16) / 0.86), 0.86, 0.86, 0);
+
+    // 4 Interactive Diplomatic Actions
+    var _ab_y0 = _ay + 310;
+    var _ab_w = _aw - 64;
+    var _ab_h = 44;
+
+    var _b1_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0, _ax + 32 + _ab_w, _ab_y0 + _ab_h);
+    if (_b1_hov && _raw_click) {
+        if (_fm_a.lift_faction_embargo(_afid, 35000)) {
+            scr_audio_play_ui("confirm");
+            show_toast("TRADE TRIBUTE ACCEPTED: Embargo Lifted & +20 Standing with " + _a_cfg.faction + "!", c_lime);
+        } else {
+            scr_audio_play_ui("cancel");
+            show_toast("Insufficient Credits (35,000 Cr required for Diplomatic Tribute).", c_red);
+        }
+    }
+    scr_draw_snes_button(_ax + 32, _ab_y0, _ab_w, _ab_h, "[1] OFFER TRADE TRIBUTE (-35,000 Cr -> LIFT EMBARGO & +20 STANDING)", _b1_hov, false, make_color_rgb(90, 235, 150));
+
+    var _b2_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 54, _ax + 32 + _ab_w, _ab_y0 + 54 + _ab_h);
+    if (_b2_hov && _raw_click) {
+        _fm_a.modify_standing(_afid, 12);
+        scr_audio_play_ui("confirm");
+        show_toast("TELEMETRY INTEL SHARED: +12 Standing with " + _a_cfg.faction + "!", c_aqua);
+    }
+    scr_draw_snes_button(_ax + 32, _ab_y0 + 54, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
+
+    var _b3_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 108, _ax + 32 + _ab_w, _ab_y0 + 108 + _ab_h);
+    if (_b3_hov && _raw_click) {
+        if (_cur_st >= 20 && instance_exists(obj_GameManager)) {
+            obj_GameManager.add_funds(25000);
+            _fm_a.modify_standing(_afid, -10);
+            scr_audio_play_ui("confirm");
+            show_toast("SUBSIDY GRANTED: +25,000 Cr (-10 Standing).", c_yellow);
+        } else {
+            scr_audio_play_ui("cancel");
+            show_toast("Requires >= 20 Standing to request an Emergency Subsidy.", c_orange);
+        }
+    }
+    scr_draw_snes_button(_ax + 32, _ab_y0 + 108, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25,000 Cr | Req: 20+ Standing)", _b3_hov, false, make_color_rgb(255, 210, 80));
+
+    var _b4_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 162, _ax + 32 + _ab_w, _ab_y0 + 162 + _ab_h);
+    if ((_b4_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
+        audience_faction_id = "";
+        scr_audio_play_ui("select");
+        scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
+    }
+    scr_draw_snes_button(_ax + 32, _ab_y0 + 162, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
+}
+
+// =========================================================================
+// PASS I: [?] TACTICAL & FOUNDRY FIELD GUIDE MODAL
+// =========================================================================
+if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
+    draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _fgw = 900; var _fgh = 490;
+    var _fgx = floor((_gw - _fgw) * 0.5); var _fgy = floor((_gh - _fgh) * 0.5);
+    scr_draw_snes_panel(_fgx, _fgy, _fgw, _fgh, "HEPHAESTUS FIELD GUIDE // CORE & ADVANCED SYSTEMS", make_color_rgb(100, 225, 255), true, 0.04);
+
+    var _fg_items = [
+        { h: "1. PILOT-MECH ACE CUSTOM BOND (3+ SORTIES)", b: "Deploying the same pilot in the same chassis for 3+ sorties mints an [ACE CUSTOM] suit (+10 Acc/Eva, +10 Starting Will, -5 SP Spirit cost) and unlocks custom Ace Callsigns." },
+        { h: "2. HOME-FACTION LOYALTY & [FORMER RIVAL]", b: "Pilots fighting their home faction with Bond < 2 suffer -8 Morale & radio protests. Aces recruited from the Brig keep [FORMER RIVAL] (+12% DMG vs. their former faction)." },
+        { h: "3. NAMED FACTION RIVALS & ACE SALVAGE", b: "5 Signature Rivals stalk each major power, lock personal vendettas, and escalate from Era 0 -> 4. Defeating Aces drops Salvaged Ace Parts ([+EQUIP ACE SALVAGE PART] in Hangar)." },
+        { h: "4. WAR LEDGER, ARMS RACE & [AUDIENCE] ROOMS", b: "Open [WAR LEDGER] to monitor Sol casualties, Arms Race tension, and Trade Embargoes. Click [AUDIENCE] on any faction row to enter their War Room and lift embargoes." },
+        { h: "5. WINGMAN SUPPORT FIRE & TILE HAZARDS", b: "Attacking within 2 hexes of an allied wingman triggers +25% Support Fire (1/turn per wingman). Watch top-down tiles: DEBRIS (+15% Eva), CRATER (-20% DMG), ION (+15 Heat)." },
+        { h: "6. ENDGAME CRISES & HEPHAESTUS TRANSIT", b: "Fly USN-X Hephaestus within 2 hops to launch sorties. Clear Syndicate Kessler Shroud (blocks Orbital Jumps) and Anti-PMC Embargo Coalitions via combat or covert deals." }
+    ];
+    for (var fgi = 0; fgi < array_length(_fg_items); fgi++) {
+        var _fiy = _fgy + 46 + fgi * 64;
+        draw_set_color(make_color_rgb(255, 215, 80));
+        draw_text_transformed(_fgx + 26, _fiy, _fg_items[fgi].h, 0.84, 0.84, 0);
+        draw_set_color(make_color_rgb(200, 225, 245));
+        draw_text_ext_transformed(_fgx + 34, _fiy + 18, _fg_items[fgi].b, 18, floor((_fgw - 68) / 0.78), 0.78, 0.78, 0);
+    }
+
+    var _fgc_hov = point_in_rectangle(_mx, _my, _fgx + _fgw - 160, _fgy + _fgh - 44, _fgx + _fgw - 24, _fgy + _fgh - 12);
+    if ((_fgc_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
+        field_guide_open = false;
+        scr_audio_play_ui("select");
+    }
+    scr_draw_snes_button(_fgx + _fgw - 160, _fgy + _fgh - 44, 136, 32, "[ESC] CLOSE", _fgc_hov, false, make_color_rgb(240, 100, 90));
+}
+
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+draw_set_alpha(1.0);

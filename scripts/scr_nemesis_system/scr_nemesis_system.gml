@@ -508,6 +508,7 @@ function scr_prisoner_triage(_prisoner_id, _action) {
 /// @param {String} _expr_override Optional expression: "neutral", "enraged", "stoic", "defeated"
 /// @param {Real} _subimg_override Optional frame override (-1 for auto animate)
 function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _expr_override, _subimg_override = -1) {
+    var _prev_alpha = draw_get_alpha();
     var _c = undefined;
     if (is_struct(_char_ref)) {
         _c = _char_ref;
@@ -797,6 +798,7 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         draw_rectangle(_x + 6 + (tp * 6), _y + _size - 10, _x + 9 + (tp * 6), _y + _size - 7, false);
     }
 
+    draw_set_alpha(_prev_alpha);
     return true;
 }
 

@@ -1091,8 +1091,10 @@ switch (state) {
                 if (irandom(5) == 0) turn_number++;
             } else if (array_length(_living_hostiles) == 0) {
                 state = COMBAT_STATE.VICTORY_AAR;
+                scr_audio_play_location_bgm("victory");
             } else if (array_length(_living_allies) == 0) {
                 state = COMBAT_STATE.DEFEAT_AAR;
+                scr_audio_play_location_bgm("defeat");
             }
         }
         break;

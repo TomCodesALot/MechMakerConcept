@@ -51,6 +51,11 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 foundry_batch_queue: (variable_instance_exists(obj_GameManager, "foundry_batch_queue") ? obj_GameManager.foundry_batch_queue : []),
                 has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
                 has_completed_dossier: (variable_instance_exists(obj_GameManager, "has_completed_dossier") ? obj_GameManager.has_completed_dossier : false),
+                has_dismissed_title_screen: (variable_instance_exists(obj_GameManager, "has_dismissed_title_screen") ? obj_GameManager.has_dismissed_title_screen : true),
+                campaign_won: (variable_instance_exists(obj_GameManager, "campaign_won") ? obj_GameManager.campaign_won : false),
+                campaign_victory_claimed: (variable_instance_exists(obj_GameManager, "campaign_victory_claimed") ? obj_GameManager.campaign_victory_claimed : false),
+                campaign_victory_path: (variable_instance_exists(obj_GameManager, "campaign_victory_path") ? obj_GameManager.campaign_victory_path : ""),
+                ultimatum_cooldown: (variable_instance_exists(obj_GameManager, "ultimatum_cooldown") ? obj_GameManager.ultimatum_cooldown : 0),
                 active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined),
                 alloy_patent_royalties: (variable_instance_exists(obj_GameManager, "alloy_patent_royalties") ? obj_GameManager.alloy_patent_royalties : 0),
                 licensed_faction_alloy_traits: (variable_instance_exists(obj_GameManager, "licensed_faction_alloy_traits") ? obj_GameManager.licensed_faction_alloy_traits : { faction_a: [], faction_b: [], faction_c: [], faction_d: [] }),
@@ -187,6 +192,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         }
 
         var _buf = buffer_load(_slot_name);
+        if (_buf == -1) return false;
         var _json_string = buffer_read(_buf, buffer_string);
         buffer_delete(_buf);
 
@@ -233,6 +239,16 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "foundry_batch_queue") && is_array(_gs.foundry_batch_queue)) obj_GameManager.foundry_batch_queue = _gs.foundry_batch_queue;
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (variable_struct_exists(_gs, "has_completed_dossier")) obj_GameManager.has_completed_dossier = _gs.has_completed_dossier;
+            if (variable_struct_exists(_gs, "has_dismissed_title_screen")) obj_GameManager.has_dismissed_title_screen = _gs.has_dismissed_title_screen;
+            else obj_GameManager.has_dismissed_title_screen = true;
+            if (variable_struct_exists(_gs, "campaign_won")) obj_GameManager.campaign_won = _gs.campaign_won;
+            else obj_GameManager.campaign_won = false;
+            if (variable_struct_exists(_gs, "campaign_victory_claimed")) obj_GameManager.campaign_victory_claimed = _gs.campaign_victory_claimed;
+            else obj_GameManager.campaign_victory_claimed = false;
+            if (variable_struct_exists(_gs, "campaign_victory_path")) obj_GameManager.campaign_victory_path = _gs.campaign_victory_path;
+            else obj_GameManager.campaign_victory_path = "";
+            if (variable_struct_exists(_gs, "ultimatum_cooldown")) obj_GameManager.ultimatum_cooldown = _gs.ultimatum_cooldown;
+            else obj_GameManager.ultimatum_cooldown = 0;
             if (variable_struct_exists(_gs, "active_alloy_bounty") && is_struct(_gs.active_alloy_bounty)) obj_GameManager.active_alloy_bounty = _gs.active_alloy_bounty;
             if (variable_struct_exists(_gs, "alloy_patent_royalties")) obj_GameManager.alloy_patent_royalties = _gs.alloy_patent_royalties;
             if (variable_struct_exists(_gs, "licensed_faction_alloy_traits") && is_struct(_gs.licensed_faction_alloy_traits)) obj_GameManager.licensed_faction_alloy_traits = _gs.licensed_faction_alloy_traits;
@@ -269,12 +285,17 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         }
 
         // 2b. Unpack Living Galaxy Pilots, Nemeses & Dragon Force Brig (with backward compatibility)
-        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
-            if (!variable_struct_exists(obj_GameManager.facilities, "pmc_memorial_wall")) obj_GameManager.facilities.pmc_memorial_wall = [];
-            for (var rpi = 0; rpi < array_length(obj_GameManager.facilities.roster_pilots); rpi++) {
-                scr_pilot_ensure_stats(obj_GameManager.facilities.roster_pilots[rpi]);
+        if (instance_exists(obj_GameManager)) {
+            if (!is_struct(obj_GameManager.facilities)) obj_GameManager.facilities = {};
+            if (!variable_struct_exists(obj_GameManager.facilities, "pmc_memorial_wall") || !is_array(obj_GameManager.facilities.pmc_memorial_wall)) {
+                obj_GameManager.facilities.pmc_memorial_wall = [];
             }
-            obj_GameManager.player_pilots = obj_GameManager.facilities.roster_pilots;
+            if (variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+                for (var rpi = 0; rpi < array_length(obj_GameManager.facilities.roster_pilots); rpi++) {
+                    scr_pilot_ensure_stats(obj_GameManager.facilities.roster_pilots[rpi]);
+                }
+                obj_GameManager.player_pilots = obj_GameManager.facilities.roster_pilots;
+            }
         }
         if (instance_exists(obj_NemesisManager)) {
             var _nm = obj_NemesisManager;
