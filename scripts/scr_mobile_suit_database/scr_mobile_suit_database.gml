@@ -71,19 +71,19 @@ function scr_ms_db_get_roster() {
          spr_ms_aether_idle, spr_ms_aether_back_idle, "Type-6A High-Output Thermal Beam Rifle", "BEAM_PULSE", 580, 22, 2, "High-Mobility Space Vernier Skirmisher", "", "High-Energy Thermal Plasma Saber & Deflector", spr_ms_aether_boost, spr_ms_aether_attack_saber, spr_ms_aether_fire_beam, -1, -1, spr_ms_aether_hit_kinetic);
 
     _add("ms_colony_kepler_02", "OC-K02 Kepler", "faction_b", "MOBILE_SUIT", "hover", "alloy_hyperion_matrix",
-         spr_ms_kepler_idle, spr_ms_kepler_back_idle, "Linear Coherent Particle Sniper Rifle", "BEAM_PULSE", 520, 18, 2, "Extreme Range Precision Rail-Sniper", "", "Rapid Beam Pistol & Monofilament Bayonet");
+         spr_ms_kepler_idle, spr_ms_kepler_back_idle, "Linear Coherent Particle Sniper Rifle", "BEAM_PULSE", 520, 18, 2, "Extreme Range Precision Rail-Sniper", "", "Rapid Beam Pistol & Monofilament Bayonet", -1, spr_ms_kepler_attack_melee, spr_ms_kepler_fire, -1, -1, spr_ms_kepler_hit_kinetic);
 
     _add("ms_colony_sylph_01", "AOD-01 Sylph Interceptor", "faction_b", "MOBILE_SUIT", "aero", "alloy_aerosteel_flux",
-         spr_ms_zephyr_idle, spr_ms_zephyr_back_idle, "Focused Pulse Beam Spray Gun", "BEAM_PULSE", 490, 16, 2, "Fleet Interceptor & Sensor Escort", "", "Thermal Beam Dagger & Chaff Disperser");
+         spr_ms_zephyr_idle, spr_ms_zephyr_back_idle, "Focused Pulse Beam Spray Gun", "BEAM_PULSE", 490, 16, 2, "Fleet Interceptor & Sensor Escort", "", "Thermal Beam Dagger & Chaff Disperser", -1, spr_ms_zephyr_attack_melee, spr_ms_zephyr_fire, -1, -1, spr_ms_zephyr_hit_kinetic);
 
     _add("ms_colony_oberon_08", "OC-O08 Oberon", "faction_b", "MOBILE_SUIT", "biped", "alloy_aerosteel_flux",
-         spr_ms_oberon_idle, spr_ms_oberon_back_idle, "Heavy Dual-Phase Beam Lance", "BEAM_LANCE", 640, 26, 2, "Convoy Escort & Beam Defense", "", "High-Yield Thermal Estoc & Deflector Tower Shield");
+         spr_ms_oberon_idle, spr_ms_oberon_back_idle, "Heavy Dual-Phase Beam Lance", "BEAM_LANCE", 640, 26, 2, "Convoy Escort & Beam Defense", "", "High-Yield Thermal Estoc & Deflector Tower Shield", -1, spr_ms_oberon_attack_melee, spr_ms_oberon_fire, -1, -1, spr_ms_oberon_hit_kinetic);
 
     _add("ms_colony_chronos_01", "OC-X04 Chronos Sovereign", "faction_b", "MOBILE_SUIT", "aero", "alloy_tachyon_superalloy",
-         spr_ms_chronos_idle, spr_ms_chronos_back_idle, "Heavy Tachyon Beam Burst Cannon", "BEAM_LANCE", 820, 36, 4, "Flagship Vanguard Sovereign", "", "Twin Heavy Tachyon Beam Claymores & Halos");
+         spr_ms_chronos_idle, spr_ms_chronos_back_idle, "Heavy Tachyon Beam Burst Cannon", "BEAM_LANCE", 820, 36, 4, "Flagship Vanguard Sovereign", "", "Twin Heavy Tachyon Beam Claymores & Halos", -1, spr_ms_chronos_attack_melee, spr_ms_chronos_fire, -1, -1, spr_ms_chronos_hit_kinetic);
 
     _add("ms_colony_cassian_custom", "Aether Commander (Cassian Custom)", "faction_b", "MOBILE_SUIT", "aero", "alloy_aerosteel_flux",
-         spr_ms_cassian_custom_idle, spr_ms_cassian_custom_back_idle, "Custom Accelerated Long-Beam Carbine", "BEAM_PULSE", 740, 28, 3, "Colony Ace Custom Interceptor", "", "Twin Overclocked Thermal Plasma Sabers");
+         spr_ms_cassian_custom_idle, spr_ms_cassian_custom_back_idle, "Custom Accelerated Long-Beam Carbine", "BEAM_PULSE", 740, 28, 3, "Colony Ace Custom Interceptor", "", "Twin Overclocked Thermal Plasma Sabers", -1, spr_ms_cassian_custom_attack_melee, spr_ms_cassian_custom_fire, -1, -1, spr_ms_cassian_custom_hit_kinetic);
 
     // =========================================================================
     // 4. RUST SYNDICATE (faction_c) - 6 CANONICAL MOBILE SUITS

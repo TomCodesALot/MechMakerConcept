@@ -3557,9 +3557,11 @@ get_unit_sprite = function(_u) {
         if (_type == "trenchcoat") return spr_ms_trenchcoat_back_idle;
 
         // Colony Mass-Production Candidates & Lineage
-        if (_type == "zephyr") return spr_ms_zephyr_back_idle;
+        if (_type == "zephyr" || _type == "sylph" || _type == "ms_colony_sylph_01") return spr_ms_zephyr_back_idle;
         if (_type == "kepler") return spr_ms_kepler_back_idle;
         if (_type == "oberon") return spr_ms_oberon_back_idle;
+        if (_type == "chronos") return spr_ms_chronos_back_idle;
+        if (_type == "cassian" || _type == "cassian_custom") return spr_ms_cassian_custom_back_idle;
 
         // Syndicate Mass-Production Candidates & Lineage
         if (_type == "gorgon") return spr_ms_gorgon_back_idle;
@@ -3576,7 +3578,7 @@ get_unit_sprite = function(_u) {
         if (_type == "titan" || _type == "juggernaut") return spr_ms_titan_proto_back_idle;
 
         // Core Faction Archetypes
-        if (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02") return spr_ms_aether_back_idle;
+        if (_type == "aether" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02") return spr_ms_aether_back_idle;
         if (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03") return spr_ms_hyena_back_idle;
         if (_type == "muramasa" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04") return spr_ms_muramasa_back_idle;
         return spr_ms_ironclad_back_idle;
@@ -3609,10 +3611,10 @@ get_unit_sprite = function(_u) {
             if (string_pos("fire", _act) > 0) return spr_ms_trenchcoat_fire;
         }
 
-        if ((_act == "fire" || _act == "fire_beam") && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
-        if (_act == "melee" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_attack_saber;
-        if (_act == "boost" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_boost;
-        if ((_act == "hit" || _act == "hit_kinetic") && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim")) return spr_ms_aether_hit_kinetic;
+        if ((_act == "fire" || _act == "fire_beam") && (_type == "aether" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
+        if (_act == "melee" && (_type == "aether" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_attack_saber;
+        if (_act == "boost" && (_type == "aether" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_boost;
+        if ((_act == "hit" || _act == "hit_kinetic") && (_type == "aether" || _type == "helios" || _type == "seraphim")) return spr_ms_aether_hit_kinetic;
 
         if ((_act == "fire" || _act == "fire_flak") && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_fire_flak;
         if (_act == "melee" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_attack_claw;
@@ -3624,21 +3626,26 @@ get_unit_sprite = function(_u) {
         if (_act == "sprint" && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04")) return spr_ms_muramasa_sprint;
         if ((_act == "hit" || _act == "hit_kinetic") && (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost")) return spr_ms_muramasa_hit_kinetic;
 
-        // N1-N2 + O1-O3: Zephyr, Oberon, Kepler, Gorgon, Siegebreaker, Titan, Kamaitachi, Bloodhound Kinetic Suites
-        if (_type == "zephyr") {
+        // N1-N2 + O1-O3 + W3-C: Zephyr/Sylph, Oberon, Kepler, Chronos, Cassian, Gorgon, Siegebreaker, Titan, Kamaitachi, Bloodhound Kinetic Suites
+        if (_type == "zephyr" || _type == "sylph" || _type == "ms_colony_sylph_01") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_zephyr_hit_kinetic;
-            if (_act == "fire_rifle" || _act == "fire_beam" || _act == "fire_chaingun") return spr_ms_zephyr_fire;
+            if (_act == "melee") return spr_ms_zephyr_attack_melee;
+            if (string_pos("fire", _act) > 0) return spr_ms_zephyr_fire;
         }
         if (_type == "kepler") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_kepler_hit_kinetic;
-            if (_act == "fire_rifle" || _act == "fire_beam" || _act == "fire_chaingun") return spr_ms_kepler_fire;
+            if (_act == "melee") return spr_ms_kepler_attack_melee;
+            if (string_pos("fire", _act) > 0) return spr_ms_kepler_fire;
         }
         if (_type == "gorgon") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_gorgon_hit_kinetic;
             if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_flak") return spr_ms_gorgon_fire;
         }
-        if (_type == "oberon" && _act == "fire") return spr_ms_oberon_fire;
-        if (_type == "oberon" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_oberon_hit_kinetic;
+        if (_type == "oberon") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_oberon_hit_kinetic;
+            if (_act == "melee") return spr_ms_oberon_attack_melee;
+            if (string_pos("fire", _act) > 0) return spr_ms_oberon_fire;
+        }
         if ((_type == "siegebreaker" || _type == "behemoth") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_siegebreaker_hit_kinetic;
         if ((_type == "siegebreaker" || _type == "behemoth") && _act == "melee") return spr_ms_siegebreaker_attack_melee;
         if ((_type == "siegebreaker" || _type == "behemoth") && string_pos("fire", _act) > 0) return spr_ms_siegebreaker_fire;
@@ -3660,12 +3667,19 @@ get_unit_sprite = function(_u) {
         if (_type == "vandal" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_vandal_hit_kinetic;
         if (_type == "iron_reaver" && (_act == "fire" || _act == "fire_rifle" || _act == "fire_siege" || _act == "fire_chaingun")) return spr_ms_iron_reaver_fire;
         if (_type == "iron_reaver" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_iron_reaver_hit_kinetic;
-        if (_type == "chronos" && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_chronos_fire;
-        if (_type == "chronos" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_chronos_hit_kinetic;
+        if (_type == "chronos") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_chronos_hit_kinetic;
+            if (_act == "melee") return spr_ms_chronos_attack_melee;
+            if (string_pos("fire", _act) > 0) return spr_ms_chronos_fire;
+        }
         if ((_type == "martian_seeker" || _type == "seeker") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_martian_seeker_fire;
         if ((_type == "martian_seeker" || _type == "seeker") && _act == "melee") return spr_ms_martian_seeker_attack_melee;
         if ((_type == "martian_seeker" || _type == "seeker") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_martian_seeker_hit_kinetic;
-        if ((_type == "cassian" || _type == "cassian_custom") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_cassian_custom_fire;
+        if (_type == "cassian" || _type == "cassian_custom") {
+            if (_act == "hit" || _act == "hit_kinetic") return spr_ms_cassian_custom_hit_kinetic;
+            if (_act == "melee") return spr_ms_cassian_custom_attack_melee;
+            if (string_pos("fire", _act) > 0) return spr_ms_cassian_custom_fire;
+        }
         if ((_type == "takahashi" || _type == "takahashi_custom") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_takahashi_custom_fire;
         if ((_type == "takahashi" || _type == "takahashi_custom") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_takahashi_custom_hit_kinetic;
 
@@ -3673,7 +3687,7 @@ get_unit_sprite = function(_u) {
         if (_act == "anchor" && (_type == "siegebreaker" || _type == "behemoth" || _type == "slag_lobber")) return spr_ms_siegebreaker_anchor;
 
         // Default Front Idles (160x160, origin 80, 145)
-        if (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02") return spr_ms_aether_idle;
+        if (_type == "aether" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02") return spr_ms_aether_idle;
         if (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03") return spr_ms_hyena_idle;
         if (_type == "muramasa" || _type == "ronin" || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04") return spr_ms_muramasa_idle;
         if (_type == "siegebreaker" || _type == "behemoth") return spr_ms_siegebreaker_anchor;
@@ -3686,7 +3700,7 @@ get_unit_sprite = function(_u) {
         if (_type == "ballista") return spr_ms_ballista_idle;
         if (_type == "centurion") return spr_ms_centurion_idle;
         if (_type == "trenchcoat") return spr_ms_trenchcoat_idle;
-        if (_type == "zephyr") return spr_ms_zephyr_idle;
+        if (_type == "zephyr" || _type == "sylph" || _type == "ms_colony_sylph_01") return spr_ms_zephyr_idle;
         if (_type == "kepler") return spr_ms_kepler_idle;
         if (_type == "oberon") return spr_ms_oberon_idle;
         if (_type == "gorgon") return spr_ms_gorgon_idle;
