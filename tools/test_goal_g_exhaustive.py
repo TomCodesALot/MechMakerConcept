@@ -64,7 +64,7 @@ def test_battle_manager_step_and_draw():
     bm_draw0 = "objects/obj_BattleManager/Draw_0.gml"
     with open(bm_draw0, "r") as f:
         d0_content = f.read()
-    assert "★ [APEX BOSS] OUROBOROS ★" in d0_content, "Missing Boss overhead badge in Draw_0"
+    assert "[APEX BOSS] OUROBOROS" in d0_content, "Missing Boss overhead badge in Draw_0"
     assert "barrier_cur" in d0_content, "Missing Phase barrier shield bar in Draw_0"
 
     print("[PASS] obj_BattleManager Step & Draw verified.")

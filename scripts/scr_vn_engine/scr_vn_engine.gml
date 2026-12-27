@@ -115,7 +115,7 @@ function scr_vn_init() {
                 faction: "Tactical Core",
                 faction_badge: "[ERA 0 BREAKTHROUGH]",
                 portrait: spr_portrait_null07,
-                text: "Hydraulic gantry clamps disengage with a hiss of nitrogen. Every superpower and pirate gang in Sol still fights with conventional tanks, armored technicals, and gunships. What stands before you is the GHA-00 Genesis Prototype — the FIRST operational bipedal Mobile Suit in human history. Launch and shatter their conventional raiders!"
+                text: "Hydraulic gantry clamps disengage with a hiss of nitrogen. Every superpower and pirate gang in Sol still fights with conventional tanks, armored technicals, and gunships. What stands before you is the GHA-00 Genesis Prototype - the FIRST operational bipedal Mobile Suit in human history. Launch and shatter their conventional raiders!"
             },
             {
                 speaker: "PROMETHEUS-NULL",
@@ -2109,7 +2109,7 @@ function scr_vn_init() {
                 text: "All three base frames roll off the gantry unarmed with standard modular hardpoint rails, then receive the Type-90 90mm Machine Gun, Type-1 Heat Axe, and Deflector Buckler. Designate primary foundry lineage:",
                 choices: [
                     {
-                        text: "Aegis Visor Doctrine (Medium Balanced Wanzer — 880 HP | 60T | 55 km/h)",
+                        text: "Aegis Visor Doctrine (Medium Balanced Wanzer - 880 HP | 60T | 55 km/h)",
                         pillar: "LINEAGE 1 // AEGIS VISOR",
                         impact_label: "Sets Foundry Lineage: Aegis Visor + Starter Trio Kit",
                         action: function() {
@@ -2118,7 +2118,7 @@ function scr_vn_init() {
                         }
                     },
                     {
-                        text: "Colossus Heavy Forge Doctrine (Industrial Dreadnought — 980 HP | 78T | 40 km/h)",
+                        text: "Colossus Heavy Forge Doctrine (Industrial Dreadnought - 980 HP | 78T | 40 km/h)",
                         pillar: "LINEAGE 2 // COLOSSUS FORGE",
                         impact_label: "Sets Foundry Lineage: Colossus Heavy Forge + Starter Trio Kit",
                         action: function() {
@@ -2127,7 +2127,7 @@ function scr_vn_init() {
                         }
                     },
                     {
-                        text: "Stratos Vector Doctrine (Light Agile Recon — 650 HP | 42T | 90 km/h)",
+                        text: "Stratos Vector Doctrine (Light Agile Recon - 650 HP | 42T | 90 km/h)",
                         pillar: "LINEAGE 3 // STRATOS VECTOR",
                         impact_label: "Sets Foundry Lineage: Stratos Vector + Starter Trio Kit",
                         action: function() {
@@ -2161,7 +2161,7 @@ function scr_vn_init() {
                 faction: "The Iron Syndicate",
                 faction_badge: "[IRON SYNDICATE]",
                 portrait: spr_portrait_commander_silhouette,
-                text: "The Syndicate collects scrap—we don't pick fights with a live mobile suit foundry. Consider your salvage ledger wiped clean. Keep those assembly lines humming, and we might just send specialist bounties your way.",
+                text: "The Syndicate collects scrap-we don't pick fights with a live mobile suit foundry. Consider your salvage ledger wiped clean. Keep those assembly lines humming, and we might just send specialist bounties your way.",
                 choices: [
                     {
                         text: "'Smart call, Kael. Keep our channels open.'",
@@ -2169,7 +2169,7 @@ function scr_vn_init() {
                         impact_label: "Syndicate Debt Cancelled | +5 Syndicate Standing",
                         action: function() {
                             if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_c", 5);
-                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SYNDICATE DEBT LEDGER CANCELLED — FOUNDRY SOVEREIGNTY RECOGNIZED", c_lime);
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SYNDICATE DEBT LEDGER CANCELLED - FOUNDRY SOVEREIGNTY RECOGNIZED", c_lime);
                         }
                     }
                 ]
@@ -2178,7 +2178,7 @@ function scr_vn_init() {
     };
 
     // =========================================================================
-    // ERA II–IV ESCALATION & FLAGSHIP SIEGE NARRATIVE EPISODES (MODULE 2 SRW)
+    // ERA II-IV ESCALATION & FLAGSHIP SIEGE NARRATIVE EPISODES (MODULE 2 SRW)
     // =========================================================================
     global.vn_state.episodes[$ "ep_era2_industrial_escalation"] = {
         title: "ERA II BRIEFING // INDUSTRIAL ESCALATION ACROSS SOL",
@@ -2190,7 +2190,7 @@ function scr_vn_init() {
                 faction: "Terran Coalition",
                 faction_badge: "[ERA II: FULL-SCALE WAR]",
                 portrait: spr_portrait_vance,
-                text: "All four superpowers have authorized full-scale mobile suit mobilization. The days of border skirmishes are over — whichever foundry controls the logistics wins Sol."
+                text: "All four superpowers have authorized full-scale mobile suit mobilization. The days of border skirmishes are over - whichever foundry controls the logistics wins Sol."
             },
             {
                 speaker: "PROMETHEUS-NULL",
@@ -2261,7 +2261,7 @@ function scr_vn_init() {
                 faction: "Outer Colony League",
                 faction_badge: "[ERA III: ARMS RACE]",
                 portrait: spr_portrait_cassian,
-                text: "Peace treaties are ash. Every superpower is fielding bespoke Ace prototypes and hunting rival foundries. Stay sharp, Commander — your Hephaestus is now a high-value target."
+                text: "Peace treaties are ash. Every superpower is fielding bespoke Ace prototypes and hunting rival foundries. Stay sharp, Commander - your Hephaestus is now a high-value target."
             },
             {
                 speaker: "PROMETHEUS-NULL",
@@ -2341,7 +2341,7 @@ function scr_vn_init() {
                 faction: "Sovereign PMC Foundry",
                 faction_badge: "[FINAL CONVERGENCE]",
                 portrait: spr_portrait_null07,
-                text: "The fate of Sol now hinges on Iron Ridge PMC — claim Warlord dominance, achieve Monopolist hegemony, transcend via Archeotech, or shatter the Apex Crisis head-on:",
+                text: "The fate of Sol now hinges on Iron Ridge PMC - claim Warlord dominance, achieve Monopolist hegemony, transcend via Archeotech, or shatter the Apex Crisis head-on:",
                 choices: [
                     {
                         text: "Unseal Deep-Vault Archeotech Schematics & Tachyon Core",
@@ -2814,7 +2814,7 @@ function scr_vn_start_dynamic_audience(_faction_id) {
     } else if (_ai_state == "WINNING" || _standing >= 40) {
         _mood_text = "Greetings, Commander. The strategic war map is bending decisively toward our doctrine. The " + _f_name + " values our alliance with Iron Ridge. We are prepared to grant priority access to our military supply foundries.";
     } else if (_ai_state == "STANDARD_WAR") {
-        _mood_text = "Uplink confirmed. Our battlegroups are actively engaged across all three operational theaters. We have no leisure for diplomatic pleasantries, Commander—we require immediate armored firepower on the frontlines.";
+        _mood_text = "Uplink confirmed. Our battlegroups are actively engaged across all three operational theaters. We have no leisure for diplomatic pleasantries, Commander-we require immediate armored firepower on the frontlines.";
     } else {
         _mood_text = "Quantum link established with the " + _f_name + ". The commercial ledger between our commands remains open, Commander. State your operational availability and terms.";
     }

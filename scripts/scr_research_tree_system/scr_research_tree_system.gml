@@ -955,7 +955,7 @@ function scr_research_start(_tech_id, _slot_idx) {
 
     scr_audio_play_ui("confirm");
     var _msg = "[R&D COMMENCED] Slot #" + string(_slot_idx + 1) + ": " + _tech.name;
-    if (_boost > 0) _msg += " (★ EUREKA -50% DURATION)";
+    if (_boost > 0) _msg += " (* EUREKA -50% DURATION)";
     show_toast(_msg, c_lime);
     return true;
 }
@@ -1022,14 +1022,14 @@ function scr_research_advance_turn() {
                         });
                     }
                     _sys.max_slots = _new_max;
-                    show_toast("★ [EXPANSION] " + string(_new_max) + "th Research Slot Activated!", c_yellow);
+                    show_toast("* [EXPANSION] " + string(_new_max) + "th Research Slot Activated!", c_yellow);
                 }
 
                 // Audio & Notification
                 scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.0);
-                show_toast("★ [TECH RESEARCHED] " + _t.name + " (" + _t.category + ") UNLOCKED!", c_lime);
+                show_toast("* [TECH RESEARCHED] " + _t.name + " (" + _t.category + ") UNLOCKED!", c_lime);
                 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_turn_events")) {
-                    array_push(obj_GameManager.last_turn_events, "★ [R&D MILESTONE] Completed breakthrough: " + _t.name + " (" + _t.summary + ")");
+                    array_push(obj_GameManager.last_turn_events, "* [R&D MILESTONE] Completed breakthrough: " + _t.name + " (" + _t.summary + ")");
                 }
             }
         }
@@ -1264,7 +1264,7 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
         if (_is_unlocked) {
             _fill = make_color_rgb(20, 36, 28);
             _border = make_color_rgb(60, 220, 100);
-            _status_text = "RESEARCHED ✓";
+            _status_text = "RESEARCHED [OK]";
             _status_col = make_color_rgb(60, 240, 100);
         } else if (_is_abandoned) {
             _fill = make_color_rgb(32, 14, 18);
@@ -1385,7 +1385,7 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
             var _rival_id = _st.mutually_exclusive_with[0];
             var _rival_name = variable_struct_exists(_db, _rival_id) ? _db[$ _rival_id].name : _rival_id;
             draw_set_color(make_color_rgb(255, 140, 40));
-            draw_text_ext_transformed(_dos_x + 12, _div_y, "⚠ DOCTRINE FORK: Locks out " + _rival_name + " permanently!", 14, 280, 0.62, 0.62, 0);
+            draw_text_ext_transformed(_dos_x + 12, _div_y, "[!] DOCTRINE FORK: Locks out " + _rival_name + " permanently!", 14, 280, 0.62, 0.62, 0);
             _div_y += 24;
         }
 
@@ -1401,14 +1401,14 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
         draw_text_transformed(_dos_x + 12, _prq_y, "PREREQUISITES CHECKLIST:", 0.65, 0.65, 0);
         if (array_length(_st.prereqs) == 0) {
             draw_set_color(make_color_rgb(60, 220, 100));
-            draw_text_transformed(_dos_x + 16, _prq_y + 18, "✓ None (Standard Starter Tech)", 0.62, 0.62, 0);
+            draw_text_transformed(_dos_x + 16, _prq_y + 18, "[OK] None (Standard Starter Tech)", 0.62, 0.62, 0);
         } else {
             for (var p = 0; p < array_length(_st.prereqs); p++) {
                 var _prq_id = _st.prereqs[p];
                 var _is_p_done = scr_research_is_unlocked(_prq_id);
                 var _p_name = variable_struct_exists(_db, _prq_id) ? _db[$ _prq_id].name : _prq_id;
                 draw_set_color(_is_p_done ? make_color_rgb(60, 220, 100) : make_color_rgb(255, 80, 80));
-                draw_text_transformed(_dos_x + 16, _prq_y + 18 + p * 16, (_is_p_done ? "✓ " : "✗ ") + _p_name, 0.62, 0.62, 0);
+                draw_text_transformed(_dos_x + 16, _prq_y + 18 + p * 16, (_is_p_done ? "[OK] " : "[X] ") + _p_name, 0.62, 0.62, 0);
             }
         }
 
@@ -1417,10 +1417,10 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
         draw_set_color(make_color_rgb(255, 215, 60));
         draw_text_transformed(_dos_x + 12, _cost_y, "REQUIRED R&D INVESTMENT:", 0.65, 0.65, 0);
         draw_set_color(c_white);
-        draw_text_transformed(_dos_x + 16, _cost_y + 16, "• Time Duration: " + string(_st.turns) + " Strategic Turns", 0.62, 0.62, 0);
-        draw_text_transformed(_dos_x + 16, _cost_y + 30, "• Capital Funds: " + string(_st.cost_cr) + " Credits", 0.62, 0.62, 0);
+        draw_text_transformed(_dos_x + 16, _cost_y + 16, "* Time Duration: " + string(_st.turns) + " Strategic Turns", 0.62, 0.62, 0);
+        draw_text_transformed(_dos_x + 16, _cost_y + 30, "* Capital Funds: " + string(_st.cost_cr) + " Credits", 0.62, 0.62, 0);
         if (_st.alloy_amt > 0) {
-            draw_text_transformed(_dos_x + 16, _cost_y + 44, "• Materials: " + string(_st.alloy_amt) + "x " + _st.alloy_id, 0.62, 0.62, 0);
+            draw_text_transformed(_dos_x + 16, _cost_y + 44, "* Materials: " + string(_st.alloy_amt) + "x " + _st.alloy_id, 0.62, 0.62, 0);
         }
 
         // Action Button: COMMENCE RESEARCH / RESEARCHED / IN PROGRESS / ABANDONED
@@ -1441,7 +1441,7 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
             draw_set_color(make_color_rgb(60, 220, 100));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
             draw_set_color(make_color_rgb(60, 240, 100));
-            draw_text(_btn_x + 36, _btn_y + 8, "RESEARCH COMPLETED ✓");
+            draw_text(_btn_x + 36, _btn_y + 8, "RESEARCH COMPLETED [OK]");
         } else if (_is_res_aban) {
             draw_set_color(make_color_rgb(45, 18, 22));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, false);
@@ -1593,7 +1593,7 @@ function scr_research_add_eureka(_category, _boost_ratio = 0.25) {
     if (!variable_instance_exists(obj_GameManager, "rd_points")) obj_GameManager.rd_points = 0;
     obj_GameManager.rd_points += _pts;
     if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
-        array_push(obj_GameManager.last_turn_events, "★ COMBAT EUREKA [" + string_upper(string(_category)) + "]: +" + string(_pts) + " R&D Telemetry Points!");
+        array_push(obj_GameManager.last_turn_events, "* COMBAT EUREKA [" + string_upper(string(_category)) + "]: +" + string(_pts) + " R&D Telemetry Points!");
     }
     return true;
 }

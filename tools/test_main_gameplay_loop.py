@@ -389,6 +389,27 @@ def check_gameplay_loop_contracts():
             if not pat_reset:
                 issues.append(f"Stage 8 (Save/Load) [GAP]: scr_load_game() lacks 'else' reset default for '{reset_sym}' when loading a Beta 1.0 save mid-session")
 
+    # Stage 9: Wave 3 Difficulty Preset Profile Wiring & Turn 1 -> Era 4 Boss -> NG+ Curve Invariants
+    for sym in ["get_difficulty_profile", "difficulty_starter_bonus_applied", "icu_heal_bonus", "repair_cost_mult", "upkeep_mult"]:
+        if sym not in gm_create:
+            issues.append(f"Stage 9 (Difficulty): Missing '{sym}' in obj_GameManager/Create_0.gml")
+    if "get_difficulty_profile" not in fm_create or "payout_mult" not in fm_create:
+        issues.append("Stage 9 (Difficulty): obj_FactionManager/Create_0.gml missing get_difficulty_profile().payout_mult scaling")
+    for sym in ["enemy_hp_mult", "enemy_armor_mult", "enemy_dmg_mult", "enemy_acc_mod", "enemy_crit_add", "base_heal_pct"]:
+        if sym not in bm_create:
+            issues.append(f"Stage 9 (Difficulty): Missing '{sym}' in obj_BattleManager/Create_0.gml")
+    if "payout_mult" not in bm_draw or "salvage_mult" not in bm_draw:
+        issues.append("Stage 9 (Difficulty): obj_BattleManager/Draw_64.gml AAR missing payout_mult / salvage_mult scaling")
+
+    try:
+        tools_dir = os.path.dirname(os.path.abspath(__file__))
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import sim_difficulty_balance
+        sim_difficulty_balance.run_simulation(verify_gml=True, verbose=False)
+    except Exception as exc:
+        issues.append(f"Stage 9 (Difficulty Balance Sim): {exc}")
+
     return issues
 
 

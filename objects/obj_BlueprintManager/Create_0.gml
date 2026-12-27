@@ -785,7 +785,7 @@ apply_tuning_to_custom_mech = function(_custom_mech) {
         variable_struct_set(_custom_mech, "oss_pitch_bonus_pct", 25.0);
         _custom_mech.speed = max(1, floor(_custom_mech.speed * 1.10));
         _custom_mech.combat_rating = floor(_custom_mech.combat_rating * 1.25);
-        _custom_mech.name += " [★ S-GRADE MASTERWORK ★]";
+        _custom_mech.name += " [* S-GRADE MASTERWORK *]";
         _custom_mech.callsign += " [S-Masterwork]";
 
         add_masterwork({
@@ -797,7 +797,7 @@ apply_tuning_to_custom_mech = function(_custom_mech) {
         });
 
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("★ S-GRADE MASTERWORK COMMISSIONED! (+10% Pwr, -15% Mass, +1 AP, +25% OSS)", c_yellow);
+            obj_HQTerminal.show_toast("* S-GRADE MASTERWORK COMMISSIONED! (+10% Pwr, -15% Mass, +1 AP, +25% OSS)", c_yellow);
         }
     } else if (_r.grade == "S" || _h.grade == "S" || _t.grade == "S") {
         _custom_mech.quality_grade = "ACE_SPEC";

@@ -216,7 +216,7 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     var _prim_trait = (array_length(_traits) > 0) ? _traits[0] : "UNSTABLE_SLAG";
     var _f_verdict = "Balanced composite armor plating.";
     if (_prim_trait == "KINETIC_RICOCHET") _f_verdict = "Deflects 120mm tank shells (+25% Ricochet)!";
-    else if (_prim_trait == "FEATHERWEIGHT_VERNIER") _f_verdict = "+1 Move & +12% Evade — outpaces assault gunships!";
+    else if (_prim_trait == "FEATHERWEIGHT_VERNIER") _f_verdict = "+1 Move & +12% Evade - outpaces assault gunships!";
     else if (_prim_trait == "BEAM_AMPLIFIER") _f_verdict = "+20% Beam/Energy DMG & Live-Fire punch!";
     else if (_prim_trait == "THERMAL_SINK") _f_verdict = "+25 Max Heat & rapid venting under siege!";
     else if (_prim_trait == "STEALTH_RAM") _f_verdict = "-15% Enemy Lock-On Hit Chance!";

@@ -1949,11 +1949,11 @@ player_negotiate_coalition = function(_pair_id) {
 simulate_war_turn = function() {
     ensure_wave2_faction_state();
     if (peace_annex_only && counter_hegemony_bloc.peace_truce_turns_left > 0) {
-        territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) — Superpower-vs-PMC hostilities frozen (peaceful annexations only).";
+        territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) - Superpower-vs-PMC hostilities frozen (peaceful annexations only).";
         return;
     }
     if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
-        territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) — Superpower-vs-PMC hostilities frozen.";
+        territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) - Superpower-vs-PMC hostilities frozen.";
         return;
     }
     var _t_bonus = (mass_production_contracts.faction_a.replaced) ? mass_production_contracts.faction_a.combat_bonus : 0;
@@ -2219,7 +2219,8 @@ fulfill_contract = function(_contract_id) {
             if (variable_struct_exists(factions, _cnt.faction)) {
                 _b_mult = variable_struct_get(variable_struct_get(factions, _cnt.faction), "contract_bounty_multiplier") ?? 1.0;
             }
-            var _final_payout = round(_cnt.payout_credits * _b_mult);
+            var _diff_payout_mult = variable_instance_exists(obj_GameManager, "get_difficulty_profile") ? obj_GameManager.get_difficulty_profile().payout_mult : 1.0;
+            var _final_payout = round(_cnt.payout_credits * _b_mult * _diff_payout_mult);
 
             // A. Mass Production Order Fulfillment
             if (_cnt.type == "MASS_PRODUCTION") {
@@ -2291,7 +2292,7 @@ fulfill_contract = function(_contract_id) {
                     obj_GameManager.trigger_event_by_id("event_syndicate_leak");
                 } else {
                     if (instance_exists(obj_HQTerminal)) {
-                        obj_HQTerminal.show_toast("BLACK OPS SALE SUCCESSFUL: +" + string(_cnt.payout_credits) + " Cr & +" + string(_cnt.reward_material_amount) + " Flux! Syndicate Strength +12", c_aqua);
+                        obj_HQTerminal.show_toast("BLACK OPS SALE SUCCESSFUL: +" + string(_final_payout) + " Cr & +" + string(_cnt.reward_material_amount) + " Flux! Syndicate Strength +12", c_aqua);
                     }
                 }
                 return true;
@@ -2493,7 +2494,7 @@ run_procurement_trial = function(_faction_id, _mech) {
             _report += " [Combat Telemetry: " + _pedigree_rating + " (+" + string(_pedigree_bonus) + " pts)]";
         }
         if (_oss_bonus_pct > 0.0) {
-            _report += " [★ S-Grade Masterwork Pitch: +" + string(floor(_oss_bonus_pct)) + "% OSS Score ★]";
+            _report += " [* S-Grade Masterwork Pitch: +" + string(floor(_oss_bonus_pct)) + "% OSS Score *]";
         }
     } else {
         var _deficit = 100.0 - _composite_score;
@@ -2571,6 +2572,9 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
     // Award Licensing Bounty (Specialist contracts pay +35% upfront; Mass Production scales royalties with standing)
     var _bounty = _is_upgrade ? floor(_mp.licensing_bounty * 0.6) : _mp.licensing_bounty;
     if (_is_specialist) _bounty = floor(_bounty * 1.35);
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_difficulty_profile")) {
+        _bounty = round(_bounty * obj_GameManager.get_difficulty_profile().payout_mult);
+    }
     if (_is_upgrade) {
         _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.15);
     } else if (!_is_specialist && _standing >= 20) {
@@ -2710,7 +2714,7 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
             _report += " [Combat Telemetry: " + _pedigree_rating + " (+" + string(_pedigree_bonus) + " pts)]";
         }
         if (_oss_bonus_pct > 0.0) {
-            _report += " [★ S-Grade Masterwork Pitch: +" + string(floor(_oss_bonus_pct)) + "% OSS Score ★]";
+            _report += " [* S-Grade Masterwork Pitch: +" + string(floor(_oss_bonus_pct)) + "% OSS Score *]";
         }
     } else {
         var _deficit = 100.0 - _composite_score;
@@ -3229,7 +3233,7 @@ on_mobile_suit_revolution = function() {
         faction: "faction_a",
         faction_name: "The Terran Coalition",
         type: "PROMETHEUS_TENDER",
-        title: "★ THE PROMETHEUS TENDER: BREAK THE TRENCH LINE ★",
+        title: "* THE PROMETHEUS TENDER: BREAK THE TRENCH LINE *",
         briefing: "Terran High Command offers an astronomical 3.0x bounty to deploy your bipedal Mobile Suit into Sector 4 to crush entrenched heavy tank battalions!",
         required_tier: 2,
         required_quantity: 1,
@@ -3248,7 +3252,7 @@ on_mobile_suit_revolution = function() {
         faction: "faction_b",
         faction_name: "The Outer Colonies",
         type: "PROMETHEUS_TENDER",
-        title: "★ LIBERATION PACT: ORBITAL BEACHHEAD MOBILE SUIT DEFENSE ★",
+        title: "* LIBERATION PACT: ORBITAL BEACHHEAD MOBILE SUIT DEFENSE *",
         briefing: "Colonial Alliance requests Mobile Suit tactical superiority to shatter an incoming tank invasion force. Offers emergency Tritium reserves.",
         required_tier: 2,
         required_quantity: 1,

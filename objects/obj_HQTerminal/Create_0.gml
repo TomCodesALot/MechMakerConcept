@@ -487,7 +487,7 @@ crucible_record_result = function(_ok, _aid, _name, _qty, _grade, _msg) {
     };
 };
 
-// Discrete Thermal & Pressure Methods (Turn-Based / Step-Based — Clean independent Temp & PSI!)
+// Discrete Thermal & Pressure Methods (Turn-Based / Step-Based - Clean independent Temp & PSI!)
 crucible_heat = function(_delta) {
     crucible_temp_c = clamp(crucible_temp_c + _delta, 25.0, 5000.0);
     scr_audio_play_sfx(snd_plasma_weld, 0.6, 0.08);

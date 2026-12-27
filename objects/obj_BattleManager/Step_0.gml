@@ -1,6 +1,8 @@
 // 0. Responsive Window / Maximize / Fullscreen Sync (keeps GUI & mouse 1:1 at any resolution!)
 if (keyboard_check_pressed(vk_f11) || (keyboard_check(vk_alt) && keyboard_check_pressed(vk_enter))) {
-    window_set_fullscreen(!window_get_fullscreen());
+    var _next_fs = !window_get_fullscreen();
+    window_set_fullscreen(_next_fs);
+    scr_save_settings({ fullscreen: _next_fs });
     last_win_w = -1;
 }
 var _cur_ww = window_get_width();
@@ -36,7 +38,10 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
 screen_shake = max(0.0, screen_shake - 0.65);
 if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) {
     srw_cutin.timer--;
-    if (srw_cutin.timer <= 0) srw_cutin.active = false;
+    if (srw_cutin.timer <= 0) {
+        srw_cutin.active = false;
+        srw_cutin.is_dual = false;
+    }
 }
 if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
     orbital_fx.timer--;
@@ -271,6 +276,27 @@ if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || st
     add_log("[STANCE] Combat Stance switched to: " + selected_combat_stance);
 }
 
+// SRW Twin / Combo Team Attack Hotkey [T]
+if (!show_settings_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("T"))) {
+    var _tw_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+    var _tw_res = (!is_undefined(_tw_u)) ? get_twin_attack_partner(_tw_u) : { eligible: false, partner: undefined, reason: "No active unit" };
+    if (_tw_res.eligible) {
+        twin_attack_armed = !twin_attack_armed;
+        if (twin_attack_armed) {
+            state = COMBAT_STATE.TARGET_MODE;
+            scr_audio_play_ui("confirm");
+            add_log("[TWIN ATTACK ARMED] Synced w/ " + _tw_res.partner.callsign + " (-35 SP) - click an enemy in range!");
+        } else {
+            scr_audio_play_ui("cancel");
+            add_log("[TWIN ATTACK] Disarmed.");
+        }
+    } else {
+        twin_attack_armed = false;
+        scr_audio_play_ui("cancel");
+        add_log("[TWIN ATTACK] Unavailable: " + _tw_res.reason);
+    }
+}
+
 // SRW Spirit Command Tray Hotkeys [1-4] when Tray is Open
 if (spirit_tray_open && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
     var _sp_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
@@ -336,7 +362,7 @@ switch (state) {
         if (keyboard_check_pressed(ord("D"))) { stack_drawer_open = !stack_drawer_open; scr_audio_play_ui("click"); }
         if (keyboard_check_pressed(ord("S"))) { split_mode_active = !split_mode_active; scr_audio_play_ui("click"); add_log("[SPLIT MODE] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged.")); }
         if (keyboard_check_pressed(ord("R"))) { var _u_sel = units[selected_unit_idx]; if (_u_sel != undefined) reorganize_stack(_u_sel.grid_c, _u_sel.grid_r, _u_sel.team); }
-        if (keyboard_check_pressed(ord("M"))) { recalculate_moves(); state = COMBAT_STATE.MOVE_MODE; }
+        if (keyboard_check_pressed(ord("M"))) { twin_attack_armed = false; recalculate_moves(); state = COMBAT_STATE.MOVE_MODE; }
         if (keyboard_check_pressed(ord("1"))) { selected_weapon = 0; state = COMBAT_STATE.TARGET_MODE; }
         if (keyboard_check_pressed(ord("2"))) { selected_weapon = 1; state = COMBAT_STATE.TARGET_MODE; }
         if (keyboard_check_pressed(ord("3"))) { selected_weapon = 2; state = COMBAT_STATE.TARGET_MODE; }
@@ -507,6 +533,7 @@ switch (state) {
     // ---------------------------------------------------------------------
     case COMBAT_STATE.TARGET_MODE:
         if (_rclick || keyboard_check_pressed(vk_escape)) {
+            twin_attack_armed = false;
             state = COMBAT_STATE.PLAYER_PHASE;
             exit;
         }
@@ -543,8 +570,14 @@ switch (state) {
                             exit;
                         }
 
-                        // Traditional Snappy 1-Click Direct Attack (uses active stance chip immediately!)
+                        // Traditional Snappy 1-Click Direct Attack (or auto-resolve TWIN when armed!)
                         var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
+                        if (twin_attack_armed && get_twin_attack_partner(_cur_u, _target).eligible) {
+                            open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
+                            resolve_clash_prompt("TWIN");
+                            twin_attack_armed = false;
+                            exit;
+                        }
                         if (array_length(_friendly_stack) == 1 && _cur_u.current_ap < _w.ap_cost) {
                             add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
                             scr_audio_play_ui("cancel");
@@ -570,6 +603,12 @@ switch (state) {
         if (keyboard_check_pressed(ord("1"))) { resolve_clash_prompt("CHARGE"); exit; }
         if (keyboard_check_pressed(ord("2")) || keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) { resolve_clash_prompt("VOLLEY"); exit; }
         if (keyboard_check_pressed(ord("3"))) { resolve_clash_prompt("DEFEND"); exit; }
+        if (keyboard_check_pressed(ord("T")) || keyboard_check_pressed(ord("5"))) {
+            if (get_twin_attack_partner(clash_prompt.attacker, clash_prompt.defender).eligible) {
+                resolve_clash_prompt("TWIN");
+                exit;
+            }
+        }
         break;
 
     // ---------------------------------------------------------------------
@@ -1175,12 +1214,14 @@ switch (state) {
 // Combat Audio & Settings Shortcuts
 if (keyboard_check_pressed(ord("C"))) {
     cinematic_combat_enabled = !cinematic_combat_enabled;
+    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
     scr_audio_play_ui("confirm");
     add_log("[CONFIG] Gihren's Greed Duel Cutscenes: " + (cinematic_combat_enabled ? "ON" : "OFF"));
 }
 
 if (keyboard_check_pressed(ord("V"))) {
     var _now_muted = scr_audio_toggle_mute();
+    scr_save_settings({ master_muted: _now_muted });
     add_log(_now_muted ? "[AUDIO MUTED]" : "[AUDIO UNMUTED - " + string(floor(scr_audio_get_master_volume() * 100)) + "%]");
 }
 if (keyboard_check_pressed(vk_f2)) {

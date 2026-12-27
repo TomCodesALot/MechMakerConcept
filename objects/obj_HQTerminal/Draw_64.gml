@@ -7289,6 +7289,25 @@ else if (active_tab == 2) {
                     }
                     scr_draw_snes_button(_al_x, _eb_y + 12, 186, 32, "[LOBBY -120k Cr]", _al_hov, false, make_color_rgb(90, 225, 165));
                 }
+            } else if (!_endless_on && instance_exists(obj_GameManager) && (obj_GameManager.timeline_era >= 4 || obj_GameManager.current_turn >= 100 || (variable_instance_exists(obj_GameManager, "crisis_triggered") && obj_GameManager.crisis_triggered)) && !(variable_instance_exists(obj_GameManager, "crisis_defeated") && obj_GameManager.crisis_defeated)) {
+                var _apx_y = _pan_y + _pan_h - 68;
+                var _apx_col = make_color_rgb(255, 95, 120);
+                draw_set_color(make_color_rgb(24, 12, 20));
+                draw_rectangle(_cb_x, _apx_y, _cb_x + _cw, _apx_y + 56, false);
+                draw_set_color(_apx_col);
+                draw_rectangle(_cb_x, _apx_y, _cb_x + _cw, _apx_y + 56, true);
+                draw_set_color(_apx_col);
+                draw_text_transformed(_cb_x + 12, _apx_y + 8, "APEX CRISIS ALERT: DEUS-MACHINA OUROBOROS PRIME DETECTED", 0.80, 0.80, 0);
+                draw_set_color(make_color_rgb(220, 190, 205));
+                draw_text_transformed(_cb_x + 12, _apx_y + 30, "Intercept the Era 4 Superweapon Boss (+500,000 Cr & Savior of Sol Victory Path).", 0.74, 0.74, 0);
+
+                var _apx_btn_w = 210;
+                var _apx_btn_x = _cb_x + _cw - _apx_btn_w - 10;
+                var _apx_hov = (_mx >= _apx_btn_x && _mx <= _apx_btn_x + _apx_btn_w && _my >= _apx_y + 12 && _my <= _apx_y + 44);
+                if (_apx_hov && _click) {
+                    launch_crisis_boss_sortie();
+                }
+                scr_draw_snes_button(_apx_btn_x, _apx_y + 12, _apx_btn_w, 32, "APEX CRISIS [K]", _apx_hov, false, _apx_col);
             }
         }
     }
@@ -11646,9 +11665,9 @@ if (title_screen_active) {
 
     // Module 5: 3-Preset Difficulty Selector Row on Title Screen
     var _diff_defs = [
-        { id: "STORY",    lbl: "STORY (EASY)",    mult: 0.75, desc: "+50% Start Cr | -20% Enemy DMG | Permadeath OFF", col: make_color_rgb(90, 225, 160) },
-        { id: "STANDARD", lbl: "MERCENARY (STD)", mult: 1.00, desc: "Balanced Tactical Experience | Merciful Permadeath", col: make_color_rgb(0, 220, 255) },
-        { id: "IRONMAN",  lbl: "ACE IRONMAN",     mult: 1.50, desc: "+20% Enemy HP/DMG | Strict KIA | Autosave Only", col: make_color_rgb(255, 110, 80) }
+        { id: "STORY",    lbl: "STORY (EASY)",    mult: 0.75, desc: "175k Cr +8T/+4Tri | 1.35x Pay/Salvage | -25% Enemy DMG | KIA OFF", col: make_color_rgb(90, 225, 160) },
+        { id: "STANDARD", lbl: "MERCENARY (STD)", mult: 1.00, desc: "100k Cr | 1.00x Baseline Economy & Combat | Merciful Permadeath", col: make_color_rgb(0, 220, 255) },
+        { id: "IRONMAN",  lbl: "ACE IRONMAN",     mult: 1.50, desc: "75k Cr | 0.80x Pay | +25% Enemy HP/DMG | +15% KIA | 1.50x Score", col: make_color_rgb(255, 110, 80) }
     ];
     var _df_y = _tb_y + 102;
     var _df_w = floor((_tb_w - 120 - 16) / 3);
@@ -11740,7 +11759,7 @@ if (title_screen_active) {
                 salvager_intro_active = true;
                 salvager_intro_slide = 0;
                 if (instance_exists(obj_GameManager)) {
-                    obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id);
+                    obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id, true);
                     obj_GameManager.has_dismissed_title_screen = true;
                     obj_GameManager.has_completed_intro = true;
                     obj_GameManager.has_completed_dossier = true;
@@ -12026,17 +12045,18 @@ if (show_settings_modal) {
         var _dsp_x = _mx0 + 24;
         var _dsp_y = _tab_y + 40;
         var _dsp_w = _mw - 48;
+        var _gs_cfg = (variable_global_exists("game_settings") && is_struct(global.game_settings)) ? global.game_settings : scr_load_settings();
 
-        // Visual Options Card
+        // Visual Options Card (148px tall for two clean control rows)
         draw_set_color(make_color_rgb(12, 18, 28));
-        draw_rectangle(_dsp_x, _dsp_y, _dsp_x + _dsp_w, _dsp_y + 110, false);
+        draw_rectangle(_dsp_x, _dsp_y, _dsp_x + _dsp_w, _dsp_y + 148, false);
         draw_set_color(make_color_rgb(32, 54, 82));
-        draw_rectangle(_dsp_x, _dsp_y, _dsp_x + _dsp_w, _dsp_y + 110, true);
+        draw_rectangle(_dsp_x, _dsp_y, _dsp_x + _dsp_w, _dsp_y + 148, true);
 
         draw_set_color(make_color_rgb(100, 210, 255));
         draw_text(_dsp_x + 14, _dsp_y + 12, "TACTICAL DISPLAY & VISUAL FILTER CONFIGURATION:");
 
-        // CRT Scanline Toggle
+        // Row 1: CRT Scanline Toggle + Screen Shake Toggle
         var _crt_w = 260;
         var _crt_hov = (_mx >= _dsp_x + 14 && _mx <= _dsp_x + 14 + _crt_w && _my >= _dsp_y + 38 && _my <= _dsp_y + 68);
         if (_crt_hov && _click) {
@@ -12045,7 +12065,6 @@ if (show_settings_modal) {
         }
         scr_draw_snes_button(_dsp_x + 14, _dsp_y + 38, _crt_w, 30, settings_crt_scanlines ? "[+] CRT SCANLINES: ON" : "[X] CRT SCANLINES: OFF", _crt_hov, settings_crt_scanlines, settings_crt_scanlines ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
 
-        // Screen Shake Toggle
         var _shk_x = _dsp_x + 14 + _crt_w + 16;
         var _shk_w = 260;
         var _shk_hov = (_mx >= _shk_x && _mx <= _shk_x + _shk_w && _my >= _dsp_y + 38 && _my <= _dsp_y + 68);
@@ -12055,14 +12074,51 @@ if (show_settings_modal) {
         }
         scr_draw_snes_button(_shk_x, _dsp_y + 38, _shk_w, 30, settings_screen_shake ? "[+] SCREEN SHAKE: ON" : "[X] SCREEN SHAKE: OFF", _shk_hov, settings_screen_shake, settings_screen_shake ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
 
+        // Row 2: Persistent Settings (Fullscreen, Combat Speed, 2D Duel Clashes)
+        var _r2_y = _dsp_y + 76;
+        var _r2_w = 232;
+        var _fs_on = variable_struct_get(_gs_cfg, "fullscreen") ?? false;
+        var _fs_hov = (_mx >= _dsp_x + 14 && _mx <= _dsp_x + 14 + _r2_w && _my >= _r2_y && _my <= _r2_y + 30);
+        if (_fs_hov && _click) {
+            var _next_fs_btn = !_fs_on;
+            scr_save_settings({ fullscreen: _next_fs_btn });
+            scr_apply_settings();
+            last_win_w = -1;
+            scr_audio_play_ui("click");
+        }
+        scr_draw_snes_button(_dsp_x + 14, _r2_y, _r2_w, 30, _fs_on ? "FULLSCREEN: ON" : "FULLSCREEN: OFF", _fs_hov, _fs_on, _fs_on ? make_color_rgb(0, 240, 140) : make_color_rgb(160, 195, 225));
+
+        var _cs_x = _dsp_x + 14 + _r2_w + 14;
+        var _cs_val = variable_struct_get(_gs_cfg, "combat_speed") ?? 1.0;
+        var _cs_lbl = (_cs_val >= 1.75) ? "2.0x" : ((_cs_val >= 1.25) ? "1.5x" : "1.0x");
+        var _cs_hov = (_mx >= _cs_x && _mx <= _cs_x + _r2_w && _my >= _r2_y && _my <= _r2_y + 30);
+        if (_cs_hov && _click) {
+            var _next_cs = (_cs_val < 1.25) ? 1.5 : ((_cs_val < 1.75) ? 2.0 : 1.0);
+            scr_save_settings({ combat_speed: _next_cs });
+            scr_apply_settings();
+            scr_audio_play_ui("click");
+        }
+        scr_draw_snes_button(_cs_x, _r2_y, _r2_w, 30, "COMBAT SPEED: " + _cs_lbl, _cs_hov, (_cs_val > 1.05), make_color_rgb(100, 220, 255));
+
+        var _du_x = _cs_x + _r2_w + 14;
+        var _du_on = variable_struct_get(_gs_cfg, "duels_enabled") ?? true;
+        var _du_hov = (_mx >= _du_x && _mx <= _du_x + _r2_w && _my >= _r2_y && _my <= _r2_y + 30);
+        if (_du_hov && _click) {
+            var _next_du = !_du_on;
+            scr_save_settings({ duels_enabled: _next_du });
+            scr_apply_settings();
+            scr_audio_play_ui("click");
+        }
+        scr_draw_snes_button(_du_x, _r2_y, _r2_w, 30, _du_on ? "2D DUEL CLASHES: ON" : "2D DUEL CLASHES: OFF", _du_hov, _du_on, _du_on ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 140, 80));
+
         draw_set_color(make_color_rgb(150, 180, 210));
-        var _crt_desc_hq = "Authentic 1990s cathode-ray CRT phosphor scanline simulation and ballistic impact vibration.";
-        var _crt_sc_hq = min(0.82, (_dsp_w - 28) / max(1, string_width(_crt_desc_hq)));
-        draw_text_transformed(_dsp_x + 14, _dsp_y + 78, _crt_desc_hq, _crt_sc_hq, _crt_sc_hq, 0);
+        var _crt_desc_hq = "Display filters, fullscreen [F11], combat animation speed, and 2D duel stage toggles (saved to settings.json).";
+        var _crt_sc_hq = min(0.80, (_dsp_w - 28) / max(1, string_width(_crt_desc_hq)));
+        draw_text_transformed(_dsp_x + 14, _dsp_y + 116, _crt_desc_hq, _crt_sc_hq, _crt_sc_hq, 0);
 
         // Tactical Keyboard Shortcuts Cheatsheet Card
-        var _kb_y = _dsp_y + 124;
-        var _kb_h = 190;
+        var _kb_y = _dsp_y + 158;
+        var _kb_h = 172;
         draw_set_color(make_color_rgb(12, 18, 28));
         draw_rectangle(_dsp_x, _kb_y, _dsp_x + _dsp_w, _kb_y + _kb_h, false);
         draw_set_color(make_color_rgb(32, 54, 82));
@@ -12074,7 +12130,7 @@ if (show_settings_modal) {
         var _shortcuts = [
             { key: "[M]", desc: "Toggle Master Audio Mute (Instant on/off anytime)" },
             { key: "[O]", desc: "Open / Close this System Settings & Audio Window" },
-            { key: "[ESC]", desc: "Dismiss active modal window or return to command deck" },
+            { key: "[F11]", desc: "Toggle Fullscreen / Windowed mode (Alt+Enter)" },
             { key: "[F5]", desc: "Quick Save game state to local persistent memory" },
             { key: "[F9]", desc: "Quick Load last saved PMC career state" },
             { key: "[1 - 6]", desc: "Switch Screens: 1:War Map, 2:Hangar, 3:R&D, 4:Contracts, 5:Flagship, 6:Pilots" },
@@ -12087,7 +12143,7 @@ if (show_settings_modal) {
             var _row = ki % 4;
             var _col = floor(ki / 4);
             var _rx = _dsp_x + 18 + _col * 360;
-            var _ry = _kb_y + 40 + _row * 34;
+            var _ry = _kb_y + 38 + _row * 32;
 
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text_transformed(_rx, _ry, _sc.key, 0.82, 0.82, 0);
@@ -14688,7 +14744,8 @@ if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
         { h: "8. SUPPLY CORRIDORS, SMUGGLING & AUDITS", b: "Frontline war drains Corridors (-8/T; Hephaestus +20/T; Escort Sweep 12k+1T); Iron Syndicate Smuggling (70% trade) risks Escort intercept; 8T Audits check Armor/Power/Heat." },
         { h: "9. FORMATIONS, WINGMAN GUARD & CIWS", b: "Toggle Spearhead Wedge / Aegis Phalanx / Skirmish ECW in Hangar or [+ TACTICS] (2 AP); bonded allies auto-intercept lethal hits (0.65x, +8 Will); [OVERWATCH CIWS] cuts missiles -45%." },
         { h: "10. E-WAR LOCK-ON, COVER & PILOT TRAUMA", b: "[EW PING] applies EW Lock Stacks or ECM Chaff Cloud (hazard 4); Cover (220/100) craters at 0 HP; treat Shell Shock / Hyper-Vigilance / Phantom Pain via Counsel (8k) or Splice (28k)." },
-        { h: "11. BLOCS, ENDLESS OPS & NG+ LEGACY VAULT", b: "Counter-Hegemony Bloc (>=38% PMC) opens Peace Conference; Endless unlocks Reconstruction / Antitrust Defense / Void Anomaly; Legacy Vault carries all 3 Heirlooms + Mutators." }
+        { h: "11. BLOCS, ENDLESS OPS & NG+ LEGACY VAULT", b: "Counter-Hegemony Bloc (>=38% PMC) opens Peace Conference; Endless unlocks Reconstruction / Antitrust Defense / Void Anomaly; Legacy Vault carries all 3 Heirlooms + Mutators." },
+        { h: "12. SRW TWIN / COMBO TEAM ATTACKS", b: "Position two allied units adjacent (hex_dist == 1) with Bond Rank >= 2 or >= 2 Shared Sorties. Press [T] TWIN ATTACK (-35 SP) for a Dual Cut-In synchronized strike: 1.65x combined damage & 35% target armor pierce." }
     ];
     var _fg_start = field_guide_page * 6;
     var _fg_end = min(array_length(_fg_items), _fg_start + 6);

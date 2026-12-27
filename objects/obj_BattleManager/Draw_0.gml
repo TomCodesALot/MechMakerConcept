@@ -564,6 +564,28 @@ for (var i = 0; i < _len; i++) {
             draw_line_width(_vx - _lck_r, _vy, _vx, _vy - _lck_r, 2.0 * zoom);
             draw_text_transformed(_vx, _vy - 38 * zoom, "LOCK x" + string(_ew_stk), 0.52 * zoom, 0.52 * zoom, 0);
         }
+        // Goal G: Crisp ASCII [APEX BOSS] OUROBOROS Overhead Badge & Phase Barrier Bar
+        if ((variable_struct_exists(_u, "is_apex_boss") && _u.is_apex_boss) || (variable_struct_exists(_u, "is_boss") && _u.is_boss)) {
+            var _boss_bw = 74.0 * zoom;
+            var _boss_by = _vy - 44 * zoom;
+            draw_set_color(make_color_rgb(35, 10, 18));
+            draw_rectangle(_vx - _boss_bw, _boss_by, _vx + _boss_bw, _boss_by + 13 * zoom, false);
+            draw_set_color(make_color_rgb(255, 200, 70));
+            draw_rectangle(_vx - _boss_bw, _boss_by, _vx + _boss_bw, _boss_by + 13 * zoom, true);
+            draw_set_color(make_color_rgb(255, 225, 95));
+            draw_text_transformed(_vx, _boss_by + 2 * zoom, "[APEX BOSS] OUROBOROS", 0.52 * zoom, 0.52 * zoom, 0);
+            if (variable_struct_exists(_u, "barrier_max") && _u.barrier_max > 0) {
+                var _bcur = variable_struct_get(_u, "barrier_cur") ?? 0;
+                var _bmax = max(1, _u.barrier_max);
+                var _bnrm = clamp(_bcur / _bmax, 0, 1);
+                var _sh_w = 46.0 * zoom;
+                var _sh_y = _boss_by + 14 * zoom;
+                draw_set_color(make_color_rgb(10, 22, 36));
+                draw_rectangle(_vx - _sh_w, _sh_y, _vx + _sh_w, _sh_y + 4 * zoom, false);
+                draw_set_color(make_color_rgb(80, 225, 255));
+                draw_rectangle(_vx - _sh_w, _sh_y, _vx - _sh_w + (_sh_w * 2 * _bnrm), _sh_y + 4 * zoom, false);
+            }
+        }
         draw_set_halign(fa_left);
     }
 
@@ -580,6 +602,41 @@ for (var i = 0; i < _len; i++) {
         var _fx = _item.fx;
         if (sprite_exists(_fx.sprite)) {
             draw_sprite_ext(_fx.sprite, floor(_fx.frame), _fx.x + _sx, _fx.y + _sy, _fx.scale, _fx.scale, 0, c_white, 1.0);
+        }
+    }
+}
+
+// SRW Twin / Combo Team Attack Pulsing Gold Link & Twin-Star Ring
+if (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+    var _tw_u0 = units[selected_unit_idx];
+    var _show_twin_link = (variable_instance_exists(id, "twin_attack_armed") && twin_attack_armed) || (variable_instance_exists(id, "twin_ui_hovered") && twin_ui_hovered);
+    if (_show_twin_link && !is_undefined(_tw_u0)) {
+        var _tw_inf = get_twin_attack_partner(_tw_u0);
+        if (_tw_inf.eligible && !is_undefined(_tw_inf.partner)) {
+            var _tw_p = _tw_inf.partner;
+            var _tx1 = iso_to_screen_x(_tw_u0.grid_c, _tw_u0.grid_r, _tw_u0.elev, cam_x + _sx, cam_y + _sy, zoom);
+            var _ty1 = iso_to_screen_y(_tw_u0.grid_c, _tw_u0.grid_r, _tw_u0.elev, cam_x + _sx, cam_y + _sy, zoom);
+            var _tx2 = iso_to_screen_x(_tw_p.grid_c, _tw_p.grid_r, _tw_p.elev, cam_x + _sx, cam_y + _sy, zoom);
+            var _ty2 = iso_to_screen_y(_tw_p.grid_c, _tw_p.grid_r, _tw_p.elev, cam_x + _sx, cam_y + _sy, zoom);
+            var _tw_pulse = 0.65 + 0.35 * sin(current_time * 0.012);
+            var _tw_rad = (30 + 3 * sin(current_time * 0.012)) * zoom;
+            var _tw_col = make_color_rgb(255, 220, 70);
+
+            draw_set_alpha(_tw_pulse);
+            draw_set_color(_tw_col);
+            draw_line_width(_tx1, _ty1, _tx2, _ty2, 4.0 * zoom);
+            draw_circle(_tx1, _ty1, _tw_rad, true);
+            draw_circle(_tx2, _ty2, _tw_rad, true);
+            // Twin-star cross markers on both linked units
+            var _star_r = 9.0 * zoom;
+            draw_line_width(_tx1 - _star_r, _ty1 - 30 * zoom, _tx1 + _star_r, _ty1 - 30 * zoom, 2.0 * zoom);
+            draw_line_width(_tx1, _ty1 - 30 * zoom - _star_r, _tx1, _ty1 - 30 * zoom + _star_r, 2.0 * zoom);
+            draw_line_width(_tx2 - _star_r, _ty2 - 30 * zoom, _tx2 + _star_r, _ty2 - 30 * zoom, 2.0 * zoom);
+            draw_line_width(_tx2, _ty2 - 30 * zoom - _star_r, _tx2, _ty2 - 30 * zoom + _star_r, 2.0 * zoom);
+            draw_set_halign(fa_center);
+            draw_text_transformed((_tx1 + _tx2) * 0.5, (_ty1 + _ty2) * 0.5 - 12 * zoom, "TWIN LINK", 0.58 * zoom, 0.58 * zoom, 0);
+            draw_set_halign(fa_left);
+            draw_set_alpha(1.0);
         }
     }
 }

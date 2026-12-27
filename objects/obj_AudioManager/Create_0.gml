@@ -14,45 +14,19 @@ sfx_muted = false;
 
 /// @function save_audio_prefs()
 save_audio_prefs = function() {
-    try {
-        var _f = file_text_open_write("audio_prefs.json");
-        if (_f != -1) {
-            file_text_write_string(_f, json_stringify({
-                master_volume: master_volume,
-                bgm_volume: bgm_volume,
-                sfx_volume: sfx_volume,
-                master_muted: master_muted,
-                bgm_muted: bgm_muted,
-                sfx_muted: sfx_muted
-            }));
-            file_text_close(_f);
-        }
-    } catch (_err) {
-        show_debug_message("Audio prefs save warning: " + string(_err));
-    }
+    scr_save_settings();
 };
 
 /// @function load_audio_prefs()
 load_audio_prefs = function() {
-    try {
-        if (file_exists("audio_prefs.json")) {
-            var _f = file_text_open_read("audio_prefs.json");
-            if (_f != -1) {
-                var _raw = file_text_read_string(_f);
-                file_text_close(_f);
-                var _d = json_parse(_raw);
-                if (is_struct(_d)) {
-                    if (variable_struct_exists(_d, "master_volume")) master_volume = clamp(_d.master_volume, 0.0, 1.0);
-                    if (variable_struct_exists(_d, "bgm_volume")) bgm_volume = clamp(_d.bgm_volume, 0.0, 1.0);
-                    if (variable_struct_exists(_d, "sfx_volume")) sfx_volume = clamp(_d.sfx_volume, 0.0, 1.0);
-                    if (variable_struct_exists(_d, "master_muted")) master_muted = _d.master_muted;
-                    if (variable_struct_exists(_d, "bgm_muted")) bgm_muted = _d.bgm_muted;
-                    if (variable_struct_exists(_d, "sfx_muted")) sfx_muted = _d.sfx_muted;
-                }
-            }
-        }
-    } catch (_err) {
-        show_debug_message("Audio prefs load warning: " + string(_err));
+    var _s = scr_load_settings();
+    if (is_struct(_s)) {
+        master_volume = _s.master_volume;
+        bgm_volume = _s.bgm_volume;
+        sfx_volume = _s.sfx_volume;
+        master_muted = _s.master_muted;
+        bgm_muted = _s.bgm_muted;
+        sfx_muted = _s.sfx_muted;
     }
 };
 

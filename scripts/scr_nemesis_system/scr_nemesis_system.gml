@@ -428,7 +428,7 @@ function scr_prisoner_triage(_prisoner_id, _action) {
         var _attempted_turn = variable_struct_get(_p, "last_recruit_attempt_turn") ?? -1;
         if (_attempted_turn == _gm.current_turn) {
             if (instance_exists(obj_HQTerminal)) {
-                obj_HQTerminal.show_toast(_p.name + " already refused this turn — wait until next turn!", c_orange);
+                obj_HQTerminal.show_toast(_p.name + " already refused this turn - wait until next turn!", c_orange);
             }
             return false;
         }
@@ -439,7 +439,7 @@ function scr_prisoner_triage(_prisoner_id, _action) {
             _p.brig_loyalty = max(5, _p.brig_loyalty - 8);
             _p.brig_refusal_reason = _chance_info.reason;
             if (instance_exists(obj_HQTerminal)) {
-                obj_HQTerminal.show_toast("REFUSED (" + string(_chance_info.chance) + "%): " + _p.name + " — " + _chance_info.reason, c_orange);
+                obj_HQTerminal.show_toast("REFUSED (" + string(_chance_info.chance) + "%): " + _p.name + " - " + _chance_info.reason, c_orange);
             }
             show_debug_message("[PRISONER RECRUIT REFUSED] " + _p.name + " refused (" + string(_roll) + " > " + string(_chance_info.chance) + "%). Reason: " + _chance_info.reason);
             return false;
@@ -472,7 +472,7 @@ function scr_prisoner_triage(_prisoner_id, _action) {
         } else {
             array_push(_gm.player_pilots, _p);
         }
-        array_push(_gm.last_turn_events, "★ BRIG DEFECTOR: " + _p.name + " [" + _p.rank + "] swore allegiance to your PMC!");
+        array_push(_gm.last_turn_events, "* BRIG DEFECTOR: " + _p.name + " [" + _p.rank + "] swore allegiance to your PMC!");
         scr_audio_play_sfx(snd_discovery_fanfare, 0.92, 0.03);
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.show_toast("RECRUITED! " + _p.name + " [" + _p.rank + "] joined your active pilot roster!", c_lime);
@@ -930,6 +930,7 @@ function scr_pilot_ensure_stats(_p) {
         _p.home_faction = scr_normalize_faction_key(_hf_src);
     }
     if (!variable_struct_exists(_p, "mech_bonds") || !is_struct(_p.mech_bonds)) _p.mech_bonds = {};
+    if (!variable_struct_exists(_p, "shared_sorties") || !is_struct(_p.shared_sorties)) _p.shared_sorties = {};
     if (!variable_struct_exists(_p, "is_former_rival")) _p.is_former_rival = false;
     if (!variable_struct_exists(_p, "former_rival_faction")) _p.former_rival_faction = "";
     if (!variable_struct_exists(_p, "mutated_traits") || !is_array(_p.mutated_traits)) _p.mutated_traits = [];
@@ -973,7 +974,7 @@ function scr_pilot_award_xp(_p, _xp_gain, _kills_gain, _owner_label) {
         if (_became_ace) {
             _p.ace_perk = scr_pilot_pick_ace_perk(_p);
             if (array_get_index(_p.rank_perks, _p.ace_perk) == -1) array_push(_p.rank_perks, _p.ace_perk);
-            var _ace_headline = "★ ACE BORN: " + string(_owner_label) + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "ACE") + "] promoted to ACE (" + _p.ace_perk + ")!";
+            var _ace_headline = "* ACE BORN: " + string(_owner_label) + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "ACE") + "] promoted to ACE (" + _p.ace_perk + ")!";
             if (instance_exists(obj_GameManager)) {
                 array_push(obj_GameManager.last_turn_events, _ace_headline);
             }
@@ -1061,7 +1062,14 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
 
     if (_can_die) {
         var _perk_bon = (string_pos("Iron Will", _p.ace_perk) > 0) ? 20 : 0;
-        var _iron_pen = (_is_player && _diff_cur == "IRONMAN") ? 15 : 0;
+        var _iron_pen = 0;
+        if (_is_player) {
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_difficulty_profile")) {
+                _iron_pen = obj_GameManager.get_difficulty_profile().kia_penalty;
+            } else if (_diff_cur == "IRONMAN") {
+                _iron_pen = 15;
+            }
+        }
         var _splice_pen = (_p.has_cyber_splice || array_get_index(_p.rank_perks, "CYBER_REFLEX_SPLICE") != -1 || array_get_index(_p.mutated_traits, "CYBER_REFLEX_SPLICE") != -1) ? 10 : 0;
         var _surv_chance = clamp(42 + floor((_p.resolve - 50) * 0.6) + _perk_bon - floor(_overkill_ratio * 45) - (_is_already_worn ? 15 : 0) - _iron_pen - _splice_pen, 10, 82);
         var _roll = irandom_range(1, 100);
@@ -1083,15 +1091,15 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
                     scr_audio_play_sfx(snd_alarm_critical, 0.95, 0.03);
                     // Ghosts of the Hangar: Cockpit Last Words Transmission
                     var _lw_pool = [
-                        "...Reactor's gone critical—keep the lance moving, Commander... *ksshhk*",
+                        "...Reactor's gone critical-keep the lance moving, Commander... *ksshhk*",
                         "...Canopy's breached... took 'em down with me. Don't scrap my frame... *static*",
                         "...Tell the rookies to hold the high ground... signing off, Hephaestus... *ksshhk*",
-                        "...Thrusters dead—I'm buying you the flank! Make it count... *static*"
+                        "...Thrusters dead-I'm buying you the flank! Make it count... *static*"
                     ];
                     if (_p.is_ace) {
                         _lw_pool = [
-                            "...Heh—even an Ace runs out of sky eventually. Give my cockpit to someone worthy... *ksshhk*",
-                            "...Core breach at 98%—burn my callsign into the steel, Commander... *static*"
+                            "...Heh-even an Ace runs out of sky eventually. Give my cockpit to someone worthy... *ksshhk*",
+                            "...Core breach at 98%-burn my callsign into the steel, Commander... *static*"
                         ];
                     }
                     var _last_words = _lw_pool[irandom(array_length(_lw_pool) - 1)];
@@ -1138,13 +1146,13 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
                             mech_name: _legacy_mech_name
                         };
                     }
-                    array_push(_gm.last_turn_events, "† KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed at " + _context_label + " — \"" + _last_words + "\"");
+                    array_push(_gm.last_turn_events, "[KIA] KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed at " + _context_label + " - \"" + _last_words + "\"");
                     scr_pilot_roll_witness_trauma(_p);
                 } else {
-                    array_push(_gm.last_turn_events, "† KIA: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "OPFOR") + "] killed in action (" + _context_label + ")!");
+                    array_push(_gm.last_turn_events, "[KIA] KIA: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "OPFOR") + "] killed in action (" + _context_label + ")!");
                 }
             }
-            return { outcome: "KIA", summary: "† KIA: " + _p.name + " lost in cockpit breach!" };
+            return { outcome: "KIA", summary: "[KIA] KIA: " + _p.name + " lost in cockpit breach!" };
         }
     }
 
@@ -1248,7 +1256,7 @@ function scr_pilot_simulate_ai_clash(_fac_a_code, _fac_b_code, _winner_is_a, _se
                         _lp.status = "KIA";
                         scr_nemesis_event_dispatch(_lp.id, _killer_ref, "combat_kill");
                         if (instance_exists(obj_GameManager)) {
-                            array_push(obj_GameManager.last_turn_events, "† WAR CASUALTY: " + _lbl_fn(_los_f) + " " + _lp.rank + " " + _lp.name + " KIA at " + _sector_name + "!");
+                            array_push(obj_GameManager.last_turn_events, "[KIA] WAR CASUALTY: " + _lbl_fn(_los_f) + " " + _lp.rank + " " + _lp.name + " KIA at " + _sector_name + "!");
                         }
                     } else {
                         _lp.fatigue = min(100, _lp.fatigue + 35);
@@ -1317,7 +1325,7 @@ function scr_brig_calc_recruit_chance(_p) {
     }
     _chance = clamp(floor(_chance), 5, 95);
 
-    var _reason = "Loyalty " + string(_loy) + "% — hold in Brig to soften resolve";
+    var _reason = "Loyalty " + string(_loy) + "% - hold in Brig to soften resolve";
     if (_is_purist && _turns < 3 && !_has_ally_on_roster) {
         _reason = "Diehard loyalist! Hold 3+ turns, weaken their faction, or recruit kin";
     } else if (_loy >= 60 && !_faction_weak) {
@@ -1500,8 +1508,8 @@ function scr_nemesis_init_named_rivals() {
                 "You scratched my armor last time, {TARGET}. My new frame won't yield an inch!",
                 "Formation integrity absolute! Lock onto {TARGET} and crush their core!"
             ],
-            retreat_bark: "Hull critical—falling back to orbital carrier! Next sortie I bring a heavier chassis, {TARGET}!",
-            post_battle_quip: "Thorne's Terran vanguard retreated under heavy fire—his telemetry shows an upgraded frame queued."
+            retreat_bark: "Hull critical-falling back to orbital carrier! Next sortie I bring a heavier chassis, {TARGET}!",
+            post_battle_quip: "Thorne's Terran vanguard retreated under heavy fire-his telemetry shows an upgraded frame queued."
         },
         {
             rival_id: "rival_colony_cassian",
@@ -1522,10 +1530,10 @@ function scr_nemesis_init_named_rivals() {
             duel_barks: [
                 "Show me if mercenary steel can match Colonial wings, {TARGET}!",
                 "I remember your thruster signature, {TARGET}. Let's dance at Mach 2!",
-                "No mercy for corporate dogs—{TARGET}, you're in my crosshairs!"
+                "No mercy for corporate dogs-{TARGET}, you're in my crosshairs!"
             ],
-            retreat_bark: "Verniers overheating! Enjoy the crater, {TARGET}—the Silver Falcon will return!",
-            post_battle_quip: "Cassian broke orbit at emergency burn—expect higher-spec Colonial thrusters next encounter."
+            retreat_bark: "Verniers overheating! Enjoy the crater, {TARGET}-the Silver Falcon will return!",
+            post_battle_quip: "Cassian broke orbit at emergency burn-expect higher-spec Colonial thrusters next encounter."
         },
         {
             rival_id: "rival_syndicate_jackal",
@@ -1544,12 +1552,12 @@ function scr_nemesis_init_named_rivals() {
             vendetta_pilot_id: "",
             vendetta_pilot_name: "",
             duel_barks: [
-                "Haha! Fresh salvage—and {TARGET} is riding right into my jaws!",
+                "Haha! Fresh salvage-and {TARGET} is riding right into my jaws!",
                 "You owe me a cockpit, {TARGET}! Time to collect with interest!",
                 "Tear 'em apart! Nobody out-hunts the Jackal, {TARGET}!"
             ],
-            retreat_bark: "Tch—lucky shot, {TARGET}! I'm blowing smoke, not tapping out!",
-            post_battle_quip: "Jackal limped into the asteroid belt—Syndicate chop-shops are already welding new plates onto his rig."
+            retreat_bark: "Tch-lucky shot, {TARGET}! I'm blowing smoke, not tapping out!",
+            post_battle_quip: "Jackal limped into the asteroid belt-Syndicate chop-shops are already welding new plates onto his rig."
         },
         {
             rival_id: "rival_zaibatsu_null07",
@@ -1573,7 +1581,7 @@ function scr_nemesis_init_named_rivals() {
                 "Kuroda black-ops directive: erase {TARGET} from the tactical grid."
             ],
             retreat_bark: "Synaptic feedback spiking... executing emergency extraction. Data logged on {TARGET}.",
-            post_battle_quip: "Null-07 vanished behind ECM chaff—Kuroda R&D will compile every frame of our telemetry."
+            post_battle_quip: "Null-07 vanished behind ECM chaff-Kuroda R&D will compile every frame of our telemetry."
         },
         {
             rival_id: "rival_mars_soren",
@@ -1592,12 +1600,12 @@ function scr_nemesis_init_named_rivals() {
             vendetta_pilot_id: "",
             vendetta_pilot_name: "",
             duel_barks: [
-                "By Martian iron, {TARGET}—draw your blade and prove your worth!",
+                "By Martian iron, {TARGET}-draw your blade and prove your worth!",
                 "This scar on my visor belongs to {TARGET}. Tonight I settle the ledger!",
                 "Red Lance descending! Stand fast, {TARGET}, and face orbital judgment!"
             ],
             retreat_bark: "A worthy strike, {TARGET}... Mars remembers every debt. We will cross lances again!",
-            post_battle_quip: "Soren's Martian lance unit disengaged skyward—his blood-red chassis will return stronger."
+            post_battle_quip: "Soren's Martian lance unit disengaged skyward-his blood-red chassis will return stronger."
         }
     ];
 
@@ -1759,4 +1767,72 @@ function scr_pilot_record_mech_bond(_p, _mech_struct) {
         }
     }
     return _res;
+}
+
+/// @function scr_pilot_get_shared_sorties(_p1, _p2)
+/// @description Returns integer shared sortie count between two pilot structs (0 if missing or invalid).
+function scr_pilot_get_shared_sorties(_p1, _p2) {
+    if (!is_struct(_p1) || !is_struct(_p2)) return 0;
+    var _id1 = string(variable_struct_get(_p1, "character_id") ?? (variable_struct_get(_p1, "id") ?? ""));
+    var _id2 = string(variable_struct_get(_p2, "character_id") ?? (variable_struct_get(_p2, "id") ?? ""));
+    if (_id1 == "" || _id2 == "" || _id1 == _id2) return 0;
+
+    var _cnt1 = 0;
+    if (variable_struct_exists(_p1, "shared_sorties") && is_struct(_p1.shared_sorties) && variable_struct_exists(_p1.shared_sorties, _id2)) {
+        _cnt1 = variable_struct_get(_p1.shared_sorties, _id2) ?? 0;
+    }
+    var _cnt2 = 0;
+    if (variable_struct_exists(_p2, "shared_sorties") && is_struct(_p2.shared_sorties) && variable_struct_exists(_p2.shared_sorties, _id1)) {
+        _cnt2 = variable_struct_get(_p2.shared_sorties, _id1) ?? 0;
+    }
+    return max(_cnt1, _cnt2);
+}
+
+/// @function scr_pilot_record_shared_sorties(_deployed_pilots_array)
+/// @description Increments shared_sorties symmetrically between every distinct pair of surviving deployed allied pilots.
+function scr_pilot_record_shared_sorties(_deployed_pilots_array) {
+    if (!is_array(_deployed_pilots_array)) return 0;
+    var _surviving = [];
+    for (var _si = 0; _si < array_length(_deployed_pilots_array); _si++) {
+        var _sp = _deployed_pilots_array[_si];
+        if (!is_struct(_sp)) continue;
+        scr_pilot_ensure_stats(_sp);
+        if ((variable_struct_get(_sp, "is_alive") ?? true) && (variable_struct_get(_sp, "status") ?? "ACTIVE") != "KIA") {
+            array_push(_surviving, _sp);
+        }
+    }
+
+    var _pairs = 0;
+    var _n = array_length(_surviving);
+    for (var _ia = 0; _ia < _n; _ia++) {
+        var _pa = _surviving[_ia];
+        var _ida = string(variable_struct_get(_pa, "character_id") ?? (variable_struct_get(_pa, "id") ?? ""));
+        if (_ida == "") continue;
+        for (var _ib = _ia + 1; _ib < _n; _ib++) {
+            var _pb = _surviving[_ib];
+            var _idb = string(variable_struct_get(_pb, "character_id") ?? (variable_struct_get(_pb, "id") ?? ""));
+            if (_idb == "" || _ida == _idb) continue;
+
+            var _next_cnt = scr_pilot_get_shared_sorties(_pa, _pb) + 1;
+            if (!variable_struct_exists(_pa, "shared_sorties") || !is_struct(_pa.shared_sorties)) _pa.shared_sorties = {};
+            if (!variable_struct_exists(_pb, "shared_sorties") || !is_struct(_pb.shared_sorties)) _pb.shared_sorties = {};
+            variable_struct_set(_pa.shared_sorties, _idb, _next_cnt);
+            variable_struct_set(_pb.shared_sorties, _ida, _next_cnt);
+
+            if (instance_exists(obj_NemesisManager)) {
+                var _nca = obj_NemesisManager.get_character(_ida);
+                if (is_struct(_nca) && _nca != _pa) {
+                    if (!variable_struct_exists(_nca, "shared_sorties") || !is_struct(_nca.shared_sorties)) _nca.shared_sorties = {};
+                    variable_struct_set(_nca.shared_sorties, _idb, _next_cnt);
+                }
+                var _ncb = obj_NemesisManager.get_character(_idb);
+                if (is_struct(_ncb) && _ncb != _pb) {
+                    if (!variable_struct_exists(_ncb, "shared_sorties") || !is_struct(_ncb.shared_sorties)) _ncb.shared_sorties = {};
+                    variable_struct_set(_ncb.shared_sorties, _ida, _next_cnt);
+                }
+            }
+            _pairs++;
+        }
+    }
+    return _pairs;
 }

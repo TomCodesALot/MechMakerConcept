@@ -106,4 +106,85 @@ assert "salvage_double_active" in create_gml or "salvage_double_active" in draw6
 
 print("[PASS] 9. Wave 2 W2-M1 (Knockoffs, Support Guard, 3 Formations, Overwatch CIWS, EW Ping, Destructible Cover, Trauma/Splice, Mutators) verified.")
 
+# 10. Wave 3 W3-A: SRW Twin / Combo Team Attacks
+import re
+
+def _extract_gml_fn(src, fn_name):
+    m = re.search(rf'\b{re.escape(fn_name)}\s*=\s*function\s*\([^)]*\)\s*\{{', src)
+    if not m:
+        return None
+    depth = 1
+    i = m.end()
+    in_str = False
+    while i < len(src) and depth > 0:
+        ch = src[i]
+        if ch == "\\" and in_str:
+            i += 2
+            continue
+        if ch == '"':
+            in_str = not in_str
+        elif not in_str:
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+        i += 1
+    return src[m.end():i - 1]
+
+# 10a. Pilot shared_sorties tracking & persistence
+assert "shared_sorties" in nem_gml, "W3-A: shared_sorties missing in scr_nemesis_system.gml"
+assert "scr_pilot_get_shared_sorties" in nem_gml, "W3-A: scr_pilot_get_shared_sorties missing in scr_nemesis_system.gml"
+assert "scr_pilot_record_shared_sorties" in nem_gml, "W3-A: scr_pilot_record_shared_sorties missing in scr_nemesis_system.gml"
+assert "shared_sorties" in save_gml, "W3-A: shared_sorties missing in scr_save_system.gml"
+assert "scr_pilot_record_shared_sorties" in draw64_gml, "W3-A: scr_pilot_record_shared_sorties missing in BattleManager AAR (Draw_64.gml)"
+
+# 10b. Combat eligibility check (hex_dist == 1, bond >= 2 / shared_sorties >= 2, SP >= 35)
+twin_fn_body = _extract_gml_fn(create_gml, "get_twin_attack_partner")
+assert twin_fn_body is not None, "W3-A: get_twin_attack_partner() missing in obj_BattleManager/Create_0.gml"
+assert "== 1" in twin_fn_body and "calculate_distance" in twin_fn_body, "W3-A: get_twin_attack_partner must enforce hex_dist == 1"
+assert "35" in twin_fn_body, "W3-A: get_twin_attack_partner must enforce SP >= 35"
+assert ("bond_rank" in twin_fn_body and ">= 2" in twin_fn_body) and "scr_pilot_get_shared_sorties" in twin_fn_body, (
+    "W3-A: get_twin_attack_partner must check Bond >= 2 or shared_sorties >= 2"
+)
+
+# 10c. Armed flag, hotkey [T], hex highlight, & HUD / Pre-Clash UI
+assert "twin_attack_armed" in create_gml and "twin_attack_armed" in bm_step_gml, "W3-A: twin_attack_armed state missing in Create_0/Step_0"
+assert 'ord("T")' in bm_step_gml, "W3-A: [T] hotkey missing in obj_BattleManager/Step_0.gml"
+assert "twin_attack_armed" in bm_draw0_gml, "W3-A: twin_attack_armed wingman hex highlight missing in obj_BattleManager/Draw_0.gml"
+assert "[T] TWIN ATTACK" in draw64_gml, "W3-A: [T] TWIN ATTACK button missing in obj_BattleManager/Draw_64.gml"
+
+# 10d. Dual SRW Cut-In, BGM sidechain ducking, 1.65x damage, 0.65 armor ignore, stacked-hex precedence & resets
+assert "trigger_dual_srw_cutin" in create_gml, "W3-A: trigger_dual_srw_cutin() missing in obj_BattleManager/Create_0.gml"
+assert "scr_audio_duck_bgm(0.35, 60)" in create_gml, "W3-A: scr_audio_duck_bgm(0.35, 60) missing in Dual SRW Cut-In"
+assert "draw_srw_cutin_banner" in create_gml or "draw_srw_cutin_banner" in draw64_gml, "W3-A: draw_srw_cutin_banner() helper missing"
+assert draw64_gml.count("draw_srw_cutin_banner(") >= 2, "W3-A: draw_srw_cutin_banner() must render both inside 2D Duel Clash and Section 11"
+
+assert "is_twin_attack" in create_gml and "is_twin_attack" in draw64_gml, "W3-A: is_twin_attack flag missing across BattleManager"
+assert "1.65" in create_gml, "W3-A: 1.65x combined damage multiplier missing in obj_BattleManager/Create_0.gml"
+assert "0.65" in create_gml, "W3-A: 0.65 armor factor (35% armor ignore) missing in obj_BattleManager/Create_0.gml"
+
+# Stacked-hex precedence: _stance == "TWIN" must be handled before _friendly_stack > 1 volley
+rcp_body = _extract_gml_fn(create_gml, "resolve_clash_prompt")
+assert rcp_body is not None, "W3-A: resolve_clash_prompt() not found in obj_BattleManager/Create_0.gml"
+pos_twin_chk = rcp_body.find('"TWIN"')
+pos_stack_chk = rcp_body.find("_friendly_stack")
+assert pos_twin_chk != -1 and pos_stack_chk != -1 and pos_twin_chk < pos_stack_chk, (
+    "W3-A: resolve_clash_prompt() must resolve _stance == 'TWIN' before stacked-hex _friendly_stack volley"
+)
+
+# State cleanup in skip_battle_cinematic and start_battle_cinematic
+skip_body = _extract_gml_fn(create_gml, "skip_battle_cinematic")
+assert skip_body is not None and "is_twin_attack = false" in skip_body, (
+    "W3-A: skip_battle_cinematic() must reset battle_cinematic.is_twin_attack = false"
+)
+start_body = _extract_gml_fn(create_gml, "start_battle_cinematic")
+assert start_body is not None and "is_twin_attack" in start_body, (
+    "W3-A: start_battle_cinematic() must initialize/reset is_twin_attack"
+)
+
+# 10e. Field Guide [?] entry
+assert "SRW TWIN / COMBO TEAM ATTACKS" in hq_draw_gml, "W3-A: Field Guide missing 'SRW TWIN / COMBO TEAM ATTACKS' entry in obj_HQTerminal/Draw_64.gml"
+
+print("[PASS] 10. Wave 3 W3-A (SRW Twin/Combo Team Attacks, Shared Sorties, Dual Cut-In, BGM Ducking, 1.65x/0.65 Armor, Field Guide) verified.")
+
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

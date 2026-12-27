@@ -4,8 +4,10 @@
 
 // 0. Responsive Window / Maximize / Fullscreen Sync (keeps GUI & mouse 1:1 at any resolution!)
 if (keyboard_check_pressed(vk_f11) || (keyboard_check(vk_alt) && keyboard_check_pressed(vk_enter))) {
-    window_set_fullscreen(!window_get_fullscreen());
+    var _next_fs = !window_get_fullscreen();
+    window_set_fullscreen(_next_fs);
     last_win_w = -1;
+    scr_save_settings({ fullscreen: _next_fs });
 }
 var _cur_ww = window_get_width();
 var _cur_wh = window_get_height();

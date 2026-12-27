@@ -493,8 +493,81 @@ def main():
                 non_latin1 = [f"U+{ord(ch):04X}" for ch in code_part if ord(ch) > 255]
                 if non_latin1:
                     errors.append(f"{bm_path}:{lno}: non-Latin1 glyph(s) {non_latin1} in code/string literal")
+
+    # W3-A: Zero non-Latin1 (ord > 255) characters across the 8 cleaned files
+    # Strictly excludes objects/obj_BattleManager/Create_0.gml to preserve test_milestone_53_dramatis_personae_and_bible.py
+    w3a_cleaned_files = [
+        "objects/obj_GameManager/Create_0.gml",
+        "scripts/scr_nemesis_system/scr_nemesis_system.gml",
+        "scripts/scr_research_tree_system/scr_research_tree_system.gml",
+        "scripts/scr_vn_engine/scr_vn_engine.gml",
+        "scripts/scr_territory_war_system/scr_territory_war_system.gml",
+        "objects/obj_FactionManager/Create_0.gml",
+        "objects/obj_BlueprintManager/Create_0.gml",
+        "scripts/scr_alloy_discovery_codex/scr_alloy_discovery_codex.gml",
+    ]
+    for w3_path in w3a_cleaned_files:
+        with open(w3_path, encoding="utf-8") as wf:
+            for lno, raw_ln in enumerate(wf, 1):
+                non_latin1 = [f"U+{ord(ch):04X}" for ch in raw_ln if ord(ch) > 255]
+                if non_latin1:
+                    errors.append(f"{w3_path}:{lno}: non-Latin1 glyph(s) {non_latin1} found (W3-A cleanup incomplete)")
     if len(errors) == _err_18:
-        print("  [OK] obj_BattleManager/{Step_0,Draw_0,Draw_64}.gml zero non-Latin1 glyphs verified")
+        print("  [OK] obj_BattleManager/{Step_0,Draw_0,Draw_64}.gml + 8 W3-A cleaned files zero non-Latin1 glyphs verified")
+
+    # 19. W3-A Persistent settings.json (9 keys, try/catch + != -1 guards, boot load & UI/hotkey saves)
+    _err_19 = len(errors)
+    save_sys_src = open("scripts/scr_save_system/scr_save_system.gml", encoding="utf-8").read()
+    for fn_sym in ["scr_get_default_settings", "scr_load_settings", "scr_save_settings", "scr_apply_settings"]:
+        if fn_sym not in save_sys_src:
+            errors.append(f"scripts/scr_save_system/scr_save_system.gml: missing {fn_sym}()")
+    if '"settings.json"' not in save_sys_src:
+        errors.append('scripts/scr_save_system/scr_save_system.gml: missing "settings.json" persistence target')
+    req_setting_keys = [
+        "master_volume", "bgm_volume", "sfx_volume",
+        "master_muted", "bgm_muted", "sfx_muted",
+        "fullscreen", "combat_speed", "duels_enabled",
+    ]
+    for skey in req_setting_keys:
+        if skey not in save_sys_src:
+            errors.append(f"scripts/scr_save_system/scr_save_system.gml: settings schema missing key '{skey}'")
+    st_matches = list(re.finditer(r'file_text_open_\w+\(\s*"settings\.json"\s*\)', save_sys_src))
+    if not st_matches:
+        # Also support variable path inside scr_load_settings / scr_save_settings
+        for sfn in ("scr_load_settings", "scr_save_settings"):
+            sf_m = re.search(rf'function\s+{sfn}\s*\([^)]*\)\s*\{{(.*?)\n\}}', save_sys_src, re.DOTALL)
+            if not sf_m:
+                errors.append(f"scripts/scr_save_system/scr_save_system.gml: could not inspect {sfn}() body")
+            else:
+                sf_blk = sf_m.group(1)
+                if "try" not in sf_blk or "file_text_open_" not in sf_blk or "!= -1" not in sf_blk:
+                    errors.append(f"scripts/scr_save_system/scr_save_system.gml: {sfn}() must wrap file_text_open_* in try and guard with != -1")
+    else:
+        for m in st_matches:
+            pre = save_sys_src[max(0, m.start() - 300):m.start()]
+            post = save_sys_src[m.end():min(len(save_sys_src), m.end() + 260)]
+            if "try" not in pre or "!= -1" not in post:
+                errors.append(f"scripts/scr_save_system/scr_save_system.gml: settings.json open at offset {m.start()} must be wrapped in try and guarded with != -1")
+
+    if "scr_load_settings" not in aud_create or "scr_save_settings" not in aud_create:
+        errors.append("objects/obj_AudioManager/Create_0.gml: load_audio_prefs/save_audio_prefs must delegate to scr_load_settings/scr_save_settings")
+    if "scr_load_settings" not in gm_create or "scr_apply_settings" not in gm_create:
+        errors.append("objects/obj_GameManager/Create_0.gml: must load & apply settings.json on boot")
+    if "scr_load_settings" not in bm_create or "scr_apply_settings" not in bm_create:
+        errors.append("objects/obj_BattleManager/Create_0.gml: must load & apply settings.json after field init")
+    if re.search(r'^\s*cinematic_combat_enabled\s*=\s*true\s*;', bm_create, re.MULTILINE):
+        errors.append("objects/obj_BattleManager/Create_0.gml: hardcoded 'cinematic_combat_enabled = true;' must be replaced with global.game_settings.duels_enabled")
+    if "cinematic_speed_accum" not in bm_create:
+        errors.append("objects/obj_BattleManager/Create_0.gml: missing integer sub-step accumulator 'cinematic_speed_accum' for combat_speed")
+
+    bm_step = open("objects/obj_BattleManager/Step_0.gml", encoding="utf-8").read()
+    bm_draw64 = open("objects/obj_BattleManager/Draw_64.gml", encoding="utf-8").read()
+    if "scr_save_settings" not in hq_step or "scr_save_settings" not in bm_step:
+        errors.append("obj_HQTerminal/Step_0.gml & obj_BattleManager/Step_0.gml: fullscreen/duel hotkeys must persist via scr_save_settings")
+    if "scr_save_settings" not in hq_draw or "scr_save_settings" not in bm_draw64:
+        errors.append("obj_HQTerminal/Draw_64.gml & obj_BattleManager/Draw_64.gml: Settings modal / UI toggles must persist via scr_save_settings")
+    if len(errors) == _err_19:
+        print("  [OK] W3-A persistent settings.json (9 keys, guards, boot load, UI/hotkey sync, combat_speed accumulator) verified")
 
     if errors:
         print("\nRELEASE READINESS FAILED:")

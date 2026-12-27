@@ -982,7 +982,7 @@ function scr_territory_launch_pmc_assault(_target_id, _squad_power, _pmc_investm
         scr_territory_recalculate_control_percentages();
 
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("★ VICTORY! " + string_upper(_target.name) + " CAPTURED BY IRON RIDGE PMC! ★");
+            obj_HQTerminal.show_toast("* VICTORY! " + string_upper(_target.name) + " CAPTURED BY IRON RIDGE PMC! *");
         }
     } else {
         // Repelled: Defenses reduced by 5
@@ -1357,7 +1357,7 @@ function scr_territory_resolve_transit_arrival(_tr) {
         _t.defense_rating = min(100, _t.defense_rating + 5);
         if (_hq != noone) {
             _hq.crucible_shake = 2.0;
-            _hq.show_toast("✓ REINFORCEMENTS ARRIVED AT " + string_upper(_t.name) + " (+5 DEF)", make_color_rgb(80, 240, 140));
+            _hq.show_toast("[OK] REINFORCEMENTS ARRIVED AT " + string_upper(_t.name) + " (+5 DEF)", make_color_rgb(80, 240, 140));
         }
         scr_audio_play_ui("confirm");
     } else {
@@ -1399,7 +1399,7 @@ function scr_territory_resolve_transit_arrival(_tr) {
                     is_victory: true,
                     rounds: _rounds
                 };
-                _hq.show_toast("★ VICTORY! " + string_upper(_t.name) + " CAPTURED! ★", make_color_rgb(255, 215, 60));
+                _hq.show_toast("* VICTORY! " + string_upper(_t.name) + " CAPTURED! *", make_color_rgb(255, 215, 60));
             }
             scr_audio_play_ui("confirm");
         } else {
@@ -2343,14 +2343,14 @@ function scr_stronghold_advance_turn(_stronghold_id, _units_array, _terrain_grid
                                     _fac.controlling_faction = "pmc";
                                     _fac.is_captured = true;
                                     scr_audio_play_facility_capture();
-                                    array_push(_log, "★ SECTOR CAPTURED: " + _fac.name + " SECURED BY PMC!");
+                                    array_push(_log, "* SECTOR CAPTURED: " + _fac.name + " SECURED BY PMC!");
                                     for (var sni = 0; sni < array_length(_sh_layout.subnodes); sni++) {
                                         if (_sh_layout.subnodes[sni].id == _fac.facility_id) {
                                             _sh_layout.subnodes[sni].controlling_faction = "pmc";
                                         }
                                     }
                                     if (_fac.is_core || _fac.sub_type == "CORE_BUNKER") {
-                                        array_push(_log, "🏆 VICTORY: CORE REACTOR SECURED! CITADEL LIBERATED!");
+                                        array_push(_log, "[WIN] VICTORY: CORE REACTOR SECURED! CITADEL LIBERATED!");
                                     }
                                 } else {
                                     array_push(_log, "OCCUPATION: " + _fac.name + " CAPTURE GAUGE AT " + string(_fac.capture_progress) + "%");
@@ -2367,9 +2367,9 @@ function scr_stronghold_advance_turn(_stronghold_id, _units_array, _terrain_grid
                             if (_fac.capture_progress <= 0) {
                                 _fac.controlling_faction = _occ_u.faction;
                                 _fac.is_captured = false;
-                                array_push(_log, "⚠ ALERT: " + _fac.name + " RECAPTURED BY HOSTILE GARRISON!");
+                                array_push(_log, "[!] ALERT: " + _fac.name + " RECAPTURED BY HOSTILE GARRISON!");
                             } else {
-                                array_push(_log, "⚠ WARNING: HOSTILE MECHS CONTESTING " + _fac.name + "!");
+                                array_push(_log, "[!] WARNING: HOSTILE MECHS CONTESTING " + _fac.name + "!");
                             }
                         }
                     }

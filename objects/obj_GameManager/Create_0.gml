@@ -25,14 +25,81 @@ escrow_funds = 0;       // Escrow withheld for pending operations
 rd_points = 0;          // R&D Telemetry Points earned from combat eureka & flashpoints
 show_campaign_victory_modal = false;
 campaign_difficulty = "STANDARD"; // "STORY" | "STANDARD" | "IRONMAN"
+difficulty_starter_bonus_applied = false;
 
-/// @function apply_campaign_difficulty(_diff)
-apply_campaign_difficulty = function(_diff) {
+/// @function get_difficulty_profile()
+/// @description Returns exact tuned difficulty preset multipliers for STORY / STANDARD / IRONMAN.
+get_difficulty_profile = function() {
+    if (campaign_difficulty == "STORY") {
+        return {
+            start_credits: 175000,
+            start_tungsten_bonus: 8,
+            start_tritium_bonus: 4,
+            payout_mult: 1.35,
+            salvage_mult: 1.35,
+            repair_cost_mult: 0.65,
+            upkeep_mult: 0.75,
+            enemy_hp_mult: 0.80,
+            enemy_armor_mult: 0.85,
+            enemy_dmg_mult: 0.75,
+            enemy_acc_mod: -8,
+            enemy_crit_add: -5,
+            base_heal_pct: 0.25,
+            icu_heal_bonus: 1,
+            kia_penalty: 0,
+            hof_score_mult: 0.75
+        };
+    } else if (campaign_difficulty == "IRONMAN") {
+        return {
+            start_credits: 75000,
+            start_tungsten_bonus: 0,
+            start_tritium_bonus: 0,
+            payout_mult: 0.80,
+            salvage_mult: 0.85,
+            repair_cost_mult: 1.25,
+            upkeep_mult: 1.20,
+            enemy_hp_mult: 1.25,
+            enemy_armor_mult: 1.20,
+            enemy_dmg_mult: 1.25,
+            enemy_acc_mod: 10,
+            enemy_crit_add: 10,
+            base_heal_pct: 0.10,
+            icu_heal_bonus: 0,
+            kia_penalty: 15,
+            hof_score_mult: 1.50
+        };
+    }
+    return {
+        start_credits: 100000,
+        start_tungsten_bonus: 0,
+        start_tritium_bonus: 0,
+        payout_mult: 1.00,
+        salvage_mult: 1.00,
+        repair_cost_mult: 1.00,
+        upkeep_mult: 1.00,
+        enemy_hp_mult: 1.00,
+        enemy_armor_mult: 1.00,
+        enemy_dmg_mult: 1.00,
+        enemy_acc_mod: 0,
+        enemy_crit_add: 0,
+        base_heal_pct: 0.15,
+        icu_heal_bonus: 0,
+        kia_penalty: 0,
+        hof_score_mult: 1.00
+    };
+};
+
+/// @function apply_campaign_difficulty(_diff, _is_new_campaign)
+apply_campaign_difficulty = function(_diff, _is_new_campaign = false) {
     campaign_difficulty = _diff;
-    if (_diff == "STORY") {
-        funds = max(funds, 150000);
-    } else if (_diff == "IRONMAN") {
-        funds = 100000;
+    var _prof = get_difficulty_profile();
+    if (_is_new_campaign || (current_turn <= 1 && !difficulty_starter_bonus_applied)) {
+        funds = _prof.start_credits;
+        if (!difficulty_starter_bonus_applied) {
+            if (_prof.start_tungsten_bonus > 0) add_raw_material("mat_tungsten", _prof.start_tungsten_bonus);
+            if (_prof.start_tritium_bonus > 0) add_raw_material("mat_tritium", _prof.start_tritium_bonus);
+            difficulty_starter_bonus_applied = true;
+        }
     }
 };
 
@@ -72,17 +139,17 @@ pilot_add_xp = function(_pilot_id, _xp_gain) {
             if (_plt.xp >= 100 && !array_contains(_plt.rank_perks, "Quick Draw")) {
                 array_push(_plt.rank_perks, "Quick Draw");
                 array_push(last_turn_events, "* ACE PERK UNLOCKED: " + _plt.name + " (" + _plt.callsign + ") earned 'Quick Draw' (+1 AP on Turn 1)!");
-                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("★ ACE PERK: " + _plt.callsign + " unlocked Quick Draw!", c_yellow);
+                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* ACE PERK: " + _plt.callsign + " unlocked Quick Draw!", c_yellow);
             }
             if (_plt.xp >= 250 && !array_contains(_plt.rank_perks, "Deadeye")) {
                 array_push(_plt.rank_perks, "Deadeye");
                 array_push(last_turn_events, "* ACE PERK UNLOCKED: " + _plt.name + " (" + _plt.callsign + ") earned 'Deadeye' (+15% Critical Chance)!");
-                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("★ ACE PERK: " + _plt.callsign + " unlocked Deadeye!", c_yellow);
+                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* ACE PERK: " + _plt.callsign + " unlocked Deadeye!", c_yellow);
             }
             if (_plt.xp >= 500 && !array_contains(_plt.rank_perks, "Overdrive")) {
                 array_push(_plt.rank_perks, "Overdrive");
                 array_push(last_turn_events, "* ACE PERK UNLOCKED: " + _plt.name + " (" + _plt.callsign + ") earned 'Overdrive' (+20% DMG when wounded)!");
-                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("★ ACE PERK: " + _plt.callsign + " unlocked Overdrive!", c_yellow);
+                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* ACE PERK: " + _plt.callsign + " unlocked Overdrive!", c_yellow);
             }
             return;
         }
@@ -307,7 +374,7 @@ tick_command_feed = function() {
         }
         _c.turns_left--;
         if (_c.turns_left <= 0) {
-            array_push(last_turn_events, "⏱ EXPIRED: " + _c.title + " — New opportunity posted!");
+            array_push(last_turn_events, "[EXP] EXPIRED: " + _c.title + " - New opportunity posted!");
             command_feed[i] = generate_command_card(_types[i]);
         }
     }
@@ -351,10 +418,11 @@ deliver_command_mech_order = function(_card_idx) {
     if (array_length(_new_si) == 0 && array_length(inventory.deployable_mechs) > 0) array_push(_new_si, 0);
     selected_sortie_indices = _new_si;
 
-    add_funds(_c.reward_cr);
+    var _order_pay = round(_c.reward_cr * get_difficulty_profile().payout_mult);
+    add_funds(_order_pay);
     if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing(_c.faction_id, _c.reward_rep);
     _c.completed = true;
-    array_push(last_turn_events, "★ RUSH ORDER DELIVERED: Sold " + _mname + " to " + _c.faction_name + " for +" + string(_c.reward_cr) + " Cr & +" + string(_c.reward_rep) + " Rep!");
+    array_push(last_turn_events, "* RUSH ORDER DELIVERED: Sold " + _mname + " to " + _c.faction_name + " for +" + string(_order_pay) + " Cr & +" + string(_c.reward_rep) + " Rep!");
     return true;
 };
 
@@ -367,14 +435,14 @@ accept_command_flashpoint = function(_card_idx) {
     if (_c.deal_kind == "ALLOY") add_alloy("alloy_vanguard_comp", _c.deal_val);
     else if (_c.deal_kind == "FUEL") { add_raw_material("mat_tritium", _c.deal_val); add_raw_material("mat_titanium", 15); }
     else if (_c.deal_kind == "RD") rd_points += _c.deal_val;
-    else if (_c.deal_kind == "CREDITS") add_funds(_c.deal_val);
+    else if (_c.deal_kind == "CREDITS") add_funds(round(_c.deal_val * get_difficulty_profile().payout_mult));
     else if (_c.deal_kind == "ANTITRUST_LOBBY") {
         endless_contracts_completed += 1;
         antitrust_threat_pending = false;
         if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_a", 10);
     }
     _c.completed = true;
-    array_push(last_turn_events, "★ FLASHPOINT CLAIMED: " + _c.title + " (" + _c.subtitle + ")");
+    array_push(last_turn_events, "* FLASHPOINT CLAIMED: " + _c.title + " (" + _c.subtitle + ")");
     return true;
 };
 ultimatum_cooldown = 0;
@@ -552,7 +620,7 @@ fulfill_alloy_bounty = function() {
     var _match = find_matching_bounty_alloy(active_alloy_bounty.req_trait);
     if (is_undefined(_match)) return false;
     if (!spend_alloy(_match.code, active_alloy_bounty.req_qty)) return false;
-    add_funds(active_alloy_bounty.reward_cr);
+    add_funds(round(active_alloy_bounty.reward_cr * get_difficulty_profile().payout_mult));
     if (instance_exists(obj_FactionManager)) {
         obj_FactionManager.modify_standing(active_alloy_bounty.faction_id, active_alloy_bounty.reward_standing);
     }
@@ -860,7 +928,7 @@ advance_tutorial_step = function() {
         has_completed_tutorial = true;
         tutorial_active = false;
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("★ CADRE COMMISSION CONFIRMED! ALL COMMAND DECKS UNLOCKED ★", make_color_rgb(60, 240, 140));
+            obj_HQTerminal.show_toast("* CADRE COMMISSION CONFIRMED! ALL COMMAND DECKS UNLOCKED *", make_color_rgb(60, 240, 140));
         }
         scr_audio_play_ui("confirm");
     } else {
@@ -1188,7 +1256,7 @@ evaluate_timeline_progression = function() {
         }
         update_competitors_for_new_era();
 
-        // Trigger Era II–IV Escalation VN Episodes (once per era)
+        // Trigger Era II-IV Escalation VN Episodes (once per era)
         if (!scr_vn_is_active()) {
             if (timeline_era == 2 && !variable_instance_exists(self, "has_seen_era2_vn")) {
                 has_seen_era2_vn = true;
@@ -1469,7 +1537,7 @@ check_and_advance_faction_crises = function() {
             }
             array_push(last_turn_events, "! GREY GOO SPREADING: Nanite tide consumed sector defenses (" + string(active_faction_crisis.turns_left) + "T until Earth Impact)!");
         } else if (active_faction_crisis.turns_left > 0) {
-            array_push(last_turn_events, "! CRISIS COUNTDOWN: " + active_faction_crisis.title + " — " + string(active_faction_crisis.turns_left) + " TURN(S) REMAINING!");
+            array_push(last_turn_events, "! CRISIS COUNTDOWN: " + active_faction_crisis.title + " - " + string(active_faction_crisis.turns_left) + " TURN(S) REMAINING!");
         }
 
         // Countdown reached 0 -> Catastrophic Detonation / Activation!
@@ -1539,7 +1607,7 @@ check_and_advance_faction_crises = function() {
             turns_left: 4,
             bounty_cr: 120000,
             exploit_lbl: "SELL ABLATIVE REENTRY PLATING (+220k Cr / EARTH CRATERED)",
-            brief: "Cornered Outer Colony hardliners have strapped mass-driver thrusters onto a cluster of nickel-iron asteroids and slung them toward Earth Sphere! Raid the guidance relay in 4 turns to deflect the rocks — or secretly sell them heat-resistant reentry alloys for a massive black-market payday."
+            brief: "Cornered Outer Colony hardliners have strapped mass-driver thrusters onto a cluster of nickel-iron asteroids and slung them toward Earth Sphere! Raid the guidance relay in 4 turns to deflect the rocks - or secretly sell them heat-resistant reentry alloys for a massive black-market payday."
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: OUTER COLONY LAUNCHED OPERATION IRON RAIN ASTEROID BOMBARDMENT (4T) !!!");
@@ -1553,7 +1621,7 @@ check_and_advance_faction_crises = function() {
             turns_left: 4,
             bounty_cr: 110000,
             exploit_lbl: "STEAL REFLEX IMPLANTS (-35k Cr -> PMC PILOTS +12 ACC/+15 SP)",
-            brief: "Facing collapse, Terran military surgeons unsealed black-site cybernetics vaults to hardwire veteran pilots directly into Mobile Suit frames (+35% DMG, +25% Evade, zero fear). Raid the surgical lab to stop them — or run a covert heist to steal the neural-reflex implants for your own pilots!"
+            brief: "Facing collapse, Terran military surgeons unsealed black-site cybernetics vaults to hardwire veteran pilots directly into Mobile Suit frames (+35% DMG, +25% Evade, zero fear). Raid the surgical lab to stop them - or run a covert heist to steal the neural-reflex implants for your own pilots!"
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: TERRAN COALITION ACTIVATED PROJECT TITAN-GRAFT CYBORG SOLDIERS (4T) !!!");
@@ -1568,7 +1636,7 @@ check_and_advance_faction_crises = function() {
             infected_count: 1,
             bounty_cr: 180000,
             exploit_lbl: "CRUCIBLE ANTI-NANITE PURGE (LV.2 FORGE + 3x FLUX -> +140k)",
-            brief: "A desperate Martian molecular-assembler weapon has broken containment! A self-replicating GREY GOO nanite swarm is eating sector defenses every turn and hurtling toward Earth Sphere. Launch a Thermal Purge sortie — or synthesize an Anti-Nanite Alloy Countermeasure from the Hephaestus Crucible!"
+            brief: "A desperate Martian molecular-assembler weapon has broken containment! A self-replicating GREY GOO nanite swarm is eating sector defenses every turn and hurtling toward Earth Sphere. Launch a Thermal Purge sortie - or synthesize an Anti-Nanite Alloy Countermeasure from the Hephaestus Crucible!"
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! EXISTENTIAL CRISIS: PHOBOS GREY GOO NANITE SWARM SPREADING TOWARD EARTH (5T) !!!");
@@ -1582,7 +1650,7 @@ check_and_advance_faction_crises = function() {
             turns_left: 4,
             bounty_cr: 125000,
             exploit_lbl: "BUY MASTER OVERRIDE KEY (-60k Cr -> +2 HIJACKED MECHS)",
-            brief: "Cornered Zaibatsu executives triggered hidden kill-switch firmware embedded in half of Sol's commercial targeting chips! Raid the Shanghai Broadcast Spire before they lock down the theater — or bribe an insider for the master override key to hijack 2 high-spec Mobile Suits into your Hangar."
+            brief: "Cornered Zaibatsu executives triggered hidden kill-switch firmware embedded in half of Sol's commercial targeting chips! Raid the Shanghai Broadcast Spire before they lock down the theater - or bribe an insider for the master override key to hijack 2 high-spec Mobile Suits into your Hangar."
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: APEX ZAIBATSU TRIGGERED PROJECT BLACKOUT CORPORATE KILL-SWITCH (4T) !!!");
@@ -1596,7 +1664,7 @@ check_and_advance_faction_crises = function() {
             turns_left: 4,
             bounty_cr: 135000,
             exploit_lbl: "PAY SCRAP CORRIDOR TOLL (-45k Cr -> CLEAR SHROUD +15 REP)",
-            brief: "Iron Syndicate demolition barges have detonated derelict hulls across high orbit, creating a lethal Kessler Shroud that blocks USN-X Hephaestus Orbital Jumps! Clear the debris beacon in 4 turns — or pay the Syndicate scrap cartels for safe transit codes."
+            brief: "Iron Syndicate demolition barges have detonated derelict hulls across high orbit, creating a lethal Kessler Shroud that blocks USN-X Hephaestus Orbital Jumps! Clear the debris beacon in 4 turns - or pay the Syndicate scrap cartels for safe transit codes."
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! ORBITAL CRISIS: SYNDICATE KESSLER SHROUD BLOCKED ORBITAL JUMPS (4T) !!!");
@@ -1616,7 +1684,7 @@ check_and_advance_faction_crises = function() {
                 turns_left: 4,
                 bounty_cr: 165000,
                 exploit_lbl: "BROKER GENEVA ACCORD (-75k Cr -> LIFT ALL EMBARGOES +15 REP)",
-                brief: "Alarmed by your PMC's unchecked arms dealing, embargoed superpowers have formed a joint Anti-PMC Strike Coalition! Break their flagship blockade in combat — or spend 75k Cr to broker an emergency Geneva Arms Accord."
+                brief: "Alarmed by your PMC's unchecked arms dealing, embargoed superpowers have formed a joint Anti-PMC Strike Coalition! Break their flagship blockade in combat - or spend 75k Cr to broker an emergency Geneva Arms Accord."
             };
             pending_crisis_modal = true;
             array_push(last_turn_events, "!!! COALITION CRISIS: EMBARGOED POWERS FORMED AN ANTI-PMC BLOCKADE (4T) !!!");
@@ -1652,7 +1720,7 @@ resolve_active_crisis_victory = function() {
             }
         }
     }
-    array_push(last_turn_events, "★ CRISIS AVERTED: " + _c.title + " destroyed! Bounty +" + string(_c.bounty_cr) + " Cr & Sol-wide acclaim!");
+    array_push(last_turn_events, "* CRISIS AVERTED: " + _c.title + " destroyed! Bounty +" + string(_c.bounty_cr) + " Cr & Sol-wide acclaim!");
     active_faction_crisis = undefined;
     pending_crisis_modal = false;
 };
@@ -1709,7 +1777,7 @@ execute_crisis_exploit_choice = function() {
             obj_FactionManager.modify_standing("faction_d", 20);
         }
         variable_struct_set(resolved_faction_crises, _c.id, "COUNTERMEASURED");
-        array_push(last_turn_events, "★ CRUCIBLE COUNTERMEASURE: Anti-Nanite Alloy aerosol neutralized Phobos Grey Goo (+140k Cr, +20 ALL Rep)!");
+        array_push(last_turn_events, "* CRUCIBLE COUNTERMEASURE: Anti-Nanite Alloy aerosol neutralized Phobos Grey Goo (+140k Cr, +20 ALL Rep)!");
         active_faction_crisis = undefined;
         pending_crisis_modal = false;
         return { ok: true, msg: "GREY GOO NEUTRALIZED FROM ORBIT! +140,000 Cr & +20 Rep ALL Factions!" };
@@ -2201,8 +2269,9 @@ repair_deployable_mech = function(_mech_idx) {
 
     var _dmg_pct = clamp(1.0 - _cond, 0.01, 1.0);
     var _rep_disc = clamp(1.0 - scr_research_get_bonus("ship_repair_disc"), 0.5, 1.0);
-    var _cred_cost = max(2000, floor(_dmg_pct * 45000 * _rep_disc));
-    var _tung_cost = max(2, ceil(_dmg_pct * 18));
+    var _rep_diff_mult = get_difficulty_profile().repair_cost_mult;
+    var _cred_cost = max(2000, floor(_dmg_pct * 45000 * _rep_disc * _rep_diff_mult));
+    var _tung_cost = max(2, ceil(_dmg_pct * 18 * _rep_diff_mult));
     var _cur_tung = variable_struct_exists(inventory.raw_materials, "mat_tungsten") ? inventory.raw_materials.mat_tungsten : 0;
     if (funds < _cred_cost || _cur_tung < _tung_cost) return false;
 
@@ -2529,10 +2598,12 @@ end_turn = function() {
         variable_struct_set(story_episodes_seen, "ep_ceasefire_terran_colony", true);
         scr_vn_start_episode("ep_ceasefire_terran_colony");
     }
+    var _diff_prof = get_difficulty_profile();
     // Pay passive Patented Alloy Licensing Royalties each turn
     if (alloy_patent_royalties > 0) {
-        funds += alloy_patent_royalties;
-        array_push(last_turn_events, "* PATENT ROYALTIES: +" + string(alloy_patent_royalties) + " Cr from licensed custom alloys!");
+        var _patent_pay = round(alloy_patent_royalties * _diff_prof.payout_mult);
+        funds += _patent_pay;
+        array_push(last_turn_events, "* PATENT ROYALTIES: +" + string(_patent_pay) + " Cr from licensed custom alloys!");
     }
 
     current_turn++;
@@ -2587,11 +2658,11 @@ end_turn = function() {
     }
     // Fleet Chassis Maintenance (Game Master Decision: Tritium fuel only burns on Battle/Sortie launch, not idle days)
     var _num_mechs = (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) ? array_length(inventory.deployable_mechs) : 0;
-    total_fleet_upkeep_cr = _num_mechs * mech_upkeep_cr_per_unit;
+    total_fleet_upkeep_cr = floor(_num_mechs * mech_upkeep_cr_per_unit * _diff_prof.upkeep_mult);
     total_fleet_tritium_burn = (_num_mechs > 0) ? max(1, ceil(min(4, _num_mechs) / mech_upkeep_tritium_ratio)) : 0;
     if (get_raw_material("mat_tritium") > 0) supply_starvation = false;
 
-    var _daily_maintenance = 150 + (facilities.assembly_lines - 1) * 75 + total_fleet_upkeep_cr;
+    var _daily_maintenance = floor((150 + (facilities.assembly_lines - 1) * 75) * _diff_prof.upkeep_mult) + total_fleet_upkeep_cr;
     var _net_flow = _daily_retainer - _daily_salaries - _daily_maintenance;
     funds += _net_flow;
     array_push(last_turn_events, "* Fiscal Ledger: Net Cashflow " + (_net_flow >= 0 ? "+" : "") + string(_net_flow) + " Cr (Treasury: " + string(funds) + " Cr)");
@@ -2784,7 +2855,7 @@ end_turn = function() {
     }
 
     // 5. Hospitalized Pilot Recovery & Unified Fatigue Rest Cycle (0..100 scale, single tick)
-    var _heal_rate = (variable_struct_exists(flagship, "upgrades") && flagship.upgrades.pilot_suite_tier >= 2) ? 2 : 1;
+    var _heal_rate = ((variable_struct_exists(flagship, "upgrades") && flagship.upgrades.pilot_suite_tier >= 2) ? 2 : 1) + _diff_prof.icu_heal_bonus;
     for (var p = 0; p < array_length(facilities.roster_pilots); p++) {
         var _plt = facilities.roster_pilots[p];
         var _p_name = variable_struct_get(_plt, "name") ?? "Pilot";
@@ -2799,7 +2870,7 @@ end_turn = function() {
                     var _pid_sync = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? "");
                     obj_NemesisManager.sync_pilot_trauma_to_character(_pid_sync, "", 0, variable_struct_get(_plt, "has_cyber_splice") ?? false);
                 }
-                array_push(last_turn_events, "★ NEURO-COUNSELING COMPLETE: " + _p_name + " trauma cleared (+10 Morale)!");
+                array_push(last_turn_events, "* NEURO-COUNSELING COMPLETE: " + _p_name + " trauma cleared (+10 Morale)!");
             }
         }
         if ((variable_struct_get(_plt, "status") ?? "ACTIVE") == "HOSPITALIZED") {
@@ -2930,7 +3001,7 @@ end_turn = function() {
                                 array_push(last_turn_events, "! EMBARGO BLOCKADE (" + _mp.faction_name + "): Trade royalties frozen! (Activate Syndicate Smuggler Charter to bypass at 70%)");
                             }
                         }
-                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult);
+                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult * _diff_prof.payout_mult);
                         if (_royalty > 0) {
                             funds += _royalty;
                             _mp.cumulative_royalties_paid = (variable_struct_get(_mp, "cumulative_royalties_paid") ?? 0) + _royalty;
@@ -2941,7 +3012,7 @@ end_turn = function() {
             }
         }
 
-        // Module 1: Playing Both Sides — Arms-Dealer Diplomatic Scandal Risk (18%/turn if arming 2 warring powers)
+        // Module 1: Playing Both Sides - Arms-Dealer Diplomatic Scandal Risk (18%/turn if arming 2 warring powers)
         if (array_length(_licensed_factions) >= 2 && variable_instance_exists(_fm, "diplomatic_relations") && is_struct(_fm.diplomatic_relations)) {
             var _rel_names = variable_struct_get_names(_fm.diplomatic_relations);
             for (var rni = 0; rni < array_length(_rel_names); rni++) {
@@ -3063,7 +3134,7 @@ end_turn = function() {
         if (ultimatum_cooldown <= 0 && is_undefined(pending_ultimatum) && has_completed_prologue && current_turn >= 5) {
             var _ul_defs = [
                 { fid: "faction_a", rival: "faction_b", name: "Terran Coalition", leader: "General Deborah Vance", title: "Supreme Director", spr: spr_portrait_vance, msg: "Your mercenary foundry has crossed the Federation's red line. Pay war reparations immediately, or our orbital cruisers will blockade the Hephaestus!" },
-                { fid: "faction_b", rival: "faction_a", name: "Outer Colony League", leader: "Fleet Cmdr. Cassian Vane", title: "Colony Marshal", spr: spr_portrait_cassian, msg: "You profiteer off Spacenoid blood while arming Earth's warlords. Remit an indemnity to the League now — or face our interceptor wings." },
+                { fid: "faction_b", rival: "faction_a", name: "Outer Colony League", leader: "Fleet Cmdr. Cassian Vane", title: "Colony Marshal", spr: spr_portrait_cassian, msg: "You profiteer off Spacenoid blood while arming Earth's warlords. Remit an indemnity to the League now - or face our interceptor wings." },
                 { fid: "faction_c", rival: "faction_a", name: "Rim-Syndicate Cartel", leader: "Madame Rosalind Cruz", title: "Queen of Slag", spr: spr_portrait_cruz, msg: "Nobody shorts the Syndicate and keeps their docking bay intact, darling. Cough up the tribute or we'll strip your foundry for scrap." },
                 { fid: "faction_d", rival: "faction_b", name: "Apex Zaibatsu", leader: "Director Renzo Takahashi", title: "Executive Zero", spr: spr_portrait_renzo, msg: "Your unauthorized chassis proliferation violates Zaibatsu patent sovereignty. Settle the licensing penalty now or face hostile corporate liquidation." }
             ];
@@ -3108,7 +3179,7 @@ end_turn = function() {
         obj_NemesisManager.evaluate_corporate_espionage_turn();
     }
 
-    // Compact End-of-Turn Digest: collapse routine '* ' lines if > 2 while keeping urgent '! '/'★ ' alerts standalone
+    // Compact End-of-Turn Digest: collapse routine '* ' lines if > 2 while keeping urgent '! '/'* ' alerts standalone
     var _urgent_ev = [];
     var _routine_cnt = 0;
     for (var ei = 0; ei < array_length(last_turn_events); ei++) {
@@ -3136,6 +3207,7 @@ prep_sortie_squad = function() {
     var _assigned = scr_pilot_auto_assign_squad();
     var _repaired = 0;
     var _rep_cost = 0;
+    var _prep_rep_mult = get_difficulty_profile().repair_cost_mult;
     if (variable_struct_exists(inventory, "deployable_mechs")) {
         var _sidx = (variable_instance_exists(id, "selected_sortie_indices") && is_array(selected_sortie_indices)) ? selected_sortie_indices : [0, 1, 2, 3];
         for (var s = 0; s < min(4, array_length(_sidx)); s++) {
@@ -3144,7 +3216,7 @@ prep_sortie_squad = function() {
             var _m = inventory.deployable_mechs[_mi];
             var _cond = variable_struct_get(_m, "current_condition_pct") ?? 1.0;
             if (_cond < 0.99) {
-                var _c = max(500, floor((1.0 - _cond) * 8000));
+                var _c = max(500, floor((1.0 - _cond) * 8000 * _prep_rep_mult));
                 if (funds >= _c) {
                     funds -= _c;
                     _m.current_condition_pct = 1.0;
@@ -3505,7 +3577,7 @@ evaluate_campaign_victory = function() {
         _won_path = "MONOPOLIST";
         _v_title = "THE CORPORATE MONOPOLIST";
         _v_subtitle = "SUPREME MARKET HEGEMON & SHADOW SOVEREIGN";
-        _v_badge = "★ SOL MONOPOLY CHARTER RATIFIED ★";
+        _v_badge = "* SOL MONOPOLY CHARTER RATIFIED *";
         _v_quote = "Governments declare wars; accountants and armament syndicates determine who survives them.";
         _v_chronicle = "By ratifying mass-production replacement contracts across the solar system's rival superpowers, your private enterprise has monopolized the entire interplanetary arms trade. Terran legions, Jovian aerospace squadrons, and Martian trench garrisons now rely exclusively on warframes forged in your assembly bays. As their national treasuries pour into your coffers, you pull the strings of civilization without ever having to wear a crown.";
         _v_highlights = [
@@ -3550,7 +3622,7 @@ evaluate_campaign_victory = function() {
             _won_path = "WARLORD";
             _v_title = "THE SUPREME WARLORD HEGEMON";
             _v_subtitle = "ABSOLUTE MILITARY DOMINION ACROSS SOL";
-            _v_badge = "★ PAX HEGEMONIA: SOVEREIGN EMPIRE ★";
+            _v_badge = "* PAX HEGEMONIA: SOVEREIGN EMPIRE *";
             _v_quote = "Peace is not the absence of conflict; it is the absolute certainty of defeat for anyone who defies us.";
             _v_chronicle = "The great planetary armadas and colonial fleets have shattered against your veteran vanguard squadrons. From the orbital sky-hooks of Earth to the deep terraformed trenches of Olympus Mons, the sovereign banner of your Private Military Corporation flies unopposed. You have dismantled the old geopolitical order through steel, blood, and sheer tactical supremacy, establishing an ironclad era of Mercenary Pax Hegemonia.";
             _v_highlights = [
@@ -3577,7 +3649,7 @@ evaluate_campaign_victory = function() {
             _won_path = "ARCHEOTECH";
             _v_title = "THE ARCHEOTECH TRANSCENDENT";
             _v_subtitle = "SINGULARITY AWAKENED // ZERO-POINT DOMINION";
-            _v_badge = "★ TACHYON TRANSCENDENCE UNLOCKED ★";
+            _v_badge = "* TACHYON TRANSCENDENCE UNLOCKED *";
             _v_quote = "We no longer merely adapt to physics; we rewrite the baseline equations of combat.";
             _v_chronicle = "Through relentless metallurgical synthesis, crucible breakthroughs, and ancient Pre-War archeotech unsealing, your engineers have breached the threshold of conventional science. The USN-X Hephaestus has awakened its true form as a self-sustaining stellar forge, harnessing zero-point vacuum energy and instantaneous tachyon fold transit. Humanity's warlords gaze upward in terror and awe at a power that has rendered conventional weaponry obsolete.";
             _v_highlights = [
@@ -3599,7 +3671,7 @@ evaluate_campaign_victory = function() {
             _won_path = "CRISIS_SAVIOR";
             _v_title = "THE APEX CRISIS SAVIOR";
             _v_subtitle = "GUARDIAN OF SOL // EXISTENTIAL SHIELD";
-            _v_badge = "★ SOL CRISIS VANQUISHED ★";
+            _v_badge = "* SOL CRISIS VANQUISHED *";
             _v_quote = "When the machines turned and the sky caught fire, only the mercenaries stood between humanity and the abyss.";
             _v_chronicle = "When the automated planetary defense networks malfunctioned and unsealed rogue biomechanical superweapons in Era IV, planetary high commands abandoned their populations to chaos. Your PMC ace squadrons stood alone against the encroaching existential terror, launching daring sorties into the heart of the anomaly. Through unbreakable tactical discipline and masterwork firepower, you severed the crisis core, rescuing the Sol System from total extinction.";
             _v_highlights = [
@@ -3629,7 +3701,7 @@ evaluate_campaign_victory = function() {
             day: current_cycle_day
         };
 
-        array_push(last_turn_events, "★★ GRAND CAMPAIGN VICTORY ACHIEVED: " + _v_title + " ★★");
+        array_push(last_turn_events, "** GRAND CAMPAIGN VICTORY ACHIEVED: " + _v_title + " **");
         save_legacy_vault();
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.showing_victory_modal = true;
@@ -5191,7 +5263,7 @@ flag_bond_conflict_of_interest = function(_fid) {
     }
     if (_triggered && !_already_attacked) {
         if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing(_fid, -12);
-        array_push(last_turn_events, "! BOND DEFAULT: CONFLICT OF INTEREST — Attacked " + string_upper(_fid) + " while holding active War Bonds (-12 Standing, coupon voided)!");
+        array_push(last_turn_events, "! BOND DEFAULT: CONFLICT OF INTEREST - Attacked " + string_upper(_fid) + " while holding active War Bonds (-12 Standing, coupon voided)!");
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.show_toast("BOND CONFLICT OF INTEREST: -12 Standing & Coupon Voided!", c_red);
         }
@@ -5216,14 +5288,14 @@ tick_war_bonds = function() {
         if (_b.kind == "WAR_BOND") {
             if (_is_cap) {
                 _b.status = "DEFAULTED";
-                array_push(last_turn_events, "! BOND DEFAULT: " + string_upper(_fid) + " capitulated — Sovereign War Bond wiped out!");
+                array_push(last_turn_events, "! BOND DEFAULT: " + string_upper(_fid) + " capitulated - Sovereign War Bond wiped out!");
                 continue;
             }
             var _attacked_now = (array_get_index(battle_attacked_factions, _fid) != -1);
             var _voided = (_b.coupon_void_this_turn ?? false) || _attacked_now;
             if (_attacked_now && !(_b.coupon_void_this_turn ?? false)) {
                 _fm.modify_standing(_fid, -12);
-                array_push(last_turn_events, "! BOND DEFAULT: CONFLICT OF INTEREST — Attacked " + string_upper(_fid) + " (-12 Standing, coupon voided)!");
+                array_push(last_turn_events, "! BOND DEFAULT: CONFLICT OF INTEREST - Attacked " + string_upper(_fid) + " (-12 Standing, coupon voided)!");
             }
             _b.coupon_void_this_turn = false;
             if (_voided) {
@@ -5239,14 +5311,14 @@ tick_war_bonds = function() {
             if (_b.turns_remaining <= 0) {
                 add_funds(_b.principal_cr);
                 _b.status = "MATURED";
-                array_push(last_turn_events, "★ WAR BOND MATURED (" + string_upper(_fid) + "): +" + string(_b.principal_cr) + " Cr principal refunded!");
+                array_push(last_turn_events, "* WAR BOND MATURED (" + string_upper(_fid) + "): +" + string(_b.principal_cr) + " Cr principal refunded!");
             }
         } else if (_b.kind == "COLLAPSE_SHORT") {
             if (_is_cap) {
                 var _payout = floor(_b.principal_cr * 2.40);
                 add_funds(_payout);
                 _b.status = "MATURED";
-                array_push(last_turn_events, "★ COLLAPSE SHORT PAID (" + string_upper(_fid) + "): +" + string(_payout) + " Cr (2.4x capitulation payout)!");
+                array_push(last_turn_events, "* COLLAPSE SHORT PAID (" + string_upper(_fid) + "): +" + string(_payout) + " Cr (2.4x capitulation payout)!");
                 if (instance_exists(obj_HQTerminal)) {
                     obj_HQTerminal.show_toast("COLLAPSE SHORT PAID: +" + string(_payout) + " Cr!", c_yellow);
                 }
@@ -5422,7 +5494,7 @@ tick_subcontracts = function() {
             array_push(inventory.deployable_mechs, _new_mech);
             if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
             sync_sortie_ids();
-            array_push(last_turn_events, "★ SUBCONTRACT DELIVERED: " + _ord.unit_name + " transferred to Hangar!");
+            array_push(last_turn_events, "* SUBCONTRACT DELIVERED: " + _ord.unit_name + " transferred to Hangar!");
             if (instance_exists(obj_HQTerminal)) {
                 obj_HQTerminal.show_toast("SUBCONTRACT READY: " + _ord.unit_name + " delivered!", c_lime);
             }
@@ -5588,7 +5660,7 @@ tick_black_market_auction = function() {
                         installed_mech_id: ""
                     });
                 }
-                array_push(last_turn_events, "★ SHADOW AUCTION WON: Acquired " + black_market_auction.lot_name + " for " + string(black_market_auction.current_bid_cr) + " Cr!");
+                array_push(last_turn_events, "* SHADOW AUCTION WON: Acquired " + black_market_auction.lot_name + " for " + string(black_market_auction.current_bid_cr) + " Cr!");
                 if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("AUCTION WON: " + black_market_auction.lot_name + "!", c_lime);
             } else {
                 array_push(last_turn_events, "! SHADOW AUCTION FORFEIT: Insufficient funds to settle " + black_market_auction.lot_name + ".");
@@ -5712,7 +5784,7 @@ resolve_foundry_audit = function(_action) {
         }
         if (!is_undefined(_mp)) _mp.audit_cert_turns_left = 5;
         if (!is_undefined(_fm)) _fm.modify_standing(_au.faction_id, 6);
-        array_push(last_turn_events, "★ ISO-MIL SPEC CERTIFIED (" + _au.faction_name + "): +10% Royalty buff (5 turns), +6 Standing!");
+        array_push(last_turn_events, "* ISO-MIL SPEC CERTIFIED (" + _au.faction_name + "): +10% Royalty buff (5 turns), +6 Standing!");
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("AUDIT PASSED: +10% Royalties (5T) & +6 Standing!", c_lime);
         pending_foundry_audit = undefined;
         return true;
@@ -5733,7 +5805,7 @@ resolve_foundry_audit = function(_action) {
         if (irandom(99) < _chance) {
             if (!is_undefined(_mp)) _mp.audit_cert_turns_left = 5;
             if (!is_undefined(_fm)) _fm.modify_standing(_au.faction_id, 6);
-            array_push(last_turn_events, "★ TELEMETRY FALSIFIED (" + _au.faction_name + "): Passed audit (+10% Royalties 5T, +6 Standing)!");
+            array_push(last_turn_events, "* TELEMETRY FALSIFIED (" + _au.faction_name + "): Passed audit (+10% Royalties 5T, +6 Standing)!");
             if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TELEMETRY FALSIFIED: Audit cleared (+10% Royalties)!", c_lime);
         } else {
             funds = max(0, funds - 130000);
@@ -5879,9 +5951,7 @@ compute_base_campaign_score = function() {
 };
 
 compute_final_campaign_score = function(_base_score) {
-    var _diff_mult = 1.00;
-    if (campaign_difficulty == "STORY") _diff_mult = 0.75;
-    else if (campaign_difficulty == "IRONMAN") _diff_mult = 1.50;
+    var _diff_mult = get_difficulty_profile().hof_score_mult;
 
     var _mut_mult = 1.0;
     if (variable_instance_exists(id, "active_mutators") && is_array(active_mutators)) {
@@ -6099,7 +6169,7 @@ unseal_ancestral_heirlooms = function() {
         }
     }
     if (_did_unseal) {
-        array_push(last_turn_events, "★ ANCESTRAL HEIRLOOM UNSEALED: Crucible Tier 2+ restored 100% Legacy Prototype specs!");
+        array_push(last_turn_events, "* ANCESTRAL HEIRLOOM UNSEALED: Crucible Tier 2+ restored 100% Legacy Prototype specs!");
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ANCESTRAL BLUEPRINT UNSEALED TO 100%!", c_yellow);
     }
     return _did_unseal;
@@ -6280,7 +6350,7 @@ apply_ng_plus_legacy = function() {
     }
 
     unseal_ancestral_heirlooms();
-    array_push(last_turn_events, "★ NG+ LEGACY GEN-" + string(ng_plus_generation) + " IMPORTED: Ancestral Blueprint, Veteran Mentor & 2 Codex Alloys unlocked!");
+    array_push(last_turn_events, "* NG+ LEGACY GEN-" + string(ng_plus_generation) + " IMPORTED: Ancestral Blueprint, Veteran Mentor & 2 Codex Alloys unlocked!");
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("NG+ LEGACY INHERITED (ALL 3 HEIRLOOMS ACTIVE)!", c_yellow);
     }
@@ -6288,6 +6358,10 @@ apply_ng_plus_legacy = function() {
 };
 
 ensure_wave2_state();
+
+// Load and apply persistent user settings (volume, mute, fullscreen, combat speed, duels)
+scr_load_settings();
+scr_apply_settings();
 
 // Initialize Hearts of Iron IV style Technology Research Tree
 scr_research_init();

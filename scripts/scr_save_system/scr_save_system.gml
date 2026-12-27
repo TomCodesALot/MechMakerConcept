@@ -27,6 +27,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 current_cycle_day: obj_GameManager.current_cycle_day,
                 timeline_era: (variable_instance_exists(obj_GameManager, "timeline_era") ? obj_GameManager.timeline_era : 1),
                 campaign_difficulty: (variable_instance_exists(obj_GameManager, "campaign_difficulty") ? obj_GameManager.campaign_difficulty : "STANDARD"),
+                difficulty_starter_bonus_applied: (variable_instance_exists(obj_GameManager, "difficulty_starter_bonus_applied") ? obj_GameManager.difficulty_starter_bonus_applied : true),
                 total_sorties_won: (variable_instance_exists(obj_GameManager, "total_sorties_won") ? obj_GameManager.total_sorties_won : 0),
                 supply_starvation: (variable_instance_exists(obj_GameManager, "supply_starvation") ? obj_GameManager.supply_starvation : false),
                 time_speed: obj_GameManager.time_speed,
@@ -147,6 +148,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                         is_former_rival: variable_struct_get(_ch, "is_former_rival") ?? false,
                         former_rival_faction: variable_struct_get(_ch, "former_rival_faction") ?? "",
                         mech_bonds: variable_struct_get(_ch, "mech_bonds") ?? {},
+                        shared_sorties: variable_struct_get(_ch, "shared_sorties") ?? {},
                         combat_trauma_mode: variable_struct_get(_ch, "combat_trauma_mode") ?? "",
                         trauma_rehab_turns: variable_struct_get(_ch, "trauma_rehab_turns") ?? 0,
                         has_cyber_splice: variable_struct_get(_ch, "has_cyber_splice") ?? false,
@@ -402,6 +404,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                         if (variable_struct_exists(_st, "is_former_rival")) _ch.is_former_rival = _st.is_former_rival;
                         if (variable_struct_exists(_st, "former_rival_faction")) _ch.former_rival_faction = _st.former_rival_faction;
                         if (variable_struct_exists(_st, "mech_bonds")) _ch.mech_bonds = _st.mech_bonds;
+                        if (variable_struct_exists(_st, "shared_sorties") && is_struct(_st.shared_sorties)) _ch.shared_sorties = _st.shared_sorties;
+                        else _ch.shared_sorties = {};
                         if (variable_struct_exists(_st, "combat_trauma_mode")) _ch.combat_trauma_mode = _st.combat_trauma_mode;
                         else _ch.combat_trauma_mode = "";
                         if (variable_struct_exists(_st, "trauma_rehab_turns")) _ch.trauma_rehab_turns = _st.trauma_rehab_turns;
@@ -467,6 +471,11 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         if (instance_exists(obj_GameManager) && is_struct(variable_struct_get(_save_data, "game_state"))) {
             var _gs_diff = variable_struct_get(_save_data.game_state, "campaign_difficulty");
             if (is_string(_gs_diff)) obj_GameManager.campaign_difficulty = _gs_diff;
+            if (variable_struct_exists(_save_data.game_state, "difficulty_starter_bonus_applied")) {
+                obj_GameManager.difficulty_starter_bonus_applied = bool(_save_data.game_state.difficulty_starter_bonus_applied);
+            } else {
+                obj_GameManager.difficulty_starter_bonus_applied = true;
+            }
         }
         if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_wave2_state")) {
             obj_GameManager.ensure_wave2_state();
@@ -514,4 +523,229 @@ function scr_save_get_slot_meta(_slot_name) {
     } catch (_ex) {
         return { exists: false, slot: _slot_name };
     }
+}
+
+// =============================================================================
+// PERSISTENT USER SETTINGS SYSTEM (settings.json)
+// =============================================================================
+
+/// @function scr_get_default_settings()
+/// @description Returns the canonical default settings struct with all 9 persistent keys.
+function scr_get_default_settings() {
+    return {
+        master_volume: 1.0,
+        bgm_volume: 0.48,
+        sfx_volume: 0.85,
+        master_muted: true,
+        bgm_muted: false,
+        sfx_muted: false,
+        fullscreen: false,
+        combat_speed: 1.0,
+        duels_enabled: true
+    };
+}
+
+/// @function scr_load_settings()
+/// @description Loads settings.json (with legacy audio_prefs.json read-only migration fallback), clamps ranges, and caches global.game_settings.
+function scr_load_settings() {
+    var _cfg = scr_get_default_settings();
+    var _migrated_from_legacy = false;
+    try {
+        var _loaded_struct = undefined;
+        if (file_exists("settings.json")) {
+            var _f_set = file_text_open_read("settings.json");
+            if (_f_set != -1) {
+                var _raw_set = file_text_read_string(_f_set);
+                file_text_close(_f_set);
+                var _parsed_set = json_parse(_raw_set);
+                if (is_struct(_parsed_set)) _loaded_struct = _parsed_set;
+            }
+        } else if (file_exists("audio_prefs.json")) {
+            var _f_leg = file_text_open_read("audio_prefs.json");
+            if (_f_leg != -1) {
+                var _raw_leg = file_text_read_string(_f_leg);
+                file_text_close(_f_leg);
+                var _parsed_leg = json_parse(_raw_leg);
+                if (is_struct(_parsed_leg)) {
+                    _loaded_struct = _parsed_leg;
+                    _migrated_from_legacy = true;
+                }
+            }
+        }
+
+        if (is_struct(_loaded_struct)) {
+            if (variable_struct_exists(_loaded_struct, "master_volume") && is_numeric(_loaded_struct.master_volume)) {
+                _cfg.master_volume = clamp(_loaded_struct.master_volume, 0.0, 1.0);
+            }
+            if (variable_struct_exists(_loaded_struct, "bgm_volume") && is_numeric(_loaded_struct.bgm_volume)) {
+                _cfg.bgm_volume = clamp(_loaded_struct.bgm_volume, 0.0, 1.0);
+            }
+            if (variable_struct_exists(_loaded_struct, "sfx_volume") && is_numeric(_loaded_struct.sfx_volume)) {
+                _cfg.sfx_volume = clamp(_loaded_struct.sfx_volume, 0.0, 1.0);
+            }
+            if (variable_struct_exists(_loaded_struct, "master_muted") && is_bool(_loaded_struct.master_muted)) {
+                _cfg.master_muted = _loaded_struct.master_muted;
+            }
+            if (variable_struct_exists(_loaded_struct, "bgm_muted") && is_bool(_loaded_struct.bgm_muted)) {
+                _cfg.bgm_muted = _loaded_struct.bgm_muted;
+            }
+            if (variable_struct_exists(_loaded_struct, "sfx_muted") && is_bool(_loaded_struct.sfx_muted)) {
+                _cfg.sfx_muted = _loaded_struct.sfx_muted;
+            }
+            if (variable_struct_exists(_loaded_struct, "fullscreen") && is_bool(_loaded_struct.fullscreen)) {
+                _cfg.fullscreen = _loaded_struct.fullscreen;
+            }
+            if (variable_struct_exists(_loaded_struct, "combat_speed") && is_numeric(_loaded_struct.combat_speed)) {
+                var _cs_val = _loaded_struct.combat_speed;
+                _cfg.combat_speed = (_cs_val >= 1.75) ? 2.0 : ((_cs_val >= 1.25) ? 1.5 : 1.0);
+            }
+            if (variable_struct_exists(_loaded_struct, "duels_enabled") && is_bool(_loaded_struct.duels_enabled)) {
+                _cfg.duels_enabled = _loaded_struct.duels_enabled;
+            }
+        }
+    } catch (_ex_load) {
+        show_debug_message("[scr_load_settings] Load warning: " + string(_ex_load));
+    }
+
+    global.game_settings = _cfg;
+
+    if (_migrated_from_legacy) {
+        try {
+            var _f_mig = file_text_open_write("settings.json");
+            if (_f_mig != -1) {
+                file_text_write_string(_f_mig, json_stringify(_cfg));
+                file_text_close(_f_mig);
+            }
+        } catch (_ex_mig) {
+            show_debug_message("[scr_load_settings] Legacy migration write warning: " + string(_ex_mig));
+        }
+    }
+    return _cfg;
+}
+
+/// @function scr_save_settings(_partial_struct)
+/// @description Merges live existing manager states + optional partial overrides and writes settings.json safely.
+function scr_save_settings(_partial_struct = undefined) {
+    if (!variable_global_exists("game_settings") || !is_struct(global.game_settings)) {
+        scr_load_settings();
+    }
+    var _cfg = global.game_settings;
+    var _defs = scr_get_default_settings();
+    var _dkeys = variable_struct_get_names(_defs);
+    for (var _di = 0; _di < array_length(_dkeys); _di++) {
+        var _dk = _dkeys[_di];
+        if (!variable_struct_exists(_cfg, _dk)) {
+            variable_struct_set(_cfg, _dk, variable_struct_get(_defs, _dk));
+        }
+    }
+
+    // Cross-room non-clobbering merge: only sync from managers that currently exist
+    if (instance_exists(obj_AudioManager)) {
+        var _am = instance_find(obj_AudioManager, 0);
+        if (_am != noone) {
+            _cfg.master_volume = clamp(_am.master_volume, 0.0, 1.0);
+            _cfg.bgm_volume = clamp(_am.bgm_volume, 0.0, 1.0);
+            _cfg.sfx_volume = clamp(_am.sfx_volume, 0.0, 1.0);
+            _cfg.master_muted = bool(_am.master_muted);
+            _cfg.bgm_muted = bool(_am.bgm_muted);
+            _cfg.sfx_muted = bool(_am.sfx_muted);
+        }
+    }
+    if (instance_exists(obj_BattleManager)) {
+        var _bm = instance_find(obj_BattleManager, 0);
+        if (_bm != noone) {
+            if (variable_instance_exists(_bm, "cinematic_combat_enabled")) {
+                _cfg.duels_enabled = bool(_bm.cinematic_combat_enabled);
+            }
+            if (variable_instance_exists(_bm, "combat_speed") && is_numeric(_bm.combat_speed)) {
+                var _bcs = _bm.combat_speed;
+                _cfg.combat_speed = (_bcs >= 1.75) ? 2.0 : ((_bcs >= 1.25) ? 1.5 : 1.0);
+            }
+        }
+    }
+
+    // Merge explicit partial overrides on top
+    if (is_struct(_partial_struct)) {
+        if (variable_struct_exists(_partial_struct, "master_volume") && is_numeric(_partial_struct.master_volume)) {
+            _cfg.master_volume = clamp(_partial_struct.master_volume, 0.0, 1.0);
+        }
+        if (variable_struct_exists(_partial_struct, "bgm_volume") && is_numeric(_partial_struct.bgm_volume)) {
+            _cfg.bgm_volume = clamp(_partial_struct.bgm_volume, 0.0, 1.0);
+        }
+        if (variable_struct_exists(_partial_struct, "sfx_volume") && is_numeric(_partial_struct.sfx_volume)) {
+            _cfg.sfx_volume = clamp(_partial_struct.sfx_volume, 0.0, 1.0);
+        }
+        if (variable_struct_exists(_partial_struct, "master_muted") && is_bool(_partial_struct.master_muted)) {
+            _cfg.master_muted = _partial_struct.master_muted;
+        }
+        if (variable_struct_exists(_partial_struct, "bgm_muted") && is_bool(_partial_struct.bgm_muted)) {
+            _cfg.bgm_muted = _partial_struct.bgm_muted;
+        }
+        if (variable_struct_exists(_partial_struct, "sfx_muted") && is_bool(_partial_struct.sfx_muted)) {
+            _cfg.sfx_muted = _partial_struct.sfx_muted;
+        }
+        if (variable_struct_exists(_partial_struct, "fullscreen") && is_bool(_partial_struct.fullscreen)) {
+            _cfg.fullscreen = _partial_struct.fullscreen;
+        }
+        if (variable_struct_exists(_partial_struct, "combat_speed") && is_numeric(_partial_struct.combat_speed)) {
+            var _pcs = _partial_struct.combat_speed;
+            _cfg.combat_speed = (_pcs >= 1.75) ? 2.0 : ((_pcs >= 1.25) ? 1.5 : 1.0);
+        }
+        if (variable_struct_exists(_partial_struct, "duels_enabled") && is_bool(_partial_struct.duels_enabled)) {
+            _cfg.duels_enabled = _partial_struct.duels_enabled;
+        }
+    }
+
+    global.game_settings = _cfg;
+
+    try {
+        var _fw = file_text_open_write("settings.json");
+        if (_fw != -1) {
+            file_text_write_string(_fw, json_stringify(_cfg));
+            file_text_close(_fw);
+            return true;
+        }
+    } catch (_ex_save) {
+        show_debug_message("[scr_save_settings] Save warning: " + string(_ex_save));
+    }
+    return false;
+}
+
+/// @function scr_apply_settings()
+/// @description Applies global.game_settings to AudioManager, display fullscreen, and BattleManager.
+function scr_apply_settings() {
+    if (!variable_global_exists("game_settings") || !is_struct(global.game_settings)) {
+        scr_load_settings();
+    }
+    var _cfg = global.game_settings;
+
+    if (instance_exists(obj_AudioManager)) {
+        var _am = instance_find(obj_AudioManager, 0);
+        if (_am != noone) {
+            _am.master_volume = clamp(_cfg.master_volume, 0.0, 1.0);
+            _am.bgm_volume = clamp(_cfg.bgm_volume, 0.0, 1.0);
+            _am.sfx_volume = clamp(_cfg.sfx_volume, 0.0, 1.0);
+            _am.master_muted = bool(_cfg.master_muted);
+            _am.bgm_muted = bool(_cfg.bgm_muted);
+            _am.sfx_muted = bool(_cfg.sfx_muted);
+            audio_master_gain(_am.master_muted ? 0.0 : _am.master_volume);
+            if (variable_instance_exists(_am, "current_bgm_inst") && _am.current_bgm_inst != noone && audio_is_playing(_am.current_bgm_inst)) {
+                var _df = variable_instance_exists(_am, "duck_factor") ? _am.duck_factor : 1.0;
+                audio_sound_gain(_am.current_bgm_inst, (_am.master_muted || _am.bgm_muted) ? 0.0 : (_am.bgm_volume * _df), 60);
+            }
+        }
+    }
+
+    if (window_get_fullscreen() != _cfg.fullscreen) {
+        window_set_fullscreen(_cfg.fullscreen);
+    }
+
+    if (instance_exists(obj_BattleManager)) {
+        var _bm = instance_find(obj_BattleManager, 0);
+        if (_bm != noone) {
+            _bm.cinematic_combat_enabled = bool(_cfg.duels_enabled);
+            _bm.combat_speed = _cfg.combat_speed;
+        }
+    }
+    return true;
 }
