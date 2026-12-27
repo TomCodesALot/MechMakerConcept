@@ -32,7 +32,11 @@ trigger: always_on
    - Master attacker sprites must face 3/4 FRONT-RIGHT (`xscale = 1` faces right; `xscale = -1` faces left for defenders).
    - Ensure decals and text are not mirrored into backwards nonsense when sprites are flipped.
 
-5. **Formal Review Verdict**:
+5. **IP Originality & Copyright-Safety Gate (MANDATORY LEGAL AUDIT)**:
+   - **REJECT IMMEDIATELY** any sprite whose silhouette, head, or signature parts look legally derivative of copyrighted mecha franchises (e.g., Bandai/Sunrise *Mobile Suit Gundam* — **NO** Zaku dome + snout + power hoses + spiked ball pauldron + flat shoulder shield combos; **NO** Gundam V-fin + red chin + blue/white/red chest vents; **NO** Evangelion shoulder pylons; **NO** 1:1 BattleTech/Macross clones).
+   - Every *Iron Vanguard* mobile suit must read as a **100% original hard-sci-fi industrial military war machine** (sloped ERA reactive armor blocks, riveted steel housings, recessed sensor slits/optics, grounded hydraulic pistons, and bespoke faction heraldry).
+
+6. **Formal Review Verdict**:
    - When reviewing any sprite suite, deliver an explicit verdict: `[APPROVED]` or `[REJECTED]`.
    - If `[REJECTED]`, detail the exact visual clipping, perspective flaw, or silhouette failure and provide precise corrective direction for the Technical Animator.
 
