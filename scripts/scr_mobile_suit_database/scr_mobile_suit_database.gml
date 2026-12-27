@@ -53,16 +53,16 @@ function scr_ms_db_get_roster() {
          spr_ms_centurion_idle, spr_ms_centurion_back_idle, "Twin-Linked 35mm Heavy Chain Vulcan", "ROTARY_VULCAN", 650, 30, 2, "Shock Assault & Frontal Breach", "", "High-Frequency Thermal Gladius & Tower Shield", spr_ms_centurion_boost, spr_ms_centurion_attack_melee, spr_ms_centurion_fire_chaingun, spr_ms_centurion_destroyed, spr_ms_centurion_idle_damaged, spr_ms_centurion_hit_kinetic);
 
     _add("ms_terran_ballista_04", "TH-M04 Ballista", "faction_a", "MOBILE_SUIT", "tread", "alloy_vanguard_comp",
-         spr_ms_ballista_idle, spr_ms_ballista_back_idle, "Dual 180mm Long-Range Recoil Howitzers", "BALLISTIC", 620, 28, 2, "Saturated Over-the-Horizon Bombardment", "", "Twin 40mm Bofors & Ground Anchor Spades");
+         spr_ms_ballista_idle, spr_ms_ballista_back_idle, "Dual 180mm Long-Range Recoil Howitzers", "BALLISTIC", 620, 28, 2, "Saturated Over-the-Horizon Bombardment", "", "Twin 40mm Bofors & Ground Anchor Spades", -1, spr_ms_ballista_attack_melee, spr_ms_ballista_fire, -1, -1, spr_ms_ballista_hit_kinetic);
 
     _add("ms_terran_trenchcoat_09", "TH-T09 Trenchcoat", "faction_a", "MOBILE_SUIT", "biped", "alloy_vanguard_comp",
-         spr_ms_trenchcoat_idle, spr_ms_trenchcoat_back_idle, "Type-9 12-Gauge Solid Combat Shotgun", "BALLISTIC", 600, 26, 2, "Close-Quarters Domed City Brawler", "", "Pneumatic Breaching Mattock & Mantlet");
+         spr_ms_trenchcoat_idle, spr_ms_trenchcoat_back_idle, "Type-9 12-Gauge Solid Combat Shotgun", "BALLISTIC", 600, 26, 2, "Close-Quarters Domed City Brawler", "", "Pneumatic Breaching Mattock & Mantlet", -1, spr_ms_trenchcoat_attack_melee, spr_ms_trenchcoat_fire, -1, -1, spr_ms_trenchcoat_hit_kinetic);
 
     _add("ms_terran_siegebreaker_01", "TH-S01 Siegebreaker", "faction_a", "MOBILE_SUIT", "tread", "alloy_adamantine_carbide",
-         spr_ms_siegebreaker_anchor, spr_ms_siegebreaker_anchor, "Twin 280mm Heavy Siege Cannons", "BALLISTIC", 1150, 65, 3, "Planetary Bombardment & Anti-Warship", "", "Coaxial 30mm Vulcan & Hydraulic Bulldozer Prow", -1, -1, spr_ms_siegebreaker_fire);
+         spr_ms_siegebreaker_anchor, spr_ms_siegebreaker_anchor, "Twin 280mm Heavy Siege Cannons", "BALLISTIC", 1150, 65, 3, "Planetary Bombardment & Anti-Warship", "", "Coaxial 30mm Vulcan & Hydraulic Bulldozer Prow", -1, spr_ms_siegebreaker_attack_melee, spr_ms_siegebreaker_fire, -1, -1, spr_ms_siegebreaker_hit_kinetic);
 
     _add("ms_terran_titan_04", "TH-X04 Titan Prime", "faction_a", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_titan_proto, spr_ms_titan_proto_back_idle, "320mm Hyper-Kinetic Shoulder Railcannon", "BALLISTIC", 980, 55, 3, "Super-Heavy Pre-War Dreadnought Prototype", "", "Thermal Breaker Maul & Fortress Barrier");
+         spr_ms_titan_proto, spr_ms_titan_proto_back_idle, "320mm Hyper-Kinetic Shoulder Railcannon", "BALLISTIC", 980, 55, 3, "Super-Heavy Pre-War Dreadnought Prototype", "", "Thermal Breaker Maul & Fortress Barrier", -1, spr_ms_titan_proto_attack_melee, spr_ms_titan_proto_fire, -1, -1, spr_ms_titan_proto_hit_kinetic);
 
     // =========================================================================
     // 3. OUTER COLONY LEAGUE (faction_b) - 6 CANONICAL MOBILE SUITS

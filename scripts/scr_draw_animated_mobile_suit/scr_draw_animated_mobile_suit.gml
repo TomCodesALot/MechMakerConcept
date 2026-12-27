@@ -136,9 +136,9 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("zaibatsu_drone_jet", _sid) > 0 || string_pos("drone_jet", _sid) > 0) {
         _mx_off = 68; _my_off = -32; _ex_off = 36; _ey_off = -43;
     } else if (string_pos("ballista", _sid) > 0) {
-        _mx_off = 30; _my_off = -111; _ex_off = 10; _ey_off = -108;
+        _mx_off = 41; _my_off = -109; _ex_off = 14; _ey_off = -100;
     } else if (string_pos("trenchcoat", _sid) > 0) {
-        _mx_off = 46; _my_off = -95; _ex_off = 18; _ey_off = -92;
+        _mx_off = 50; _my_off = -81; _ex_off = 0; _ey_off = -81;
     } else if (string_pos("centurion", _sid) > 0) {
         _mx_off = 39; _my_off = -93; _ex_off = 18; _ey_off = -90;
     } else if (string_pos("ironclad", _sid) > 0) {
@@ -150,7 +150,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("aegis", _sid) > 0 || string_pos("custom_biped", _sid) > 0 || string_pos("vanguard_heavy", _sid) > 0 || string_pos("pmc_01", _sid) > 0 || string_pos("hephaestus", _sid) > 0) {
         _mx_off = 47; _my_off = -80; _ex_off = 18; _ey_off = -82;
     } else if (string_pos("siegebreaker", _sid) > 0 || string_pos("behemoth", _sid) > 0) {
-        _mx_off = 43; _my_off = -83; _ex_off = 14; _ey_off = -86;
+        _mx_off = 60; _my_off = -116; _ex_off = 22; _ey_off = -108;
     } else if (string_pos("stratos", _sid) > 0 || string_pos("custom_aero", _sid) > 0 || string_pos("pmc_03", _sid) > 0) {
         _mx_off = 47; _my_off = -50; _ex_off = 14; _ey_off = -54;
     } else if (string_pos("aether", _sid) > 0 || string_pos("kamaitachi", _sid) > 0 || string_pos("muramasa", _sid) > 0 || string_pos("pmc_04", _sid) > 0 || string_pos("zephyr", _sid) > 0 || string_pos("sylph_01", _sid) > 0) {
@@ -162,7 +162,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("tread", _sid) > 0 || string_pos("gorgon", _sid) > 0) {
         _mx_off = 52; _my_off = -78; _ex_off = 20; _ey_off = -80;
     } else if (string_pos("titan", _sid) > 0 || string_pos("juggernaut", _sid) > 0) {
-        _mx_off = 42; _my_off = -106; _ex_off = 10; _ey_off = -108;
+        _mx_off = 39; _my_off = -124; _ex_off = 8; _ey_off = -112;
     } else if (string_pos("oberon", _sid) > 0) {
         _mx_off = 52; _my_off = -85; _ex_off = 18; _ey_off = -88;
     } else if (string_pos("bloodhound", _sid) > 0) {
