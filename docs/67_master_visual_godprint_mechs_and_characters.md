@@ -46,6 +46,9 @@
 | `spr_veh_colony_stiletto_idle` | **Colony Stiletto** | Era-0 Space Interceptor | Pearl-white & ice-teal sleek zero-G space fighter, emerald canopy, gold wing trim, twin pulse cannons. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_veh_colony_dart_idle` | **Colony Dart** | Era-0 Assault Shuttle | Teal-blue & ceramic-white compact orbital gun-pod, emerald canopy, twin underslung autocannons. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_veh_syndicate_chopper_idle` | **Syndicate Chopper** | Era-0 Pirate Gunship | Burnt rust-orange & gunmetal scrap-armored attack chopper, amber visor, hazard stripes, side rotary minigun & rocket pods. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_syndicate_bomber_idle` | **Syndicate Bomber** | Era-0 Pirate Heavy Bomber | Rust-orange & charcoal twin-turbofan heavy bomber, amber canopy, hazard stripes, nose twin-autocannons & cluster bomb racks. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_zaibatsu_rotor_idle` | **Zaibatsu Rotor** | Era-0 Stealth Tilt-Rotor VTOL | Obsidian-indigo corporate stealth VTOL with twin enclosed ducted fan rings, cyan canopy visor & chin rail-turret. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_zaibatsu_drone_jet_idle` | **Zaibatsu Drone Jet** | Era-0 Unmanned Stealth UCAV | Obsidian-indigo cranked-kite unmanned combat drone with glowing electric-cyan AI sensor slit, gold stripes & rail-dart pods. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_ms_centurion_idle` | **TH-C02 Centurion** | Shock Breacher | Spartan crest head, rotary chain vulcan / thermal gladius, heavy tower shield braced low. | ⏳ Queued (Wave C) |
 
 ### B. Terran Coalition (`faction_a`)
