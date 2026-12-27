@@ -376,8 +376,10 @@ advance_war_demographics_turn = function() {
         }
         // Compute live War Score weight (Territory + Manpower Ratio + Industrial Scale)
         var _sec_cnt = 0;
-        for (var _ti = 0; _ti < array_length(territory_database); _ti++) {
-            if (territory_database[_ti].controlling_faction == _fk) _sec_cnt++;
+        var _td_keys = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
+        for (var _ti = 0; _ti < array_length(_td_keys); _ti++) {
+            var _td_node = variable_struct_get(territory_database, _td_keys[_ti]);
+            if (is_struct(_td_node) && _td_node.controlling_faction == _fk) _sec_cnt++;
         }
         var _mp_rat = _wd.capitulated ? 0.0 : clamp(_wd.mp_m / max(1.0, _wd.mp_max_m), 0.0, 1.0);
         _raw_scores[_i] = max(1, (_sec_cnt * 12) + (_mp_rat * 25) + ((_wd.pop_m / 1000.0) * 3));
@@ -388,6 +390,16 @@ advance_war_demographics_turn = function() {
         _wd2.war_score = round((_raw_scores[_j] / _tot_sc) * 100);
     }
     evaluate_arms_race_and_embargoes();
+};
+
+// Pass H: Persistent Subcontract Arms Race Heat
+subcontract_arms_race_heat = {
+    faction_a: 0,
+    faction_b: 0,
+    faction_c: 0,
+    faction_d: 0,
+    faction_e: 0,
+    faction_f: 0
 };
 
 // Pass C: Superpower Arms Race Index & Trade Embargo / Ultimatum Engine
@@ -418,6 +430,13 @@ lift_faction_embargo = function(_fk, _tribute_cr = 35000) {
 };
 
 evaluate_arms_race_and_embargoes = function() {
+    ensure_wave2_faction_state();
+    var _rapid_heat = 0;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators)) {
+        if (array_get_index(obj_GameManager.active_mutators, "RAPID_ARMS_RACE") != -1) {
+            _rapid_heat = 12;
+        }
+    }
     var _ar_keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
     for (var i = 0; i < array_length(_ar_keys); i++) {
         var _fk = _ar_keys[i];
@@ -431,7 +450,21 @@ evaluate_arms_race_and_embargoes = function() {
             var _pe = _fobj.primary_enemy_id;
             _enemy_armed = (variable_struct_exists(mass_production_contracts, _pe) && variable_struct_get(mass_production_contracts, _pe).replaced);
         }
-        _ar.index = clamp(floor(_ms * 0.75 + (_armed ? 14 : 0) + (_enemy_armed ? 18 : 0) + irandom_range(-2, 4)), 10, 100);
+        var _sub_heat = variable_struct_exists(subcontract_arms_race_heat, _fk) ? (variable_struct_get(subcontract_arms_race_heat, _fk) ?? 0) : 0;
+        _ar.index = clamp(floor(_ms * 0.75 + (_armed ? 14 : 0) + (_enemy_armed ? 18 : 0) + _sub_heat + _rapid_heat + irandom_range(-2, 4)), 10, 100);
+        var _has_active_sub = false;
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "subcontract_orders") && is_array(obj_GameManager.subcontract_orders)) {
+            for (var _si = 0; _si < array_length(obj_GameManager.subcontract_orders); _si++) {
+                var _sord = obj_GameManager.subcontract_orders[_si];
+                if (is_struct(_sord) && (variable_struct_get(_sord, "faction_id") ?? "") == _fk) {
+                    _has_active_sub = true;
+                    break;
+                }
+            }
+        }
+        if (!_has_active_sub && _sub_heat > 0) {
+            variable_struct_set(subcontract_arms_race_heat, _fk, max(0, _sub_heat - 2));
+        }
         if (_ar.embargo && _ar.ultimatum_turns > 0) {
             _ar.ultimatum_turns -= 1;
         }
@@ -452,14 +485,18 @@ resolve_peace_settlement = function(_choice) {
     var _ps = pending_peace_settlement;
     var _fid = _ps.faction_id;
     var _wd = variable_struct_exists(war_demographics, _fid) ? variable_struct_get(war_demographics, _fid) : undefined;
+    var _t_keys_ps = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
 
     if (_choice == 1) {
         // Annex 1-2 prime sectors for PMC (requires >= 20% PMC War Contribution)
         if (pmc_war_contribution < 20) return { ok: false, msg: "NEED >= 20% PMC WAR CONTRIBUTION TO ANNEX SECTORS!" };
         var _annexed = 0;
-        for (var _ai = 0; _ai < array_length(territory_database) && _annexed < 2; _ai++) {
-            if (territory_database[_ai].controlling_faction == _fid) {
-                territory_database[_ai].controlling_faction = "pmc";
+        for (var _ai = 0; _ai < array_length(_t_keys_ps) && _annexed < 2; _ai++) {
+            var _tk_a = _t_keys_ps[_ai];
+            if (_tk_a == "space_kepler_haven") continue;
+            var _tn_a = variable_struct_get(territory_database, _tk_a);
+            if (is_struct(_tn_a) && _tn_a.controlling_faction == _fid) {
+                _tn_a.controlling_faction = "pmc";
                 _annexed++;
             }
         }
@@ -470,9 +507,12 @@ resolve_peace_settlement = function(_choice) {
         // Auction surrendered sectors to highest superpower bidder (+250k Cr)
         if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(250000);
         var _buyer = (_fid == "faction_a") ? "faction_b" : "faction_a";
-        for (var _bi = 0; _bi < array_length(territory_database); _bi++) {
-            if (territory_database[_bi].controlling_faction == _fid) {
-                territory_database[_bi].controlling_faction = _buyer;
+        for (var _bi = 0; _bi < array_length(_t_keys_ps); _bi++) {
+            var _tk_b = _t_keys_ps[_bi];
+            if (_tk_b == "space_kepler_haven") continue;
+            var _tn_b = variable_struct_get(territory_database, _tk_b);
+            if (is_struct(_tn_b) && _tn_b.controlling_faction == _fid) {
+                _tn_b.controlling_faction = _buyer;
             }
         }
         scr_territory_recalculate_control_percentages();
@@ -510,7 +550,11 @@ mass_production_contracts = {
         active_frontline_units: 0,
         block_level: 1,
         req_armor: 180,
-        req_power: 8
+        req_power: 8,
+        corridor_integrity: 100,
+        smuggler_charter_active: false,
+        audit_cert_turns_left: 0,
+        last_audit_turn: 0
     },
     faction_b: {
         faction_id: "faction_b",
@@ -529,7 +573,11 @@ mass_production_contracts = {
         adoption_stage: "UNADOPTED",
         tooling_turns_remaining: 2,
         active_frontline_units: 0,
-        block_level: 1
+        block_level: 1,
+        corridor_integrity: 100,
+        smuggler_charter_active: false,
+        audit_cert_turns_left: 0,
+        last_audit_turn: 0
     },
     faction_c: {
         faction_id: "faction_c",
@@ -548,7 +596,11 @@ mass_production_contracts = {
         adoption_stage: "UNADOPTED",
         tooling_turns_remaining: 2,
         active_frontline_units: 0,
-        block_level: 1
+        block_level: 1,
+        corridor_integrity: 100,
+        smuggler_charter_active: false,
+        audit_cert_turns_left: 0,
+        last_audit_turn: 0
     },
     faction_d: {
         faction_id: "faction_d",
@@ -567,7 +619,11 @@ mass_production_contracts = {
         adoption_stage: "UNADOPTED",
         tooling_turns_remaining: 2,
         active_frontline_units: 0,
-        block_level: 1
+        block_level: 1,
+        corridor_integrity: 100,
+        smuggler_charter_active: false,
+        audit_cert_turns_left: 0,
+        last_audit_turn: 0
     },
     faction_e: {
         faction_id: "faction_e",
@@ -586,7 +642,11 @@ mass_production_contracts = {
         adoption_stage: "UNADOPTED",
         tooling_turns_remaining: 2,
         active_frontline_units: 0,
-        block_level: 1
+        block_level: 1,
+        corridor_integrity: 100,
+        smuggler_charter_active: false,
+        audit_cert_turns_left: 0,
+        last_audit_turn: 0
     },
     faction_f: {
         faction_id: "faction_f",
@@ -605,8 +665,375 @@ mass_production_contracts = {
         adoption_stage: "UNADOPTED",
         tooling_turns_remaining: 2,
         active_frontline_units: 0,
-        block_level: 1
+        block_level: 1,
+        corridor_integrity: 100,
+        smuggler_charter_active: false,
+        audit_cert_turns_left: 0,
+        last_audit_turn: 0
     }
+};
+
+// Pass M: Multi-Polar Counter-Hegemony Bloc & Sol Peace Conference State
+counter_hegemony_bloc = {
+    active: false,
+    cohesion: 0,
+    member_factions: [],
+    peace_truce_turns_left: 0,
+    summit_resolved: false
+};
+pending_sol_peace_conference = false;
+peace_annex_only = false;
+salvage_double_active = false;
+
+ensure_wave2_faction_state = function() {
+    var _fids_w2 = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    if (!variable_instance_exists(id, "subcontract_arms_race_heat") || !is_struct(subcontract_arms_race_heat)) {
+        subcontract_arms_race_heat = { faction_a: 0, faction_b: 0, faction_c: 0, faction_d: 0, faction_e: 0, faction_f: 0 };
+    } else {
+        for (var _hi = 0; _hi < array_length(_fids_w2); _hi++) {
+            var _hfk = _fids_w2[_hi];
+            if (!variable_struct_exists(subcontract_arms_race_heat, _hfk)) {
+                variable_struct_set(subcontract_arms_race_heat, _hfk, 0);
+            }
+        }
+    }
+
+    if (variable_instance_exists(id, "mass_production_contracts") && is_struct(mass_production_contracts)) {
+        for (var _ci = 0; _ci < array_length(_fids_w2); _ci++) {
+            var _cfk = _fids_w2[_ci];
+            if (variable_struct_exists(mass_production_contracts, _cfk)) {
+                var _cmp = variable_struct_get(mass_production_contracts, _cfk);
+                if (is_struct(_cmp)) {
+                    if (!variable_struct_exists(_cmp, "corridor_integrity")) _cmp.corridor_integrity = 100;
+                    if (!variable_struct_exists(_cmp, "smuggler_charter_active")) _cmp.smuggler_charter_active = false;
+                    if (!variable_struct_exists(_cmp, "audit_cert_turns_left")) _cmp.audit_cert_turns_left = 0;
+                    if (!variable_struct_exists(_cmp, "last_audit_turn")) _cmp.last_audit_turn = 0;
+                }
+            }
+        }
+    }
+
+    if (!variable_instance_exists(id, "counter_hegemony_bloc") || !is_struct(counter_hegemony_bloc)) {
+        counter_hegemony_bloc = { active: false, cohesion: 0, member_factions: [], peace_truce_turns_left: 0, summit_resolved: false };
+    } else {
+        if (!variable_struct_exists(counter_hegemony_bloc, "active")) counter_hegemony_bloc.active = false;
+        if (!variable_struct_exists(counter_hegemony_bloc, "cohesion")) counter_hegemony_bloc.cohesion = 0;
+        if (!variable_struct_exists(counter_hegemony_bloc, "member_factions") || !is_array(counter_hegemony_bloc.member_factions)) counter_hegemony_bloc.member_factions = [];
+        if (!variable_struct_exists(counter_hegemony_bloc, "peace_truce_turns_left")) counter_hegemony_bloc.peace_truce_turns_left = 0;
+        if (!variable_struct_exists(counter_hegemony_bloc, "summit_resolved")) counter_hegemony_bloc.summit_resolved = false;
+    }
+
+    if (!variable_instance_exists(id, "pending_sol_peace_conference")) pending_sol_peace_conference = false;
+    if (!variable_instance_exists(id, "peace_annex_only")) peace_annex_only = false;
+    if (!variable_instance_exists(id, "salvage_double_active")) salvage_double_active = false;
+};
+
+tick_supply_corridors = function() {
+    ensure_wave2_faction_state();
+    var _fkeys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    var _tkeys = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
+    var _rkeys = is_struct(diplomatic_relations) ? variable_struct_get_names(diplomatic_relations) : [];
+    var _has_hop_fn = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_hephaestus_hop_dist"));
+
+    for (var _fi = 0; _fi < array_length(_fkeys); _fi++) {
+        var _fid = _fkeys[_fi];
+        if (!variable_struct_exists(mass_production_contracts, _fid)) continue;
+        var _mp = variable_struct_get(mass_production_contracts, _fid);
+        if (!is_struct(_mp) || !(variable_struct_get(_mp, "replaced") ?? false)) continue;
+        var _stg = variable_struct_get(_mp, "adoption_stage") ?? "UNADOPTED";
+        if (_stg != "ROLLOUT" && _stg != "MATURE") continue;
+
+        var _on_warfront = false;
+        var _heph_near = false;
+
+        for (var _ti = 0; _ti < array_length(_tkeys); _ti++) {
+            var _sec = variable_struct_get(territory_database, _tkeys[_ti]);
+            if (!is_struct(_sec) || !(variable_struct_get(_sec, "is_unlocked") ?? false)) continue;
+            if ((variable_struct_get(_sec, "controlling_faction") ?? "") != _fid) continue;
+
+            if (_has_hop_fn && obj_GameManager.get_hephaestus_hop_dist(_sec.id) <= 1) {
+                _heph_near = true;
+            }
+
+            if (!_on_warfront && variable_struct_exists(_sec, "connected_ids") && is_array(_sec.connected_ids)) {
+                for (var _ci = 0; _ci < array_length(_sec.connected_ids); _ci++) {
+                    var _nbr = scr_territory_get(_sec.connected_ids[_ci]);
+                    if (!is_undefined(_nbr) && (variable_struct_get(_nbr, "is_unlocked") ?? false)) {
+                        var _nfid = variable_struct_get(_nbr, "controlling_faction") ?? "";
+                        if (_nfid != "" && _nfid != _fid && _nfid != "pmc") {
+                            for (var _ri = 0; _ri < array_length(_rkeys); _ri++) {
+                                var _rel = variable_struct_get(diplomatic_relations, _rkeys[_ri]);
+                                if (is_struct(_rel) && _rel.state == "WAR") {
+                                    if ((_rel.faction_1 == _fid && _rel.faction_2 == _nfid) || (_rel.faction_1 == _nfid && _rel.faction_2 == _fid)) {
+                                        _on_warfront = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (_on_warfront) break;
+                }
+            }
+        }
+
+        var _high_arms_race = (variable_struct_exists(arms_race_state, _fid) && (variable_struct_get(arms_race_state, _fid).index >= 75));
+        if (_on_warfront || _high_arms_race) {
+            _mp.corridor_integrity = max(0, (_mp.corridor_integrity ?? 100) - 8);
+        }
+        if (_heph_near) {
+            _mp.corridor_integrity = min(100, (_mp.corridor_integrity ?? 100) + 20);
+        }
+    }
+};
+
+run_escort_drone_sweep = function(_fid) {
+    ensure_wave2_faction_state();
+    if (!variable_struct_exists(mass_production_contracts, _fid)) return false;
+    if (!instance_exists(obj_GameManager)) return false;
+    var _gm = obj_GameManager;
+    var _cur_trit = (variable_struct_exists(_gm, "inventory") && variable_struct_exists(_gm.inventory, "raw_materials") && variable_struct_exists(_gm.inventory.raw_materials, "mat_tritium")) ? _gm.inventory.raw_materials.mat_tritium : 0;
+    if (_gm.funds < 12000 || _cur_trit < 1) {
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("ESCORT SWEEP REQUIRES 12,000 Cr + 1x TRITIUM!", c_red);
+        }
+        return false;
+    }
+    _gm.funds -= 12000;
+    _gm.inventory.raw_materials.mat_tritium = _cur_trit - 1;
+    var _mp = variable_struct_get(mass_production_contracts, _fid);
+    _mp.corridor_integrity = min(100, (_mp.corridor_integrity ?? 100) + 30);
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("ESCORT DRONE SWEEP: " + _mp.faction_name + " Corridor Integrity -> " + string(_mp.corridor_integrity) + "%!", c_lime);
+    }
+    return true;
+};
+
+toggle_smuggler_charter = function(_fid) {
+    ensure_wave2_faction_state();
+    if (!variable_struct_exists(mass_production_contracts, _fid)) return false;
+    var _mp = variable_struct_get(mass_production_contracts, _fid);
+    if (_mp.smuggler_charter_active) {
+        _mp.smuggler_charter_active = false;
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("SMUGGLER CHARTER SUSPENDED: " + _mp.faction_name, c_yellow);
+        }
+        return true;
+    }
+    if (!is_faction_embargoed(_fid) || get_standing("faction_c") < -10) {
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("CHARTER DENIED: Requires active Embargo & Syndicate Rep >= -10!", c_red);
+        }
+        return false;
+    }
+    _mp.smuggler_charter_active = true;
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("SMUGGLER CHARTER ACTIVE (" + _mp.faction_name + "): 70% trade & royalty throughput restored!", c_aqua);
+    }
+    return true;
+};
+
+evaluate_counter_hegemony_bloc = function() {
+    ensure_wave2_faction_state();
+    if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
+        counter_hegemony_bloc.peace_truce_turns_left -= 1;
+    }
+
+    var _fkeys_all = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    var _factions_replaced = 0;
+    for (var _fi = 0; _fi < array_length(_fkeys_all); _fi++) {
+        var _fk = _fkeys_all[_fi];
+        if (variable_struct_exists(mass_production_contracts, _fk) && variable_struct_get(mass_production_contracts, _fk).replaced) {
+            _factions_replaced++;
+        }
+    }
+
+    var _pmc_pct = variable_struct_exists(territory_control, "pmc_pct") ? territory_control.pmc_pct : 0;
+    if (!counter_hegemony_bloc.active && (_pmc_pct >= 38 || _factions_replaced >= 2)) {
+        counter_hegemony_bloc.active = true;
+        add_diplomatic_cable("Solar Coalition Council", "All Factions", "COUNTER-HEGEMONY BLOC FORMED", "Superpowers have established a multi-polar containment pact against Iron Ridge PMC expansion.", "URGENT", "COLD_WAR");
+        if (instance_exists(obj_GameManager)) {
+            array_push(obj_GameManager.last_turn_events, "! COUNTER-HEGEMONY BLOC: Rival superpowers formed a containment pact against Iron Ridge PMC!");
+        }
+    }
+
+    if (!counter_hegemony_bloc.active) return;
+
+    var _member_pool = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+    var _members = [];
+    for (var _mi = 0; _mi < array_length(_member_pool); _mi++) {
+        var _mf = _member_pool[_mi];
+        var _is_cap = (variable_struct_exists(war_demographics, _mf) && (variable_struct_get(war_demographics, _mf).capitulated ?? false));
+        if (!_is_cap && get_standing(_mf) < 25) {
+            array_push(_members, _mf);
+        }
+    }
+    counter_hegemony_bloc.member_factions = _members;
+
+    if (_pmc_pct >= 38) {
+        counter_hegemony_bloc.cohesion = min(100, counter_hegemony_bloc.cohesion + 10);
+    }
+
+    if (counter_hegemony_bloc.cohesion >= 50 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "reverse_engineering_progress")) {
+        if (is_struct(obj_GameManager.reverse_engineering_progress)) {
+            var _re_keys = variable_struct_get_names(obj_GameManager.reverse_engineering_progress);
+            for (var _rei = 0; _rei < array_length(_re_keys); _rei++) {
+                var _rek = _re_keys[_rei];
+                var _rev = variable_struct_get(obj_GameManager.reverse_engineering_progress, _rek);
+                if (is_real(_rev)) {
+                    variable_struct_set(obj_GameManager.reverse_engineering_progress, _rek, min(100.0, _rev + 2.0));
+                }
+            }
+        } else if (is_real(obj_GameManager.reverse_engineering_progress)) {
+            obj_GameManager.reverse_engineering_progress = min(100.0, obj_GameManager.reverse_engineering_progress + 2.0);
+        }
+    }
+
+    if (counter_hegemony_bloc.cohesion >= 80) {
+        var _t_names = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
+        var _pmc_target_sec = undefined;
+        var _pmc_target_atk = (array_length(_members) > 0) ? _members[0] : "faction_a";
+
+        for (var _ti = 0; _ti < array_length(_t_names); _ti++) {
+            var _tsec = variable_struct_get(territory_database, _t_names[_ti]);
+            if (!is_struct(_tsec) || !(variable_struct_get(_tsec, "is_unlocked") ?? false)) continue;
+            var _towner = variable_struct_get(_tsec, "controlling_faction") ?? "";
+            if (array_get_index(_members, _towner) != -1 && scr_territory_is_frontline(_tsec.id)) {
+                _tsec.defense_rating = min(100, (_tsec.defense_rating ?? 70) + 10);
+            }
+            if (is_undefined(_pmc_target_sec) && _towner == "pmc" && scr_territory_is_frontline(_tsec.id)) {
+                _pmc_target_sec = _tsec;
+            }
+        }
+
+        if (counter_hegemony_bloc.peace_truce_turns_left <= 0 && instance_exists(obj_GameManager) && is_undefined(obj_GameManager.pending_sector_defense)) {
+            if (is_undefined(_pmc_target_sec) && is_struct(territory_database) && variable_struct_exists(territory_database, "space_kepler_haven")) {
+                _pmc_target_sec = territory_database.space_kepler_haven;
+            }
+            if (!is_undefined(_pmc_target_sec)) {
+                obj_GameManager.pending_sector_defense = {
+                    sector_id: _pmc_target_sec.id,
+                    sector_name: _pmc_target_sec.name,
+                    region: _pmc_target_sec.region,
+                    subregion: _pmc_target_sec.subregion,
+                    attacker_faction: _pmc_target_atk,
+                    defense_rating: _pmc_target_sec.defense_rating,
+                    garrison_unit: _pmc_target_sec.garrison_unit,
+                    is_dual_theater_counter_offensive: true
+                };
+                array_push(obj_GameManager.last_turn_events, "! DUAL-THEATER COUNTER-OFFENSIVE: Counter-Hegemony Bloc is assaulting " + _pmc_target_sec.name + "!");
+            }
+        }
+
+        if (pmc_war_contribution >= 50 && !counter_hegemony_bloc.summit_resolved) {
+            pending_sol_peace_conference = true;
+        }
+    }
+};
+
+resolve_sol_peace_summit = function(_choice) {
+    ensure_wave2_faction_state();
+    var _members = counter_hegemony_bloc.member_factions;
+
+    if (_choice == "SOL_CHARTER_FEDERATION") {
+        counter_hegemony_bloc.peace_truce_turns_left = 8;
+        counter_hegemony_bloc.summit_resolved = true;
+        peace_annex_only = true;
+        pending_sol_peace_conference = false;
+        for (var _mi = 0; _mi < array_length(_members); _mi++) {
+            modify_standing(_members[_mi], 25);
+        }
+        add_diplomatic_cable("Sol Peace Summit", "All Factions", "SOL CHARTER FEDERATION RATIFIED", "8-turn truce enacted across Sol. Hostilities frozen while peaceful annexations proceed.", "HIGH", "TRUCE");
+        return { ok: true, msg: "SOL CHARTER FEDERATION: 8-turn truce enacted (+25 Standing with Bloc signers; peaceful annexations only)!" };
+    } else if (_choice == "PARTITION_TREATY") {
+        var _reassigned = 0;
+        var _affected_factions = [];
+        var _t_names = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
+        for (var _pi = 0; _pi < array_length(_t_names) && _reassigned < 3; _pi++) {
+            var _tkey = _t_names[_pi];
+            if (_tkey == "space_kepler_haven") continue;
+            var _tsec = variable_struct_get(territory_database, _tkey);
+            if (!is_struct(_tsec) || !(variable_struct_get(_tsec, "is_unlocked") ?? false)) continue;
+            var _own = variable_struct_get(_tsec, "controlling_faction") ?? "";
+            if (array_get_index(_members, _own) != -1 && scr_territory_is_frontline(_tsec.id)) {
+                _tsec.controlling_faction = "pmc";
+                _reassigned++;
+                if (array_get_index(_affected_factions, _own) == -1) array_push(_affected_factions, _own);
+            }
+        }
+        if (_reassigned < 3) {
+            for (var _p2 = 0; _p2 < array_length(_t_names) && _reassigned < 3; _p2++) {
+                var _tkey2 = _t_names[_p2];
+                if (_tkey2 == "space_kepler_haven") continue;
+                var _tsec2 = variable_struct_get(territory_database, _tkey2);
+                if (!is_struct(_tsec2) || !(variable_struct_get(_tsec2, "is_unlocked") ?? false)) continue;
+                var _own2 = variable_struct_get(_tsec2, "controlling_faction") ?? "";
+                if (array_get_index(_members, _own2) != -1) {
+                    _tsec2.controlling_faction = "pmc";
+                    _reassigned++;
+                    if (array_get_index(_affected_factions, _own2) == -1) array_push(_affected_factions, _own2);
+                }
+            }
+        }
+        for (var _ai = 0; _ai < array_length(_affected_factions); _ai++) {
+            modify_standing(_affected_factions[_ai], -35);
+        }
+        counter_hegemony_bloc.cohesion = min(100, counter_hegemony_bloc.cohesion + 15);
+        counter_hegemony_bloc.summit_resolved = true;
+        pending_sol_peace_conference = false;
+        scr_territory_recalculate_control_percentages();
+        add_diplomatic_cable("Sol Peace Summit", "All Factions", "PARTITION TREATY SIGNED", "Redrew " + string(_reassigned) + " frontline sector(s) into Iron Ridge PMC sovereignty.", "URGENT", "COLD_WAR");
+        return { ok: true, msg: "PARTITION TREATY: Reassigned " + string(_reassigned) + " frontline sector(s) to PMC (-35 Rep with affected powers)!" };
+    } else if (_choice == "TOTAL_LIQUIDATION") {
+        counter_hegemony_bloc.summit_resolved = true;
+        pending_sol_peace_conference = false;
+        salvage_double_active = true;
+        if (instance_exists(obj_GameManager)) {
+            if (variable_struct_exists(obj_GameManager, "facilities") && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+                var _pilots = obj_GameManager.facilities.roster_pilots;
+                for (var _pli = 0; _pli < array_length(_pilots); _pli++) {
+                    var _pl = _pilots[_pli];
+                    if (is_struct(_pl) && ((variable_struct_get(_pl, "status") ?? "ACTIVE") == "ACTIVE")) {
+                        var _cur_res = variable_struct_exists(_pl, "resolve") ? _pl.resolve : 60;
+                        _pl.resolve = min(100, _cur_res + 15);
+                        if (variable_struct_exists(_pl, "morale")) {
+                            _pl.morale = min(100, _pl.morale + 15);
+                        }
+                    }
+                }
+            }
+            var _t_names2 = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
+            var _def_sec = undefined;
+            for (var _ti2 = 0; _ti2 < array_length(_t_names2); _ti2++) {
+                var _cand_s = variable_struct_get(territory_database, _t_names2[_ti2]);
+                if (is_struct(_cand_s) && (variable_struct_get(_cand_s, "is_unlocked") ?? false) && (variable_struct_get(_cand_s, "controlling_faction") ?? "") == "pmc" && scr_territory_is_frontline(_cand_s.id)) {
+                    _def_sec = _cand_s;
+                    break;
+                }
+            }
+            if (is_undefined(_def_sec) && is_struct(territory_database) && variable_struct_exists(territory_database, "space_kepler_haven")) {
+                _def_sec = territory_database.space_kepler_haven;
+            }
+            if (!is_undefined(_def_sec)) {
+                var _atk_f = (array_length(_members) > 0) ? _members[0] : "faction_a";
+                obj_GameManager.pending_sector_defense = {
+                    sector_id: _def_sec.id,
+                    sector_name: _def_sec.name,
+                    region: _def_sec.region,
+                    subregion: _def_sec.subregion,
+                    attacker_faction: _atk_f,
+                    defense_rating: max(90, variable_struct_get(_def_sec, "defense_rating") ?? 80),
+                    garrison_unit: _def_sec.garrison_unit,
+                    era_override: 4,
+                    is_elite_counter_attack: true
+                };
+            }
+        }
+        add_diplomatic_cable("Iron Ridge Command", "Sol Coalition", "PEACE REJECTED: TOTAL LIQUIDATION", "Iron Ridge PMC walked out of the Sol Peace Conference. All-out Era-4 hostilities engaged!", "URGENT", "WAR");
+        return { ok: true, msg: "TOTAL LIQUIDATION: Peace rejected! Pilots +15 Resolve, 2.0x Salvage active, Era-4 Elite counter-attack incoming!" };
+    }
+
+    return { ok: false, msg: "INVALID SUMMIT RESOLUTION: " + string(_choice) };
 };
 
 // 4b. Revamped Mass Production Candidate Pools (docs/29)
@@ -1204,6 +1631,8 @@ broker_alliance = function(_pair_id, _duration, _reason) {
 
 // 7h. Turn Evaluation: Faction AI Geopolitical Simulation (docs/21)
 evaluate_faction_ai_turn = function() {
+    ensure_wave2_faction_state();
+    var _truce_frozen = (counter_hegemony_bloc.peace_truce_turns_left > 0);
     var _keys = variable_struct_get_names(diplomatic_relations);
 
     for (var k = 0; k < array_length(_keys); k++) {
@@ -1223,7 +1652,7 @@ evaluate_faction_ai_turn = function() {
 
                 // Check for treaty expiration or paranoia fracture (tension >= 75)
                 if (_rel.treaty_turns_left <= 0 || _rel.tension >= 75) {
-                    if (_rel.tension >= 85) {
+                    if (_rel.tension >= 85 && !_truce_frozen) {
                         declare_war(_pid, "Alliance shattered in betrayal after covert espionage incident!");
                     } else {
                         set_diplomatic_state(_pid, "COLD_WAR", 0, "Alliance expired amidst mutual suspicion and border friction.");
@@ -1250,7 +1679,7 @@ evaluate_faction_ai_turn = function() {
                 var _c_drift = _rel.base_friction + irandom_range(-1, 2);
                 _rel.tension = clamp(_rel.tension + _c_drift, 0, 100);
 
-                if (_rel.tension >= 85) {
+                if (_rel.tension >= 85 && !_truce_frozen) {
                     declare_war(_pid, "Covert skirmishes breached the threshold of full-scale warfare.");
                 }
                 break;
@@ -1386,10 +1815,16 @@ evaluate_faction_ai_turn = function() {
             _f.contract_bounty_multiplier = 1.0;
         }
     }
+
+    evaluate_counter_hegemony_bloc();
 };
 
 // 7i-2. Flagship Fleet Siege Evaluator (Doc 64 - Hostile Faction Full Fleet Assault)
 evaluate_flagship_siege_assault = function() {
+    ensure_wave2_faction_state();
+    if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
+        return { active: false };
+    }
     var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d"];
     for (var i = 0; i < array_length(_f_keys); i++) {
         var _fid = _f_keys[i];
@@ -1488,6 +1923,11 @@ player_negotiate_coalition = function(_pair_id) {
 
 // 7j. Dynamic Macro War Map Simulation (Refactored with 6-Pair Diplomacy & Alliances)
 simulate_war_turn = function() {
+    ensure_wave2_faction_state();
+    if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
+        territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) — Superpower-vs-PMC hostilities frozen.";
+        return;
+    }
     var _t_bonus = (mass_production_contracts.faction_a.replaced) ? mass_production_contracts.faction_a.combat_bonus : 0;
     var _c_bonus = (mass_production_contracts.faction_b.replaced) ? mass_production_contracts.faction_b.combat_bonus : 0;
     var _s_bonus = (mass_production_contracts.faction_c.replaced) ? mass_production_contracts.faction_c.combat_bonus : 0;

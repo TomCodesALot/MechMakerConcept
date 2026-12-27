@@ -310,6 +310,47 @@ def check_gameplay_loop_contracts():
         if missing_key not in save_sys:
             issues.append(f"Stage 6 [DEFECT]: '{missing_key}' is not persisted in scr_save_system.gml (round-trip gap)")
 
+    # Stage 7: Wave 2 (Passes H-N) End-to-End Contracts & Beta 1.0 Save Compatibility
+    fm_create = read_rel("objects/obj_FactionManager/Create_0.gml")
+    for sym in ["war_bond_portfolio", "COLLAPSE_SHORT", "subcontract_orders", "leaked_knockoff_blueprints", "black_market_auction", "flag_bond_conflict_of_interest", "install_archeotech_core"]:
+        if sym not in gm_create:
+            issues.append(f"Stage 7 (Pass H): Missing '{sym}' in obj_GameManager/Create_0.gml")
+    if "flag_bond_conflict_of_interest" not in hq_draw:
+        issues.append("Stage 7 (Pass H): Missing flag_bond_conflict_of_interest sortie hook in obj_HQTerminal/Draw_64.gml")
+    for sym in ["pending_foundry_audit", "scr_blueprint_calc_heat_dispersion", "resolve_foundry_audit"]:
+        if sym not in gm_create:
+            issues.append(f"Stage 7 (Pass J): Missing '{sym}' in obj_GameManager/Create_0.gml")
+    for sym in ["corridor_integrity", "smuggler_charter_active", "run_escort_drone_sweep", "toggle_smuggler_charter"]:
+        if sym not in fm_create:
+            issues.append(f"Stage 7 (Pass J): Missing '{sym}' in obj_FactionManager/Create_0.gml")
+    for sym in ["SPEARHEAD_WEDGE", "AEGIS_PHALANX", "SKIRMISH_ECW", "treat_pilot_trauma", "CYBER_REFLEX_SPLICE"]:
+        if sym not in hq_draw:
+            issues.append(f"Stage 7 (Pass K/L): Missing '{sym}' UI control in obj_HQTerminal/Draw_64.gml")
+    for sym in ["counter_hegemony_bloc", "SOL_CHARTER_FEDERATION", "PARTITION_TREATY", "TOTAL_LIQUIDATION", "resolve_sol_peace_summit"]:
+        if sym not in fm_create:
+            issues.append(f"Stage 7 (Pass M): Missing '{sym}' in obj_FactionManager/Create_0.gml")
+    for sym in ["RECONSTRUCTION", "ANTITRUST_DEFENSE", "VOID_ANOMALY"]:
+        if sym not in gm_create or sym not in hq_draw:
+            issues.append(f"Stage 7 (Pass M): Missing Endless Contract mode '{sym}' across GameManager/HQTerminal")
+    for sym in ["SCARCITY_PROTOCOL", "RAPID_ARMS_RACE", "LETHAL_COCKPITS", "SOL_SHUFFLE", "save_legacy_vault", "load_legacy_vault", "apply_ng_plus_legacy", "unseal_ancestral_heirlooms"]:
+        if sym not in gm_create:
+            issues.append(f"Stage 7 (Pass N): Missing '{sym}' in obj_GameManager/Create_0.gml")
+    # Verify Title Screen critical initialization order: deployable_mechs = [] BEFORE apply_ng_plus_legacy()
+    dm_reset_pos = hq_draw.find("obj_GameManager.inventory.deployable_mechs = [];")
+    ng_apply_pos = hq_draw.find("obj_GameManager.apply_ng_plus_legacy()")
+    if dm_reset_pos == -1 or ng_apply_pos == -1 or ng_apply_pos < dm_reset_pos:
+        issues.append("Stage 7 (Pass N) [CRITICAL]: apply_ng_plus_legacy() must run AFTER deployable_mechs = [] reset on New Campaign!")
+    # Verify Wave 2 save persistence & Beta 1.0 backward compatibility
+    for w2_save_key in [
+        "war_bond_portfolio", "subcontract_orders", "leaked_knockoff_blueprints",
+        "black_market_auction", "archeotech_cores_inventory", "pending_foundry_audit",
+        "active_squad_formation", "post_victory_contract_mode", "active_mutators",
+        "ng_plus_legacy_enabled", "counter_hegemony_bloc", "pending_sol_peace_conference",
+        "combat_trauma_mode", "has_cyber_splice", "ensure_wave2_state", "ensure_wave2_faction_state"
+    ]:
+        if w2_save_key not in save_sys:
+            issues.append(f"Stage 7 (Save/Load): Missing '{w2_save_key}' in scr_save_system.gml")
+
     return issues
 
 

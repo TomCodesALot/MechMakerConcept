@@ -2276,6 +2276,15 @@ hangar_fleet_selected_idx = 0;
 // Phase I1-I3: Crucible Batch Auto-Repeat, Contract Filter & Fatigue Warning Helper
 crucible_repeat_queue = 0;
 contract_filter_mode = "ALL"; // "ALL", "HIGH_PAY", "READY"
+
+// Wave 2 (Passes H-N) HQ UI State
+subcontract_modal_bp_id = -1;
+auction_drawer_open = false;
+war_ledger_selected_fid = "faction_a";
+title_selected_mutators = [];
+title_ng_plus_enabled = false;
+legacy_vault_cache = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "load_legacy_vault")) ? obj_GameManager.load_legacy_vault() : undefined;
+
 get_fatigued_sortie_count = function() {
     if (!instance_exists(obj_GameManager) || !variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) return 0;
     var _cnt = 0;

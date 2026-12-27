@@ -2499,3 +2499,47 @@ function scr_territory_sabotage_supply(_sector_id) {
     if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SUPPLY SABOTAGED: Defense -15 & Hostile -15% Hull on " + _t.name + "!", c_lime);
     return true;
 }
+
+/// @function scr_territory_shuffle_sol()
+/// @description Pass N (SOL_SHUFFLE mutator): Scrambles controlling factions across unlocked non-PMC-HQ nodes while preserving space_kepler_haven == "pmc".
+function scr_territory_shuffle_sol() {
+    var _fm = instance_exists(obj_FactionManager) ? instance_find(obj_FactionManager, 0) : noone;
+    if (_fm == noone || !variable_instance_exists(_fm, "territory_database") || !is_struct(_fm.territory_database)) return false;
+
+    if (variable_struct_exists(_fm.territory_database, "space_kepler_haven")) {
+        _fm.territory_database.space_kepler_haven.controlling_faction = "pmc";
+    }
+
+    var _keys = variable_struct_get_names(_fm.territory_database);
+    var _nodes = [];
+    var _owners = [];
+
+    for (var _i = 0; _i < array_length(_keys); _i++) {
+        var _k = _keys[_i];
+        if (_k == "space_kepler_haven") continue;
+        var _t = variable_struct_get(_fm.territory_database, _k);
+        if (is_struct(_t) && (variable_struct_get(_t, "is_unlocked") ?? false) && (variable_struct_get(_t, "controlling_faction") ?? "") != "pmc") {
+            array_push(_nodes, _t);
+            array_push(_owners, _t.controlling_faction);
+        }
+    }
+
+    var _count = array_length(_owners);
+    for (var _si = _count - 1; _si > 0; _si--) {
+        var _swap_idx = irandom(_si);
+        var _tmp_owner = _owners[_si];
+        _owners[_si] = _owners[_swap_idx];
+        _owners[_swap_idx] = _tmp_owner;
+    }
+
+    for (var _ni = 0; _ni < array_length(_nodes); _ni++) {
+        _nodes[_ni].controlling_faction = _owners[_ni];
+    }
+
+    if (variable_struct_exists(_fm.territory_database, "space_kepler_haven")) {
+        _fm.territory_database.space_kepler_haven.controlling_faction = "pmc";
+    }
+
+    scr_territory_recalculate_control_percentages();
+    return true;
+}

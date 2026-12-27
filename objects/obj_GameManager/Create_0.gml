@@ -139,6 +139,80 @@ command_feed = [];
 
 generate_command_card = function(_slot_type) {
     var _cur_era = variable_instance_exists(id, "timeline_era") ? max(0, timeline_era) : 0;
+    var _endless_active = (variable_instance_exists(id, "campaign_victory_claimed") && campaign_victory_claimed && instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "id") && variable_instance_exists(obj_HQTerminal, "campaign_endless_mode") && obj_HQTerminal.campaign_endless_mode);
+    if (_endless_active) {
+        if (!variable_instance_exists(id, "post_victory_contract_mode") || post_victory_contract_mode == "") {
+            if (campaign_victory_path == "WARLORD") post_victory_contract_mode = "RECONSTRUCTION";
+            else if (campaign_victory_path == "MONOPOLIST") post_victory_contract_mode = "ANTITRUST_DEFENSE";
+            else post_victory_contract_mode = "VOID_ANOMALY";
+        }
+        if (_slot_type == "SORTIE") {
+            var _end_cnt = variable_instance_exists(id, "endless_contracts_completed") ? endless_contracts_completed : 0;
+            if (post_victory_contract_mode == "RECONSTRUCTION") {
+                return {
+                    type: "SORTIE",
+                    endless_mode: "RECONSTRUCTION",
+                    title: "RECONSTRUCTION: PACIFY INSURGENTS",
+                    subtitle: "Era-4 Outer Sector | +220k Cr & +4x Rare Alloy Ingots",
+                    sector_id: "mars_marineris_rift",
+                    faction_id: "faction_c",
+                    defense_rating: 75,
+                    reward_cr: 220000,
+                    reward_ore: 16,
+                    reward_alloy: "alloy_adamantine_carbide",
+                    reward_alloy_qty: 4,
+                    turns_left: 3,
+                    completed: false
+                };
+            } else if (post_victory_contract_mode == "ANTITRUST_DEFENSE") {
+                return {
+                    type: "SORTIE",
+                    endless_mode: "ANTITRUST_DEFENSE",
+                    title: "ANTITRUST DEFENSE: PROXY TRIAL",
+                    subtitle: "Repel Nationalization Fleet or Lobby 120k Cr (+180k Cr)",
+                    sector_id: "space_kepler_haven",
+                    faction_id: "faction_a",
+                    defense_rating: 72,
+                    cost_cr: 120000,
+                    reward_cr: 180000,
+                    reward_ore: 12,
+                    turns_left: 3,
+                    completed: false
+                };
+            } else {
+                var _dop_pick = choose("mat_076_os", "mat_077_ir", "mat_002_he", "mat_060_nd");
+                var _b_phase = (_end_cnt mod 3) + 1;
+                return {
+                    type: "SORTIE",
+                    endless_mode: "VOID_ANOMALY",
+                    boss_phase: _b_phase,
+                    title: "VOID ANOMALY: OUROBOROS REMNANT P" + string(_b_phase),
+                    subtitle: "Boss Phase " + string(_b_phase) + " | +250k Cr & +2x Tier-5 Dopant",
+                    sector_id: "mars_olympus_caldera",
+                    faction_id: "faction_f",
+                    defense_rating: 85,
+                    reward_cr: 250000,
+                    reward_ore: 18,
+                    reward_dopant: _dop_pick,
+                    reward_dopant_qty: 2,
+                    turns_left: 3,
+                    completed: false
+                };
+            }
+        } else if (_slot_type == "FLASHPOINT" && post_victory_contract_mode == "ANTITRUST_DEFENSE") {
+            return {
+                type: "FLASHPOINT",
+                endless_mode: "ANTITRUST_DEFENSE",
+                title: "ANTITRUST LOBBY SETTLEMENT",
+                subtitle: "Pay 120k Cr -> Preserve Royalty Tier & +10 Rep",
+                cost_cr: 120000,
+                deal_kind: "ANTITRUST_LOBBY",
+                deal_val: 1,
+                turns_left: 2,
+                completed: false
+            };
+        }
+    }
     if (_slot_type == "SORTIE") {
         var _sec_id = "space_kepler_haven";
         var _sec_name = "Kepler Haven Orbit";
@@ -293,6 +367,10 @@ accept_command_flashpoint = function(_card_idx) {
     else if (_c.deal_kind == "FUEL") { add_raw_material("mat_tritium", _c.deal_val); add_raw_material("mat_titanium", 15); }
     else if (_c.deal_kind == "RD") rd_points += _c.deal_val;
     else if (_c.deal_kind == "CREDITS") add_funds(_c.deal_val);
+    else if (_c.deal_kind == "ANTITRUST_LOBBY") {
+        endless_contracts_completed += 1;
+        if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing("faction_a", 10);
+    }
     _c.completed = true;
     array_push(last_turn_events, "★ FLASHPOINT CLAIMED: " + _c.title + " (" + _c.subtitle + ")");
     return true;
@@ -372,13 +450,23 @@ save_hall_of_fame_entry = function(_vdata) {
         } else if (variable_instance_exists(self, "pmc_memorial_wall") && is_array(pmc_memorial_wall)) {
             _fallen_n = array_length(pmc_memorial_wall);
         }
+        var _base_sc = (is_struct(career_summary) && variable_struct_exists(career_summary, "base_score")) ? career_summary.base_score : (variable_instance_exists(id, "compute_base_campaign_score") ? compute_base_campaign_score() : 2000);
+        var _final_sc = variable_instance_exists(id, "compute_final_campaign_score") ? compute_final_campaign_score(_base_sc) : _base_sc;
+        var _mut_copy = [];
+        if (variable_instance_exists(id, "active_mutators") && is_array(active_mutators)) {
+            for (var _mi = 0; _mi < array_length(active_mutators); _mi++) array_push(_mut_copy, active_mutators[_mi]);
+        }
         var _entry = {
             commander: (variable_struct_exists(pmc_profile, "commander_name") ? pmc_profile.commander_name : "Commander Vance"),
-            victory_path: is_struct(_vdata) ? (variable_struct_get(_vdata, "path") ?? "WARLORD") : "WARLORD",
+            victory_path: is_struct(_vdata) ? (variable_struct_get(_vdata, "path") ?? (variable_struct_get(_vdata, "victory_path") ?? "WARLORD")) : "WARLORD",
             victory_title: is_struct(_vdata) ? (variable_struct_get(_vdata, "title") ?? "GALACTIC DOMINATION") : "GALACTIC DOMINATION",
             turns: current_turn,
             era: timeline_era,
             funds: funds,
+            difficulty: campaign_difficulty,
+            mutators: _mut_copy,
+            base_score: _base_sc,
+            final_score: _final_sc,
             aces: _aces_n,
             fallen: _fallen_n,
             blueprints: (variable_instance_exists(self, "certified_blueprints") && is_array(certified_blueprints)) ? array_length(certified_blueprints) : 0,
@@ -1060,7 +1148,8 @@ evaluate_timeline_progression = function() {
             var _cid = _corps[c];
             var _cur_prog = variable_struct_get(reverse_engineering_progress, _cid);
             if (_cur_prog < 100.0) {
-                var _delta = 3.6 + random_range(0.0, 1.4);
+                var _re_mult = (variable_instance_exists(id, "has_mutator") && has_mutator("RAPID_ARMS_RACE")) ? 1.8 : 1.0;
+                var _delta = (3.6 + random_range(0.0, 1.4)) * _re_mult;
                 _cur_prog = min(100.0, _cur_prog + _delta);
                 variable_struct_set(reverse_engineering_progress, _cid, _cur_prog);
                 if (_cur_prog >= 100.0 && variable_struct_exists(rival_corporations, _cid)) {
@@ -1338,6 +1427,9 @@ upgrade_forge_hardware = function() {
 
     facilities.forge_upgrade_tier = _sp.tier;
     facilities.crucible_tier = max(facilities.crucible_tier, (_sp.tier >= 4) ? 3 : ((_sp.tier >= 2) ? 2 : 1));
+    if (variable_instance_exists(id, "unseal_ancestral_heirlooms")) {
+        unseal_ancestral_heirlooms();
+    }
     scr_audio_play_sfx(snd_discovery_fanfare, 0.95, 0.02);
     scr_audio_play_sfx(snd_ui_stamp, 0.90, 0.04);
     array_push(last_turn_events, "* FOUNDRY UPGRADE LV." + string(_sp.tier) + ": " + _sp.name + " installed (" + _sp.perk + ")!");
@@ -2452,6 +2544,8 @@ end_turn = function() {
     array_push(last_turn_events, "=== STRATEGIC TURN " + string(current_turn) + " REPORT // CYCLE Y" + string(current_cycle_year) + " D" + string(current_cycle_day) + " ===");
 
     // 0b. Mobile Foundry Ship (USN-X Hephaestus) Turn Reset, Sol War Demographics & Crises
+    ensure_wave2_state();
+    unseal_ancestral_heirlooms();
     ensure_flagship_nav_fields();
     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "advance_war_demographics_turn")) {
         obj_FactionManager.advance_war_demographics_turn();
@@ -2557,6 +2651,10 @@ end_turn = function() {
             }
             var _yield_p = max(1, floor(_node.yield_rate_primary * _sphere_mult));
             var _yield_s = max(1, floor(_node.yield_rate_secondary * _sphere_mult));
+            if (has_mutator("SCARCITY_PROTOCOL")) {
+                _yield_p = max(1, floor(_yield_p * 0.70));
+                _yield_s = (_yield_s > 0) ? max(1, floor(_yield_s * 0.70)) : 0;
+            }
 
             if (_node.primary_yield != "none") {
                 var _cy_p = (variable_struct_exists(_node.current_storage, _node.primary_yield) ? variable_struct_get(_node.current_storage, _node.primary_yield) : 0); variable_struct_set(_node.current_storage, _node.primary_yield, _cy_p + _yield_p);
@@ -2687,12 +2785,26 @@ end_turn = function() {
     var _heal_rate = (variable_struct_exists(flagship, "upgrades") && flagship.upgrades.pilot_suite_tier >= 2) ? 2 : 1;
     for (var p = 0; p < array_length(facilities.roster_pilots); p++) {
         var _plt = facilities.roster_pilots[p];
+        var _p_name = variable_struct_get(_plt, "name") ?? "Pilot";
+        var _tr_turns = variable_struct_get(_plt, "trauma_rehab_turns") ?? 0;
+        if (_tr_turns > 0) {
+            _plt.trauma_rehab_turns = max(0, _tr_turns - 1);
+            if (_plt.trauma_rehab_turns <= 0) {
+                _plt.combat_trauma_mode = "";
+                _plt.morale = min(100, (variable_struct_get(_plt, "morale") ?? 75) + 10);
+                _plt.resolve = min(99, (variable_struct_get(_plt, "resolve") ?? 75) + 5);
+                if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "sync_pilot_trauma_to_character")) {
+                    var _pid_sync = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? "");
+                    obj_NemesisManager.sync_pilot_trauma_to_character(_pid_sync, "", 0, variable_struct_get(_plt, "has_cyber_splice") ?? false);
+                }
+                array_push(last_turn_events, "★ NEURO-COUNSELING COMPLETE: " + _p_name + " trauma cleared (+10 Morale)!");
+            }
+        }
         if ((variable_struct_get(_plt, "status") ?? "ACTIVE") == "HOSPITALIZED") {
             var _rec = variable_struct_get(_plt, "recovery_days") ?? (variable_struct_get(_plt, "recovery_days_left") ?? 3);
             _rec = max(0, _rec - _heal_rate);
             _plt.recovery_days = _rec;
             _plt.recovery_days_left = _rec;
-            var _p_name = variable_struct_get(_plt, "name") ?? "Pilot";
             if (_rec <= 0) {
                 _plt.status = "ACTIVE";
                 _plt.is_deployed = false;
@@ -2720,6 +2832,9 @@ end_turn = function() {
     // 5b. Daily Sovereign Territory Tribute & Raw Material Logistics (docs/12, docs/39)
     if (instance_exists(obj_FactionManager)) {
         var _fm = obj_FactionManager;
+        if (variable_instance_exists(_fm, "tick_supply_corridors")) {
+            _fm.tick_supply_corridors();
+        }
         scr_territory_process_daily_logistics();
         var _pmc_pct = _fm.territory_control.pmc_pct;
         if (_pmc_pct > 0 && !variable_struct_exists(_fm, "territory_database")) {
@@ -2770,10 +2885,55 @@ end_turn = function() {
                         var _terr_mult = clamp(_terr_pct / 25.0, 0.55, 1.85);
                         var _eg = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
                         var _grade_mult = (_eg == "S" || _eg == "S_GRADE_MASTERWORK") ? 1.65 : ((_eg == "A") ? 1.35 : ((_eg == "B") ? 1.15 : 1.0));
-                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult);
-                        funds += _royalty;
-                        _mp.cumulative_royalties_paid = (variable_struct_get(_mp, "cumulative_royalties_paid") ?? 0) + _royalty;
-                        array_push(last_turn_events, "* Mass-Production Royalty (" + _mp.faction_name + "): +" + string(_royalty) + " Cr [Terr " + string(_terr_pct) + "% | Grade " + string_copy(_eg, 1, 1) + " | " + string(_mp.active_frontline_units) + " units]");
+                        var _corr_int = variable_struct_get(_mp, "corridor_integrity") ?? 100;
+                        var _corr_mult = clamp(_corr_int / 100.0, 0.35, 1.00);
+                        var _audit_t = variable_struct_get(_mp, "audit_cert_turns_left") ?? 0;
+                        var _audit_mult = (_audit_t > 0) ? 1.10 : 1.0;
+                        if (_audit_t > 0) {
+                            _mp.audit_cert_turns_left = _audit_t - 1;
+                        }
+                        var _is_emb = variable_instance_exists(_fm, "is_faction_embargoed") ? _fm.is_faction_embargoed(_fid) : false;
+                        var _smug_on = variable_struct_get(_mp, "smuggler_charter_active") ?? false;
+                        var _smug_mult = 1.0;
+                        if (_is_emb) {
+                            if (_smug_on) {
+                                if (spend_funds(15000)) {
+                                    _smug_mult = 0.70;
+                                    var _sig_t = variable_struct_exists(flagship, "upgrades") ? (flagship.upgrades.sigint_tier ?? 1) : 1;
+                                    var _c_std = _fm.get_standing("faction_c");
+                                    var _caught_pct = clamp(28 - (4 * _sig_t) - floor(_c_std / 10), 8, 40);
+                                    if (irandom(99) < _caught_pct) {
+                                        if (is_undefined(pending_sector_defense)) {
+                                            pending_sector_defense = {
+                                                sector_id: flagship.current_sector_id,
+                                                sector_name: "Blockade Customs Intercept (" + _mp.faction_name + ")",
+                                                region: "SPACE",
+                                                subregion: "Smuggler Cordon",
+                                                attacker_faction: _fid,
+                                                defense_rating: 55,
+                                                garrison_unit: _mp.faction_name + " Customs Patrol",
+                                                mission_objective_type: "ESCORT",
+                                                is_smuggler_intercept: true
+                                            };
+                                        }
+                                        array_push(last_turn_events, "! SMUGGLER INTERCEPT: Blockade customs caught your Syndicate charter near " + _mp.faction_name + " -> ESCORT combat queued!");
+                                    }
+                                } else {
+                                    _smug_mult = 0.0;
+                                    _mp.smuggler_charter_active = false;
+                                    array_push(last_turn_events, "! SMUGGLER CHARTER SUSPENDED (" + _mp.faction_name + "): Insufficient funds for 15,000 Cr/turn runner fee.");
+                                }
+                            } else {
+                                _smug_mult = 0.0;
+                                array_push(last_turn_events, "! EMBARGO BLOCKADE (" + _mp.faction_name + "): Trade royalties frozen! (Activate Syndicate Smuggler Charter to bypass at 70%)");
+                            }
+                        }
+                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult);
+                        if (_royalty > 0) {
+                            funds += _royalty;
+                            _mp.cumulative_royalties_paid = (variable_struct_get(_mp, "cumulative_royalties_paid") ?? 0) + _royalty;
+                            array_push(last_turn_events, "* Mass-Production Royalty (" + _mp.faction_name + "): +" + string(_royalty) + " Cr [Corr " + string(_corr_int) + "% | Terr " + string(_terr_pct) + "% | Grade " + string_copy(_eg, 1, 1) + "]");
+                        }
                     }
                 }
             }
@@ -2785,11 +2945,13 @@ end_turn = function() {
             for (var rni = 0; rni < array_length(_rel_names); rni++) {
                 var _rel = variable_struct_get(_fm.diplomatic_relations, _rel_names[rni]);
                 if (!is_struct(_rel) || _rel.state != "WAR") continue;
-                var _has_f1 = (array_get_index(_licensed_factions, _rel.f1) != -1);
-                var _has_f2 = (array_get_index(_licensed_factions, _rel.f2) != -1);
+                var _rf1 = variable_struct_get(_rel, "faction_1") ?? (variable_struct_get(_rel, "f1") ?? "");
+                var _rf2 = variable_struct_get(_rel, "faction_2") ?? (variable_struct_get(_rel, "f2") ?? "");
+                var _has_f1 = (_rf1 != "" && array_get_index(_licensed_factions, _rf1) != -1);
+                var _has_f2 = (_rf2 != "" && array_get_index(_licensed_factions, _rf2) != -1);
                 if (_has_f1 && _has_f2 && irandom(99) < 18) {
-                    _fm.modify_standing(_rel.f1, -10);
-                    _fm.modify_standing(_rel.f2, -10);
+                    _fm.modify_standing(_rf1, -10);
+                    _fm.modify_standing(_rf2, -10);
                     array_push(last_turn_events, "! ARMS-DEALER SCANDAL: Leaked manifests caught you arming BOTH " + _rel.name_1 + " & " + _rel.name_2 + " during open war! (-10 Rep with both)");
                     break;
                 }
@@ -2797,9 +2959,18 @@ end_turn = function() {
         }
     }
 
+    // 5c. Wave 2 Economy, Bonds, Subcontracts, Shadow Auctions & Compliance Audits (Passes H & J)
+    tick_war_bonds();
+    tick_subcontracts();
+    tick_black_market_auction();
+    evaluate_foundry_audit();
+
     // 6. Dynamic War Map & Faction AI Turn Evaluation (docs/04, docs/21, docs/64)
     if (instance_exists(obj_FactionManager)) {
         obj_FactionManager.evaluate_faction_ai_turn();
+        if (variable_instance_exists(obj_FactionManager, "evaluate_counter_hegemony_bloc")) {
+            obj_FactionManager.evaluate_counter_hegemony_bloc();
+        }
         var _siege = obj_FactionManager.evaluate_flagship_siege_assault();
         if (is_struct(_siege) && variable_struct_exists(_siege, "active") && _siege.active) {
             flagship.under_siege = true;
@@ -2861,6 +3032,16 @@ end_turn = function() {
 
         // E3: Rotate Daily Custom-Alloy Faction Bounty & Tick Live Command Feed
         active_alloy_bounty = rotate_alloy_bounty(current_turn);
+        if (campaign_victory_claimed && instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "id") && variable_instance_exists(obj_HQTerminal, "campaign_endless_mode") && obj_HQTerminal.campaign_endless_mode) {
+            if (post_victory_contract_mode == "") {
+                if (campaign_victory_path == "WARLORD") post_victory_contract_mode = "RECONSTRUCTION";
+                else if (campaign_victory_path == "MONOPOLIST") post_victory_contract_mode = "ANTITRUST_DEFENSE";
+                else post_victory_contract_mode = "VOID_ANOMALY";
+            }
+            if (post_victory_contract_mode == "ANTITRUST_DEFENSE" && current_turn % 6 == 0) {
+                array_push(last_turn_events, "! ANTITRUST NATIONALIZATION THREAT: Superpower marshals moved to cap royalties! Settle via 120k Cr Lobby or Proxy Trial in Command Feed!");
+            }
+        }
         tick_command_feed();
         array_push(last_turn_events, "* BOUNTY BOARD: " + active_alloy_bounty.faction_name + " requests 2x [" + active_alloy_bounty.req_trait + "] Ingots (+48,000 Cr).");
 
@@ -3436,6 +3617,7 @@ evaluate_campaign_victory = function() {
         };
 
         array_push(last_turn_events, "★★ GRAND CAMPAIGN VICTORY ACHIEVED: " + _v_title + " ★★");
+        save_legacy_vault();
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.showing_victory_modal = true;
             obj_HQTerminal.show_toast("GRAND CAMPAIGN VICTORY: " + _v_title + "!", c_yellow);
@@ -3498,7 +3680,8 @@ retire_career = function() {
     var _score_conquest = min(1000, _overthrown_count * 250);
 
     var _score_victory = (campaign_won && !is_undefined(campaign_victory_data)) ? 2000 : 0;
-    var _total_score = _score_wealth + _score_territory + _score_monopoly + _score_guild + _score_tech + _score_conquest + _score_victory;
+    var _base_score = _score_wealth + _score_territory + _score_monopoly + _score_guild + _score_tech + _score_conquest + _score_victory;
+    var _total_score = compute_final_campaign_score(_base_score);
 
     // Determine Dynamic Title & Historical Epilogue Chronicle (docs/12)
     var _title = (campaign_won && !is_undefined(campaign_victory_data)) ? campaign_victory_data.title : "Hardened Mercenary Commander";
@@ -3541,7 +3724,10 @@ retire_career = function() {
     career_summary = {
         title: _title,
         rank_grade: _rank_str,
+        base_score: _base_score,
         total_score: _total_score,
+        difficulty: campaign_difficulty,
+        mutators: active_mutators,
         score_wealth: _score_wealth,
         score_territory: _score_territory,
         score_monopoly: _score_monopoly,
@@ -3558,6 +3744,10 @@ retire_career = function() {
         campaign_days: current_turn,
         epilogue_chronicle: _epilogue
     };
+
+    if (_total_score >= 4000) {
+        save_legacy_vault();
+    }
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.showing_retire_modal = true;
@@ -4836,6 +5026,1242 @@ if (instance_exists(obj_NemesisManager)) {
     }
 }
 
+
+// =============================================================================
+// 13. Wave 2 Systems: Economy, Bonds, Subcontracts, Audits, Trauma, Endless & NG+
+// =============================================================================
+war_bond_portfolio = [];
+subcontract_orders = [];
+leaked_knockoff_blueprints = [];
+black_market_auction = undefined;
+archeotech_cores_inventory = [];
+pending_foundry_audit = undefined;
+active_squad_formation = "NONE";
+post_victory_contract_mode = "";
+endless_contracts_completed = 0;
+active_mutators = [];
+ng_plus_legacy_enabled = false;
+ng_plus_generation = 0;
+battle_attacked_factions = [];
+
+ensure_wave2_state = function() {
+    if (!variable_instance_exists(id, "war_bond_portfolio") || !is_array(war_bond_portfolio)) war_bond_portfolio = [];
+    if (!variable_instance_exists(id, "subcontract_orders") || !is_array(subcontract_orders)) subcontract_orders = [];
+    if (!variable_instance_exists(id, "leaked_knockoff_blueprints") || !is_array(leaked_knockoff_blueprints)) leaked_knockoff_blueprints = [];
+    if (!variable_instance_exists(id, "black_market_auction")) black_market_auction = undefined;
+    if (!variable_instance_exists(id, "archeotech_cores_inventory") || !is_array(archeotech_cores_inventory)) archeotech_cores_inventory = [];
+    if (!variable_instance_exists(id, "pending_foundry_audit")) pending_foundry_audit = undefined;
+    if (!variable_instance_exists(id, "active_squad_formation") || !is_string(active_squad_formation)) active_squad_formation = "NONE";
+    if (!variable_instance_exists(id, "post_victory_contract_mode") || !is_string(post_victory_contract_mode)) post_victory_contract_mode = "";
+    if (!variable_instance_exists(id, "endless_contracts_completed") || !is_numeric(endless_contracts_completed)) endless_contracts_completed = 0;
+    if (!variable_instance_exists(id, "active_mutators") || !is_array(active_mutators)) active_mutators = [];
+    if (!variable_instance_exists(id, "ng_plus_legacy_enabled")) ng_plus_legacy_enabled = false;
+    if (!variable_instance_exists(id, "ng_plus_generation") || !is_numeric(ng_plus_generation)) ng_plus_generation = 0;
+    if (!variable_instance_exists(id, "battle_attacked_factions") || !is_array(battle_attacked_factions)) battle_attacked_factions = [];
+
+    if (variable_struct_exists(facilities, "roster_pilots") && is_array(facilities.roster_pilots)) {
+        for (var _pi = 0; _pi < array_length(facilities.roster_pilots); _pi++) {
+            var _rp = facilities.roster_pilots[_pi];
+            if (is_struct(_rp)) {
+                if (!variable_struct_exists(_rp, "combat_trauma_mode")) _rp.combat_trauma_mode = "";
+                if (!variable_struct_exists(_rp, "trauma_rehab_turns")) _rp.trauma_rehab_turns = 0;
+                if (!variable_struct_exists(_rp, "has_cyber_splice")) _rp.has_cyber_splice = false;
+            }
+        }
+    }
+
+    if (instance_exists(obj_FactionManager)) {
+        var _fm = obj_FactionManager;
+        if (!variable_instance_exists(_fm, "subcontract_arms_race_heat") || !is_struct(_fm.subcontract_arms_race_heat)) {
+            _fm.subcontract_arms_race_heat = { faction_a: 0, faction_b: 0, faction_c: 0, faction_d: 0, faction_e: 0, faction_f: 0 };
+        }
+        if (variable_instance_exists(_fm, "mass_production_contracts") && is_struct(_fm.mass_production_contracts)) {
+            var _fks = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+            for (var _fi = 0; _fi < array_length(_fks); _fi++) {
+                var _fk = _fks[_fi];
+                if (variable_struct_exists(_fm.mass_production_contracts, _fk)) {
+                    var _mp = variable_struct_get(_fm.mass_production_contracts, _fk);
+                    if (is_struct(_mp)) {
+                        if (!variable_struct_exists(_mp, "corridor_integrity")) _mp.corridor_integrity = 100;
+                        if (!variable_struct_exists(_mp, "smuggler_charter_active")) _mp.smuggler_charter_active = false;
+                        if (!variable_struct_exists(_mp, "audit_cert_turns_left")) _mp.audit_cert_turns_left = 0;
+                        if (!variable_struct_exists(_mp, "last_audit_turn")) _mp.last_audit_turn = 0;
+                    }
+                }
+            }
+        }
+    }
+};
+
+// --- Pass J Helper: Derived Blueprint Heat Dispersion ---
+scr_blueprint_calc_heat_dispersion = function(_bp) {
+    if (!is_struct(_bp)) return 25.0;
+    if (variable_struct_exists(_bp, "heat_dispersion") && is_numeric(_bp.heat_dispersion)) {
+        return _bp.heat_dispersion;
+    }
+    var _al_id = variable_struct_get(_bp, "alloy_id") ?? "";
+    if (_al_id != "" && variable_struct_exists(alloy_catalog, _al_id)) {
+        var _al_entry = variable_struct_get(alloy_catalog, _al_id);
+        if (is_struct(_al_entry) && variable_struct_exists(_al_entry, "thermal_rate") && is_numeric(_al_entry.thermal_rate)) {
+            return _al_entry.thermal_rate;
+        }
+    }
+    if (instance_exists(obj_BlueprintManager)) {
+        var _bp_id = variable_struct_get(_bp, "id") ?? (variable_struct_get(_bp, "blueprint_id") ?? "");
+        if (is_string(_bp_id) && _bp_id != "") {
+            var _bm_bp = obj_BlueprintManager.get_blueprint(_bp_id);
+            if (is_struct(_bm_bp) && variable_struct_exists(_bm_bp, "heat_dispersion_rate") && is_numeric(_bm_bp.heat_dispersion_rate)) {
+                return _bm_bp.heat_dispersion_rate;
+            }
+        }
+    }
+    return 25.0;
+};
+
+// --- Pass H: War Bonds & Collapse Shorts ---
+buy_war_bond = function(_fid, _kind = "WAR_BOND", _principal_cr = 50000) {
+    ensure_wave2_state();
+    if (_kind != "WAR_BOND" && _kind != "COLLAPSE_SHORT") return false;
+    var _amt = (_kind == "COLLAPSE_SHORT") ? 30000 : _principal_cr;
+    if (_kind == "WAR_BOND" && _amt != 25000 && _amt != 50000 && _amt != 100000) return false;
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics")) {
+        if (!variable_struct_exists(obj_FactionManager.war_demographics, _fid)) return false;
+        var _wd = variable_struct_get(obj_FactionManager.war_demographics, _fid);
+        if (is_struct(_wd) && (variable_struct_get(_wd, "capitulated") ?? false)) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("MARKET CLOSED: Faction already capitulated!", c_red);
+            return false;
+        }
+    }
+    if (!spend_funds(_amt)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS (" + string(_amt) + " Cr required)!", c_red);
+        return false;
+    }
+    var _turns = (_kind == "WAR_BOND") ? 5 : 6;
+    var _bond = {
+        bond_id: "bond_" + _fid + "_t" + string(current_turn) + "_" + string(irandom(9999)),
+        faction_id: _fid,
+        kind: _kind,
+        principal_cr: _amt,
+        coupon_rate_base: 0.04,
+        issued_turn: current_turn,
+        maturity_turn: current_turn + _turns,
+        turns_remaining: _turns,
+        coupon_void_this_turn: false,
+        status: "ACTIVE"
+    };
+    array_push(war_bond_portfolio, _bond);
+    var _lbl = (_kind == "WAR_BOND") ? "5T Sovereign War Bond" : "6T Collapse Short";
+    array_push(last_turn_events, "* BOND MARKET: Purchased " + _lbl + " on " + string_upper(_fid) + " (" + string(_amt) + " Cr).");
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("PURCHASED: " + _lbl + " (" + string(_amt) + " Cr)", c_lime);
+    }
+    return true;
+};
+
+flag_bond_conflict_of_interest = function(_fid) {
+    ensure_wave2_state();
+    if (!is_string(_fid) || _fid == "") return false;
+    var _already_attacked = (array_get_index(battle_attacked_factions, _fid) != -1);
+    if (!_already_attacked) array_push(battle_attacked_factions, _fid);
+
+    var _triggered = false;
+    for (var _bi = 0; _bi < array_length(war_bond_portfolio); _bi++) {
+        var _b = war_bond_portfolio[_bi];
+        if (is_struct(_b) && _b.status == "ACTIVE" && _b.kind == "WAR_BOND" && _b.faction_id == _fid) {
+            if (!(_b.coupon_void_this_turn ?? false)) {
+                _b.coupon_void_this_turn = true;
+                _triggered = true;
+            }
+        }
+    }
+    if (_triggered && !_already_attacked) {
+        if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing(_fid, -12);
+        array_push(last_turn_events, "! BOND DEFAULT: CONFLICT OF INTEREST — Attacked " + string_upper(_fid) + " while holding active War Bonds (-12 Standing, coupon voided)!");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("BOND CONFLICT OF INTEREST: -12 Standing & Coupon Voided!", c_red);
+        }
+    }
+    return _triggered;
+};
+
+tick_war_bonds = function() {
+    ensure_wave2_state();
+    if (!instance_exists(obj_FactionManager)) {
+        battle_attacked_factions = [];
+        return;
+    }
+    var _fm = obj_FactionManager;
+    for (var _bi = 0; _bi < array_length(war_bond_portfolio); _bi++) {
+        var _b = war_bond_portfolio[_bi];
+        if (!is_struct(_b) || _b.status != "ACTIVE") continue;
+        var _fid = _b.faction_id;
+        var _wd = variable_struct_exists(_fm.war_demographics, _fid) ? variable_struct_get(_fm.war_demographics, _fid) : undefined;
+        var _is_cap = is_struct(_wd) ? (variable_struct_get(_wd, "capitulated") ?? false) : false;
+
+        if (_b.kind == "WAR_BOND") {
+            if (_is_cap) {
+                _b.status = "DEFAULTED";
+                array_push(last_turn_events, "! BOND DEFAULT: " + string_upper(_fid) + " capitulated — Sovereign War Bond wiped out!");
+                continue;
+            }
+            var _attacked_now = (array_get_index(battle_attacked_factions, _fid) != -1);
+            var _voided = (_b.coupon_void_this_turn ?? false) || _attacked_now;
+            if (_attacked_now && !(_b.coupon_void_this_turn ?? false)) {
+                _fm.modify_standing(_fid, -12);
+                array_push(last_turn_events, "! BOND DEFAULT: CONFLICT OF INTEREST — Attacked " + string_upper(_fid) + " (-12 Standing, coupon voided)!");
+            }
+            _b.coupon_void_this_turn = false;
+            if (_voided) {
+                array_push(last_turn_events, "! WAR BOND COUPON VOIDED (" + string_upper(_fid) + "): Conflict of interest penalty.");
+            } else {
+                var _ws = is_struct(_wd) ? (variable_struct_get(_wd, "war_score") ?? 20) : 20;
+                var _we = is_struct(_wd) ? (variable_struct_get(_wd, "war_exhaustion") ?? 0) : 0;
+                var _coupon = max(0, floor(_b.principal_cr * (0.04 + 0.002 * _ws) * (1.0 - 0.35 * (_we / 100.0))));
+                add_funds(_coupon);
+                array_push(last_turn_events, "* WAR BOND COUPON (" + string_upper(_fid) + "): +" + string(_coupon) + " Cr");
+            }
+            _b.turns_remaining -= 1;
+            if (_b.turns_remaining <= 0) {
+                add_funds(_b.principal_cr);
+                _b.status = "MATURED";
+                array_push(last_turn_events, "★ WAR BOND MATURED (" + string_upper(_fid) + "): +" + string(_b.principal_cr) + " Cr principal refunded!");
+            }
+        } else if (_b.kind == "COLLAPSE_SHORT") {
+            if (_is_cap) {
+                var _payout = floor(_b.principal_cr * 2.40);
+                add_funds(_payout);
+                _b.status = "MATURED";
+                array_push(last_turn_events, "★ COLLAPSE SHORT PAID (" + string_upper(_fid) + "): +" + string(_payout) + " Cr (2.4x capitulation payout)!");
+                if (instance_exists(obj_HQTerminal)) {
+                    obj_HQTerminal.show_toast("COLLAPSE SHORT PAID: +" + string(_payout) + " Cr!", c_yellow);
+                }
+            } else {
+                _b.turns_remaining -= 1;
+                if (_b.turns_remaining <= 0) {
+                    _b.status = "DEFAULTED";
+                    array_push(last_turn_events, "* COLLAPSE SHORT EXPIRED (" + string_upper(_fid) + "): Faction survived -> 0 Cr return.");
+                }
+            }
+        }
+    }
+    battle_attacked_factions = [];
+};
+
+// --- Pass H: Allied Sub-Contracting Cartels ---
+can_subcontract_order = function(_bp_idx, _fid) {
+    ensure_wave2_state();
+    if (!is_array(certified_blueprints) || _bp_idx < 0 || _bp_idx >= array_length(certified_blueprints)) return false;
+    if (!instance_exists(obj_FactionManager)) return false;
+    var _std = obj_FactionManager.get_standing(_fid);
+    var _emb = obj_FactionManager.is_faction_embargoed(_fid);
+    if (_emb) return false;
+    if (_fid != "faction_c" && _std < 15) return false;
+
+    var _bp = certified_blueprints[_bp_idx];
+    var _cost_cr = floor((variable_struct_get(_bp, "cost_cr") ?? 65000) * 1.22);
+    var _al_id = variable_struct_get(_bp, "alloy_id") ?? "alloy_vanguard_comp";
+    var _al_req = variable_struct_get(_bp, "alloy_req") ?? 3;
+    return (funds >= _cost_cr && get_alloy(_al_id) >= _al_req);
+};
+
+create_subcontract_order = function(_bp_idx, _fid, _base_days = 4) {
+    ensure_wave2_state();
+    if (!can_subcontract_order(_bp_idx, _fid)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SUBCONTRACT DENIED: Check Faction Standing (>=15), Embargo, Credits (+22%) & Alloys!", c_red);
+        return false;
+    }
+    var _bp = certified_blueprints[_bp_idx];
+    var _cost_cr = floor((variable_struct_get(_bp, "cost_cr") ?? 65000) * 1.22);
+    var _al_id = variable_struct_get(_bp, "alloy_id") ?? "alloy_vanguard_comp";
+    var _al_req = variable_struct_get(_bp, "alloy_req") ?? 3;
+    spend_funds(_cost_cr);
+    spend_alloy(_al_id, _al_req);
+
+    var _days = max(2, ceil(_base_days * 0.50));
+    var _std = instance_exists(obj_FactionManager) ? obj_FactionManager.get_standing(_fid) : 0;
+    var _pen = (_std >= 40) ? 0.0 : 0.05;
+    var _heat = scr_blueprint_calc_heat_dispersion(_bp);
+    var _order = {
+        order_id: "sub_t" + string(current_turn) + "_" + string(array_length(subcontract_orders) + 1) + "_" + string(irandom(999)),
+        faction_id: _fid,
+        blueprint_id: variable_struct_get(_bp, "id") ?? ("bp_cert_" + string(_bp_idx + 1)),
+        unit_name: (variable_struct_get(_bp, "name") ?? "PMC Frame") + " [CARTEL]",
+        days_remaining: _days,
+        total_days: _days,
+        cost_paid_cr: _cost_cr,
+        alloy_id: _al_id,
+        alloy_req: _al_req,
+        integrity_penalty_pct: _pen,
+        armor_rating: variable_struct_get(_bp, "armor_rating") ?? 800,
+        net_power: variable_struct_get(_bp, "net_power") ?? 12,
+        boost_speed: variable_struct_get(_bp, "boost_speed") ?? 50,
+        total_mass: variable_struct_get(_bp, "total_mass") ?? 75,
+        combat_rating: variable_struct_get(_bp, "combat_rating") ?? 400,
+        weight_class: variable_struct_get(_bp, "weight_class") ?? "MEDIUM MAINSTAY",
+        grade: variable_struct_get(_bp, "grade") ?? "C",
+        is_masterwork: variable_struct_get(_bp, "is_masterwork") ?? false,
+        sprite_asset: variable_struct_get(_bp, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+        paint_id: variable_struct_get(_bp, "paint_id") ?? "paint_alloy",
+        custom_paint_color: variable_struct_get(_bp, "custom_paint_color") ?? -1,
+        primary_wpn_id: variable_struct_get(_bp, "primary_wpn_id") ?? "wp_starter_mg_90",
+        melee_wpn_id: variable_struct_get(_bp, "melee_wpn_id") ?? "wp_heat_hawk",
+        bonuses: variable_struct_get(_bp, "bonuses") ?? {},
+        part_composition: variable_struct_get(_bp, "part_composition") ?? {},
+        heat_dispersion: _heat,
+        leak_risk_pct: 12,
+        leaked: false
+    };
+    array_push(subcontract_orders, _order);
+    array_push(last_turn_events, "* SUBCONTRACT ORDERED: " + _order.unit_name + " via " + string_upper(_fid) + " (" + string(_days) + " turns, -" + string(_cost_cr) + " Cr).");
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("SUBCONTRACT LAUNCHED: " + _order.unit_name + " (" + string(_days) + "T)!", c_lime);
+    }
+    return true;
+};
+
+tick_subcontracts = function() {
+    ensure_wave2_state();
+    for (var _si = array_length(subcontract_orders) - 1; _si >= 0; _si--) {
+        var _ord = subcontract_orders[_si];
+        if (!is_struct(_ord)) { array_delete(subcontract_orders, _si, 1); continue; }
+
+        // +8 Arms Race Heat per turn
+        if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "subcontract_arms_race_heat")) {
+            var _hr = obj_FactionManager.subcontract_arms_race_heat;
+            if (is_struct(_hr) && variable_struct_exists(_hr, _ord.faction_id)) {
+                var _cur_h = variable_struct_get(_hr, _ord.faction_id) ?? 0;
+                variable_struct_set(_hr, _ord.faction_id, min(40, _cur_h + 8));
+            }
+        }
+
+        // 12%/turn Espionage Leak -> 2-arg weakness intel + knockoff rival pool
+        if (!(_ord.leaked ?? false) && random(1.0) < 0.12) {
+            _ord.leaked = true;
+            register_exported_blueprint_weakness(_ord.blueprint_id, _ord.unit_name);
+            var _dup_ko = false;
+            for (var _ki = 0; _ki < array_length(leaked_knockoff_blueprints); _ki++) {
+                var _ke = leaked_knockoff_blueprints[_ki];
+                if (_ke.blueprint_id == _ord.blueprint_id && _ke.leaker_faction_id == _ord.faction_id) {
+                    _dup_ko = true;
+                    break;
+                }
+            }
+            if (!_dup_ko) {
+                array_push(leaked_knockoff_blueprints, {
+                    blueprint_id: _ord.blueprint_id,
+                    blueprint_name: _ord.unit_name,
+                    leaker_faction_id: _ord.faction_id,
+                    armor_rating: _ord.armor_rating,
+                    net_power: _ord.net_power,
+                    combat_rating: _ord.combat_rating,
+                    primary_wpn_id: _ord.primary_wpn_id,
+                    melee_wpn_id: _ord.melee_wpn_id,
+                    sprite_asset: _ord.sprite_asset,
+                    leaked_turn: current_turn
+                });
+            }
+            array_push(last_turn_events, "! [ESPIONAGE LEAK]: " + string_upper(_ord.faction_id) + " leaked " + _ord.unit_name + " schematics! Rivals gained +15% Crit/+20% AP intel & knockoff frames!");
+            if (instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "alerts_feed") && is_array(obj_HQTerminal.alerts_feed)) {
+                array_insert(obj_HQTerminal.alerts_feed, 0, "[ESPIONAGE LEAK]: " + string_upper(_ord.faction_id) + " CLONED " + string_upper(_ord.unit_name) + " INTO RIVAL KNOCKOFF POOL!");
+                if (array_length(obj_HQTerminal.alerts_feed) > 10) array_pop(obj_HQTerminal.alerts_feed);
+                obj_HQTerminal.alert_index = 0;
+            }
+        }
+
+        _ord.days_remaining -= 1;
+        if (_ord.days_remaining <= 0) {
+            var _final_armor = floor(_ord.armor_rating * (1.0 - (_ord.integrity_penalty_pct ?? 0.0)));
+            var _b = _ord.bonuses ?? {};
+            var _new_mech = {
+                id: "mech_sub_" + string(current_turn) + "_" + string(irandom(99999)),
+                blueprint_id: _ord.blueprint_id,
+                callsign: _ord.unit_name,
+                name: _ord.unit_name,
+                class: _ord.weight_class,
+                weight_class: _ord.weight_class,
+                sprite_asset: _ord.sprite_asset,
+                alloy_id: _ord.alloy_id,
+                paint_id: _ord.paint_id,
+                custom_paint_color: _ord.custom_paint_color,
+                quality_grade: _ord.grade,
+                is_masterwork: _ord.is_masterwork,
+                is_custom_ace: false,
+                assigned_pilot: "Unassigned",
+                assigned_pilot_id: "",
+                status: "READY",
+                current_condition_pct: 1.0,
+                armor_rating: _final_armor,
+                power_output: _ord.net_power,
+                heat_dispersion: _ord.heat_dispersion,
+                speed: _ord.boost_speed,
+                weight_tonnes: _ord.total_mass,
+                combat_rating: _ord.combat_rating,
+                weapons: [_ord.primary_wpn_id, _ord.melee_wpn_id],
+                move_bonus: variable_struct_get(_b, "move_bonus") ?? 0,
+                sensor_acc_bonus: variable_struct_get(_b, "acc_bonus") ?? 0,
+                reactor_ap_bonus: variable_struct_get(_b, "ap_bonus") ?? 0,
+                wpn_dmg_bonus: (variable_struct_get(_b, "dmg_pct") ?? 0) / 100.0,
+                part_composition: _ord.part_composition,
+                combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "CARTEL-BUILT", telemetry_bonus: 0.0 }
+            };
+            array_push(inventory.deployable_mechs, _new_mech);
+            if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
+            sync_sortie_ids();
+            array_push(last_turn_events, "★ SUBCONTRACT DELIVERED: " + _ord.unit_name + " transferred to Hangar!");
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast("SUBCONTRACT READY: " + _ord.unit_name + " delivered!", c_lime);
+            }
+            array_delete(subcontract_orders, _si, 1);
+        }
+    }
+};
+
+// --- Pass H: Black-Market Salvage Auctions ---
+roll_black_market_auction = function() {
+    ensure_wave2_state();
+    if (is_struct(black_market_auction)) return black_market_auction;
+    var _lot_pick = irandom(2);
+    var _lot_type = "ACE_PART";
+    var _lot_name = "Osmium-Lined Rail Barrel";
+    var _reserve = 35000;
+    var _dop_id = "mat_076_os";
+    var _dop_qty = 2;
+    var _stats_hook = { armor_bonus: 120, power_output: 0, heat_dispersion: 6.0, alloy_cost: 3, dmg_pct: 0.16, acc_bonus: 8 };
+
+    if (_lot_pick == 1) {
+        _lot_type = "RARE_DOPANT";
+        _dop_id = choose("mat_076_os", "mat_002_he", "mat_060_nd");
+        var _d_lbl = (_dop_id == "mat_076_os") ? "2x Osmium-76 (Os)" : ((_dop_id == "mat_002_he") ? "2x Helium-3 (He)" : "2x Neodymium-60 (Nd)");
+        _lot_name = "Rare Dopant Cache (" + _d_lbl + ")";
+        _reserve = 28000;
+        _stats_hook = { armor_bonus: 0, power_output: 0, heat_dispersion: 0.0, alloy_cost: 0 };
+    } else if (_lot_pick == 2) {
+        _lot_type = "ARCHEOTECH_CORE";
+        _lot_name = "Pre-War Archeotech Fusion Core";
+        _reserve = 55000;
+        _stats_hook = { armor_bonus: 150, power_output: 15, heat_dispersion: 12.0, alloy_cost: 4 };
+    }
+
+    black_market_auction = {
+        auction_id: "auc_t" + string(current_turn) + "_" + string(irandom(999)),
+        lot_type: _lot_type,
+        lot_name: _lot_name,
+        dopant_id: _dop_id,
+        dopant_qty: _dop_qty,
+        stats_hook: _stats_hook,
+        base_reserve_cr: _reserve,
+        current_bid_cr: _reserve,
+        high_bidder: "",
+        turns_left: 2
+    };
+
+    ensure_command_feed();
+    var _auc_card = {
+        type: "AUCTION",
+        auction_id: black_market_auction.auction_id,
+        title: "SHADOW AUCTION: " + _lot_name,
+        subtitle: "Current Bid: " + string(_reserve) + " Cr | +10k Increment",
+        turns_left: 2,
+        completed: false
+    };
+    if (array_length(command_feed) >= 4) command_feed[3] = _auc_card;
+    else array_push(command_feed, _auc_card);
+
+    array_push(last_turn_events, "* BLACK-MARKET AUCTION LIVE: " + _lot_name + " (Reserve " + string(_reserve) + " Cr, 2T)!");
+    return black_market_auction;
+};
+
+place_auction_bid = function() {
+    ensure_wave2_state();
+    if (!is_struct(black_market_auction) || black_market_auction.turns_left <= 0) return false;
+    var _next_bid = black_market_auction.current_bid_cr + 10000;
+    if (funds < _next_bid) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_next_bid) + " Cr TO PLACE BID!", c_red);
+        return false;
+    }
+    var _prev_bidder = black_market_auction.high_bidder;
+    black_market_auction.current_bid_cr = _next_bid;
+    black_market_auction.high_bidder = "pmc";
+
+    if (_prev_bidder != "" && _prev_bidder != "pmc" && _next_bid >= floor(black_market_auction.base_reserve_cr * 1.40)) {
+        if (instance_exists(obj_FactionManager)) obj_FactionManager.modify_standing(_prev_bidder, -5);
+        array_push(last_turn_events, "! OUTBID AT SHADOW AUCTION: " + string_upper(_prev_bidder) + " resented your aggressive bid (-5 Standing).");
+    }
+    if (array_length(command_feed) >= 4 && is_struct(command_feed[3])) {
+        command_feed[3].subtitle = "High Bid: " + string(_next_bid) + " Cr (PMC)";
+    }
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("BID PLACED: " + string(_next_bid) + " Cr on " + black_market_auction.lot_name, c_yellow);
+    }
+    return true;
+};
+
+tick_black_market_auction = function() {
+    ensure_wave2_state();
+    if (is_undefined(black_market_auction)) {
+        if (current_turn % 4 == 0) {
+            roll_black_market_auction();
+        }
+        return;
+    }
+
+    // AI Superpower Counter-Bidding (Doc 70 AI_MaxBid formula)
+    if (instance_exists(obj_FactionManager)) {
+        var _fm = obj_FactionManager;
+        var _f_cands = ["faction_a", "faction_b", "faction_c", "faction_d"];
+        for (var _fi = 0; _fi < array_length(_f_cands); _fi++) {
+            var _fid = _f_cands[_fi];
+            if (_fm.is_faction_embargoed(_fid)) continue;
+            var _wd = variable_struct_exists(_fm.war_demographics, _fid) ? variable_struct_get(_fm.war_demographics, _fid) : undefined;
+            if (is_struct(_wd) && (variable_struct_get(_wd, "capitulated") ?? false)) continue;
+            var _ar_idx = (variable_instance_exists(_fm, "arms_race_state") && variable_struct_exists(_fm.arms_race_state, _fid)) ? (variable_struct_get(_fm.arms_race_state, _fid).index ?? 50) : 50;
+            var _we = is_struct(_wd) ? (variable_struct_get(_wd, "war_exhaustion") ?? 0) : 0;
+            var _ai_max = floor(black_market_auction.base_reserve_cr * (1.05 + (_ar_idx / 140.0) - 0.30 * (_we / 100.0)));
+            if (black_market_auction.high_bidder != _fid && _ai_max >= black_market_auction.current_bid_cr + 10000 && random(1.0) < 0.65) {
+                black_market_auction.current_bid_cr += 10000;
+                black_market_auction.high_bidder = _fid;
+                array_push(last_turn_events, "* SHADOW AUCTION COUNTER-BID: " + string_upper(_fid) + " bid " + string(black_market_auction.current_bid_cr) + " Cr!");
+            }
+        }
+    }
+
+    black_market_auction.turns_left -= 1;
+    if (array_length(command_feed) >= 4 && is_struct(command_feed[3])) {
+        command_feed[3].turns_left = black_market_auction.turns_left;
+        command_feed[3].subtitle = "High Bid: " + string(black_market_auction.current_bid_cr) + " Cr (" + string_upper(black_market_auction.high_bidder != "" ? black_market_auction.high_bidder : "OPEN") + ")";
+    }
+
+    if (black_market_auction.turns_left <= 0) {
+        if (black_market_auction.high_bidder == "pmc") {
+            if (spend_funds(black_market_auction.current_bid_cr)) {
+                var _lt = black_market_auction.lot_type;
+                if (_lt == "ACE_PART") {
+                    var _sh = black_market_auction.stats_hook;
+                    array_push(salvaged_ace_parts, {
+                        id: "ace_auc_" + string(current_turn) + "_" + string(array_length(salvaged_ace_parts) + 1),
+                        name: black_market_auction.lot_name,
+                        bonus_lbl: "+16% WPN DMG / +120 ARM",
+                        source_ace: "Shadow Auction",
+                        faction_id: "faction_c",
+                        chassis_origin: "Black-Market Lot",
+                        dmg_pct: variable_struct_get(_sh, "dmg_pct") ?? 0.16,
+                        acc_bonus: variable_struct_get(_sh, "acc_bonus") ?? 8,
+                        armor_bonus: variable_struct_get(_sh, "armor_bonus") ?? 120,
+                        equipped_mech_id: ""
+                    });
+                } else if (_lt == "RARE_DOPANT") {
+                    add_raw_material(black_market_auction.dopant_id, black_market_auction.dopant_qty);
+                } else if (_lt == "ARCHEOTECH_CORE") {
+                    array_push(archeotech_cores_inventory, {
+                        id: "core_auc_" + string(current_turn) + "_" + string(array_length(archeotech_cores_inventory) + 1),
+                        name: black_market_auction.lot_name,
+                        net_power: 15,
+                        heat_dispersion: 12.0,
+                        alloy_cost: 4,
+                        armor_bonus: 150,
+                        installed_mech_id: ""
+                    });
+                }
+                array_push(last_turn_events, "★ SHADOW AUCTION WON: Acquired " + black_market_auction.lot_name + " for " + string(black_market_auction.current_bid_cr) + " Cr!");
+                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("AUCTION WON: " + black_market_auction.lot_name + "!", c_lime);
+            } else {
+                array_push(last_turn_events, "! SHADOW AUCTION FORFEIT: Insufficient funds to settle " + black_market_auction.lot_name + ".");
+            }
+        } else {
+            array_push(last_turn_events, "* SHADOW AUCTION CLOSED: " + black_market_auction.lot_name + " sold to " + string_upper(black_market_auction.high_bidder != "" ? black_market_auction.high_bidder : "RIVAL BROKER") + ".");
+        }
+        black_market_auction = undefined;
+        if (array_length(command_feed) >= 4 && is_struct(command_feed[3]) && command_feed[3].type == "AUCTION") {
+            array_delete(command_feed, 3, 1);
+        }
+    }
+};
+
+install_archeotech_core = function(_core_idx, _mech_idx) {
+    ensure_wave2_state();
+    if (_core_idx < 0 || _core_idx >= array_length(archeotech_cores_inventory)) return false;
+    if (!variable_struct_exists(inventory, "deployable_mechs") || _mech_idx < 0 || _mech_idx >= array_length(inventory.deployable_mechs)) return false;
+    var _core = archeotech_cores_inventory[_core_idx];
+    var _mc = inventory.deployable_mechs[_mech_idx];
+    if (_core.installed_mech_id != "") return false;
+    var _al_id = variable_struct_get(_mc, "alloy_id") ?? "alloy_vanguard_comp";
+    var _cost_al = _core.alloy_cost ?? 4;
+    if (!spend_alloy(_al_id, _cost_al)) {
+        if (!spend_alloy("alloy_vanguard_comp", _cost_al)) return false;
+    }
+    _core.installed_mech_id = _mc.id;
+    _mc.power_output = (variable_struct_get(_mc, "power_output") ?? 12) + (_core.net_power ?? 15);
+    _mc.heat_dispersion = (variable_struct_get(_mc, "heat_dispersion") ?? 25.0) + (_core.heat_dispersion ?? 12.0);
+    _mc.armor_rating = (variable_struct_get(_mc, "armor_rating") ?? 700) + (_core.armor_bonus ?? 150);
+    _mc.archeotech_core_installed = _core.name;
+    return true;
+};
+
+// --- Pass J: 8-Turn Foundry Compliance Audits ---
+evaluate_foundry_audit = function() {
+    ensure_wave2_state();
+    if (!is_undefined(pending_foundry_audit) || !instance_exists(obj_FactionManager)) return false;
+    var _fm = obj_FactionManager;
+    var _fks = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    for (var _fi = 0; _fi < array_length(_fks); _fi++) {
+        var _fid = _fks[_fi];
+        if (!variable_struct_exists(_fm.mass_production_contracts, _fid)) continue;
+        var _mp = variable_struct_get(_fm.mass_production_contracts, _fid);
+        if (!is_struct(_mp) || !_mp.replaced) continue;
+        var _stg = variable_struct_get(_mp, "adoption_stage") ?? "MATURE";
+        if (_stg != "ROLLOUT" && _stg != "MATURE") continue;
+        var _last_t = variable_struct_get(_mp, "last_audit_turn") ?? 0;
+        if (current_turn - _last_t < 8) continue;
+
+        _mp.last_audit_turn = current_turn;
+        var _bp = undefined;
+        if (is_array(certified_blueprints) && array_length(certified_blueprints) > 0) {
+            for (var _bi = 0; _bi < array_length(certified_blueprints); _bi++) {
+                if (certified_blueprints[_bi].id == _mp.replacement_blueprint_id) {
+                    _bp = certified_blueprints[_bi];
+                    break;
+                }
+            }
+            if (is_undefined(_bp)) _bp = certified_blueprints[0];
+        }
+        if (is_undefined(_bp)) {
+            _bp = {
+                id: _mp.replacement_blueprint_id,
+                name: _mp.replacement_name,
+                armor_rating: (_mp.req_armor ?? 150) * 6,
+                net_power: _mp.req_power ?? 10,
+                alloy_id: "alloy_vanguard_comp",
+                alloy_req: 3
+            };
+        }
+
+        var _bp_arm = variable_struct_get(_bp, "armor_rating") ?? 0;
+        var _bp_pwr = variable_struct_get(_bp, "net_power") ?? (variable_struct_get(_bp, "power_output") ?? 0);
+        var _bp_heat = scr_blueprint_calc_heat_dispersion(_bp);
+        var _bp_al = variable_struct_get(_bp, "alloy_id") ?? "alloy_vanguard_comp";
+        var _bp_al_req = variable_struct_get(_bp, "alloy_req") ?? 3;
+        var _req_arm = (_mp.req_armor ?? 150) * 6;
+        var _req_pwr = _mp.req_power ?? 10;
+        var _req_heat = 25.0;
+        var _ctier = variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1;
+        var _al_ok = is_alloy_unlocked(_bp_al) && (_ctier >= 1) && (_bp_al_req >= 1);
+        var _passed = (_bp_arm >= _req_arm) && (_bp_pwr >= _req_pwr) && (_bp_heat >= _req_heat) && _al_ok;
+
+        pending_foundry_audit = {
+            faction_id: _fid,
+            faction_name: _mp.faction_name,
+            blueprint_name: variable_struct_get(_bp, "name") ?? _mp.replacement_name,
+            armor_actual: _bp_arm,
+            req_armor_integrity: _req_arm,
+            power_actual: _bp_pwr,
+            req_net_power: _req_pwr,
+            heat_actual: _bp_heat,
+            req_heat_dispersion: _req_heat,
+            alloy_id: _bp_al,
+            req_alloy_req: _bp_al_req,
+            alloy_ok: _al_ok,
+            passed_spec: _passed,
+            fine_cr: 65000
+        };
+        array_push(last_turn_events, "! FOUNDRY COMPLIANCE AUDIT: " + _mp.faction_name + " inspectors reviewing " + pending_foundry_audit.blueprint_name + "!");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("COMPLIANCE AUDIT: " + _mp.faction_name + " tribunal convened!", c_orange);
+        }
+        return true;
+    }
+    return false;
+};
+
+resolve_foundry_audit = function(_action) {
+    ensure_wave2_state();
+    if (is_undefined(pending_foundry_audit) || !is_struct(pending_foundry_audit)) return false;
+    var _au = pending_foundry_audit;
+    var _fm = instance_exists(obj_FactionManager) ? obj_FactionManager : undefined;
+    var _mp = (!is_undefined(_fm) && variable_struct_exists(_fm.mass_production_contracts, _au.faction_id)) ? variable_struct_get(_fm.mass_production_contracts, _au.faction_id) : undefined;
+
+    if (_action == "CERTIFY_PASS" || _action == "PASS") {
+        if (!_au.passed_spec) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SPECS FAILED AUDIT! Pay fine or Falsify Telemetry (SIGINT 3+).", c_red);
+            return false;
+        }
+        if (!is_undefined(_mp)) _mp.audit_cert_turns_left = 5;
+        if (!is_undefined(_fm)) _fm.modify_standing(_au.faction_id, 6);
+        array_push(last_turn_events, "★ ISO-MIL SPEC CERTIFIED (" + _au.faction_name + "): +10% Royalty buff (5 turns), +6 Standing!");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("AUDIT PASSED: +10% Royalties (5T) & +6 Standing!", c_lime);
+        pending_foundry_audit = undefined;
+        return true;
+    } else if (_action == "ACCEPT_FINE" || _action == "FINE") {
+        funds = max(0, funds - _au.fine_cr);
+        if (!is_undefined(_fm)) _fm.modify_standing(_au.faction_id, -18);
+        array_push(last_turn_events, "! AUDIT RECALL FINE (" + _au.faction_name + "): -" + string(_au.fine_cr) + " Cr, -18 Standing!");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("RECALL FINE PAID: -" + string(_au.fine_cr) + " Cr & -18 Standing.", c_orange);
+        pending_foundry_audit = undefined;
+        return true;
+    } else if (_action == "FALSIFY_TELEMETRY") {
+        var _sig = variable_struct_exists(flagship, "upgrades") ? (flagship.upgrades.sigint_tier ?? 1) : 1;
+        if (_sig < 3) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("REQUIRES SIGINT TIER 3+ TO FALSIFY TELEMETRY!", c_red);
+            return false;
+        }
+        var _chance = clamp(65 + (_sig * 5), 0, 95);
+        if (irandom(99) < _chance) {
+            if (!is_undefined(_mp)) _mp.audit_cert_turns_left = 5;
+            if (!is_undefined(_fm)) _fm.modify_standing(_au.faction_id, 6);
+            array_push(last_turn_events, "★ TELEMETRY FALSIFIED (" + _au.faction_name + "): Passed audit (+10% Royalties 5T, +6 Standing)!");
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TELEMETRY FALSIFIED: Audit cleared (+10% Royalties)!", c_lime);
+        } else {
+            funds = max(0, funds - 130000);
+            if (!is_undefined(_fm)) {
+                _fm.modify_standing(_au.faction_id, -25);
+                if (variable_instance_exists(_fm, "arms_race_state") && variable_struct_exists(_fm.arms_race_state, _au.faction_id)) {
+                    var _ar = variable_struct_get(_fm.arms_race_state, _au.faction_id);
+                    _ar.embargo = true;
+                    _ar.ultimatum_turns = 3;
+                    _ar.ultimatum_reason = "Falsified Audit Telemetry";
+                }
+            }
+            array_push(last_turn_events, "! AUDIT FALSIFICATION EXPOSED (" + _au.faction_name + "): -130,000 Cr fine & 3-turn Trade Embargo Ultimatum!");
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FALSIFICATION EXPOSED! -130k Cr & EMBARGO!", c_red);
+        }
+        pending_foundry_audit = undefined;
+        return true;
+    }
+    return false;
+};
+
+// --- Pass L: Medbay Trauma Counseling & Zaibatsu Cyber-Splice ---
+treat_pilot_trauma = function(_pilot_idx, _mode = "COUNSEL") {
+    ensure_wave2_state();
+    if (!variable_struct_exists(facilities, "roster_pilots") || _pilot_idx < 0 || _pilot_idx >= array_length(facilities.roster_pilots)) return false;
+    var _plt = facilities.roster_pilots[_pilot_idx];
+    scr_pilot_ensure_stats(_plt);
+    var _trauma = variable_struct_get(_plt, "combat_trauma_mode") ?? "";
+    if (_trauma == "") return false;
+
+    var _pid = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? "");
+    if (_mode == "COUNSEL") {
+        if (!spend_funds(8000)) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED 8,000 Cr FOR NEURO-COUNSELING!", c_red);
+            return false;
+        }
+        _plt.status = "HOSPITALIZED";
+        _plt.trauma_rehab_turns = 2;
+        _plt.recovery_days = max(variable_struct_get(_plt, "recovery_days") ?? 0, 2);
+        _plt.recovery_days_left = _plt.recovery_days;
+        if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "sync_pilot_trauma_to_character")) {
+            obj_NemesisManager.sync_pilot_trauma_to_character(_pid, _trauma, 2, variable_struct_get(_plt, "has_cyber_splice") ?? false);
+        }
+        array_push(last_turn_events, "* MEDBAY COUNSELING: " + _plt.name + " scheduled for 2 turns of Neuro-Counseling (-8,000 Cr).");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("COUNSELING STARTED: " + _plt.callsign + " (2 turns)", c_aqua);
+        return true;
+    } else if (_mode == "CYBER_SPLICE") {
+        var _psuite = variable_struct_exists(flagship, "upgrades") ? (flagship.upgrades.pilot_suite_tier ?? 1) : 1;
+        var _z_std = instance_exists(obj_FactionManager) ? obj_FactionManager.get_standing("faction_d") : 0;
+        if (_psuite < 3 && _z_std < 20) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("REQUIRES PILOT SUITE TIER 3+ OR ZAIBATSU STANDING >= 20!", c_red);
+            return false;
+        }
+        if (!spend_funds(28000)) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED 28,000 Cr FOR CYBER-SPLICE!", c_red);
+            return false;
+        }
+        _plt.combat_trauma_mode = "";
+        _plt.trauma_rehab_turns = 0;
+        _plt.has_cyber_splice = true;
+        _plt.gunnery = min(99, (_plt.gunnery ?? 70) + 8);
+        _plt.accuracy = _plt.gunnery;
+        if (!variable_struct_exists(_plt, "rank_perks") || !is_array(_plt.rank_perks)) _plt.rank_perks = [];
+        if (!array_contains(_plt.rank_perks, "CYBER_REFLEX_SPLICE")) array_push(_plt.rank_perks, "CYBER_REFLEX_SPLICE");
+        if (!variable_struct_exists(_plt, "mutated_traits") || !is_array(_plt.mutated_traits)) _plt.mutated_traits = [];
+        if (!array_contains(_plt.mutated_traits, "CYBER_REFLEX_SPLICE")) array_push(_plt.mutated_traits, "CYBER_REFLEX_SPLICE");
+        if (instance_exists(obj_NemesisManager) && variable_instance_exists(obj_NemesisManager, "sync_pilot_trauma_to_character")) {
+            obj_NemesisManager.sync_pilot_trauma_to_character(_pid, "", 0, true);
+        }
+        array_push(last_turn_events, "* ZAIBATSU CYBER-SPLICE: " + _plt.name + " trauma purged (+8 Gunnery, CYBER_REFLEX_SPLICE installed, -28,000 Cr)!");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("CYBER-SPLICE COMPLETE: " + _plt.callsign + " +8 Gunnery!", c_fuchsia);
+        return true;
+    }
+    return false;
+};
+
+// --- Pass N: Dynamic Mutators, Normalized Scoring, Legacy Vault & Power-Fantasy NG+ ---
+has_mutator = function(_mut_id) {
+    if (!variable_instance_exists(id, "active_mutators") || !is_array(active_mutators)) return false;
+    return (array_get_index(active_mutators, _mut_id) != -1);
+};
+
+apply_campaign_mutators = function(_mut_list = undefined) {
+    ensure_wave2_state();
+    if (is_array(_mut_list)) {
+        active_mutators = [];
+        for (var _mi = 0; _mi < array_length(_mut_list); _mi++) {
+            var _mv = string(_mut_list[_mi]);
+            if (_mv != "" && array_get_index(active_mutators, _mv) == -1) {
+                array_push(active_mutators, _mv);
+            }
+        }
+    }
+    if (has_mutator("SOL_SHUFFLE")) {
+        scr_territory_shuffle_sol();
+        if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "roll_playthrough_mass_production_selection")) {
+            obj_FactionManager.roll_playthrough_mass_production_selection();
+        }
+        array_push(last_turn_events, "* MUTATOR ACTIVE [SOL_SHUFFLE]: Sol system sectors & mass-production baselines scrambled!");
+    }
+};
+
+compute_base_campaign_score = function() {
+    var _mat_val = (inventory.raw_materials.mat_tungsten * 400) +
+                   (inventory.raw_materials.mat_silica_carb * 150) +
+                   (inventory.raw_materials.mat_tritium * 1200) +
+                   (inventory.raw_materials.mat_syn_flux * 800);
+    var _hb = variable_struct_exists(facilities, "hangar_bays") ? facilities.hangar_bays : (variable_struct_exists(facilities, "assembly_lines") ? facilities.assembly_lines : 1);
+    var _lt = variable_struct_exists(facilities, "lab_tier") ? facilities.lab_tier : ((variable_struct_exists(facilities, "containment_shielding") && facilities.containment_shielding) ? 2 : 1);
+    var _fc = variable_struct_exists(facilities, "foundry_crucibles") ? facilities.foundry_crucibles : (variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1);
+    var _facility_val = (_hb * 250000) + (_lt * 400000) + (_fc * 300000);
+    var _net_worth = funds + _facility_val + _mat_val;
+
+    var _score_wealth = min(2500, floor(_net_worth / 4000));
+    var _pmc_pct = (instance_exists(obj_FactionManager)) ? obj_FactionManager.territory_control.pmc_pct : 0;
+    var _score_territory = min(2500, floor(_pmc_pct * 25));
+
+    var _factions_replaced = 0;
+    var _total_royalties = 0;
+    if (instance_exists(obj_FactionManager)) {
+        var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d"];
+        for (var _fk = 0; _fk < 4; _fk++) {
+            var _fid = _f_keys[_fk];
+            if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _fid)) {
+                var _mp = variable_struct_get(obj_FactionManager.mass_production_contracts, _fid);
+                if (_mp.replaced) {
+                    _factions_replaced++;
+                    _total_royalties += (_mp.cumulative_royalties_paid ?? 0);
+                }
+            }
+        }
+    }
+    var _score_monopoly = min(2000, (_factions_replaced * 400) + min(1000, floor(_total_royalties / 10000)));
+    var _pilot_count = array_length(facilities.roster_pilots);
+    var _score_guild = min(1000, (_pilot_count * 150) + (total_sorties_won * 50));
+    var _mw_count = (instance_exists(obj_BlueprintManager)) ? array_length(obj_BlueprintManager.masterwork_inventory) : 0;
+    var _bp_count = (instance_exists(obj_BlueprintManager)) ? variable_struct_names_count(obj_BlueprintManager.unlocked_blueprints) : 1;
+    var _score_tech = min(1000, (_mw_count * 200) + (_bp_count * 100));
+    var _overthrown_count = (instance_exists(obj_FactionManager)) ? array_length(obj_FactionManager.factions_overthrown) : 0;
+    var _score_conquest = min(1000, _overthrown_count * 250);
+    var _score_victory = (campaign_won && !is_undefined(campaign_victory_data)) ? 2000 : 0;
+    return _score_wealth + _score_territory + _score_monopoly + _score_guild + _score_tech + _score_conquest + _score_victory;
+};
+
+compute_final_campaign_score = function(_base_score) {
+    var _diff_mult = 1.00;
+    if (campaign_difficulty == "STORY") _diff_mult = 0.75;
+    else if (campaign_difficulty == "IRONMAN") _diff_mult = 1.50;
+
+    var _mut_mult = 1.0;
+    if (variable_instance_exists(id, "active_mutators") && is_array(active_mutators)) {
+        for (var _mi = 0; _mi < array_length(active_mutators); _mi++) {
+            var _m = active_mutators[_mi];
+            if (_m == "SCARCITY_PROTOCOL") _mut_mult *= 1.35;
+            else if (_m == "RAPID_ARMS_RACE") _mut_mult *= 1.25;
+            else if (_m == "LETHAL_COCKPITS") _mut_mult *= 1.40;
+            else if (_m == "SOL_SHUFFLE") _mut_mult *= 1.15;
+        }
+    }
+    var _turn_mult = clamp(1.30 - (current_turn / 120.0), 0.85, 1.30);
+    return floor(_base_score * _diff_mult * _mut_mult * _turn_mult);
+};
+
+load_legacy_vault = function() {
+    try {
+        if (!file_exists("legacy_vault.json")) return undefined;
+        var _fr = file_text_open_read("legacy_vault.json");
+        if (_fr != -1) {
+            var _raw = file_text_read_string(_fr);
+            file_text_close(_fr);
+            var _parsed = json_parse(_raw);
+            if (is_struct(_parsed)) return _parsed;
+        }
+    } catch (_ex) {
+        show_debug_message("[LegacyVault] Load warning: " + string(_ex));
+    }
+    return undefined;
+};
+
+save_legacy_vault = function() {
+    try {
+        var _vault = load_legacy_vault();
+        if (!is_struct(_vault)) {
+            _vault = {
+                version: "2.0.0",
+                victories_count: 0,
+                unlocked_paths: [],
+                best_ironman_score: 0,
+                heirloom_blueprint: undefined,
+                heirloom_blueprints: [],
+                veteran_mentor_pilot: undefined,
+                heirloom_alloys: []
+            };
+        }
+
+        if (campaign_victory_claimed) {
+            _vault.victories_count = (variable_struct_get(_vault, "victories_count") ?? 0) + 1;
+            if (!variable_struct_exists(_vault, "unlocked_paths") || !is_array(_vault.unlocked_paths)) _vault.unlocked_paths = [];
+            if (campaign_victory_path != "" && array_get_index(_vault.unlocked_paths, campaign_victory_path) == -1) {
+                array_push(_vault.unlocked_paths, campaign_victory_path);
+            }
+        }
+
+        var _base_sc = (is_struct(career_summary) && variable_struct_exists(career_summary, "base_score")) ? career_summary.base_score : compute_base_campaign_score();
+        var _final_sc = compute_final_campaign_score(_base_sc);
+        if (campaign_difficulty == "IRONMAN") {
+            _vault.best_ironman_score = max(variable_struct_get(_vault, "best_ironman_score") ?? 0, _final_sc);
+        }
+
+        // 1. Best Certified Blueprint (or best deployable mech fallback)
+        var _best_bp = undefined;
+        if (is_array(certified_blueprints) && array_length(certified_blueprints) > 0) {
+            var _best_cr = -1;
+            for (var _bi = 0; _bi < array_length(certified_blueprints); _bi++) {
+                var _cand_bp = certified_blueprints[_bi];
+                var _cr_v = variable_struct_get(_cand_bp, "combat_rating") ?? 0;
+                if (_cr_v > _best_cr) {
+                    _best_cr = _cr_v;
+                    _best_bp = _cand_bp;
+                }
+            }
+        } else if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) > 0) {
+            var _dm0 = inventory.deployable_mechs[0];
+            _best_bp = {
+                id: variable_struct_get(_dm0, "blueprint_id") ?? "bp_legacy_01",
+                name: variable_struct_get(_dm0, "name") ?? "Vanguard Ancestral",
+                grade: variable_struct_get(_dm0, "quality_grade") ?? "A",
+                is_masterwork: variable_struct_get(_dm0, "is_masterwork") ?? false,
+                cost_cr: 65000,
+                alloy_id: variable_struct_get(_dm0, "alloy_id") ?? "alloy_vanguard_comp",
+                alloy_req: 3,
+                weight_class: variable_struct_get(_dm0, "weight_class") ?? "MEDIUM MAINSTAY",
+                sprite_asset: variable_struct_get(_dm0, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+                paint_id: variable_struct_get(_dm0, "paint_id") ?? "paint_alloy",
+                custom_paint_color: variable_struct_get(_dm0, "custom_paint_color") ?? -1,
+                armor_rating: variable_struct_get(_dm0, "armor_rating") ?? 850,
+                net_power: variable_struct_get(_dm0, "power_output") ?? 14,
+                boost_speed: variable_struct_get(_dm0, "speed") ?? 55,
+                total_mass: variable_struct_get(_dm0, "weight_tonnes") ?? 75,
+                combat_rating: variable_struct_get(_dm0, "combat_rating") ?? 450,
+                primary_wpn_id: "wp_kinetic_rifle",
+                melee_wpn_id: "wp_heat_hawk",
+                bonuses: {},
+                part_composition: {}
+            };
+        }
+        if (is_struct(_best_bp)) {
+            var _hbp = {
+                id: variable_struct_get(_best_bp, "id") ?? "bp_ancestral_01",
+                name: variable_struct_get(_best_bp, "name") ?? "Ancestral Frame",
+                grade: variable_struct_get(_best_bp, "grade") ?? "A",
+                is_masterwork: variable_struct_get(_best_bp, "is_masterwork") ?? false,
+                cost_cr: variable_struct_get(_best_bp, "cost_cr") ?? 65000,
+                alloy_id: variable_struct_get(_best_bp, "alloy_id") ?? "alloy_vanguard_comp",
+                alloy_req: variable_struct_get(_best_bp, "alloy_req") ?? 3,
+                weight_class: variable_struct_get(_best_bp, "weight_class") ?? "MEDIUM MAINSTAY",
+                sprite_asset: variable_struct_get(_best_bp, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+                paint_id: variable_struct_get(_best_bp, "paint_id") ?? "paint_alloy",
+                custom_paint_color: variable_struct_get(_best_bp, "custom_paint_color") ?? -1,
+                armor_rating: variable_struct_get(_best_bp, "armor_rating") ?? 850,
+                net_power: variable_struct_get(_best_bp, "net_power") ?? 14,
+                boost_speed: variable_struct_get(_best_bp, "boost_speed") ?? 55,
+                total_mass: variable_struct_get(_best_bp, "total_mass") ?? 75,
+                combat_rating: variable_struct_get(_best_bp, "combat_rating") ?? 450,
+                primary_wpn_id: variable_struct_get(_best_bp, "primary_wpn_id") ?? "wp_kinetic_rifle",
+                melee_wpn_id: variable_struct_get(_best_bp, "melee_wpn_id") ?? "wp_heat_hawk",
+                bonuses: variable_struct_get(_best_bp, "bonuses") ?? {},
+                part_composition: variable_struct_get(_best_bp, "part_composition") ?? {},
+                heat_dispersion: scr_blueprint_calc_heat_dispersion(_best_bp)
+            };
+            _vault.heirloom_blueprint = _hbp;
+            _vault.heirloom_blueprints = [_hbp];
+        }
+
+        // 2. Veteran Mentor Pilot
+        if (variable_struct_exists(facilities, "roster_pilots") && array_length(facilities.roster_pilots) > 0) {
+            var _best_p = undefined;
+            var _best_pxp = -1;
+            for (var _pi = 0; _pi < array_length(facilities.roster_pilots); _pi++) {
+                var _rp = facilities.roster_pilots[_pi];
+                if (!is_struct(_rp)) continue;
+                var _pxp = (variable_struct_get(_rp, "xp") ?? 0) + ((variable_struct_get(_rp, "kills") ?? 0) * 50);
+                if (_pxp > _best_pxp) {
+                    _best_pxp = _pxp;
+                    _best_p = _rp;
+                }
+            }
+            if (is_struct(_best_p)) {
+                scr_pilot_ensure_stats(_best_p);
+                _vault.veteran_mentor_pilot = {
+                    id: variable_struct_get(_best_p, "id") ?? "mentor_vance",
+                    name: variable_struct_get(_best_p, "name") ?? "Commander Vance",
+                    callsign: variable_struct_get(_best_p, "callsign") ?? "VANGUARD-1",
+                    gunnery: _best_p.gunnery ?? 78,
+                    reflex: _best_p.reflex ?? 76,
+                    resolve: _best_p.resolve ?? 82,
+                    xp: _best_p.xp ?? 200,
+                    kills: _best_p.kills ?? 5,
+                    ace_perk: (variable_struct_get(_best_p, "ace_perk") != "" ? _best_p.ace_perk : "Quick Draw")
+                };
+            }
+        }
+
+        // 3. Top 2 Sintered Codex Alloys (ARRAY iteration with for loop)
+        if (instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "get_top_codex_alloys")) {
+            _vault.heirloom_alloys = obj_BlueprintManager.get_top_codex_alloys(2);
+        } else if (instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "discovered_alloy_codex") && is_array(obj_BlueprintManager.discovered_alloy_codex)) {
+            var _codex_arr = obj_BlueprintManager.discovered_alloy_codex;
+            var _top_al = [];
+            for (var _ci = 0; _ci < array_length(_codex_arr) && array_length(_top_al) < 2; _ci++) {
+                var _ce = _codex_arr[_ci];
+                if (is_struct(_ce) && !(variable_struct_get(_ce, "is_failure") ?? false)) {
+                    array_push(_top_al, _ce);
+                }
+            }
+            _vault.heirloom_alloys = _top_al;
+        }
+
+        try {
+            var _fw = file_text_open_write("legacy_vault.json");
+            if (_fw != -1) {
+                file_text_write_string(_fw, json_stringify(_vault));
+                file_text_close(_fw);
+                return true;
+            }
+        } catch (_wex) {
+            show_debug_message("[LegacyVault] Write warning: " + string(_wex));
+        }
+    } catch (_ex) {
+        show_debug_message("[LegacyVault] Save warning: " + string(_ex));
+    }
+    return false;
+};
+
+unseal_ancestral_heirlooms = function() {
+    ensure_wave2_state();
+    var _ctier = variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1;
+    if (_ctier < 2) return false;
+    var _did_unseal = false;
+
+    if (is_array(certified_blueprints)) {
+        for (var _bi = 0; _bi < array_length(certified_blueprints); _bi++) {
+            var _bp = certified_blueprints[_bi];
+            if (is_struct(_bp) && (variable_struct_get(_bp, "is_ancestral") ?? false) && !(variable_struct_get(_bp, "ancestral_full_unlocked") ?? false)) {
+                _bp.armor_rating = variable_struct_get(_bp, "ancestral_base_armor") ?? _bp.armor_rating;
+                _bp.net_power = variable_struct_get(_bp, "ancestral_base_power") ?? _bp.net_power;
+                _bp.combat_rating = variable_struct_get(_bp, "ancestral_base_combat") ?? _bp.combat_rating;
+                _bp.ancestral_full_unlocked = true;
+                _did_unseal = true;
+            }
+        }
+    }
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
+        for (var _mi = 0; _mi < array_length(inventory.deployable_mechs); _mi++) {
+            var _m = inventory.deployable_mechs[_mi];
+            if (is_struct(_m) && (variable_struct_get(_m, "is_ancestral") ?? false) && !(variable_struct_get(_m, "ancestral_full_unlocked") ?? false)) {
+                _m.armor_rating = variable_struct_get(_m, "ancestral_base_armor") ?? _m.armor_rating;
+                _m.power_output = variable_struct_get(_m, "ancestral_base_power") ?? _m.power_output;
+                _m.combat_rating = variable_struct_get(_m, "ancestral_base_combat") ?? _m.combat_rating;
+                _m.ancestral_full_unlocked = true;
+                _did_unseal = true;
+            }
+        }
+    }
+    if (_did_unseal) {
+        array_push(last_turn_events, "★ ANCESTRAL HEIRLOOM UNSEALED: Crucible Tier 2+ restored 100% Legacy Prototype specs!");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ANCESTRAL BLUEPRINT UNSEALED TO 100%!", c_yellow);
+    }
+    return _did_unseal;
+};
+
+apply_ng_plus_legacy = function() {
+    ensure_wave2_state();
+    var _vault = load_legacy_vault();
+    if (!is_struct(_vault)) return false;
+
+    ng_plus_legacy_enabled = true;
+    ng_plus_generation += 1;
+
+    // 1. Heirloom #1: Ancestral Blueprint (75% scaled -> unseals to 100% at crucible_tier >= 2)
+    var _hbp = variable_struct_get(_vault, "heirloom_blueprint");
+    if (!is_struct(_hbp) && variable_struct_exists(_vault, "heirloom_blueprints") && is_array(_vault.heirloom_blueprints) && array_length(_vault.heirloom_blueprints) > 0) {
+        _hbp = _vault.heirloom_blueprints[0];
+    }
+    if (is_struct(_hbp)) {
+        var _full_arm = variable_struct_get(_hbp, "armor_rating") ?? 850;
+        var _full_pwr = variable_struct_get(_hbp, "net_power") ?? 14;
+        var _full_cr = variable_struct_get(_hbp, "combat_rating") ?? 450;
+        var _is_unsealed = ((variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1) >= 2);
+        var _scale = _is_unsealed ? 1.0 : 0.75;
+        var _anc_name = (variable_struct_get(_hbp, "name") ?? "Ancestral Frame") + " [ANCESTRAL]";
+        var _anc_bp_id = "bp_ancestral_gen" + string(ng_plus_generation);
+
+        var _anc_bp = {
+            id: _anc_bp_id,
+            name: _anc_name,
+            grade: "ANCESTRAL",
+            is_masterwork: variable_struct_get(_hbp, "is_masterwork") ?? false,
+            is_ancestral: true,
+            ancestral_full_unlocked: _is_unsealed,
+            ancestral_base_armor: _full_arm,
+            ancestral_base_power: _full_pwr,
+            ancestral_base_combat: _full_cr,
+            cost_cr: variable_struct_get(_hbp, "cost_cr") ?? 65000,
+            alloy_id: variable_struct_get(_hbp, "alloy_id") ?? "alloy_vanguard_comp",
+            alloy_req: variable_struct_get(_hbp, "alloy_req") ?? 3,
+            weight_class: variable_struct_get(_hbp, "weight_class") ?? "MEDIUM MAINSTAY",
+            sprite_asset: variable_struct_get(_hbp, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+            paint_id: variable_struct_get(_hbp, "paint_id") ?? "paint_alloy",
+            custom_paint_color: variable_struct_get(_hbp, "custom_paint_color") ?? -1,
+            armor_rating: floor(_full_arm * _scale),
+            net_power: max(1, floor(_full_pwr * _scale)),
+            boost_speed: variable_struct_get(_hbp, "boost_speed") ?? 55,
+            total_mass: variable_struct_get(_hbp, "total_mass") ?? 75,
+            combat_rating: floor(_full_cr * _scale),
+            primary_wpn_id: variable_struct_get(_hbp, "primary_wpn_id") ?? "wp_kinetic_rifle",
+            melee_wpn_id: variable_struct_get(_hbp, "melee_wpn_id") ?? "wp_heat_hawk",
+            bonuses: variable_struct_get(_hbp, "bonuses") ?? {},
+            part_composition: variable_struct_get(_hbp, "part_composition") ?? {},
+            heat_dispersion: variable_struct_get(_hbp, "heat_dispersion") ?? 30.0
+        };
+        array_push(certified_blueprints, _anc_bp);
+
+        var _anc_mech = {
+            id: "mech_ancestral_" + string(ng_plus_generation) + "_" + string(irandom(9999)),
+            blueprint_id: _anc_bp_id,
+            callsign: _anc_name,
+            name: _anc_name,
+            class: _anc_bp.weight_class,
+            weight_class: _anc_bp.weight_class,
+            sprite_asset: _anc_bp.sprite_asset,
+            alloy_id: _anc_bp.alloy_id,
+            paint_id: _anc_bp.paint_id,
+            custom_paint_color: _anc_bp.custom_paint_color,
+            quality_grade: "ANCESTRAL",
+            is_masterwork: _anc_bp.is_masterwork,
+            is_ancestral: true,
+            ancestral_full_unlocked: _is_unsealed,
+            ancestral_base_armor: _full_arm,
+            ancestral_base_power: _full_pwr,
+            ancestral_base_combat: _full_cr,
+            is_custom_ace: true,
+            assigned_pilot: "Unassigned",
+            assigned_pilot_id: "",
+            status: "READY",
+            current_condition_pct: 1.0,
+            armor_rating: _anc_bp.armor_rating,
+            power_output: _anc_bp.net_power,
+            heat_dispersion: _anc_bp.heat_dispersion,
+            speed: _anc_bp.boost_speed,
+            weight_tonnes: _anc_bp.total_mass,
+            combat_rating: _anc_bp.combat_rating,
+            weapons: [_anc_bp.primary_wpn_id, _anc_bp.melee_wpn_id],
+            combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "ANCESTRAL", telemetry_bonus: 5.0 }
+        };
+        array_push(inventory.deployable_mechs, _anc_mech);
+        sync_sortie_ids();
+    }
+
+    // 2. Heirloom #2: Veteran Mentor Pilot (+5 Gunnery, +5 Reflex, Ace Perk Quick Draw)
+    var _vp = variable_struct_get(_vault, "veteran_mentor_pilot");
+    if (!variable_struct_exists(facilities, "roster_pilots") || !is_array(facilities.roster_pilots)) facilities.roster_pilots = [];
+    var _m_gun = min(99, (is_struct(_vp) ? (variable_struct_get(_vp, "gunnery") ?? 78) : 78) + 5);
+    var _m_ref = min(99, (is_struct(_vp) ? (variable_struct_get(_vp, "reflex") ?? 76) : 76) + 5);
+    var _m_res = is_struct(_vp) ? (variable_struct_get(_vp, "resolve") ?? 85) : 85;
+    var _m_perk = (is_struct(_vp) && (variable_struct_get(_vp, "ace_perk") ?? "") != "") ? _vp.ace_perk : "Quick Draw";
+    var _mentor = {
+        id: "pilot_ng_mentor_" + string(ng_plus_generation),
+        character_id: is_struct(_vp) ? (variable_struct_get(_vp, "id") ?? "pilot_ng_mentor") : "pilot_ng_mentor",
+        name: is_struct(_vp) ? ((variable_struct_get(_vp, "name") ?? "Commander Vance") + " [MENTOR]") : "Commander Vance [MENTOR]",
+        callsign: is_struct(_vp) ? (variable_struct_get(_vp, "callsign") ?? "VANGUARD-1") : "VANGUARD-1",
+        level: 2,
+        unspent_stat_points: 0,
+        gunnery: _m_gun,
+        reflex: _m_ref,
+        resolve: _m_res,
+        accuracy: _m_gun,
+        reflexes: _m_ref,
+        morale: 100,
+        combat_stat: max(5, round(_m_gun / 10)),
+        tactics_stat: max(5, round(_m_ref / 10)),
+        salary_daily: 220,
+        is_deployed: false,
+        is_alive: true,
+        status: "ACTIVE",
+        recovery_days: 0,
+        recovery_days_left: 0,
+        combat_trauma_mode: "",
+        trauma_rehab_turns: 0,
+        has_cyber_splice: false,
+        kills: 0,
+        sorties: 0,
+        fatigue: 0,
+        xp: 120,
+        is_ace: true,
+        ace_perk: _m_perk,
+        rank_perks: ["Quick Draw"],
+        mutated_traits: []
+    };
+    if (!array_contains(_mentor.rank_perks, _m_perk)) array_push(_mentor.rank_perks, _m_perk);
+    scr_pilot_ensure_stats(_mentor);
+    if (array_length(facilities.roster_pilots) > 0) {
+        facilities.roster_pilots[0] = _mentor;
+    } else {
+        array_push(facilities.roster_pilots, _mentor);
+    }
+
+    // 3. Heirloom #3: Top 2 Sintered Codex Alloys -> discovered_alloy_codex (ARRAY) + alloy_catalog (STRUCT)
+    var _h_alloys = variable_struct_get(_vault, "heirloom_alloys");
+    if (is_array(_h_alloys)) {
+        for (var _ai = 0; _ai < min(2, array_length(_h_alloys)); _ai++) {
+            var _ha = _h_alloys[_ai];
+            if (!is_struct(_ha)) continue;
+            var _hcode = string(variable_struct_get(_ha, "code") ?? ("AL-NG-" + string(_ai + 1)));
+            if (instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "register_codex_alloy")) {
+                obj_BlueprintManager.register_codex_alloy(_ha);
+            } else if (instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "discovered_alloy_codex") && is_array(obj_BlueprintManager.discovered_alloy_codex)) {
+                var _found_c = false;
+                for (var _ci = 0; _ci < array_length(obj_BlueprintManager.discovered_alloy_codex); _ci++) {
+                    var _ce = obj_BlueprintManager.discovered_alloy_codex[_ci];
+                    if (is_struct(_ce) && (variable_struct_get(_ce, "code") ?? "") == _hcode) {
+                        _found_c = true;
+                        break;
+                    }
+                }
+                if (!_found_c) array_push(obj_BlueprintManager.discovered_alloy_codex, _ha);
+            }
+            variable_struct_set(alloy_catalog, _hcode, {
+                id: _hcode,
+                name: variable_struct_get(_ha, "name") ?? _hcode,
+                color: variable_struct_get(_ha, "color") ?? make_color_rgb(195, 165, 95),
+                hex: variable_struct_get(_ha, "hex") ?? "#C3A55F",
+                tier: variable_struct_get(_ha, "tier") ?? 2,
+                armor_hp: variable_struct_get(_ha, "armor_hp") ?? 750,
+                thermal_rate: variable_struct_get(_ha, "thermal_rate") ?? 45.0,
+                density_g_cm3: variable_struct_get(_ha, "density_g_cm3") ?? 7.5,
+                superconductivity: variable_struct_get(_ha, "superconductivity") ?? 0.5,
+                radar_absorb_pct: variable_struct_get(_ha, "radar_absorb_pct") ?? 0.10,
+                primary_trait: variable_struct_get(_ha, "primary_trait") ?? "KINETIC_HARDENED",
+                trait_name: variable_struct_get(_ha, "trait_name") ?? "Custom",
+                is_custom: true
+            });
+        }
+    }
+
+    unseal_ancestral_heirlooms();
+    array_push(last_turn_events, "★ NG+ LEGACY GEN-" + string(ng_plus_generation) + " IMPORTED: Ancestral Blueprint, Veteran Mentor & 2 Codex Alloys unlocked!");
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("NG+ LEGACY INHERITED (ALL 3 HEIRLOOMS ACTIVE)!", c_yellow);
+    }
+    return true;
+};
+
+ensure_wave2_state();
 
 // Initialize Hearts of Iron IV style Technology Research Tree
 scr_research_init();

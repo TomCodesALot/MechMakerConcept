@@ -12,7 +12,7 @@ draw_set_halign(fa_left);
 draw_set_valign(fa_top);
 draw_set_alpha(1.0);
 
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open));
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference));
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -2567,6 +2567,9 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
                         sabotaged_active: (variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active),
                         origin_base_id: (order_dispatch_mode && order_origin_id != "") ? order_origin_id : scr_territory_get_adjacent_pmc_base(_cur_t.id)
                     };
+                    if (_cur_t.controlling_faction != "pmc" && variable_instance_exists(obj_GameManager, "flag_bond_conflict_of_interest")) {
+                        obj_GameManager.flag_bond_conflict_of_interest(_cur_t.controlling_faction);
+                    }
                 }
                 scr_audio_play_ui("confirm");
                 room_goto(rm_combat);
@@ -2819,6 +2822,9 @@ if (order_modal_active) {
                     is_invasion: (_d_t.controlling_faction != "pmc"),
                     origin_base_id: order_origin_id
                 };
+                if (_d_t.controlling_faction != "pmc" && variable_instance_exists(obj_GameManager, "flag_bond_conflict_of_interest")) {
+                    obj_GameManager.flag_bond_conflict_of_interest(_d_t.controlling_faction);
+                }
             }
             order_modal_active = false;
             order_dispatch_mode = false;
@@ -3172,10 +3178,11 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
     var _cf_w = 954;
     var _cf_h = 68;
     var _cf_gap = 8;
-    var _card_w = floor((_cf_w - _cf_gap * 2) / 3);
-    var _cf_blocked = (show_settings_modal || show_turn_briefing_modal || debrief_modal_open || scr_vn_is_active() || title_screen_active || show_commander_modal);
+    var _cf_cnt = min(4, array_length(_gm_cf.command_feed));
+    var _card_w = (_cf_cnt > 0) ? floor((_cf_w - _cf_gap * (_cf_cnt - 1)) / _cf_cnt) : _cf_w;
+    var _cf_blocked = (show_settings_modal || show_turn_briefing_modal || debrief_modal_open || scr_vn_is_active() || title_screen_active || show_commander_modal || _modal_blocking);
 
-    for (var ci = 0; ci < min(3, array_length(_gm_cf.command_feed)); ci++) {
+    for (var ci = 0; ci < _cf_cnt; ci++) {
         var _cc = _gm_cf.command_feed[ci];
         if (!is_struct(_cc)) continue;
         var _cx = _cf_x + ci * (_card_w + _cf_gap);
@@ -3186,6 +3193,7 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
         var _badge  = "SORTIE";
         if (_cc.type == "MECH_ORDER") { _accent = make_color_rgb(255, 205, 65); _badge = "MECH ORDER"; }
         else if (_cc.type == "FLASHPOINT") { _accent = make_color_rgb(75, 215, 255); _badge = "FLASHPOINT"; }
+        else if (_cc.type == "AUCTION") { _accent = make_color_rgb(205, 130, 255); _badge = "AUCTION"; }
         if (_is_done) _accent = make_color_rgb(80, 195, 110);
 
         draw_set_color(_is_done ? make_color_rgb(12, 24, 18) : make_color_rgb(12, 18, 28));
@@ -3236,11 +3244,21 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
                         command_feed_idx: ci,
                         command_feed_bonus_cr: _cc.reward_cr
                     };
+                    if (_cc.faction_id != "pmc" && variable_instance_exists(_gm_cf, "flag_bond_conflict_of_interest")) {
+                        _gm_cf.flag_bond_conflict_of_interest(_cc.faction_id);
+                    }
                     _cc.completed = true;
                     _gm_cf.add_funds(_cc.reward_cr);
                     _gm_cf.add_raw_material("mat_titanium", _cc.reward_ore);
                     scr_audio_play_ui("confirm");
                     room_goto(rm_combat);
+                }
+            } else if (_cc.type == "AUCTION") {
+                _btn_lbl = ">> OPEN AUCTION (+10k BID) <<";
+                _btn_col = make_color_rgb(205, 130, 255);
+                if (_ab_hov && _click) {
+                    auction_drawer_open = true;
+                    scr_audio_play_ui("click");
                 }
             } else if (_cc.type == "MECH_ORDER") {
                 var _match_m = _gm_cf.find_matching_order_mech(_cc);
@@ -5622,6 +5640,38 @@ else if (active_tab == 1) {
                         scr_draw_snes_button(_eqp_x, _eqp_y, 210, 20, "[+EQUIP ACE SALVAGE PART]", _eqp_hov, false, make_color_rgb(100, 245, 195));
                     }
                 }
+                // Pass H: Archeotech Core Installation + Black-Market Auction quick hook
+                var _sel_arch_core = variable_struct_get(_sel_m, "archeotech_core_installed") ?? "";
+                if (_sel_arch_core != "") {
+                    draw_set_color(make_color_rgb(185, 130, 255));
+                    draw_text_transformed(_fl_rx + 26, _fl_y + 110, "★ CORE: " + _sel_arch_core, 0.68, 0.68, 0);
+                } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "archeotech_cores_inventory") && is_array(obj_GameManager.archeotech_cores_inventory)) {
+                    var _free_core_idx = -1;
+                    for (var _aci = 0; _aci < array_length(obj_GameManager.archeotech_cores_inventory); _aci++) {
+                        if (obj_GameManager.archeotech_cores_inventory[_aci].installed_mech_id == "") { _free_core_idx = _aci; break; }
+                    }
+                    if (_free_core_idx != -1) {
+                        var _ac_x = _fl_rx + 26; var _ac_y = _fl_y + 114;
+                        var _ac_hov = (_mx >= _ac_x && _mx <= _ac_x + 225 && _my >= _ac_y && _my <= _ac_y + 20);
+                        if (_ac_hov && _click) {
+                            var _sel_mid_ac = array_get_index(obj_GameManager.inventory.deployable_mechs, _sel_m);
+                            if (_sel_mid_ac != -1 && obj_GameManager.install_archeotech_core(_free_core_idx, _sel_mid_ac)) {
+                                scr_audio_play_ui("confirm");
+                                show_toast("ARCHEOTECH CORE INSTALLED (+15 PWR / +12 HEAT / +150 ARM)!", c_fuchsia);
+                            } else {
+                                scr_audio_play_ui("cancel");
+                                show_toast("NEED 4 ALLOY INGOTS TO INSTALL ARCHEOTECH CORE!", c_red);
+                            }
+                        }
+                        scr_draw_snes_button(_ac_x, _ac_y, 225, 20, "[INSTALL ARCHEOTECH CORE]", _ac_hov, false, make_color_rgb(205, 130, 255));
+                    }
+                }
+                if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "black_market_auction") && is_struct(obj_GameManager.black_market_auction)) {
+                    var _hau_x = _fl_rx + _fl_rw - 166; var _hau_y = _fl_y + 70;
+                    var _hau_hov = (_mx >= _hau_x && _mx <= _hau_x + 142 && _my >= _hau_y && _my <= _hau_y + 22);
+                    if (_hau_hov && _click) { auction_drawer_open = true; scr_audio_play_ui("click"); }
+                    scr_draw_snes_button(_hau_x, _hau_y, 142, 22, "[SHADOW AUCTION]", _hau_hov, false, make_color_rgb(205, 130, 255));
+                }
 
                 // Rename Button (top-right of preview card)
                 var _rnb_x = _fl_rx + _fl_rw - 104;
@@ -5740,51 +5790,74 @@ else if (active_tab == 1) {
                     scr_draw_snes_button(_ftbx, _tr_row_y, _tr_bw, 20, _fl_t_btns[_ftb].lbl, _ftb_hov, false, _fl_t_btns[_ftb].col);
                 }
 
-                // 4-Slot Active Sortie Squadron Strip + [AUTO-ASSIGN BEST PILOTS]
+                // 4-Slot Active Sortie Squadron Strip + [AUTO-ASSIGN BEST PILOTS] + Pass K 4-Way Formation Selector
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text_transformed(_fl_rx + 16, _fl_y + 246, "ACTIVE SORTIE SQUAD:", 0.82, 0.82, 0);
+                draw_text_transformed(_fl_rx + 16, _fl_y + 244, "ACTIVE SORTIE SQUAD:", 0.80, 0.80, 0);
                 var _aa_w = 196;
                 var _aa_x = _fl_rx + _fl_rw - _aa_w - 16;
-                var _aa_y = _fl_y + 240;
-                var _aa_hov = (_mx >= _aa_x && _mx <= _aa_x + _aa_w && _my >= _aa_y && _my <= _aa_y + 24);
+                var _aa_y = _fl_y + 239;
+                var _aa_hov = (_mx >= _aa_x && _mx <= _aa_x + _aa_w && _my >= _aa_y && _my <= _aa_y + 22);
                 if (_aa_hov && _click) {
                     var _cnt_aa = scr_pilot_auto_assign_squad();
                     show_toast("AUTO-ASSIGNED TOP " + string(_cnt_aa) + " PILOTS TO SORTIE SQUAD!", c_lime);
                     scr_audio_play_ui("confirm");
                 }
-                scr_draw_snes_button(_aa_x, _aa_y, _aa_w, 24, "AUTO-ASSIGN BEST PILOTS", _aa_hov, false, make_color_rgb(80, 235, 150));
+                scr_draw_snes_button(_aa_x, _aa_y, _aa_w, 22, "AUTO-ASSIGN BEST PILOTS", _aa_hov, false, make_color_rgb(80, 235, 150));
+
+                // Pass K: 4-Way Tactical Formation Selector
+                var _fm_defs = [
+                    { id: "NONE",            lbl: "NONE",      col: make_color_rgb(140, 165, 195), tip: "Standard free-maneuver deployment." },
+                    { id: "SPEARHEAD_WEDGE", lbl: "SPEARHEAD", col: make_color_rgb(255, 130, 85),  tip: "Lead +12% DMG/+15% Crit (-10% Eva, +4 Heat); Wings +1 AP T1." },
+                    { id: "AEGIS_PHALANX",   lbl: "PHALANX",   col: make_color_rgb(90, 210, 255),  tip: "Adj +12% Arm / -15% Splash (-1 Move, req >=10 PWR)." },
+                    { id: "SKIRMISH_ECW",    lbl: "SKIRMISH",  col: make_color_rgb(145, 240, 175), tip: "+10% Eva & +1 Sensor Lock Range (-8% Kinetic DMG)." }
+                ];
+                var _cur_form = variable_instance_exists(_gm, "active_squad_formation") ? _gm.active_squad_formation : "NONE";
+                var _fm_y = _fl_y + 265;
+                var _fm_bw = floor((_fl_rw - 50) / 4);
+                for (var _fmi = 0; _fmi < 4; _fmi++) {
+                    var _fmd = _fm_defs[_fmi];
+                    var _fmbx = _fl_rx + 16 + _fmi * (_fm_bw + 6);
+                    var _fm_act = (_cur_form == _fmd.id);
+                    var _fm_bhov = (_mx >= _fmbx && _mx <= _fmbx + _fm_bw && _my >= _fm_y && _my <= _fm_y + 22);
+                    if (_fm_bhov && _click) {
+                        _gm.active_squad_formation = _fmd.id;
+                        scr_audio_play_ui("select");
+                        show_toast("FORMATION: " + _fmd.id + " — " + _fmd.tip, _fmd.col);
+                    }
+                    scr_draw_snes_button(_fmbx, _fm_y, _fm_bw, 22, _fmd.lbl, _fm_bhov, _fm_act, _fmd.col);
+                }
 
                 for (var ss = 0; ss < 4; ss++) {
-                    var _ssy = _fl_y + 270 + ss * 46;
+                    var _ssy = _fl_y + 292 + ss * 45;
                     var _has_s = (ss < array_length(_gm.selected_sortie_indices) && _gm.selected_sortie_indices[ss] < _dm_cnt);
                     var _smech = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]] : undefined;
                     var _sname = _has_s ? _smech.name : "[EMPTY — CLICK + ADD SQUAD]";
                     var _spilot = _has_s ? (variable_struct_get(_smech, "assigned_pilot") ?? "Unassigned") : "";
                     var _srole = squad_slot_roles[ss];
                     draw_set_color(make_color_rgb(14, 22, 34));
-                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, false);
+                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 39, false);
                     draw_set_color(_has_s ? make_color_rgb(70, 210, 140) : make_color_rgb(45, 65, 90));
-                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 40, true);
+                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 39, true);
                     draw_set_color(c_white);
                     var _sl_txt = "SLOT " + string(ss + 1) + ": " + _sname;
-                    var _sl_sc = min(0.78, (_fl_rw - 160) / max(1, string_width(_sl_txt)));
-                    draw_text_transformed(_fl_rx + 26, _ssy + 5, _sl_txt, _sl_sc, _sl_sc, 0);
+                    var _sl_sc = min(0.76, (_fl_rw - 160) / max(1, string_width(_sl_txt)));
+                    draw_text_transformed(_fl_rx + 26, _ssy + 4, _sl_txt, _sl_sc, _sl_sc, 0);
                     if (_has_s) {
                         draw_set_color(_spilot == "Unassigned" ? make_color_rgb(255, 160, 80) : make_color_rgb(120, 225, 255));
                         var _sp_txt = "Pilot: " + _spilot;
-                        var _sp_sc = min(0.72, (_fl_rw - 160) / max(1, string_width(_sp_txt)));
-                        draw_text_transformed(_fl_rx + 26, _ssy + 22, _sp_txt, _sp_sc, _sp_sc, 0);
+                        var _sp_sc = min(0.70, (_fl_rw - 160) / max(1, string_width(_sp_txt)));
+                        draw_text_transformed(_fl_rx + 26, _ssy + 21, _sp_txt, _sp_sc, _sp_sc, 0);
                     }
 
                     var _rb_x = _fl_rx + _fl_rw - 126;
-                    var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 6 && _my <= _ssy + 34);
+                    var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 5 && _my <= _ssy + 33);
                     if (_rb_hov && _click) {
                         var _roles = ["VANGUARD", "ASSAULT", "SUPPORT"];
                         var _ri = (array_get_index(_roles, _srole) + 1) mod 3;
                         squad_slot_roles[ss] = _roles[_ri];
                         scr_audio_play_ui("click");
                     }
-                    scr_draw_snes_button(_rb_x, _ssy + 6, 102, 28, _srole, _rb_hov, false, make_color_rgb(120, 200, 255));
+                    scr_draw_snes_button(_rb_x, _ssy + 5, 102, 28, _srole, _rb_hov, false, make_color_rgb(120, 200, 255));
                 }
             }
 
@@ -6060,43 +6133,79 @@ else if (active_tab == 1) {
             if (_fp2_h && _click) { assembly_paint_idx = (assembly_paint_idx + 1) mod array_length(mech_paint_schemes); scr_audio_play_ui("click"); }
             scr_draw_snes_button(_fp2_x, _fp_y, _fp_w, 24, "PAINT: " + _ap_item.name, _fp2_h, (assembly_paint_idx > 0), (assembly_paint_idx > 0) ? _ap_item.color : make_color_rgb(180, 200, 220));
 
-            // Certified Blueprints List (Instant Mass Production — Zero Repeat Minigame!)
-            var _bp_y = _vp_y + _vp_h + 12;
+            // Certified Blueprints List (Instant Mass Production + Pass H Outsource Subcontracting!)
+            var _bp_y = _vp_y + _vp_h + 10;
             draw_set_color(make_color_rgb(255, 220, 90));
-            draw_text_transformed(_vp_x, _bp_y, "CERTIFIED BLUEPRINTS (INSTANT MASS-PRODUCTION):", 0.80, 0.80, 0);
+            draw_text_transformed(_vp_x, _bp_y, "CERTIFIED BLUEPRINTS (MASS-PROD / OUTSOURCE):", 0.78, 0.78, 0);
 
             var _cbps = variable_instance_exists(_gm, "certified_blueprints") ? _gm.certified_blueprints : [];
             if (array_length(_cbps) == 0) {
                 draw_set_color(make_color_rgb(130, 170, 210));
                 draw_text_ext_transformed(_vp_x + 4, _bp_y + 24, "No Certified Blueprints yet.\nClick [FORGE PROTOTYPE] on the right to calibrate your first design and lock its C/B/A/S Grade for instant mass production!", 18, floor(_vp_w / 0.78), 0.78, 0.78, 0);
             } else {
-                for (var bi = 0; bi < min(4, array_length(_cbps)); bi++) {
+                for (var bi = 0; bi < min(3, array_length(_cbps)); bi++) {
                     var _cb = _cbps[bi];
-                    var _by = _bp_y + 24 + bi * 58;
+                    var _by = _bp_y + 20 + bi * 54;
                     draw_set_color(make_color_rgb(14, 22, 34));
-                    draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 52, false);
+                    draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 48, false);
                     draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 215, 70) : make_color_rgb(55, 95, 135));
-                    draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 52, true);
+                    draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 48, true);
 
                     draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 225, 90) : c_white);
                     var _bt1 = _cb.name + "  [" + _cb.grade + "]";
-                    var _bt1_sc = min(0.82, (_vp_w - 135) / max(1, string_width(_bt1)));
-                    draw_text_transformed(_vp_x + 10, _by + 6, _bt1, _bt1_sc, _bt1_sc, 0);
+                    var _bt1_sc = min(0.80, (_vp_w - 220) / max(1, string_width(_bt1)));
+                    draw_text_transformed(_vp_x + 8, _by + 5, _bt1, _bt1_sc, _bt1_sc, 0);
                     draw_set_color(make_color_rgb(150, 215, 240));
-                    var _bt2 = "CR:" + string(_cb.combat_rating) + " | " + string(_cb.cost_cr) + " Cr + " + string(_cb.alloy_req) + " Alloy";
-                    var _bt2_sc = min(0.74, (_vp_w - 135) / max(1, string_width(_bt2)));
-                    draw_text_transformed(_vp_x + 10, _by + 27, _bt2, _bt2_sc, _bt2_sc, 0);
+                    var _bt2 = "CR:" + string(_cb.combat_rating) + " | " + string(_cb.cost_cr) + " Cr + " + string(_cb.alloy_req) + " Al";
+                    var _bt2_sc = min(0.72, (_vp_w - 220) / max(1, string_width(_bt2)));
+                    draw_text_transformed(_vp_x + 8, _by + 25, _bt2, _bt2_sc, _bt2_sc, 0);
 
-                    var _mp_x = _vp_x + _vp_w - 118;
+                    var _out_x = _vp_x + _vp_w - 208;
+                    var _out_h = (!weld_active && _mx >= _out_x && _mx <= _out_x + 86 && _my >= _by + 9 && _my <= _by + 39);
+                    if (_out_h && _click) {
+                        subcontract_modal_bp_id = bi;
+                        scr_audio_play_ui("click");
+                    }
+                    scr_draw_snes_button(_out_x, _by + 9, 86, 30, "OUTSOURCE", _out_h, false, make_color_rgb(255, 190, 75));
+
+                    var _mp_x = _vp_x + _vp_w - 116;
                     var _mp_can = (_gm.funds >= _cb.cost_cr && _gm.get_alloy(_cb.alloy_id) >= _cb.alloy_req);
-                    var _mp_h = (!weld_active && _mx >= _mp_x && _mx <= _mp_x + 110 && _my >= _by + 10 && _my <= _by + 42);
+                    var _mp_h = (!weld_active && _mx >= _mp_x && _mx <= _mp_x + 108 && _my >= _by + 9 && _my <= _by + 39);
                     if (_mp_h && _click) {
                         if (_gm.mass_produce_certified_blueprint(bi)) scr_audio_play_ui("confirm");
                         else scr_audio_play_ui("cancel");
                     }
                     var _mp_lbl = (_cb.grade == "S") ? "MASS PROD [A]" : ("BUILD [" + _cb.grade + "]");
-                    scr_draw_snes_button(_mp_x, _by + 10, 110, 32, _mp_lbl, _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
+                    scr_draw_snes_button(_mp_x, _by + 9, 108, 30, _mp_lbl, _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
                 }
+            }
+
+            // Active Subcontracts Strip & Leaked Knockoff Badge (Bottom of Col 2)
+            var _sc_y = _ub_y + _ub_h - 68;
+            var _sub_ords = variable_instance_exists(_gm, "subcontract_orders") ? _gm.subcontract_orders : [];
+            var _ko_pool = variable_instance_exists(_gm, "leaked_knockoff_blueprints") ? _gm.leaked_knockoff_blueprints : [];
+            draw_set_color(make_color_rgb(10, 18, 28));
+            draw_rectangle(_vp_x, _sc_y, _vp_x + _vp_w, _sc_y + 58, false);
+            draw_set_color((array_length(_ko_pool) > 0) ? make_color_rgb(255, 110, 80) : make_color_rgb(45, 80, 120));
+            draw_rectangle(_vp_x, _sc_y, _vp_x + _vp_w, _sc_y + 58, true);
+            draw_set_color(make_color_rgb(255, 205, 85));
+            draw_text_transformed(_vp_x + 8, _sc_y + 4, "CARTEL SUBCONTRACTS: " + string(array_length(_sub_ords)) + " ACTIVE  |  +8 ARMS RACE/T  |  12% LEAK RISK", 0.68, 0.68, 0);
+            if (array_length(_sub_ords) > 0) {
+                var _so0 = _sub_ords[0];
+                draw_set_color(make_color_rgb(175, 225, 250));
+                draw_text_transformed(_vp_x + 8, _sc_y + 22, "> " + string(_so0.unit_name) + " via " + string_upper(_so0.faction_id) + " (" + string(_so0.days_remaining) + "T left)", 0.68, 0.68, 0);
+            } else {
+                draw_set_color(make_color_rgb(130, 155, 185));
+                draw_text_transformed(_vp_x + 8, _sc_y + 22, "Click [OUTSOURCE] on a Certified Blueprint (+22% Cr, 50% build time).", 0.66, 0.66, 0);
+            }
+            if (array_length(_ko_pool) > 0) {
+                draw_set_color(make_color_rgb(255, 100, 90));
+                draw_text_transformed(_vp_x + 8, _sc_y + 39, "! KNOCKOFF INTEL LEAKED: " + string(array_length(_ko_pool)) + " frame(s) cloned by rivals!", 0.68, 0.68, 0);
+            } else if (variable_instance_exists(_gm, "black_market_auction") && is_struct(_gm.black_market_auction)) {
+                var _auc_b2_x = _vp_x + _vp_w - 140;
+                var _auc_b2_h = (_mx >= _auc_b2_x && _mx <= _auc_b2_x + 132 && _my >= _sc_y + 35 && _my <= _sc_y + 55);
+                if (_auc_b2_h && _click) { auction_drawer_open = true; scr_audio_play_ui("click"); }
+                scr_draw_snes_button(_auc_b2_x, _sc_y + 35, 132, 20, "[SHADOW AUCTION]", _auc_b2_h, false, make_color_rgb(205, 130, 255));
             }
 
             // -----------------------------------------------------------------
@@ -6835,6 +6944,14 @@ else if (active_tab == 2) {
             scr_draw_snes_button(_cfx, _cb_y - 3, 102, 22, _cfb.lbl, _cf_hov, _cf_act, _cf_act ? make_color_rgb(80, 230, 150) : make_color_rgb(110, 180, 230));
         }
 
+        // Pass M: Counter-Hegemony Bloc Status Badge in Contracts Header
+        if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "counter_hegemony_bloc") && is_struct(obj_FactionManager.counter_hegemony_bloc) && obj_FactionManager.counter_hegemony_bloc.active) {
+            var _chb = obj_FactionManager.counter_hegemony_bloc;
+            var _bl_txt = "BLOC: ACTIVE (" + string(_chb.cohesion) + "%)" + (_chb.peace_truce_turns_left > 0 ? (" | TRUCE " + string(_chb.peace_truce_turns_left) + "T") : "");
+            draw_set_color(make_color_rgb(255, 130, 95));
+            draw_text_transformed(_cb_x + 764, _cb_y, _bl_txt, 0.76, 0.76, 0);
+        }
+
         // Faction Standing Meters (Fitted cleanly into container)
         // BILATERAL RELATIONS MATRIX (12 PAIRS): Tracks inter-faction geopolitical standing across all active powers.
         if (instance_exists(obj_FactionManager)) {
@@ -6959,7 +7076,8 @@ else if (active_tab == 2) {
                 }
                 if (_fc_rdy) array_push(_filtered_contracts, _fc_item);
             }
-            var _avail_cnt = min(4, array_length(_filtered_contracts));
+            var _endless_on = (instance_exists(obj_GameManager) && obj_GameManager.campaign_victory_claimed && campaign_endless_mode);
+            var _avail_cnt = min((_endless_on ? 3 : 4), array_length(_filtered_contracts));
             var _c_card_h = 70;
             var _c_card_gap = 6;
             for (var ac = 0; ac < _avail_cnt; ac++) {
@@ -7041,6 +7159,9 @@ else if (active_tab == 2) {
                                 mission_objective: (_ctype == "ESCORT_SORTIE") ? "ESCORT" : "ELIMINATE"
                             };
                             scr_audio_play_ui("confirm");
+                            if (_is_sortie_cnt && string(_acnt.faction ?? "") != "pmc" && variable_instance_exists(obj_GameManager, "flag_bond_conflict_of_interest")) {
+                                obj_GameManager.flag_bond_conflict_of_interest(string(_acnt.faction ?? "faction_a"));
+                            }
                             room_goto(rm_combat);
                             break;
                         } else {
@@ -7048,6 +7169,70 @@ else if (active_tab == 2) {
                             break;
                         }
                     }
+                }
+            }
+
+            // Pass M: Victory-Path Endless Contract Banner (RECONSTRUCTION / ANTITRUST_DEFENSE / VOID_ANOMALY)
+            if (_endless_on && instance_exists(obj_GameManager)) {
+                var _gm_en = obj_GameManager;
+                if (_gm_en.post_victory_contract_mode == "") {
+                    if (_gm_en.campaign_victory_path == "WARLORD") _gm_en.post_victory_contract_mode = "RECONSTRUCTION";
+                    else if (_gm_en.campaign_victory_path == "MONOPOLIST") _gm_en.post_victory_contract_mode = "ANTITRUST_DEFENSE";
+                    else _gm_en.post_victory_contract_mode = "VOID_ANOMALY";
+                }
+                var _em = _gm_en.post_victory_contract_mode;
+                var _eb_y = _pan_y + _pan_h - 68;
+                var _eb_col = (_em == "RECONSTRUCTION") ? make_color_rgb(255, 130, 80) : ((_em == "ANTITRUST_DEFENSE") ? make_color_rgb(255, 215, 75) : make_color_rgb(185, 120, 255));
+                draw_set_color(make_color_rgb(16, 24, 36));
+                draw_rectangle(_cb_x, _eb_y, _cb_x + _cw, _eb_y + 56, false);
+                draw_set_color(_eb_col);
+                draw_rectangle(_cb_x, _eb_y, _cb_x + _cw, _eb_y + 56, true);
+                var _em_title = (_em == "RECONSTRUCTION") ? "ENDLESS OP [RECONSTRUCTION]: PACIFY MARS INSURGENT CELLS (+220k Cr & +4x Rare Alloy)" : ((_em == "ANTITRUST_DEFENSE") ? "ENDLESS OP [ANTITRUST_DEFENSE]: DEFEND ROYALTY CHARTER (+180k Cr or Lobby 120k Cr)" : "ENDLESS OP [VOID_ANOMALY]: OUROBOROS REMNANT BOSS SORTIE (+250k Cr & Tier-5 Dopant)");
+                draw_set_color(_eb_col);
+                draw_text_transformed(_cb_x + 12, _eb_y + 8, _em_title, 0.78, 0.78, 0);
+                draw_set_color(make_color_rgb(180, 215, 240));
+                draw_text_transformed(_cb_x + 12, _eb_y + 30, "Victory Path: " + string(_gm_en.campaign_victory_path) + "  |  Endless Ops Completed: " + string(_gm_en.endless_contracts_completed), 0.74, 0.74, 0);
+
+                var _el_x = _cb_x + _cw - 210;
+                var _el_hov = (_mx >= _el_x && _mx <= _el_x + 196 && _my >= _eb_y + 12 && _my <= _eb_y + 44);
+                if (_el_hov && _click && room_exists(rm_combat)) {
+                    var _e_sec = (_em == "RECONSTRUCTION") ? "mars_marineris_rift" : ((_em == "ANTITRUST_DEFENSE") ? "space_kepler_haven" : "mars_olympus_caldera");
+                    var _e_fac = (_em == "RECONSTRUCTION") ? "faction_c" : ((_em == "ANTITRUST_DEFENSE") ? "faction_a" : "faction_f");
+                    _gm_en.active_combat_context = {
+                        sector_id: _e_sec,
+                        sector_name: "ENDLESS // " + _em,
+                        region: (_em == "ANTITRUST_DEFENSE") ? "SPACE" : "MARS",
+                        subregion: "POST-WAR THEATER",
+                        controlling_faction: _e_fac,
+                        defense_rating: (_em == "VOID_ANOMALY") ? 85 : 75,
+                        garrison_unit: (_em == "VOID_ANOMALY") ? "Ouroboros Remnant" : "Post-War Vanguard",
+                        is_invasion: true,
+                        endless_mode: _em,
+                        mission_objective: "ELIMINATE"
+                    };
+                    if (_e_fac != "pmc" && variable_instance_exists(_gm_en, "flag_bond_conflict_of_interest")) {
+                        _gm_en.flag_bond_conflict_of_interest(_e_fac);
+                    }
+                    scr_audio_play_ui("confirm");
+                    room_goto(rm_combat);
+                }
+                scr_draw_snes_button(_el_x, _eb_y + 12, 196, 32, ">> LAUNCH ENDLESS OP <<", _el_hov, false, _eb_col);
+
+                if (_em == "ANTITRUST_DEFENSE") {
+                    var _al_x = _el_x - 196;
+                    var _al_hov = (_mx >= _al_x && _mx <= _al_x + 186 && _my >= _eb_y + 12 && _my <= _eb_y + 44);
+                    if (_al_hov && _click) {
+                        if (_gm_en.spend_funds(120000)) {
+                            _fm.modify_standing("faction_a", 10);
+                            _gm_en.endless_contracts_completed += 1;
+                            scr_audio_play_ui("confirm");
+                            show_toast("ANTITRUST LOBBYING SETTLED (-120k Cr, Royalty Tier Preserved & +10 Rep)!", c_lime);
+                        } else {
+                            scr_audio_play_ui("cancel");
+                            show_toast("NEED 120,000 Cr FOR ANTITRUST LOBBYING!", c_red);
+                        }
+                    }
+                    scr_draw_snes_button(_al_x, _eb_y + 12, 186, 32, "[LOBBY -120k Cr]", _al_hov, false, make_color_rgb(90, 225, 165));
                 }
             }
         }
@@ -9011,8 +9196,11 @@ else if (active_tab == 5) {
 
             var _is_rested_bon = (_fatigue_val == 0 && (variable_struct_get(_plt, "rested_bonus") ?? false));
             var _f_tag = (_fatigue_val >= 75) ? "EXHAUSTED" : ((_fatigue_val >= 50) ? "FATIGUED" : ((_fatigue_val >= 25) ? "WINDED" : (_is_rested_bon ? "RESTED +5%" : "RESTED")));
-            draw_set_color((_unspent_val > 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 200, 90));
-            draw_text_transformed(_p_bx + 20, _p_card_y + 46, "LVL " + string(_lvl_val) + " (" + string(_unspent_val) + " PTS) | FATIGUE: " + string(_fatigue_val) + "% [" + _f_tag + "] | KILLS: " + string(variable_struct_exists(_plt, "kills") ? _plt.kills : 0), 0.70, 0.70, 0);
+            var _p_trm = variable_struct_get(_plt, "combat_trauma_mode") ?? "";
+            var _p_spl = variable_struct_get(_plt, "has_cyber_splice") ?? false;
+            var _trm_tag = (_p_trm != "") ? (" | [" + _p_trm + "]") : (_p_spl ? " | [CYBER_REFLEX_SPLICE]" : "");
+            draw_set_color((_p_trm != "") ? make_color_rgb(255, 130, 80) : (_p_spl ? make_color_rgb(215, 135, 255) : ((_unspent_val > 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 200, 90))));
+            draw_text_transformed(_p_bx + 20, _p_card_y + 46, "LVL " + string(_lvl_val) + " | FAT: " + string(_fatigue_val) + "% [" + _f_tag + "] | K:" + string(variable_struct_exists(_plt, "kills") ? _plt.kills : 0) + _trm_tag, 0.68, 0.68, 0);
         }
 
         // RIGHT COLUMN: PILOT DOSSIER & 3-BRANCH XP PERK TREE
@@ -9046,7 +9234,10 @@ else if (active_tab == 5) {
             var _f_status = (_cur_fatigue >= 75) ? "EXHAUSTED (-20% ACC/REF)" : ((_cur_fatigue >= 50) ? "FATIGUED (-10% ACC/REF, -1 AP)" : ((_cur_fatigue >= 25) ? "WINDED (-5% ACC)" : (_cur_rested_bon ? "RESTED READINESS (+5% ACC/EVA)" : "RESTED (100% OPERATIONAL)")));
             draw_set_color(_f_col);
             var _traits_str = (array_length(_cur_traits) > 0) ? string(_cur_traits) : "None (Veteran Baseline)";
-            draw_text_transformed(_tree_x + 20, _p_by + 74, "COCKPIT FATIGUE: " + string(_cur_fatigue) + "% [" + _f_status + "]  |  TRAITS: " + _traits_str, 0.72, 0.72, 0);
+            var _cur_trm = variable_struct_get(_cur_p, "combat_trauma_mode") ?? "";
+            var _cur_spl = variable_struct_get(_cur_p, "has_cyber_splice") ?? false;
+            var _trm_lbl = (_cur_trm != "") ? (" | TRAUMA: " + _cur_trm) : (_cur_spl ? " | CYBER_REFLEX_SPLICE" : "");
+            draw_text_transformed(_tree_x + 20, _p_by + 74, "FATIGUE: " + string(_cur_fatigue) + "% [" + _f_status + "] | TRAITS: " + _traits_str + _trm_lbl, 0.70, 0.70, 0);
 
             // Milestone 56: Interactive Manual Stat Point Allocation Buttons
             var _btn_w = floor((_tree_w - 56) / 4);
@@ -9416,6 +9607,86 @@ else if (active_tab == 5) {
 
         draw_set_color(make_color_rgb(160, 190, 220));
         draw_text_transformed(_brig_x + 16, _brig_y + 112, "Tri-Pillar Outcomes: Mercenary Commission (+Ace Pilot) | Coerce Telemetry (+Tungsten) | Ransom (+45k Cr)", 0.72, 0.72, 0);
+
+        // =====================================================================
+        // PASS L: PSYCHOLOGICAL TRAUMA & ZAIBATSU CYBER-REHAB WARD
+        // =====================================================================
+        var _trw_y = _brig_y + _brig_h + 12;
+        var _trw_h = (_p_by + _p_bh - 12) - _trw_y;
+        var _trw_x = _p_bx + 20;
+        var _trw_w = _p_bw - 40;
+        draw_set_color(make_color_rgb(16, 18, 30));
+        draw_rectangle(_trw_x, _trw_y, _trw_x + _trw_w, _trw_y + _trw_h, false);
+        draw_set_color(make_color_rgb(190, 120, 255));
+        draw_rectangle(_trw_x, _trw_y, _trw_x + _trw_w, _trw_y + _trw_h, true);
+        draw_set_color(make_color_rgb(205, 145, 255));
+        draw_text_transformed(_trw_x + 16, _trw_y + 10, "== PSYCHOLOGICAL TRAUMA & ZAIBATSU CYBER-REHAB WARD ==", 0.90, 0.90, 0);
+
+        var _tr_shown = 0;
+        var _psuite_t = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.flagship, "upgrades")) ? (obj_GameManager.flagship.upgrades.pilot_suite_tier ?? 1) : 1;
+        var _z_std_m = instance_exists(obj_FactionManager) ? obj_FactionManager.get_standing("faction_d") : 0;
+        var _can_splice_req = (_psuite_t >= 3 || _z_std_m >= 20);
+
+        for (var _ti = 0; _ti < array_length(_all_pilots) && _tr_shown < 3; _ti++) {
+            var _tp = _all_pilots[_ti];
+            if (!is_struct(_tp)) continue;
+            var _t_mode = variable_struct_get(_tp, "combat_trauma_mode") ?? "";
+            var _t_rehab = variable_struct_get(_tp, "trauma_rehab_turns") ?? 0;
+            var _t_splice = variable_struct_get(_tp, "has_cyber_splice") ?? false;
+            if (_t_mode == "" && _t_rehab <= 0 && !_t_splice) continue;
+
+            var _row_y = _trw_y + 38 + _tr_shown * 68;
+            draw_set_color(make_color_rgb(22, 24, 38));
+            draw_rectangle(_trw_x + 14, _row_y, _trw_x + _trw_w - 14, _row_y + 60, false);
+            draw_set_color((_t_mode != "") ? make_color_rgb(255, 130, 80) : make_color_rgb(170, 130, 255));
+            draw_rectangle(_trw_x + 14, _row_y, _trw_x + _trw_w - 14, _row_y + 60, true);
+
+            var _t_badge = (_t_mode != "") ? _t_mode : (_t_splice ? "CYBER_REFLEX_SPLICE" : "CLEARED");
+            var _t_desc = "Nominal cockpit profile.";
+            if (_t_mode == "SHELL_SHOCK") _t_desc = "SHELL_SHOCK (-10 Gunnery, -10 Resolve until treated)";
+            else if (_t_mode == "HYPER_VIGILANCE") _t_desc = "HYPER_VIGILANCE (+10 Reflex, +15 Fatigue/sortie until treated)";
+            else if (_t_mode == "PHANTOM_PAIN") _t_desc = "PHANTOM_PAIN (-1 AP Turn 1 until treated)";
+            else if (_t_splice) _t_desc = "CYBER_REFLEX_SPLICE (+8 Gunnery, -15 Max Will, -10% KIA survival)";
+            if (_t_rehab > 0) _t_desc += " [IN COUNSELING: " + string(_t_rehab) + "T LEFT]";
+
+            draw_set_color(c_white);
+            draw_text_transformed(_trw_x + 26, _row_y + 8, string(_tp.name) + " [" + _t_badge + "]", 0.84, 0.84, 0);
+            draw_set_color(make_color_rgb(215, 200, 245));
+            draw_text_transformed(_trw_x + 26, _row_y + 30, _t_desc, 0.72, 0.72, 0);
+
+            if (_t_mode != "" && instance_exists(obj_GameManager)) {
+                var _cn_x = _trw_x + _trw_w - 404;
+                var _cn_can = (obj_GameManager.funds >= 8000 && _t_rehab <= 0);
+                var _cn_hov = (_mx >= _cn_x && _mx <= _cn_x + 186 && _my >= _row_y + 12 && _my <= _row_y + 46);
+                if (_cn_hov && _click && _cn_can) {
+                    obj_GameManager.treat_pilot_trauma(_ti, "COUNSEL");
+                    scr_audio_play_ui("confirm");
+                }
+                scr_draw_snes_button(_cn_x, _row_y + 12, 186, 34, (_t_rehab > 0) ? ("REHAB (" + string(_t_rehab) + "T)") : "[COUNSEL 8k Cr (2T)]", _cn_hov && _cn_can, false, _cn_can ? make_color_rgb(90, 225, 255) : make_color_rgb(110, 120, 135));
+
+                var _sp_x = _trw_x + _trw_w - 208;
+                var _sp_can = (obj_GameManager.funds >= 28000 && _can_splice_req);
+                var _sp_hov = (_mx >= _sp_x && _mx <= _sp_x + 186 && _my >= _row_y + 12 && _my <= _row_y + 46);
+                if (_sp_hov && _click) {
+                    if (_sp_can) {
+                        obj_GameManager.treat_pilot_trauma(_ti, "CYBER_SPLICE");
+                        scr_audio_play_ui("confirm");
+                    } else {
+                        show_toast(_can_splice_req ? "NEED 28,000 Cr FOR CYBER-SPLICE!" : "REQUIRES PILOT SUITE TIER 3+ OR ZAIBATSU >= 20!", c_red);
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+                scr_draw_snes_button(_sp_x, _row_y + 12, 186, 34, _can_splice_req ? "[CYBER SPLICE 28k Cr]" : "[SPLICE: REQ T3/ZAIB]", _sp_hov, false, _sp_can ? make_color_rgb(205, 130, 255) : make_color_rgb(140, 85, 110));
+            }
+            _tr_shown++;
+        }
+
+        if (_tr_shown == 0) {
+            draw_set_color(make_color_rgb(140, 225, 175));
+            draw_text_transformed(_trw_x + 20, _trw_y + 46, "ZERO COMBAT TRAUMA CASES — ALL PILOTS PSYCHOLOGICALLY CLEARED FOR DEPLOYMENT.", 0.80, 0.80, 0);
+            draw_set_color(make_color_rgb(160, 185, 215));
+            draw_text_transformed(_trw_x + 20, _trw_y + 70, "ICU ejections (>=15% overkill) or wingman KIA can trigger SHELL_SHOCK, HYPER_VIGILANCE, or PHANTOM_PAIN.", 0.72, 0.72, 0);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -10285,9 +10556,15 @@ if (showing_retire_modal && instance_exists(obj_GameManager) && !is_undefined(ob
         draw_rectangle(_mx_pos + 30, _my_pos + 66, _mx_pos + _mw - 30, _my_pos + 125, true);
 
         draw_set_color(make_color_rgb(255, 225, 100));
-        draw_text(_mx_pos + 50, _my_pos + 76, "CAREER ENDING TITLE: ★ " + string_upper(_csum.title) + " ★");
+        draw_text(_mx_pos + 50, _my_pos + 74, "CAREER ENDING TITLE: ★ " + string_upper(_csum.title) + " ★");
         draw_set_color(make_color_rgb(100, 240, 160));
-        draw_text(_mx_pos + 50, _my_pos + 98, "FINAL RATING: " + _csum.rank_grade + "   |   TOTAL SCORE: " + string(_csum.total_score) + " / 10,000 PTS");
+        var _cs_diff = variable_struct_get(_csum, "difficulty") ?? "STANDARD";
+        var _cs_muts = (variable_struct_exists(_csum, "mutators") && is_array(_csum.mutators) && array_length(_csum.mutators) > 0) ? string(_csum.mutators) : "NONE";
+        var _cs_base = variable_struct_get(_csum, "base_score") ?? _csum.total_score;
+        var _cs_vault_sealed = (_csum.total_score >= 4000 || (instance_exists(obj_GameManager) && obj_GameManager.campaign_won));
+        draw_text(_mx_pos + 50, _my_pos + 94, "FINAL RATING: " + _csum.rank_grade + "  |  BASE: " + string(_cs_base) + " -> FINAL SCORE: " + string(_csum.total_score) + " PTS (Diff*Mut*Turn)");
+        draw_set_color(_cs_vault_sealed ? make_color_rgb(255, 215, 75) : make_color_rgb(160, 190, 220));
+        draw_text_transformed(_mx_pos + 50, _my_pos + 111, "DIFF: " + _cs_diff + "  |  MUTATORS: " + _cs_muts + (_cs_vault_sealed ? "  |  ★ LEGACY VAULT SEALED ★" : ""), 0.72, 0.72, 0);
 
         // 6-Category Score Breakdown Grid (2 rows x 3 cols)
         var _sc_names = [
@@ -11175,7 +11452,9 @@ if (_has_cadre) {
         var _bd_x = _sk_x - 178;
         var _bd_hov = (_mx >= _bd_x && _mx <= _bd_x + 170 && _my >= _cd_y + 3 && _my <= _cd_y + 25);
         if (_bd_hov && _click) {
-            obj_GameManager.selected_sortie_indices = [0];
+            if (array_length(obj_GameManager.selected_sortie_indices) == 0 && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+                obj_GameManager.selected_sortie_indices = [0];
+            }
             obj_GameManager.active_combat_context = {
                 sector_id: "space_kepler_haven",
                 sector_name: "USN-X HEPHAESTUS // OUTER DOCKYARD APRON",
@@ -11281,43 +11560,91 @@ if (title_screen_active) {
     for (var tgy = 0; tgy < _gh; tgy += 64) draw_line(0, tgy, _gw, tgy);
 
     // Center Title Banner
-    var _tb_w = 720;
-    var _tb_h = 510;
+    var _tb_w = 820;
+    var _tb_h = 640;
     var _tb_x = floor((_gw - _tb_w) / 2);
     var _tb_y = floor((_gh - _tb_h) / 2);
     scr_draw_snes_panel(_tb_x, _tb_y, _tb_w, _tb_h, "IRON VANGUARD // SOVEREIGN PMC FOUNDRY COMMAND", make_color_rgb(0, 220, 255), true, 0.05);
 
     draw_set_halign(fa_center);
     draw_set_color(make_color_rgb(255, 215, 70));
-    draw_text_transformed(_gw * 0.5, _tb_y + 42, "MECHMAKER: IRON VANGUARD", 2.0, 2.0, 0);
+    draw_text_transformed(_gw * 0.5, _tb_y + 38, "MECHMAKER: IRON VANGUARD", 1.9, 1.9, 0);
     draw_set_color(make_color_rgb(140, 210, 245));
-    draw_text_transformed(_gw * 0.5, _tb_y + 84, "BUILD CUSTOM MECHS  |  COMMAND YOUR SQUAD  |  CONQUER THE SOLAR SYSTEM", 0.88, 0.88, 0);
+    draw_text_transformed(_gw * 0.5, _tb_y + 76, "BUILD CUSTOM MECHS  |  COMMAND YOUR SQUAD  |  CONQUER THE SOLAR SYSTEM", 0.86, 0.86, 0);
     draw_set_halign(fa_left);
 
     var _has_save = title_has_save;
 
     // Module 5: 3-Preset Difficulty Selector Row on Title Screen
     var _diff_defs = [
-        { id: "STORY",    lbl: "STORY (EASY)",    desc: "+50% Start Cr | -20% Enemy DMG | Permadeath OFF", col: make_color_rgb(90, 225, 160) },
-        { id: "STANDARD", lbl: "MERCENARY (STD)", desc: "Balanced Tactical Experience | Merciful Permadeath", col: make_color_rgb(0, 220, 255) },
-        { id: "IRONMAN",  lbl: "ACE IRONMAN",     desc: "+20% Enemy HP/DMG | Strict KIA | Autosave Only", col: make_color_rgb(255, 110, 80) }
+        { id: "STORY",    lbl: "STORY (EASY)",    mult: 0.75, desc: "+50% Start Cr | -20% Enemy DMG | Permadeath OFF", col: make_color_rgb(90, 225, 160) },
+        { id: "STANDARD", lbl: "MERCENARY (STD)", mult: 1.00, desc: "Balanced Tactical Experience | Merciful Permadeath", col: make_color_rgb(0, 220, 255) },
+        { id: "IRONMAN",  lbl: "ACE IRONMAN",     mult: 1.50, desc: "+20% Enemy HP/DMG | Strict KIA | Autosave Only", col: make_color_rgb(255, 110, 80) }
     ];
-    var _df_y = _tb_y + 110;
-    var _df_w = floor((_tb_w - 220 - 16) / 3);
+    var _df_y = _tb_y + 102;
+    var _df_w = floor((_tb_w - 120 - 16) / 3);
     for (var di = 0; di < 3; di++) {
-        var _dfx = _tb_x + 110 + di * (_df_w + 8);
+        var _dfx = _tb_x + 60 + di * (_df_w + 8);
         var _df_sel = (title_difficulty_idx == di);
-        var _df_hov = (_mx >= _dfx && _mx <= _dfx + _df_w && _my >= _df_y && _my <= _df_y + 28);
+        var _df_hov = (_mx >= _dfx && _mx <= _dfx + _df_w && _my >= _df_y && _my <= _df_y + 26);
         if (_df_hov && _ts_click) {
             title_difficulty_idx = di;
             scr_audio_play_ui("click");
         }
-        scr_draw_snes_button(_dfx, _df_y, _df_w, 28, _diff_defs[di].lbl, _df_hov, _df_sel, _diff_defs[di].col);
+        scr_draw_snes_button(_dfx, _df_y, _df_w, 26, _diff_defs[di].lbl, _df_hov, _df_sel, _diff_defs[di].col);
     }
     draw_set_halign(fa_center);
     draw_set_color(_diff_defs[title_difficulty_idx].col);
-    draw_text_transformed(_gw * 0.5, _df_y + 32, _diff_defs[title_difficulty_idx].desc, 0.72, 0.72, 0);
+    draw_text_transformed(_gw * 0.5, _df_y + 30, _diff_defs[title_difficulty_idx].desc, 0.70, 0.70, 0);
     draw_set_halign(fa_left);
+
+    // Pass N: 4 Combinable Campaign Mutator Checkboxes + Live Score Multiplier
+    var _mut_defs = [
+        { id: "SCARCITY_PROTOCOL", lbl: "SCARCITY (1.35x)",   mult: 1.35, col: make_color_rgb(255, 185, 70) },
+        { id: "RAPID_ARMS_RACE",   lbl: "ARMS RACE (1.25x)",  mult: 1.25, col: make_color_rgb(255, 120, 90) },
+        { id: "LETHAL_COCKPITS",   lbl: "LETHAL KIA (1.40x)", mult: 1.40, col: make_color_rgb(255, 85, 115) },
+        { id: "SOL_SHUFFLE",       lbl: "SOL SHUFFLE (1.15x)",mult: 1.15, col: make_color_rgb(120, 225, 255) }
+    ];
+    var _mut_y = _df_y + 52;
+    var _mut_w = floor((_tb_w - 120 - 18) / 4);
+    var _live_mult = _diff_defs[title_difficulty_idx].mult;
+    for (var _mui = 0; _mui < 4; _mui++) {
+        var _md = _mut_defs[_mui];
+        var _mux = _tb_x + 60 + _mui * (_mut_w + 6);
+        var _mu_on = (array_get_index(title_selected_mutators, _md.id) != -1);
+        if (_mu_on) _live_mult *= _md.mult;
+        var _mu_hov = (_mx >= _mux && _mx <= _mux + _mut_w && _my >= _mut_y && _my <= _mut_y + 26);
+        if (_mu_hov && _ts_click) {
+            var _ex_i = array_get_index(title_selected_mutators, _md.id);
+            if (_ex_i == -1) array_push(title_selected_mutators, _md.id);
+            else array_delete(title_selected_mutators, _ex_i, 1);
+            scr_audio_play_ui("select");
+        }
+        scr_draw_snes_button(_mux, _mut_y, _mut_w, 26, (_mu_on ? "[X] " : "[ ] ") + _md.lbl, _mu_hov, _mu_on, _md.col);
+    }
+    var _mult_str = "TOTAL SCORE MULTIPLIER: " + string_format(_live_mult, 1, 2) + "x";
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(255, 220, 95));
+    draw_text_transformed(_gw * 0.5, _mut_y + 30, _mult_str, 0.72, 0.72, 0);
+    draw_set_halign(fa_left);
+
+    // Pass N: 1-Click NG+ Legacy Inheritance Toggle (visible when legacy_vault.json exists)
+    var _btn_y0 = _mut_y + 52;
+    if (is_struct(legacy_vault_cache)) {
+        var _ng_x = _tb_x + 60;
+        var _ng_w = _tb_w - 120;
+        var _ng_hov = (_mx >= _ng_x && _mx <= _ng_x + _ng_w && _my >= _btn_y0 && _my <= _btn_y0 + 30);
+        if (_ng_hov && _ts_click) {
+            title_ng_plus_enabled = !title_ng_plus_enabled;
+            scr_audio_play_ui("confirm");
+        }
+        var _ng_v = variable_struct_get(legacy_vault_cache, "victories_count") ?? 0;
+        var _ng_lbl = (title_ng_plus_enabled ? "[X] " : "[ ] ") + "NG+ LEGACY INHERITANCE (ALL 3 HEIRLOOMS: ANCESTRAL BP + MENTOR + 2 ALLOYS | Wins:" + string(_ng_v) + ")";
+        scr_draw_snes_button(_ng_x, _btn_y0, _ng_w, 30, _ng_lbl, _ng_hov, title_ng_plus_enabled, make_color_rgb(255, 215, 75));
+        _btn_y0 += 40;
+    } else {
+        title_ng_plus_enabled = false;
+    }
 
     var _ts_btns = [
         { id: "NEW",      lbl: ">> NEW CAMPAIGN (" + _diff_defs[title_difficulty_idx].lbl + ") <<", col: make_color_rgb(60, 240, 140), enabled: true },
@@ -11329,9 +11656,9 @@ if (title_screen_active) {
     for (var bi = 0; bi < array_length(_ts_btns); bi++) {
         var _tb = _ts_btns[bi];
         var _bx = _tb_x + 110;
-        var _by = _tb_y + 168 + bi * 66;
+        var _by = _btn_y0 + bi * 56;
         var _bw = _tb_w - 220;
-        var _bh = 50;
+        var _bh = 46;
         var _bhov = (_tb.enabled && _mx >= _bx && _mx <= _bx + _bw && _my >= _by && _my <= _by + _bh);
 
         if (_bhov && _ts_click) {
@@ -11361,6 +11688,13 @@ if (title_screen_active) {
                     }
                     obj_GameManager.add_raw_material("mat_tungsten", 4);
                     obj_GameManager.add_raw_material("mat_silica_carb", 3);
+                    // Pass N Critical Order: Mutators & NG+ Legacy AFTER deployable_mechs = [] reset!
+                    if (variable_instance_exists(obj_GameManager, "apply_campaign_mutators")) {
+                        obj_GameManager.apply_campaign_mutators(title_selected_mutators);
+                    }
+                    if (title_ng_plus_enabled && variable_instance_exists(obj_GameManager, "apply_ng_plus_legacy")) {
+                        obj_GameManager.apply_ng_plus_legacy();
+                    }
                 }
                 active_tab = 0; // Drop straight onto [3] R&D FORGE after Slide 3!
                 scr_audio_play_ui("confirm");
@@ -12030,6 +12364,12 @@ if (!title_screen_active && !debrief_modal_open && !campaign_victory_shown && !c
     draw_text(_lcx + 12, _vy0 + 406, "* Active Mobile Suit Fleet: " + string(_v_fleet) + " Frames");
     var _v_bps = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "certified_blueprints")) ? array_length(obj_GameManager.certified_blueprints) : 0;
     draw_text(_lcx + 12, _vy0 + 432, "* Certified Blueprints Forged: " + string(_v_bps) + " Specs");
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "compute_final_campaign_score")) {
+        var _vb_sc = obj_GameManager.compute_base_campaign_score();
+        var _vf_sc = obj_GameManager.compute_final_campaign_score(_vb_sc);
+        draw_set_color(make_color_rgb(255, 220, 85));
+        draw_text_transformed(_lcx + 12, _vy0 + 454, "* Score: " + string(_vf_sc) + " PTS (" + string(obj_GameManager.campaign_difficulty) + ") | LEGACY VAULT SEALED", 0.72, 0.72, 0);
+    }
 
     // Right Column: Top Surviving Aces, Memorial Wall & Blueprint Legacy
     var _rcx = _vx0 + 436; var _rcw = 420;
@@ -12101,12 +12441,16 @@ if (!title_screen_active && !debrief_modal_open && !campaign_victory_shown && !c
     if (_end_hov && _raw_click) {
         if (instance_exists(obj_GameManager)) {
             obj_GameManager.save_hall_of_fame_entry(_vd);
+            if (variable_instance_exists(obj_GameManager, "save_legacy_vault")) {
+                obj_GameManager.save_legacy_vault();
+                legacy_vault_cache = obj_GameManager.load_legacy_vault();
+            }
             obj_GameManager.show_campaign_victory_modal = false;
         }
         campaign_victory_shown = true;
         campaign_endless_mode = true;
         scr_audio_play_ui("confirm");
-        show_toast("RECORDED TO HALL OF FAME! ENDLESS SANDBOX UNLOCKED!", c_lime);
+        show_toast("RECORDED TO HALL OF FAME & LEGACY VAULT! ENDLESS SANDBOX UNLOCKED!", c_lime);
     }
     scr_draw_snes_button(_vx0 + 210, _vy0 + 494, 460, 46, ">> RECORD TO HALL OF FAME & CONTINUE ENDLESS SANDBOX <<", _end_hov, false, make_color_rgb(255, 215, 70));
 }
@@ -13473,6 +13817,9 @@ if (instance_exists(obj_GameManager) && obj_GameManager.pending_crisis_modal && 
             origin_base_id: obj_GameManager.flagship.current_sector_id
         };
         scr_audio_play_location_bgm("nemesis");
+        if (_cm.faction_id != "pmc" && variable_instance_exists(obj_GameManager, "flag_bond_conflict_of_interest")) {
+            obj_GameManager.flag_bond_conflict_of_interest(_cm.faction_id);
+        }
         room_goto(rm_combat);
     }
     scr_draw_snes_button(_cx0 + 24, _cb1_y, _cw0 - 48, 52, ">> 1. LAUNCH DIRECT INTERCEPT SORTIE (STOP CRISIS & CLAIM +" + string(_cm.bounty_cr div 1000) + "k Cr) <<", _cb1_hov, false, make_color_rgb(255, 95, 80));
@@ -13503,15 +13850,21 @@ if (instance_exists(obj_GameManager) && obj_GameManager.pending_crisis_modal && 
 if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics")) {
     var _fm_wl = obj_FactionManager;
     draw_set_alpha(0.86); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _wlw = 960; var _wlh = 520;
+    var _wlw = 1040; var _wlh = 620;
     var _wlx = floor((_gw - _wlw) * 0.5); var _wly = floor((_gh - _wlh) * 0.5);
-    scr_draw_snes_panel(_wlx, _wly, _wlw, _wlh, "SOL SYSTEM WAR LEDGER // POPULATION, MANPOWER & WAR SCORE", make_color_rgb(255, 200, 70), true, 0.04);
+    scr_draw_snes_panel(_wlx, _wly, _wlw, _wlh, "SOL SYSTEM WAR LEDGER // POPULATION, BONDS, CORRIDORS & WAR SCORE", make_color_rgb(255, 200, 70), true, 0.04);
 
-    // Header Summary Ribbon
+    // Header Summary Ribbon + Counter-Hegemony Bloc Status Badge
     draw_set_color(make_color_rgb(255, 110, 95));
-    draw_text_transformed(_wlx + 22, _wly + 40, "TOTAL SOL CASUALTIES: " + _fm_wl.format_pop_m(_fm_wl.global_casualties_m), 0.86, 0.86, 0);
+    draw_text_transformed(_wlx + 22, _wly + 40, "CASUALTIES: " + _fm_wl.format_pop_m(_fm_wl.global_casualties_m), 0.80, 0.80, 0);
     draw_set_color(make_color_rgb(90, 235, 165));
-    draw_text_transformed(_wlx + 340, _wly + 40, "PMC WAR CONTRIBUTION: " + string(_fm_wl.pmc_war_contribution) + "%  (>=20% = ANNEX RIGHTS)", 0.82, 0.82, 0);
+    draw_text_transformed(_wlx + 235, _wly + 40, "PMC CONTRIBUTION: " + string(_fm_wl.pmc_war_contribution) + "%", 0.80, 0.80, 0);
+    if (variable_instance_exists(_fm_wl, "counter_hegemony_bloc") && is_struct(_fm_wl.counter_hegemony_bloc)) {
+        var _w_bloc = _fm_wl.counter_hegemony_bloc;
+        draw_set_color(_w_bloc.active ? make_color_rgb(255, 140, 85) : make_color_rgb(140, 165, 195));
+        var _w_bloc_str = _w_bloc.active ? ("BLOC: ACTIVE (" + string(_w_bloc.cohesion) + "% Coh | Truce:" + string(_w_bloc.peace_truce_turns_left) + "T)") : "BLOC: DORMANT (<38% PMC)";
+        draw_text_transformed(_wlx + 485, _wly + 40, _w_bloc_str, 0.76, 0.76, 0);
+    }
     var _wcl_hov = point_in_rectangle(_mx, _my, _wlx + _wlw - 114, _wly + 36, _wlx + _wlw - 20, _wly + 62);
     if (_wcl_hov && _raw_click) { war_ledger_open = false; scr_audio_play_ui("cancel"); }
     scr_draw_snes_button(_wlx + _wlw - 114, _wly + 36, 94, 26, "[CLOSE]", _wcl_hov, false, make_color_rgb(240, 95, 85));
@@ -13528,42 +13881,50 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         var _wfk = _wf_list[_wi].k;
         var _wcol = _wf_list[_wi].col;
         var _wd = variable_struct_get(_fm_wl.war_demographics, _wfk);
-        var _ry = _wly + 76 + _wi * 74;
+        var _ry = _wly + 72 + _wi * 74;
+        var _aud_fk = (_wfk == "faction_f") ? "faction_e" : _wfk;
+        var _is_wl_sel = (war_ledger_selected_fid == _aud_fk);
+        var _wl_row_hov = point_in_rectangle(_mx, _my, _wlx + 20, _ry, _wlx + _wlw - 260, _ry + 68);
+        if (_wl_row_hov && _raw_click) {
+            war_ledger_selected_fid = _aud_fk;
+            scr_audio_play_ui("click");
+        }
 
-        draw_set_color(make_color_rgb(12, 19, 30));
-        draw_rectangle(_wlx + 20, _ry, _wlx + _wlw - 20, _ry + 66, false);
-        draw_set_color(_wd.capitulated ? make_color_rgb(120, 60, 60) : _wcol);
-        draw_rectangle(_wlx + 20, _ry, _wlx + _wlw - 20, _ry + 66, true);
+        draw_set_color(_is_wl_sel ? make_color_rgb(20, 32, 48) : make_color_rgb(12, 19, 30));
+        draw_rectangle(_wlx + 20, _ry, _wlx + _wlw - 20, _ry + 68, false);
+        draw_set_color(_wd.capitulated ? make_color_rgb(120, 60, 60) : (_is_wl_sel ? make_color_rgb(255, 220, 85) : _wcol));
+        draw_rectangle(_wlx + 20, _ry, _wlx + _wlw - 20, _ry + 68, true);
 
         // Name + Conscription Law + Armed By PMC Tag
         draw_set_color(_wcol);
-        draw_text_transformed(_wlx + 32, _ry + 7, _wd.name + (_wd.capitulated ? " [CAPITULATED]" : ""), 0.84, 0.84, 0);
-        var _is_armed = (variable_struct_exists(_fm_wl.mass_production_contracts, _wfk) && variable_struct_get(_fm_wl.mass_production_contracts, _wfk).replaced);
+        draw_text_transformed(_wlx + 30, _ry + 6, _wd.name + (_wd.capitulated ? " [CAPITULATED]" : ""), 0.80, 0.80, 0);
+        var _has_mp_row = variable_struct_exists(_fm_wl.mass_production_contracts, _wfk);
+        var _mp_row = _has_mp_row ? variable_struct_get(_fm_wl.mass_production_contracts, _wfk) : undefined;
+        var _is_armed = (is_struct(_mp_row) && (_mp_row.replaced ?? false));
         if (_is_armed) {
             draw_set_color(make_color_rgb(90, 245, 150));
-            draw_text_transformed(_wlx + 310, _ry + 8, "★ ARMED BY YOUR PMC (-45% LOSSES)", 0.72, 0.72, 0);
+            draw_text_transformed(_wlx + 280, _ry + 7, "★ PMC ARMED", 0.70, 0.70, 0);
         }
         draw_set_color(_wd.conscription_lvl >= 3 ? make_color_rgb(255, 90, 80) : make_color_rgb(255, 210, 90));
-        draw_text_transformed(_wlx + 620, _ry + 8, "LAW: " + _fm_wl.get_conscription_label(_wd.conscription_lvl) + " | WAR SCORE: " + string(_wd.war_score) + "%", 0.74, 0.74, 0);
+        draw_text_transformed(_wlx + 410, _ry + 7, "LAW: " + _fm_wl.get_conscription_label(_wd.conscription_lvl) + " | WAR: " + string(_wd.war_score) + "%", 0.70, 0.70, 0);
 
         // Population, Manpower Bar, Casualties & Exhaustion
         draw_set_color(make_color_rgb(190, 220, 245));
-        draw_text_transformed(_wlx + 32, _ry + 30, "POP: " + _fm_wl.format_pop_m(_wd.pop_m) + " / " + _fm_wl.format_pop_m(_wd.pop_start_m), 0.74, 0.74, 0);
+        draw_text_transformed(_wlx + 30, _ry + 27, "POP: " + _fm_wl.format_pop_m(_wd.pop_m), 0.70, 0.70, 0);
         draw_set_color(make_color_rgb(120, 235, 255));
-        draw_text_transformed(_wlx + 215, _ry + 30, "MANPOWER: " + _fm_wl.format_pop_m(_wd.mp_m), 0.74, 0.74, 0);
-        var _mp_bx = _wlx + 375; var _mp_bw = 180;
+        draw_text_transformed(_wlx + 150, _ry + 27, "MP: " + _fm_wl.format_pop_m(_wd.mp_m), 0.70, 0.70, 0);
+        var _mp_bx = _wlx + 265; var _mp_bw = 130;
         draw_set_color(make_color_rgb(20, 26, 36));
-        draw_rectangle(_mp_bx, _ry + 33, _mp_bx + _mp_bw, _ry + 45, false);
+        draw_rectangle(_mp_bx, _ry + 30, _mp_bx + _mp_bw, _ry + 41, false);
         draw_set_color(_wd.conscription_lvl >= 3 ? make_color_rgb(255, 85, 80) : make_color_rgb(75, 225, 145));
-        draw_rectangle(_mp_bx, _ry + 33, _mp_bx + floor(_mp_bw * clamp(_wd.mp_m / max(0.1, _wd.mp_max_m), 0, 1)), _ry + 45, false);
+        draw_rectangle(_mp_bx, _ry + 30, _mp_bx + floor(_mp_bw * clamp(_wd.mp_m / max(0.1, _wd.mp_max_m), 0, 1)), _ry + 41, false);
         draw_set_color(make_color_rgb(70, 100, 135));
-        draw_rectangle(_mp_bx, _ry + 33, _mp_bx + _mp_bw, _ry + 45, true);
+        draw_rectangle(_mp_bx, _ry + 30, _mp_bx + _mp_bw, _ry + 41, true);
 
         draw_set_color(make_color_rgb(255, 135, 115));
-        draw_text_transformed(_wlx + 575, _ry + 30, "CASUALTIES: " + _fm_wl.format_pop_m(_wd.mil_casualties_m + _wd.civ_casualties_m) + " | EXHAUST: " + string(floor(_wd.war_exhaustion)) + "%", 0.72, 0.72, 0);
+        draw_text_transformed(_wlx + 410, _ry + 27, "EXH: " + string(floor(_wd.war_exhaustion)) + "%", 0.68, 0.68, 0);
 
-        // Pass C & E: Arms Race Index, Embargo Tag & [AUDIENCE] Room Trigger
-        var _aud_fk = (_wfk == "faction_f") ? "faction_e" : _wfk;
+        // Pass C & J: Arms Race, Corridor Integrity & Smuggler Charter
         var _ar_idx = 50; var _ar_emb = false;
         if (variable_instance_exists(_fm_wl, "arms_race_state") && variable_struct_exists(_fm_wl.arms_race_state, _aud_fk)) {
             var _ar_st = variable_struct_get(_fm_wl.arms_race_state, _aud_fk);
@@ -13571,7 +13932,39 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
             _ar_emb = _ar_st.embargo;
         }
         draw_set_color(_ar_emb ? make_color_rgb(255, 90, 90) : make_color_rgb(255, 205, 95));
-        draw_text_transformed(_wlx + 575, _ry + 48, "ARMS RACE: " + string(_ar_idx) + "/100" + (_ar_emb ? " [EMBARGOED]" : ""), 0.70, 0.70, 0);
+        draw_text_transformed(_wlx + 510, _ry + 27, "ARMS: " + string(_ar_idx) + "/100" + (_ar_emb ? " [EMBARGO]" : ""), 0.68, 0.68, 0);
+
+        // Pass J: Supply Corridor Integrity Bar + Escort Sweep + Smuggler Charter
+        if (_is_armed && is_struct(_mp_row)) {
+            var _corr_v = variable_struct_get(_mp_row, "corridor_integrity") ?? 100;
+            var _corr_mult = clamp(_corr_v / 100.0, 0.35, 1.00);
+            draw_set_color(make_color_rgb(120, 225, 255));
+            draw_text_transformed(_wlx + 30, _ry + 46, "CORRIDOR: " + string(_corr_v) + "% (Royalty x" + string_format(_corr_mult, 1, 2) + ")", 0.66, 0.66, 0);
+            var _cbx = _wlx + 265; var _cbw = 130;
+            draw_set_color(make_color_rgb(16, 22, 30));
+            draw_rectangle(_cbx, _ry + 49, _cbx + _cbw, _ry + 58, false);
+            draw_set_color((_corr_v >= 70) ? make_color_rgb(75, 225, 145) : ((_corr_v >= 45) ? make_color_rgb(255, 200, 70) : make_color_rgb(255, 85, 80)));
+            draw_rectangle(_cbx, _ry + 49, _cbx + floor(_cbw * clamp(_corr_v / 100.0, 0, 1)), _ry + 58, false);
+            draw_set_color(make_color_rgb(65, 95, 130));
+            draw_rectangle(_cbx, _ry + 49, _cbx + _cbw, _ry + 58, true);
+
+            var _sw_x = _wlx + 410; var _sw_y = _ry + 44;
+            var _sw_hov = point_in_rectangle(_mx, _my, _sw_x, _sw_y, _sw_x + 150, _sw_y + 20);
+            if (_sw_hov && _raw_click) {
+                if (_fm_wl.run_escort_drone_sweep(_wfk)) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_sw_x, _sw_y, 150, 20, "[ESCORT SWEEP 12k+1T]", _sw_hov, false, make_color_rgb(90, 225, 255));
+        }
+
+        if (_ar_emb && _has_mp_row && is_struct(_mp_row)) {
+            var _smg_on = variable_struct_get(_mp_row, "smuggler_charter_active") ?? false;
+            var _sm_x = _wlx + 570; var _sm_y = _ry + 44;
+            var _sm_hov = point_in_rectangle(_mx, _my, _sm_x, _sm_y, _sm_x + 168, _sm_y + 20);
+            if (_sm_hov && _raw_click) {
+                if (_fm_wl.toggle_smuggler_charter(_wfk)) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_sm_x, _sm_y, 168, 20, _smg_on ? "[SMUGGLER: ON 15k/T]" : "[SMUGGLER CHARTER 15k/T]", _sm_hov, _smg_on, make_color_rgb(255, 175, 65));
+        }
 
         var _ab_x = _wlx + _wlw - 134; var _ab_y = _ry + 36;
         var _ab_hov = point_in_rectangle(_mx, _my, _ab_x, _ab_y, _ab_x + 106, _ab_y + 24);
@@ -13584,10 +13977,60 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         scr_draw_snes_button(_ab_x, _ab_y, 106, 24, "[AUDIENCE]", _ab_hov, false, _wcol);
     }
 
+    // Pass H: Sovereign War Bonds & Collapse Shorts Desk inside War Ledger
+    var _bd_y = _wly + 448;
+    draw_set_color(make_color_rgb(14, 22, 36));
+    draw_rectangle(_wlx + 20, _bd_y, _wlx + _wlw - 20, _bd_y + 124, false);
+    draw_set_color(make_color_rgb(255, 205, 70));
+    draw_rectangle(_wlx + 20, _bd_y, _wlx + _wlw - 20, _bd_y + 124, true);
+
+    draw_set_color(make_color_rgb(255, 215, 80));
+    draw_text_transformed(_wlx + 32, _bd_y + 8, "SOVEREIGN BOND & SHORT DESK // TARGET: " + string_upper(war_ledger_selected_fid) + "  (Click any faction row above to switch)", 0.78, 0.78, 0);
+
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "buy_war_bond")) {
+        var _wb_defs = [
+            { kind: "WAR_BOND",       amt: 25000,  lbl: "[25k Cr 5T BOND]",            col: make_color_rgb(90, 225, 165) },
+            { kind: "WAR_BOND",       amt: 50000,  lbl: "[50k Cr 5T BOND]",            col: make_color_rgb(90, 225, 165) },
+            { kind: "WAR_BOND",       amt: 100000, lbl: "[100k Cr 5T BOND]",           col: make_color_rgb(90, 225, 165) },
+            { kind: "COLLAPSE_SHORT", amt: 30000,  lbl: "[30k Cr COLLAPSE SHORT 2.4x]", col: make_color_rgb(255, 130, 90) }
+        ];
+        var _wb_w = 228;
+        for (var _wbi = 0; _wbi < 4; _wbi++) {
+            var _wbd = _wb_defs[_wbi];
+            var _wbx = _wlx + 32 + _wbi * (_wb_w + 14);
+            var _wby = _bd_y + 32;
+            var _wb_hov = point_in_rectangle(_mx, _my, _wbx, _wby, _wbx + _wb_w, _wby + 30);
+            if (_wb_hov && _raw_click) {
+                if (obj_GameManager.buy_war_bond(war_ledger_selected_fid, _wbd.kind, _wbd.amt)) scr_audio_play_ui("confirm");
+                else scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_wbx, _wby, _wb_w, 30, _wbd.lbl, _wb_hov, false, _wbd.col);
+        }
+
+        // Display active war_bond_portfolio holdings for selected faction
+        var _h_str = "ACTIVE HOLDINGS (" + string_upper(war_ledger_selected_fid) + "): ";
+        var _h_cnt = 0;
+        var _wbp = obj_GameManager.war_bond_portfolio;
+        for (var _hbi = 0; _hbi < array_length(_wbp); _hbi++) {
+            var _hb = _wbp[_hbi];
+            if (is_struct(_hb) && _hb.status == "ACTIVE" && _hb.faction_id == war_ledger_selected_fid) {
+                _h_cnt++;
+                if (_h_cnt <= 3) {
+                    _h_str += "[" + (_hb.kind == "WAR_BOND" ? "BOND" : "SHORT") + " " + string(_hb.principal_cr div 1000) + "k / " + string(_hb.turns_remaining) + "T] ";
+                }
+            }
+        }
+        if (_h_cnt == 0) _h_str += "None. (Anti-cheese: attacking a bonded faction voids coupon & costs -12 Rep!)";
+        draw_set_color(make_color_rgb(190, 225, 250));
+        draw_text_transformed(_wlx + 32, _bd_y + 72, _h_str, 0.72, 0.72, 0);
+        draw_set_color(make_color_rgb(155, 190, 220));
+        draw_text_transformed(_wlx + 32, _bd_y + 94, "Collapse Shorts pay 2.4x (72k Cr) if target capitulates within 6T. Corridor Sweep restores +30% Integrity.", 0.68, 0.68, 0);
+    }
+
     // Bottom Arms Dealer Economy & Refugee Note
     draw_set_color(make_color_rgb(175, 210, 235));
     var _ref_note = (_fm_wl.global_casualties_m >= 50.0) ? "WAR REFUGEE SURGE ACTIVE: Displaced ace veterans flooding Hiring Board & Black-Market Salvage!" : "TIP: Extensive/Scraping-Barrel factions pay +25% to +50% more for your Mobile Suits; licensed suits cut their losses by -45%!";
-    draw_text_transformed(_wlx + 22, _wly + _wlh - 36, _ref_note, 0.74, 0.74, 0);
+    draw_text_transformed(_wlx + 22, _wly + _wlh - 32, _ref_note, 0.74, 0.74, 0);
 }
 
 // =========================================================================
@@ -13780,14 +14223,14 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     }
 
     draw_set_alpha(0.92); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _aw = 980; var _ah = 540;
+    var _aw = 1040; var _ah = 620;
     var _ax = floor((_gw - _aw) * 0.5); var _ay = floor((_gh - _ah) * 0.5);
 
     // Bespoke 16-bit SNES War Room Backdrop
     draw_rectangle_color(_ax, _ay, _ax + _aw, _ay + _ah, _a_cfg.bg_top, _a_cfg.bg_top, _a_cfg.bg_bot, _a_cfg.bg_bot, false);
     draw_set_color(_a_cfg.accent);
     draw_set_alpha(0.18);
-    for (var _bg_l = 0; _bg_l < 10; _bg_l++) {
+    for (var _bg_l = 0; _bg_l < 12; _bg_l++) {
         draw_line(_ax + 24, _ay + 70 + _bg_l * 44, _ax + _aw - 24, _ay + 70 + _bg_l * 44);
     }
     draw_set_alpha(1.0);
@@ -13797,7 +14240,7 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     draw_text_transformed(_ax + 26, _ay + 18, "DIPLOMATIC AUDIENCE // " + _a_cfg.title, 0.96, 0.96, 0);
 
     // Large Expressive Leader Portrait
-    var _lpx = _ax + 32; var _lpy = _ay + 62; var _lps = 220;
+    var _lpx = _ax + 32; var _lpy = _ay + 58; var _lps = 200;
     draw_set_color(make_color_rgb(10, 14, 22));
     draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, false);
     if (sprite_exists(_a_cfg.spr)) {
@@ -13807,30 +14250,107 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     draw_set_color(_a_cfg.accent);
     draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, true);
 
-    // Leader Dossier & Live Arms Race Readout
-    var _adx = _lpx + _lps + 28;
+    // Pass H & J Left-Column Desk: Sovereign War Bonds, Collapse Shorts & Corridor/Smuggling
+    var _ld_y = _lpy + _lps + 14;
+    var _ld_w = 340;
+    draw_set_color(make_color_rgb(12, 18, 30));
+    draw_rectangle(_lpx, _ld_y, _lpx + _ld_w, _ay + _ah - 22, false);
+    draw_set_color(_a_cfg.accent);
+    draw_rectangle(_lpx, _ld_y, _lpx + _ld_w, _ay + _ah - 22, true);
+    draw_set_color(make_color_rgb(255, 215, 80));
+    draw_text_transformed(_lpx + 10, _ld_y + 8, "SOVEREIGN BOND & CORRIDOR DESK:", 0.74, 0.74, 0);
+
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "buy_war_bond")) {
+        var _aud_b_defs = [
+            { kind: "WAR_BOND",       amt: 25000,  lbl: "25k 5T BOND" },
+            { kind: "WAR_BOND",       amt: 50000,  lbl: "50k 5T BOND" },
+            { kind: "WAR_BOND",       amt: 100000, lbl: "100k 5T BOND" },
+            { kind: "COLLAPSE_SHORT", amt: 30000,  lbl: "30k SHORT 2.4x" }
+        ];
+        for (var _abi = 0; _abi < 4; _abi++) {
+            var _abd = _aud_b_defs[_abi];
+            var _abx = _lpx + 10 + (_abi % 2) * 162;
+            var _aby = _ld_y + 30 + floor(_abi / 2) * 32;
+            var _ab_h = point_in_rectangle(_mx, _my, _abx, _aby, _abx + 154, _aby + 26);
+            if (_ab_h && _raw_click) {
+                if (obj_GameManager.buy_war_bond(_afid, _abd.kind, _abd.amt)) scr_audio_play_ui("confirm");
+                else scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_abx, _aby, 154, 26, _abd.lbl, _ab_h, false, (_abd.kind == "WAR_BOND") ? make_color_rgb(90, 225, 165) : make_color_rgb(255, 130, 90));
+        }
+        var _ah_cnt = 0;
+        var _ah_lbl = "Holdings: ";
+        for (var _ahi = 0; _ahi < array_length(obj_GameManager.war_bond_portfolio); _ahi++) {
+            var _ahb = obj_GameManager.war_bond_portfolio[_ahi];
+            if (is_struct(_ahb) && _ahb.status == "ACTIVE" && _ahb.faction_id == _afid) {
+                _ah_cnt++;
+                if (_ah_cnt <= 2) _ah_lbl += (_ahb.kind == "WAR_BOND" ? "B" : "S") + string(_ahb.principal_cr div 1000) + "k(" + string(_ahb.turns_remaining) + "T) ";
+            }
+        }
+        if (_ah_cnt == 0) _ah_lbl += "None active";
+        draw_set_color(make_color_rgb(185, 220, 245));
+        draw_text_transformed(_lpx + 10, _ld_y + 98, _ah_lbl, 0.68, 0.68, 0);
+    }
+
+    // Pass J: Corridor Integrity + Escort Sweep + Smuggler Charter in Audience Room
+    var _aud_mp = (variable_struct_exists(_fm_a.mass_production_contracts, _afid)) ? variable_struct_get(_fm_a.mass_production_contracts, _afid) : undefined;
+    var _cur_emb_a = _fm_a.is_faction_embargoed(_afid);
+    if (is_struct(_aud_mp) && (_aud_mp.replaced ?? false)) {
+        var _acorr = variable_struct_get(_aud_mp, "corridor_integrity") ?? 100;
+        var _acorr_sc = clamp(_acorr / 100.0, 0.35, 1.00);
+        draw_set_color(make_color_rgb(110, 225, 255));
+        draw_text_transformed(_lpx + 10, _ld_y + 122, "CORRIDOR INTEGRITY: " + string(_acorr) + "% (Royalty x" + string_format(_acorr_sc, 1, 2) + ")", 0.68, 0.68, 0);
+        draw_set_color(make_color_rgb(18, 24, 34));
+        draw_rectangle(_lpx + 10, _ld_y + 140, _lpx + _ld_w - 10, _ld_y + 150, false);
+        draw_set_color((_acorr >= 70) ? make_color_rgb(80, 235, 150) : make_color_rgb(255, 175, 70));
+        draw_rectangle(_lpx + 10, _ld_y + 140, _lpx + 10 + floor((_ld_w - 20) * clamp(_acorr / 100.0, 0, 1)), _ld_y + 150, false);
+        draw_set_color(make_color_rgb(65, 95, 130));
+        draw_rectangle(_lpx + 10, _ld_y + 140, _lpx + _ld_w - 10, _ld_y + 150, true);
+
+        var _asw_hov = point_in_rectangle(_mx, _my, _lpx + 10, _ld_y + 158, _lpx + _ld_w - 10, _ld_y + 186);
+        if (_asw_hov && _raw_click) {
+            if (_fm_a.run_escort_drone_sweep(_afid)) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+        }
+        scr_draw_snes_button(_lpx + 10, _ld_y + 158, _ld_w - 20, 28, "[ESCORT SWEEP 12k+1T] (+30%)", _asw_hov, false, make_color_rgb(90, 225, 255));
+    }
+    if (_cur_emb_a && is_struct(_aud_mp)) {
+        var _asm_on = variable_struct_get(_aud_mp, "smuggler_charter_active") ?? false;
+        var _asm_hov = point_in_rectangle(_mx, _my, _lpx + 10, _ld_y + 192, _lpx + _ld_w - 10, _ld_y + 220);
+        if (_asm_hov && _raw_click) {
+            if (_fm_a.toggle_smuggler_charter(_afid)) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+        }
+        scr_draw_snes_button(_lpx + 10, _ld_y + 192, _ld_w - 20, 28, _asm_on ? "[SMUGGLER CHARTER: ACTIVE 15k/T]" : "[SMUGGLER CHARTER 15k/T] (70%)", _asm_hov, _asm_on, make_color_rgb(255, 175, 65));
+    }
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "black_market_auction") && is_struct(obj_GameManager.black_market_auction)) {
+        var _aau_hov = point_in_rectangle(_mx, _my, _lpx + 10, _ld_y + 226, _lpx + _ld_w - 10, _ld_y + 254);
+        if (_aau_hov && _raw_click) { auction_drawer_open = true; scr_audio_play_ui("click"); }
+        scr_draw_snes_button(_lpx + 10, _ld_y + 226, _ld_w - 20, 28, "[OPEN BLACK-MARKET AUCTION]", _aau_hov, false, make_color_rgb(205, 130, 255));
+    }
+
+    // Leader Dossier & Live Arms Race Readout (Right Column)
+    var _adx = _lpx + _ld_w + 26;
     var _cur_st = _fm_a.get_standing(_afid);
-    var _cur_emb = _fm_a.is_faction_embargoed(_afid);
+    var _cur_emb = _cur_emb_a;
     var _cur_ari = (variable_instance_exists(_fm_a, "arms_race_state") && variable_struct_exists(_fm_a.arms_race_state, _afid)) ? variable_struct_get(_fm_a.arms_race_state, _afid).index : 50;
 
     draw_set_color(_a_cfg.accent);
-    draw_text_transformed(_adx, _ay + 64, _a_cfg.faction + " — " + _a_cfg.leader, 0.96, 0.96, 0);
+    draw_text_transformed(_adx, _ay + 58, _a_cfg.faction + " — " + _a_cfg.leader, 0.94, 0.94, 0);
     draw_set_color(c_white);
-    draw_text_transformed(_adx, _ay + 94, "STANDING: " + string(_cur_st) + "  |  ARMS RACE INDEX: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO ACTIVE]" : ""), 0.82, 0.82, 0);
+    draw_text_transformed(_adx, _ay + 88, "STANDING: " + string(_cur_st) + "  |  ARMS RACE: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO]" : ""), 0.80, 0.80, 0);
 
     draw_set_color(make_color_rgb(16, 22, 34));
-    draw_rectangle(_adx, _ay + 128, _ax + _aw - 32, _ay + 240, false);
+    draw_rectangle(_adx, _ay + 120, _ax + _aw - 28, _ay + 236, false);
     draw_set_color(_a_cfg.accent);
-    draw_rectangle(_adx, _ay + 128, _ax + _aw - 32, _ay + 240, true);
+    draw_rectangle(_adx, _ay + 120, _ax + _aw - 28, _ay + 236, true);
     draw_set_color(make_color_rgb(225, 238, 250));
-    draw_text_ext_transformed(_adx + 16, _ay + 144, "\"" + _a_cfg.quote + "\"", 24, floor(((_ax + _aw - 32) - (_adx + 16) - 16) / 0.86), 0.86, 0.86, 0);
+    draw_text_ext_transformed(_adx + 14, _ay + 134, "\"" + _a_cfg.quote + "\"", 22, floor(((_ax + _aw - 28) - (_adx + 14) - 14) / 0.82), 0.82, 0.82, 0);
 
-    // 4 Interactive Diplomatic Actions
-    var _ab_y0 = _ay + 310;
-    var _ab_w = _aw - 64;
-    var _ab_h = 44;
+    // 4 Interactive Diplomatic Actions (Right Column below Quote)
+    var _ab_y0 = _ay + 260;
+    var _ab_w = (_ax + _aw - 28) - _adx;
+    var _ab_h = 46;
 
-    var _b1_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0, _ax + 32 + _ab_w, _ab_y0 + _ab_h);
+    var _b1_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0, _adx + _ab_w, _ab_y0 + _ab_h);
     if (_b1_hov && _raw_click) {
         if (_fm_a.lift_faction_embargo(_afid, 35000)) {
             scr_audio_play_ui("confirm");
@@ -13840,17 +14360,17 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             show_toast("Insufficient Credits (35,000 Cr required for Diplomatic Tribute).", c_red);
         }
     }
-    scr_draw_snes_button(_ax + 32, _ab_y0, _ab_w, _ab_h, "[1] OFFER TRADE TRIBUTE (-35,000 Cr -> LIFT EMBARGO & +20 STANDING)", _b1_hov, false, make_color_rgb(90, 235, 150));
+    scr_draw_snes_button(_adx, _ab_y0, _ab_w, _ab_h, "[1] OFFER TRADE TRIBUTE (-35,000 Cr -> LIFT EMBARGO & +20 REP)", _b1_hov, false, make_color_rgb(90, 235, 150));
 
-    var _b2_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 54, _ax + 32 + _ab_w, _ab_y0 + 54 + _ab_h);
+    var _b2_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 58, _adx + _ab_w, _ab_y0 + 58 + _ab_h);
     if (_b2_hov && _raw_click) {
         _fm_a.modify_standing(_afid, 12);
         scr_audio_play_ui("confirm");
         show_toast("TELEMETRY INTEL SHARED: +12 Standing with " + _a_cfg.faction + "!", c_aqua);
     }
-    scr_draw_snes_button(_ax + 32, _ab_y0 + 54, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
+    scr_draw_snes_button(_adx, _ab_y0 + 58, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
 
-    var _b3_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 108, _ax + 32 + _ab_w, _ab_y0 + 108 + _ab_h);
+    var _b3_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 116, _adx + _ab_w, _ab_y0 + 116 + _ab_h);
     if (_b3_hov && _raw_click) {
         if (_cur_st >= 20 && instance_exists(obj_GameManager)) {
             obj_GameManager.add_funds(25000);
@@ -13862,15 +14382,209 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             show_toast("Requires >= 20 Standing to request an Emergency Subsidy.", c_orange);
         }
     }
-    scr_draw_snes_button(_ax + 32, _ab_y0 + 108, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25,000 Cr | Req: 20+ Standing)", _b3_hov, false, make_color_rgb(255, 210, 80));
+    scr_draw_snes_button(_adx, _ab_y0 + 116, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25k Cr | Req: 20+ Rep)", _b3_hov, false, make_color_rgb(255, 210, 80));
 
-    var _b4_hov = point_in_rectangle(_mx, _my, _ax + 32, _ab_y0 + 162, _ax + 32 + _ab_w, _ab_y0 + 162 + _ab_h);
+    var _b4_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 174, _adx + _ab_w, _ab_y0 + 174 + _ab_h);
     if ((_b4_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
         audience_faction_id = "";
         scr_audio_play_ui("select");
         scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
     }
-    scr_draw_snes_button(_ax + 32, _ab_y0 + 162, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
+    scr_draw_snes_button(_adx, _ab_y0 + 174, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
+}
+
+// =========================================================================
+// PASS H: SUB-CONTRACTING CARTEL MODAL (OUTSOURCE CERTIFIED BLUEPRINT)
+// =========================================================================
+if (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0 && instance_exists(obj_GameManager) && instance_exists(obj_FactionManager)) {
+    var _gm_sc = obj_GameManager;
+    var _fm_sc = obj_FactionManager;
+    if (subcontract_modal_bp_id >= array_length(_gm_sc.certified_blueprints)) {
+        subcontract_modal_bp_id = -1;
+    } else {
+        var _sc_bp = _gm_sc.certified_blueprints[subcontract_modal_bp_id];
+        draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+        var _scw = 760; var _sch = 450;
+        var _scx = floor((_gw - _scw) * 0.5); var _scy = floor((_gh - _sch) * 0.5);
+        scr_draw_snes_panel(_scx, _scy, _scw, _sch, "SUB-CONTRACTING CARTEL // OUTSOURCE FABRICATION", make_color_rgb(255, 195, 75), true, 0.04);
+
+        var _sc_cost = floor((variable_struct_get(_sc_bp, "cost_cr") ?? 65000) * 1.22);
+        var _sc_al = variable_struct_get(_sc_bp, "alloy_id") ?? "alloy_vanguard_comp";
+        var _sc_al_req = variable_struct_get(_sc_bp, "alloy_req") ?? 3;
+        draw_set_color(c_white);
+        draw_text_transformed(_scx + 22, _scy + 44, "BLUEPRINT: " + string(_sc_bp.name) + " [" + string(_sc_bp.grade) + "]  |  FEE: " + string(_sc_cost) + " Cr (+22%) + " + string(_sc_al_req) + "x Alloy", 0.80, 0.80, 0);
+        draw_set_color(make_color_rgb(255, 175, 90));
+        draw_text_transformed(_scx + 22, _scy + 66, "BUILD TIME: 2 TURNS (50% FASTER)  |  +8 ARMS RACE/T  |  12%/T ESPIONAGE LEAK RISK (KNOCKOFFS + WEAKNESS INTEL)", 0.70, 0.70, 0);
+
+        var _sc_fids = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+        var _sc_names = ["TERRAN COALITION", "OUTER COLONIES", "IRON SYNDICATE (CARTEL)", "APEX ZAIBATSU", "SIDEREAL LEAGUE"];
+        for (var _sfi = 0; _sfi < 5; _sfi++) {
+            var _sfk = _sc_fids[_sfi];
+            var _sry = _scy + 96 + _sfi * 58;
+            var _sstd = _fm_sc.get_standing(_sfk);
+            var _semb = _fm_sc.is_faction_embargoed(_sfk);
+            var _scan = _gm_sc.can_subcontract_order(subcontract_modal_bp_id, _sfk);
+            var _spen = (_sstd >= 40) ? "0% Tolerance Loss" : "-5% Armor Tolerance (Rep < 40)";
+
+            draw_set_color(make_color_rgb(14, 22, 34));
+            draw_rectangle(_scx + 22, _sry, _scx + _scw - 22, _sry + 50, false);
+            draw_set_color(_scan ? make_color_rgb(90, 225, 165) : make_color_rgb(110, 80, 85));
+            draw_rectangle(_scx + 22, _sry, _scx + _scw - 22, _sry + 50, true);
+
+            draw_set_color(c_white);
+            draw_text_transformed(_scx + 34, _sry + 6, _sc_names[_sfi] + " (Standing: " + string(_sstd) + (_semb ? " | EMBARGOED" : "") + ")", 0.78, 0.78, 0);
+            draw_set_color(make_color_rgb(175, 210, 240));
+            draw_text_transformed(_scx + 34, _sry + 26, _spen + ((_sfk == "faction_c") ? " | Syndicate Cartel Eligible" : " | Req: Standing >= 15"), 0.70, 0.70, 0);
+
+            var _sbx = _scx + _scw - 210;
+            var _sbhov = point_in_rectangle(_mx, _my, _sbx, _sry + 9, _sbx + 176, _sry + 41);
+            if (_sbhov && _raw_click) {
+                if (_gm_sc.create_subcontract_order(subcontract_modal_bp_id, _sfk, 4)) {
+                    subcontract_modal_bp_id = -1;
+                    scr_audio_play_ui("confirm");
+                    break;
+                } else {
+                    scr_audio_play_ui("cancel");
+                }
+            }
+            scr_draw_snes_button(_sbx, _sry + 9, 176, 32, _scan ? "[ORDER CARTEL BUILD]" : "[INELIGIBLE]", _sbhov, false, _scan ? make_color_rgb(80, 235, 145) : make_color_rgb(130, 80, 80));
+        }
+
+        var _sc_cls_hov = point_in_rectangle(_mx, _my, _scx + _scw - 170, _scy + _sch - 46, _scx + _scw - 22, _scy + _sch - 14);
+        if (_sc_cls_hov && _raw_click) { subcontract_modal_bp_id = -1; scr_audio_play_ui("cancel"); }
+        scr_draw_snes_button(_scx + _scw - 170, _scy + _sch - 46, 148, 32, "[ESC] CANCEL", _sc_cls_hov, false, make_color_rgb(240, 100, 90));
+    }
+}
+
+// =========================================================================
+// PASS H: BLACK-MARKET SALVAGE AUCTION DRAWER
+// =========================================================================
+if (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) {
+    draw_set_alpha(0.86); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _auw = 660; var _auh = 340;
+    var _aux = floor((_gw - _auw) * 0.5); var _auy = floor((_gh - _auh) * 0.5);
+    scr_draw_snes_panel(_aux, _auy, _auw, _auh, "BLACK-MARKET SALVAGE AUCTION // SHADOW BROKER LOT", make_color_rgb(205, 130, 255), true, 0.04);
+
+    var _auc_d = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "black_market_auction")) ? obj_GameManager.black_market_auction : undefined;
+    if (!is_struct(_auc_d)) {
+        draw_set_color(make_color_rgb(185, 210, 235));
+        draw_text_transformed(_aux + 28, _auy + 80, "No active Shadow Auction this turn. Auctions rotate every 4 turns.", 0.84, 0.84, 0);
+    } else {
+        draw_set_color(make_color_rgb(255, 215, 80));
+        draw_text_transformed(_aux + 26, _auy + 52, "LOT: " + string(_auc_d.lot_name) + "  [" + string(_auc_d.lot_type) + "]", 0.92, 0.92, 0);
+        draw_set_color(c_white);
+        draw_text_transformed(_aux + 26, _auy + 86, "CURRENT BID: " + string(_auc_d.current_bid_cr) + " Cr  |  RESERVE: " + string(_auc_d.base_reserve_cr) + " Cr", 0.84, 0.84, 0);
+        draw_set_color((_auc_d.high_bidder == "pmc") ? make_color_rgb(90, 245, 150) : make_color_rgb(255, 145, 85));
+        draw_text_transformed(_aux + 26, _auy + 116, "HIGH BIDDER: " + string_upper(_auc_d.high_bidder != "" ? _auc_d.high_bidder : "OPEN FLOOR") + "  |  TURNS LEFT: " + string(_auc_d.turns_left), 0.84, 0.84, 0);
+        draw_set_color(make_color_rgb(180, 220, 245));
+        var _lot_desc = (_auc_d.lot_type == "ARCHEOTECH_CORE")
+            ? "Install in Hangar (+15 Net Power, +12 Heat Dispersion, +150 Armor, 4 Alloy ingots)."
+            : ((_auc_d.lot_type == "ACE_PART") ? "Salvaged Ace Component (+16% WPN DMG / +120 Armor)." : "Rare Periodic Dopant Cache (+2x Tier-5 Dopant).");
+        draw_text_ext_transformed(_aux + 26, _auy + 150, _lot_desc + "\nNOTE: Outbidding a superpower by >=40% over reserve lowers their standing by -5.", 20, floor((_auw - 52) / 0.78), 0.78, 0.78, 0);
+
+        var _abid_hov = point_in_rectangle(_mx, _my, _aux + 26, _auy + 230, _aux + 340, _auy + 276);
+        if (_abid_hov && _raw_click) {
+            if (obj_GameManager.place_auction_bid()) scr_audio_play_ui("confirm");
+            else scr_audio_play_ui("cancel");
+        }
+        scr_draw_snes_button(_aux + 26, _auy + 230, 314, 46, "[BID +10k Cr -> " + string(_auc_d.current_bid_cr + 10000) + " Cr]", _abid_hov, false, make_color_rgb(205, 130, 255));
+    }
+
+    var _acls_hov = point_in_rectangle(_mx, _my, _aux + _auw - 170, _auy + _auh - 54, _aux + _auw - 26, _auy + _auh - 18);
+    if (_acls_hov && _raw_click) { auction_drawer_open = false; scr_audio_play_ui("select"); }
+    scr_draw_snes_button(_aux + _auw - 170, _auy + _auh - 54, 144, 36, "[ESC] CLOSE", _acls_hov, false, make_color_rgb(240, 100, 90));
+}
+
+// =========================================================================
+// PASS J: FOUNDRY COMPLIANCE AUDIT TRIBUNAL MODAL
+// =========================================================================
+if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) {
+    var _au = obj_GameManager.pending_foundry_audit;
+    draw_set_alpha(0.90); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _auw2 = 800; var _auh2 = 440;
+    var _aux2 = floor((_gw - _auw2) * 0.5); var _auy2 = floor((_gh - _auh2) * 0.5);
+    scr_draw_snes_panel(_aux2, _auy2, _auw2, _auh2, "FOUNDRY COMPLIANCE AUDIT TRIBUNAL // " + string_upper(_au.faction_name), make_color_rgb(255, 185, 70), true, 0.04);
+
+    draw_set_color(c_white);
+    draw_text_transformed(_aux2 + 26, _auy2 + 46, "INSPECTED PRODUCTION FRAME: " + string(_au.blueprint_name), 0.88, 0.88, 0);
+    draw_set_color(_au.passed_spec ? make_color_rgb(90, 245, 150) : make_color_rgb(255, 100, 90));
+    draw_text_transformed(_aux2 + 26, _auy2 + 72, _au.passed_spec ? "VERDICT: MEETS ALL ISO-MIL SPEC BASELINES (+10% Royalties for 5T, +6 Rep)" : "VERDICT: SPEC DEFICIENCY DETECTED (65,000 Cr Recall Fine & -18 Rep)", 0.78, 0.78, 0);
+
+    var _au_rows = [
+        { lbl: "ARMOR RATING",    act: string(_au.armor_actual),  req: ">= " + string(_au.req_armor_integrity), ok: (_au.armor_actual >= _au.req_armor_integrity) },
+        { lbl: "NET POWER",       act: string(_au.power_actual),  req: ">= " + string(_au.req_net_power),       ok: (_au.power_actual >= _au.req_net_power) },
+        { lbl: "HEAT DISPERSION", act: string(_au.heat_actual),   req: ">= " + string(_au.req_heat_dispersion), ok: (_au.heat_actual >= _au.req_heat_dispersion) },
+        { lbl: "ALLOY REQ / CERT",act: string(_au.alloy_id) + " (" + string(_au.req_alloy_req) + "x)", req: "Unlocked & Crucible T1+", ok: _au.alloy_ok }
+    ];
+    for (var _ari = 0; _ari < 4; _ari++) {
+        var _arow = _au_rows[_ari];
+        var _ary = _auy2 + 106 + _ari * 44;
+        draw_set_color(make_color_rgb(14, 22, 34));
+        draw_rectangle(_aux2 + 26, _ary, _aux2 + _auw2 - 26, _ary + 36, false);
+        draw_set_color(_arow.ok ? make_color_rgb(80, 230, 145) : make_color_rgb(255, 95, 85));
+        draw_rectangle(_aux2 + 26, _ary, _aux2 + _auw2 - 26, _ary + 36, true);
+        draw_set_color(c_white);
+        draw_text_transformed(_aux2 + 38, _ary + 9, _arow.lbl + ": " + _arow.act + "  (Req: " + _arow.req + ")", 0.78, 0.78, 0);
+        draw_set_color(_arow.ok ? make_color_rgb(90, 245, 150) : make_color_rgb(255, 95, 85));
+        draw_text_transformed(_aux2 + _auw2 - 110, _ary + 9, _arow.ok ? "[PASS]" : "[FAIL]", 0.80, 0.80, 0);
+    }
+
+    var _sig_t = variable_struct_exists(obj_GameManager.flagship, "upgrades") ? (obj_GameManager.flagship.upgrades.sigint_tier ?? 1) : 1;
+    var _fal_pct = clamp(65 + _sig_t * 5, 0, 95);
+    var _aub_y = _auy2 + 312;
+    var _aub1_hov = point_in_rectangle(_mx, _my, _aux2 + 26, _aub_y, _aux2 + 268, _aub_y + 46);
+    var _aub2_hov = point_in_rectangle(_mx, _my, _aux2 + 280, _aub_y, _aux2 + 522, _aub_y + 46);
+    var _aub3_hov = point_in_rectangle(_mx, _my, _aux2 + 534, _aub_y, _aux2 + _auw2 - 26, _aub_y + 46);
+    if (_aub1_hov && _raw_click && _au.passed_spec) {
+        obj_GameManager.resolve_foundry_audit("CERTIFY_PASS");
+        scr_audio_play_ui("confirm");
+    }
+    if (_aub2_hov && _raw_click) {
+        obj_GameManager.resolve_foundry_audit("ACCEPT_FINE");
+        scr_audio_play_ui("cancel");
+    }
+    if (_aub3_hov && _raw_click && _sig_t >= 3) {
+        obj_GameManager.resolve_foundry_audit("FALSIFY_TELEMETRY");
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_aux2 + 26, _aub_y, 242, 46, "[CERTIFY PASS]", _aub1_hov && _au.passed_spec, false, _au.passed_spec ? make_color_rgb(80, 240, 145) : make_color_rgb(100, 110, 125));
+    scr_draw_snes_button(_aux2 + 280, _aub_y, 242, 46, "[PAY 65k FINE]", _aub2_hov, false, make_color_rgb(255, 165, 70));
+    scr_draw_snes_button(_aux2 + 534, _aub_y, _auw2 - 560, 46, (_sig_t >= 3) ? ("[FALSIFY TELEMETRY " + string(_fal_pct) + "%]") : "[FALSIFY: REQ SIGINT 3+]", _aub3_hov && (_sig_t >= 3), false, (_sig_t >= 3) ? make_color_rgb(205, 130, 255) : make_color_rgb(110, 95, 125));
+}
+
+// =========================================================================
+// PASS M: SOL PEACE & PARTITION CONFERENCE MODAL (COUNTER-HEGEMONY BLOC)
+// =========================================================================
+if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) {
+    var _fm_pc = obj_FactionManager;
+    var _bloc_pc = _fm_pc.counter_hegemony_bloc;
+    draw_set_alpha(0.90); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+    var _pcw = 820; var _pch = 420;
+    var _pcx = floor((_gw - _pcw) * 0.5); var _pcy = floor((_gh - _pch) * 0.5);
+    scr_draw_snes_panel(_pcx, _pcy, _pcw, _pch, "SOL PEACE & PARTITION CONFERENCE // COUNTER-HEGEMONY SUMMIT", make_color_rgb(255, 215, 70), true, 0.04);
+
+    draw_set_color(c_white);
+    draw_text_ext_transformed(_pcx + 26, _pcy + 48, "The Counter-Hegemony Bloc (Cohesion: " + string(_bloc_pc.cohesion) + "% | Members: " + string(array_length(_bloc_pc.member_factions)) + ") has convened an emergency Sol Summit. With PMC War Contribution at " + string(_fm_pc.pmc_war_contribution) + "%, issue your binding resolution:", 20, floor((_pcw - 52) / 0.80), 0.80, 0.80, 0);
+
+    var _pc1_hov = point_in_rectangle(_mx, _my, _pcx + 26, _pcy + 146, _pcx + _pcw - 26, _pcy + 206);
+    var _pc2_hov = point_in_rectangle(_mx, _my, _pcx + 26, _pcy + 220, _pcx + _pcw - 26, _pcy + 280);
+    var _pc3_hov = point_in_rectangle(_mx, _my, _pcx + 26, _pcy + 294, _pcx + _pcw - 26, _pcy + 354);
+    if (_pc1_hov && _raw_click) {
+        var _r_pc1 = _fm_pc.resolve_sol_peace_summit("SOL_CHARTER_FEDERATION");
+        show_toast(_r_pc1.msg, c_lime);
+        scr_audio_play_ui("confirm");
+    } else if (_pc2_hov && _raw_click) {
+        var _r_pc2 = _fm_pc.resolve_sol_peace_summit("PARTITION_TREATY");
+        show_toast(_r_pc2.msg, c_yellow);
+        scr_audio_play_ui("confirm");
+    } else if (_pc3_hov && _raw_click) {
+        var _r_pc3 = _fm_pc.resolve_sol_peace_summit("TOTAL_LIQUIDATION");
+        show_toast(_r_pc3.msg, c_orange);
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_pcx + 26, _pcy + 146, _pcw - 52, 60, "1. SOL CHARTER FEDERATION (8-Turn Truce, +25 Standing, Peaceful Annex Only)", _pc1_hov, false, make_color_rgb(90, 235, 155));
+    scr_draw_snes_button(_pcx + 26, _pcy + 220, _pcw - 52, 60, "2. PARTITION TREATY (Annex up to 3 Frontline Bloc Sectors, -35 Rep, +15% Cohesion)", _pc2_hov, false, make_color_rgb(255, 205, 70));
+    scr_draw_snes_button(_pcx + 26, _pcy + 294, _pcw - 52, 60, "3. TOTAL LIQUIDATION (+15 Pilot Resolve, 2x Sortie Salvage, Era-4 Counter-Offensive)", _pc3_hov, false, make_color_rgb(255, 100, 90));
 }
 
 // =========================================================================
@@ -13878,7 +14592,7 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
 // =========================================================================
 if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
     draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _fgw = 900; var _fgh = 490;
+    var _fgw = 1020; var _fgh = 650;
     var _fgx = floor((_gw - _fgw) * 0.5); var _fgy = floor((_gh - _fgh) * 0.5);
     scr_draw_snes_panel(_fgx, _fgy, _fgw, _fgh, "HEPHAESTUS FIELD GUIDE // CORE & ADVANCED SYSTEMS", make_color_rgb(100, 225, 255), true, 0.04);
 
@@ -13888,22 +14602,27 @@ if (variable_instance_exists(id, "field_guide_open") && field_guide_open) {
         { h: "3. NAMED FACTION RIVALS & ACE SALVAGE", b: "5 Signature Rivals stalk each major power, lock personal vendettas, and escalate from Era 0 -> 4. Defeating Aces drops Salvaged Ace Parts ([+EQUIP ACE SALVAGE PART] in Hangar)." },
         { h: "4. WAR LEDGER, ARMS RACE & [AUDIENCE] ROOMS", b: "Open [WAR LEDGER] to monitor Sol casualties, Arms Race tension, and Trade Embargoes. Click [AUDIENCE] on any faction row to enter their War Room and lift embargoes." },
         { h: "5. WINGMAN SUPPORT FIRE & TILE HAZARDS", b: "Attacking within 2 hexes of an allied wingman triggers +25% Support Fire (1/turn per wingman). Watch top-down tiles: DEBRIS (+15% Eva), CRATER (-20% DMG), ION (+15 Heat)." },
-        { h: "6. ENDGAME CRISES & HEPHAESTUS TRANSIT", b: "Fly USN-X Hephaestus within 2 hops to launch sorties. Clear Syndicate Kessler Shroud (blocks Orbital Jumps) and Anti-PMC Embargo Coalitions via combat or covert deals." }
+        { h: "6. ENDGAME CRISES & HEPHAESTUS TRANSIT", b: "Fly USN-X Hephaestus within 2 hops to launch sorties. Clear Syndicate Kessler Shroud (blocks Orbital Jumps) and Anti-PMC Embargo Coalitions via combat or covert deals." },
+        { h: "7. WAR BONDS, SUBCONTRACTS & SHADOW AUCTIONS (PASS H)", b: "Buy 25k-100k 5T War Bonds or 30k 2.4x Collapse Shorts; outsource blueprints (+22% Cr, 50% time, +8 Arms Race/T, 12% leak -> Rival Knockoffs); bid on 4T Auctions." },
+        { h: "8. SUPPLY CORRIDORS, SMUGGLING & AUDITS (PASS J)", b: "Frontline war drains Corridors (-8/T; Hephaestus +20/T; Escort Sweep 12k+1T); faction_c Smuggling (70% trade) risks ESCORT intercept; 8T Audits check Armor/Power/Heat." },
+        { h: "9. FORMATIONS, WINGMAN GUARD & CIWS (PASS K)", b: "Toggle SPEARHEAD_WEDGE / AEGIS_PHALANX / SKIRMISH_ECW in Hangar or [+ TACTICS] (2 AP); bonded allies auto-intercept lethal hits (0.65x, +8 Will); [OVERWATCH CIWS] cuts missiles -45%." },
+        { h: "10. E-WAR LOCK-ON, COVER & PILOT TRAUMA (PASS L)", b: "[EW PING] applies ew_lock_stacks or ECM_CHAFE_CLOUD (hazard 4); Cover (220/100) craters at 0 HP; treat SHELL_SHOCK/HYPER_VIGILANCE/PHANTOM_PAIN via Counsel (8k) or Splice (28k)." },
+        { h: "11. BLOCS, ENDLESS OPS & NG+ LEGACY VAULT (PASSES M-N)", b: "Counter-Hegemony Bloc (>=38% PMC) opens Peace Conference; Endless unlocks RECONSTRUCTION/ANTITRUST_DEFENSE/VOID_ANOMALY; legacy_vault.json carries ALL 3 Heirlooms + Mutators." }
     ];
     for (var fgi = 0; fgi < array_length(_fg_items); fgi++) {
-        var _fiy = _fgy + 46 + fgi * 64;
+        var _fiy = _fgy + 42 + fgi * 50;
         draw_set_color(make_color_rgb(255, 215, 80));
-        draw_text_transformed(_fgx + 26, _fiy, _fg_items[fgi].h, 0.84, 0.84, 0);
+        draw_text_transformed(_fgx + 24, _fiy, _fg_items[fgi].h, 0.76, 0.76, 0);
         draw_set_color(make_color_rgb(200, 225, 245));
-        draw_text_ext_transformed(_fgx + 34, _fiy + 18, _fg_items[fgi].b, 18, floor((_fgw - 68) / 0.78), 0.78, 0.78, 0);
+        draw_text_ext_transformed(_fgx + 30, _fiy + 15, _fg_items[fgi].b, 15, floor((_fgw - 60) / 0.70), 0.70, 0.70, 0);
     }
 
-    var _fgc_hov = point_in_rectangle(_mx, _my, _fgx + _fgw - 160, _fgy + _fgh - 44, _fgx + _fgw - 24, _fgy + _fgh - 12);
+    var _fgc_hov = point_in_rectangle(_mx, _my, _fgx + _fgw - 160, _fgy + _fgh - 42, _fgx + _fgw - 24, _fgy + _fgh - 10);
     if ((_fgc_hov && _raw_click) || keyboard_check_pressed(vk_escape)) {
         field_guide_open = false;
         scr_audio_play_ui("select");
     }
-    scr_draw_snes_button(_fgx + _fgw - 160, _fgy + _fgh - 44, 136, 32, "[ESC] CLOSE", _fgc_hov, false, make_color_rgb(240, 100, 90));
+    scr_draw_snes_button(_fgx + _fgw - 160, _fgy + _fgh - 42, 136, 32, "[ESC] CLOSE", _fgc_hov, false, make_color_rgb(240, 100, 90));
 }
 
 draw_set_halign(fa_left);

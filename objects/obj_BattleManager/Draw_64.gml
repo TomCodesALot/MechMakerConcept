@@ -52,6 +52,9 @@ if (state == COMBAT_STATE.AI_PHASE) {
 } else if (state == COMBAT_STATE.TARGET_MODE) {
     _phase_str = "ATTACK MODE — CLICK A RED ENEMY";
     _phase_col = make_color_rgb(255, 200, 80);
+} else if (state == COMBAT_STATE.EW_PING_MODE) {
+    _phase_str = "EW PING MODE — CLICK ENEMY (LOCK-ON) OR HEX (ECM CHAFF)";
+    _phase_col = make_color_rgb(90, 245, 255);
 } else if (state == COMBAT_STATE.AUTO_SIM) {
     _phase_str = "AUTO-BATTLE ACTIVE";
     _phase_col = make_color_rgb(210, 140, 255);
@@ -312,10 +315,12 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
 
         var _cov_val = grid_cover[_target_u.grid_c][_target_u.grid_r];
         var _is_supp = variable_struct_exists(_target_u, "is_suppressed") && _target_u.is_suppressed;
+        var _ew_t_stk = variable_struct_get(_target_u, "ew_lock_stacks") ?? 0;
         var _stat_str = "";
         if (_cov_val == 2) _stat_str += "[HEAVY BASTION: 40% COV] ";
         else if (_cov_val == 1) _stat_str += "[LIGHT RUBBLE: 25% COV] ";
         if (_is_supp) _stat_str += "[TARGET PINNED] ";
+        if (_ew_t_stk > 0) _stat_str += "[EW LOCK x" + string(_ew_t_stk) + "] ";
         if (_stat_str != "") {
             var _d_line = "DEFENSE: " + _stat_str;
             var _d_sc = min(0.84, (_fc_w - 24) / max(1, string_width(_d_line)));
@@ -549,11 +554,12 @@ var _act_w = min(1010, stack_drawer_x - 36);
 var _help_txt = "HOW TO PLAY: [M] Move to blue hex  |  [A] Click a RED enemy to Attack immediately  |  [V] Switch Stance  |  [SPACE] End Turn";
 if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles ▲ give +10% Hit & +15% DMG)";
 else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to fire immediately! (Hits splash ALL units stacked on that hex!)";
+else if (state == COMBAT_STATE.EW_PING_MODE) _help_txt = "EW PING [2 AP / +10 Heat]: Click a RED enemy for Sensor Lock (+15% Acc/+10% Crit) or an empty hex for ECM_CHAFE_CLOUD!";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
 // Core 5 everyday actions + [+ TACTICS] drawer toggle (UI Redesign Pass 3: Average-user clarity)
-var _tact_has_active = (split_mode_active || auto_combat_enabled);
+var _tact_has_active = (split_mode_active || auto_combat_enabled || (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) || (variable_instance_exists(id, "active_squad_formation") && active_squad_formation != "NONE"));
 var _tact_lbl = combat_tactics_open ? "[- TACTICS]" : (_tact_has_active ? "[+ TACTICS *]" : "[+ TACTICS]");
 var _st_col = (selected_combat_stance == "CHARGE") ? make_color_rgb(255, 110, 80) : ((selected_combat_stance == "DEFEND") ? make_color_rgb(80, 225, 165) : make_color_rgb(100, 210, 255));
 var _cmd_buttons = [
@@ -668,14 +674,22 @@ if (spirit_tray_open && _cur_u != undefined) {
 if (combat_tactics_open) {
     var _tt_y = _act_y - 68;
     var _tt_h = 40;
-    var _tt_w = min(560, _act_w);
+    var _tt_w = min(880, _act_w);
     var _tt_x = _act_x + _act_w - _tt_w;
     scr_draw_snes_panel(_tt_x, _tt_y, _tt_w, _tt_h, "", make_color_rgb(90, 150, 210), false, 0.04);
 
     var _orb_lbl = !orbital_support_in_range ? "[O] ORBITAL (FAR)" : ("[O] ORBITAL (" + string(orbital_charges_left) + ")");
+    var _ciws_def_t = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.flagship, "upgrades") && variable_struct_exists(obj_GameManager.flagship.upgrades, "defense_tier")) ? obj_GameManager.flagship.upgrades.defense_tier : 1;
+    var _ciws_ok = (orbital_support_in_range && orbital_charges_left > 0 && carrier_overwatch_turns == 0 && _ciws_def_t >= 2);
+    var _ciws_lbl = (carrier_overwatch_turns > 0) ? ("[CIWS: " + string(carrier_overwatch_turns) + "T]") : ((_ciws_def_t < 2) ? "[CIWS T2 REQ]" : "[OVERWATCH CIWS]");
+    var _form_lbl = "FORM: " + ((active_squad_formation == "NONE") ? "STANDARD" : ((active_squad_formation == "SPEARHEAD_WEDGE") ? "WEDGE" : ((active_squad_formation == "AEGIS_PHALANX") ? "PHALANX" : "ECW")));
+    var _ew_btn_ok = (_cur_u != undefined && unit_has_ew_ping(_cur_u) && _cur_u.current_ap >= 2);
     var _adv_cmds = [
         { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Separate individual mechs out of a stacked hex." },
         { label: "[R] REORDER", reorg_action: true, tip: "REORDER [R]: Swap front-row Vanguard (1-3) and back-row Support (4-6)." },
+        { label: _form_lbl, form_cycle: true, tip: "FORMATION (2 AP): Cycle STANDARD -> SPEARHEAD_WEDGE -> AEGIS_PHALANX -> SKIRMISH_ECW." },
+        { label: _ew_btn_ok ? "[E] EW PING" : "[E] EW (N/A)", ew_ping_btn: true, tip: "EW PING [E] (2 AP, +10 Heat): Paint target (ew_lock_stacks) or deploy 2T ECM_CHAFE_CLOUD." },
+        { label: _ciws_lbl, ciws_btn: true, tip: "OVERWATCH CIWS (1 Charge, Def Tier 2+): 2 turns of -45% Missile DMG & -20% Drop-Pod HP." },
         { label: _orb_lbl, orbital_strike: true, tip: "ORBITAL [O]: Fire USN-X Hephaestus 600mm Mass-Driver (requires ship <=1 hop on War Map)." },
         { label: auto_combat_enabled ? "[U] AUTO: ON" : "[U] AUTO-BATTLE", auto_sim: true, tip: "AUTO-BATTLE [U]: Let the AI control your squad automatically." }
     ];
@@ -694,6 +708,19 @@ if (combat_tactics_open) {
                 add_log("[SPLIT SQUAD] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged."));
             } else if (variable_struct_exists(_ac, "reorg_action") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
                 if (_cur_u != undefined) reorganize_stack(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
+            } else if (variable_struct_exists(_ac, "form_cycle") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+                cycle_squad_formation(_cur_u);
+            } else if (variable_struct_exists(_ac, "ew_ping_btn") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+                if (_ew_btn_ok) {
+                    state = COMBAT_STATE.EW_PING_MODE;
+                    combat_tactics_open = false;
+                    scr_audio_play_ui("click");
+                } else {
+                    scr_audio_play_ui("cancel");
+                    add_log("[EW PING] Requires Recon/EW unit with >= 2 AP!");
+                }
+            } else if (variable_struct_exists(_ac, "ciws_btn") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+                activate_carrier_overwatch();
             } else if (variable_struct_exists(_ac, "orbital_strike") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
                 if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
                     call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
@@ -708,8 +735,13 @@ if (combat_tactics_open) {
                 add_log("[AUTO-COMBAT] " + (auto_combat_enabled ? "Autonomous Simulation Engaged!" : "Disengaged."));
             }
         }
-        var _a_act = (variable_struct_exists(_ac, "split_toggle") && split_mode_active) || (variable_struct_exists(_ac, "auto_sim") && auto_combat_enabled);
-        scr_draw_snes_button(_abx, _aby, _ab_w, 28, _ac.label, _ahov, _a_act, _a_act ? make_color_rgb(255, 200, 70) : make_color_rgb(110, 195, 240));
+        var _a_act = (variable_struct_exists(_ac, "split_toggle") && split_mode_active)
+            || (variable_struct_exists(_ac, "auto_sim") && auto_combat_enabled)
+            || (variable_struct_exists(_ac, "ciws_btn") && carrier_overwatch_turns > 0)
+            || (variable_struct_exists(_ac, "form_cycle") && active_squad_formation != "NONE")
+            || (variable_struct_exists(_ac, "ew_ping_btn") && state == COMBAT_STATE.EW_PING_MODE);
+        var _a_col = _a_act ? make_color_rgb(255, 200, 70) : ((variable_struct_exists(_ac, "ciws_btn") && !_ciws_ok) || (variable_struct_exists(_ac, "ew_ping_btn") && !_ew_btn_ok) ? make_color_rgb(100, 115, 130) : make_color_rgb(110, 195, 240));
+        scr_draw_snes_button(_abx, _aby, _ab_w, 28, _ac.label, _ahov, _a_act, _a_col);
     }
 }
 draw_set_color(make_color_rgb(12, 18, 28));
@@ -842,9 +874,11 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_text(_mw_x + 30, _mw_y + 55, "AFTER-ACTION SUMMARY:");
 
     var _aar_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? max(1, obj_GameManager.timeline_era) : 1;
+    var _scarcity_on = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
+    var _salv_mult = _scarcity_on ? 1.40 : 1.00;
     var _era_pay_cr   = (_aar_era == 1) ? 120000 : ((_aar_era == 2) ? 180000 : ((_aar_era == 3) ? 260000 : 360000));
-    var _era_pay_al   = (_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6));
-    var _era_pay_tung = (_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55));
+    var _era_pay_al   = floor(((_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6))) * _salv_mult);
+    var _era_pay_tung = floor(((_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55))) * _salv_mult);
 
     if (_is_win) {
         draw_set_color(make_color_rgb(180, 220, 255));
@@ -854,7 +888,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_set_color(make_color_rgb(120, 220, 255));
         draw_text(_mw_x + 30, _mw_y + 135, "* R&D FIELD TELEMETRY: +25% Research Eureka Progress");
         draw_set_color(make_color_rgb(240, 210, 100));
-        draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED (ADDED TO INVENTORY):");
+        draw_text(_mw_x + 30, _mw_y + 170, "BATTLEFIELD SALVAGE RECOVERED" + (_scarcity_on ? " [SCARCITY +40%]" : "") + " (ADDED TO INVENTORY):");
         draw_set_color(make_color_rgb(200, 230, 255));
         draw_text(_mw_x + 50, _mw_y + 195, "-> " + string(_is_prologue_aar ? 4 : _era_pay_al) + "x Vanguard Composite Plating");
         draw_text(_mw_x + 50, _mw_y + 220, "-> " + string(_is_prologue_aar ? 25 : _era_pay_tung) + "x Raw Tungsten Ore");
@@ -1034,6 +1068,13 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                                 }
                             }
                             obj_GameManager.pilot_add_xp(_plt.id, _xp_reward);
+                        }
+                    }
+                    // Wave 2 Pass L: HYPER_VIGILANCE trauma adds +15 extra fatigue per sortie
+                    for (var _hv_idx = 0; _hv_idx < array_length(units); _hv_idx++) {
+                        var _hv_u = units[_hv_idx];
+                        if (_hv_u.team == "ALLIED" && (variable_struct_get(_hv_u, "hyper_vigilance_fatigue") ?? false) && variable_struct_exists(_hv_u, "pilot_struct") && is_struct(_hv_u.pilot_struct)) {
+                            _hv_u.pilot_struct.fatigue = min(100, (variable_struct_get(_hv_u.pilot_struct, "fatigue") ?? 0) + 15);
                         }
                     }
                 }

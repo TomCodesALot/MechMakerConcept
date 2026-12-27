@@ -933,6 +933,10 @@ function scr_pilot_ensure_stats(_p) {
     if (!variable_struct_exists(_p, "is_former_rival")) _p.is_former_rival = false;
     if (!variable_struct_exists(_p, "former_rival_faction")) _p.former_rival_faction = "";
     if (!variable_struct_exists(_p, "mutated_traits") || !is_array(_p.mutated_traits)) _p.mutated_traits = [];
+    // Wave 2 Pass L: Psychological Trauma & Cyber-Splice Rehab fields
+    if (!variable_struct_exists(_p, "combat_trauma_mode")) _p.combat_trauma_mode = "";
+    if (!variable_struct_exists(_p, "trauma_rehab_turns")) _p.trauma_rehab_turns = 0;
+    if (!variable_struct_exists(_p, "has_cyber_splice"))   _p.has_cyber_splice = false;
 
     return _p;
 }
@@ -1000,21 +1004,66 @@ function scr_pilot_award_xp(_p, _xp_gain, _kills_gain, _owner_label) {
     return { promoted: _promoted, became_ace: _became_ace, new_rank: _p.rank };
 }
 
+/// @function scr_pilot_roll_witness_trauma(_kia_pilot, _candidate_pilots)
+/// @description Wave 2 Pass L: Rolls psychological trauma on surviving wingmen who witness a bonded ally KIA.
+function scr_pilot_roll_witness_trauma(_kia_pilot, _candidate_pilots = undefined) {
+    if (!is_struct(_kia_pilot)) return "";
+    var _pool = _candidate_pilots;
+    if (!is_array(_pool)) {
+        if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+            _pool = obj_GameManager.facilities.roster_pilots;
+        } else {
+            return "";
+        }
+    }
+    var _kia_id = variable_struct_get(_kia_pilot, "character_id") ?? (variable_struct_get(_kia_pilot, "id") ?? "");
+    var _kia_wm = variable_struct_get(_kia_pilot, "wingman_id") ?? "";
+    var _afflicted_msg = "";
+    for (var _wi = 0; _wi < array_length(_pool); _wi++) {
+        var _wp = _pool[_wi];
+        if (!is_struct(_wp) || _wp == _kia_pilot) continue;
+        scr_pilot_ensure_stats(_wp);
+        if (!_wp.is_alive || _wp.has_cyber_splice || _wp.combat_trauma_mode != "") continue;
+        var _wp_id = variable_struct_get(_wp, "character_id") ?? (variable_struct_get(_wp, "id") ?? "");
+        var _wp_wm = variable_struct_get(_wp, "wingman_id") ?? "";
+        var _linked = (_kia_wm != "" && _wp_id == _kia_wm) || (_wp_wm != "" && _kia_id != "" && _wp_wm == _kia_id);
+        if (!_linked) continue;
+
+        var _t_chance = clamp(65 - _wp.resolve * 0.5, 10, 50);
+        if (irandom_range(1, 100) <= _t_chance) {
+            var _t_pick = choose("SHELL_SHOCK", "HYPER_VIGILANCE", "PHANTOM_PAIN");
+            _wp.combat_trauma_mode = _t_pick;
+            _afflicted_msg = _wp.name + " witnessed wingman KIA -> " + _t_pick;
+            if (instance_exists(obj_GameManager)) {
+                array_push(obj_GameManager.last_turn_events, "! WITNESS TRAUMA: " + _wp.name + " developed " + _t_pick + " after losing wingman " + _kia_pilot.name + "!");
+            }
+        }
+    }
+    return _afflicted_msg;
+}
+
 /// @function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_id, _context_label)
-/// @description Merciful-First Permadeath: Healthy normal destruction -> ICU (or Enemy POW/Escape); Injured/Exhausted OR >30% overkill -> Resolve roll vs Permanent KIA!
+/// @description Merciful-First Permadeath: Healthy normal destruction -> ICU (or Enemy POW/Escape); Injured/Exhausted OR overkill -> Resolve roll vs Permanent KIA!
 function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_id, _context_label) {
     if (!is_struct(_p)) return { outcome: "ICU", summary: "Pilot ejected safely." };
     scr_pilot_ensure_stats(_p);
 
+    var _mut_lethal = false;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators)) {
+        _mut_lethal = (array_get_index(obj_GameManager.active_mutators, "LETHAL_COCKPITS") != -1);
+    }
+    var _overkill_thresh = _mut_lethal ? 0.15 : 0.30;
     var _is_already_worn = (_p.status == "HOSPITALIZED" || _p.fatigue >= 60);
-    var _is_massive_overkill = (_overkill_ratio >= 0.30);
+    var _is_massive_overkill = (_overkill_ratio >= _overkill_thresh);
     var _diff_cur = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "campaign_difficulty")) ? obj_GameManager.campaign_difficulty : "STANDARD";
-    var _can_die = (_is_already_worn || _is_massive_overkill) && !(_is_player && _diff_cur == "STORY");
+    var _story_safe = (_is_player && _diff_cur == "STORY" && !_mut_lethal);
+    var _can_die = (_is_already_worn || _is_massive_overkill) && !_story_safe;
 
     if (_can_die) {
         var _perk_bon = (string_pos("Iron Will", _p.ace_perk) > 0) ? 20 : 0;
         var _iron_pen = (_is_player && _diff_cur == "IRONMAN") ? 15 : 0;
-        var _surv_chance = clamp(42 + floor((_p.resolve - 50) * 0.6) + _perk_bon - floor(_overkill_ratio * 45) - (_is_already_worn ? 15 : 0) - _iron_pen, 10, 82);
+        var _splice_pen = (_p.has_cyber_splice || array_get_index(_p.rank_perks, "CYBER_REFLEX_SPLICE") != -1 || array_get_index(_p.mutated_traits, "CYBER_REFLEX_SPLICE") != -1) ? 10 : 0;
+        var _surv_chance = clamp(42 + floor((_p.resolve - 50) * 0.6) + _perk_bon - floor(_overkill_ratio * 45) - (_is_already_worn ? 15 : 0) - _iron_pen - _splice_pen, 10, 82);
         var _roll = irandom_range(1, 100);
         if (_roll > _surv_chance) {
             // PERMANENT KIA!
@@ -1090,6 +1139,7 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
                         };
                     }
                     array_push(_gm.last_turn_events, "† KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed at " + _context_label + " — \"" + _last_words + "\"");
+                    scr_pilot_roll_witness_trauma(_p);
                 } else {
                     array_push(_gm.last_turn_events, "† KIA: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "OPFOR") + "] killed in action (" + _context_label + ")!");
                 }
@@ -1106,7 +1156,19 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
         _p.recovery_days_left = _days;
         _p.is_deployed = false;
         _p.fatigue = min(100, _p.fatigue + 35);
-        return { outcome: "ICU", summary: "EJECTED -> ICU (" + string(_days) + " turns recovery)" };
+        var _trauma_note = "";
+        if (_overkill_ratio >= 0.15 && _p.combat_trauma_mode == "" && !_p.has_cyber_splice) {
+            var _t_chance = clamp(65 - _p.resolve * 0.5, 10, 50);
+            if (irandom_range(1, 100) <= _t_chance) {
+                var _t_pick = choose("SHELL_SHOCK", "HYPER_VIGILANCE", "PHANTOM_PAIN");
+                _p.combat_trauma_mode = _t_pick;
+                _trauma_note = " [TRAUMA: " + _t_pick + "]";
+                if (instance_exists(obj_GameManager)) {
+                    array_push(obj_GameManager.last_turn_events, "! PILOT TRAUMA: " + _p.name + " suffered " + _t_pick + " during violent cockpit ejection!");
+                }
+            }
+        }
+        return { outcome: "ICU", summary: "EJECTED -> ICU (" + string(_days) + " turns recovery)" + _trauma_note };
     } else {
         // Enemy survived ejection: 55% Captured into Flagship Brig (POW), 45% Escaped to faction ICU
         var _cap_roll = irandom_range(1, 100);

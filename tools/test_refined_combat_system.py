@@ -69,4 +69,36 @@ with open('scripts/scr_draw_animated_mobile_suit/scr_draw_animated_mobile_suit.g
 assert "if (!_from_db && _is_back)" in draw_ms_gml, "Step 5 action sprite resolution must run for DB units too"
 print("[PASS] 8. Active Overheat, Pilot Active Skills, 4 Mission Objectives, Contract Bridge, Campaign Victory, Duel Animations, and Aegis/Anti-Ship Tech verified.")
 
+# 9. Wave 2 Combat, Tactics, E-War, Destructible Cover, Trauma & Mutator Hooks (W2-M1)
+with open('objects/obj_BattleManager/Draw_0.gml', encoding='utf-8') as f:
+    bm_draw0_gml = f.read()
+with open('scripts/scr_nemesis_system/scr_nemesis_system.gml', encoding='utf-8') as f:
+    nem_gml = f.read()
+
+# Pass H: Knockoff variants & symmetric weakness intel
+assert "leaked_knockoff_blueprints" in create_gml and "is_knockoff_variant" in create_gml and "KNOCKOFF // " in create_gml, "Pass H Knockoff variant deployment missing"
+assert "blueprint_weakness_bonuses" in create_gml, "Pass H Weakness intel check missing in BattleManager"
+
+# Pass K: Wingman Support Defense, 3 Formations, Overwatch CIWS
+assert "support_def_used" in create_gml and "support_def_used" in bm_step_gml, "Pass K support_def_used missing"
+assert "KINETIC_RICOCHET" in create_gml and "WINGMAN // SUPPORT GUARD" in create_gml and "+ 8" in create_gml, "Pass K Wingman Support Guard details missing"
+for _fm_name in ["SPEARHEAD_WEDGE", "AEGIS_PHALANX", "SKIRMISH_ECW"]:
+    assert _fm_name in create_gml and _fm_name in draw64_gml, f"Pass K formation {_fm_name} missing"
+assert "carrier_overwatch_turns" in create_gml and "carrier_overwatch_turns" in bm_step_gml and "OVERWATCH CIWS" in draw64_gml, "Pass K Carrier Overwatch CIWS missing"
+
+# Pass L: EW Ping, ECM Chaff Cloud, Destructible Cover & Pilot Trauma
+assert "ew_lock_stacks" in create_gml and "ew_lock_stacks" in bm_step_gml and "ew_lock_stacks" in bm_draw0_gml, "Pass L ew_lock_stacks missing"
+assert "EW PING" in create_gml and "EW PING" in draw64_gml, "Pass L EW PING missing"
+assert "ECM_CHAFE_CLOUD" in create_gml and "grid_hazard_timers" in create_gml and "== 4" in create_gml and "== 4" in bm_draw0_gml, "Pass L ECM_CHAFE_CLOUD hazard 4 missing"
+assert "grid_cover_hp" in create_gml and "damage_tile_cover" in create_gml and "grid_hazards[_c][_r] = 2" in create_gml, "Pass L Destructible Cover & Crater collapse missing"
+for _tr_name in ["SHELL_SHOCK", "HYPER_VIGILANCE", "PHANTOM_PAIN", "has_cyber_splice", "CYBER_REFLEX_SPLICE"]:
+    assert _tr_name in nem_gml and _tr_name in create_gml, f"Pass L trauma/splice {_tr_name} missing"
+assert "scr_pilot_roll_witness_trauma" in nem_gml, "Pass L witness wingman trauma helper missing"
+
+# Pass N: SCARCITY_PROTOCOL & LETHAL_COCKPITS
+assert "SCARCITY_PROTOCOL" in draw64_gml and "SCARCITY_PROTOCOL" in create_gml, "Pass N SCARCITY_PROTOCOL salvage hook missing"
+assert "LETHAL_COCKPITS" in nem_gml, "Pass N LETHAL_COCKPITS threshold missing"
+
+print("[PASS] 9. Wave 2 W2-M1 (Knockoffs, Support Guard, 3 Formations, Overwatch CIWS, EW Ping, Destructible Cover, Trauma/Splice, Mutators) verified.")
+
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

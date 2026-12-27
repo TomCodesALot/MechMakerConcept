@@ -288,6 +288,8 @@ if (scr_vn_is_active()) {
 }
 
 // 4. Global Hotkey Shortcuts (docs/09)
+var _w2_audit_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit));
+var _w2_peace_open = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference);
 var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
     || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
@@ -295,6 +297,10 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
     || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
+    || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
+    || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || _w2_audit_open
+    || _w2_peace_open
     || show_commander_modal
     || intro_active);
 
@@ -393,6 +399,14 @@ if (keyboard_check_pressed(vk_escape)) {
         alloy_rename_active = false;
         scr_audio_play_ui("select");
         _esc_handled = true;
+    } else if (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) {
+        auction_drawer_open = false;
+        scr_audio_play_ui("select");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) {
+        subcontract_modal_bp_id = -1;
+        scr_audio_play_ui("select");
+        _esc_handled = true;
     } else if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") {
         audience_faction_id = "";
         scr_audio_play_ui("select");
@@ -446,7 +460,11 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
     || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
-    || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active));
+    || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active)
+    || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
+    || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || _w2_audit_open
+    || _w2_peace_open);
 if (!_hq_modal_blocked) {
     if (keyboard_check_pressed(ord("1"))) { active_tab = 3; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
     if (keyboard_check_pressed(ord("2"))) { active_tab = 1; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }

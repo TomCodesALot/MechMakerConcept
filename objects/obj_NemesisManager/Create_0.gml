@@ -74,7 +74,9 @@ if (_resolved_path == "") {
                     var _c = _chars[i];
                     // Dynamic initialization flags + Living Pilot 3-Stat & Rank Normalization
                     _c.grudge = variable_struct_get(_c, "grudge") ?? 0;
-                    _c.combat_trauma_mode = "";
+                    _c.combat_trauma_mode = variable_struct_get(_c, "combat_trauma_mode") ?? "";
+                    _c.trauma_rehab_turns = variable_struct_get(_c, "trauma_rehab_turns") ?? 0;
+                    _c.has_cyber_splice = variable_struct_get(_c, "has_cyber_splice") ?? false;
                     _c.current_faction_id = _c.faction_id;
                     if (!variable_struct_exists(_c, "allegiance_variance") || !is_struct(_c.allegiance_variance)) {
                         _c.allegiance_variance = {
@@ -140,6 +142,24 @@ get_active_nemeses = function() {
 is_nemesis_active = function(_pilot_id) {
     for (var i = 0; i < array_length(active_nemeses); i++) {
         if (active_nemeses[i].pilot_id == _pilot_id) return true;
+    }
+    return false;
+};
+
+// Wave 2 Pass L: Keep relational character trauma/cyber-splice fields synced with HQ roster
+sync_pilot_trauma_to_character = function(_pilot_id, _mode, _rehab_turns, _cyber_splice) {
+    var _ch = get_character(_pilot_id);
+    if (is_struct(_ch)) {
+        _ch.combat_trauma_mode = _mode;
+        _ch.trauma_rehab_turns = _rehab_turns;
+        _ch.has_cyber_splice = _cyber_splice;
+        if (_cyber_splice) {
+            _ch.gunnery = min(99, (_ch.gunnery ?? 70) + 8);
+            _ch.accuracy = _ch.gunnery;
+            if (!variable_struct_exists(_ch, "rank_perks") || !is_array(_ch.rank_perks)) _ch.rank_perks = [];
+            if (!array_contains(_ch.rank_perks, "CYBER_REFLEX_SPLICE")) array_push(_ch.rank_perks, "CYBER_REFLEX_SPLICE");
+        }
+        return true;
     }
     return false;
 };

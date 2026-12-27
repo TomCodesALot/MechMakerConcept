@@ -73,6 +73,7 @@ load_blueprint = function(_file_name) {
 };
 
 get_blueprint = function(_blueprint_id) {
+    if (!is_string(_blueprint_id) || _blueprint_id == "") return undefined;
     if (variable_struct_exists(unlocked_blueprints, _blueprint_id)) {
         return variable_struct_get(unlocked_blueprints, _blueprint_id);
     }
@@ -872,4 +873,111 @@ auto_tune_prototype = function() {
         }
         return false;
     }
+};
+
+// Wave 2 Pass N: Alloy Codex Array Helpers (discovered_alloy_codex is an ARRAY, never a struct)
+has_alloy_codex_code = function(_code) {
+    if (!is_string(_code) || _code == "" || !is_array(discovered_alloy_codex)) return false;
+    for (var _ci = 0; _ci < array_length(discovered_alloy_codex); _ci++) {
+        var _entry = discovered_alloy_codex[_ci];
+        if (is_struct(_entry) && (variable_struct_get(_entry, "code") ?? "") == _code) {
+            return true;
+        }
+    }
+    return false;
+};
+
+register_codex_alloy = function(_alloy_struct) {
+    if (!is_struct(_alloy_struct)) return false;
+    var _code = string(variable_struct_get(_alloy_struct, "code") ?? "");
+    if (_code == "") return false;
+    if (!is_array(discovered_alloy_codex)) discovered_alloy_codex = [];
+
+    if (!has_alloy_codex_code(_code)) {
+        var _copy = {
+            name: variable_struct_get(_alloy_struct, "name") ?? _code,
+            code: _code,
+            tier: variable_struct_get(_alloy_struct, "tier") ?? 2,
+            armor_hp: variable_struct_get(_alloy_struct, "armor_hp") ?? 750,
+            thermal_rate: variable_struct_get(_alloy_struct, "thermal_rate") ?? 45.0,
+            density_g_cm3: variable_struct_get(_alloy_struct, "density_g_cm3") ?? 7.5,
+            superconductivity: variable_struct_get(_alloy_struct, "superconductivity") ?? 0.5,
+            radar_absorb_pct: variable_struct_get(_alloy_struct, "radar_absorb_pct") ?? 0.10,
+            is_failure: variable_struct_get(_alloy_struct, "is_failure") ?? false,
+            failure_reason: variable_struct_get(_alloy_struct, "failure_reason") ?? "",
+            color: variable_struct_get(_alloy_struct, "color") ?? make_color_rgb(195, 165, 95),
+            hex: variable_struct_get(_alloy_struct, "hex") ?? "#C3A55F",
+            formula_summary: variable_struct_get(_alloy_struct, "formula_summary") ?? "Legacy Sintered Formula",
+            raw_inputs: variable_struct_get(_alloy_struct, "raw_inputs") ?? { mat_tungsten: 2, mat_silica_carb: 1 },
+            primary_trait: variable_struct_get(_alloy_struct, "primary_trait") ?? "KINETIC_HARDENED",
+            trait_name: variable_struct_get(_alloy_struct, "trait_name") ?? "Custom"
+        };
+        array_push(discovered_alloy_codex, _copy);
+    }
+
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && is_struct(obj_GameManager.alloy_catalog)) {
+        variable_struct_set(obj_GameManager.alloy_catalog, _code, {
+            id: _code,
+            name: variable_struct_get(_alloy_struct, "name") ?? _code,
+            color: variable_struct_get(_alloy_struct, "color") ?? make_color_rgb(195, 165, 95),
+            hex: variable_struct_get(_alloy_struct, "hex") ?? "#C3A55F",
+            tier: variable_struct_get(_alloy_struct, "tier") ?? 2,
+            armor_hp: variable_struct_get(_alloy_struct, "armor_hp") ?? 750,
+            thermal_rate: variable_struct_get(_alloy_struct, "thermal_rate") ?? 45.0,
+            density_g_cm3: variable_struct_get(_alloy_struct, "density_g_cm3") ?? 7.5,
+            superconductivity: variable_struct_get(_alloy_struct, "superconductivity") ?? 0.5,
+            radar_absorb_pct: variable_struct_get(_alloy_struct, "radar_absorb_pct") ?? 0.10,
+            primary_trait: variable_struct_get(_alloy_struct, "primary_trait") ?? "KINETIC_HARDENED",
+            trait_name: variable_struct_get(_alloy_struct, "trait_name") ?? "Custom",
+            is_custom: true
+        });
+    }
+    return true;
+};
+
+get_top_codex_alloys = function(_max_count = 2) {
+    var _cands = [];
+    if (!is_array(discovered_alloy_codex)) return _cands;
+    for (var _ci = 0; _ci < array_length(discovered_alloy_codex); _ci++) {
+        var _ce = discovered_alloy_codex[_ci];
+        if (!is_struct(_ce) || (variable_struct_get(_ce, "is_failure") ?? false)) continue;
+        var _tier_v = variable_struct_get(_ce, "tier") ?? 1;
+        var _arm_v = variable_struct_get(_ce, "armor_hp") ?? 500;
+        var _thm_v = variable_struct_get(_ce, "thermal_rate") ?? 25.0;
+        var _score_v = (_tier_v * 1000) + _arm_v + _thm_v;
+        array_push(_cands, { score: _score_v, data: _ce });
+    }
+    // Simple selection sort descending by score
+    for (var _a = 0; _a < array_length(_cands); _a++) {
+        var _best_i = _a;
+        for (var _b = _a + 1; _b < array_length(_cands); _b++) {
+            if (_cands[_b].score > _cands[_best_i].score) _best_i = _b;
+        }
+        if (_best_i != _a) {
+            var _tmp = _cands[_a];
+            _cands[_a] = _cands[_best_i];
+            _cands[_best_i] = _tmp;
+        }
+    }
+    var _out = [];
+    for (var _k = 0; _k < min(_max_count, array_length(_cands)); _k++) {
+        var _src = _cands[_k].data;
+        array_push(_out, {
+            name: variable_struct_get(_src, "name") ?? "Heirloom Alloy",
+            code: variable_struct_get(_src, "code") ?? ("AL-NG-" + string(_k + 1)),
+            tier: variable_struct_get(_src, "tier") ?? 2,
+            armor_hp: variable_struct_get(_src, "armor_hp") ?? 750,
+            thermal_rate: variable_struct_get(_src, "thermal_rate") ?? 45.0,
+            density_g_cm3: variable_struct_get(_src, "density_g_cm3") ?? 7.5,
+            superconductivity: variable_struct_get(_src, "superconductivity") ?? 0.5,
+            radar_absorb_pct: variable_struct_get(_src, "radar_absorb_pct") ?? 0.10,
+            color: variable_struct_get(_src, "color") ?? make_color_rgb(195, 165, 95),
+            hex: variable_struct_get(_src, "hex") ?? "#C3A55F",
+            formula_summary: variable_struct_get(_src, "formula_summary") ?? "Legacy Sintered Formula",
+            raw_inputs: variable_struct_get(_src, "raw_inputs") ?? { mat_tungsten: 2, mat_silica_carb: 1 },
+            primary_trait: variable_struct_get(_src, "primary_trait") ?? "KINETIC_HARDENED",
+            trait_name: variable_struct_get(_src, "trait_name") ?? "Custom"
+        });
+    }
+    return _out;
 };

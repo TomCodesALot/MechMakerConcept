@@ -163,6 +163,21 @@ def main():
         errors.append("obj_HQTerminal/Step_0.gml: [ESC] handler must cover stronghold_defeat_modal_open and debrief_modal_open")
     print("  [OK] stronghold_defeat_modal_open & debrief_modal_open Draw/Step/ESC guards verified")
 
+    # 12. Wave 2 legacy_vault.json I/O safety & Field Guide glossary completeness
+    gm_create = open("objects/obj_GameManager/Create_0.gml", encoding="utf-8").read()
+    lv_matches = list(re.finditer(r'file_text_open_\w+\(\s*"legacy_vault\.json"\s*\)', gm_create))
+    if len(lv_matches) < 2:
+        errors.append("objects/obj_GameManager/Create_0.gml: expected guarded legacy_vault.json read & write calls")
+    for m in lv_matches:
+        pre = gm_create[max(0, m.start() - 260):m.start()]
+        post = gm_create[m.end():min(len(gm_create), m.end() + 260)]
+        if "try" not in pre or "!= -1" not in post:
+            errors.append(f"objects/obj_GameManager/Create_0.gml: legacy_vault.json open at offset {m.start()} must be wrapped in try and guarded with != -1")
+    for fg_tag in ["PASS H", "PASS J", "PASS K", "PASS L", "PASSES M-N"]:
+        if fg_tag not in hq_draw:
+            errors.append(f"obj_HQTerminal/Draw_64.gml: Field Guide missing Wave 2 glossary entry ({fg_tag})")
+    print("  [OK] legacy_vault.json guarded I/O & Wave 2 Field Guide glossary entries verified")
+
     if errors:
         print("\nRELEASE READINESS FAILED:")
         for e in errors:

@@ -172,6 +172,25 @@ if (state == COMBAT_STATE.MOVE_MODE) {
             }
         }
     }
+} else if (state == COMBAT_STATE.EW_PING_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+    var _cur_u = units[selected_unit_idx];
+    var _ew_max = 6 + ((variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SKIRMISH_ECW") ? 1 : 0);
+    var _ew_fill = make_color_rgb(60, 230, 240);
+    var _ew_rad = _hex_rad * 0.92;
+    var _ec0 = max(_c_min, _cur_u.grid_c - _ew_max);
+    var _ec1 = min(_c_max, _cur_u.grid_c + _ew_max);
+    var _er0 = max(_r_min, _cur_u.grid_r - _ew_max);
+    var _er1 = min(_r_max, _cur_u.grid_r + _ew_max);
+    for (var c = _ec0; c <= _ec1; c++) {
+        var _ehx = floor(c * _hex_dx + _cam_px);
+        var _eodd = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+        for (var r = _er0; r <= _er1; r++) {
+            var _ed = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+            if (_ed >= 1 && _ed <= _ew_max) {
+                draw_hex_batch_fill_verts(_ehx, floor(r * _hex_dy + _eodd + _cam_py), _ew_rad, _ew_fill, 0.22);
+            }
+        }
+    }
 }
 draw_primitive_end();
 
@@ -236,6 +255,25 @@ if (state == COMBAT_STATE.MOVE_MODE) {
             }
         }
     }
+} else if (state == COMBAT_STATE.EW_PING_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+    var _cur_u = units[selected_unit_idx];
+    var _ew_max = 6 + ((variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SKIRMISH_ECW") ? 1 : 0);
+    var _ew_bd = make_color_rgb(90, 245, 255);
+    var _ew_rad = _hex_rad * 0.92;
+    var _ec0 = max(_c_min, _cur_u.grid_c - _ew_max);
+    var _ec1 = min(_c_max, _cur_u.grid_c + _ew_max);
+    var _er0 = max(_r_min, _cur_u.grid_r - _ew_max);
+    var _er1 = min(_r_max, _cur_u.grid_r + _ew_max);
+    for (var c = _ec0; c <= _ec1; c++) {
+        var _ehx = floor(c * _hex_dx + _cam_px);
+        var _eodd = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+        for (var r = _er0; r <= _er1; r++) {
+            var _ed = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+            if (_ed >= 1 && _ed <= _ew_max) {
+                draw_hex_batch_line_verts(_ehx, floor(r * _hex_dy + _eodd + _cam_py), _ew_rad, _ew_bd, 0.78);
+            }
+        }
+    }
 }
 
 // Hover Reticle (Crisp Gold-White Hex Outline inside same line batch)
@@ -271,8 +309,17 @@ for (var c = _c_min; c <= _c_max; c++) {
             draw_text_transformed(_hx, _hy + 11 * zoom, _lbl, _cv_sc, _cv_sc, 0);
         } else if (variable_instance_exists(id, "grid_hazards") && grid_hazards[c][r] > 0) {
             var _hz_v = grid_hazards[c][r];
-            var _hz_col = (_hz_v == 1) ? make_color_rgb(160, 210, 240) : ((_hz_v == 2) ? make_color_rgb(200, 155, 95) : make_color_rgb(110, 235, 255));
-            var _hz_lbl = (_hz_v == 1) ? "DEBRIS" : ((_hz_v == 2) ? "CRATER" : "ION");
+            var _hz_col = (_hz_v == 1) ? make_color_rgb(160, 210, 240) : ((_hz_v == 2) ? make_color_rgb(200, 155, 95) : ((_hz_v == 4) ? make_color_rgb(140, 245, 255) : make_color_rgb(110, 235, 255)));
+            var _hz_lbl = (_hz_v == 1) ? "DEBRIS" : ((_hz_v == 2) ? "CRATER" : ((_hz_v == 4) ? "[ECM]" : "ION"));
+            if (_hz_v == 4) {
+                // Pure-GML cyan/silver drifting chaff dots for ECM_CHAFE_CLOUD
+                for (var _cf_i = 0; _cf_i < 6; _cf_i++) {
+                    var _cfx = _hx + sin(current_time * 0.003 + _cf_i * 1.1 + c) * 16 * zoom;
+                    var _cfy = _hy + cos(current_time * 0.0025 + _cf_i * 1.7 + r) * 11 * zoom;
+                    draw_set_color((_cf_i % 2 == 0) ? make_color_rgb(110, 240, 255) : make_color_rgb(210, 225, 240));
+                    draw_circle(_cfx, _cfy, 1.8 * zoom, false);
+                }
+            }
             draw_set_color(_hz_col);
             draw_text_transformed(_hx, _hy + 12 * zoom, _hz_lbl, _cv_sc, _cv_sc, 0);
         } else if (grid_elev[c][r] > 0) {
@@ -505,6 +552,17 @@ for (var i = 0; i < _len; i++) {
         draw_rectangle(_vx - 16 * zoom, _vy + 18 * zoom, _vx + 16 * zoom, _vy + 28 * zoom, true);
         draw_set_color(_role_col);
         draw_text_transformed(_vx, _vy + 18 * zoom, _role_code, 0.50 * zoom, 0.50 * zoom, 0);
+        // Pass L: Pulsing Amber Sensor Lock-On Diamond Reticle (ew_lock_stacks > 0)
+        var _ew_stk = variable_struct_get(_u, "ew_lock_stacks") ?? 0;
+        if (_ew_stk > 0) {
+            var _lck_r = (28 + 3 * sin(current_time * 0.014)) * zoom;
+            draw_set_color(make_color_rgb(255, 200, 50));
+            draw_line_width(_vx, _vy - _lck_r, _vx + _lck_r, _vy, 2.0 * zoom);
+            draw_line_width(_vx + _lck_r, _vy, _vx, _vy + _lck_r, 2.0 * zoom);
+            draw_line_width(_vx, _vy + _lck_r, _vx - _lck_r, _vy, 2.0 * zoom);
+            draw_line_width(_vx - _lck_r, _vy, _vx, _vy - _lck_r, 2.0 * zoom);
+            draw_text_transformed(_vx, _vy - 38 * zoom, "LOCK x" + string(_ew_stk), 0.52 * zoom, 0.52 * zoom, 0);
+        }
         draw_set_halign(fa_left);
     }
 
@@ -709,4 +767,41 @@ if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
     draw_set_color(make_color_rgb(90, 240, 255));
     draw_ellipse(_ox - _ring_r * 0.65, _oy - _ring_r * 0.32, _ox + _ring_r * 0.65, _oy + _ring_r * 0.32, true);
     draw_set_alpha(1.0);
+}
+
+// 10. WAVE 2 PASS K: CYAN WINGMAN SHIELD-ARC & CIWS FLAK TRACER VFX
+// =========================================================================
+if (variable_instance_exists(id, "support_guard_vfx") && support_guard_vfx.active) {
+    var _sg_a = clamp(support_guard_vfx.timer / max(1, support_guard_vfx.max_timer), 0, 1);
+    var _sg_gx = iso_to_screen_x(support_guard_vfx.gc, support_guard_vfx.gr, grid_elev[support_guard_vfx.gc][support_guard_vfx.gr], cam_x + _sx, cam_y + _sy, zoom);
+    var _sg_gy = iso_to_screen_y(support_guard_vfx.gc, support_guard_vfx.gr, grid_elev[support_guard_vfx.gc][support_guard_vfx.gr], cam_x + _sx, cam_y + _sy, zoom);
+    var _sg_tx = iso_to_screen_x(support_guard_vfx.tc, support_guard_vfx.tr, grid_elev[support_guard_vfx.tc][support_guard_vfx.tr], cam_x + _sx, cam_y + _sy, zoom);
+    var _sg_ty = iso_to_screen_y(support_guard_vfx.tc, support_guard_vfx.tr, grid_elev[support_guard_vfx.tc][support_guard_vfx.tr], cam_x + _sx, cam_y + _sy, zoom);
+    var _sg_mx = (_sg_gx + _sg_tx) * 0.5;
+    var _sg_my = (_sg_gy + _sg_ty) * 0.5;
+    gpu_set_blendmode(bm_add);
+    draw_set_alpha(_sg_a * 0.85);
+    draw_set_color(make_color_rgb(80, 240, 255));
+    draw_line_width(_sg_gx, _sg_gy, _sg_tx, _sg_ty, 4.0 * zoom);
+    draw_circle(_sg_tx, _sg_ty, (26 + (1.0 - _sg_a) * 18) * zoom, true);
+    draw_circle(_sg_mx, _sg_my, 20 * zoom, true);
+    gpu_set_blendmode(bm_normal);
+    draw_set_alpha(1.0);
+}
+
+if (variable_instance_exists(id, "ciws_flak_fx") && is_array(ciws_flak_fx)) {
+    for (var _ci_k = 0; _ci_k < array_length(ciws_flak_fx); _ci_k++) {
+        var _cf_item = ciws_flak_fx[_ci_k];
+        var _cf_a = clamp(_cf_item.timer / max(1, _cf_item.max_timer), 0, 1);
+        draw_set_alpha(_cf_a);
+        for (var _ti_f = 0; _ti_f < 6; _ti_f++) {
+            var _fx_o = _cf_item.tx + ((_ti_f - 2.5) * 18) * zoom;
+            var _fy_o = _cf_item.ty - (240 + _ti_f * 25) * zoom;
+            draw_set_color(c_white);
+            draw_line_width(_fx_o, _fy_o, _cf_item.tx + ((_ti_f - 2.5) * 5) * zoom, _cf_item.ty - 10 * zoom, 2.0 * zoom);
+            draw_set_color(make_color_rgb(255, 220, 120));
+            draw_circle(_cf_item.tx + ((_ti_f - 2.5) * 8) * zoom, _cf_item.ty - 12 * zoom, 4.5 * zoom, true);
+        }
+        draw_set_alpha(1.0);
+    }
 }

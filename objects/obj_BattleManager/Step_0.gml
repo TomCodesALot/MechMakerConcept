@@ -42,6 +42,16 @@ if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
     orbital_fx.timer--;
     if (orbital_fx.timer <= 0) orbital_fx.active = false;
 }
+if (variable_instance_exists(id, "support_guard_vfx") && support_guard_vfx.active) {
+    support_guard_vfx.timer--;
+    if (support_guard_vfx.timer <= 0) support_guard_vfx.active = false;
+}
+if (variable_instance_exists(id, "ciws_flak_fx") && is_array(ciws_flak_fx)) {
+    for (var _fi = array_length(ciws_flak_fx) - 1; _fi >= 0; _fi--) {
+        ciws_flak_fx[_fi].timer--;
+        if (ciws_flak_fx[_fi].timer <= 0) array_delete(ciws_flak_fx, _fi, 1);
+    }
+}
 // Direct [O] Orbital Fire Support Hotkey (fires on hovered hostile hex or targeted enemy!)
 if (keyboard_check_pressed(ord("O")) && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
     if (hover_c >= 0 && hover_r >= 0 && array_length(get_stack_at_tile(hover_c, hover_r, "HOSTILE")) > 0) {
@@ -365,6 +375,17 @@ switch (state) {
             scr_audio_play_ui("click");
             add_log("[TARGET LOCK] Select an enemy hex within weapon range to engage.");
         }
+        if (keyboard_check_pressed(ord("E"))) {
+            var _ew_sel = units[selected_unit_idx];
+            if (unit_has_ew_ping(_ew_sel) && _ew_sel.current_ap >= 2) {
+                state = COMBAT_STATE.EW_PING_MODE;
+                scr_audio_play_ui("click");
+                add_log("[EW PING] Click a hostile unit (Lock-On) or hex (ECM_CHAFE_CLOUD) within range.");
+            } else {
+                scr_audio_play_ui("cancel");
+                add_log("[EW PING] Requires Recon/EW unit with >= 2 AP!");
+            }
+        }
         if (keyboard_check_pressed(ord("U"))) {
             auto_combat_enabled = !auto_combat_enabled;
             if (auto_combat_enabled) state = COMBAT_STATE.AUTO_SIM;
@@ -379,6 +400,23 @@ switch (state) {
                 scr_audio_play_ui("cancel");
                 add_log("[ORBITAL] Hover or target an enemy first before calling an Orbital Strike!");
             }
+        }
+        break;
+
+    // ---------------------------------------------------------------------
+    // B2. EW PING MODE: Paint Hostile Unit (Lock-On) or Hex (ECM_CHAFE_CLOUD)
+    // ---------------------------------------------------------------------
+    case COMBAT_STATE.EW_PING_MODE:
+        if (_rclick || keyboard_check_pressed(vk_escape)) {
+            state = COMBAT_STATE.PLAYER_PHASE;
+            exit;
+        }
+        if (_click && !_hud_blocked && hover_c >= 0 && hover_c < grid_cols && hover_r >= 0 && hover_r < grid_rows) {
+            var _ew_u = units[selected_unit_idx];
+            if (apply_ew_ping(_ew_u, hover_c, hover_r)) {
+                state = COMBAT_STATE.PLAYER_PHASE;
+            }
+            exit;
         }
         break;
 
@@ -773,10 +811,31 @@ switch (state) {
                 if (check_combat_resolution()) exit;
                 process_turn_supply("ALLIED");
                 process_turn_supply("HOSTILE");
+                if (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) {
+                    carrier_overwatch_turns = max(0, carrier_overwatch_turns - 1);
+                    if (carrier_overwatch_turns == 0) add_log("[OVERWATCH CIWS] Hephaestus point-defense barrage cycle complete.");
+                }
+                if (variable_instance_exists(id, "grid_hazard_timers")) {
+                    for (var _hc_d = 0; _hc_d < grid_cols; _hc_d++) {
+                        for (var _hr_d = 0; _hr_d < grid_rows; _hr_d++) {
+                            if (grid_hazard_timers[_hc_d][_hr_d] > 0) {
+                                grid_hazard_timers[_hc_d][_hr_d]--;
+                                if (grid_hazard_timers[_hc_d][_hr_d] <= 0 && grid_hazards[_hc_d][_hr_d] == 4) {
+                                    grid_hazards[_hc_d][_hr_d] = 0;
+                                }
+                            }
+                        }
+                    }
+                }
                 for (var u = 0; u < array_length(units); u++) {
                     var _u = units[u];
                     _u.current_ap = _u.max_ap;
-                    _u.current_heat = max(0, _u.current_heat - _u.heat_dissipation);
+                    var _hz_pen = (variable_instance_exists(id, "grid_hazards") && _u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows && grid_hazards[_u.grid_c][_u.grid_r] == 4) ? 6 : 0;
+                    var _eff_diss = max(4, _u.heat_dissipation - _hz_pen);
+                    _u.current_heat = max(0, _u.current_heat - _eff_diss);
+                    if (_u.team == "ALLIED" && !_u.is_destroyed && variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SPEARHEAD_WEDGE" && (variable_struct_get(_u, "formation_role_idx") ?? 0) == 0) {
+                        _u.current_heat = min((_u[$ "max_heat"] ?? 100) * 1.25, _u.current_heat + 4);
+                    }
                     if ((_u[$ "is_overheated"] ?? false) && _u.current_heat < (_u[$ "max_heat"] ?? 100) * 0.75) {
                         _u.is_overheated = false;
                     }
@@ -786,6 +845,10 @@ switch (state) {
                     _u.braced = false;
                     _u.hits_taken_this_turn = 0;
                     _u.support_fire_used = false;
+                    _u.support_def_used = false;
+                    if ((_u[$ "ew_lock_stacks"] ?? 0) > 0) {
+                        _u.ew_lock_stacks = max(0, _u.ew_lock_stacks - 1);
+                    }
                     // Pass F: Ion Storm Hazard (+15 Heat)
                     if (variable_instance_exists(id, "grid_hazards") && _u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows) {
                         if (grid_hazards[_u.grid_c][_u.grid_r] == 3 && !_u.is_destroyed) {
@@ -1016,6 +1079,15 @@ switch (state) {
                     is_destroyed: false
                 };
 
+                if (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) {
+                    _nem_u.components.torso.cur = floor(_nem_u.components.torso.max * 0.80);
+                    scr_audio_play_sfx(snd_weapon_vulcan, 0.9, 0.08);
+                    var _nx_f = iso_to_screen_x(_tc, _tr, grid_elev[_tc][_tr], cam_x, cam_y, zoom);
+                    var _ny_f = iso_to_screen_y(_tc, _tr, grid_elev[_tc][_tr], cam_x, cam_y, zoom);
+                    array_push(ciws_flak_fx, { tx: _nx_f, ty: _ny_f, timer: 32, max_timer: 32 });
+                    add_floating_text(_nx_f, _ny_f - 48, "CIWS INTERCEPT -20% HP!", c_white);
+                    add_log("[CIWS DROP-POD INTERCEPT] Hephaestus flak hammered Nemesis drop-pod (-20% Landing HP)!");
+                }
                 array_push(units, _nem_u);
             }
 

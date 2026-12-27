@@ -65,7 +65,21 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 resolved_faction_crises: (variable_instance_exists(obj_GameManager, "resolved_faction_crises") ? obj_GameManager.resolved_faction_crises : {}),
                 cyber_vanguard_active: (variable_instance_exists(obj_GameManager, "cyber_vanguard_active") ? obj_GameManager.cyber_vanguard_active : false),
                 cyber_pilots_unlocked: (variable_instance_exists(obj_GameManager, "cyber_pilots_unlocked") ? obj_GameManager.cyber_pilots_unlocked : false),
-                salvaged_ace_parts: (variable_instance_exists(obj_GameManager, "salvaged_ace_parts") ? obj_GameManager.salvaged_ace_parts : [])
+                salvaged_ace_parts: (variable_instance_exists(obj_GameManager, "salvaged_ace_parts") ? obj_GameManager.salvaged_ace_parts : []),
+                war_bond_portfolio: (variable_instance_exists(obj_GameManager, "war_bond_portfolio") ? obj_GameManager.war_bond_portfolio : []),
+                subcontract_orders: (variable_instance_exists(obj_GameManager, "subcontract_orders") ? obj_GameManager.subcontract_orders : []),
+                leaked_knockoff_blueprints: (variable_instance_exists(obj_GameManager, "leaked_knockoff_blueprints") ? obj_GameManager.leaked_knockoff_blueprints : []),
+                black_market_auction: (variable_instance_exists(obj_GameManager, "black_market_auction") ? obj_GameManager.black_market_auction : undefined),
+                archeotech_cores_inventory: (variable_instance_exists(obj_GameManager, "archeotech_cores_inventory") ? obj_GameManager.archeotech_cores_inventory : []),
+                pending_foundry_audit: (variable_instance_exists(obj_GameManager, "pending_foundry_audit") ? obj_GameManager.pending_foundry_audit : undefined),
+                active_squad_formation: (variable_instance_exists(obj_GameManager, "active_squad_formation") ? obj_GameManager.active_squad_formation : "NONE"),
+                post_victory_contract_mode: (variable_instance_exists(obj_GameManager, "post_victory_contract_mode") ? obj_GameManager.post_victory_contract_mode : ""),
+                endless_contracts_completed: (variable_instance_exists(obj_GameManager, "endless_contracts_completed") ? obj_GameManager.endless_contracts_completed : 0),
+                active_mutators: (variable_instance_exists(obj_GameManager, "active_mutators") ? obj_GameManager.active_mutators : []),
+                ng_plus_legacy_enabled: (variable_instance_exists(obj_GameManager, "ng_plus_legacy_enabled") ? obj_GameManager.ng_plus_legacy_enabled : false),
+                ng_plus_generation: (variable_instance_exists(obj_GameManager, "ng_plus_generation") ? obj_GameManager.ng_plus_generation : 0),
+                battle_attacked_factions: (variable_instance_exists(obj_GameManager, "battle_attacked_factions") ? obj_GameManager.battle_attacked_factions : []),
+                blueprint_weakness_bonuses: (variable_instance_exists(obj_GameManager, "blueprint_weakness_bonuses") ? obj_GameManager.blueprint_weakness_bonuses : {})
             };
         }
 
@@ -83,7 +97,12 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 arms_race_state: (variable_instance_exists(obj_FactionManager, "arms_race_state") ? obj_FactionManager.arms_race_state : undefined),
                 pmc_war_contribution: (variable_instance_exists(obj_FactionManager, "pmc_war_contribution") ? obj_FactionManager.pmc_war_contribution : 5),
                 global_casualties_m: (variable_instance_exists(obj_FactionManager, "global_casualties_m") ? obj_FactionManager.global_casualties_m : 0.0),
-                pending_peace_settlement: (variable_instance_exists(obj_FactionManager, "pending_peace_settlement") ? obj_FactionManager.pending_peace_settlement : undefined)
+                pending_peace_settlement: (variable_instance_exists(obj_FactionManager, "pending_peace_settlement") ? obj_FactionManager.pending_peace_settlement : undefined),
+                subcontract_arms_race_heat: (variable_instance_exists(obj_FactionManager, "subcontract_arms_race_heat") ? obj_FactionManager.subcontract_arms_race_heat : { faction_a: 0, faction_b: 0, faction_c: 0, faction_d: 0, faction_e: 0, faction_f: 0 }),
+                counter_hegemony_bloc: (variable_instance_exists(obj_FactionManager, "counter_hegemony_bloc") ? obj_FactionManager.counter_hegemony_bloc : { active: false, cohesion: 0, member_factions: [], peace_truce_turns_left: 0, summit_resolved: false }),
+                pending_sol_peace_conference: (variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") ? obj_FactionManager.pending_sol_peace_conference : false),
+                peace_annex_only: (variable_instance_exists(obj_FactionManager, "peace_annex_only") ? obj_FactionManager.peace_annex_only : false),
+                salvage_double_active: (variable_instance_exists(obj_FactionManager, "salvage_double_active") ? obj_FactionManager.salvage_double_active : false)
             };
         }
 
@@ -125,7 +144,12 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                         home_faction: variable_struct_get(_ch, "home_faction") ?? "independent",
                         is_former_rival: variable_struct_get(_ch, "is_former_rival") ?? false,
                         former_rival_faction: variable_struct_get(_ch, "former_rival_faction") ?? "",
-                        mech_bonds: variable_struct_get(_ch, "mech_bonds") ?? {}
+                        mech_bonds: variable_struct_get(_ch, "mech_bonds") ?? {},
+                        combat_trauma_mode: variable_struct_get(_ch, "combat_trauma_mode") ?? "",
+                        trauma_rehab_turns: variable_struct_get(_ch, "trauma_rehab_turns") ?? 0,
+                        has_cyber_splice: variable_struct_get(_ch, "has_cyber_splice") ?? false,
+                        rank_perks: variable_struct_get(_ch, "rank_perks") ?? [],
+                        mutated_traits: variable_struct_get(_ch, "mutated_traits") ?? []
                     });
                 }
                 _save_data.nemesis_pilot_states = _pilot_deltas;
@@ -259,6 +283,33 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "cyber_vanguard_active")) obj_GameManager.cyber_vanguard_active = _gs.cyber_vanguard_active;
             if (variable_struct_exists(_gs, "cyber_pilots_unlocked")) obj_GameManager.cyber_pilots_unlocked = _gs.cyber_pilots_unlocked;
             if (variable_struct_exists(_gs, "salvaged_ace_parts") && is_array(_gs.salvaged_ace_parts)) obj_GameManager.salvaged_ace_parts = _gs.salvaged_ace_parts;
+            if (variable_struct_exists(_gs, "war_bond_portfolio") && is_array(_gs.war_bond_portfolio)) obj_GameManager.war_bond_portfolio = _gs.war_bond_portfolio;
+            else obj_GameManager.war_bond_portfolio = [];
+            if (variable_struct_exists(_gs, "subcontract_orders") && is_array(_gs.subcontract_orders)) obj_GameManager.subcontract_orders = _gs.subcontract_orders;
+            else obj_GameManager.subcontract_orders = [];
+            if (variable_struct_exists(_gs, "leaked_knockoff_blueprints") && is_array(_gs.leaked_knockoff_blueprints)) obj_GameManager.leaked_knockoff_blueprints = _gs.leaked_knockoff_blueprints;
+            else obj_GameManager.leaked_knockoff_blueprints = [];
+            if (variable_struct_exists(_gs, "black_market_auction") && is_struct(_gs.black_market_auction)) obj_GameManager.black_market_auction = _gs.black_market_auction;
+            else obj_GameManager.black_market_auction = undefined;
+            if (variable_struct_exists(_gs, "archeotech_cores_inventory") && is_array(_gs.archeotech_cores_inventory)) obj_GameManager.archeotech_cores_inventory = _gs.archeotech_cores_inventory;
+            else obj_GameManager.archeotech_cores_inventory = [];
+            if (variable_struct_exists(_gs, "pending_foundry_audit") && is_struct(_gs.pending_foundry_audit)) obj_GameManager.pending_foundry_audit = _gs.pending_foundry_audit;
+            else obj_GameManager.pending_foundry_audit = undefined;
+            if (variable_struct_exists(_gs, "active_squad_formation") && is_string(_gs.active_squad_formation)) obj_GameManager.active_squad_formation = _gs.active_squad_formation;
+            else obj_GameManager.active_squad_formation = "NONE";
+            if (variable_struct_exists(_gs, "post_victory_contract_mode") && is_string(_gs.post_victory_contract_mode)) obj_GameManager.post_victory_contract_mode = _gs.post_victory_contract_mode;
+            else obj_GameManager.post_victory_contract_mode = "";
+            if (variable_struct_exists(_gs, "endless_contracts_completed") && is_numeric(_gs.endless_contracts_completed)) obj_GameManager.endless_contracts_completed = _gs.endless_contracts_completed;
+            else obj_GameManager.endless_contracts_completed = 0;
+            if (variable_struct_exists(_gs, "active_mutators") && is_array(_gs.active_mutators)) obj_GameManager.active_mutators = _gs.active_mutators;
+            else obj_GameManager.active_mutators = [];
+            if (variable_struct_exists(_gs, "ng_plus_legacy_enabled")) obj_GameManager.ng_plus_legacy_enabled = _gs.ng_plus_legacy_enabled;
+            else obj_GameManager.ng_plus_legacy_enabled = false;
+            if (variable_struct_exists(_gs, "ng_plus_generation") && is_numeric(_gs.ng_plus_generation)) obj_GameManager.ng_plus_generation = _gs.ng_plus_generation;
+            else obj_GameManager.ng_plus_generation = 0;
+            if (variable_struct_exists(_gs, "battle_attacked_factions") && is_array(_gs.battle_attacked_factions)) obj_GameManager.battle_attacked_factions = _gs.battle_attacked_factions;
+            else obj_GameManager.battle_attacked_factions = [];
+            if (variable_struct_exists(_gs, "blueprint_weakness_bonuses") && is_struct(_gs.blueprint_weakness_bonuses)) obj_GameManager.blueprint_weakness_bonuses = _gs.blueprint_weakness_bonuses;
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
@@ -282,6 +333,14 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "pmc_war_contribution")) obj_FactionManager.pmc_war_contribution = _fs.pmc_war_contribution;
             if (variable_struct_exists(_fs, "global_casualties_m")) obj_FactionManager.global_casualties_m = _fs.global_casualties_m;
             if (variable_struct_exists(_fs, "pending_peace_settlement") && is_struct(_fs.pending_peace_settlement)) obj_FactionManager.pending_peace_settlement = _fs.pending_peace_settlement;
+            if (variable_struct_exists(_fs, "subcontract_arms_race_heat") && is_struct(_fs.subcontract_arms_race_heat)) obj_FactionManager.subcontract_arms_race_heat = _fs.subcontract_arms_race_heat;
+            if (variable_struct_exists(_fs, "counter_hegemony_bloc") && is_struct(_fs.counter_hegemony_bloc)) obj_FactionManager.counter_hegemony_bloc = _fs.counter_hegemony_bloc;
+            if (variable_struct_exists(_fs, "pending_sol_peace_conference")) obj_FactionManager.pending_sol_peace_conference = _fs.pending_sol_peace_conference;
+            else obj_FactionManager.pending_sol_peace_conference = false;
+            if (variable_struct_exists(_fs, "peace_annex_only")) obj_FactionManager.peace_annex_only = _fs.peace_annex_only;
+            else obj_FactionManager.peace_annex_only = false;
+            if (variable_struct_exists(_fs, "salvage_double_active")) obj_FactionManager.salvage_double_active = _fs.salvage_double_active;
+            else obj_FactionManager.salvage_double_active = false;
         }
 
         // 2b. Unpack Living Galaxy Pilots, Nemeses & Dragon Force Brig (with backward compatibility)
@@ -334,6 +393,14 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                         if (variable_struct_exists(_st, "is_former_rival")) _ch.is_former_rival = _st.is_former_rival;
                         if (variable_struct_exists(_st, "former_rival_faction")) _ch.former_rival_faction = _st.former_rival_faction;
                         if (variable_struct_exists(_st, "mech_bonds")) _ch.mech_bonds = _st.mech_bonds;
+                        if (variable_struct_exists(_st, "combat_trauma_mode")) _ch.combat_trauma_mode = _st.combat_trauma_mode;
+                        else _ch.combat_trauma_mode = "";
+                        if (variable_struct_exists(_st, "trauma_rehab_turns")) _ch.trauma_rehab_turns = _st.trauma_rehab_turns;
+                        else _ch.trauma_rehab_turns = 0;
+                        if (variable_struct_exists(_st, "has_cyber_splice")) _ch.has_cyber_splice = _st.has_cyber_splice;
+                        else _ch.has_cyber_splice = false;
+                        if (variable_struct_exists(_st, "rank_perks") && is_array(_st.rank_perks)) _ch.rank_perks = _st.rank_perks;
+                        if (variable_struct_exists(_st, "mutated_traits") && is_array(_st.mutated_traits)) _ch.mutated_traits = _st.mutated_traits;
                     }
                 }
             }
@@ -391,6 +458,12 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         if (instance_exists(obj_GameManager) && is_struct(variable_struct_get(_save_data, "game_state"))) {
             var _gs_diff = variable_struct_get(_save_data.game_state, "campaign_difficulty");
             if (is_string(_gs_diff)) obj_GameManager.campaign_difficulty = _gs_diff;
+        }
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_wave2_state")) {
+            obj_GameManager.ensure_wave2_state();
+        }
+        if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "ensure_wave2_faction_state")) {
+            obj_FactionManager.ensure_wave2_faction_state();
         }
         show_debug_message("[scr_save_system] Game successfully restored from '" + string(_slot_name) + "'");
         if (instance_exists(obj_HQTerminal)) {
