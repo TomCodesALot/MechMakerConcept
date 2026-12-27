@@ -40,7 +40,7 @@
   ],
   "name": "spr_tok_ronin",
   "nineSlice": null,
-  "origin": 4,
+  "origin": 9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"

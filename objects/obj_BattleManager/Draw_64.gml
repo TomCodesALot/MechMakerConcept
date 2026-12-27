@@ -153,7 +153,7 @@ if (_is_trial_combat) {
     draw_set_color(make_color_rgb(255, 205, 65));
     draw_rectangle(20, _pb_y, 20 + _pb_w, _pb_y + _pb_h, true);
     draw_set_color(make_color_rgb(255, 230, 115));
-    var _tr_txt = "★ ADOPTION TRIAL [" + string(_tr_pts) + "/100]  |  HULL>70%: " + (_tr_hp_ok ? "PASS" : "LOW") + "  |  CLEAR<=3T: " + (_tr_spd_ok ? "ON PACE" : "SLOW") + "  |  140+ HIT: " + (_tr_dmg_ok ? "PASS (" + string(trial_max_single_hit) + ")" : string(trial_max_single_hit) + "/140") + "  |  OBSERVERS: BRIGGS / ZHAO / KURODA";
+    var _tr_txt = "* ADOPTION TRIAL [" + string(_tr_pts) + "/100]  |  HULL>70%: " + (_tr_hp_ok ? "PASS" : "LOW") + "  |  CLEAR<=3T: " + (_tr_spd_ok ? "ON PACE" : "SLOW") + "  |  140+ HIT: " + (_tr_dmg_ok ? "PASS (" + string(trial_max_single_hit) + ")" : string(trial_max_single_hit) + "/140") + "  |  OBSERVERS: BRIGGS / ZHAO / KURODA";
     var _tr_sc_b = min(0.80, (_pb_w - 16) / max(1, string_width(_tr_txt)));
     draw_text_transformed(28, _pb_y + 5, _tr_txt, _tr_sc_b, _tr_sc_b, 0);
 }
@@ -166,7 +166,7 @@ if (_is_prologue_combat) {
     draw_set_color(make_color_rgb(0, 240, 255));
     draw_rectangle(20, _pb_y, 20 + _pb_w, _pb_y + _pb_h, true);
     draw_set_color(make_color_rgb(100, 230, 255));
-    var _pb_txt = "★ PROLOGUE SORTIE // GHA-00 PROTOTYPE // NEUTRALIZE 3 PIRATE RAIDER CRAFT ★";
+    var _pb_txt = "* PROLOGUE SORTIE // GHA-00 PROTOTYPE // NEUTRALIZE 3 PIRATE RAIDER CRAFT *";
     var _pb_sc = min(0.88, (_pb_w - 16) / max(1, string_width(_pb_txt)));
     draw_text_transformed(28, _pb_y + 5, _pb_txt, _pb_sc, _pb_sc, 0);
 }
@@ -873,7 +873,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         _mpc.royalty_per_turn = _bd.roy;
                     }
                 }
-                array_push(obj_GameManager.last_turn_events, "★ MILITARY ADOPTION CONTRACT SIGNED: " + _bd.name + " adopted " + _tm_name + " (+" + string(_bd.pay) + " Cr & +" + string(_bd.roy) + " Cr/T)!");
+                array_push(obj_GameManager.last_turn_events, "* MILITARY ADOPTION CONTRACT SIGNED: " + _bd.name + " adopted " + _tm_name + " (+" + string(_bd.pay) + " Cr & +" + string(_bd.roy) + " Cr/T)!");
                 obj_GameManager.active_combat_context = undefined;
                 scr_audio_play_ui("confirm");
                 if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
@@ -1076,19 +1076,19 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             var _ra_qty = variable_struct_get(_ctx, "reward_alloy_qty") ?? 4;
                             obj_GameManager.add_alloy(_ra_id, _ra_qty);
                             if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
-                                array_push(obj_GameManager.last_turn_events, "★ ENDLESS OP [RECONSTRUCTION]: Mars insurgent cells pacified! (+" + string(_ra_qty) + "x " + string(_ra_id) + ")");
+                                array_push(obj_GameManager.last_turn_events, "* ENDLESS OP [RECONSTRUCTION]: Mars insurgent cells pacified! (+" + string(_ra_qty) + "x " + string(_ra_id) + ")");
                             }
                         } else if (_em_ctx == "VOID_ANOMALY") {
                             var _rd_id = variable_struct_get(_ctx, "reward_dopant") ?? "mat_076_os";
                             var _rd_qty = variable_struct_get(_ctx, "reward_dopant_qty") ?? 2;
                             obj_GameManager.add_raw_material(_rd_id, _rd_qty);
                             if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
-                                array_push(obj_GameManager.last_turn_events, "★ ENDLESS OP [VOID_ANOMALY]: Ouroboros Remnant dispersed! (+" + string(_rd_qty) + "x " + string(_rd_id) + ")");
+                                array_push(obj_GameManager.last_turn_events, "* ENDLESS OP [VOID_ANOMALY]: Ouroboros Remnant dispersed! (+" + string(_rd_qty) + "x " + string(_rd_id) + ")");
                             }
                         } else if (_em_ctx == "ANTITRUST_DEFENSE") {
                             obj_GameManager.antitrust_threat_pending = false;
                             if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
-                                array_push(obj_GameManager.last_turn_events, "★ ENDLESS OP [ANTITRUST_DEFENSE]: Charter defense victory! Antitrust threat neutralized.");
+                                array_push(obj_GameManager.last_turn_events, "* ENDLESS OP [ANTITRUST_DEFENSE]: Charter defense victory! Antitrust threat neutralized.");
                             }
                         }
                     }
@@ -1163,7 +1163,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                                         if (variable_struct_exists(_bu, "pilot_struct") && is_struct(_bu.pilot_struct)) {
                                             var _bond_res = scr_pilot_record_mech_bond(_bu.pilot_struct, _dmechs[m]);
                                             if (_bond_res.newly_minted) {
-                                                array_push(obj_GameManager.last_turn_events, "★ ACE CUSTOM MINTED: " + _bu.pilot_struct.name + " bonded with " + _bond_res.custom_title + " (+10 Acc/Eva, +10 Will, -5 SP)!");
+                                                array_push(obj_GameManager.last_turn_events, "* ACE CUSTOM MINTED: " + _bu.pilot_struct.name + " bonded with " + _bond_res.custom_title + " (+10 Acc/Eva, +10 Will, -5 SP)!");
                                             }
                                         }
                                     }
@@ -1225,7 +1225,7 @@ if (state == COMBAT_STATE.NEMESIS_INCURSION) {
     draw_rectangle(_banner_x, _banner_y, _banner_x + _banner_w, _banner_y + _banner_h, true);
 
     draw_set_color(c_white);
-    var _drop_msg = "▲ EMERGENCY WARNING: UNIDENTIFIED DROP-POD TRAJECTORY DETECTED // SECTOR BREACH ▲";
+    var _drop_msg = "^ EMERGENCY WARNING: UNIDENTIFIED DROP-POD TRAJECTORY DETECTED // SECTOR BREACH ^";
     var _drop_sc = min(1.0, (_banner_w - 44) / max(1, string_width(_drop_msg)));
     draw_text_transformed(_banner_x + 22, _banner_y + 10, _drop_msg, _drop_sc, _drop_sc, 0);
     draw_set_color(make_color_rgb(255, 220, 120));
@@ -1272,7 +1272,7 @@ if (state == COMBAT_STATE.NEMESIS_INCURSION) {
         draw_set_color(make_color_rgb(255, 80, 80));
         draw_rectangle(_info_x, _box_y + 58, _info_x + 230, _box_y + 78, true);
         draw_set_color(c_white);
-        draw_text(_info_x + 10, _box_y + 61, "▲ VENDETTA INVASION ACE ▲");
+        draw_text(_info_x + 10, _box_y + 61, "^ VENDETTA INVASION ACE ^");
 
         // Dialogue Bark Text
         draw_set_color(make_color_rgb(220, 235, 255));
@@ -1367,7 +1367,7 @@ if (deployment_deck_active) {
         draw_set_color(make_color_rgb(160, 190, 220));
         draw_text(_col1_x + 8, _sy + 26, "TYPE: " + string_upper(_su.mech_type) + " [" + string_upper(_su.move_type) + "]");
 
-        var _f_tag = (_su.squad_type == "SUPER_ACE") ? "★ [SUPER ACE]" : ("[" + string(_su.squad_members_count) + "x PLATOON]");
+        var _f_tag = (_su.squad_type == "SUPER_ACE") ? "* [SUPER ACE]" : ("[" + string(_su.squad_members_count) + "x PLATOON]");
         var _f_col = (_su.squad_type == "SUPER_ACE") ? make_color_rgb(255, 215, 80) : make_color_rgb(80, 240, 140);
         draw_set_color(_f_col);
         draw_text(_col1_x + 8, _sy + 46, _f_tag + " | HP: " + string(_su.components.torso.max));
@@ -1402,17 +1402,17 @@ if (deployment_deck_active) {
     // Overhead Model Tag
     draw_set_color(make_color_rgb(100, 220, 255));
     draw_text(_col2_x + 14, _col2_y + 10, "LIVE 3D CAD PROJECTION // " + string_upper(_cur_slot_u.callsign));
-    var _dir_labels = ["SOUTH-EAST ↘ (FRONT-RIGHT)", "SOUTH-WEST ↙ (FRONT-LEFT)", "NORTH-EAST ↗ (BACK-RIGHT)", "NORTH-WEST ↖ (BACK-LEFT)"];
+    var _dir_labels = ["SOUTH-EAST SE (FRONT-RIGHT)", "SOUTH-WEST SW (FRONT-LEFT)", "NORTH-EAST NE (BACK-RIGHT)", "NORTH-WEST NW (BACK-LEFT)"];
     draw_set_color(make_color_rgb(255, 215, 100));
     draw_text(_col2_x + 14, _col2_y + 28, "HEADING: " + _dir_labels[deployment_facing]);
 
     // 4-Way Direction Facing Control Buttons
     var _fc_y = _col2_y + _cad_h + 10;
     var _dirs = [
-        { label: "[SE ↘]", face: 0 },
-        { label: "[SW ↙]", face: 1 },
-        { label: "[NE ↗]", face: 2 },
-        { label: "[NW ↖]", face: 3 }
+        { label: "[SE]", face: 0 },
+        { label: "[SW]", face: 1 },
+        { label: "[NE]", face: 2 },
+        { label: "[NW]", face: 3 }
     ];
     for (var d = 0; d < 4; d++) {
         var _fx = _col2_x + (d * 75);
@@ -1483,7 +1483,7 @@ if (deployment_deck_active) {
     // Formation Doctrine Toggle Button
     var _form_y = _arche_y + 36;
     var _is_ace = (_cur_slot_u.squad_type == "SUPER_ACE");
-    var _form_label = _is_ace ? "★ FORMATION: [1-MECH SUPER ACE] (CLICK FOR 3-MECH PLATOON)" : "FORMATION: [3-MECH MASS-PRODUCTION PLATOON] (CLICK FOR ACE)";
+    var _form_label = _is_ace ? "* FORMATION: [1-MECH SUPER ACE] (CLICK FOR 3-MECH PLATOON)" : "FORMATION: [3-MECH MASS-PRODUCTION PLATOON] (CLICK FOR ACE)";
     var _form_hov = (_mx >= _col2_x && _mx <= _col2_x + _col2_w && _my >= _form_y && _my <= _form_y + 30);
     if (_form_hov && _click) {
         if (_is_ace) {
@@ -1700,7 +1700,7 @@ if (show_settings_modal) {
         draw_rectangle(_hero_x + 4, _hero_y + 4, _hero_x + 12, _hero_y + _hero_h - 4, false);
 
         draw_set_color(_is_muted ? make_color_rgb(255, 140, 140) : make_color_rgb(0, 240, 255));
-        draw_text(_hero_x + 24, _hero_y + 10, _is_muted ? "[!] MASTER AUDIO IS CURRENTLY MUTED (DEFAULT)" : "[✓] MASTER AUDIO IS ACTIVE & OPERATIONAL");
+        draw_text(_hero_x + 24, _hero_y + 10, _is_muted ? "[!] MASTER AUDIO IS CURRENTLY MUTED (DEFAULT)" : "[OK] MASTER AUDIO IS ACTIVE & OPERATIONAL");
         draw_set_color(c_white);
         draw_text(_hero_x + 24, _hero_y + 30, _is_muted ? ">> CLICK HERE TO UNMUTE ALL AUDIO CHANNELS <<" : ">> CLICK HERE TO MUTE ALL AUDIO (Silent Mode) <<");
 
@@ -1847,7 +1847,7 @@ if (show_settings_modal) {
             scr_audio_play_sfx(snd_weapon_beam_rifle, 1.0, 0.05);
             scr_audio_play_ui("confirm");
         }
-        scr_draw_snes_button(_ts_x, _sm_y, _ts_w, 26, "🔊 TEST WEAPON SFX", _ts_hov, false, make_color_rgb(100, 220, 255));
+        scr_draw_snes_button(_ts_x, _sm_y, _ts_w, 26, "[SFX] TEST WEAPON SFX", _ts_hov, false, make_color_rgb(100, 220, 255));
         draw_set_color(make_color_rgb(150, 180, 210));
         draw_text(_ts_x + _ts_w + 14, _ch3_y + 44, "Mechanical hydraulics, beam discharge, plasma venting.");
     }
@@ -1876,7 +1876,7 @@ if (show_settings_modal) {
             settings_crt_scanlines = !settings_crt_scanlines;
             scr_audio_play_ui("click");
         }
-        scr_draw_snes_button(_dsp_x + 14, _dsp_y + 38, _crt_w, 30, settings_crt_scanlines ? "[✓] CRT SCANLINES: ON" : "[X] CRT SCANLINES: OFF", _crt_hov, settings_crt_scanlines, settings_crt_scanlines ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
+        scr_draw_snes_button(_dsp_x + 14, _dsp_y + 38, _crt_w, 30, settings_crt_scanlines ? "[OK] CRT SCANLINES: ON" : "[X] CRT SCANLINES: OFF", _crt_hov, settings_crt_scanlines, settings_crt_scanlines ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
 
         // Screen Shake Toggle
         var _shk_x = _dsp_x + 14 + _crt_w + 16;
@@ -1886,7 +1886,7 @@ if (show_settings_modal) {
             settings_screen_shake = !settings_screen_shake;
             scr_audio_play_ui("click");
         }
-        scr_draw_snes_button(_shk_x, _dsp_y + 38, _shk_w, 30, settings_screen_shake ? "[✓] SCREEN SHAKE: ON" : "[X] SCREEN SHAKE: OFF", _shk_hov, settings_screen_shake, settings_screen_shake ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
+        scr_draw_snes_button(_shk_x, _dsp_y + 38, _shk_w, 30, settings_screen_shake ? "[OK] SCREEN SHAKE: ON" : "[X] SCREEN SHAKE: OFF", _shk_hov, settings_screen_shake, settings_screen_shake ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 100, 100));
 
         draw_set_color(make_color_rgb(150, 180, 210));
         var _crt_desc = "Authentic 1990s cathode-ray CRT phosphor scanline simulation and ballistic impact vibration.";
@@ -1993,7 +1993,7 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
         if (!_cp_skip && _sb_hov && _click) {
             resolve_clash_prompt(_st.id);
         }
-        scr_draw_snes_button(_sb_x, _sb_y, _sb_w, _sb_h, _st.lbl + "  —  " + _st.desc, _sb_hov, false, _st.col);
+        scr_draw_snes_button(_sb_x, _sb_y, _sb_w, _sb_h, _st.lbl + "  -  " + _st.desc, _sb_hov, false, _st.col);
     }
     if (_cp_skip) clash_prompt.just_opened = false;
 }
@@ -2045,7 +2045,7 @@ if (_srw_active_now) {
     var _tx = (srw_cutin.is_allied ? (_px + 132) : 64) + _off_x;
     var _tw_max = _gw - 260;
     draw_set_color(srw_cutin.accent_col);
-    var _tag_str = "★ " + string_upper(srw_cutin.perk_tag) + " ★";
+    var _tag_str = "* " + string_upper(srw_cutin.perk_tag) + " *";
     var _tag_sc = min(0.92, _tw_max / max(1, string_width(_tag_str)));
     draw_text_transformed(_tx, _band_y + 14, _tag_str, _tag_sc, _tag_sc, 0);
 

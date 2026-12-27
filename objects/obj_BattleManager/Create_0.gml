@@ -46,9 +46,9 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
 
     if (_shout == "") {
         if (_is_al) {
-            _shout = choose("Target locked — full output! Here I come!", "I won't miss this shot — firing!", "All systems green! Breakthrough!", "Watch closely — this is an Ace's precision!");
+            _shout = choose("Target locked - full output! Here I come!", "I won't miss this shot - firing!", "All systems green! Breakthrough!", "Watch closely - this is an Ace's precision!");
         } else {
-            _shout = choose("Foolish mercenary! You're in my sights!", "Let me show you the gap in our skill!", "Don't underestimate a seasoned Ace!", "Target acquired — ending this now!");
+            _shout = choose("Foolish mercenary! You're in my sights!", "Let me show you the gap in our skill!", "Don't underestimate a seasoned Ace!", "Target acquired - ending this now!");
         }
     }
 
@@ -184,7 +184,7 @@ queue_attack_order = function(_atk, _def, _wpn, _stance) {
         stance: _stance
     });
     scr_audio_play_ui("confirm");
-    add_log("[ORDER QUEUED] " + _atk.callsign + " locked onto " + _def.callsign + " [" + _stance + "] — Press [SPACE] to EXECUTE!");
+    add_log("[ORDER QUEUED] " + _atk.callsign + " locked onto " + _def.callsign + " [" + _stance + "] - Press [SPACE] to EXECUTE!");
     return true;
 };
 
@@ -206,7 +206,7 @@ pop_and_execute_next_order = function() {
     }
     // All queued allied orders finished -> transition seamlessly to Enemy AI Phase!
     executing_queued_orders = false;
-    add_log("[EXECUTION COMPLETE] Allied orders resolved — Enemy battlegroup responding!");
+    add_log("[EXECUTION COMPLETE] Allied orders resolved - Enemy battlegroup responding!");
     state = COMBAT_STATE.AI_PHASE;
     ai_action_timer = 0;
     ai_unit_index = 0;
@@ -384,7 +384,7 @@ evaluate_nemesis_incursion = function() {
     // Contextual dialogue bark
     var _trauma = _candidate[$ "combat_trauma_mode"] ?? "";
     if (_trauma == "berserker_rage") {
-        incursion_data.bark_dialogue = "You took what was mine! I don't care about Earth's treaty—your squad dies in this trench!";
+        incursion_data.bark_dialogue = "You took what was mine! I don't care about Earth's treaty - your squad dies in this trench!";
     } else if (_trauma == "suicidal_charge") {
         incursion_data.bark_dialogue = "I locked my reactor override before atmospheric re-entry. We both burn together!";
     } else {
@@ -2510,7 +2510,7 @@ if (instance_exists(obj_GameManager)) {
                         _cv_i++;
                     }
                 }
-                add_log("[ERA 0/1 CONVENTIONAL ARMOR] " + _opp_tag + " has not reverse-engineered Mobile Suits yet (" + string(floor(_re_prog)) + "%) — engaging conventional armor & air wings!");
+                add_log("[ERA 0/1 CONVENTIONAL ARMOR] " + _opp_tag + " has not reverse-engineered Mobile Suits yet (" + string(floor(_re_prog)) + "%) - engaging conventional armor & air wings!");
                 if (_is_board_def) {
                     var _b_enemy = undefined;
                     for (var _bu = 0; _bu < array_length(units); _bu++) {
@@ -2543,7 +2543,7 @@ if (instance_exists(obj_GameManager)) {
                     }
                 }
                 if (_deployed_lic > 0) {
-                    add_log("[ARMS DEALER PARADOX] Hostiles are fielding YOUR licensed " + _mp.replacement_name + " (" + _opp_tag + " livery) — +15% Crit vs known weak spots!");
+                    add_log("[ARMS DEALER PARADOX] Hostiles are fielding YOUR licensed " + _mp.replacement_name + " (" + _opp_tag + " livery) - +15% Crit vs known weak spots!");
                 }
             }
             // Arms-Dealer Risk/Reward: Superpowers that licensed your Patented Custom Alloy field its combat trait!
@@ -2607,7 +2607,7 @@ if (instance_exists(obj_GameManager)) {
                 add_log("[SORTIE FUEL] Consumed " + string(_sortie_fuel) + "x Tritium for combat launch.");
             } else {
                 _gm.supply_starvation = true;
-                add_log("[LOW FUEL] Insufficient Tritium — deploying on reserve power (-2 AP / -25% Eva)!");
+                add_log("[LOW FUEL] Insufficient Tritium - deploying on reserve power (-2 AP / -25% Eva)!");
             }
         }
         var _used_allied_pilot_ids = [];
@@ -3554,34 +3554,41 @@ get_unit_token_sprite = function(_u) {
     if (string_copy(_type, 1, 4) == "veh_" && variable_struct_exists(_u, "sprite_asset") && sprite_exists(_u.sprite_asset)) {
         return _u.sprite_asset;
     }
-    if (_type == "centurion") return spr_tok_centurion;
-    if (_type == "ballista") return spr_tok_ballista;
-    if (_type == "trenchcoat") return spr_tok_trenchcoat;
-    if (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim") return spr_tok_aether;
-    if (_type == "zephyr") return spr_tok_zephyr;
-    if (_type == "marauder") return spr_tok_marauder;
-    if (_type == "hyena" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper") return spr_tok_hyena;
-    if (_type == "kepler") return spr_tok_kepler;
-    if (_type == "ronin") return spr_tok_ronin;
-    if (_type == "kage" || _type == "shinobi") return spr_tok_kage;
-    if (_type == "muramasa" || _type == "raiden" || _type == "susanoo" || _type == "ghost") return spr_tok_muramasa;
-    if (_type == "kamaitachi") return spr_tok_kamaitachi;
-    if (_type == "tessen") return spr_tok_tessen;
-    if (_type == "oberon") return spr_tok_oberon;
-    if (_type == "bloodhound") return spr_tok_bloodhound;
-    if (_type == "vandal") return spr_tok_vandal;
-    if (_type == "gorgon") return spr_tok_gorgon;
-    if (_type == "iron_reaver") return spr_tok_iron_reaver;
-    if (_type == "chronos") return spr_tok_chronos;
-    if (_type == "martian_seeker" || _type == "seeker") return spr_tok_martian_seeker;
-    if (_type == "cassian" || _type == "cassian_custom") return spr_tok_cassian;
-    if (_type == "takahashi" || _type == "takahashi_custom") return spr_tok_takahashi;
-    if (_type == "siegebreaker" || _type == "behemoth") return spr_tok_siegebreaker;
-    if (_type == "titan" || _type == "juggernaut") return spr_tok_titan_proto;
+    // Infantry units render their squad sprite directly
+    if (string_copy(_type, 1, 4) == "inf_") {
+        return get_unit_sprite(_u);
+    }
+    // Precedence: check scrapper_brawler/custom_tread & scrapper_01/vandal BEFORE hyena/scrapper
+    if (string_pos("scrapper_brawler", _type) > 0 || string_pos("custom_tread", _type) > 0 || string_pos("ballista", _type) > 0) return spr_tok_ballista;
+    if (string_pos("scrapper_01", _type) > 0 || string_pos("vandal", _type) > 0) return spr_tok_vandal;
+    if (string_pos("custom_biped", _type) > 0 || string_pos("vanguard_heavy", _type) > 0) return spr_tok_pmc_aegis_visor;
+    if (string_pos("custom_hover", _type) > 0 || string_pos("ghost_sniper", _type) > 0 || string_pos("kepler", _type) > 0) return spr_tok_kepler;
+    if (string_pos("custom_aero", _type) > 0 || string_pos("stratos_interceptor", _type) > 0) return spr_tok_pmc_stratos_vector;
+    if (string_pos("ms_colony_sylph_01", _type) > 0 || string_pos("zephyr", _type) > 0) return spr_tok_zephyr;
+    if (string_pos("centurion", _type) > 0) return spr_tok_centurion;
+    if (string_pos("trenchcoat", _type) > 0) return spr_tok_trenchcoat;
+    if (string_pos("aether", _type) > 0 || _type == "sylph" || _type == "helios" || _type == "seraphim") return spr_tok_aether;
+    if (string_pos("marauder", _type) > 0) return spr_tok_marauder;
+    if (string_pos("hyena", _type) > 0 || string_pos("scrapper", _type) > 0 || _type == "slag_lobber" || _type == "chimera") return spr_tok_hyena;
+    if (string_pos("ronin", _type) > 0) return spr_tok_ronin;
+    if (string_pos("kage", _type) > 0 || _type == "shinobi") return spr_tok_kage;
+    if (string_pos("muramasa", _type) > 0 || _type == "raiden" || _type == "susanoo" || _type == "ghost" || _type == "pmc_04") return spr_tok_muramasa;
+    if (string_pos("kamaitachi", _type) > 0) return spr_tok_kamaitachi;
+    if (string_pos("tessen", _type) > 0) return spr_tok_tessen;
+    if (string_pos("oberon", _type) > 0) return spr_tok_oberon;
+    if (string_pos("bloodhound", _type) > 0) return spr_tok_bloodhound;
+    if (string_pos("gorgon", _type) > 0) return spr_tok_gorgon;
+    if (string_pos("iron_reaver", _type) > 0) return spr_tok_iron_reaver;
+    if (string_pos("chronos", _type) > 0) return spr_tok_chronos;
+    if (string_pos("martian_seeker", _type) > 0 || string_pos("seeker", _type) > 0) return spr_tok_martian_seeker;
+    if (string_pos("cassian", _type) > 0) return spr_tok_cassian;
+    if (string_pos("takahashi", _type) > 0) return spr_tok_takahashi;
+    if (string_pos("siegebreaker", _type) > 0 || _type == "behemoth") return spr_tok_siegebreaker;
+    if (string_pos("titan", _type) > 0 || _type == "juggernaut") return spr_tok_titan_proto;
     if (_lin == 0 || string_pos("aegis", _type) > 0 || _type == "pmc_01") return spr_tok_pmc_aegis_visor;
     if (_lin == 1 || string_pos("colossus", _type) > 0 || _type == "pmc_02") return spr_tok_pmc_colossus_forge;
     if (_lin == 2 || string_pos("stratos", _type) > 0 || _type == "pmc_03") return spr_tok_pmc_stratos_vector;
-    if (_type == "ironclad" || _type == "vanguard" || _type == "bulwark") return spr_tok_ironclad;
+    if (string_pos("ironclad", _type) > 0 || _type == "vanguard" || _type == "bulwark") return spr_tok_ironclad;
     return get_unit_sprite(_u);
 };
 
@@ -4068,7 +4075,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance) {
                 _mitigated_dmg = max(5, floor(_mitigated_dmg * (_hr_r ? 0.50 : 0.65)));
                 _guard_r.will = min(variable_struct_get(_guard_r, "max_will") ?? 150, (variable_struct_get(_guard_r, "will") ?? 100) + 8);
                 _def.will = min(variable_struct_get(_def, "max_will") ?? 150, (variable_struct_get(_def, "will") ?? 100) + 8);
-                trigger_srw_cutin(_guard_r, "WINGMAN // SUPPORT GUARD", "I've got your six — putting my shields in the firing lane!");
+                trigger_srw_cutin(_guard_r, "WINGMAN // SUPPORT GUARD", "I've got your six - putting my shields in the firing lane!");
                 support_guard_vfx = { active: true, timer: 45, max_timer: 45, gc: _guard_r.grid_c, gr: _guard_r.grid_r, tc: _def.grid_c, tr: _def.grid_r };
                 add_log("[WINGMAN // SUPPORT GUARD] " + _guard_r.callsign + " intercepted lethal fire for " + _def.callsign + "!");
                 _def = _guard_r;
@@ -4298,7 +4305,7 @@ call_flagship_orbital_strike = function(_target_c, _target_r) {
     srw_cutin.pilot_name = "USN-X HEPHAESTUS // CIC";
     srw_cutin.callsign = "600MM MASS DRIVER";
     srw_cutin.perk_tag = "ORBITAL FIRE SUPPORT // LV." + string(_wt_lvl);
-    srw_cutin.shout = "ORBITAL FIRING SOLUTION LOCKED — CLEARING THE GRID!";
+    srw_cutin.shout = "ORBITAL FIRING SOLUTION LOCKED - CLEARING THE GRID!";
     srw_cutin.char_ref = undefined;
     srw_cutin.is_allied = true;
     srw_cutin.accent_col = make_color_rgb(90, 235, 255);
@@ -4995,7 +5002,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
             _guard.will = min(variable_struct_get(_guard, "max_will") ?? 150, (variable_struct_get(_guard, "will") ?? 100) + 8);
             _def.will   = min(variable_struct_get(_def, "max_will") ?? 150, (variable_struct_get(_def, "will") ?? 100) + 8);
             srw_cutin.active = false;
-            trigger_srw_cutin(_guard, "WINGMAN // SUPPORT GUARD", "I've got your six — putting my shields in the firing lane!");
+            trigger_srw_cutin(_guard, "WINGMAN // SUPPORT GUARD", "I've got your six - putting my shields in the firing lane!");
             support_guard_vfx = { active: true, timer: 45, max_timer: 45, gc: _guard.grid_c, gr: _guard.grid_r, tc: _def.grid_c, tr: _def.grid_r };
             add_log("[WINGMAN // SUPPORT GUARD] " + _guard.callsign + " intercepted lethal hit for " + _def.callsign + " (" + string(_has_rico ? 50 : 65) + "% DMG, +8 Will each)!");
             _def = _guard;
@@ -5538,13 +5545,13 @@ update_battle_cinematic = function() {
                     });
                 }
                 array_push(battle_cinematic.popups, {
-                    text: "★ ARMOR RICOCHET! 0 DMG! ★",
+                    text: "* ARMOR RICOCHET! 0 DMG! *",
                     x: 1026, y: 410, color: make_color_rgb(100, 240, 255),
                     scale: 1.30, alpha: 1.0, timer: 68
                 });
                 var _rx_hex = iso_to_screen_x(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
                 var _ry_hex = iso_to_screen_y(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
-                add_floating_text(_rx_hex, _ry_hex - 54, "★ RICOCHET! 0 DMG ★", make_color_rgb(100, 240, 255));
+                add_floating_text(_rx_hex, _ry_hex - 54, "* RICOCHET! 0 DMG *", make_color_rgb(100, 240, 255));
                 screen_shake = max(screen_shake, 7.0);
                 add_log("[ARMOR RICOCHET!] Conventional round deflected cleanly off " + _def.callsign + "'s alloy glacis (0 DMG)!");
                 if (!trial_bark_ricochet) {
@@ -6264,9 +6271,9 @@ cast_spirit_command = function(_u, _cmd_id) {
     var _sp_sy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
     add_floating_text(_sp_sx, _sp_sy - 52, "SPIRIT: " + _lbl + "!", make_color_rgb(255, 220, 90));
     if (_cmd_id == "VALOR") {
-        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", "FULL REACTOR OUTPUT — DON'T BLINK!");
+        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", "FULL REACTOR OUTPUT - DON'T BLINK!");
     } else if (_cmd_id == "BULLSEYE") {
-        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", "TARGETING LOCKED — ZERO MISS!");
+        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", "TARGETING LOCKED - ZERO MISS!");
     } else if (_cmd_id == "MIRAGE") {
         trigger_srw_cutin(_u, "SPIRIT // MIRAGE", "TRY HITTING MY AFTERIMAGE!");
     } else {

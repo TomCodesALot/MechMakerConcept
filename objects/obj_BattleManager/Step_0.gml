@@ -493,7 +493,7 @@ switch (state) {
                         var _z_sx = iso_to_screen_x(hover_c, hover_r, grid_elev[hover_c][hover_r], cam_x, cam_y, zoom);
                         var _z_sy = iso_to_screen_y(hover_c, hover_r, grid_elev[hover_c][hover_r], cam_x, cam_y, zoom);
                         add_floating_text(_z_sx, _z_sy - 48, "SONIC VERNIER OVERDRIVE!", make_color_rgb(80, 240, 255));
-                        scr_vn_trigger_combat_intercom("ADM. HELMUT ZHAO [OBSERVER]", spr_portrait_zhao, "Look at those radar tracks! That Mobile Suit just out-accelerated our assault choppers in a standing burn—nothing in our fleet can catch it!", 230, make_color_rgb(100, 235, 195));
+                        scr_vn_trigger_combat_intercom("ADM. HELMUT ZHAO [OBSERVER]", spr_portrait_zhao, "Look at those radar tracks! That Mobile Suit just out-accelerated our assault choppers in a standing burn - nothing in our fleet can catch it!", 230, make_color_rgb(100, 235, 195));
                     }
                     state = COMBAT_STATE.PLAYER_PHASE;
                     exit;
@@ -871,7 +871,7 @@ switch (state) {
                             boss_phase = 2;
                             _u.max_ap += 1;
                             _u.current_ap = _u.max_ap;
-                            trigger_srw_cutin(_u, "PHASE II // ARCHEO OVERDRIVE", "SANCTION PROTOCOL ESCALATED — DEPLOYING INTERCEPTOR DRONES!");
+                            trigger_srw_cutin(_u, "PHASE II // ARCHEO OVERDRIVE", "SANCTION PROTOCOL ESCALATED - DEPLOYING INTERCEPTOR DRONES!");
                             add_log("[BOSS PHASE II] Ouroboros Prime enters OVERDRIVE (+1 AP & +2 Archeo Drones)!");
                             for (var _dr = 0; _dr < 2; _dr++) {
                                 var _dc = clamp(_u.grid_c + ((_dr == 0) ? -1 : 1), 1, grid_cols - 2);
@@ -908,7 +908,7 @@ switch (state) {
                             for (var _bw = 0; _bw < array_length(_u.weapons); _bw++) {
                                 _u.weapons[_bw].damage = floor(_u.weapons[_bw].damage * 1.25);
                             }
-                            trigger_srw_cutin(_u, "PHASE III // OMEGA SANCTION", "ORBITAL BEAM CAPACITORS AT 100% — ALL HOSTILES WILL BE PURGED!");
+                            trigger_srw_cutin(_u, "PHASE III // OMEGA SANCTION", "ORBITAL BEAM CAPACITORS AT 100% - ALL HOSTILES WILL BE PURGED!");
                             add_log("[BOSS PHASE III] OMEGA SANCTION ACTIVE (+25% Boss Weapon Damage)!");
                         }
                         if (variable_struct_exists(_u.components, "backpack") && _u.components.backpack.intact) {

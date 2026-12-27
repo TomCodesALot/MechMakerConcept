@@ -6,6 +6,8 @@ import os
 import re
 import sys
 
+from PIL import Image
+
 def load_yy(path):
     txt = open(path, encoding="utf-8").read()
     txt = re.sub(r",(\s*[}\]])", r"\1", txt)
@@ -177,6 +179,322 @@ def main():
         if fg_tag not in hq_draw:
             errors.append(f"obj_HQTerminal/Draw_64.gml: Field Guide missing Wave 2 glossary entry ({fg_tag})")
     print("  [OK] legacy_vault.json guarded I/O & Wave 2 Field Guide glossary entries verified")
+
+    # 13. Era-0 Vehicle _fire Strip Parity (12 vehicles, 4 distinct 160x160 RGBA frames, origin 9 (80,145), >50 colors)
+    _err_13 = len(errors)
+    era0_vehicles = [
+        "veh_terran_mammoth",
+        "veh_terran_skyhammer",
+        "veh_terran_sabre",
+        "veh_colony_stiletto",
+        "veh_colony_gunship",
+        "veh_colony_dart",
+        "veh_syndicate_technical",
+        "veh_syndicate_chopper",
+        "veh_syndicate_bomber",
+        "veh_zaibatsu_kurogane",
+        "veh_zaibatsu_rotor",
+        "veh_zaibatsu_drone_jet",
+    ]
+    for vid in era0_vehicles:
+        sname = f"spr_{vid}_fire"
+        sdir = os.path.join("sprites", sname)
+        yy_path = os.path.join(sdir, f"{sname}.yy")
+        if not os.path.exists(yy_path):
+            errors.append(f"{sname}: missing sprite metadata {yy_path}")
+            continue
+        sdata = load_yy(yy_path)
+        seq = sdata.get("sequence", {})
+        if sdata.get("origin") != 9 or seq.get("xorigin") != 80 or seq.get("yorigin") != 145:
+            errors.append(
+                f"{sname}: expected origin=9 (80, 145), got origin={sdata.get('origin')} ({seq.get('xorigin')}, {seq.get('yorigin')})"
+            )
+        frames = [f["name"] for f in sdata.get("frames", [])]
+        if len(frames) != 4:
+            errors.append(f"{sname}: expected 4 frames, found {len(frames)}")
+            continue
+        frame_hashes = set()
+        opaque_colors = set()
+        for idx, fid in enumerate(frames):
+            fpng = os.path.join(sdir, f"{fid}.png")
+            if not os.path.exists(fpng):
+                errors.append(f"{sname}: missing frame {idx} PNG {fpng}")
+                continue
+            raw_im = Image.open(fpng)
+            if raw_im.mode != "RGBA" or raw_im.size != (160, 160):
+                errors.append(f"{sname} frame {idx}: expected 160x160 RGBA, got {raw_im.size} {raw_im.mode}")
+                continue
+            frame_hashes.add(raw_im.tobytes())
+            for cnt, rgba in (raw_im.getcolors(maxcolors=256 * 256) or []):
+                if rgba[3] > 0:
+                    opaque_colors.add(rgba[:3])
+        if len(frame_hashes) != 4:
+            errors.append(f"{sname}: expected 4 distinct animation frames, found {len(frame_hashes)}")
+        if len(opaque_colors) <= 50:
+            errors.append(f"{sname}: expected > 50 unique opaque colors (GBA-SRW quality), found {len(opaque_colors)}")
+    if len(errors) == _err_13:
+        print(f"  [OK] {len(era0_vehicles)} Era-0 vehicle _fire strips verified (4f 160x160 RGBA, origin=9 (80,145), >50 colors)")
+
+    # 14. scr_get_mech_barrel_socket() checks mech_type before id & covers all 12 veh_* types
+    _err_14 = len(errors)
+    anim_gml = open("scripts/scr_draw_animated_mobile_suit/scr_draw_animated_mobile_suit.gml", encoding="utf-8").read()
+    bsock_m = re.search(
+        r'function\s+scr_get_mech_barrel_socket\s*\([^)]*\)\s*\{(.*?)\n\}',
+        anim_gml,
+        re.DOTALL,
+    )
+    if not bsock_m:
+        errors.append("scr_draw_animated_mobile_suit.gml: could not locate scr_get_mech_barrel_socket()")
+    else:
+        bsock_body = re.sub(r'//.*', '', bsock_m.group(1))
+        sid_hdr = bsock_body.split("var _mx_off")[0]
+        pos_mt = sid_hdr.find('"mech_type"')
+        pos_id = sid_hdr.find('"id"')
+        if pos_mt == -1 or (pos_id != -1 and pos_mt > pos_id):
+            errors.append("scr_get_mech_barrel_socket(): must resolve 'mech_type' before 'id'")
+        veh_branch_patterns = re.findall(r'string_pos\(\s*"([^"]+)"\s*,\s*_sid\s*\)\s*(?:>|!=)\s*0|_sid\s*==\s*"([^"]+)"', bsock_body)
+        branch_tokens = [a or b for a, b in veh_branch_patterns]
+        for vid in era0_vehicles:
+            if not any(tok in vid and len(tok) >= 4 and not vid.startswith(tok + "_") for tok in branch_tokens):
+                errors.append(f"scr_get_mech_barrel_socket(): missing barrel socket mapping for {vid}")
+
+        # Parse sequential if/else-if barrel socket branches to verify exact resolution & no shadowing
+        bs_rules = []
+        bpos = 0
+        while True:
+            bm = re.search(r'\b(?:else\s+)?if\s*\(', bsock_body[bpos:])
+            if not bm:
+                break
+            c_start = bpos + bm.end()
+            depth = 1
+            ci = c_start
+            while ci < len(bsock_body) and depth > 0:
+                if bsock_body[ci] == "(":
+                    depth += 1
+                elif bsock_body[ci] == ")":
+                    depth -= 1
+                ci += 1
+            cond_str = bsock_body[c_start:ci - 1]
+            if "_sid" in cond_str:
+                blk_m = re.match(r'\s*\{([^}]*)\}', bsock_body[ci:])
+                if blk_m:
+                    blk = blk_m.group(1)
+                    mx_m = re.search(r'_mx_off\s*=\s*(-?\d+)', blk)
+                    my_m = re.search(r'_my_off\s*=\s*(-?\d+)', blk)
+                    if mx_m and my_m:
+                        bs_rules.append((cond_str, (int(mx_m.group(1)), int(my_m.group(1)))))
+            bpos = ci
+
+        def resolve_barrel_socket(sid_str):
+            for c_str, coords in bs_rules:
+                expr = c_str
+                expr = re.sub(r'string_pos\(\s*"([^"]+)"\s*,\s*_sid\s*\)\s*(?:>|!=)\s*0',
+                              lambda m: repr(m.group(1) in sid_str), expr)
+                expr = re.sub(r'_sid\s*==\s*"([^"]+)"',
+                              lambda m: repr(sid_str == m.group(1)), expr)
+                expr = expr.replace("&&", " and ").replace("||", " or ").replace("!", " not ")
+                if not re.fullmatch(r'[\s()A-Za-z]+', expr):
+                    continue
+                try:
+                    if eval(expr, {"__builtins__": {}}, {}):
+                        return coords
+                except Exception:
+                    continue
+            return None
+
+        marauder_coords = resolve_barrel_socket("ms_syndicate_marauder_02")
+        if marauder_coords != (43, -93):
+            errors.append(
+                f"scr_get_mech_barrel_socket('ms_syndicate_marauder_02'): expected (43, -93) (not shadowed by hyena), got {marauder_coords}"
+            )
+        for req_sid in [
+            "custom_biped", "custom_hover", "custom_aero",
+            "vanguard_heavy", "ghost_sniper", "pmc_01", "pmc_04",
+            "ms_syndicate_scrapper_01", "ms_colony_sylph_01",
+        ]:
+            if resolve_barrel_socket(req_sid) is None:
+                errors.append(f"scr_get_mech_barrel_socket('{req_sid}'): falls through to default without an explicit socket branch")
+    if len(errors) == _err_14:
+        print("  [OK] scr_get_mech_barrel_socket() mech_type-first, 12 veh_*, marauder (43,-93) & custom/DB mappings verified")
+
+    # 15. All 28 Top-Down Unit Tokens (spr_tok_*) exist as 48x48 RGBA with origin=9 (24,24)
+    _err_15 = len(errors)
+    expected_tokens = [
+        "spr_tok_aether", "spr_tok_ballista", "spr_tok_bloodhound", "spr_tok_cassian",
+        "spr_tok_centurion", "spr_tok_chronos", "spr_tok_gorgon", "spr_tok_hyena",
+        "spr_tok_iron_reaver", "spr_tok_ironclad", "spr_tok_kage", "spr_tok_kamaitachi",
+        "spr_tok_kepler", "spr_tok_marauder", "spr_tok_martian_seeker", "spr_tok_muramasa",
+        "spr_tok_oberon", "spr_tok_pmc_aegis_visor", "spr_tok_pmc_colossus_forge",
+        "spr_tok_pmc_stratos_vector", "spr_tok_ronin", "spr_tok_siegebreaker",
+        "spr_tok_takahashi", "spr_tok_tessen", "spr_tok_titan_proto", "spr_tok_trenchcoat",
+        "spr_tok_vandal", "spr_tok_zephyr",
+    ]
+    for tname in expected_tokens:
+        tdir = os.path.join("sprites", tname)
+        tyy = os.path.join(tdir, f"{tname}.yy")
+        if not os.path.exists(tyy):
+            errors.append(f"{tname}: missing sprite metadata {tyy}")
+            continue
+        tdata = load_yy(tyy)
+        tseq = tdata.get("sequence", {})
+        if tdata.get("origin") != 9 or tseq.get("xorigin") != 24 or tseq.get("yorigin") != 24:
+            errors.append(
+                f"{tname}: expected origin=9 (24, 24), got origin={tdata.get('origin')} ({tseq.get('xorigin')}, {tseq.get('yorigin')})"
+            )
+        tframes = [f["name"] for f in tdata.get("frames", [])]
+        if len(tframes) != 1:
+            errors.append(f"{tname}: expected 1 frame, found {len(tframes)}")
+            continue
+        tpng = os.path.join(tdir, f"{tframes[0]}.png")
+        if not os.path.exists(tpng):
+            errors.append(f"{tname}: missing frame PNG {tpng}")
+            continue
+        tim = Image.open(tpng)
+        if tim.mode != "RGBA" or tim.size != (48, 48):
+            errors.append(f"{tname}: expected 48x48 RGBA, got {tim.size} {tim.mode}")
+    if len(errors) == _err_15:
+        print(f"  [OK] {len(expected_tokens)} spr_tok_* tokens verified (48x48 RGBA, origin=9 (24,24))")
+
+    # 16. obj_BattleManager get_unit_token_sprite canonical DB ID resolution & precedence
+    _err_16 = len(errors)
+    bm_create = open("objects/obj_BattleManager/Create_0.gml", encoding="utf-8").read()
+    tok_fn_m = re.search(r'get_unit_token_sprite\s*=\s*function\(_u\)\s*\{(.*?)\n\};', bm_create, re.DOTALL)
+    if not tok_fn_m:
+        errors.append("objects/obj_BattleManager/Create_0.gml: could not locate get_unit_token_sprite")
+    else:
+        tok_body = re.sub(r'//.*', '', tok_fn_m.group(1))
+        # Parse sequential if (...) return <spr>; statements via balanced parenthesis scanning
+        tok_rules = []
+        pos = 0
+        while True:
+            im_m = re.search(r'\b(?:else\s+)?if\s*\(', tok_body[pos:])
+            if not im_m:
+                break
+            c_start = pos + im_m.end()
+            depth = 1
+            ci = c_start
+            while ci < len(tok_body) and depth > 0:
+                if tok_body[ci] == "(":
+                    depth += 1
+                elif tok_body[ci] == ")":
+                    depth -= 1
+                ci += 1
+            cond_str = tok_body[c_start:ci - 1]
+            ret_m = re.match(r'\s*\{?\s*return\s+([A-Za-z0-9_]+)\s*;', tok_body[ci:])
+            if ret_m:
+                tok_rules.append((cond_str, ret_m.group(1)))
+            pos = ci
+
+        def eval_tok_cond(cond_str, unit_type, lin=-1):
+            expr = cond_str
+            expr = re.sub(r'string_copy\(\s*_type\s*,\s*1\s*,\s*4\s*\)\s*==\s*"([^"]+)"',
+                          lambda m: repr(unit_type[:4] == m.group(1)), expr)
+            expr = re.sub(r'string_pos\(\s*"([^"]+)"\s*,\s*_type\s*\)\s*(?:>|!=)\s*0',
+                          lambda m: repr(m.group(1) in unit_type), expr)
+            expr = re.sub(r'_type\s*==\s*"([^"]+)"',
+                          lambda m: repr(unit_type == m.group(1)), expr)
+            expr = re.sub(r'_lin\s*==\s*(-?\d+)',
+                          lambda m: repr(lin == int(m.group(1))), expr)
+            expr = expr.replace("&&", " and ").replace("||", " or ").replace("!", " not ")
+            if not re.fullmatch(r'[\s()A-Za-z]+', expr):
+                return False
+            try:
+                return bool(eval(expr, {"__builtins__": {}}, {}))
+            except Exception:
+                return False
+
+        def resolve_token(unit_type):
+            for c_str, ret_spr in tok_rules:
+                if eval_tok_cond(c_str, unit_type, -1):
+                    return ret_spr
+            return "get_unit_sprite"
+
+        expected_tok_cases = [
+            ("ms_terran_centurion_02", "spr_tok_centurion"),
+            ("ms_colony_aether_01", "spr_tok_aether"),
+            ("ms_syndicate_scrapper_01", "spr_tok_vandal"),
+            ("scrapper_brawler", "spr_tok_ballista"),
+            ("ms_zaibatsu_muramasa_03", "spr_tok_muramasa"),
+            ("ms_martian_seeker_01", "spr_tok_martian_seeker"),
+            ("custom_biped", "spr_tok_pmc_aegis_visor"),
+            ("custom_tread", "spr_tok_ballista"),
+            ("ms_colony_sylph_01", "spr_tok_zephyr"),
+            ("hyena", "spr_tok_hyena"),
+            ("vanguard_heavy", "spr_tok_pmc_aegis_visor"),
+            ("bp_player_vanguard_heavy", "spr_tok_pmc_aegis_visor"),
+            ("ghost_sniper", "spr_tok_kepler"),
+            ("bp_player_ghost_sniper", "spr_tok_kepler"),
+            ("pmc_04", "spr_tok_muramasa"),
+        ]
+        for uid, expected_spr in expected_tok_cases:
+            got_spr = resolve_token(uid)
+            if got_spr != expected_spr:
+                errors.append(f"get_unit_token_sprite('{uid}'): expected {expected_spr}, resolved {got_spr}")
+
+        # Verify scrapper_01 / scrapper_brawler precedence before hyena / scrapper
+        idx_s01 = next((i for i, (c, _) in enumerate(tok_rules) if "scrapper_01" in c), -1)
+        idx_sb = next((i for i, (c, _) in enumerate(tok_rules) if "scrapper_brawler" in c), -1)
+        idx_hy = next((i for i, (c, _) in enumerate(tok_rules) if '"hyena"' in c or '"scrapper"' in c), -1)
+        if idx_s01 == -1 or idx_sb == -1 or idx_hy == -1 or not (idx_s01 < idx_hy and idx_sb < idx_hy):
+            errors.append(
+                f"get_unit_token_sprite(): scrapper_01 ({idx_s01}) and scrapper_brawler ({idx_sb}) must precede hyena/scrapper ({idx_hy})"
+            )
+    if len(errors) == _err_16:
+        print("  [OK] get_unit_token_sprite canonical DB ID resolution & precedence verified")
+
+    # 17. Characters Roster parity (207 figures) & Stage 2B portrait assignments
+    _err_17 = len(errors)
+    stage2b_portraits = {
+        "pilot_colony_elysium_zero": "spr_portrait_elysium",
+        "char_syndicate_torval": "spr_portrait_torval",
+        "char_zaibatsu_shiro_kuroda": "spr_portrait_kuroda",
+    }
+    for rpath in ["datafiles/characters_roster.json", "characters_roster.json"]:
+        if not os.path.exists(rpath):
+            errors.append(f"Missing roster file: {rpath}")
+            continue
+        rdata = json.load(open(rpath, encoding="utf-8"))
+        chars = rdata.get("characters", [])
+        if rdata.get("total_figures") != 207 or len(chars) != 207:
+            errors.append(f"{rpath}: expected total_figures=207 and 207 entries, got total_figures={rdata.get('total_figures')} len={len(chars)}")
+        cmap = {c.get("id"): c.get("portrait_asset") for c in chars}
+        for cid, expected_port in stage2b_portraits.items():
+            if cmap.get(cid) != expected_port:
+                errors.append(f"{rpath}: {cid} expected portrait '{expected_port}', got '{cmap.get(cid)}'")
+    if len(errors) == _err_17:
+        print("  [OK] characters_roster.json (root & datafiles) 207-figure parity & Stage 2B portraits verified")
+
+    # 18. Zero non-Latin1 (ord > 255) characters in obj_BattleManager Step_0, Draw_0, and Draw_64 code/string literals
+    _err_18 = len(errors)
+
+    def strip_gml_line_comment(line):
+        in_str = False
+        i = 0
+        while i < len(line):
+            ch = line[i]
+            if ch == "\\" and in_str:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = not in_str
+            elif not in_str and ch == "/" and i + 1 < len(line) and line[i + 1] == "/":
+                return line[:i]
+            i += 1
+        return line
+
+    for bm_path in [
+        "objects/obj_BattleManager/Step_0.gml",
+        "objects/obj_BattleManager/Draw_0.gml",
+        "objects/obj_BattleManager/Draw_64.gml",
+    ]:
+        with open(bm_path, encoding="utf-8") as bf:
+            for lno, raw_ln in enumerate(bf, 1):
+                code_part = strip_gml_line_comment(raw_ln)
+                non_latin1 = [f"U+{ord(ch):04X}" for ch in code_part if ord(ch) > 255]
+                if non_latin1:
+                    errors.append(f"{bm_path}:{lno}: non-Latin1 glyph(s) {non_latin1} in code/string literal")
+    if len(errors) == _err_18:
+        print("  [OK] obj_BattleManager/{Step_0,Draw_0,Draw_64}.gml zero non-Latin1 glyphs verified")
 
     if errors:
         print("\nRELEASE READINESS FAILED:")

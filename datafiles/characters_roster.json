@@ -6282,7 +6282,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_cassian"
+      "portrait_asset": "spr_portrait_elysium"
     },
     {
       "id": "char_colony_dr_arundel",
@@ -7301,7 +7301,7 @@
           "faction_syndicate": "Canonical high command leader loyal to the state apparatus."
         }
       },
-      "portrait_asset": "spr_portrait_cruz"
+      "portrait_asset": "spr_portrait_torval"
     },
     {
       "id": "char_syndicate_tito_cruz",
@@ -11114,7 +11114,7 @@
           "faction_zaibatsu": "Canonical high command leader loyal to the state apparatus."
         }
       },
-      "portrait_asset": "spr_portrait_renzo"
+      "portrait_asset": "spr_portrait_kuroda"
     },
     {
       "id": "pilot_zaibatsu_null07",

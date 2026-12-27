@@ -673,7 +673,7 @@ if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit
             draw_circle(_tx, _cy_mid, 2.5 * zoom, false);
 
             // Telemetry Salvo Badge
-            var _hdr_str = (_fp.unit_count > 0) ? ("▲ [LOCK] SALVO: " + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS") : "▲ [OUT OF RANGE / AP]";
+            var _hdr_str = (_fp.unit_count > 0) ? ("^ [LOCK] SALVO: " + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS") : "^ [OUT OF RANGE / AP]";
             var _col_hdr = (_fp.unit_count > 0) ? make_color_rgb(255, 215, 60) : make_color_rgb(180, 180, 180);
             var _tw = 110.0 * zoom;
             var _th = 15.0 * zoom;

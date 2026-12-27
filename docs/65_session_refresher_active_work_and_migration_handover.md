@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 4.1.0 (Updated 2026-12-27 — Branch: `master` @ `[Machine-B]` Priorities 1–4)  
+**Document Version:** 4.2.0 (Updated 2026-12-27 — Branch: `master` @ `[Machine-B]` Open-Item Polish & Era-0 Vehicle Repair)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -9,7 +9,7 @@
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
-### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `a5e0c24` + M4)
+### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `2f5490b` + Open-Item Polish)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
    * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
 2. **`ad67cc6` — GBA-SRW Combat Juice (`obj_BattleManager`):**
@@ -32,7 +32,12 @@
    * **Priority 1 (`f4cff1c`):** Full Wave B + C 100% Original-IP GBA-SRW Art Sprint (all 23/23 rival & flagship idle sprites + 21/21 `_back_idle`s + `spr_ms_martian_seeker_idle_strip4.png` + 4 Stage 2B `200×200` Gate 5 audited portraits `briggs`/`zhao`/`jackal`/`jin` + `characters_roster.json` / `scr_nemesis_system.gml` / `scr_mobile_suit_database.gml` wiring + `docs/art_showcase/` 2× GIF/PNG exports).
    * **Priority 2 (`cd9a6da`):** Audio hook & `.yy` metadata verification (all 6 `bgm_*` streamed `compression: 3`, `preload: false`; added `audience_faction_f` + `audio_exists()` guards in `scr_audio_manager.gml`; no synthesis).
    * **Priority 3 (`a5e0c24`):** Clean Proton `GMAssetCompiler.exe` compile (`COMPILE_EXIT=0`) + live multi-turn Wave 2 `Runner.exe` playtest & Blind-Tester audit (`0` Code Errors, clean `boot_log.txt`, 3 runtime crash fixes + UI/ASCII glyph polish, untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` & standalone `IronVanguard.exe` smoke test).
-   * **Priority 4 (M4):** Upgraded all 21 multi-frame 4-frame `160×160` `_fire*` / `_attack_*` / `_hit_kinetic` combat strips across the 3 PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) + Wave B Core 4 (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`), polished `spr_ms_pmc_stratos_vector` crest per Gate 5, registered `spr_ms_pmc_stratos_vector_hit_kinetic` & `spr_ms_martian_seeker_attack_melee` in `MechMakerConcept.yyp`, and fixed combat lookup / `_has_bespoke_fire_spr` / `obj_DebugManager` hit-sprite wiring.
+   * **Priority 4 (`2f5490b`):** Upgraded all 21 multi-frame 4-frame `160×160` `_fire*` / `_attack_*` / `_hit_kinetic` combat strips across the 3 PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) + Wave B Core 4 (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`), polished `spr_ms_pmc_stratos_vector` crest per Gate 5, registered `spr_ms_pmc_stratos_vector_hit_kinetic` & `spr_ms_martian_seeker_attack_melee` in `MechMakerConcept.yyp`, and fixed combat lookup / `_has_bespoke_fire_spr` / `obj_DebugManager` hit-sprite wiring.
+7. **`[Machine-B]` Open-Item Polish & Era-0 Vehicle Repair (Current Delivery):**
+   * **Era-0 Vehicle `_fire` Parity & Barrel Sockets:** Upgraded 8 legacy Era-0 vehicle `_fire` strips (`spr_veh_terran_skyhammer_fire`, `spr_veh_terran_sabre_fire`, `spr_veh_colony_stiletto_fire`, `spr_veh_colony_dart_fire`, `spr_veh_syndicate_chopper_fire`, `spr_veh_syndicate_bomber_fire`, `spr_veh_zaibatsu_rotor_fire`, `spr_veh_zaibatsu_drone_jet_fire`) to 4-frame `160×160` GBA-SRW strips (`origin=(80, 145)`) achieving `12/12` Era-0 vehicle `_fire` parity; updated `scr_get_mech_barrel_socket()` (`mech_type`-first resolution, 12 `veh_*` sockets, and `ms_syndicate_marauder_02` precedence fix before `hyena`).
+   * **Top-Down Hex Token Audit & Lookup (`28/28`):** Upgraded 23 `spr_tok_*` `48×48` tokens (including 6 Gate-5 IP fixes + 4 normalized `origin=9` `(24, 24)`) and hardened `get_unit_token_sprite()` in `obj_BattleManager/Create_0.gml` for canonical DB IDs and custom/player blueprint aliases.
+   * **Portraits, Roster Sync & ASCII Hygiene:** Wired Stage 2B portrait assignments (`elysium`, `torval`, `kuroda`) across synced 207-entry `datafiles/characters_roster.json` & `characters_roster.json`, and cleaned non-Latin1 characters out of `obj_BattleManager` (`Step_0.gml`, `Draw_0.gml`, `Draw_64.gml`).
+   * **Regression & Live Proton Verification:** Added `tools/test_release_readiness.py` Checks 13–18 (10/10 QA suites passing), wiped `GMS2CACHE/MechMakerC_8956F5AE`, compiled `MechMakerConcept.win` via Proton `GMAssetCompiler.exe` (`COMPILE_EXIT=0`), and verified full live `Runner.exe` hex combat & `S-10 Dart` Era-0 clash with `0` `Code Error` popups.
 
 ### 🧱 Earlier Shipped Beta / 1.0 Foundations (Already Live on `master`)
 * **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Crucible Alchemy:** Full cold-boot Title Screen (`dev_fast_boot_to_war_map = false`), `0` starting mechs → Cold-Start Crucible → Bay 1 assembly → Pirate Boarding Defense → 3-way Superpower Trial summon; plus Discovery Codex `[RE-COOK]`, 4 Quench Baths, 118-Element Rare Dopants, Stat-Threshold Trait Synthesizer, Custom Naming, Patent Royalties, and 3 Spec Tenders (`scr_save_system` persistent).

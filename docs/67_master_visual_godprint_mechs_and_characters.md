@@ -106,11 +106,14 @@ All 7 flagship & PMC units below now feature cohesive, 100% Original-IP 4-frame 
 * **RS-H12 Hyena (`ms_syndicate_hyena_12`):** `spr_ms_hyena_fire_flak`, `spr_ms_hyena_attack_claw`, `spr_ms_hyena_hit_kinetic`
 * **THS-01 Cryo-Seeker / Martian Seeker (`ms_martian_seeker_01`):** `spr_ms_martian_seeker_fire` *(3/4 front-right facing, `yorigin=145`)*, `spr_ms_martian_seeker_attack_melee` *(newly created & registered in `.yyp`)*, `spr_ms_martian_seeker_hit_kinetic` *(3/4 front-right facing, `yorigin=145`)*
 
-### G. Conventional Era-0 Support Vehicles
-* **Terran:** `T-720 Mammoth Tank`, `UH-44 Skyhammer Gunship`, `A-14 Sabre Strike Jet`
-* **Colony:** `K-4 Stiletto Skimmer`, `V-88 Valkyrie Tilt-Rotor`, `S-10 Dart Interceptor`
-* **Syndicate:** `SCR-T01 Rustfang Technical`, `H-09 Buzzsaw Chopper`, `Scrap Bomber`
-* **Zaibatsu:** `Cyber-Tank`, `Security VTOL`, `Interceptor Drone`
+### G. Conventional Era-0 Support Vehicles & Top-Down Tactical Tokens (`12/12` + `28/28`)
+* **Era-0 Vehicle Sprite Parity (`12/12` `_idle` + `12/12` `_fire`):** All 12 Era-0 conventional vehicles now have matching `160×160` GBA-SRW `_idle` AND 4-frame `640×160` `_fire` strips (`origin=9` `(80, 145)`, transparent RGBA, barrel-aligned muzzle flashes, zero legacy placeholders):
+  * **Terran:** `T-720 Mammoth Tank` (`spr_veh_terran_tank_*`), `UH-44 Skyhammer Gunship` (`spr_veh_terran_skyhammer_*`), `A-14 Sabre Strike Jet` (`spr_veh_terran_sabre_*`)
+  * **Colony:** `K-4 Stiletto Skimmer` (`spr_veh_colony_stiletto_*`), `V-88 Valkyrie / Hovertank` (`spr_veh_colony_hovertank_*`), `S-10 Dart Hypersonic Interceptor` (`spr_veh_colony_dart_*`)
+  * **Syndicate:** `SCR-T01 Rustfang Technical` (`spr_veh_syndicate_technical_*`), `H-09 Buzzsaw Chopper` (`spr_veh_syndicate_chopper_*`), `Scrap Bomber` (`spr_veh_syndicate_bomber_*`)
+  * **Zaibatsu:** `Cyber-Tank` (`spr_veh_zaibatsu_tank_*`), `Security Tilt-Rotor VTOL` (`spr_veh_zaibatsu_rotor_*`), `Interceptor Drone UCAV` (`spr_veh_zaibatsu_drone_jet_*`)
+  * *Legacy Note:* The 12 `spr_veh_*_back_idle` strips remain legacy (used only if a vehicle is drawn facing away on the world map).
+* **Top-Down Tactical Hex Tokens (`28/28` `spr_tok_*`):** All 28 top-down tactical tokens are `48×48` RGBA sprites with normalized `origin=9` `(24, 24)` and Gate-5 IP originality audit verified across all player PMC lineages, Wave B/C rivals, and Martian Redoubt units.
 
 ---
 
