@@ -6840,6 +6840,29 @@ else if (active_tab == 1) {
                 draw_rectangle(_ph_x + 14, _py, _ph_x + _ph_lw - 14, _py + 64, true);
 
                 var _plt_ref = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? _plt);
+                var _hr_cid = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? "");
+                var _hr_prof = (_hr_cid != "") ? scr_ace_get_profile(_hr_cid) : undefined;
+                var _hr_sk = (_hr_cid != "") ? scr_ace_get_active_skill(_hr_cid) : undefined;
+                var _hr_au = (_hr_cid != "") ? scr_ace_get_passive_aura(_hr_cid) : undefined;
+                var _hr_has_ace = (is_struct(_hr_sk) || is_struct(_hr_au) || (is_struct(_hr_prof) && variable_struct_exists(_hr_prof, "ace_livery")));
+
+                if (_hr_has_ace) {
+                    var _hr_c1 = scr_ace_get_livery_color(_hr_cid);
+                    var _hr_c2 = c_silver;
+                    var _hr_c3 = c_aqua;
+                    if (is_struct(_hr_prof) && variable_struct_exists(_hr_prof, "ace_livery") && is_struct(_hr_prof.ace_livery)) {
+                        _hr_c1 = scr_ace_parse_hex_color(string(variable_struct_get(_hr_prof.ace_livery, "primary_hex") ?? "#FFFFFF"));
+                        _hr_c2 = scr_ace_parse_hex_color(string(variable_struct_get(_hr_prof.ace_livery, "trim_hex") ?? "#CCCCCC"));
+                        _hr_c3 = scr_ace_parse_hex_color(string(variable_struct_get(_hr_prof.ace_livery, "visor_hex") ?? "#00FFFF"));
+                    }
+                    draw_set_color(_hr_c1);
+                    draw_rectangle(_ph_x + 15, _py + 6, _ph_x + 19, _py + 22, false);
+                    draw_set_color(_hr_c2);
+                    draw_rectangle(_ph_x + 15, _py + 24, _ph_x + 19, _py + 40, false);
+                    draw_set_color(_hr_c3);
+                    draw_rectangle(_ph_x + 15, _py + 42, _ph_x + 19, _py + 58, false);
+                }
+
                 scr_draw_composite_portrait(_plt_ref, _ph_x + 20, _py + 6, 52, true, "");
 
                 var _rec_days = variable_struct_get(_plt, "recovery_days_left") ?? (variable_struct_get(_plt, "recovery_days") ?? 0);
@@ -6864,8 +6887,14 @@ else if (active_tab == 1) {
                     }
                 }
                 var _bond_badge = (_best_bond >= 3) ? (" [ACE CUSTOM BOND: " + string(_best_bond) + "s]") : (" | Bond: " + string(_best_bond) + "/3");
-                draw_set_color(_plt.is_ace ? make_color_rgb(110, 245, 165) : make_color_rgb(140, 175, 205));
-                var _lh3 = (_plt.is_ace ? ("ACE PERK: " + _plt.ace_perk) : ("XP:" + string(_plt.xp) + "/800 | Fat:" + string(floor(variable_struct_get(_plt, "fatigue") ?? 0)) + "%")) + _bond_badge;
+                var _hr_ace_tag = "";
+                if (is_struct(_hr_sk) || is_struct(_hr_au)) {
+                    _hr_ace_tag = (is_struct(_hr_sk) ? ("SKILL: " + string(_hr_sk.name)) : "") + ((is_struct(_hr_sk) && is_struct(_hr_au)) ? " | " : "") + (is_struct(_hr_au) ? ("AURA: " + string(_hr_au.name)) : "");
+                }
+                draw_set_color((_hr_ace_tag != "") ? make_color_rgb(110, 240, 225) : (_plt.is_ace ? make_color_rgb(110, 245, 165) : make_color_rgb(140, 175, 205)));
+                var _lh3 = (_hr_ace_tag != "")
+                    ? (_hr_ace_tag + (_plt.is_ace ? (" | PERK: " + _plt.ace_perk) : "") + _bond_badge)
+                    : ((_plt.is_ace ? ("ACE PERK: " + _plt.ace_perk) : ("XP:" + string(_plt.xp) + "/800 | Fat:" + string(floor(variable_struct_get(_plt, "fatigue") ?? 0)) + "%")) + _bond_badge);
                 var _lh3_sc = min(0.72, (_ph_lw - 100) / max(1, string_width(_lh3)));
                 draw_text_transformed(_ph_x + 82, _py + 45, _lh3, _lh3_sc, _lh3_sc, 0);
             }
@@ -8752,7 +8781,7 @@ else if (active_tab == 4) {
                 var _pris_list = (!is_undefined(_nem_mgr)) ? _nem_mgr.prisoner_list : [];
 
                 var _b_col_w = floor((_rw - 16) / 2);
-                var _b_col_h = 440;
+                var _b_col_h = 548;
                 var _b_y = _ry + 26;
 
                 // --- LEFT BOX: ACTIVE NEMESIS HIT CONTRACTS / NAMED RIVAL DOSSIER ---
@@ -8766,32 +8795,330 @@ else if (active_tab == 4) {
                 var _rd_btn_w = 156;
                 var _rd_btn_x = _nl_x + _b_col_w - _rd_btn_w - 10;
                 var _rd_btn_y = _b_y + 8;
-                if (point_in_rectangle(_mx, _my, _rd_btn_x, _rd_btn_y, _rd_btn_x + _rd_btn_w, _rd_btn_y + 22) && _click) {
+                var _rd_hov = point_in_rectangle(_mx, _my, _rd_btn_x, _rd_btn_y, _rd_btn_x + _rd_btn_w, _rd_btn_y + 22);
+                if (_rd_hov && _click) {
                     rival_dossier_mode = !rival_dossier_mode;
                     scr_audio_play_ui("click");
                 }
-                scr_draw_snes_button(_rd_btn_x, _rd_btn_y, _rd_btn_w, 22, rival_dossier_mode ? "[HIT CONTRACTS]" : "[RIVAL DOSSIER]", make_color_rgb(255, 200, 70), false);
+                scr_draw_snes_button(_rd_btn_x, _rd_btn_y, _rd_btn_w, 22, rival_dossier_mode ? "[HIT CONTRACTS]" : "[RIVAL DOSSIER]", _rd_hov, false, make_color_rgb(255, 200, 70));
 
-                if (rival_dossier_mode && !is_undefined(_nem_mgr) && variable_instance_exists(_nem_mgr, "named_rivals")) {
+                if (rival_dossier_mode) {
+                    var _rd_total = array_length(iconic_ace_ids);
+                    var _rd_pages = max(1, ceil(_rd_total / 8));
+                    rival_dossier_page = clamp(rival_dossier_page, 0, _rd_pages - 1);
+                    rival_dossier_ace_idx = clamp(rival_dossier_ace_idx, 0, max(0, _rd_total - 1));
+                    rival_dossier_stage_idx = clamp(rival_dossier_stage_idx, 0, 6);
+
+                    var _rd_hdr_title = "FACTION RIVAL DOSSIER (" + string(_rd_total) + " ACES)";
+                    var _rd_hdr_sc = min(0.86, (_b_col_w - _rd_btn_w - 30) / max(1, string_width(_rd_hdr_title)));
                     draw_set_color(make_color_rgb(255, 210, 80));
-                    draw_text_transformed(_nl_x + 14, _b_y + 12, "FACTION RIVAL DOSSIER (5 ACES)", 0.88, 0.88, 0);
-                    var _rvs = _nem_mgr.named_rivals;
-                    for (var rdi = 0; rdi < min(5, array_length(_rvs)); rdi++) {
-                        var _rv = _rvs[rdi];
-                        var _ryd = _b_y + 42 + rdi * 76;
-                        draw_set_color(make_color_rgb(18, 22, 34));
-                        draw_rectangle(_nl_x + 12, _ryd, _nl_x + _b_col_w - 12, _ryd + 68, false);
-                        draw_set_color((_rv.status == "RECRUITED") ? make_color_rgb(80, 220, 140) : make_color_rgb(220, 140, 60));
-                        draw_rectangle(_nl_x + 12, _ryd, _nl_x + _b_col_w - 12, _ryd + 68, true);
+                    draw_text_transformed(_nl_x + 12, _b_y + 11, _rd_hdr_title, _rd_hdr_sc, _rd_hdr_sc, 0);
 
-                        draw_set_color(make_color_rgb(255, 215, 80));
-                        draw_text_transformed(_nl_x + 20, _ryd + 6, _rv.name + " [" + _rv.callsign + "] // " + scr_faction_display_label(_rv.faction_id), 0.82, 0.82, 0);
-                        draw_set_color(make_color_rgb(175, 210, 240));
-                        draw_text_transformed(_nl_x + 20, _ryd + 26, "Rig (Era " + string(_rv.era_tier) + "): " + _rv.signature_chassis_tiers[_rv.era_tier] + " | Scars: " + string(_rv.scarred_count), 0.76, 0.76, 0);
-                        var _vend_txt = (_rv.vendetta_pilot_name != "") ? ("VENDETTA -> " + _rv.vendetta_pilot_name) : "No Personal Vendetta";
-                        draw_set_color((_rv.vendetta_pilot_name != "") ? make_color_rgb(255, 100, 100) : make_color_rgb(140, 175, 200));
-                        draw_text_transformed(_nl_x + 20, _ryd + 46, "Status: " + _rv.status + " | " + _vend_txt, 0.74, 0.74, 0);
+                    // --- 16 ICONIC ACE SELECTOR STRIP (8 PER PAGE: 2 ROWS X 4 PILLS + PAGE ARROWS) ---
+                    var _rd_pw = 136;
+                    var _rd_ph = 25;
+                    for (var _rd_pi = 0; _rd_pi < 8; _rd_pi++) {
+                        var _rd_p_idx = rival_dossier_page * 8 + _rd_pi;
+                        if (_rd_p_idx >= _rd_total) break;
+
+                        var _rd_px = _nl_x + 10 + (_rd_pi mod 4) * (_rd_pw + 4);
+                        var _rd_py = _b_y + 36 + floor(_rd_pi / 4) * (_rd_ph + 3);
+                        var _rd_p_id = iconic_ace_ids[_rd_p_idx];
+                        var _rd_p_prof = scr_ace_get_profile(_rd_p_id);
+                        var _rd_p_sel = (_rd_p_idx == rival_dossier_ace_idx);
+                        var _rd_p_hov = point_in_rectangle(_mx, _my, _rd_px, _rd_py, _rd_px + _rd_pw, _rd_py + _rd_ph);
+
+                        if (_rd_p_hov && _click) {
+                            rival_dossier_ace_idx = _rd_p_idx;
+                            rival_dossier_wire_idx = 0;
+                            scr_audio_play_ui("click");
+                        }
+
+                        draw_set_color(_rd_p_sel ? make_color_rgb(38, 52, 76) : (_rd_p_hov ? make_color_rgb(26, 36, 52) : make_color_rgb(18, 24, 34)));
+                        draw_rectangle(_rd_px, _rd_py, _rd_px + _rd_pw, _rd_py + _rd_ph, false);
+                        draw_set_color(_rd_p_sel ? make_color_rgb(255, 210, 80) : (_rd_p_hov ? make_color_rgb(100, 210, 255) : make_color_rgb(50, 65, 88)));
+                        draw_rectangle(_rd_px, _rd_py, _rd_px + _rd_pw, _rd_py + _rd_ph, true);
+
+                        // Miniature 3-block livery color pip
+                        var _rd_p_c1 = scr_ace_get_livery_color(_rd_p_id);
+                        var _rd_p_c2 = c_silver;
+                        var _rd_p_c3 = c_aqua;
+                        if (is_struct(_rd_p_prof) && variable_struct_exists(_rd_p_prof, "ace_livery") && is_struct(_rd_p_prof.ace_livery)) {
+                            _rd_p_c1 = scr_ace_parse_hex_color(string(variable_struct_get(_rd_p_prof.ace_livery, "primary_hex") ?? "#FFFFFF"));
+                            _rd_p_c2 = scr_ace_parse_hex_color(string(variable_struct_get(_rd_p_prof.ace_livery, "trim_hex") ?? "#CCCCCC"));
+                            _rd_p_c3 = scr_ace_parse_hex_color(string(variable_struct_get(_rd_p_prof.ace_livery, "visor_hex") ?? "#00FFFF"));
+                        }
+                        draw_set_color(_rd_p_c1);
+                        draw_rectangle(_rd_px + 4, _rd_py + 4, _rd_px + 8, _rd_py + 9, false);
+                        draw_set_color(_rd_p_c2);
+                        draw_rectangle(_rd_px + 4, _rd_py + 10, _rd_px + 8, _rd_py + 15, false);
+                        draw_set_color(_rd_p_c3);
+                        draw_rectangle(_rd_px + 4, _rd_py + 16, _rd_px + 8, _rd_py + 21, false);
+
+                        var _rd_p_lbl = "#" + string(_rd_p_idx + 1) + " " + (is_struct(_rd_p_prof) ? string(variable_struct_get(_rd_p_prof, "callsign") ?? (variable_struct_get(_rd_p_prof, "name") ?? _rd_p_id)) : _rd_p_id);
+                        var _rd_p_lsc = min(0.70, (_rd_pw - 16) / max(1, string_width(_rd_p_lbl)));
+                        draw_set_color(_rd_p_sel ? make_color_rgb(255, 235, 130) : (_rd_p_hov ? c_white : make_color_rgb(190, 210, 235)));
+                        draw_text_transformed(_rd_px + 12, _rd_py + floor((_rd_ph - string_height("A") * _rd_p_lsc) * 0.5), _rd_p_lbl, _rd_p_lsc, _rd_p_lsc, 0);
                     }
+
+                    // Page controls (< P1/2 >)
+                    var _rd_pg_x = _nl_x + 570;
+                    var _rd_pg_prev_hov = point_in_rectangle(_mx, _my, _rd_pg_x, _b_y + 36, _rd_pg_x + 26, _b_y + 61);
+                    var _rd_pg_next_hov = point_in_rectangle(_mx, _my, _rd_pg_x + 29, _b_y + 36, _rd_pg_x + 55, _b_y + 61);
+                    if (_rd_pg_prev_hov && _click) {
+                        rival_dossier_page = (rival_dossier_page <= 0) ? (_rd_pages - 1) : (rival_dossier_page - 1);
+                        scr_audio_play_ui("click");
+                    }
+                    if (_rd_pg_next_hov && _click) {
+                        rival_dossier_page = (rival_dossier_page + 1 >= _rd_pages) ? 0 : (rival_dossier_page + 1);
+                        scr_audio_play_ui("click");
+                    }
+                    draw_set_color(_rd_pg_prev_hov ? make_color_rgb(42, 60, 84) : make_color_rgb(22, 30, 44));
+                    draw_rectangle(_rd_pg_x, _b_y + 36, _rd_pg_x + 26, _b_y + 61, false);
+                    draw_set_color(_rd_pg_prev_hov ? make_color_rgb(110, 220, 255) : make_color_rgb(70, 90, 120));
+                    draw_rectangle(_rd_pg_x, _b_y + 36, _rd_pg_x + 26, _b_y + 61, true);
+                    draw_set_color(c_white);
+                    draw_set_halign(fa_center);
+                    draw_text_transformed(_rd_pg_x + 13, _b_y + 42, "<", 0.85, 0.85, 0);
+
+                    draw_set_color(_rd_pg_next_hov ? make_color_rgb(42, 60, 84) : make_color_rgb(22, 30, 44));
+                    draw_rectangle(_rd_pg_x + 29, _b_y + 36, _rd_pg_x + 55, _b_y + 61, false);
+                    draw_set_color(_rd_pg_next_hov ? make_color_rgb(110, 220, 255) : make_color_rgb(70, 90, 120));
+                    draw_rectangle(_rd_pg_x + 29, _b_y + 36, _rd_pg_x + 55, _b_y + 61, true);
+                    draw_set_color(c_white);
+                    draw_text_transformed(_rd_pg_x + 42, _b_y + 42, ">", 0.85, 0.85, 0);
+
+                    draw_set_color(make_color_rgb(16, 22, 32));
+                    draw_rectangle(_rd_pg_x, _b_y + 64, _rd_pg_x + 55, _b_y + 89, false);
+                    draw_set_color(make_color_rgb(55, 75, 100));
+                    draw_rectangle(_rd_pg_x, _b_y + 64, _rd_pg_x + 55, _b_y + 89, true);
+                    var _rd_pg_lbl = "P" + string(rival_dossier_page + 1) + "/" + string(_rd_pages);
+                    draw_set_color(make_color_rgb(255, 210, 80));
+                    draw_text_transformed(_rd_pg_x + 27, _b_y + 70, _rd_pg_lbl, 0.76, 0.76, 0);
+                    draw_set_halign(fa_left);
+
+                    // --- RICH ACE INTEL CARD ---
+                    var _rd_ace_id = (_rd_total > 0) ? iconic_ace_ids[rival_dossier_ace_idx] : "";
+                    var _rd_prof = scr_ace_get_profile(_rd_ace_id);
+                    var _rd_name = is_struct(_rd_prof) ? string(variable_struct_get(_rd_prof, "name") ?? _rd_ace_id) : _rd_ace_id;
+                    var _rd_callsign = is_struct(_rd_prof) ? string(variable_struct_get(_rd_prof, "callsign") ?? "ACE") : "ACE";
+                    var _rd_fac = is_struct(_rd_prof) ? string(variable_struct_get(_rd_prof, "faction_id") ?? (variable_struct_get(_rd_prof, "faction") ?? "independent")) : "independent";
+                    var _rd_tier = is_struct(_rd_prof) ? (variable_struct_get(_rd_prof, "tier") ?? 3) : 3;
+                    var _rd_chassis = is_struct(_rd_prof) ? string(variable_struct_get(_rd_prof, "preferred_chassis") ?? "None") : "None";
+                    var _rd_chassis_lbl = (_rd_chassis == "" || _rd_chassis == "None") ? "COMMAND PROXY" : _rd_chassis;
+                    var _rd_role = is_struct(_rd_prof) ? string(variable_struct_get(_rd_prof, "role") ?? "ICONIC FACTION ACE") : "ICONIC FACTION ACE";
+
+                    var _rd_card_x = _nl_x + 10;
+                    var _rd_card_y = _b_y + 94;
+                    var _rd_card_w = _b_col_w - 20;
+                    var _rd_card_h = 446;
+                    draw_set_color(make_color_rgb(15, 20, 30));
+                    draw_rectangle(_rd_card_x, _rd_card_y, _rd_card_x + _rd_card_w, _rd_card_y + _rd_card_h, false);
+                    draw_set_color(make_color_rgb(65, 88, 120));
+                    draw_rectangle(_rd_card_x, _rd_card_y, _rd_card_x + _rd_card_w, _rd_card_y + _rd_card_h, true);
+
+                    // ROW A: Portrait (68x68) + Identity & 3-Block Livery Swatch + Tinted Mini Silhouette (72x68)
+                    var _rd_cx = _rd_card_x + 8;
+                    var _rd_cw = _rd_card_w - 16;
+                    scr_draw_composite_portrait(_rd_prof, _rd_cx, _rd_card_y + 8, 68, true, "");
+                    ace_draw_mini_silhouette(_rd_card_x + _rd_card_w - 80, _rd_card_y + 8, 72, 68, _rd_ace_id, _rd_chassis);
+
+                    var _rd_mid_x = _rd_cx + 76;
+                    var _rd_mid_w = _rd_card_w - 172;
+                    var _rd_title = _rd_name + " [" + _rd_callsign + "]";
+                    var _rd_tsc = min(0.86, _rd_mid_w / max(1, string_width(_rd_title)));
+                    draw_set_color(make_color_rgb(255, 220, 90));
+                    draw_text_transformed(_rd_mid_x, _rd_card_y + 8, _rd_title, _rd_tsc, _rd_tsc, 0);
+
+                    var _rd_meta = scr_faction_display_label(_rd_fac) + " // TIER " + string(_rd_tier) + " // RIG: " + _rd_chassis_lbl;
+                    var _rd_msc = min(0.76, _rd_mid_w / max(1, string_width(_rd_meta)));
+                    draw_set_color(make_color_rgb(155, 220, 255));
+                    draw_text_transformed(_rd_mid_x, _rd_card_y + 26, _rd_meta, _rd_msc, _rd_msc, 0);
+
+                    // Optional live campaign telemetry if matched in obj_NemesisManager.named_rivals
+                    var _rd_live_rv = undefined;
+                    if (!is_undefined(_nem_mgr) && variable_instance_exists(_nem_mgr, "named_rivals") && is_array(_nem_mgr.named_rivals)) {
+                        for (var _rd_nri = 0; _rd_nri < array_length(_nem_mgr.named_rivals); _rd_nri++) {
+                            var _rd_nrv = _nem_mgr.named_rivals[_rd_nri];
+                            if (is_struct(_rd_nrv) && scr_ace_resolve_char_id(string(variable_struct_get(_rd_nrv, "pilot_id") ?? "")) == scr_ace_resolve_char_id(_rd_ace_id)) {
+                                _rd_live_rv = _rd_nrv;
+                                break;
+                            }
+                        }
+                    }
+                    var _rd_telem = _rd_role;
+                    var _rd_tel_col = make_color_rgb(165, 188, 215);
+                    if (is_struct(_rd_live_rv)) {
+                        var _rd_vend = string(variable_struct_get(_rd_live_rv, "vendetta_pilot_name") ?? "");
+                        _rd_telem = "LIVE: Era " + string(variable_struct_get(_rd_live_rv, "era_tier") ?? 0) + " | Scars: " + string(variable_struct_get(_rd_live_rv, "scarred_count") ?? 0) + " | " + string(variable_struct_get(_rd_live_rv, "status") ?? "ACTIVE") + ((_rd_vend != "") ? (" | VENDETTA: " + _rd_vend) : "");
+                        _rd_tel_col = (_rd_vend != "") ? make_color_rgb(255, 115, 115) : make_color_rgb(110, 235, 165);
+                    }
+                    var _rd_telsc = min(0.72, _rd_mid_w / max(1, string_width(_rd_telem)));
+                    draw_set_color(_rd_tel_col);
+                    draw_text_transformed(_rd_mid_x, _rd_card_y + 42, _rd_telem, _rd_telsc, _rd_telsc, 0);
+
+                    ace_draw_livery_swatch(_rd_mid_x, _rd_card_y + 58, _rd_mid_w, 22, _rd_prof);
+
+                    // ROW B1: Active Ace Skill
+                    var _rd_sk = scr_ace_get_active_skill(_rd_ace_id);
+                    var _rd_sk_name = is_struct(_rd_sk) ? string(variable_struct_get(_rd_sk, "name") ?? "NONE") : "UNREGISTERED";
+                    var _rd_sk_trig = is_struct(_rd_sk) ? string(variable_struct_get(_rd_sk, "trigger") ?? "N/A") : "N/A";
+                    var _rd_sk_eff = is_struct(_rd_sk) ? string(variable_struct_get(_rd_sk, "effect_type") ?? "SPECIAL") : "SPECIAL";
+                    var _rd_sk_quote = is_struct(_rd_sk) ? string(variable_struct_get(_rd_sk, "cutin_quote") ?? "No tactical cut-in logged.") : "No tactical cut-in logged.";
+
+                    draw_set_color(make_color_rgb(18, 22, 34));
+                    draw_rectangle(_rd_cx, _rd_card_y + 88, _rd_cx + _rd_cw, _rd_card_y + 162, false);
+                    draw_set_color(make_color_rgb(215, 145, 55));
+                    draw_rectangle(_rd_cx, _rd_card_y + 88, _rd_cx + _rd_cw, _rd_card_y + 162, true);
+
+                    var _rd_sk_badge = "[ONCE/BATTLE] [" + _rd_sk_trig + "] [" + _rd_sk_eff + "]";
+                    var _rd_sk_bsc = min(0.68, 300 / max(1, string_width(_rd_sk_badge)));
+                    var _rd_sk_bw = string_width(_rd_sk_badge) * _rd_sk_bsc;
+                    draw_set_color(make_color_rgb(255, 195, 85));
+                    draw_text_transformed(_rd_cx + _rd_cw - _rd_sk_bw - 8, _rd_card_y + 94, _rd_sk_badge, _rd_sk_bsc, _rd_sk_bsc, 0);
+
+                    var _rd_sk_hdr = "ACTIVE SKILL: " + _rd_sk_name;
+                    var _rd_sk_nsc = min(0.78, (_rd_cw - _rd_sk_bw - 24) / max(1, string_width(_rd_sk_hdr)));
+                    draw_set_color(make_color_rgb(255, 225, 110));
+                    draw_text_transformed(_rd_cx + 8, _rd_card_y + 93, _rd_sk_hdr, _rd_sk_nsc, _rd_sk_nsc, 0);
+
+                    draw_set_color(make_color_rgb(220, 230, 245));
+                    draw_text_ext_transformed(_rd_cx + 8, _rd_card_y + 113, "\"" + _rd_sk_quote + "\"", 16, floor((_rd_cw - 16) / 0.72), 0.72, 0.72, 0);
+
+                    // ROW B2: 2-Hex Passive Aura
+                    var _rd_au = scr_ace_get_passive_aura(_rd_ace_id);
+                    var _rd_au_name = is_struct(_rd_au) ? string(variable_struct_get(_rd_au, "name") ?? "NONE") : "UNREGISTERED";
+                    var _rd_au_desc = is_struct(_rd_au) ? string(variable_struct_get(_rd_au, "effect_desc") ?? "No tactical aura telemetry logged.") : "No tactical aura telemetry logged.";
+
+                    draw_set_color(make_color_rgb(14, 24, 30));
+                    draw_rectangle(_rd_cx, _rd_card_y + 166, _rd_cx + _rd_cw, _rd_card_y + 228, false);
+                    draw_set_color(make_color_rgb(70, 195, 185));
+                    draw_rectangle(_rd_cx, _rd_card_y + 166, _rd_cx + _rd_cw, _rd_card_y + 228, true);
+
+                    draw_set_color(make_color_rgb(110, 240, 220));
+                    draw_text_transformed(_rd_cx + _rd_cw - 92, _rd_card_y + 172, "[2-HEX AURA]", 0.68, 0.68, 0);
+                    var _rd_au_hdr = "PASSIVE AURA: " + _rd_au_name;
+                    var _rd_au_nsc = min(0.78, (_rd_cw - 110) / max(1, string_width(_rd_au_hdr)));
+                    draw_set_color(make_color_rgb(145, 245, 230));
+                    draw_text_transformed(_rd_cx + 8, _rd_card_y + 171, _rd_au_hdr, _rd_au_nsc, _rd_au_nsc, 0);
+
+                    draw_set_color(make_color_rgb(200, 230, 235));
+                    draw_text_ext_transformed(_rd_cx + 8, _rd_card_y + 190, _rd_au_desc, 16, floor((_rd_cw - 16) / 0.72), 0.72, 0.72, 0);
+
+                    // ROW C/D: Rivalry Stage Tracker & Interactive [RIVALRY WIRE]
+                    var _rd_banters = ace_get_banter_entries(_rd_ace_id);
+                    var _rd_banter_cnt = array_length(_rd_banters);
+                    var _rd_hdr_y = _rd_card_y + 234;
+                    var _rd_wire_btn_w = 148;
+                    var _rd_wire_btn_x = _rd_cx + _rd_cw - _rd_wire_btn_w;
+                    var _rd_wire_hov = point_in_rectangle(_mx, _my, _rd_wire_btn_x, _rd_hdr_y, _rd_wire_btn_x + _rd_wire_btn_w, _rd_hdr_y + 22);
+                    if (_rd_wire_hov && _click) {
+                        rival_dossier_wire_active = !rival_dossier_wire_active;
+                        scr_audio_play_ui("click");
+                    }
+                    scr_draw_snes_button(_rd_wire_btn_x, _rd_hdr_y, _rd_wire_btn_w, 22, rival_dossier_wire_active ? "[STAGE TRACKER]" : "[RIVALRY WIRE]", _rd_wire_hov, rival_dossier_wire_active, make_color_rgb(100, 220, 255));
+
+                    var _rd_nxt_btn_w = 108;
+                    var _rd_nxt_btn_x = _rd_wire_btn_x - _rd_nxt_btn_w - 6;
+                    if (rival_dossier_wire_active && _rd_banter_cnt > 1) {
+                        var _rd_nxt_hov = point_in_rectangle(_mx, _my, _rd_nxt_btn_x, _rd_hdr_y, _rd_nxt_btn_x + _rd_nxt_btn_w, _rd_hdr_y + 22);
+                        if (_rd_nxt_hov && _click) {
+                            rival_dossier_wire_idx = (rival_dossier_wire_idx + 1 >= _rd_banter_cnt) ? 0 : (rival_dossier_wire_idx + 1);
+                            scr_audio_play_ui("click");
+                        }
+                        scr_draw_snes_button(_rd_nxt_btn_x, _rd_hdr_y, _rd_nxt_btn_w, 22, "[NEXT WIRE >]", _rd_nxt_hov, false, make_color_rgb(255, 200, 70));
+                    }
+
+                    var _rd_wire_hdr = rival_dossier_wire_active
+                        ? ("RIVALRY WIRE INTERCEPT (" + string(_rd_banter_cnt > 0 ? (clamp(rival_dossier_wire_idx, 0, _rd_banter_cnt - 1) + 1) : 0) + "/" + string(_rd_banter_cnt) + ")")
+                        : "RIVALRY STAGE TRACKER (7 STAGES)";
+                    var _rd_wire_max_w = (rival_dossier_wire_active && _rd_banter_cnt > 1) ? (_rd_nxt_btn_x - _rd_cx - 8) : (_rd_wire_btn_x - _rd_cx - 8);
+                    var _rd_wire_hsc = min(0.78, _rd_wire_max_w / max(1, string_width(_rd_wire_hdr)));
+                    draw_set_color(rival_dossier_wire_active ? make_color_rgb(100, 230, 255) : make_color_rgb(255, 205, 90));
+                    draw_text_transformed(_rd_cx, _rd_hdr_y + 4, _rd_wire_hdr, _rd_wire_hsc, _rd_wire_hsc, 0);
+
+                    var _rd_body_x = _rd_cx;
+                    var _rd_body_y = _rd_card_y + 262;
+                    var _rd_body_w = _rd_cw;
+                    var _rd_body_h = 176;
+                    draw_set_color(make_color_rgb(12, 16, 25));
+                    draw_rectangle(_rd_body_x, _rd_body_y, _rd_body_x + _rd_body_w, _rd_body_y + _rd_body_h, false);
+                    draw_set_color(rival_dossier_wire_active ? make_color_rgb(75, 165, 215) : make_color_rgb(95, 85, 60));
+                    draw_rectangle(_rd_body_x, _rd_body_y, _rd_body_x + _rd_body_w, _rd_body_y + _rd_body_h, true);
+
+                    if (rival_dossier_wire_active) {
+                        if (_rd_banter_cnt > 0) {
+                            rival_dossier_wire_idx = clamp(rival_dossier_wire_idx, 0, _rd_banter_cnt - 1);
+                            var _rd_bw = _rd_banters[rival_dossier_wire_idx];
+                            var _rd_bw_hdr = "VS " + _rd_bw.rival_name + "  [" + string_upper(_rd_bw.tag) + " // " + string_upper(_rd_bw.context) + "]";
+                            var _rd_bw_hsc = min(0.76, (_rd_body_w - 16) / max(1, string_width(_rd_bw_hdr)));
+                            draw_set_color(make_color_rgb(120, 235, 255));
+                            draw_text_transformed(_rd_body_x + 8, _rd_body_y + 6, _rd_bw_hdr, _rd_bw_hsc, _rd_bw_hsc, 0);
+
+                            // Self transmission box
+                            draw_set_color(make_color_rgb(18, 24, 38));
+                            draw_rectangle(_rd_body_x + 8, _rd_body_y + 26, _rd_body_x + _rd_body_w - 8, _rd_body_y + 96, false);
+                            draw_set_color(make_color_rgb(75, 100, 135));
+                            draw_rectangle(_rd_body_x + 8, _rd_body_y + 26, _rd_body_x + _rd_body_w - 8, _rd_body_y + 96, true);
+                            draw_set_color(make_color_rgb(255, 215, 90));
+                            draw_text_transformed(_rd_body_x + 14, _rd_body_y + 30, _rd_name + ":", 0.72, 0.72, 0);
+                            draw_set_color(make_color_rgb(230, 238, 248));
+                            draw_text_ext_transformed(_rd_body_x + 14, _rd_body_y + 46, "\"" + _rd_bw.quote_self + "\"", 17, floor((_rd_body_w - 28) / 0.74), 0.74, 0.74, 0);
+
+                            // Rival transmission box
+                            draw_set_color(make_color_rgb(26, 18, 28));
+                            draw_rectangle(_rd_body_x + 8, _rd_body_y + 101, _rd_body_x + _rd_body_w - 8, _rd_body_y + 171, false);
+                            draw_set_color(make_color_rgb(155, 80, 95));
+                            draw_rectangle(_rd_body_x + 8, _rd_body_y + 101, _rd_body_x + _rd_body_w - 8, _rd_body_y + 171, true);
+                            draw_set_color(make_color_rgb(255, 130, 130));
+                            draw_text_transformed(_rd_body_x + 14, _rd_body_y + 105, _rd_bw.rival_name + ":", 0.72, 0.72, 0);
+                            draw_set_color(make_color_rgb(235, 225, 230));
+                            draw_text_ext_transformed(_rd_body_x + 14, _rd_body_y + 121, "\"" + _rd_bw.quote_rival + "\"", 17, floor((_rd_body_w - 28) / 0.74), 0.74, 0.74, 0);
+                        } else {
+                            draw_set_color(make_color_rgb(150, 175, 205));
+                            draw_text_ext_transformed(_rd_body_x + 12, _rd_body_y + 18, "No encrypted rivalry wire intercepts logged for this pilot.", 18, floor((_rd_body_w - 24) / 0.78), 0.78, 0.78, 0);
+                        }
+                    } else {
+                        var _rd_stages = ["1ST", "GRUDGE", "DUEL", "KIA", "BRIG", "ALLY", "CUTIN"];
+                        var _rd_stage_keys = ["first_encounter", "grudge_return", "final_duel", "defeated_killed", "captured_brig", "recruited_former_rival", "ace_skill_cutin"];
+                        var _rd_stage_names = ["FIRST ENCOUNTER", "GRUDGE RETURN", "FINAL DUEL", "DEFEATED / KIA", "CAPTURED IN BRIG", "RECRUITED FORMER RIVAL", "ACE SKILL CUT-IN"];
+                        var _rd_st_w = floor((_rd_body_w - 16 - 24) / 7);
+                        for (var _rd_si = 0; _rd_si < 7; _rd_si++) {
+                            var _rd_st_x = _rd_body_x + 8 + _rd_si * (_rd_st_w + 4);
+                            var _rd_st_sel = (_rd_si == rival_dossier_stage_idx);
+                            var _rd_st_hov = point_in_rectangle(_mx, _my, _rd_st_x, _rd_body_y + 6, _rd_st_x + _rd_st_w, _rd_body_y + 30);
+                            if (_rd_st_hov && _click) {
+                                rival_dossier_stage_idx = _rd_si;
+                                scr_audio_play_ui("click");
+                            }
+                            draw_set_color(_rd_st_sel ? make_color_rgb(55, 45, 22) : (_rd_st_hov ? make_color_rgb(30, 40, 56) : make_color_rgb(18, 24, 34)));
+                            draw_rectangle(_rd_st_x, _rd_body_y + 6, _rd_st_x + _rd_st_w, _rd_body_y + 30, false);
+                            draw_set_color(_rd_st_sel ? make_color_rgb(255, 210, 80) : (_rd_st_hov ? make_color_rgb(110, 210, 255) : make_color_rgb(55, 70, 95)));
+                            draw_rectangle(_rd_st_x, _rd_body_y + 6, _rd_st_x + _rd_st_w, _rd_body_y + 30, true);
+                            draw_set_halign(fa_center);
+                            draw_set_color(_rd_st_sel ? make_color_rgb(255, 230, 120) : make_color_rgb(185, 205, 230));
+                            draw_text_transformed(_rd_st_x + floor(_rd_st_w * 0.5), _rd_body_y + 11, _rd_stages[_rd_si], 0.70, 0.70, 0);
+                            draw_set_halign(fa_left);
+                        }
+
+                        var _rd_st_key = _rd_stage_keys[rival_dossier_stage_idx];
+                        var _rd_st_title = "STAGE: " + _rd_stage_names[rival_dossier_stage_idx];
+                        draw_set_color(make_color_rgb(255, 205, 95));
+                        draw_text_transformed(_rd_body_x + 10, _rd_body_y + 38, _rd_st_title, 0.78, 0.78, 0);
+
+                        var _rd_st_line = scr_ace_get_rivalry_line(_rd_ace_id, _rd_st_key);
+                        if (_rd_st_line == "") _rd_st_line = "No transmission logged for this rivalry stage.";
+                        draw_set_color(make_color_rgb(228, 238, 248));
+                        draw_text_ext_transformed(_rd_body_x + 10, _rd_body_y + 60, "\"" + _rd_st_line + "\"", 19, floor((_rd_body_w - 20) / 0.80), 0.80, 0.80, 0);
+
+                        draw_set_color(make_color_rgb(115, 145, 180));
+                        draw_text_transformed(_rd_body_x + 10, _rd_body_y + 154, "Tip: Click [RIVALRY WIRE] above to intercept cross-faction pilot banter.", 0.68, 0.68, 0);
+                    }
+
+                    draw_set_color(c_white);
+                    draw_set_halign(fa_left);
+                    draw_set_valign(fa_top);
+                    draw_set_alpha(1.0);
                 } else {
                 draw_set_color(make_color_rgb(255, 100, 100));
                 var _nem_hdr = "ACTIVE NEMESIS CONTRACTS (" + string(array_length(_nem_list)) + " ACES)";
@@ -8845,25 +9172,60 @@ else if (active_tab == 4) {
                         scr_pilot_ensure_stats(_pr);
                         var _rec_info = scr_brig_calc_recruit_chance(_pr);
                         var _esc_risk = clamp(4 + floor((_pr.reflex - 60) * 0.25) + (_pr.is_ace ? 6 : 0) + ((variable_struct_get(_pr, "brig_turns_held") ?? 0) >= 5 ? 5 : 0), 3, 26);
-                        var _py2 = _b_y + 56 + (_pri_idx * 92);
+                        var _py2 = _b_y + 54 + (_pri_idx * 112);
                         draw_set_color(make_color_rgb(18, 26, 36));
-                        draw_rectangle(_nr_x + 12, _py2, _nr_x + _b_col_w - 12, _py2 + 84, false);
+                        draw_rectangle(_nr_x + 12, _py2, _nr_x + _b_col_w - 12, _py2 + 102, false);
                         draw_set_color(make_color_rgb(45, 95, 75));
-                        draw_rectangle(_nr_x + 12, _py2, _nr_x + _b_col_w - 12, _py2 + 84, true);
+                        draw_rectangle(_nr_x + 12, _py2, _nr_x + _b_col_w - 12, _py2 + 102, true);
 
+                        var _bg_cid = variable_struct_get(_pr, "character_id") ?? (variable_struct_get(_pr, "id") ?? "");
+                        var _bg_prof = (_bg_cid != "") ? scr_ace_get_profile(_bg_cid) : undefined;
+                        var _bg_sk = (_bg_cid != "") ? scr_ace_get_active_skill(_bg_cid) : undefined;
+                        var _bg_au = (_bg_cid != "") ? scr_ace_get_passive_aura(_bg_cid) : undefined;
+                        var _bg_has_ace = (is_struct(_bg_sk) || is_struct(_bg_au) || (is_struct(_bg_prof) && variable_struct_exists(_bg_prof, "ace_livery")));
+
+                        if (_bg_has_ace) {
+                            var _bg_c1 = scr_ace_get_livery_color(_bg_cid);
+                            var _bg_c2 = c_silver;
+                            var _bg_c3 = c_aqua;
+                            if (is_struct(_bg_prof) && variable_struct_exists(_bg_prof, "ace_livery") && is_struct(_bg_prof.ace_livery)) {
+                                _bg_c1 = scr_ace_parse_hex_color(string(variable_struct_get(_bg_prof.ace_livery, "primary_hex") ?? "#FFFFFF"));
+                                _bg_c2 = scr_ace_parse_hex_color(string(variable_struct_get(_bg_prof.ace_livery, "trim_hex") ?? "#CCCCCC"));
+                                _bg_c3 = scr_ace_parse_hex_color(string(variable_struct_get(_bg_prof.ace_livery, "visor_hex") ?? "#00FFFF"));
+                            }
+                            draw_set_color(_bg_c1);
+                            draw_rectangle(_nr_x + 14, _py2 + 6, _nr_x + 18, _py2 + 20, false);
+                            draw_set_color(_bg_c2);
+                            draw_rectangle(_nr_x + 14, _py2 + 22, _nr_x + 18, _py2 + 36, false);
+                            draw_set_color(_bg_c3);
+                            draw_rectangle(_nr_x + 14, _py2 + 38, _nr_x + 18, _py2 + 52, false);
+                        }
+
+                        var _bg_tx = _bg_has_ace ? (_nr_x + 24) : (_nr_x + 22);
                         draw_set_color(_pr.is_ace ? make_color_rgb(255, 225, 80) : make_color_rgb(255, 215, 80));
                         var _pr_hdr = _pr.name + " [" + string_upper(_pr.rank) + "]  GUN:" + string(_pr.gunnery) + " REF:" + string(_pr.reflex) + " RES:" + string(_pr.resolve);
-                        var _pr_hsc = min(0.84, (_b_col_w - 40) / max(1, string_width(_pr_hdr)));
-                        draw_text_transformed(_nr_x + 22, _py2 + 5, _pr_hdr, _pr_hsc, _pr_hsc, 0);
+                        var _pr_hsc = min(0.84, (_b_col_w - 44) / max(1, string_width(_pr_hdr)));
+                        draw_text_transformed(_bg_tx, _py2 + 5, _pr_hdr, _pr_hsc, _pr_hsc, 0);
 
                         draw_set_color(make_color_rgb(180, 210, 240));
                         var _pr_sub = "Loyalty: " + string(variable_struct_get(_pr, "brig_loyalty") ?? 60) + "%  |  Held: " + string(variable_struct_get(_pr, "brig_turns_held") ?? 0) + " turns  |  Escape: " + string(_esc_risk) + "%/turn";
-                        var _pr_ssc = min(0.78, (_b_col_w - 40) / max(1, string_width(_pr_sub)));
-                        draw_text_transformed(_nr_x + 22, _py2 + 22, _pr_sub, _pr_ssc, _pr_ssc, 0);
+                        var _pr_ssc = min(0.76, (_b_col_w - 44) / max(1, string_width(_pr_sub)));
+                        draw_text_transformed(_bg_tx, _py2 + 22, _pr_sub, _pr_ssc, _pr_ssc, 0);
+
+                        var _bg_ace_txt = "";
+                        if (_bg_has_ace) {
+                            var _bg_liv_n = (is_struct(_bg_prof) && variable_struct_exists(_bg_prof, "ace_livery") && is_struct(_bg_prof.ace_livery)) ? string(variable_struct_get(_bg_prof.ace_livery, "livery_name") ?? "ACE") : "ACE";
+                            _bg_ace_txt = "LIVERY: " + _bg_liv_n + (is_struct(_bg_sk) ? (" | SKILL: " + string(_bg_sk.name)) : "") + (is_struct(_bg_au) ? (" | AURA: " + string(_bg_au.name)) : "");
+                        } else {
+                            _bg_ace_txt = "ROLE: " + string(variable_struct_get(_pr, "role") ?? "Captured Combat Operative");
+                        }
+                        draw_set_color(_bg_has_ace ? make_color_rgb(120, 235, 220) : make_color_rgb(140, 170, 200));
+                        var _bg_ace_sc = min(0.70, (_b_col_w - 44) / max(1, string_width(_bg_ace_txt)));
+                        draw_text_transformed(_bg_tx, _py2 + 40, _bg_ace_txt, _bg_ace_sc, _bg_ace_sc, 0);
 
                         // 3 Dragon Force Brig Actions: [RECRUIT %] | [FREE (+REP)] | [EXECUTE (2-Click Confirm)]
                         var _act_w = floor((_b_col_w - 48) / 3);
-                        var _act_y = _py2 + 44;
+                        var _act_y = _py2 + 62;
 
                         // Action 1: Recruit (Dragon Force Persuasion)
                         var _a1_x = _nr_x + 18;
@@ -9234,8 +9596,9 @@ else if (active_tab == 5) {
 
         var _pilots = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) ? obj_GameManager.facilities.roster_pilots : [];
         var _p_card_h = 76;
+        var _sq_vis_cnt = min(array_length(_pilots), max(1, floor((_p_bh - 42) / (_p_card_h + 8))));
 
-        for (var _p_i = 0; _p_i < array_length(_pilots); _p_i++) {
+        for (var _p_i = 0; _p_i < _sq_vis_cnt; _p_i++) {
             var _plt = _pilots[_p_i];
             var _p_card_y = _p_by + 36 + _p_i * (_p_card_h + 8);
             var _is_cur = (selected_roster_pilot_idx == _p_i);
@@ -9251,18 +9614,47 @@ else if (active_tab == 5) {
             draw_set_color(_is_cur ? make_color_rgb(0, 240, 255) : make_color_rgb(38, 65, 95));
             draw_rectangle(_p_bx + 10, _p_card_y, _p_bx + _r_list_w - 10, _p_card_y + _p_card_h, true);
 
-            var _is_hosp = (variable_struct_exists(_plt, "status") && _plt.status == "HOSPITALIZED");
+            var _sq_cid = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? "");
+            var _sq_prof = (_sq_cid != "") ? scr_ace_get_profile(_sq_cid) : undefined;
+            var _sq_sk = (_sq_cid != "") ? scr_ace_get_active_skill(_sq_cid) : undefined;
+            var _sq_au = (_sq_cid != "") ? scr_ace_get_passive_aura(_sq_cid) : undefined;
+            var _sq_has_ace = (is_struct(_sq_sk) || is_struct(_sq_au) || (is_struct(_sq_prof) && variable_struct_exists(_sq_prof, "ace_livery")));
 
-            draw_set_color(_is_cur ? make_color_rgb(255, 220, 90) : c_white);
-            draw_text_transformed(_p_bx + 20, _p_card_y + 8, _plt.name + " [" + _plt.callsign + "]", 0.88, 0.88, 0);
+            if (_sq_has_ace) {
+                var _sq_c1 = scr_ace_get_livery_color(_sq_cid);
+                var _sq_c2 = c_silver;
+                var _sq_c3 = c_aqua;
+                if (is_struct(_sq_prof) && variable_struct_exists(_sq_prof, "ace_livery") && is_struct(_sq_prof.ace_livery)) {
+                    _sq_c1 = scr_ace_parse_hex_color(string(variable_struct_get(_sq_prof.ace_livery, "primary_hex") ?? "#FFFFFF"));
+                    _sq_c2 = scr_ace_parse_hex_color(string(variable_struct_get(_sq_prof.ace_livery, "trim_hex") ?? "#CCCCCC"));
+                    _sq_c3 = scr_ace_parse_hex_color(string(variable_struct_get(_sq_prof.ace_livery, "visor_hex") ?? "#00FFFF"));
+                }
+                draw_set_color(_sq_c1);
+                draw_rectangle(_p_bx + 12, _p_card_y + 8, _p_bx + 16, _p_card_y + 26, false);
+                draw_set_color(_sq_c2);
+                draw_rectangle(_p_bx + 12, _p_card_y + 28, _p_bx + 16, _p_card_y + 46, false);
+                draw_set_color(_sq_c3);
+                draw_rectangle(_p_bx + 12, _p_card_y + 48, _p_bx + 16, _p_card_y + 66, false);
+            }
+
+            var _sq_tx = _sq_has_ace ? (_p_bx + 22) : (_p_bx + 20);
+            var _is_hosp = (variable_struct_exists(_plt, "status") && _plt.status == "HOSPITALIZED");
 
             draw_set_color(_is_hosp ? make_color_rgb(255, 80, 80) : make_color_rgb(80, 240, 140));
             var _st_tag = _is_hosp ? ("[ICU // " + string(variable_struct_exists(_plt, "recovery_days_left") ? _plt.recovery_days_left : 2) + " CYCLES]") : "[ACTIVE READY]";
-            draw_text_transformed(_p_bx + _r_list_w - (string_width(_st_tag) * 0.72) - 18, _p_card_y + 8, _st_tag, 0.72, 0.72, 0);
+            var _sq_st_w = string_width(_st_tag) * 0.72;
+            draw_text_transformed(_p_bx + _r_list_w - _sq_st_w - 18, _p_card_y + 8, _st_tag, 0.72, 0.72, 0);
+
+            var _sq_fr = (variable_struct_get(_plt, "is_former_rival") ?? false) ? " [FORMER RIVAL]" : "";
+            var _sq_l1 = _plt.name + " [" + _plt.callsign + "]" + _sq_fr;
+            var _sq_l1_sc = min(0.88, max(24, _r_list_w - _sq_st_w - 38) / max(1, string_width(_sq_l1)));
+            draw_set_color(_is_cur ? make_color_rgb(255, 220, 90) : c_white);
+            draw_text_transformed(_sq_tx, _p_card_y + 8, _sq_l1, _sq_l1_sc, _sq_l1_sc, 0);
 
             draw_set_color(make_color_rgb(160, 195, 230));
             var _stat_line = "ACC: " + string(_plt.accuracy) + "% | REF: " + string(_plt.reflexes) + "% | MORALE: " + string(_plt.morale) + "% | SALARY: " + string(_plt.salary_daily) + " Cr/d";
-            draw_text_transformed(_p_bx + 20, _p_card_y + 28, _stat_line, 0.72, 0.72, 0);
+            var _sq_l2_sc = min(0.72, (_r_list_w - 38) / max(1, string_width(_stat_line)));
+            draw_text_transformed(_sq_tx, _p_card_y + 28, _stat_line, _sq_l2_sc, _sq_l2_sc, 0);
 
             var _xp_val = variable_struct_exists(_plt, "xp") ? _plt.xp : 0;
             var _lvl_val = variable_struct_exists(_plt, "level") ? _plt.level : (1 + floor(_xp_val / 150));
@@ -9275,8 +9667,14 @@ else if (active_tab == 5) {
             var _p_trm = variable_struct_get(_plt, "combat_trauma_mode") ?? "";
             var _p_spl = variable_struct_get(_plt, "has_cyber_splice") ?? false;
             var _trm_tag = (_p_trm != "") ? (" | [" + _p_trm + "]") : (_p_spl ? " | [CYBER_REFLEX_SPLICE]" : "");
-            draw_set_color((_p_trm != "") ? make_color_rgb(255, 130, 80) : (_p_spl ? make_color_rgb(215, 135, 255) : ((_unspent_val > 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 200, 90))));
-            draw_text_transformed(_p_bx + 20, _p_card_y + 46, "LVL " + string(_lvl_val) + " | FAT: " + string(_fatigue_val) + "% [" + _f_tag + "] | K:" + string(variable_struct_exists(_plt, "kills") ? _plt.kills : 0) + _trm_tag, 0.68, 0.68, 0);
+            var _sq_ace_tag = "";
+            if (is_struct(_sq_sk) || is_struct(_sq_au)) {
+                _sq_ace_tag = " | " + (is_struct(_sq_sk) ? ("SK:" + string(_sq_sk.name)) : "") + ((is_struct(_sq_sk) && is_struct(_sq_au)) ? " / " : "") + (is_struct(_sq_au) ? ("AU:" + string(_sq_au.name)) : "");
+            }
+            var _sq_l3 = "LVL " + string(_lvl_val) + " | FAT: " + string(_fatigue_val) + "% [" + _f_tag + "] | K:" + string(variable_struct_exists(_plt, "kills") ? _plt.kills : 0) + _trm_tag + _sq_ace_tag;
+            var _sq_l3_sc = min(0.68, (_r_list_w - 38) / max(1, string_width(_sq_l3)));
+            draw_set_color((_p_trm != "") ? make_color_rgb(255, 130, 80) : (_p_spl ? make_color_rgb(215, 135, 255) : ((_sq_ace_tag != "") ? make_color_rgb(110, 240, 225) : ((_unspent_val > 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 200, 90)))));
+            draw_text_transformed(_sq_tx, _p_card_y + 46, _sq_l3, _sq_l3_sc, _sq_l3_sc, 0);
         }
 
         // RIGHT COLUMN: PILOT DOSSIER & 3-BRANCH XP PERK TREE
@@ -9294,16 +9692,20 @@ else if (active_tab == 5) {
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_tree_x + 20, _p_by + 12, "== PILOT SPECIFICATION & COMBAT PERK MATRIX ==");
 
+            var _cur_title = _cur_p.name + " // CALLSIGN: [" + _cur_p.callsign + "]";
+            var _cur_t_sc = min(1.1, (_tree_w - 36) / max(1, string_width(_cur_title)));
             draw_set_color(make_color_rgb(255, 220, 90));
-            draw_text_transformed(_tree_x + 20, _p_by + 36, _cur_p.name + " // CALLSIGN: [" + _cur_p.callsign + "]", 1.1, 1.1, 0);
+            draw_text_transformed(_tree_x + 20, _p_by + 36, _cur_title, _cur_t_sc, _cur_t_sc, 0);
 
             var _cur_lvl = variable_struct_exists(_cur_p, "level") ? _cur_p.level : (1 + floor(_cur_xp / 150));
             var _cur_unspent = variable_struct_exists(_cur_p, "unspent_stat_points") ? _cur_p.unspent_stat_points : 0;
             var _cur_fatigue = variable_struct_exists(_cur_p, "fatigue") ? _cur_p.fatigue : 0;
             var _cur_traits = (variable_struct_exists(_cur_p, "mutated_traits") && is_array(_cur_p.mutated_traits)) ? _cur_p.mutated_traits : [];
 
+            var _cur_xp_line = "LEVEL " + string(_cur_lvl) + "  |  COMBAT XP: " + string(_cur_xp) + " PTS  |  UNSPENT STAT POINTS: " + string(_cur_unspent);
+            var _cur_xp_sc = min(0.82, (_tree_w - 36) / max(1, string_width(_cur_xp_line)));
             draw_set_color(make_color_rgb(80, 240, 150));
-            draw_text_transformed(_tree_x + 20, _p_by + 58, "LEVEL " + string(_cur_lvl) + "  |  COMBAT XP: " + string(_cur_xp) + " PTS  |  UNSPENT STAT POINTS: " + string(_cur_unspent), 0.82, 0.82, 0);
+            draw_text_transformed(_tree_x + 20, _p_by + 58, _cur_xp_line, _cur_xp_sc, _cur_xp_sc, 0);
 
             var _cur_rested_bon = (_cur_fatigue == 0 && (variable_struct_get(_cur_p, "rested_bonus") ?? false));
             var _f_col = (_cur_fatigue >= 75) ? make_color_rgb(255, 70, 70) : ((_cur_fatigue >= 50) ? make_color_rgb(255, 160, 50) : ((_cur_fatigue >= 25) ? make_color_rgb(255, 220, 60) : make_color_rgb(80, 240, 140)));
@@ -9313,7 +9715,9 @@ else if (active_tab == 5) {
             var _cur_trm = variable_struct_get(_cur_p, "combat_trauma_mode") ?? "";
             var _cur_spl = variable_struct_get(_cur_p, "has_cyber_splice") ?? false;
             var _trm_lbl = (_cur_trm != "") ? (" | TRAUMA: " + _cur_trm) : (_cur_spl ? " | CYBER_REFLEX_SPLICE" : "");
-            draw_text_transformed(_tree_x + 20, _p_by + 74, "FATIGUE: " + string(_cur_fatigue) + "% [" + _f_status + "] | TRAITS: " + _traits_str + _trm_lbl, 0.70, 0.70, 0);
+            var _cur_ft_line = "FATIGUE: " + string(_cur_fatigue) + "% [" + _f_status + "] | TRAITS: " + _traits_str + _trm_lbl;
+            var _cur_ft_sc = min(0.70, (_tree_w - 36) / max(1, string_width(_cur_ft_line)));
+            draw_text_transformed(_tree_x + 20, _p_by + 74, _cur_ft_line, _cur_ft_sc, _cur_ft_sc, 0);
 
             // Milestone 56: Interactive Manual Stat Point Allocation Buttons
             var _btn_w = floor((_tree_w - 56) / 4);
@@ -9364,6 +9768,33 @@ else if (active_tab == 5) {
             }
             scr_draw_snes_button(_b4_x, _alloc_y, _btn_w, _alloc_btn_h, "[+1 TAC (" + string(_cur_p.tactics_stat) + "/10)]", _b4_hov && (_cur_unspent > 0), (_cur_unspent > 0), (_cur_unspent > 0) ? make_color_rgb(0, 240, 255) : make_color_rgb(100, 120, 140));
 
+            var _cur_cid = variable_struct_get(_cur_p, "character_id") ?? (variable_struct_get(_cur_p, "id") ?? "");
+            var _cur_prof = (_cur_cid != "") ? scr_ace_get_profile(_cur_cid) : undefined;
+            var _cur_sk = (_cur_cid != "") ? scr_ace_get_active_skill(_cur_cid) : undefined;
+            var _cur_au = (_cur_cid != "") ? scr_ace_get_passive_aura(_cur_cid) : undefined;
+            var _cur_has_ace = (is_struct(_cur_sk) || is_struct(_cur_au));
+
+            if (_cur_has_ace) {
+                var _cur_ace_y = _p_by + 122;
+                var _cur_ace_h = 38;
+                draw_set_color(make_color_rgb(18, 24, 36));
+                draw_rectangle(_tree_x + 16, _cur_ace_y, _tree_x + _tree_w - 16, _cur_ace_y + _cur_ace_h, false);
+                draw_set_color(make_color_rgb(235, 185, 70));
+                draw_rectangle(_tree_x + 16, _cur_ace_y, _tree_x + _tree_w - 16, _cur_ace_y + _cur_ace_h, true);
+
+                ace_draw_livery_swatch(_tree_x + 20, _cur_ace_y + 5, 196, 28, _cur_prof);
+
+                var _cur_sk_txt = "ACTIVE SKILL: " + (is_struct(_cur_sk) ? (string(_cur_sk.name) + " [" + string(_cur_sk.trigger) + "]") : "NONE");
+                var _cur_sk_sc = min(0.72, (_tree_w - 246) / max(1, string_width(_cur_sk_txt)));
+                draw_set_color(make_color_rgb(255, 215, 90));
+                draw_text_transformed(_tree_x + 224, _cur_ace_y + 4, _cur_sk_txt, _cur_sk_sc, _cur_sk_sc, 0);
+
+                var _cur_au_txt = "2-HEX AURA: " + (is_struct(_cur_au) ? (string(_cur_au.name) + " - " + string(_cur_au.effect_desc)) : "NONE");
+                var _cur_au_sc = min(0.68, (_tree_w - 246) / max(1, string_width(_cur_au_txt)));
+                draw_set_color(make_color_rgb(120, 240, 225));
+                draw_text_transformed(_tree_x + 224, _cur_ace_y + 20, _cur_au_txt, _cur_au_sc, _cur_au_sc, 0);
+            }
+
             // 3 Perk Branches
             var _branches = [
                 {
@@ -9396,12 +9827,12 @@ else if (active_tab == 5) {
             ];
 
             var _br_w = floor((_tree_w - 48) / 3);
-            var _br_y = _p_by + 124;
+            var _br_y = _cur_has_ace ? (_p_by + 166) : (_p_by + 124);
+            var _bh = _cur_has_ace ? (_p_bh - 180) : (_p_bh - 138);
 
             for (var b = 0; b < 3; b++) {
                 var _br = _branches[b];
                 var _branch_x = _tree_x + 16 + b * (_br_w + 8);
-                var _bh = _p_bh - 138;
 
                 draw_set_color(make_color_rgb(12, 16, 24));
                 draw_rectangle(_branch_x, _br_y, _branch_x + _br_w, _br_y + _bh, false);
@@ -9652,11 +10083,31 @@ else if (active_tab == 5) {
         draw_set_color(make_color_rgb(255, 160, 60));
         draw_text_transformed(_brig_x + 16, _brig_y + 12, "== BASE BRIG & POW DETENTION WING // INTERCEPTED EJECTION PODS ==", 0.95, 0.95, 0);
 
-        draw_set_color(_lb_cnt > 0 ? make_color_rgb(180, 210, 240) : make_color_rgb(145, 165, 190));
+        var _mb_badge = "";
+        if (_lb_cnt > 0 && instance_exists(obj_NemesisManager) && array_length(obj_NemesisManager.prisoner_list) > 0) {
+            var _mb_pr = obj_NemesisManager.prisoner_list[0];
+            var _mb_cid = is_struct(_mb_pr) ? (variable_struct_get(_mb_pr, "character_id") ?? (variable_struct_get(_mb_pr, "id") ?? "")) : "";
+            var _mb_prof = (_mb_cid != "") ? scr_ace_get_profile(_mb_cid) : undefined;
+            var _mb_sk = (_mb_cid != "") ? scr_ace_get_active_skill(_mb_cid) : undefined;
+            var _mb_au = (_mb_cid != "") ? scr_ace_get_passive_aura(_mb_cid) : undefined;
+            if (is_struct(_mb_sk) || is_struct(_mb_au) || (is_struct(_mb_prof) && variable_struct_exists(_mb_prof, "ace_livery"))) {
+                var _mb_liv_n = (is_struct(_mb_prof) && variable_struct_exists(_mb_prof, "ace_livery") && is_struct(_mb_prof.ace_livery)) ? string(variable_struct_get(_mb_prof.ace_livery, "livery_name") ?? "ACE") : "ACE";
+                _mb_badge = "[ACE: " + _mb_liv_n + (is_struct(_mb_sk) ? (" | SKILL: " + string(_mb_sk.name)) : "") + (is_struct(_mb_au) ? (" | AURA: " + string(_mb_au.name)) : "") + "]";
+            }
+        }
+        var _mb_bw = (_mb_badge != "") ? (string_width(_mb_badge) * 0.72) : 0;
         var _brig_status_txt = (_lb_cnt > 0)
             ? ("Cell 03: " + string(_lb_cnt) + " Captured Faction Pilot(s) // Intercepted battlefield flight pod. Awaiting commander triage.")
             : "BRIG EMPTY // NO CAPTURED PILOTS IN CUSTODY";
-        draw_text_transformed(_brig_x + 16, _brig_y + 36, _brig_status_txt, 0.78, 0.78, 0);
+        var _mb_st_sc = min(0.78, (_brig_w - _mb_bw - 44) / max(1, string_width(_brig_status_txt)));
+        draw_set_color(_lb_cnt > 0 ? make_color_rgb(180, 210, 240) : make_color_rgb(145, 165, 190));
+        draw_text_transformed(_brig_x + 16, _brig_y + 36, _brig_status_txt, _mb_st_sc, _mb_st_sc, 0);
+        if (_mb_badge != "") {
+            var _mb_bsc = min(0.72, 460 / max(1, string_width(_mb_badge)));
+            var _mb_rbw = string_width(_mb_badge) * _mb_bsc;
+            draw_set_color(make_color_rgb(110, 240, 225));
+            draw_text_transformed(_brig_x + _brig_w - 16 - _mb_rbw, _brig_y + 36, _mb_badge, _mb_bsc, _mb_bsc, 0);
+        }
 
         // Interrogate & Conversion Cutscene Button (Enabled only when POWs are in custody!)
         var _int_btn_w = 420;
@@ -14464,27 +14915,97 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     }
 
     // Leader Dossier & Live Arms Race Readout (Right Column)
+    if (audience_last_fid != _afid) {
+        audience_last_fid = _afid;
+        audience_banter_idx = 0;
+    }
+    var _aud_ace_id = "char_terran_briggs";
+    if (_afid == "faction_b") _aud_ace_id = "char_colony_helmut_zhao";
+    else if (_afid == "faction_c") _aud_ace_id = "pilot_syndicate_jackal";
+    else if (_afid == "faction_d") _aud_ace_id = "char_zaibatsu_shiro_kuroda";
+    else if (_afid == "faction_e") _aud_ace_id = "char_martian_node0";
+    var _aud_prof = scr_ace_get_profile(_aud_ace_id);
+    var _aud_chassis = is_struct(_aud_prof) ? string(variable_struct_get(_aud_prof, "preferred_chassis") ?? "None") : "None";
+
     var _adx = _lpx + _ld_w + 26;
+    var _ab_w = (_ax + _aw - 28) - _adx;
     var _cur_st = _fm_a.get_standing(_afid);
     var _cur_emb = _cur_emb_a;
     var _cur_ari = (variable_instance_exists(_fm_a, "arms_race_state") && variable_struct_exists(_fm_a.arms_race_state, _afid)) ? variable_struct_get(_fm_a.arms_race_state, _afid).index : 50;
 
+    var _aud_ldr_txt = _a_cfg.faction + " -- " + _a_cfg.leader;
+    var _aud_ldr_sc = min(0.94, _ab_w / max(1, string_width(_aud_ldr_txt)));
     draw_set_color(_a_cfg.accent);
-    draw_text_transformed(_adx, _ay + 58, _a_cfg.faction + " -- " + _a_cfg.leader, 0.94, 0.94, 0);
-    draw_set_color(c_white);
-    draw_text_transformed(_adx, _ay + 88, "STANDING: " + string(_cur_st) + "  |  ARMS RACE: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO]" : ""), 0.80, 0.80, 0);
+    draw_text_transformed(_adx, _ay + 58, _aud_ldr_txt, _aud_ldr_sc, _aud_ldr_sc, 0);
 
+    var _aud_stat_txt = "STANDING: " + string(_cur_st) + "  |  ARMS RACE: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO]" : "");
+    var _aud_stat_sc = min(0.80, _ab_w / max(1, string_width(_aud_stat_txt)));
+    draw_set_color(c_white);
+    draw_text_transformed(_adx, _ay + 86, _aud_stat_txt, _aud_stat_sc, _aud_stat_sc, 0);
+
+    // Personal Livery Strip + Compact Tinted Silhouette
+    ace_draw_livery_swatch(_adx, _ay + 110, _ab_w - 32, 26, _aud_prof);
+    ace_draw_mini_silhouette(_adx + _ab_w - 28, _ay + 110, 28, 26, _aud_ace_id, _aud_chassis);
+
+    // Rotating / Selectable Cross-Character Banter & Rivalry Quote Box
+    var _aud_banters = ace_get_banter_entries(_aud_ace_id);
+    var _aud_quotes = [];
+    for (var _aud_bi = 0; _aud_bi < array_length(_aud_banters); _aud_bi++) {
+        var _aud_bw = _aud_banters[_aud_bi];
+        array_push(_aud_quotes, {
+            hdr: "RIVALRY WIRE // VS " + _aud_bw.rival_name + " [" + string_upper(_aud_bw.tag) + "]",
+            body: "\"" + _aud_bw.quote_self + "\"\n" + _aud_bw.rival_name + ": \"" + _aud_bw.quote_rival + "\""
+        });
+    }
+    var _aud_fe_line = scr_ace_get_rivalry_line(_aud_ace_id, "first_encounter");
+    if (_aud_fe_line != "") {
+        array_push(_aud_quotes, {
+            hdr: "RIVALRY DOSSIER // FIRST ENCOUNTER",
+            body: "\"" + _aud_fe_line + "\""
+        });
+    }
+    array_push(_aud_quotes, {
+        hdr: "AUDIENCE BRIEFING // " + _a_cfg.leader,
+        body: "\"" + _a_cfg.quote + "\""
+    });
+
+    var _aud_q_cnt = array_length(_aud_quotes);
+    audience_banter_idx = (_aud_q_cnt > 0) ? clamp(audience_banter_idx, 0, _aud_q_cnt - 1) : 0;
+
+    var _aud_qb_x = _adx;
+    var _aud_qb_y = _ay + 142;
+    var _aud_qb_w = _ab_w;
+    var _aud_qb_h = 110;
     draw_set_color(make_color_rgb(16, 22, 34));
-    draw_rectangle(_adx, _ay + 120, _ax + _aw - 28, _ay + 236, false);
+    draw_rectangle(_aud_qb_x, _aud_qb_y, _aud_qb_x + _aud_qb_w, _aud_qb_y + _aud_qb_h, false);
     draw_set_color(_a_cfg.accent);
-    draw_rectangle(_adx, _ay + 120, _ax + _aw - 28, _ay + 236, true);
+    draw_rectangle(_aud_qb_x, _aud_qb_y, _aud_qb_x + _aud_qb_w, _aud_qb_y + _aud_qb_h, true);
+
+    var _aud_wire_btn_w = 176;
+    var _aud_wire_btn_x = _aud_qb_x + _aud_qb_w - _aud_wire_btn_w - 8;
+    var _aud_wire_btn_y = _aud_qb_y + 6;
+    var _aud_wire_hov = point_in_rectangle(_mx, _my, _aud_wire_btn_x, _aud_wire_btn_y, _aud_wire_btn_x + _aud_wire_btn_w, _aud_wire_btn_y + 22);
+    if (_aud_wire_hov && _raw_click && _aud_q_cnt > 1) {
+        audience_banter_idx = (audience_banter_idx + 1 >= _aud_q_cnt) ? 0 : (audience_banter_idx + 1);
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_aud_wire_btn_x, _aud_wire_btn_y, _aud_wire_btn_w, 22, "[RIVALRY WIRE: NEXT]", _aud_wire_hov, false, make_color_rgb(100, 220, 255));
+
+    var _aud_cur_q = _aud_quotes[audience_banter_idx];
+    var _aud_q_hdr = _aud_cur_q.hdr + " (" + string(audience_banter_idx + 1) + "/" + string(_aud_q_cnt) + ")";
+    var _aud_q_hsc = min(0.74, (_aud_qb_w - _aud_wire_btn_w - 26) / max(1, string_width(_aud_q_hdr)));
+    draw_set_color(make_color_rgb(120, 230, 255));
+    draw_text_transformed(_aud_qb_x + 12, _aud_qb_y + 9, _aud_q_hdr, _aud_q_hsc, _aud_q_hsc, 0);
+
+    draw_set_color(make_color_rgb(55, 80, 115));
+    draw_line(_aud_qb_x + 8, _aud_qb_y + 32, _aud_qb_x + _aud_qb_w - 8, _aud_qb_y + 32);
+
     draw_set_color(make_color_rgb(225, 238, 250));
-    draw_text_ext_transformed(_adx + 14, _ay + 134, "\"" + _a_cfg.quote + "\"", 22, floor(((_ax + _aw - 28) - (_adx + 14) - 14) / 0.82), 0.82, 0.82, 0);
+    draw_text_ext_transformed(_aud_qb_x + 12, _aud_qb_y + 38, _aud_cur_q.body, 16, floor((_aud_qb_w - 24) / 0.72), 0.72, 0.72, 0);
 
     // 4 Interactive Diplomatic Actions (Right Column below Quote)
-    var _ab_y0 = _ay + 260;
-    var _ab_w = (_ax + _aw - 28) - _adx;
-    var _ab_h = 46;
+    var _ab_y0 = _ay + 266;
+    var _ab_h = 44;
 
     var _b1_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0, _adx + _ab_w, _ab_y0 + _ab_h);
     if (_b1_hov && _raw_click) {
@@ -14498,15 +15019,15 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
     }
     scr_draw_snes_button(_adx, _ab_y0, _ab_w, _ab_h, "[1] OFFER TRADE TRIBUTE (-35,000 Cr -> LIFT EMBARGO & +20 REP)", _b1_hov, false, make_color_rgb(90, 235, 150));
 
-    var _b2_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 58, _adx + _ab_w, _ab_y0 + 58 + _ab_h);
+    var _b2_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 54, _adx + _ab_w, _ab_y0 + 54 + _ab_h);
     if (_b2_hov && _raw_click) {
         _fm_a.modify_standing(_afid, 12);
         scr_audio_play_ui("confirm");
         show_toast("TELEMETRY INTEL SHARED: +12 Standing with " + _a_cfg.faction + "!", c_aqua);
     }
-    scr_draw_snes_button(_adx, _ab_y0 + 58, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
+    scr_draw_snes_button(_adx, _ab_y0 + 54, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
 
-    var _b3_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 116, _adx + _ab_w, _ab_y0 + 116 + _ab_h);
+    var _b3_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 108, _adx + _ab_w, _ab_y0 + 108 + _ab_h);
     if (_b3_hov && _raw_click) {
         if (_cur_st >= 20 && instance_exists(obj_GameManager)) {
             obj_GameManager.add_funds(25000);
@@ -14518,15 +15039,15 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             show_toast("Requires >= 20 Standing to request an Emergency Subsidy.", c_orange);
         }
     }
-    scr_draw_snes_button(_adx, _ab_y0 + 116, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25k Cr | Req: 20+ Rep)", _b3_hov, false, make_color_rgb(255, 210, 80));
+    scr_draw_snes_button(_adx, _ab_y0 + 108, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25k Cr | Req: 20+ Rep)", _b3_hov, false, make_color_rgb(255, 210, 80));
 
-    var _b4_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 174, _adx + _ab_w, _ab_y0 + 174 + _ab_h);
+    var _b4_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 162, _adx + _ab_w, _ab_y0 + 162 + _ab_h);
     if (_b4_hov && _raw_click) {
         audience_faction_id = "";
         scr_audio_play_ui("select");
         scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
     }
-    scr_draw_snes_button(_adx, _ab_y0 + 174, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
+    scr_draw_snes_button(_adx, _ab_y0 + 162, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
 }
 
 // =========================================================================

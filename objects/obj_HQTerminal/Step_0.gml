@@ -442,6 +442,24 @@ if (keyboard_check_pressed(vk_escape)) {
         obj_GameManager.show_campaign_victory_modal = false;
         scr_audio_play_ui("cancel");
         _esc_handled = true;
+    } else if (active_tutorial_modal != "" || show_turn_briefing_modal || showing_retire_modal || combat_modal_active || order_modal_active || order_dispatch_mode) {
+        active_tutorial_modal = "";
+        show_turn_briefing_modal = false;
+        showing_retire_modal = false;
+        if (instance_exists(obj_GameManager)) {
+            obj_GameManager.career_summary = undefined;
+            obj_GameManager.pending_raid = undefined;
+        }
+        show_commander_modal = false;
+        combat_modal_active = false;
+        order_modal_active = false;
+        order_dispatch_mode = false;
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (active_tab == 4 && flagship_subtab == 2 && espionage_brig_view_mode && rival_dossier_mode && rival_dossier_wire_active) {
+        rival_dossier_wire_active = false;
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else {
         active_tutorial_modal = "";
         show_turn_briefing_modal = false;
@@ -581,6 +599,15 @@ if (active_tab == 0 && rd_subtab == 0) {
 } else if (active_tab == 2 && contracts_subtab == 2) {
     if (mouse_wheel_up()) trade_scroll_offset = max(0, trade_scroll_offset - 1);
     if (mouse_wheel_down()) trade_scroll_offset += 1;
+} else if (!_hq_modal_blocked && active_tab == 4 && flagship_subtab == 2 && espionage_brig_view_mode && rival_dossier_mode) {
+    if (mouse_wheel_up() && rival_dossier_page > 0) {
+        rival_dossier_page = 0;
+        scr_audio_play_ui("tab");
+    }
+    if (mouse_wheel_down() && rival_dossier_page < 1) {
+        rival_dossier_page = 1;
+        scr_audio_play_ui("tab");
+    }
 }
 // 8. Update Active Hyperlane Transits (Shin Gihren's Greed Strike Wings)
 for (var ti = array_length(active_transits) - 1; ti >= 0; ti--) {

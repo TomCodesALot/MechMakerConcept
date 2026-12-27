@@ -2362,3 +2362,175 @@ get_fatigued_sortie_count = function() {
     }
     return _cnt;
 };
+
+// =========================================================================
+// SRW ACE FANTASY: 16 ICONIC ACES DOSSIER, LIVERY SWATCH & RIVALRY WIRE HELPERS
+// =========================================================================
+iconic_ace_ids = [
+    "char_terran_vance",
+    "char_terran_briggs",
+    "pilot_terran_cole",
+    "char_colony_cassian",
+    "pilot_colony_sorren",
+    "pilot_colony_elysium_zero",
+    "char_colony_helmut_zhao",
+    "char_syndicate_cruz",
+    "pilot_syndicate_nadia",
+    "pilot_syndicate_apex_chimera_dread",
+    "pilot_syndicate_jackal",
+    "char_zaibatsu_renzo",
+    "pilot_zaibatsu_null07",
+    "char_zaibatsu_shiro_kuroda",
+    "pilot_indep_transhuman_nomad_jin",
+    "char_martian_node0"
+];
+rival_dossier_mode = false;
+rival_dossier_ace_idx = 0;
+rival_dossier_page = 0;
+rival_dossier_stage_idx = 0;
+rival_dossier_wire_active = false;
+rival_dossier_wire_idx = 0;
+audience_banter_idx = 0;
+audience_last_fid = "";
+
+ace_resolve_chassis_sprite = function(_char_id, _chassis_code) {
+    var _cid = scr_ace_resolve_char_id(is_string(_char_id) ? _char_id : "");
+    var _cc = is_string(_chassis_code) ? string_upper(_chassis_code) : "";
+    var _spr = -1;
+    if (_cid == "char_terran_vance") _spr = spr_ms_ironclad_idle;
+    else if (_cid == "char_terran_briggs") _spr = spr_ms_ballista_idle;
+    else if (_cid == "pilot_terran_cole") _spr = spr_ms_ironclad_idle;
+    else if (_cid == "char_colony_cassian") _spr = spr_ms_cassian_custom_idle;
+    else if (_cid == "pilot_colony_sorren") _spr = spr_ms_kepler_idle;
+    else if (_cid == "pilot_colony_elysium_zero") _spr = spr_ms_chronos_idle;
+    else if (_cid == "char_colony_helmut_zhao") _spr = spr_ms_aether_idle;
+    else if (_cid == "char_syndicate_cruz") _spr = spr_ms_hyena_idle;
+    else if (_cid == "pilot_syndicate_nadia") _spr = spr_ms_marauder_idle;
+    else if (_cid == "pilot_syndicate_apex_chimera_dread") _spr = spr_ms_iron_reaver_idle;
+    else if (_cid == "pilot_syndicate_jackal") _spr = spr_ms_vandal_idle;
+    else if (_cid == "char_zaibatsu_renzo") _spr = spr_ms_takahashi_custom_idle;
+    else if (_cid == "pilot_zaibatsu_null07") _spr = spr_ms_muramasa_idle;
+    else if (_cid == "char_zaibatsu_shiro_kuroda") _spr = spr_ms_kage_idle;
+    else if (_cid == "pilot_indep_transhuman_nomad_jin") _spr = spr_ms_custom_hover_sniper_idle;
+    else if (_cid == "char_martian_node0") _spr = spr_ms_martian_seeker_idle;
+    else if (_cc == "GHA-07") _spr = spr_ms_ironclad_idle;
+    else if (_cc == "TCM-03") _spr = spr_ms_ballista_idle;
+    else if (_cc == "OCM-09") _spr = spr_ms_aether_idle;
+    else if (_cc == "OCX-15") _spr = spr_ms_chronos_idle;
+    else if (_cc == "SCR-12") _spr = spr_ms_hyena_idle;
+    else if (_cc == "SCA-14") _spr = spr_ms_marauder_idle;
+    else if (_cc == "SCX-19") _spr = spr_ms_iron_reaver_idle;
+    else if (_cc == "ZX-22") _spr = spr_ms_muramasa_idle;
+    else if (_cc == "THS-01") _spr = spr_ms_martian_seeker_idle;
+    else if (_cc == "BP_PLAYER_GHOST_SNIPER") _spr = spr_ms_custom_hover_sniper_idle;
+    if (_spr != -1 && sprite_exists(_spr)) return _spr;
+    return -1;
+};
+
+ace_draw_livery_swatch = function(_x, _y, _w, _h, _ace_prof) {
+    if (!is_struct(_ace_prof) || !variable_struct_exists(_ace_prof, "ace_livery")) return;
+    var _liv = variable_struct_get(_ace_prof, "ace_livery");
+    if (!is_struct(_liv)) return;
+
+    var _prev_col = draw_get_color();
+    var _c_prim = scr_ace_parse_hex_color(string(variable_struct_get(_liv, "primary_hex") ?? "#FFFFFF"));
+    var _c_trim = scr_ace_parse_hex_color(string(variable_struct_get(_liv, "trim_hex") ?? "#CCCCCC"));
+    var _c_vis = scr_ace_parse_hex_color(string(variable_struct_get(_liv, "visor_hex") ?? "#00FFFF"));
+    var _liv_name = string(variable_struct_get(_liv, "livery_name") ?? "CUSTOM LIVERY");
+
+    draw_set_color(make_color_rgb(14, 18, 28));
+    draw_rectangle(_x, _y, _x + _w, _y + _h, false);
+    draw_set_color(make_color_rgb(72, 92, 120));
+    draw_rectangle(_x, _y, _x + _w, _y + _h, true);
+
+    var _blk_h = max(8, _h - 8);
+    var _blk_w = clamp(floor(_blk_h * 0.95), 10, 22);
+    var _blk_y = _y + floor((_h - _blk_h) * 0.5);
+    var _cols = [_c_prim, _c_trim, _c_vis];
+    for (var _bi = 0; _bi < 3; _bi++) {
+        var _bx = _x + 5 + (_bi * (_blk_w + 3));
+        draw_set_color(_cols[_bi]);
+        draw_rectangle(_bx, _blk_y, _bx + _blk_w, _blk_y + _blk_h, false);
+        draw_set_color(make_color_rgb(200, 210, 225));
+        draw_rectangle(_bx, _blk_y, _bx + _blk_w, _blk_y + _blk_h, true);
+    }
+
+    var _lbl_x = _x + 5 + (3 * (_blk_w + 3)) + 5;
+    var _lbl_max_w = max(24, (_x + _w - 6) - _lbl_x);
+    var _lbl_sc = min(0.76, _lbl_max_w / max(1, string_width(_liv_name)));
+    var _lbl_y = _y + floor((_h - string_height("A") * _lbl_sc) * 0.5);
+    draw_set_color(make_color_rgb(225, 235, 248));
+    draw_text_transformed(_lbl_x, _lbl_y, _liv_name, _lbl_sc, _lbl_sc, 0);
+    draw_set_color(_prev_col);
+};
+
+ace_draw_mini_silhouette = function(_x, _y, _w, _h, _char_id, _chassis_code) {
+    var _prev_col = draw_get_color();
+    var _prev_alpha = draw_get_alpha();
+
+    draw_set_color(make_color_rgb(10, 14, 22));
+    draw_rectangle(_x, _y, _x + _w, _y + _h, false);
+    draw_set_color(make_color_rgb(65, 86, 118));
+    draw_rectangle(_x, _y, _x + _w, _y + _h, true);
+
+    var _spr = ace_resolve_chassis_sprite(_char_id, _chassis_code);
+    var _col = scr_ace_get_livery_color(_char_id);
+    if (_spr != -1 && sprite_exists(_spr)) {
+        var _sw = max(1, sprite_get_width(_spr));
+        var _sh = max(1, sprite_get_height(_spr));
+        var _xoff = sprite_get_xoffset(_spr);
+        var _yoff = sprite_get_yoffset(_spr);
+        var _sc = max(0.05, min(max(4, _w - 8) / _sw, max(4, _h - 8) / _sh));
+        var _dx = _x + _w * 0.5 + (_xoff - _sw * 0.5) * _sc;
+        var _dy = _y + _h * 0.5 + (_yoff - _sh * 0.5) * _sc;
+        draw_sprite_ext(_spr, 0, _dx, _dy, _sc, _sc, 0, _col, _prev_alpha);
+    } else {
+        var _fb = "NO RIG";
+        var _fb_sc = min(0.70, max(16, _w - 8) / max(1, string_width(_fb)));
+        draw_set_color(make_color_rgb(110, 130, 155));
+        draw_text_transformed(_x + 6, _y + floor(_h * 0.5) - 6, _fb, _fb_sc, _fb_sc, 0);
+    }
+
+    draw_set_color(_prev_col);
+    draw_set_alpha(_prev_alpha);
+};
+
+ace_get_banter_entries = function(_char_id) {
+    var _out = [];
+    var _cid_canon = scr_ace_resolve_char_id(is_string(_char_id) ? _char_id : "");
+    if (_cid_canon == "") return _out;
+
+    var _seen_pairs = {};
+    var _n = array_length(iconic_ace_ids);
+    for (var _ai = 0; _ai < _n; _ai++) {
+        var _other_id = scr_ace_resolve_char_id(iconic_ace_ids[_ai]);
+        if (_other_id == "" || _other_id == _cid_canon) continue;
+
+        var _b = scr_nemesis_get_cross_banter(_cid_canon, _other_id);
+        if (!is_struct(_b)) continue;
+
+        var _pid = string(variable_struct_get(_b, "pair_id") ?? (_cid_canon + "_" + _other_id));
+        if (variable_struct_exists(_seen_pairs, _pid)) continue;
+        variable_struct_set(_seen_pairs, _pid, true);
+
+        var _ba = scr_ace_resolve_char_id(string(variable_struct_get(_b, "char_id_a") ?? ""));
+        var _bb = scr_ace_resolve_char_id(string(variable_struct_get(_b, "char_id_b") ?? ""));
+        var _rival_id = (_ba == _cid_canon) ? _bb : _ba;
+        var _quote_self = (_ba == _cid_canon) ? string(variable_struct_get(_b, "line_a_to_b") ?? "") : string(variable_struct_get(_b, "line_b_to_a") ?? "");
+        var _quote_rival = (_ba == _cid_canon) ? string(variable_struct_get(_b, "line_b_to_a") ?? "") : string(variable_struct_get(_b, "line_a_to_b") ?? "");
+
+        var _rprof = scr_ace_get_profile(_rival_id);
+        var _rival_name = is_struct(_rprof) ? string(variable_struct_get(_rprof, "name") ?? _rival_id) : _rival_id;
+
+        array_push(_out, {
+            pair_id: _pid,
+            rival_id: _rival_id,
+            rival_name: _rival_name,
+            tag: string(variable_struct_get(_b, "relationship_tag") ?? ""),
+            context: string(variable_struct_get(_b, "context") ?? ""),
+            quote_self: _quote_self,
+            quote_rival: _quote_rival
+        });
+    }
+    return _out;
+};
