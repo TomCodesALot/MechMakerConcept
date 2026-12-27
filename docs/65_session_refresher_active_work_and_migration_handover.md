@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 4.0.0 (Updated 2026-12-27 — Branch: `master` @ `4244c66+` Wave 2 Cross-Module Bugfix & Handover Push)  
+**Document Version:** 4.0.0 (Updated 2026-12-27 — Branch: `master` @ HEAD `c8e0418`)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -9,7 +9,7 @@
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
-### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `4244c66+`)
+### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `c8e0418`)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
    * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
 2. **`ad67cc6` — GBA-SRW Combat Juice (`obj_BattleManager`):**
@@ -25,7 +25,7 @@
    * **Pass L (EW, Destructible Cover & Trauma Rehab):** `[EW PING]` Lock-On + 2-turn `ECM_CHAFE_CLOUD`, Destructible Cover (`220 → 100 → Craterization`), and Pilot Trauma with Medbay Neuro-Counseling & Zaibatsu Cyber-Splice rehab.
    * **Pass M (Counter-Hegemony, Peace Summits & Endless Ops):** Multi-Polar Counter-Hegemony Bloc escalation, Sol Peace & Partition Conference, and Victory-Path-Specific Endless Contracts (`RECONSTRUCTION`, `ANTITRUST_DEFENSE`, `VOID_ANOMALY`).
    * **Pass N (Power-Fantasy NG+ Vault, Mutators & Ironman Scoring):** `legacy_vault.json` NG+ carrying all 3 heirlooms together (`crucible_tier >= 2` unseal), 4 combinable Title Screen Mutators, and Ironman (`1.5x`) Hall of Fame scoring.
-5. **Wave 2 Cross-Module Bugfix & Handover Push (`4244c66+`, 8/8 Python QA Suites Passing):**
+5. **`c8e0418` — Wave 2 Gate 2 Cross-Module Fixes & Stage 8 QA (`[Machine-A]`, 8/8 Python QA Suites Passing):**
    * **Cross-Module GML Fixes:** Single-ticked `evaluate_counter_hegemony_bloc()` + added `peace_annex_only` truce protection in `scr_territory_resolve_ai_skirmishes()`; added `war_demographics.faction_e` & `arms_race_state.faction_f` parity so War Bonds/Shorts work cleanly across all 6 factions; forwarded `mission_objective` & `is_smuggler_intercept` in `pending_sector_defense` for Smuggler `"ESCORT"` intercepts; added `scr_load_game()` `else` reset defaults for Wave 2 state (`blueprint_weakness_bonuses`, `subcontract_arms_race_heat`, `counter_hegemony_bloc`, etc.); wired `obj_BattleManager` Pass M `VOID_ANOMALY` Ouroboros boss hook, `endless_contracts_completed` AAR tracking, `salvage_double_active` (`2.0x` Liquidation) salvage multiplier, and `ANTITRUST_DEFENSE` penalty & auction variety polish.
    * **Stage 8 / Pass M Regression Tests & Multi-Machine Registry (`docs/71`):** Added Stage 8 & Pass M regression checks in `tools/test_main_gameplay_loop.py` and `tools/test_refined_combat_system.py` (all 8/8 Python QA suites passing), refreshed `docs/65` & `docs/69`, and added `docs/71_multi_machine_agents_and_automations_registry.md`.
 
@@ -58,7 +58,7 @@
   * Replace the placeholder `sounds/bgm_defeat_somber/bgm_defeat_somber.wav` with full-length streamed **`bgm_defeat_somber.ogg`** (`78 BPM`, C minor, `compression: 3`, `preload: false`) to reach **6/6 core BGM**.
   * *(Optional)* Add the 5 Civilization-style Faction Leader Audience themes (`bgm_faction_terran`, `bgm_faction_colony`, `bgm_faction_zaibatsu`, `bgm_faction_syndicate`, `bgm_faction_mars`) per `docs/68_iwatsuki_snes_soundtrack_direction.md` Part D.
 - [ ] **Priority 3 — Live GameMaker LTS 2026 Playtest & Windows `.exe` Export Smoke Test:**
-  * Open `MechMakerConcept.yyp` (`4244c66+`) in GameMaker LTS 2026 on the other machine and run a live multi-turn campaign playtest covering Wave 2 systems:
+  * Open `MechMakerConcept.yyp` (`c8e0418+`) in GameMaker LTS 2026 on the other machine and run a live multi-turn campaign playtest covering Wave 2 systems:
     * Sovereign War Bonds & Collapse Shorts, Sub-Contracting Cartels & Knockoff leaks, Black-Market Salvage Auctions
     * Supply Corridor Integrity, Syndicate Smuggler Charters, 8-Turn Foundry Compliance Audits & SIGINT falsification
     * Automatic Heroic Wingman Support Defense, 3 Squadron Formations, `USN-X Hephaestus` `[OVERWATCH CIWS]`
@@ -100,7 +100,7 @@ python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && 
 git pull origin master
 git status
 ```
-*Confirm `HEAD` is at `4244c66` (or newer) and `MechMakerConcept_1.0_CoDev_Playtest.zip` / `MechMakerConcept_1.0_CoDev_Playtest/` are NOT tracked or staged. If setting up or syncing scheduled automations on your secondary PC (`[Machine-B]`), consult **`docs/71_multi_machine_agents_and_automations_registry.md`** for exact sidecar specs and `git pull --rebase origin master` concurrency rules.*
+*Confirm `HEAD` is at `c8e0418` (or newer) and `MechMakerConcept_1.0_CoDev_Playtest.zip` / `MechMakerConcept_1.0_CoDev_Playtest/` are NOT tracked or staged. If setting up or syncing scheduled automations on your secondary PC (`[Machine-B]`), consult **`docs/71_multi_machine_agents_and_automations_registry.md`** for exact sidecar specs and `git pull --rebase origin master` concurrency rules.*
 
 ### Step 2 — Run the Mandatory 8-Suite QA Baseline
 ```bash
@@ -111,12 +111,12 @@ All 8 suites should print `0` errors before making any new changes.
 ### Step 3 — Pick Up Priority 1–4 (or Paste the 1-Step AI Resume Prompt)
 1. **Priority 1:** Wave B & C 100% Original-IP GBA-SRW Art Sprint (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`, Era 1–4 rivals, Stage 2B portrait audit/polish for `spr_portrait_briggs`/`zhao`/`jackal`/`jin` & remaining Tier-3/4 portraits) + Gate 5 audit + `docs/art_showcase/<faction>/` 2× GIF/PNG exports.
 2. **Priority 2:** Replace `sounds/bgm_defeat_somber/bgm_defeat_somber.wav` with full-length `bgm_defeat_somber.ogg` (6/6 core BGM) + optional 5 `bgm_faction_*` tracks.
-3. **Priority 3:** Open `MechMakerConcept.yyp` in GameMaker LTS 2026, live-playtest Wave 2 (`4244c66`) end-to-end, export Windows `IronVanguard.exe` smoke test, and rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` (`git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD`).
+3. **Priority 3:** Open `MechMakerConcept.yyp` in GameMaker LTS 2026, live-playtest Wave 2 (`c8e0418`) end-to-end, export Windows `IronVanguard.exe` smoke test, and rebuild untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` (`git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD`).
 4. **Priority 4:** Optional 3–4 frame attack/melee/hit strips once Wave B/C idle rosters finish.
 
 **1-Step Prompt to Resume in Any New AI Chat:**
 ```text
-Please read docs/65_session_refresher_active_work_and_migration_handover.md, docs/69_automation_run_log.md, and docs/71_multi_machine_agents_and_automations_registry.md to get up to speed on our shipped Wave 2 baseline (HEAD 4244c66), locked design decisions, Priority 1–4 checklist, and multi-machine agent/automation registry, then resume where we left off.
+Please read docs/65_session_refresher_active_work_and_migration_handover.md, docs/69_automation_run_log.md, and docs/71_multi_machine_agents_and_automations_registry.md to get up to speed on our shipped Wave 2 + Gate 2 baseline (HEAD c8e0418), locked design decisions, Priority 1–4 checklist, and multi-machine agent/automation registry, then resume where we left off.
 ```
 
 ---

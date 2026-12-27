@@ -1,5 +1,5 @@
 # Document 71: Multi-Machine Agent Personas, Scheduled Automations & Concurrent Sync Registry
-**Document Version:** 1.0.0 (Created 2026-12-27 — Branch: `master` @ `4244c66`)  
+**Document Version:** 1.0.0 (Created 2026-12-27 — Branch: `master` @ `c8e0418`)  
 **Scope:** Complete inventory of all **23** `.agents/rules/*.md` personas, all **10** Antigravity scheduled sidecars (`~/.gemini/config/sidecars/*/sidecar.json`), sanitized Machine B recreation templates, and the **Multi-Machine Concurrent Automation Sync & Ownership Spec** (`Machine A [Primary Linux]` vs. `Machine B [Secondary]`).  
 **Cross-References:**  
 - Handover & Priority 1–4 Checklist: [`docs/65_session_refresher_active_work_and_migration_handover.md`](./65_session_refresher_active_work_and_migration_handover.md)  
