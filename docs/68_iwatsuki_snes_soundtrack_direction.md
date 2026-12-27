@@ -28,7 +28,8 @@ To nail the unmistakable punch of *Wild Guns* and *Gundam Wing: Endless Duel*, e
 | **`bgm_defeat_somber`** | Defeat AAR, Hangar Wake Memorial | **78 BPM**, C minor | **One-shot (`loop: false`)** — 16-bar solemn coda | *16-bit SNES SPC700 soundfont, melancholic 1990s mecha anime ending ballad, warm lo-fi SNES synth strings, soft clean electric guitar arpeggio, gentle slow bass pulse, dignified solemn space-opera reflection, quiet fade cadence, instrumental.* |
 
 > [!NOTE]
-> All 6 `.yy` files in `sounds/bgm_*/` are locked to `"compression": 3` (compressed streamed OGG) and `"preload": false`. Never convert BGM tracks to uncompressed WAV or `preload: true`.
+> All 6 `.yy` files in `sounds/bgm_*/` are locked to `"compression": 3` (compressed streamed OGG), `"preload": false`, and `"audioGroupId": audiogroup_default`. Never convert BGM tracks to uncompressed WAV or `preload: true`.  
+> **Drop-In Readiness Verified (`2026-12-27`):** `sounds/bgm_defeat_somber/bgm_defeat_somber.yy` is pre-configured with `"compression": 3` / `"preload": false` (currently pointing to `"soundFile": "bgm_defeat_somber.wav"`, `duration: 4.5`). When dropping in the final `bgm_defeat_somber.ogg`, update `"soundFile"` to `"bgm_defeat_somber.ogg"` (and `"duration"` / `"channelFormat": 1` if stereo). `scr_audio_play_location_bgm("defeat")` resolves it dynamically with `_loop = false` and clean one-shot cleanup in `obj_AudioManager/Step_0.gml`.
 
 ---
 
@@ -124,4 +125,7 @@ When opening a **Diplomatic Audience** (full office/war-room backdrop + large an
 | **`bgm_faction_zaibatsu`** | **Apex Zaibatsu** — *Dir. Kuroda* | Shinsei Arcology Penthouse (neon Tokyo skyline, obsidian glass desk, holographic ticker) | *16-bit SNES SPC700 soundfont, 1990s cyberpunk corporate espionage theme, sleek slap bassline, shamisen-inspired 16-bit plucked synth lead, cool jazz-fusion electric piano chords, crisp electronic rimshot beat, ruthless high-tech megacorp mood, seamless loop, instrumental* |
 | **`bgm_faction_syndicate`** | **Rim-Syndicate** — *Warlord Vex* | Asteroid Scrapyard Cantina / Hangar Bridge (welding sparks, stolen banners, dim amber lights) | *16-bit SNES SPC700 soundfont, 1990s gritty space-western outlaw theme, twangy distorted electric guitar riff, swaggering low synth bass, dusty percussion and metallic clanks, dangerous mercenary frontier groove, seamless loop, instrumental* |
 | **`bgm_faction_mars`** | **Red Mars / Tharsis** — *Archon Kaelen* | Olympus Caldera Dome Citadel (crimson dust storms outside, brutalist basalt columns) | *16-bit SNES SPC700 soundfont, 1990s dark industrial sci-fi fortress theme, ominous low brass drone, tribal metallic war drums, haunting minor-key synth choir and sharp guitar accents, austere red-planet empire atmosphere, seamless loop, instrumental* |
+
+> [!TIP]
+> **Audience Theme Drop-In Hooks Verified (`2026-12-27`):** `scr_audio_play_location_bgm()` in `scripts/scr_audio_manager/scr_audio_manager.gml` maps `"audience_faction_a"`..`"audience_faction_f"` (including `"audience_faction_f"` for Tharsis Machine Consensus alongside `"audience_faction_e"` / `"audience_faction_mars"`) via `asset_get_index(...)` + `audio_exists(...)` with fallback to core BGM tracks (`bgm_hq_ambience` / `bgm_nemesis_incursion` / `bgm_prototyping_bay`). When dropping any of the 5 `bgm_faction_*.ogg` assets into `sounds/bgm_faction_*/`, register them in `MechMakerConcept.yyp` with `"compression": 3`, `"preload": false`, and `"audioGroupId": audiogroup_default`.
 
