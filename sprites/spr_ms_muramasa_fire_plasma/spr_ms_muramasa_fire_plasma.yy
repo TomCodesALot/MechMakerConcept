@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_muramasa_fire_plasma",
   "bboxMode": 0,
-  "bbox_bottom": 159,
-  "bbox_left": 0,
-  "bbox_right": 159,
-  "bbox_top": 0,
+  "bbox_bottom": 147,
+  "bbox_left": 4,
+  "bbox_right": 155,
+  "bbox_top": 4,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -129,7 +129,7 @@
                 }
               },
               "Disabled": false,
-              "id": "be7c9113-b5ec-432d-80c4-bf6c982b9f7d",
+              "id": "bb23eb6f-1f38-429c-ab0b-17c163c10965",
               "IsCreationKey": false,
               "Key": 0.0,
               "Length": 1.0,
@@ -151,7 +151,7 @@
                 }
               },
               "Disabled": false,
-              "id": "bd27648c-9442-45e4-a8d6-1a4fb48f8cbd",
+              "id": "9ea0f1c7-bb0c-468a-a9e0-42a5bc357f0a",
               "IsCreationKey": false,
               "Key": 1.0,
               "Length": 1.0,
@@ -173,7 +173,7 @@
                 }
               },
               "Disabled": false,
-              "id": "3105c1c4-0fc7-4661-badc-0d62fb890822",
+              "id": "f8722cc9-9218-4b88-9d93-e0dca1927a4d",
               "IsCreationKey": false,
               "Key": 2.0,
               "Length": 1.0,
@@ -195,7 +195,7 @@
                 }
               },
               "Disabled": false,
-              "id": "8d2b23c9-746b-49cf-b690-5b6bb5507796",
+              "id": "353ddb73-9e67-4d33-b625-c04f6195f085",
               "IsCreationKey": false,
               "Key": 3.0,
               "Length": 1.0,
@@ -220,7 +220,9 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
   "swfPrecision": 2.525,

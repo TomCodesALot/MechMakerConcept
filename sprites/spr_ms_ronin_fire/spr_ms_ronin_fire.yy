@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_ronin_fire",
   "bboxMode": 0,
-  "bbox_bottom": 159,
-  "bbox_left": 0,
-  "bbox_right": 159,
-  "bbox_top": 0,
+  "bbox_bottom": 147,
+  "bbox_left": 14,
+  "bbox_right": 155,
+  "bbox_top": 9,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -129,7 +129,7 @@
                 }
               },
               "Disabled": false,
-              "id": "5d62b451-3f88-4829-ab91-60359eabfe05",
+              "id": "0cb4eb54-9b7a-4142-970b-1ca6ce26ed2c",
               "IsCreationKey": false,
               "Key": 0.0,
               "Length": 1.0,
@@ -151,7 +151,7 @@
                 }
               },
               "Disabled": false,
-              "id": "8c88797b-a5f3-47f3-8fb9-f5681ce82259",
+              "id": "4b0ff5c4-e7c8-4728-ac27-ecab17617873",
               "IsCreationKey": false,
               "Key": 1.0,
               "Length": 1.0,
@@ -173,7 +173,7 @@
                 }
               },
               "Disabled": false,
-              "id": "04d56291-e1bb-45ac-a65f-01aa48dbb512",
+              "id": "35206717-d1bd-43a3-aeaf-9b793a47b185",
               "IsCreationKey": false,
               "Key": 2.0,
               "Length": 1.0,
@@ -195,7 +195,7 @@
                 }
               },
               "Disabled": false,
-              "id": "8387fc72-8b8c-424b-a547-11df1752e501",
+              "id": "7c5bc021-6ebe-420c-9152-a2ccd0c096fe",
               "IsCreationKey": false,
               "Key": 3.0,
               "Length": 1.0,
@@ -220,10 +220,12 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
-  "swfPrecision": 0.5,
+  "swfPrecision": 2.525,
   "textureGroupId": {
     "name": "Default",
     "path": "texturegroups/Default"

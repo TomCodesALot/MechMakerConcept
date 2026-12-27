@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_takahashi_custom_hit_kinetic",
   "bboxMode": 0,
-  "bbox_bottom": 159,
-  "bbox_left": 0,
-  "bbox_right": 159,
-  "bbox_top": 0,
+  "bbox_bottom": 148,
+  "bbox_left": 4,
+  "bbox_right": 150,
+  "bbox_top": 17,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -101,8 +101,6 @@
     "playbackSpeedType": 0,
     "resourceType": "GMSequence",
     "resourceVersion": "2.0",
-    "seqHeight": 160.0,
-    "seqWidth": 160.0,
     "showBackdrop": true,
     "showBackdropImage": false,
     "timeUnits": 1,
@@ -131,7 +129,7 @@
                 }
               },
               "Disabled": false,
-              "id": "dc202837-581b-4fb4-97ba-664c821e322f",
+              "id": "f696932c-c7bd-4eee-b798-b9ed2f9cfb8a",
               "IsCreationKey": false,
               "Key": 0.0,
               "Length": 1.0,
@@ -153,7 +151,7 @@
                 }
               },
               "Disabled": false,
-              "id": "30719f70-ebf5-4462-be15-10c3a40b5c28",
+              "id": "5e340931-cb03-46fa-ac91-05167538209f",
               "IsCreationKey": false,
               "Key": 1.0,
               "Length": 1.0,
@@ -175,7 +173,7 @@
                 }
               },
               "Disabled": false,
-              "id": "d539e980-e788-4d6d-91a4-0fcc8d221b30",
+              "id": "611f8610-082d-4b3b-bcdc-2d34968012fd",
               "IsCreationKey": false,
               "Key": 2.0,
               "Length": 1.0,
@@ -197,7 +195,7 @@
                 }
               },
               "Disabled": false,
-              "id": "983e7e80-05f7-4701-ac4a-8794ea1946d2",
+              "id": "1375216c-7339-4c92-9bb2-ce7e7ed95050",
               "IsCreationKey": false,
               "Key": 3.0,
               "Length": 1.0,
@@ -222,10 +220,12 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 144
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
-  "swfPrecision": 0.5,
+  "swfPrecision": 2.525,
   "textureGroupId": {
     "name": "Default",
     "path": "texturegroups/Default"

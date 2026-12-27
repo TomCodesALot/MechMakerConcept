@@ -155,8 +155,12 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 47; _my_off = -50; _ex_off = 14; _ey_off = -54;
     } else if (string_pos("zephyr", _sid) > 0 || string_pos("sylph", _sid) > 0) {
         _mx_off = 41; _my_off = -87; _ex_off = 8; _ey_off = -78;
-    } else if (string_pos("aether", _sid) > 0 || string_pos("kamaitachi", _sid) > 0 || string_pos("muramasa", _sid) > 0 || string_pos("pmc_04", _sid) > 0) {
+    } else if (string_pos("aether", _sid) > 0 || string_pos("pmc_04", _sid) > 0) {
         _mx_off = 51; _my_off = -85; _ex_off = 20; _ey_off = -88;
+    } else if (string_pos("kamaitachi", _sid) > 0) {
+        _mx_off = 55; _my_off = -77; _ex_off = 24; _ey_off = -80;
+    } else if (string_pos("muramasa", _sid) > 0) {
+        _mx_off = 55; _my_off = -78; _ex_off = 16; _ey_off = -77;
     } else if (string_pos("colossus", _sid) > 0 || string_pos("pmc_02", _sid) > 0) {
         _mx_off = 42; _my_off = -58; _ex_off = 14; _ey_off = -64;
     } else if (string_pos("kepler", _sid) > 0) {
@@ -176,11 +180,11 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("marauder", _sid) > 0) {
         _mx_off = 43; _my_off = -93; _ex_off = 18; _ey_off = -95;
     } else if (string_pos("ronin", _sid) > 0) {
-        _mx_off = 41; _my_off = -69; _ex_off = 10; _ey_off = -72;
+        _mx_off = 54; _my_off = -77; _ex_off = 16; _ey_off = -76;
     } else if (string_pos("kage", _sid) > 0) {
-        _mx_off = 51; _my_off = -98; _ex_off = 16; _ey_off = -100;
+        _mx_off = 53; _my_off = -78; _ex_off = 6; _ey_off = -76;
     } else if (string_pos("tessen", _sid) > 0) {
-        _mx_off = 50; _my_off = -91; _ex_off = 16; _ey_off = -93;
+        _mx_off = 66; _my_off = -72; _ex_off = 34; _ey_off = -70;
     } else if (string_pos("iron_reaver", _sid) > 0) {
         _mx_off = 60; _my_off = -51; _ex_off = 18; _ey_off = -80;
     } else if (string_pos("chronos", _sid) > 0) {
@@ -190,7 +194,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("cassian", _sid) > 0) {
         _mx_off = 54; _my_off = -70; _ex_off = 8; _ey_off = -73;
     } else if (string_pos("takahashi", _sid) > 0) {
-        _mx_off = 54; _my_off = -80; _ex_off = 18; _ey_off = -82;
+        _mx_off = 56; _my_off = -71; _ex_off = 30; _ey_off = -71;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {

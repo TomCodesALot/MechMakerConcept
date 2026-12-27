@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_muramasa_attack_blade",
   "bboxMode": 0,
-  "bbox_bottom": 159,
-  "bbox_left": 0,
-  "bbox_right": 159,
-  "bbox_top": 0,
+  "bbox_bottom": 147,
+  "bbox_left": 4,
+  "bbox_right": 155,
+  "bbox_top": 4,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -129,7 +129,7 @@
                 }
               },
               "Disabled": false,
-              "id": "35808e6f-f341-4ea2-a6a2-a5a089a3779b",
+              "id": "2cd47be7-b039-4ee9-80fc-fb42f8c64cf4",
               "IsCreationKey": false,
               "Key": 0.0,
               "Length": 1.0,
@@ -151,7 +151,7 @@
                 }
               },
               "Disabled": false,
-              "id": "0d221a2d-fafc-4a10-acb9-7dd8ad949d48",
+              "id": "d8bb3ede-88bd-4a9c-a136-b6fa3089e5bb",
               "IsCreationKey": false,
               "Key": 1.0,
               "Length": 1.0,
@@ -173,7 +173,7 @@
                 }
               },
               "Disabled": false,
-              "id": "21b1ddec-e8d4-47ec-9306-20a31a7dd16e",
+              "id": "4bc9d3be-93ca-4d64-b209-16229149e939",
               "IsCreationKey": false,
               "Key": 2.0,
               "Length": 1.0,
@@ -195,7 +195,7 @@
                 }
               },
               "Disabled": false,
-              "id": "94822be0-32f4-497f-a02f-ead197f79b04",
+              "id": "1779cc54-c848-4207-95d1-8c4bc1e01e53",
               "IsCreationKey": false,
               "Key": 3.0,
               "Length": 1.0,
@@ -220,7 +220,9 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
   "swfPrecision": 2.525,

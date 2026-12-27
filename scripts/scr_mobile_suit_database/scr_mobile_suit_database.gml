@@ -110,22 +110,22 @@ function scr_ms_db_get_roster() {
     // 5. APEX ZAIBATSU (faction_d) - 6 CANONICAL MOBILE SUITS
     // =========================================================================
     _add("ms_zaibatsu_kamaitachi_03", "ZX-K03 Kamaitachi", "faction_d", "MOBILE_SUIT", "biped", "alloy_tachyon_superalloy",
-         spr_ms_kamaitachi_idle, spr_ms_kamaitachi_back_idle, "Dual Forearm High-Frequency Plasma Lances", "BEAM_LANCE", 860, 38, 3, "Aerodynamic High-Speed Plasma Skirmisher", "", "Dual Curved Scythe Vernier Blades & Micro-Missiles", spr_ms_kamaitachi_boost, spr_ms_kamaitachi_attack_blade, spr_ms_kamaitachi_fire_plasma);
+         spr_ms_kamaitachi_idle, spr_ms_kamaitachi_back_idle, "Dual Forearm High-Frequency Plasma Lances", "BEAM_LANCE", 860, 38, 3, "Aerodynamic High-Speed Plasma Skirmisher", "", "Dual Curved Scythe Vernier Blades & Micro-Missiles", spr_ms_kamaitachi_boost, spr_ms_kamaitachi_attack_blade, spr_ms_kamaitachi_fire_plasma, -1, -1, spr_ms_kamaitachi_hit_kinetic);
 
     _add("ms_zaibatsu_ronin_04", "ZX-R04 Ronin Master", "faction_d", "MOBILE_SUIT", "biped", "alloy_tachyon_superalloy",
-         spr_ms_ronin_idle, spr_ms_ronin_back_idle, "Shoulder-Mounted High-Output Plasma Cannons", "BALLISTIC", 820, 36, 4, "Apex Master Assassin & Electronic Warfare", "", "Dual Monomolecular Executioner Nodachi");
+         spr_ms_ronin_idle, spr_ms_ronin_back_idle, "Shoulder-Mounted High-Output Plasma Cannons", "BALLISTIC", 820, 36, 4, "Apex Master Assassin & Electronic Warfare", "", "Dual Monomolecular Executioner Nodachi", -1, spr_ms_ronin_attack_melee, spr_ms_ronin_fire, -1, -1, spr_ms_ronin_hit_kinetic);
 
     _add("ms_zaibatsu_kage_07", "ZX-K07 Kage", "faction_d", "MOBILE_SUIT", "biped", "alloy_tachyon_superalloy",
-         spr_ms_kage_idle, spr_ms_kage_back_idle, "Silenced 40mm Pneumatic Needle Dart Pistol", "BALLISTIC", 510, 18, 2, "Carbon-Weave Electronic Infiltrator", "", "Monomolecular High-Frequency Vibro-Tanto & Decoys");
+         spr_ms_kage_idle, spr_ms_kage_back_idle, "Silenced 40mm Pneumatic Needle Dart Pistol", "BALLISTIC", 510, 18, 2, "Carbon-Weave Electronic Infiltrator", "", "Monomolecular High-Frequency Vibro-Tanto & Decoys", -1, spr_ms_kage_attack_melee, spr_ms_kage_fire, -1, -1, spr_ms_kage_hit_kinetic);
 
     _add("ms_zaibatsu_tessen_09", "ZX-T09 Tessen", "faction_d", "MOBILE_SUIT", "biped", "alloy_tachyon_superalloy",
-         spr_ms_tessen_idle, spr_ms_tessen_back_idle, "Arm-Mounted EMP Disruptor Emitter", "BEAM_PULSE", 620, 24, 2, "Disruptive Close-Range Counter-Unit", "", "Razor-Edged Monofilament War-Fan [Tessen]");
+         spr_ms_tessen_idle, spr_ms_tessen_back_idle, "Arm-Mounted EMP Disruptor Emitter", "BEAM_PULSE", 620, 24, 2, "Disruptive Close-Range Counter-Unit", "", "Razor-Edged Monofilament War-Fan [Tessen]", -1, spr_ms_tessen_attack_melee, spr_ms_tessen_fire, -1, -1, spr_ms_tessen_hit_kinetic);
 
     _add("ms_zaibatsu_muramasa_03", "ZX-M03 Muramasa", "faction_d", "MOBILE_SUIT", "biped", "alloy_tachyon_superalloy",
-         spr_ms_muramasa_idle, spr_ms_muramasa_back_idle, "Wrist-Mounted High-Cycle Plasma Needle Gun", "BEAM_PULSE", 670, 28, 3, "Precision Cybernetic Duelist", "", "Masterwork Monomolecular Tachyon Katana");
+         spr_ms_muramasa_idle, spr_ms_muramasa_back_idle, "Wrist-Mounted High-Cycle Plasma Needle Gun", "BEAM_PULSE", 670, 28, 3, "Precision Cybernetic Duelist", "", "Masterwork Monomolecular Tachyon Katana", spr_ms_muramasa_sprint, spr_ms_muramasa_attack_blade, spr_ms_muramasa_fire_plasma, -1, -1, spr_ms_muramasa_hit_kinetic);
 
     _add("ms_zaibatsu_takahashi_custom", "Muramasa Shadow (Takahashi Custom)", "faction_d", "MOBILE_SUIT", "biped", "alloy_tachyon_superalloy",
-         spr_ms_takahashi_custom_idle, spr_ms_takahashi_custom_back_idle, "High-Output Magnetic Needle Rifle", "BEAM_PULSE", 880, 40, 4, "Executive Assassin Custom", "", "Twin Monomolecular Tachyon Daisho & Sashimono");
+         spr_ms_takahashi_custom_idle, spr_ms_takahashi_custom_back_idle, "High-Output Magnetic Needle Rifle", "BEAM_PULSE", 880, 40, 4, "Executive Assassin Custom", "", "Twin Monomolecular Tachyon Daisho & Sashimono", -1, spr_ms_takahashi_custom_attack_melee, spr_ms_takahashi_custom_fire, -1, -1, spr_ms_takahashi_custom_hit_kinetic);
 
     // =========================================================================
     // 5b. THARSIS MACHINE CONSENSUS / MARTIAN REDOUBT (faction_f)

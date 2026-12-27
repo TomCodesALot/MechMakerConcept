@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_kamaitachi_fire_plasma",
   "bboxMode": 0,
-  "bbox_bottom": 141,
-  "bbox_left": 15,
-  "bbox_right": 145,
-  "bbox_top": 12,
+  "bbox_bottom": 147,
+  "bbox_left": 20,
+  "bbox_right": 155,
+  "bbox_top": 13,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -61,7 +61,7 @@
   ],
   "name": "spr_ms_kamaitachi_fire_plasma",
   "nineSlice": null,
-  "origin": 0,
+  "origin": 9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"
@@ -97,7 +97,7 @@
     },
     "name": "spr_ms_kamaitachi_fire_plasma",
     "playback": 1,
-    "playbackSpeed": 6.0,
+    "playbackSpeed": 12.0,
     "playbackSpeedType": 0,
     "resourceType": "GMSequence",
     "resourceVersion": "2.0",
@@ -129,7 +129,7 @@
                 }
               },
               "Disabled": false,
-              "id": "bf6216e3-aab8-4781-89a8-6f44e464c9fa",
+              "id": "8b51740f-f24e-4295-9f04-23788a50fe9d",
               "IsCreationKey": false,
               "Key": 0.0,
               "Length": 1.0,
@@ -151,7 +151,7 @@
                 }
               },
               "Disabled": false,
-              "id": "5147be88-68b1-47dc-a7d5-85192af1d601",
+              "id": "8f5c6df2-1ec3-476d-8334-85269db7107c",
               "IsCreationKey": false,
               "Key": 1.0,
               "Length": 1.0,
@@ -173,7 +173,7 @@
                 }
               },
               "Disabled": false,
-              "id": "5022b514-a9dd-4153-9487-95e7ca6c550b",
+              "id": "0d723b7e-c601-4c3b-8712-a91859c6ddb7",
               "IsCreationKey": false,
               "Key": 2.0,
               "Length": 1.0,
@@ -195,7 +195,7 @@
                 }
               },
               "Disabled": false,
-              "id": "653e20f9-396a-4fee-993e-8151dbefe282",
+              "id": "cb9c441e-acd5-46d3-a4c9-116a2d08bcbc",
               "IsCreationKey": false,
               "Key": 3.0,
               "Length": 1.0,
@@ -220,7 +220,9 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
   "swfPrecision": 2.525,
