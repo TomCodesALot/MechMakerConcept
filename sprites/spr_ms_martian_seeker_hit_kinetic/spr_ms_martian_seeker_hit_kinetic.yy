@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_martian_seeker_hit_kinetic",
   "bboxMode": 0,
-  "bbox_bottom": 159,
-  "bbox_left": 0,
-  "bbox_right": 159,
-  "bbox_top": 0,
+  "bbox_bottom": 150,
+  "bbox_left": 2,
+  "bbox_right": 151,
+  "bbox_top": 12,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -222,7 +222,7 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 144
+    "yorigin": 145
   },
   "swatchColours": null,
   "swfPrecision": 0.5,

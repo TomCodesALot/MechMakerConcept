@@ -10,13 +10,14 @@ function scr_ms_db_get_roster() {
 
     var _list = [];
 
-    var _add = method({ roster: _list }, function(_id, _name, _fac, _cat, _chassis, _alloy, _spr_idle, _spr_back, _weapon, _w_class, _hp, _armor, _era = 2, _doc = "", _wpn_prim = "", _wpn_sec = "", _spr_boost = -1, _spr_melee = -1, _spr_fire = -1, _spr_dest = -1, _spr_dmg = -1) {
+    var _add = method({ roster: _list }, function(_id, _name, _fac, _cat, _chassis, _alloy, _spr_idle, _spr_back, _weapon, _w_class, _hp, _armor, _era = 2, _doc = "", _wpn_prim = "", _wpn_sec = "", _spr_boost = -1, _spr_melee = -1, _spr_fire = -1, _spr_dest = -1, _spr_dmg = -1, _spr_hit = -1) {
         var _spr_map = {
             idle: _spr_idle,
             back_idle: (_spr_back != -1) ? _spr_back : _spr_idle,
             boost: (_spr_boost != -1) ? _spr_boost : _spr_idle,
             melee: (_spr_melee != -1) ? _spr_melee : _spr_idle,
             fire: (_spr_fire != -1) ? _spr_fire : _spr_idle,
+            hit_kinetic: (_spr_hit != -1) ? _spr_hit : -1,
             destroyed: (_spr_dest != -1) ? _spr_dest : -1,
             damaged: (_spr_dmg != -1) ? _spr_dmg : -1
         };
@@ -46,10 +47,10 @@ function scr_ms_db_get_roster() {
     // 1. TERRAN CONFEDERATION (faction_a) - 6 CANONICAL MOBILE SUITS
     // =========================================================================
     _add("ms_terran_ironclad_07", "GHA-07 Ironclad", "faction_a", "MOBILE_SUIT", "biped", "alloy_vanguard_comp",
-         spr_ms_ironclad_idle, spr_ms_ironclad_back_idle, "Type-77 120mm Solid Kinetic Cannon", "BALLISTIC", 680, 32, 2, "Earth Defense Heavy Battleline", "", "Cybernetic Demolition Mace & Scutum Shield", spr_ms_ironclad_boost, spr_ms_ironclad_attack_melee, spr_ms_ironclad_fire_rifle, spr_ms_ironclad_destroyed, spr_ms_ironclad_idle_damaged);
+         spr_ms_ironclad_idle, spr_ms_ironclad_back_idle, "Type-77 120mm Solid Kinetic Cannon", "BALLISTIC", 680, 32, 2, "Earth Defense Heavy Battleline", "", "Cybernetic Demolition Mace & Scutum Shield", spr_ms_ironclad_boost, spr_ms_ironclad_attack_melee, spr_ms_ironclad_fire_rifle, spr_ms_ironclad_destroyed, spr_ms_ironclad_idle_damaged, spr_ms_ironclad_hit_kinetic);
 
     _add("ms_terran_centurion_02", "TH-C02 Centurion", "faction_a", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_centurion_idle, spr_ms_centurion_back_idle, "Twin-Linked 35mm Heavy Chain Vulcan", "ROTARY_VULCAN", 650, 30, 2, "Shock Assault & Frontal Breach", "", "High-Frequency Thermal Gladius & Tower Shield", spr_ms_centurion_boost, spr_ms_centurion_attack_melee, spr_ms_centurion_fire_chaingun, spr_ms_centurion_destroyed, spr_ms_centurion_idle_damaged);
+         spr_ms_centurion_idle, spr_ms_centurion_back_idle, "Twin-Linked 35mm Heavy Chain Vulcan", "ROTARY_VULCAN", 650, 30, 2, "Shock Assault & Frontal Breach", "", "High-Frequency Thermal Gladius & Tower Shield", spr_ms_centurion_boost, spr_ms_centurion_attack_melee, spr_ms_centurion_fire_chaingun, spr_ms_centurion_destroyed, spr_ms_centurion_idle_damaged, spr_ms_centurion_hit_kinetic);
 
     _add("ms_terran_ballista_04", "TH-M04 Ballista", "faction_a", "MOBILE_SUIT", "tread", "alloy_vanguard_comp",
          spr_ms_ballista_idle, spr_ms_ballista_back_idle, "Dual 180mm Long-Range Recoil Howitzers", "BALLISTIC", 620, 28, 2, "Saturated Over-the-Horizon Bombardment", "", "Twin 40mm Bofors & Ground Anchor Spades");
@@ -67,7 +68,7 @@ function scr_ms_db_get_roster() {
     // 3. OUTER COLONY LEAGUE (faction_b) - 6 CANONICAL MOBILE SUITS
     // =========================================================================
     _add("ms_colony_aether_01", "OC-A01 Aether Striker", "faction_b", "MOBILE_SUIT", "aero", "alloy_aerosteel_flux",
-         spr_ms_aether_idle, spr_ms_aether_back_idle, "Type-6A High-Output Thermal Beam Rifle", "BEAM_PULSE", 580, 22, 2, "High-Mobility Space Vernier Skirmisher", "", "High-Energy Thermal Plasma Saber & Deflector", spr_ms_aether_boost, spr_ms_aether_attack_saber, spr_ms_aether_fire_beam);
+         spr_ms_aether_idle, spr_ms_aether_back_idle, "Type-6A High-Output Thermal Beam Rifle", "BEAM_PULSE", 580, 22, 2, "High-Mobility Space Vernier Skirmisher", "", "High-Energy Thermal Plasma Saber & Deflector", spr_ms_aether_boost, spr_ms_aether_attack_saber, spr_ms_aether_fire_beam, -1, -1, spr_ms_aether_hit_kinetic);
 
     _add("ms_colony_kepler_02", "OC-K02 Kepler", "faction_b", "MOBILE_SUIT", "hover", "alloy_hyperion_matrix",
          spr_ms_kepler_idle, spr_ms_kepler_back_idle, "Linear Coherent Particle Sniper Rifle", "BEAM_PULSE", 520, 18, 2, "Extreme Range Precision Rail-Sniper", "", "Rapid Beam Pistol & Monofilament Bayonet");
@@ -88,7 +89,7 @@ function scr_ms_db_get_roster() {
     // 4. RUST SYNDICATE (faction_c) - 6 CANONICAL MOBILE SUITS
     // =========================================================================
     _add("ms_syndicate_hyena_12", "RS-H12 Hyena", "faction_c", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_hyena_idle, spr_ms_hyena_back_idle, "Salvaged 90mm Assault Machine Gun", "BALLISTIC", 590, 24, 2, "Guerilla Ambush & Scrap Salvo", "", "Serrated Manganese Heat Chopper & Flak Autocannon");
+         spr_ms_hyena_idle, spr_ms_hyena_back_idle, "Salvaged 90mm Assault Machine Gun", "BALLISTIC", 590, 24, 2, "Guerilla Ambush & Scrap Salvo", "", "Serrated Manganese Heat Chopper & Flak Autocannon", spr_ms_hyena_walk, spr_ms_hyena_attack_claw, spr_ms_hyena_fire_flak, -1, -1, spr_ms_hyena_hit_kinetic);
 
     _add("ms_syndicate_gorgon_04", "RS-G04 Gorgon", "faction_c", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
          spr_ms_gorgon_idle, spr_ms_gorgon_back_idle, "Forearm Armor-Piercing Spike Launcher", "BALLISTIC", 720, 38, 2, "Armor-Crushing Point Blank Breacher", "", "Heavy Hydraulic Crush Vices & Steam Nozzles");
@@ -130,7 +131,19 @@ function scr_ms_db_get_roster() {
     // 5b. THARSIS MACHINE CONSENSUS / MARTIAN REDOUBT (faction_f)
     // =========================================================================
     _add("ms_martian_seeker_01", "THS-01 Cryo-Seeker", "faction_f", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_martian_seeker_idle, spr_ms_martian_seeker_idle, "Type-09 Magnetic Rail-Carbine", "BEAM_PULSE", 820, 48, 2, "Subterranean Recon & Cryo-Skirmisher", "", "Sub-Zero Cryo-Blade Emitter", -1, -1, spr_ms_martian_seeker_fire, -1, spr_ms_martian_seeker_hit_kinetic);
+         spr_ms_martian_seeker_idle, spr_ms_martian_seeker_idle, "Type-09 Magnetic Rail-Carbine", "BEAM_PULSE", 820, 48, 2, "Subterranean Recon & Cryo-Skirmisher", "", "Sub-Zero Cryo-Blade Emitter", -1, spr_ms_martian_seeker_attack_melee, spr_ms_martian_seeker_fire, -1, -1, spr_ms_martian_seeker_hit_kinetic);
+
+    // =========================================================================
+    // 5c. PLAYER PMC FOUNDRY LINEAGES (3 Curated Starter Doctrines)
+    // =========================================================================
+    _add("pmc_aegis_visor", "Aegis Visor (PMC Vanguard)", "pmc_player", "MOBILE_SUIT", "biped", "alloy_vanguard_comp",
+         spr_ms_pmc_aegis_visor, spr_ms_pmc_aegis_visor_back_idle, "Type-90 90mm Kinetic Carbine", "BALLISTIC", 880, 38, 1, "Balanced Mil-Spec Wanzer Mainstay", "", "Type-1 Heat Axe & Ballistic Buckler", spr_ms_pmc_aegis_visor_boost, spr_ms_pmc_aegis_visor_attack_melee, spr_ms_pmc_aegis_visor_fire_rifle, spr_ms_pmc_aegis_visor_destroyed, -1, spr_ms_pmc_aegis_visor_hit_kinetic);
+
+    _add("pmc_colossus_forge", "Colossus Forge (PMC Heavy)", "pmc_player", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
+         spr_ms_pmc_colossus_forge, spr_ms_pmc_colossus_forge_back_idle, "Heavy 120mm Forge Autocannon", "BALLISTIC", 980, 44, 1, "Industrial Siege Dreadnought", "", "Thermal Breaker Cleaver & Fortress Plate", spr_ms_pmc_colossus_forge_boost, spr_ms_pmc_colossus_forge_attack_melee, spr_ms_pmc_colossus_forge_fire_rifle, spr_ms_pmc_colossus_forge_destroyed, -1, spr_ms_pmc_colossus_forge_hit_kinetic);
+
+    _add("pmc_stratos_vector", "Stratos Vector (PMC Interceptor)", "pmc_player", "MOBILE_SUIT", "aero", "alloy_aerosteel_flux",
+         spr_ms_pmc_stratos_vector, spr_ms_pmc_stratos_vector_back_idle, "High-Cycle Beam Pulse Carbine", "BEAM_PULSE", 650, 24, 1, "High-Mobility Aerospace Skirmisher", "", "Vernier Plasma Saber & Deflector Pod", spr_ms_pmc_stratos_vector_boost, spr_ms_pmc_stratos_vector_attack_melee, spr_ms_pmc_stratos_vector_fire_rifle, spr_ms_pmc_stratos_vector_destroyed, -1, spr_ms_pmc_stratos_vector_hit_kinetic);
 
     // =========================================================================
     // 5. PMC VANGUARD - 4 MODULAR CUSTOM SOCKET CHASSIS (Suits 25-28)
@@ -209,7 +222,11 @@ function scr_ms_db_get_roster() {
 /// @description Fast lookup of any unit in the canonical database.
 function scr_ms_db_get_unit(_unit_id) {
     var _roster = scr_ms_db_get_roster();
-    var _lookup_id = (_unit_id == "martian_seeker" || _unit_id == "seeker") ? "ms_martian_seeker_01" : _unit_id;
+    var _lookup_id = _unit_id;
+    if (_unit_id == "martian_seeker" || _unit_id == "seeker") _lookup_id = "ms_martian_seeker_01";
+    else if (_unit_id == "ms_pmc_aegis_visor" || _unit_id == "aegis_visor") _lookup_id = "pmc_aegis_visor";
+    else if (_unit_id == "ms_pmc_colossus_forge" || _unit_id == "colossus_forge") _lookup_id = "pmc_colossus_forge";
+    else if (_unit_id == "ms_pmc_stratos_vector" || _unit_id == "stratos_vector") _lookup_id = "pmc_stratos_vector";
     for (var i = 0; i < array_length(_roster); i++) {
         if (_roster[i].id == _lookup_id) return _roster[i];
     }
@@ -247,8 +264,14 @@ function scr_ms_db_get_unit_sprite(_unit_or_id, _state = "idle", _perspective = 
         if (string_pos("fire", _state) > 0) {
             return _u.sprites.fire;
         }
-        if (_state == "damaged" || _state == "hit") {
+        if (_state == "hit" || _state == "hit_kinetic") {
+            if (variable_struct_exists(_u.sprites, "hit_kinetic") && _u.sprites.hit_kinetic != -1) return _u.sprites.hit_kinetic;
             if (variable_struct_exists(_u.sprites, "damaged") && _u.sprites.damaged != -1) return _u.sprites.damaged;
+            return _u.sprites.idle;
+        }
+        if (_state == "damaged") {
+            if (variable_struct_exists(_u.sprites, "damaged") && _u.sprites.damaged != -1) return _u.sprites.damaged;
+            if (variable_struct_exists(_u.sprites, "hit_kinetic") && _u.sprites.hit_kinetic != -1) return _u.sprites.hit_kinetic;
             return _u.sprites.idle;
         }
         if (_state == "destroyed" || _state == "defeat") {

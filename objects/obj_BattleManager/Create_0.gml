@@ -3314,9 +3314,47 @@ get_unit_sprite = function(_u) {
         if (_is_back) {
             var _spr_name = sprite_get_name(_u.sprite_asset);
             var _back_spr_name = string_replace(_spr_name, "_idle", "_back_idle");
+            if (_back_spr_name == _spr_name) _back_spr_name = _spr_name + "_back_idle";
             var _back_asset = asset_get_index(_back_spr_name);
             if (_back_asset != -1 && sprite_exists(_back_asset)) {
                 return _back_asset;
+            }
+        } else if (_act != "idle") {
+            var _base_n = sprite_get_name(_u.sprite_asset);
+            var _base_sufs = [
+                "_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor",
+                "_fire_chaingun", "_fire_missiles", "_fire_rifle", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire",
+                "_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee",
+                "_hit_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat"
+            ];
+            for (var _si = 0; _si < array_length(_base_sufs); _si++) {
+                var _sf = _base_sufs[_si];
+                var _sl = string_length(_sf);
+                if (string_length(_base_n) > _sl && string_copy(_base_n, string_length(_base_n) - _sl + 1, _sl) == _sf) {
+                    _base_n = string_copy(_base_n, 1, string_length(_base_n) - _sl);
+                    break;
+                }
+            }
+            var _act_cands = [];
+            if (_act == "hit" || _act == "hit_kinetic") {
+                _act_cands = ["_hit_kinetic", "_hit", "_idle_damaged"];
+            } else if (_act == "damaged") {
+                _act_cands = ["_idle_damaged", "_hit_kinetic", "_hit"];
+            } else if (_act == "melee") {
+                _act_cands = ["_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee"];
+            } else if (string_pos("fire", _act) > 0) {
+                if (_act != "fire") array_push(_act_cands, "_" + _act);
+                if (_act == "fire_beam") array_push(_act_cands, "_fire_plasma");
+                var _fc_all = ["_fire", "_fire_rifle", "_fire_chaingun", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire_missiles"];
+                for (var _fi = 0; _fi < array_length(_fc_all); _fi++) array_push(_act_cands, _fc_all[_fi]);
+            } else if (_act == "boost" || _act == "walk" || _act == "sprint") {
+                _act_cands = ["_boost", "_sprint", "_walk"];
+            } else if (_act == "destroyed" || _act == "defeat") {
+                _act_cands = ["_destroyed", "_defeat"];
+            }
+            for (var _ai = 0; _ai < array_length(_act_cands); _ai++) {
+                var _a_idx = asset_get_index(_base_n + _act_cands[_ai]);
+                if (_a_idx != -1 && sprite_exists(_a_idx)) return _a_idx;
             }
         }
         return _u.sprite_asset;
@@ -3398,7 +3436,7 @@ get_unit_sprite = function(_u) {
         // J1: Centurion Full Kinetic Combat Suite
         if (_type == "centurion") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_centurion_hit_kinetic;
-            if (_act == "fire_chaingun" || _act == "fire_rifle") return spr_ms_centurion_fire_chaingun;
+            if (_act == "fire" || _act == "fire_chaingun" || _act == "fire_rifle") return spr_ms_centurion_fire_chaingun;
             if (_act == "melee") return spr_ms_centurion_attack_melee;
             if (_act == "boost") return spr_ms_centurion_boost;
             if (_act == "destroyed") return spr_ms_centurion_destroyed;
@@ -3407,19 +3445,19 @@ get_unit_sprite = function(_u) {
         // L2 + M1: Ballista & Trenchcoat Kinetic Suites
         if (_type == "ballista") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_ballista_hit_kinetic;
-            if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_siege" || _act == "fire_missiles") return spr_ms_ballista_fire;
+            if (_act == "fire" || _act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_siege" || _act == "fire_missiles") return spr_ms_ballista_fire;
         }
         if (_type == "trenchcoat") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_trenchcoat_hit_kinetic;
-            if (_act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_flak") return spr_ms_trenchcoat_fire;
+            if (_act == "fire" || _act == "fire_rifle" || _act == "fire_chaingun" || _act == "fire_flak") return spr_ms_trenchcoat_fire;
         }
 
-        if (_act == "fire_beam" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
+        if ((_act == "fire" || _act == "fire_beam") && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_fire_beam;
         if (_act == "melee" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_attack_saber;
         if (_act == "boost" && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim" || _type == "stratos" || _type == "pmc_02")) return spr_ms_aether_boost;
         if ((_act == "hit" || _act == "hit_kinetic") && (_type == "aether" || _type == "sylph" || _type == "helios" || _type == "seraphim")) return spr_ms_aether_hit_kinetic;
 
-        if (_act == "fire_flak" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_fire_flak;
+        if ((_act == "fire" || _act == "fire_flak") && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_fire_flak;
         if (_act == "melee" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_attack_claw;
         if (_act == "walk" && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper" || _type == "pmc_03")) return spr_ms_hyena_walk;
         if ((_act == "hit" || _act == "hit_kinetic") && (_type == "hyena" || _type == "marauder" || _type == "slag_lobber" || _type == "chimera" || _type == "scrapper")) return spr_ms_hyena_hit_kinetic;
@@ -3465,6 +3503,7 @@ get_unit_sprite = function(_u) {
         if (_type == "chronos" && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_chronos_fire;
         if (_type == "chronos" && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_chronos_hit_kinetic;
         if ((_type == "martian_seeker" || _type == "seeker") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_martian_seeker_fire;
+        if ((_type == "martian_seeker" || _type == "seeker") && _act == "melee") return spr_ms_martian_seeker_attack_melee;
         if ((_type == "martian_seeker" || _type == "seeker") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_martian_seeker_hit_kinetic;
         if ((_type == "cassian" || _type == "cassian_custom") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_cassian_custom_fire;
         if ((_type == "takahashi" || _type == "takahashi_custom") && (_act == "fire" || _act == "fire_rifle" || _act == "fire_beam")) return spr_ms_takahashi_custom_fire;

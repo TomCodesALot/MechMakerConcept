@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 4.0.0 (Updated 2026-12-27 — Branch: `master` @ HEAD `c8e0418`)  
+**Document Version:** 4.1.0 (Updated 2026-12-27 — Branch: `master` @ `[Machine-B]` Priorities 1–4)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -9,7 +9,7 @@
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
-### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `c8e0418`)
+### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `a5e0c24` + M4)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
    * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
 2. **`ad67cc6` — GBA-SRW Combat Juice (`obj_BattleManager`):**
@@ -26,8 +26,13 @@
    * **Pass M (Counter-Hegemony, Peace Summits & Endless Ops):** Multi-Polar Counter-Hegemony Bloc escalation, Sol Peace & Partition Conference, and Victory-Path-Specific Endless Contracts (`RECONSTRUCTION`, `ANTITRUST_DEFENSE`, `VOID_ANOMALY`).
    * **Pass N (Power-Fantasy NG+ Vault, Mutators & Ironman Scoring):** `legacy_vault.json` NG+ carrying all 3 heirlooms together (`crucible_tier >= 2` unseal), 4 combinable Title Screen Mutators, and Ironman (`1.5x`) Hall of Fame scoring.
 5. **`c8e0418` — Wave 2 Gate 2 Cross-Module Fixes & Stage 8 QA (`[Machine-A]`, 8/8 Python QA Suites Passing):**
-   * **Cross-Module GML Fixes:** Single-ticked `evaluate_counter_hegemony_bloc()` + added `peace_annex_only` truce protection in `scr_territory_resolve_ai_skirmishes()`; added `war_demographics.faction_e` & `arms_race_state.faction_f` parity so War Bonds/Shorts work cleanly across all 6 factions; forwarded `mission_objective` & `is_smuggler_intercept` in `pending_sector_defense` for Smuggler `"ESCORT"` intercepts; added `scr_load_game()` `else` reset defaults for Wave 2 state (`blueprint_weakness_bonuses`, `subcontract_arms_race_heat`, `counter_hegemony_bloc`, etc.); wired `obj_BattleManager` Pass M `VOID_ANOMALY` Ouroboros boss hook, `endless_contracts_completed` AAR tracking, `salvage_double_active` (`2.0x` Liquidation) salvage multiplier, and `ANTITRUST_DEFENSE` penalty & auction variety polish.
+   * **Cross-Module GML Fixes:** Single-ticked `evaluate_counter_hegemony_bloc()` + added `peace_annex_only` truce protection in `scr_territory_resolve_ai_skirmishes()`; added `war_demographics.faction_e` & `arms_race_state.faction_f` parity so War Bonds/Shorts work cleanly across all 6 factions; forwarded `mission_objective` & `is_smuggler_intercept` in `pending_sector_defense` for Smuggler `"ESCORT"` intercepts; added `scr_load_game()` `else` reset defaults for Wave 2 structs (`blueprint_weakness_bonuses`, `subcontract_arms_race_heat`, `counter_hegemony_bloc`, etc.); wired `obj_BattleManager` Pass M `VOID_ANOMALY` Ouroboros boss hook, `endless_contracts_completed` AAR tracking, `salvage_double_active` (`2.0x` Liquidation) salvage multiplier, and `ANTITRUST_DEFENSE` penalty & auction variety polish.
    * **Stage 8 / Pass M Regression Tests & Multi-Machine Registry (`docs/71`):** Added Stage 8 & Pass M regression checks in `tools/test_main_gameplay_loop.py` and `tools/test_refined_combat_system.py` (all 8/8 Python QA suites passing), refreshed `docs/65` & `docs/69`, and added `docs/71_multi_machine_agents_and_automations_registry.md`.
+6. **`[Machine-B]` Priorities 1–4 Shipped (`f4cff1c`, `cd9a6da`, `a5e0c24` + M4):**
+   * **Priority 1 (`f4cff1c`):** Full Wave B + C 100% Original-IP GBA-SRW Art Sprint (all 23/23 rival & flagship idle sprites + 21/21 `_back_idle`s + `spr_ms_martian_seeker_idle_strip4.png` + 4 Stage 2B `200×200` Gate 5 audited portraits `briggs`/`zhao`/`jackal`/`jin` + `characters_roster.json` / `scr_nemesis_system.gml` / `scr_mobile_suit_database.gml` wiring + `docs/art_showcase/` 2× GIF/PNG exports).
+   * **Priority 2 (`cd9a6da`):** Audio hook & `.yy` metadata verification (all 6 `bgm_*` streamed `compression: 3`, `preload: false`; added `audience_faction_f` + `audio_exists()` guards in `scr_audio_manager.gml`; no synthesis).
+   * **Priority 3 (`a5e0c24`):** Clean Proton `GMAssetCompiler.exe` compile (`COMPILE_EXIT=0`) + live multi-turn Wave 2 `Runner.exe` playtest & Blind-Tester audit (`0` Code Errors, clean `boot_log.txt`, 3 runtime crash fixes + UI/ASCII glyph polish, untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` & standalone `IronVanguard.exe` smoke test).
+   * **Priority 4 (M4):** Upgraded all 21 multi-frame 4-frame `160×160` `_fire*` / `_attack_*` / `_hit_kinetic` combat strips across the 3 PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) + Wave B Core 4 (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`), polished `spr_ms_pmc_stratos_vector` crest per Gate 5, registered `spr_ms_pmc_stratos_vector_hit_kinetic` & `spr_ms_martian_seeker_attack_melee` in `MechMakerConcept.yyp`, and fixed combat lookup / `_has_bespoke_fire_spr` / `obj_DebugManager` hit-sprite wiring.
 
 ### 🧱 Earlier Shipped Beta / 1.0 Foundations (Already Live on `master`)
 * **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Crucible Alchemy:** Full cold-boot Title Screen (`dev_fast_boot_to_war_map = false`), `0` starting mechs → Cold-Start Crucible → Bay 1 assembly → Pirate Boarding Defense → 3-way Superpower Trial summon; plus Discovery Codex `[RE-COOK]`, 4 Quench Baths, 118-Element Rare Dopants, Stat-Threshold Trait Synthesizer, Custom Naming, Patent Royalties, and 3 Spec Tenders (`scr_save_system` persistent).
@@ -45,31 +50,18 @@
 * **Music Direction:** **Hiroyuki Iwatsuki & Haruo Ohashi (Natsume SNES SPC700: *Wild Guns* / *Gundam Wing: Endless Duel*)** locked in `docs/68_iwatsuki_snes_soundtrack_direction.md` (`compression: 3`, `preload: false`).
 * **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all **8** Python QA suites before pushing to `master`.
 
-### 🎯 NEXT PRIORITIZED CHECKLIST (EXECUTE IN THIS ORDER ON OTHER MACHINE)
+### 🎯 NEXT PRIORITIZED CHECKLIST (POST-WAVE-2 STATUS)
 - [x] **Wave 2 Swarm Sprint (Passes H, J, K, L, M, N):** Shipped & verified at `4244c66` (`8/8` Python QA suites, 0 errors).
-- [ ] **Priority 1 — Wave B & C 100% Original-IP GBA-SRW Art Sprint (Gate 5 Audit + Showcase):**
-  * **Zero Gundam/Zaku tropes** (mandatory Gate 5 Copyright/IP Originality Audit); `160×160` transparent GBA-SRW sprites + export `2×` animated `.gif` & `.png` to `docs/art_showcase/<faction>/`:
-    * `TH-C02 Centurion` (Terran — Spartan/Roman shock breacher)
-    * `OC-A01 Aether Striker` (Colony — sleek zero-G interceptor)
-    * `RS-H12 Hyena` (Syndicate — asymmetric rust-ochre raider)
-    * `Martian Seeker` & remaining Era 1–4 rival suits
-  * **Stage 2B Tier-3/4 Leader & Ace Portraits:** `spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, and `spr_portrait_jin` already exist in `sprites/` from `bad8c0e` — run Gate 5 & GBA-SRW quality polish audit on them and complete any remaining Tier-3/4 named Ace/Leader portraits.
-- [ ] **Priority 2 — Final Audio Drop (`sounds/`):**
-  * Replace the placeholder `sounds/bgm_defeat_somber/bgm_defeat_somber.wav` with full-length streamed **`bgm_defeat_somber.ogg`** (`78 BPM`, C minor, `compression: 3`, `preload: false`) to reach **6/6 core BGM**.
-  * *(Optional)* Add the 5 Civilization-style Faction Leader Audience themes (`bgm_faction_terran`, `bgm_faction_colony`, `bgm_faction_zaibatsu`, `bgm_faction_syndicate`, `bgm_faction_mars`) per `docs/68_iwatsuki_snes_soundtrack_direction.md` Part D.
-- [ ] **Priority 3 — Live GameMaker LTS 2026 Playtest & Windows `.exe` Export Smoke Test:**
-  * Open `MechMakerConcept.yyp` (`c8e0418+`) in GameMaker LTS 2026 on the other machine and run a live multi-turn campaign playtest covering Wave 2 systems:
-    * Sovereign War Bonds & Collapse Shorts, Sub-Contracting Cartels & Knockoff leaks, Black-Market Salvage Auctions
-    * Supply Corridor Integrity, Syndicate Smuggler Charters, 8-Turn Foundry Compliance Audits & SIGINT falsification
-    * Automatic Heroic Wingman Support Defense, 3 Squadron Formations, `USN-X Hephaestus` `[OVERWATCH CIWS]`
-    * `[EW PING]` Lock-On & `ECM_CHAFE_CLOUD`, Destructible Cover -> Craterization, Pilot Trauma & Medbay/Zaibatsu Rehab
-    * Counter-Hegemony Bloc, Sol Peace & Partition Conference, Endless Contracts, Power-Fantasy `legacy_vault.json` NG+ & 4 Title Screen Mutators
-  * Verify **zero runtime GML exceptions** and clean `boot_log.txt` / save-load round-trips.
-  * Rebuild a fresh untracked Co-Dev Playtest snapshot via:
-    `git archive --format=zip --output=MechMakerConcept_1.0_CoDev_Playtest.zip HEAD`
-  * Run a standalone Windows **`IronVanguard.exe`** export + fresh-install smoke test.
-- [ ] **Priority 4 — Multi-Frame Combat Attack Strips *(Optional Polish)*:**
-  * Once Wave B/C idle rosters are complete, upgrade idle-only GBA sprites with dedicated 3–4 frame `_fire`, `_melee`, and `_hit_kinetic` strips.
+- [x] **Priority 1 (`f4cff1c`) — Wave B & C 100% Original-IP GBA-SRW Art Sprint (Gate 5 Audit + Showcase):**
+  * **Zero Gundam/Zaku tropes** verified across all 23/23 Wave B+C idle + 21/21 `_back_idle` `160×160` sprites (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker` + all 19 Era 1–4 rival suits) and `docs/art_showcase/<faction>/` `2×` GIF/PNG exports.
+  * **Stage 2B Tier-3/4 Leader & Ace Portraits:** `spr_portrait_briggs`, `spr_portrait_zhao`, `spr_portrait_jackal`, and `spr_portrait_jin` upgraded (`200×200`, Gate 5 audited) and wired in `characters_roster.json` & `scr_nemesis_system.gml`.
+- [x] **Priority 2 (`cd9a6da`) — Audio Hook & Metadata Verification (No Synthesis):**
+  * Verified all 6 `sounds/bgm_*/*.yy` (`compression: 3`, `preload: false`), added `case "audience_faction_f":` & `audio_exists()` guards in `scr_audio_manager.gml`.
+  * *External User Drop-In Remaining:* Replace `sounds/bgm_defeat_somber/bgm_defeat_somber.wav` with externally generated **`bgm_defeat_somber.ogg`** (`78 BPM`, C minor, `compression: 3`, `preload: false`) to reach **6/6 core BGM** (+ optional 5 `bgm_faction_*` tracks per `docs/68`).
+- [x] **Priority 3 (`a5e0c24`) — Live Proton/GMS2 LTS 2026 Playtest & Windows `.exe` Export Smoke Test:**
+  * Compiled cleanly with `GMAssetCompiler.exe` (`COMPILE_EXIT=0`), completed live multi-turn Wave 2 `Runner.exe` playtest & Blind-Tester audit (`0` Code Errors, clean `boot_log.txt`), rebuilt untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` (`git archive`), and passed standalone `IronVanguard.exe` smoke test.
+- [x] **Priority 4 (M4) — Multi-Frame Combat Attack Strips & GML Lookup Fixes:**
+  * Upgraded all 21 4-frame `160×160` `_fire*` / `_attack_*` / `_hit_kinetic` combat strips across the 3 PMC Lineages (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) + Wave B Core 4 (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`), polished Stratos Vector's Gate 5 crest, registered `spr_ms_pmc_stratos_vector_hit_kinetic` & `spr_ms_martian_seeker_attack_melee` in `MechMakerConcept.yyp`, and fixed combat lookup / `_has_bespoke_fire_spr` / `obj_DebugManager` hit-sprite wiring.
 
 > [!NOTE]
 > **Multi-Machine Agents & Automations Registry (`docs/71`):**

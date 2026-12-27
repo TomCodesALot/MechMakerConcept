@@ -37,9 +37,9 @@
 ### A. Player PMC Curated Foundry Lineages (Unified Mech Builder Silhouettes)
 | ID / Sprite | Designation | Archetype | Visual Silhouette & Signature Kit | Wave A GBA-SRW Status |
 |---|---|---|---|---|
-| `spr_ms_pmc_aegis_visor` | **Aegis Visor** | Balanced Mainstay | Iconic glowing cyan rectangular visor head, angular shoulder pauldrons, matte battle rifle + forearm buckler. | ✅ **UPGRADED (GBA SRW 160×160)** |
-| `spr_ms_pmc_colossus_forge` | **Colossus Forge** | Heavy Assault | Broad fortress shoulders, reinforced chest glacis, heavy hydraulic legs, autocannon / heavy cannon mount. | ✅ **UPGRADED (GBA SRW 160×160)** |
-| `spr_ms_pmc_stratos_vector` | **Stratos Vector** | High-Speed Interceptor | Swept twin-fin vernier backpack, tapered aerodynamic shins, high-output beam carbine & plasma saber. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_ms_pmc_aegis_visor` | **Aegis Visor** | Balanced Mainstay | Iconic glowing cyan rectangular visor head, angular shoulder pauldrons, matte battle rifle + forearm buckler. | ✅ **UPGRADED (GBA SRW 160×160 + M4 4f `_fire_rifle` / `_attack_melee` / `_hit_kinetic`)** |
+| `spr_ms_pmc_colossus_forge` | **Colossus Forge** | Heavy Assault | Broad fortress shoulders, reinforced chest glacis, heavy hydraulic legs, autocannon / heavy cannon mount. | ✅ **UPGRADED (GBA SRW 160×160 + M4 4f `_fire_rifle` / `_attack_melee` / `_hit_kinetic`)** |
+| `spr_ms_pmc_stratos_vector` | **Stratos Vector** | High-Speed Interceptor | Swept twin-fin vernier backpack, tapered aerodynamic shins, central sensor fin crest (Gate 5 polished, zero V-fin), high-output beam carbine & plasma saber. | ✅ **UPGRADED (GBA SRW 160×160 Gate 5 + M4 4f `_fire_rifle` / `_attack_melee` / `_hit_kinetic`)** |
 | `spr_ms_ironclad_idle` | **GHA-07 Ironclad** | Terran Armored Shock Trooper (100% Original IP) | Low-profile angular NATO tank-turret head with glowing amber-gold visor & whip antenna, riveted ERA chest armor, symmetrical chamfered pauldrons with lift-rings, olive-drab armor, 120mm box-fed assault autocannon. | ✅ **UPGRADED (GBA SRW 160×160 — IP AUDITED)** |
 | `spr_veh_terran_skyhammer_idle` | **Terran Skyhammer** | Era-0 Heavy Attack Gunship | Olive-drab armored twin-turbine attack helicopter, cyan canopy, rocket pods, missiles, chin 30mm autocannon. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_veh_terran_sabre_idle` | **Terran Sabre** | Era-0 Supersonic Interceptor | Slate-grey/blue swept-wing supersonic fighter jet, amber canopy, crimson wingtip markings, underslung missiles. | ✅ **UPGRADED (GBA SRW 160×160)** |
@@ -55,7 +55,7 @@
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
 | `ms_terran_ironclad_07` | **GHA-07 Ironclad** | Biped | Workhorse olive heavy trooper; 120mm battle rifle + cybernetic mace. | ✅ Full Suite |
-| `ms_terran_centurion_02` | **TH-C02 Centurion** | Biped | Roman/Spartan shock-assault trooper; rotary chain vulcan, thermal gladius & braced tower shield. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_terran_centurion_02` | **TH-C02 Centurion** | Biped | Roman/Spartan shock-assault trooper; rotary chain vulcan, thermal gladius & braced tower shield. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire_chaingun` / `_attack_melee` / `_hit_kinetic`) |
 | `ms_terran_ballista_04` | **TH-M04 Ballista** | Tread | Tank-tread artillery mobile suit; twin 155mm/180mm recoil howitzers & armored sensor hood. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
 | `ms_terran_trenchcoat_09` | **TH-T09 Trenchcoat** | Biped | Olive/navy ERA-skirted riot-shield breacher; matte gunmetal combat shotgun & ballistic mantlet. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
 | `ms_terran_siegebreaker_01` | **TH-S01 Siegebreaker** | Tread | Superheavy treaded bunker-buster fortress with NATO slab-turret visor head, twin 280mm siege railguns & hydraulic ground spades. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
@@ -64,7 +64,7 @@
 ### C. Outer Colony League (`faction_b`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
-| `ms_colony_aether_01` | **OC-A01 Aether Striker** | Aero | Sleek pearl-white/azure zero-G interceptor with dual swept vernier binders & beam carbine. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_colony_aether_01` | **OC-A01 Aether Striker** | Aero | Sleek pearl-white/azure zero-G interceptor with dual swept vernier binders & beam carbine. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire_beam` / `_attack_saber` / `_hit_kinetic`) |
 | `ms_colony_kepler_02` | **OC-K02 Kepler** | Hover | Long-range hover-skirt sniper with high-gain sensor dome & spinal capacitor railgun. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
 | `ms_colony_sylph_01` | **AOD-01 Sylph Interceptor** | Aero | Ultra-light pearl/azure aero-skirmisher; needle beam rifle & vernier thruster pods. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
 | `ms_colony_oberon_08` | **OC-O08 Oberon** | Biped | Aristocratic royal guard suit with ornate gold-trimmed mantle-pauldrons & beam lance. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
@@ -74,7 +74,7 @@
 ### D. Rim-Syndicate Cartel (`faction_c`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
-| `ms_syndicate_hyena_12` | **RS-H12 Hyena** | Biped | Asymmetric rust-ochre/hazard-yellow raider; welded steel rollcage head, recessed amber sensor slit, hazard-striped ERA bumper, scrap vulcan & industrial jaw-claw. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_syndicate_hyena_12` | **RS-H12 Hyena** | Biped | Asymmetric rust-ochre/hazard-yellow raider; welded steel rollcage head, recessed amber sensor slit, hazard-striped ERA bumper, scrap vulcan & industrial jaw-claw. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire_flak` / `_attack_claw` / `_hit_kinetic`) |
 | `ms_syndicate_gorgon_04` | **RS-G04 Gorgon** | Biped | Heavy rust-ochre/charcoal flak & missile-pod bruiser with twin rotary autocannons. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
 | `ms_syndicate_bloodhound_06` | **RS-B06 Bloodhound** | Tread | Low-slung treaded salvage hunter with harpoon tether & plasma cutter. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
 | `ms_syndicate_scrapper_01` | **RS-V03 Vandal Scrapper** | Biped | Welded industrial salvage-loader combat rig; cage rollbar, hydraulic crusher claw & 105mm drum gun. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
@@ -94,7 +94,17 @@
 ### F. Martian Redoubt / Tharsis Machine Consensus (`faction_martian` / `faction_f`)
 | DB ID | Unit Name | Drive | Visual Silhouette & Bespoke Weaponry | Sprite Status |
 |---|---|---|---|---|
-| `ms_martian_seeker_01` (`martian_seeker`) | **THS-01 Cryo-Seeker** (`Martian Seeker`) | Biped | 100% original Martian deep-crimson/dark-iron/copper subterranean cryo-skirmisher facing 3/4 front-right; glowing red logic-eye optic, cryo-radiator vents, Type-09 magnetic rail-carbine & sub-zero cryo-blade. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED) |
+| `ms_martian_seeker_01` (`martian_seeker`) | **THS-01 Cryo-Seeker** (`Martian Seeker`) | Biped | 100% original Martian deep-crimson/dark-iron/copper subterranean cryo-skirmisher facing 3/4 front-right; glowing red logic-eye optic, cryo-radiator vents, Type-09 magnetic rail-carbine & sub-zero cryo-blade. | ✅ UPGRADED (GBA SRW 160×160 — IP AUDITED + M4 4f `_fire` / `_attack_melee` / `_hit_kinetic`) |
+
+### F2. Priority 4 (M4) Multi-Frame Combat Attack Strip Suite (21 Upgraded 4-Frame `160×160` GBA-SRW Strips)
+All 7 flagship & PMC units below now feature cohesive, 100% Original-IP 4-frame (`640×160`, anchor `(80, 145)`) GBA-SRW combat action strips (`12.0` FPS for `_fire*` / `_attack_*`, `10.0` FPS for `_hit_kinetic`):
+* **PMC Aegis Visor (`pmc_aegis_visor`):** `spr_ms_pmc_aegis_visor_fire_rifle`, `spr_ms_pmc_aegis_visor_attack_melee`, `spr_ms_pmc_aegis_visor_hit_kinetic`
+* **PMC Colossus Forge (`pmc_colossus_forge`):** `spr_ms_pmc_colossus_forge_fire_rifle`, `spr_ms_pmc_colossus_forge_attack_melee`, `spr_ms_pmc_colossus_forge_hit_kinetic`
+* **PMC Stratos Vector (`pmc_stratos_vector` — Gate 5 crest polish):** `spr_ms_pmc_stratos_vector_fire_rifle`, `spr_ms_pmc_stratos_vector_attack_melee`, `spr_ms_pmc_stratos_vector_hit_kinetic` *(newly registered in `.yyp`)*
+* **TH-C02 Centurion (`ms_terran_centurion_02`):** `spr_ms_centurion_fire_chaingun` *(4f rotating rotary barrel + cooling spin-down, tower shield braced low)*, `spr_ms_centurion_attack_melee` *(Thermal Gladius cleave)*, `spr_ms_centurion_hit_kinetic`
+* **OC-A01 Aether Striker (`ms_colony_aether_01`):** `spr_ms_aether_fire_beam`, `spr_ms_aether_attack_saber`, `spr_ms_aether_hit_kinetic`
+* **RS-H12 Hyena (`ms_syndicate_hyena_12`):** `spr_ms_hyena_fire_flak`, `spr_ms_hyena_attack_claw`, `spr_ms_hyena_hit_kinetic`
+* **THS-01 Cryo-Seeker / Martian Seeker (`ms_martian_seeker_01`):** `spr_ms_martian_seeker_fire` *(3/4 front-right facing, `yorigin=145`)*, `spr_ms_martian_seeker_attack_melee` *(newly created & registered in `.yyp`)*, `spr_ms_martian_seeker_hit_kinetic` *(3/4 front-right facing, `yorigin=145`)*
 
 ### G. Conventional Era-0 Support Vehicles
 * **Terran:** `T-720 Mammoth Tank`, `UH-44 Skyhammer Gunship`, `A-14 Sabre Strike Jet`

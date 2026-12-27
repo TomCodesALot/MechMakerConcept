@@ -557,7 +557,28 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     // 5. Action State Resolution (ALWAYS run so DB units resolve _fire / _hit_kinetic / _attack_melee strips!)
     if (_state != "idle") {
         _action_spr = -1;
-        var _prefix = string_replace(string_replace(string_replace(_spr_name, "_back_idle", ""), "_idle", ""), "_anchor", "");
+        var _base_name_src = _spr_name;
+        if (_from_db) {
+            var _db_base_idle = scr_ms_db_get_unit_sprite(_suit_id, "idle", "front");
+            if (_db_base_idle != -1 && sprite_exists(_db_base_idle)) {
+                _base_name_src = sprite_get_name(_db_base_idle);
+            }
+        }
+        var _prefix = _base_name_src;
+        var _strip_sufs = [
+            "_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor",
+            "_fire_chaingun", "_fire_missiles", "_fire_rifle", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire",
+            "_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee",
+            "_hit_kinetic", "_damage_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat", "_crippled"
+        ];
+        for (var _si = 0; _si < array_length(_strip_sufs); _si++) {
+            var _sf = _strip_sufs[_si];
+            var _sl = string_length(_sf);
+            if (string_length(_prefix) > _sl && string_copy(_prefix, string_length(_prefix) - _sl + 1, _sl) == _sf) {
+                _prefix = string_copy(_prefix, 1, string_length(_prefix) - _sl);
+                break;
+            }
+        }
 
             // Firing actions
             if (string_pos("fire", _state) > 0) {
@@ -574,25 +595,36 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 } else if (_state == "fire_rifle") {
                     var _fr = asset_get_index(_prefix + "_fire_rifle");
                     if (_fr != -1 && sprite_exists(_fr)) _action_spr = _fr;
+                } else if (_state == "fire_flak") {
+                    var _ff = asset_get_index(_prefix + "_fire_flak");
+                    if (_ff != -1 && sprite_exists(_ff)) _action_spr = _ff;
+                } else if (_state == "fire_plasma") {
+                    var _fp = asset_get_index(_prefix + "_fire_plasma");
+                    if (_fp != -1 && sprite_exists(_fp)) _action_spr = _fp;
                 }
 
-                // Universal _fire suffix fallback (e.g. spr_ms_siegebreaker_fire, vehicles, infantry)
+                // Universal fire fallback chain across all weapon strip suffixes
                 if (_action_spr == -1) {
-                    var _gen_fire = asset_get_index(_prefix + "_fire");
-                    if (_gen_fire != -1 && sprite_exists(_gen_fire)) _action_spr = _gen_fire;
-                }
-                if (_action_spr == -1) {
-                    var _gen_rifle = asset_get_index(_prefix + "_fire_rifle");
-                    if (_gen_rifle != -1 && sprite_exists(_gen_rifle)) _action_spr = _gen_rifle;
+                    var _fire_chain = ["_fire", "_fire_rifle", "_fire_chaingun", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire_missiles"];
+                    for (var _fci = 0; _fci < array_length(_fire_chain); _fci++) {
+                        var _fc_cand = asset_get_index(_prefix + _fire_chain[_fci]);
+                        if (_fc_cand != -1 && sprite_exists(_fc_cand)) {
+                            _action_spr = _fc_cand;
+                            break;
+                        }
+                    }
                 }
             }
             // Melee actions
             else if (_state == "melee") {
-                var _m_cand = asset_get_index(_prefix + "_attack_melee");
-                if (_m_cand == -1 || !sprite_exists(_m_cand)) _m_cand = asset_get_index(_prefix + "_attack_blade");
-                if (_m_cand == -1 || !sprite_exists(_m_cand)) _m_cand = asset_get_index(_prefix + "_attack_saber");
-                if (_m_cand == -1 || !sprite_exists(_m_cand)) _m_cand = asset_get_index(_prefix + "_attack_claw");
-                if (_m_cand != -1 && sprite_exists(_m_cand)) _action_spr = _m_cand;
+                var _melee_chain = ["_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee"];
+                for (var _mci = 0; _mci < array_length(_melee_chain); _mci++) {
+                    var _m_cand = asset_get_index(_prefix + _melee_chain[_mci]);
+                    if (_m_cand != -1 && sprite_exists(_m_cand)) {
+                        _action_spr = _m_cand;
+                        break;
+                    }
+                }
             }
             // Boost / Walk / Sprint
             else if (_state == "boost" || _state == "walk") {
@@ -602,18 +634,27 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 if (_b_cand != -1 && sprite_exists(_b_cand)) _action_spr = _b_cand;
             }
             // Damaged / Hit (prioritize kinetic hit strips before static damaged idles!)
-            else if (_state == "damaged" || _state == "hit") {
+            else if (_state == "damaged" || _state == "hit" || _state == "hit_kinetic") {
                 var _d_cand = -1;
-                if (_state == "hit") {
-                    _d_cand = asset_get_index(_prefix + "_hit_kinetic");
-                    if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit");
-                    if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_damage_kinetic");
+                if (_state == "hit" || _state == "hit_kinetic") {
+                    var _hit_chain = ["_hit_kinetic", "_hit", "_idle_damaged", "_damage_kinetic", "_crippled_idle", "_defeat"];
+                    for (var _hci = 0; _hci < array_length(_hit_chain); _hci++) {
+                        var _hc_try = asset_get_index(_prefix + _hit_chain[_hci]);
+                        if (_hc_try != -1 && sprite_exists(_hc_try)) {
+                            _d_cand = _hc_try;
+                            break;
+                        }
+                    }
+                } else {
+                    var _dmg_chain = ["_idle_damaged", "_crippled_idle", "_hit_kinetic", "_hit", "_defeat"];
+                    for (var _dci = 0; _dci < array_length(_dmg_chain); _dci++) {
+                        var _dc_try = asset_get_index(_prefix + _dmg_chain[_dci]);
+                        if (_dc_try != -1 && sprite_exists(_dc_try)) {
+                            _d_cand = _dc_try;
+                            break;
+                        }
+                    }
                 }
-                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_idle_damaged");
-                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_crippled_idle");
-                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit_kinetic");
-                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_hit");
-                if (_d_cand == -1 || !sprite_exists(_d_cand)) _d_cand = asset_get_index(_prefix + "_defeat");
                 if (_d_cand != -1 && sprite_exists(_d_cand)) _action_spr = _d_cand;
             }
             // Destroyed
@@ -759,7 +800,8 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
 
     // Fallback Muzzle Flash Flare at exact barrel socket ONLY when unit lacks a bespoke firing sprite
     var _spr_name_chk = sprite_exists(_spr) ? string_lower(sprite_get_name(_spr)) : "";
-    var _has_bespoke_fire_spr = (_action_spr != -1) || (string_pos("_fire_", _spr_name_chk) > 0) || (string_pos("_attack_", _spr_name_chk) > 0);
+    var _ends_with_fire = (string_length(_spr_name_chk) >= 5 && string_copy(_spr_name_chk, string_length(_spr_name_chk) - 4, 5) == "_fire");
+    var _has_bespoke_fire_spr = (_action_spr != -1) || (string_pos("_fire_", _spr_name_chk) > 0) || _ends_with_fire || (string_pos("_attack_", _spr_name_chk) > 0);
     if (!_is_back && string_pos("fire", _state) > 0 && !_has_bespoke_fire_spr) {
         var _bsock = scr_get_mech_barrel_socket(_suit_id, _draw_x, _draw_y, _scale, _facing);
         var _fl_pulse = 0.5 + 0.5 * sin(current_time * 0.045);
