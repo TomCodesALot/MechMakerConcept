@@ -6,7 +6,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Overall Game Completion Progress Scale (Beta / Early Access Target)
 
-**OVERALL PROJECT READINESS: `[█████████░] 95%` — Release Candidate Polish Phase**
+**OVERALL PROJECT READINESS: `[██████████] 96%` — Release Candidate Polish Phase**
 
 | Pillar / System | Progress | Status | What's Done vs. What's Left |
 |---|---|---|---|
@@ -17,7 +17,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 | **5. Strategic War Map & Movable `USN-X Hephaestus`** | `[█████████░] 94%` | `NEAR DONE` | Done: Physical node movement (1–2 hops/turn), Orbital Transfer Jumps, Strict 2-Hop Sortie/Trial proximity, Local Sector Drilling, Interception Threat, Fuel Siphon, Billions-Scale Sol Population/Manpower/Conscription, War Score, `[WAR LEDGER]`, Peace Conferences & Pass G Hephaestus Vector Trails. |
 | **6. Tactical Hex Combat (`rm_combat`)** | `[█████████░] 90%` | `STRONG` | Done: Unified HP, 6-unit stack splash, `USN-X Hephaestus` 600mm Orbital Strike, `KINETIC_RICOCHET` alloy deflection, SRW Spirit Commands & Cut-Ins, Scraping-Barrel & Cyborg modifiers, Pass F Fair-Play Spread-Pressure AI, Adjacent Wingman Support Fire (`+25%` DMG) & 3 Tile Hazards (`DEBRIS`, `CRATER`, `ION`). Left: Multi-frame GBA attack animations. |
 | **7. Endgame Crises & Geopolitical World** | `[█████████░] 92%` | `NEAR DONE` | Done: 6 Original Last-Stand Faction Crises (*Operation Iron Rain*, *Project Titan-Graft Cyborgs*, *Phobos Grey Goo*, *Project Blackout Kill-Switch*, *Syndicate Kessler Shroud*, *Anti-PMC Arms Embargo Coalition*) with 3 choices each + save persistence. |
-| **8. GBA-SRW Visual Art & Animation Suite** | `[█████░░░░░] 48%` | `IN PROGRESS` | Done: 3/3 Player PMC Lineages + **Zeon Zaku–inspired `GHA-07 Ironclad`** + **Terran `Skyhammer` Gunship & `Sabre` Interceptor** (`160×160` GBA SRW pixel art). Left: 6 remaining Era-0 Vehicles (`colony_stiletto`, `colony_dart`, `syndicate_chopper`, `syndicate_bomber`, `zaibatsu_rotor`, `zaibatsu_drone_jet`) & Wave B Rival Suits/Portraits. |
+| **8. GBA-SRW Visual Art & Animation Suite** | `[███████░░░] 66%` | `IN PROGRESS` | Done: 3/3 Player PMC Lineages + `GHA-07 Ironclad` + 5/8 Era-0 Vehicles (`terran_skyhammer`, `terran_sabre`, `colony_stiletto`, `colony_dart`, `syndicate_chopper`) + Per-Faction `.gif`/`.png` Showcase (`docs/art_showcase/`). Left: Final 3 Era-0 Vehicles (`syndicate_bomber`, `zaibatsu_rotor`, `zaibatsu_drone_jet`) & Wave B Rival Suits. |
 | **9. Iwatsuki SNES Soundtrack & Foley Audio** | `[█████████░] 95%` | `NEAR DONE` | Done: Full GML Audio Engine + **5/6 full-length stereo SNES BGM `.ogg` tracks** + **all 25/25 synthesized 16-bit SNES mechanical & UI SFX live**. Left: `bgm_defeat_somber` (tomorrow's free Suno refresh). |
 | **10. QA, Persistence & Release Stability** | `[█████████░] 95%` | `LOCKED` | Done: All 8 Python QA suites passing (`0` errors / `0` issues), full Save/Load persistence, responsive fullscreen/maximize, automated Nightly Co-Dev Zip builder. Left: Final Windows `.exe` export smoke test. |
 

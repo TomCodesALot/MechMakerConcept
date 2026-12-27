@@ -43,6 +43,9 @@
 | `spr_ms_ironclad_idle` | **GHA-07 Ironclad** | Zeon Zaku-Inspired Mono-Eye Raider | Classic Zeon Zaku II–inspired domed glowing crimson mono-eye helmet, spiked right pauldron, left shield plate, power cables, olive-drab armor, 120mm box-fed assault rifle. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_veh_terran_skyhammer_idle` | **Terran Skyhammer** | Era-0 Heavy Attack Gunship | Olive-drab armored twin-turbine attack helicopter, cyan canopy, rocket pods, missiles, chin 30mm autocannon. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_veh_terran_sabre_idle` | **Terran Sabre** | Era-0 Supersonic Interceptor | Slate-grey/blue swept-wing supersonic fighter jet, amber canopy, crimson wingtip markings, underslung missiles. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_colony_stiletto_idle` | **Colony Stiletto** | Era-0 Space Interceptor | Pearl-white & ice-teal sleek zero-G space fighter, emerald canopy, gold wing trim, twin pulse cannons. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_colony_dart_idle` | **Colony Dart** | Era-0 Assault Shuttle | Teal-blue & ceramic-white compact orbital gun-pod, emerald canopy, twin underslung autocannons. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_syndicate_chopper_idle` | **Syndicate Chopper** | Era-0 Pirate Gunship | Burnt rust-orange & gunmetal scrap-armored attack chopper, amber visor, hazard stripes, side rotary minigun & rocket pods. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_ms_centurion_idle` | **TH-C02 Centurion** | Shock Breacher | Spartan crest head, rotary chain vulcan / thermal gladius, heavy tower shield braced low. | ⏳ Queued (Wave C) |
 
 ### B. Terran Coalition (`faction_a`)
