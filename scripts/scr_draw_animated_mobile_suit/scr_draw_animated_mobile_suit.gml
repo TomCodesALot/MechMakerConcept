@@ -144,7 +144,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("ironclad", _sid) > 0) {
         _mx_off = 51; _my_off = -98; _ex_off = 20; _ey_off = -96;
     } else if (string_pos("vandal", _sid) > 0 || string_pos("scrapper_01", _sid) > 0) {
-        _mx_off = 56; _my_off = -77; _ex_off = 22; _ey_off = -80;
+        _mx_off = 56; _my_off = -64; _ex_off = 34; _ey_off = -71;
     } else if (string_pos("hyena", _sid) > 0 || string_pos("slag_lobber", _sid) > 0) {
         _mx_off = 49; _my_off = -56; _ex_off = 22; _ey_off = -62;
     } else if (string_pos("aegis", _sid) > 0 || string_pos("custom_biped", _sid) > 0 || string_pos("vanguard_heavy", _sid) > 0 || string_pos("pmc_01", _sid) > 0 || string_pos("hephaestus", _sid) > 0) {
@@ -163,16 +163,18 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 65; _my_off = -66; _ex_off = 12; _ey_off = -76;
     } else if (string_pos("custom_hover", _sid) > 0 || string_pos("ghost_sniper", _sid) > 0) {
         _mx_off = 48; _my_off = -86; _ex_off = 18; _ey_off = -88;
-    } else if (string_pos("tread", _sid) > 0 || string_pos("gorgon", _sid) > 0) {
+    } else if (string_pos("gorgon", _sid) > 0) {
+        _mx_off = 58; _my_off = -68; _ex_off = 27; _ey_off = -83;
+    } else if (string_pos("tread", _sid) > 0) {
         _mx_off = 52; _my_off = -78; _ex_off = 20; _ey_off = -80;
     } else if (string_pos("titan", _sid) > 0 || string_pos("juggernaut", _sid) > 0) {
         _mx_off = 39; _my_off = -124; _ex_off = 8; _ey_off = -112;
     } else if (string_pos("oberon", _sid) > 0) {
         _mx_off = 52; _my_off = -76; _ex_off = 12; _ey_off = -78;
     } else if (string_pos("bloodhound", _sid) > 0) {
-        _mx_off = 54; _my_off = -84; _ex_off = 20; _ey_off = -86;
+        _mx_off = 41; _my_off = -67; _ex_off = 27; _ey_off = -72;
     } else if (string_pos("marauder", _sid) > 0) {
-        _mx_off = 43; _my_off = -93; _ex_off = 12; _ey_off = -95;
+        _mx_off = 43; _my_off = -93; _ex_off = 18; _ey_off = -95;
     } else if (string_pos("ronin", _sid) > 0) {
         _mx_off = 41; _my_off = -69; _ex_off = 10; _ey_off = -72;
     } else if (string_pos("kage", _sid) > 0) {
@@ -180,7 +182,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("tessen", _sid) > 0) {
         _mx_off = 50; _my_off = -91; _ex_off = 16; _ey_off = -93;
     } else if (string_pos("iron_reaver", _sid) > 0) {
-        _mx_off = 52; _my_off = -78; _ex_off = 16; _ey_off = -82;
+        _mx_off = 60; _my_off = -51; _ex_off = 18; _ey_off = -80;
     } else if (string_pos("chronos", _sid) > 0) {
         _mx_off = 62; _my_off = -71; _ex_off = 8; _ey_off = -78;
     } else if (string_pos("seeker", _sid) > 0) {

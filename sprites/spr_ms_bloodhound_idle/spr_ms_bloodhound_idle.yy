@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_bloodhound_idle",
   "bboxMode": 0,
-  "bbox_bottom": 154,
-  "bbox_left": 16,
-  "bbox_right": 146,
-  "bbox_top": 8,
+  "bbox_bottom": 149,
+  "bbox_left": 8,
+  "bbox_right": 151,
+  "bbox_top": 16,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -61,7 +61,7 @@
   ],
   "name": "spr_ms_bloodhound_idle",
   "nineSlice": null,
-  "origin": 0,
+  "origin": 9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"

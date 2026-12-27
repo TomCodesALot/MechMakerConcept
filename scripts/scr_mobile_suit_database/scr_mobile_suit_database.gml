@@ -92,19 +92,19 @@ function scr_ms_db_get_roster() {
          spr_ms_hyena_idle, spr_ms_hyena_back_idle, "Salvaged 90mm Assault Machine Gun", "BALLISTIC", 590, 24, 2, "Guerilla Ambush & Scrap Salvo", "", "Serrated Manganese Heat Chopper & Flak Autocannon", spr_ms_hyena_walk, spr_ms_hyena_attack_claw, spr_ms_hyena_fire_flak, -1, -1, spr_ms_hyena_hit_kinetic);
 
     _add("ms_syndicate_gorgon_04", "RS-G04 Gorgon", "faction_c", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_gorgon_idle, spr_ms_gorgon_back_idle, "Forearm Armor-Piercing Spike Launcher", "BALLISTIC", 720, 38, 2, "Armor-Crushing Point Blank Breacher", "", "Heavy Hydraulic Crush Vices & Steam Nozzles");
+         spr_ms_gorgon_idle, spr_ms_gorgon_back_idle, "Forearm Armor-Piercing Spike Launcher", "BALLISTIC", 720, 38, 2, "Armor-Crushing Point Blank Breacher", "", "Heavy Hydraulic Crush Vices & Steam Nozzles", -1, spr_ms_gorgon_attack_melee, spr_ms_gorgon_fire, -1, -1, spr_ms_gorgon_hit_kinetic);
 
     _add("ms_syndicate_bloodhound_06", "RS-B06 Bloodhound", "faction_c", "MOBILE_SUIT", "tread", "alloy_adamantine_carbide",
-         spr_ms_bloodhound_idle, spr_ms_bloodhound_back_idle, "Magnetic Harpoon Winch Cannon", "MICRO_MISSILE", 540, 20, 2, "Low-Profile Ambush Hound", "", "Manganese Heavy Breaching Claw & Slag Mortar");
+         spr_ms_bloodhound_idle, spr_ms_bloodhound_back_idle, "Magnetic Harpoon Winch Cannon", "MICRO_MISSILE", 540, 20, 2, "Low-Profile Ambush Hound", "", "Manganese Heavy Breaching Claw & Slag Mortar", -1, spr_ms_bloodhound_attack_melee, spr_ms_bloodhound_fire, -1, -1, spr_ms_bloodhound_hit_kinetic);
 
     _add("ms_syndicate_scrapper_01", "RS-V03 Vandal Scrapper", "faction_c", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_vandal_idle, spr_ms_vandal_back_idle, "105mm Drum-Fed Scrap Flechette Gun", "ROTARY_VULCAN", 560, 22, 2, "Perimeter Raider & Boarding Shock", "", "Pneumatic High-Torque Rock-Breaker Saw & Mantlet");
+         spr_ms_vandal_idle, spr_ms_vandal_back_idle, "105mm Drum-Fed Scrap Flechette Gun", "ROTARY_VULCAN", 560, 22, 2, "Perimeter Raider & Boarding Shock", "", "Pneumatic High-Torque Rock-Breaker Saw & Mantlet", -1, spr_ms_vandal_attack_melee, spr_ms_vandal_fire, -1, -1, spr_ms_vandal_hit_kinetic);
 
     _add("ms_syndicate_marauder_02", "RS-M02 Marauder Brawler", "faction_c", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
-         spr_ms_marauder_idle, spr_ms_marauder_back_idle, "Torso Molten Slag Lobber Mortar", "BALLISTIC", 710, 36, 3, "Close-In Heavy Scrap Grappler", "", "Twin Hydraulic Demolition Pincers & Rocket Rack");
+         spr_ms_marauder_idle, spr_ms_marauder_back_idle, "Torso Molten Slag Lobber Mortar", "BALLISTIC", 710, 36, 3, "Close-In Heavy Scrap Grappler", "", "Twin Hydraulic Demolition Pincers & Rocket Rack", -1, spr_ms_marauder_attack_melee, spr_ms_marauder_fire, -1, -1, spr_ms_marauder_hit_kinetic);
 
     _add("ms_syndicate_iron_reaver_09", "RS-R09 Iron Reaver", "faction_c", "MOBILE_SUIT", "tread", "alloy_adamantine_carbide",
-         spr_ms_iron_reaver_idle, spr_ms_iron_reaver_back_idle, "Salvaged 210mm Warship Broadside Cannon", "BALLISTIC", 850, 48, 3, "Frontline Fortress Buster", "", "Spiked Battering Ram Shield & Heavy Manganese Cleaver");
+         spr_ms_iron_reaver_idle, spr_ms_iron_reaver_back_idle, "Salvaged 210mm Warship Broadside Cannon", "BALLISTIC", 850, 48, 3, "Frontline Fortress Buster", "", "Spiked Battering Ram Shield & Heavy Manganese Cleaver", -1, spr_ms_iron_reaver_attack_melee, spr_ms_iron_reaver_fire, -1, -1, spr_ms_iron_reaver_hit_kinetic);
 
     // =========================================================================
     // 5. APEX ZAIBATSU (faction_d) - 6 CANONICAL MOBILE SUITS

@@ -2,9 +2,9 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_gorgon_idle",
   "bboxMode": 0,
-  "bbox_bottom": 154,
-  "bbox_left": 18,
-  "bbox_right": 142,
+  "bbox_bottom": 149,
+  "bbox_left": 11,
+  "bbox_right": 147,
   "bbox_top": 12,
   "collisionKind": 1,
   "collisionTolerance": 0,
@@ -61,7 +61,7 @@
   ],
   "name": "spr_ms_gorgon_idle",
   "nineSlice": null,
-  "origin": 0,
+  "origin": 9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"

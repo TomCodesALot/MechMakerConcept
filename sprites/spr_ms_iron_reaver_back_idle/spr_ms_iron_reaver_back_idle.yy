@@ -61,7 +61,7 @@
   ],
   "name": "spr_ms_iron_reaver_back_idle",
   "nineSlice": null,
-  "origin": 0,
+  "origin": 9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"
