@@ -4302,6 +4302,13 @@ battle_cinematic = {
     def_anim_timer: 0,
     def_dash_x: 0.0,
     counter_weapon_class: "BALLISTIC",
+    muzzle_flash_timer: 0,
+    muzzle_x: 0,
+    muzzle_y: 0,
+    muzzle_col: make_color_rgb(255, 225, 110),
+    evade_ghost_timer: 0,
+    speedlines_alpha: 0.0,
+    impact_rings: [],
     projectiles: [],
     casings: [],
     particles: [],
@@ -4775,6 +4782,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.hitstop_frames = 0;
     battle_cinematic.hit_flash_def = 0;
     battle_cinematic.hit_flash_atk = 0;
+    battle_cinematic.muzzle_flash_timer = 0;
+    battle_cinematic.evade_ghost_timer = 0;
+    battle_cinematic.speedlines_alpha = 0.0;
+    battle_cinematic.impact_rings = [];
 
     battle_cinematic.counter_hit_chance = _counter_hit_chance;
     battle_cinematic.counter_is_hit = _counter_is_hit;
@@ -4828,6 +4839,18 @@ update_battle_cinematic = function() {
     if (battle_cinematic.melee_cleave_timer > 0) battle_cinematic.melee_cleave_timer--;
     if (battle_cinematic.hit_flash_def > 0) battle_cinematic.hit_flash_def--;
     if (battle_cinematic.hit_flash_atk > 0) battle_cinematic.hit_flash_atk--;
+    if (battle_cinematic.muzzle_flash_timer > 0) battle_cinematic.muzzle_flash_timer--;
+    if (battle_cinematic.evade_ghost_timer > 0) battle_cinematic.evade_ghost_timer--;
+    if (battle_cinematic.speedlines_alpha > 0) battle_cinematic.speedlines_alpha = max(0, battle_cinematic.speedlines_alpha - 0.035);
+
+    // Update Expanding GBA-SRW Impact & Ricochet Shockwave Rings
+    for (var i = array_length(battle_cinematic.impact_rings) - 1; i >= 0; i--) {
+        var _rg = battle_cinematic.impact_rings[i];
+        _rg.radius += _rg.grow;
+        _rg.life--;
+        _rg.alpha = clamp(_rg.life / max(1, _rg.max_life), 0, 1);
+        if (_rg.life <= 0) array_delete(battle_cinematic.impact_rings, i, 1);
+    }
 
     // Update Casings Physics
     for (var i = array_length(battle_cinematic.casings) - 1; i >= 0; i--) {
@@ -4901,6 +4924,8 @@ update_battle_cinematic = function() {
         // Frame 21: Frame 1 Muzzle Blast & Projectile Launch (after Frame 0 raise/aim windup)
         if (_t == 21) {
             battle_cinematic.atk_recoil_x = -16;
+            battle_cinematic.atk_recoil_y = -4;
+            battle_cinematic.speedlines_alpha = 0.65;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
 
             if (battle_cinematic.weapon_class == "MELEE") {
@@ -4924,6 +4949,10 @@ update_battle_cinematic = function() {
 
             // Spawn Projectile / Energy Beam / Missile Salvo + Barrel-Aligned Muzzle Flash (J4)
             if (battle_cinematic.weapon_class != "MELEE") {
+                battle_cinematic.muzzle_flash_timer = 7;
+                battle_cinematic.muzzle_x = _bm_sock.muzzle_x;
+                battle_cinematic.muzzle_y = _bm_sock.muzzle_y;
+                battle_cinematic.muzzle_col = (battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(80, 240, 255) : ((battle_cinematic.weapon_class == "ORDNANCE") ? make_color_rgb(255, 165, 65) : make_color_rgb(255, 235, 120));
                 array_push(battle_cinematic.particles, {
                     sprite: spr_fx_spark, x: _bm_sock.muzzle_x, y: _bm_sock.muzzle_y,
                     frame: 0.0, speed: 0.45, scale: 1.5, alpha: 1.0
@@ -4941,10 +4970,16 @@ update_battle_cinematic = function() {
         if (battle_cinematic.weapon_class == "MELEE") {
             if (_t >= 21 && _t <= 38) {
                 battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 620.0, 0.22);
+                battle_cinematic.speedlines_alpha = 0.85;
             } else if (_t == 39) {
                 battle_cinematic.melee_cleave_timer = 24;
                 battle_cinematic.screen_shake = 22.0;
                 battle_cinematic.flash_alpha = 0.50;
+                battle_cinematic.hitstop_frames = 4;
+                array_push(battle_cinematic.impact_rings, {
+                    x: 1026, y: 440, radius: 14, grow: 7.5, life: 16, max_life: 16,
+                    alpha: 1.0, col: make_color_rgb(80, 245, 255), width: 4.5
+                });
                 scr_audio_play_impact("kinetic", true);
                 array_push(battle_cinematic.particles, {
                     sprite: spr_fx_spark, x: 1026, y: 440, frame: 0.0, speed: 0.40, scale: 2.0, alpha: 1.0
@@ -5021,6 +5056,10 @@ update_battle_cinematic = function() {
             battle_cinematic.atk_recoil_x = -8;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
             var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480, 1.30, 1);
+            battle_cinematic.muzzle_flash_timer = 4;
+            battle_cinematic.muzzle_x = _bm_vsock.muzzle_x;
+            battle_cinematic.muzzle_y = _bm_vsock.muzzle_y;
+            battle_cinematic.muzzle_col = make_color_rgb(255, 235, 130);
             array_push(battle_cinematic.projectiles, {
                 type: "ROTARY_VULCAN",
                 x1: _bm_vsock.muzzle_x, y1: _bm_vsock.muzzle_y + irandom_range(-6, 6), x2: 1010, y2: 460 + irandom_range(-15, 15),
@@ -5055,7 +5094,9 @@ update_battle_cinematic = function() {
 
         // Evasive Thruster Dodge if Miss (+5 Pilot Will!)
         if (!battle_cinematic.is_hit && _t == 72) {
-            battle_cinematic.def_recoil_x = 26;
+            battle_cinematic.def_recoil_x = 34;
+            battle_cinematic.evade_ghost_timer = 22;
+            battle_cinematic.speedlines_alpha = 0.45;
             battle_cinematic.def_expr = "EVADED";
             battle_cinematic.def_radio_bark = "Vernier burn successful! Impact vector cleared!";
             if (is_struct(battle_cinematic.defender)) {
@@ -5085,7 +5126,15 @@ update_battle_cinematic = function() {
                 // CLANG! Armor Ricochet — Conventional round bounces straight off MS Alloy!
                 battle_cinematic.screen_shake = 6.0;
                 battle_cinematic.def_recoil_x = 6;
-                battle_cinematic.hitstop_frames = 3;
+                battle_cinematic.hitstop_frames = 4;
+                array_push(battle_cinematic.impact_rings, {
+                    x: 1026, y: 445, radius: 12, grow: 6.5, life: 16, max_life: 16,
+                    alpha: 1.0, col: make_color_rgb(100, 245, 255), width: 4.0
+                });
+                array_push(battle_cinematic.impact_rings, {
+                    x: 1026, y: 445, radius: 4, grow: 4.2, life: 14, max_life: 14,
+                    alpha: 1.0, col: c_white, width: 2.5
+                });
                 scr_audio_play_sfx(snd_impact_armor, 1.0, 0.08);
                 for (var _rsk = 0; _rsk < 4; _rsk++) {
                     array_push(battle_cinematic.particles, {
@@ -5114,14 +5163,24 @@ update_battle_cinematic = function() {
                 battle_cinematic.def_anim_state = "hit";
                 battle_cinematic.def_anim_timer = 0;
                 battle_cinematic.def_expr = "TAKING_HIT";
-                battle_cinematic.def_recoil_x = 28;
-                battle_cinematic.def_recoil_y = -4;
+                battle_cinematic.def_recoil_x = 30;
+                battle_cinematic.def_recoil_y = -7;
                 battle_cinematic.limb_flash_part = _part;
                 battle_cinematic.limb_flash_timer = 24;
                 var _pre_limb = variable_struct_get(_def.components, _part);
                 var _is_kill_hit = (_part == "torso" && _pre_limb.cur - _dmg <= 0);
-                battle_cinematic.hitstop_frames = (battle_cinematic.is_crushing || _is_kill_hit) ? 6 : 3;
-                battle_cinematic.hit_flash_def = 5;
+                battle_cinematic.hitstop_frames = (battle_cinematic.is_crushing || _is_kill_hit) ? 7 : 4;
+                battle_cinematic.hit_flash_def = 6;
+                battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.55);
+                var _imp_col = (_is_kill_hit || battle_cinematic.is_crushing) ? make_color_rgb(255, 230, 80) : ((battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(80, 240, 255) : make_color_rgb(255, 145, 65));
+                array_push(battle_cinematic.impact_rings, {
+                    x: 1026, y: 445, radius: 16, grow: (_is_kill_hit ? 9.5 : 6.8), life: 18, max_life: 18,
+                    alpha: 1.0, col: _imp_col, width: (_is_kill_hit ? 5.5 : 3.5)
+                });
+                array_push(battle_cinematic.impact_rings, {
+                    x: 1026, y: 445, radius: 6, grow: 4.0, life: 12, max_life: 12,
+                    alpha: 1.0, col: c_white, width: 2.5
+                });
 
                 // K3: Damage-Type Tag & Braced/Crit Clash Popup
                 var _wcls = variable_struct_exists(battle_cinematic, "weapon_class") ? string_upper(battle_cinematic.weapon_class) : "KINETIC";
@@ -5951,6 +6010,21 @@ draw_battle_cinematic_stage = function() {
         draw_sprite_tiled_ext(spr_snes_crt_scanline, 0, 0, _top_y, 1.0, 1.0, c_white, 0.12);
     }
 
+    // GBA-SRW Anime Horizontal Speed-Lines (Salvo / Melee Dash / Impact Momentum)
+    if (battle_cinematic.speedlines_alpha > 0.02) {
+        var _sl_col = (battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(90, 240, 255) : ((battle_cinematic.weapon_class == "MELEE") ? make_color_rgb(255, 235, 120) : make_color_rgb(255, 200, 120));
+        var _sl_scroll = (current_time * 1.4) % _gw;
+        for (var _sli = 0; _sli < 16; _sli++) {
+            var _sly = _top_y + 22 + ((_sli * 37) % max(40, (_bot_y - _top_y - 44)));
+            var _slx = ((_sli * 241 + _sl_scroll) % (_gw + 260)) - 260;
+            var _sllen = 110 + ((_sli * 47) % 160);
+            draw_set_alpha(battle_cinematic.speedlines_alpha * (0.28 + 0.18 * ((_sli % 3) / 2.0)));
+            draw_set_color((_sli % 4 == 0) ? c_white : _sl_col);
+            draw_line_width(_slx, _sly, _slx + _sllen, _sly, (_sli % 3 == 0) ? 2.5 : 1.5);
+        }
+        draw_set_alpha(1.0);
+    }
+
     // ---------------------------------------------------------------------
     // B. MOBILE SUIT UNITS RENDERING
     // ---------------------------------------------------------------------
@@ -5965,6 +6039,24 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_water) _ay += 12;
 
     var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
+
+    // GBA-SRW Melee Dash Vernier Afterimages + Thruster Plume
+    if (battle_cinematic.atk_dash_x > 18) {
+        gpu_set_blendmode(bm_add);
+        for (var _gi = 3; _gi >= 1; _gi--) {
+            var _gx = _ax - (_gi * 38);
+            draw_set_alpha(0.32 - (_gi * 0.08));
+            scr_draw_animated_mobile_suit(_atk, _gx, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, make_color_rgb(70, 225, 255), "front");
+        }
+        draw_set_alpha(0.75);
+        draw_set_color(make_color_rgb(90, 235, 255));
+        draw_triangle(_ax - 35, _ay - 72, _ax - 125, _ay - 62, _ax - 35, _ay - 52, false);
+        draw_set_color(c_white);
+        draw_triangle(_ax - 35, _ay - 67, _ax - 92, _ay - 62, _ax - 35, _ay - 57, false);
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1.0);
+    }
+
     scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
     if (battle_cinematic.hit_flash_atk > 0) {
         gpu_set_blendmode(bm_add);
@@ -5992,6 +6084,17 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_water) _dy += 12;
 
     var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
+
+    // GBA-SRW Defender Vernier Evade Afterimage Ghost
+    if (battle_cinematic.evade_ghost_timer > 0) {
+        var _eg_a = (battle_cinematic.evade_ghost_timer / 22.0) * 0.48;
+        gpu_set_blendmode(bm_add);
+        draw_set_alpha(_eg_a);
+        scr_draw_animated_mobile_suit(_def, 1026 + _shake_x, _dy, 1.30, -1, "idle", -1, make_color_rgb(80, 240, 255), "front");
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1.0);
+    }
+
     scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, battle_cinematic.def_anim_state, _def_sub, _def.image_blend, "front");
     if (battle_cinematic.hit_flash_def > 0) {
         gpu_set_blendmode(bm_add);
@@ -6012,14 +6115,55 @@ draw_battle_cinematic_stage = function() {
         }
     }
 
-    // Dynamic Melee Cleavage Arc
+    // GBA-SRW Directional Starburst Muzzle Flash (Aligned to Barrel Socket)
+    if (battle_cinematic.muzzle_flash_timer > 0) {
+        var _mf_t = battle_cinematic.muzzle_flash_timer / 7.0;
+        var _mfx = battle_cinematic.muzzle_x + battle_cinematic.atk_recoil_x + _shake_x;
+        var _mfy = battle_cinematic.muzzle_y + battle_cinematic.atk_recoil_y + _shake_y;
+        var _mfr = 16 + (_mf_t * 24);
+        gpu_set_blendmode(bm_add);
+        draw_set_alpha(_mf_t * 0.9);
+        draw_set_color(battle_cinematic.muzzle_col);
+        draw_circle(_mfx, _mfy, _mfr * 0.55, false);
+        draw_triangle(_mfx - 4, _mfy - _mfr * 0.45, _mfx + _mfr * 1.8, _mfy, _mfx - 4, _mfy + _mfr * 0.45, false);
+        draw_line_width(_mfx - _mfr * 0.6, _mfy - _mfr * 0.6, _mfx + _mfr * 0.6, _mfy + _mfr * 0.6, 3.0);
+        draw_line_width(_mfx - _mfr * 0.6, _mfy + _mfr * 0.6, _mfx + _mfr * 0.6, _mfy - _mfr * 0.6, 3.0);
+        draw_set_color(c_white);
+        draw_circle(_mfx + 4, _mfy, _mfr * 0.28, false);
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1.0);
+    }
+
+    // Dynamic GBA-SRW Twin-Arc Cross-Cleave Plasma Slash
     if (battle_cinematic.melee_cleave_timer > 0) {
         var _cleave_a = battle_cinematic.melee_cleave_timer / 24.0;
+        var _cx = 1026 + _shake_x;
+        var _cy = 435 + _shake_y;
+        var _span = 58 + (1.0 - _cleave_a) * 28;
+        gpu_set_blendmode(bm_add);
         draw_set_alpha(_cleave_a);
-        draw_set_color(c_white);
-        draw_line_width(1026 - 45, 420 - 55, 1026 + 45, 420 + 55, 6.0);
         draw_set_color(make_color_rgb(0, 240, 255));
-        draw_line_width(1026 - 45, 420 - 55, 1026 + 45, 420 + 55, 2.5);
+        draw_line_width(_cx - _span, _cy - _span * 0.9, _cx + _span, _cy + _span * 0.9, 10.0 * _cleave_a + 2.0);
+        draw_line_width(_cx + _span * 0.7, _cy - _span * 0.8, _cx - _span * 0.7, _cy + _span * 0.6, 5.5 * _cleave_a + 1.5);
+        draw_set_color(c_white);
+        draw_line_width(_cx - _span * 0.9, _cy - _span * 0.8, _cx + _span * 0.9, _cy + _span * 0.8, 4.0 * _cleave_a + 1.0);
+        draw_circle(_cx, _cy, 14 * _cleave_a, false);
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1.0);
+    }
+
+    // Expanding GBA-SRW Impact & Ricochet Shockwave Rings
+    for (var i = 0; i < array_length(battle_cinematic.impact_rings); i++) {
+        var _rg = battle_cinematic.impact_rings[i];
+        gpu_set_blendmode(bm_add);
+        draw_set_alpha(_rg.alpha * 0.85);
+        draw_set_color(_rg.col);
+        draw_circle(_rg.x + _shake_x, _rg.y + _shake_y, _rg.radius, true);
+        if (_rg.width >= 3.5) {
+            draw_circle(_rg.x + _shake_x, _rg.y + _shake_y, max(1, _rg.radius - 2), true);
+            draw_circle(_rg.x + _shake_x, _rg.y + _shake_y, _rg.radius + 2, true);
+        }
+        gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
     }
 
