@@ -374,7 +374,7 @@ if (hover_c >= _c_min && hover_c <= _c_max && hover_r >= _r_min && hover_r <= _r
 }
 draw_primitive_end();
 
-// PASS 1C: Batched Text Pass (Elevation & Cover/Base labels — single font texture bind!)
+// PASS 1C: Batched Text Pass (Elevation & Cover/Base labels -- single font texture bind!)
 var _el_col = make_color_rgb(140, 200, 240);
 var _el_sc = 0.52 * zoom;
 var _cv_sc = 0.50 * zoom;

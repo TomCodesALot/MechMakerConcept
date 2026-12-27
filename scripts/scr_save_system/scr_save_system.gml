@@ -82,7 +82,10 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 ng_plus_legacy_enabled: (variable_instance_exists(obj_GameManager, "ng_plus_legacy_enabled") ? obj_GameManager.ng_plus_legacy_enabled : false),
                 ng_plus_generation: (variable_instance_exists(obj_GameManager, "ng_plus_generation") ? obj_GameManager.ng_plus_generation : 0),
                 battle_attacked_factions: (variable_instance_exists(obj_GameManager, "battle_attacked_factions") ? obj_GameManager.battle_attacked_factions : []),
-                blueprint_weakness_bonuses: (variable_instance_exists(obj_GameManager, "blueprint_weakness_bonuses") ? obj_GameManager.blueprint_weakness_bonuses : {})
+                blueprint_weakness_bonuses: (variable_instance_exists(obj_GameManager, "blueprint_weakness_bonuses") ? obj_GameManager.blueprint_weakness_bonuses : {}),
+                first_mobile_suit_deployed: (variable_instance_exists(obj_GameManager, "first_mobile_suit_deployed") ? obj_GameManager.first_mobile_suit_deployed : false),
+                reverse_engineering_unlocked: (variable_instance_exists(obj_GameManager, "reverse_engineering_unlocked") ? obj_GameManager.reverse_engineering_unlocked : false),
+                reverse_engineering_progress: (variable_instance_exists(obj_GameManager, "reverse_engineering_progress") ? obj_GameManager.reverse_engineering_progress : { corp_vhi: 0.0, corp_aod: 0.0, corp_rust: 0.0, corp_hats: 0.0 })
             };
         }
 
@@ -319,9 +322,30 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             else obj_GameManager.battle_attacked_factions = [];
             if (variable_struct_exists(_gs, "blueprint_weakness_bonuses") && is_struct(_gs.blueprint_weakness_bonuses)) obj_GameManager.blueprint_weakness_bonuses = _gs.blueprint_weakness_bonuses;
             else obj_GameManager.blueprint_weakness_bonuses = {};
+            if (variable_struct_exists(_gs, "first_mobile_suit_deployed")) {
+                obj_GameManager.first_mobile_suit_deployed = bool(_gs.first_mobile_suit_deployed);
+            } else {
+                obj_GameManager.first_mobile_suit_deployed = (obj_GameManager.timeline_era >= 1);
+            }
+            if (variable_struct_exists(_gs, "reverse_engineering_unlocked")) {
+                obj_GameManager.reverse_engineering_unlocked = bool(_gs.reverse_engineering_unlocked);
+            } else {
+                obj_GameManager.reverse_engineering_unlocked = obj_GameManager.first_mobile_suit_deployed;
+            }
+            if (variable_struct_exists(_gs, "reverse_engineering_progress") && is_struct(_gs.reverse_engineering_progress)) {
+                obj_GameManager.reverse_engineering_progress = _gs.reverse_engineering_progress;
+            } else {
+                obj_GameManager.reverse_engineering_progress = { corp_vhi: 0.0, corp_aod: 0.0, corp_rust: 0.0, corp_hats: 0.0 };
+            }
+            if (obj_GameManager.timeline_era >= 4) obj_GameManager.timeline_era_name = "ERA IV: APEX CRISIS & ARCHEOTECH";
+            else if (obj_GameManager.timeline_era == 3) obj_GameManager.timeline_era_name = "ERA III: TOTAL STRATEGIC WAR";
+            else if (obj_GameManager.timeline_era == 2) obj_GameManager.timeline_era_name = "ERA II: INDUSTRIAL ESCALATION";
+            else if (obj_GameManager.timeline_era == 1) obj_GameManager.timeline_era_name = "ERA I: THE FIRST MOVER CATALYST";
+            else obj_GameManager.timeline_era_name = "ERA 0: CONVENTIONAL STEEL & JET FUEL";
             if (instance_exists(obj_DebugManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
                 obj_DebugManager.builder_lineage_idx = obj_GameManager.foundry_lineage;
             }
+            obj_GameManager.active_combat_context = undefined;
         }
 
         // 2. Unpack into obj_FactionManager

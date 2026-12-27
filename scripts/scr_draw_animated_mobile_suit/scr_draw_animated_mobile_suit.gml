@@ -516,7 +516,9 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             _spr = spr_ms_custom_aero_striker_idle;
         }
         // Mobile Suits - Specific chassis matches
-        else if (string_pos("ballista", _lower_id) > 0 || string_pos("howitzer", _lower_id) > 0 || string_pos("demolisher", _lower_id) > 0 || string_pos("bulwark", _lower_id) > 0) {
+        else if (string_pos("ironclad", _lower_id) > 0 || string_pos("gha-07", _lower_id) > 0) {
+            _spr = spr_ms_ironclad_idle;
+        } else if (string_pos("ballista", _lower_id) > 0 || string_pos("howitzer", _lower_id) > 0 || string_pos("demolisher", _lower_id) > 0 || string_pos("bulwark", _lower_id) > 0) {
             _spr = spr_ms_ballista_idle;
         } else if (string_pos("centurion", _lower_id) > 0 || string_pos("warhammer", _lower_id) > 0 || string_pos("paladin", _lower_id) > 0) {
             _spr = spr_ms_centurion_idle;

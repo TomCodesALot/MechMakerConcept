@@ -188,6 +188,9 @@ campaign_victory_claimed = false;
 campaign_victory_path = "";  // "MONOPOLIST", "WARLORD", "ARCHEOTECH", "CRISIS_SAVIOR"
 campaign_victory_data = undefined;
 crisis_defeated = false;
+active_crisis_boss_sortie = false;
+launch_crisis_boss_sortie = false;
+active_combat_context = undefined;
 // Last-Stand Faction Desperation Crisis Events (Operation Iron Rain, Project Titan-Graft Cyborgs, Phobos Grey Goo, Project Blackout Kill-Switch)
 active_faction_crisis = undefined;
 resolved_faction_crises = {};

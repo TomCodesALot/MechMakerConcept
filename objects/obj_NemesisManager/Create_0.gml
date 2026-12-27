@@ -141,7 +141,7 @@ get_active_nemeses = function() {
 
 is_nemesis_active = function(_pilot_id) {
     for (var i = 0; i < array_length(active_nemeses); i++) {
-        if (active_nemeses[i].pilot_id == _pilot_id) return true;
+        if (is_struct(active_nemeses[i]) && variable_struct_exists(active_nemeses[i], "pilot_id") && active_nemeses[i].pilot_id == _pilot_id) return true;
     }
     return false;
 };

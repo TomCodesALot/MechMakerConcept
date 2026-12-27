@@ -83,7 +83,7 @@ def run_test():
 
     assert "scr_vn_trigger_combat_intercom" in bm_code, "Combat intercom bark missing from BattleManager!"
     assert ("Target locked! Kinetic impact confirmed!" in bm_code or "Kinetic penetration confirmed!" in bm_code), "Combat hit barks missing!"
-    assert "Core containment breached! Ejecting flight recorder—!" in bm_code, "Catastrophic ejection bark missing!"
+    assert "Core containment breached! Ejecting flight recorder--!" in bm_code, "Catastrophic ejection bark missing!"
     assert "Armor deflection confirmed! Is that the best you can hit?" in bm_code, "Deflection glancing bark missing!"
     print("[PASS] BattleManager dynamic intercom duel barks on Hit, Ejection, and Deflection verified.")
 

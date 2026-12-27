@@ -148,14 +148,21 @@ if (deployment_deck_active) {
 }
 
 // 4c. Global Retreat Shortcut to HQ Terminal (ESC cancels Settings/Modes first; only retreats in PLAYER_PHASE!)
-if (show_settings_modal && keyboard_check_pressed(vk_escape)) {
-    show_settings_modal = false;
-    scr_audio_play_ui("cancel");
+if (keyboard_check_pressed(vk_f2)) {
+    show_settings_modal = !show_settings_modal;
+    scr_audio_play_ui("click");
+    exit;
+}
+if (show_settings_modal) {
+    if (keyboard_check_pressed(vk_escape)) {
+        show_settings_modal = false;
+        scr_audio_play_ui("cancel");
+    }
     exit;
 }
 var _gui_mx = device_mouse_x_to_gui(0);
 var _gui_my = device_mouse_y_to_gui(0);
-if (!show_settings_modal && state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)) {
+if (state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)) {
     if (room_exists(rm_hq_terminal)) {
         room_goto(rm_hq_terminal);
         exit;
@@ -265,7 +272,7 @@ hover_r = screen_to_iso_row(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 // Check if mouse is hovering over interactive HUD regions (Responsive to live _gw/_gh & stack_drawer_x)
 var _cur_gh = display_get_gui_height();
 var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 156 : 88;
-var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24);
+var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24) || (variable_instance_exists(id, "twin_ui_hovered") && twin_ui_hovered);
 
 // Snappy 1-Click Combat Stance Hotkey [X] (cycles VOLLEY -> CHARGE -> DEFEND)
 if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("X"))) {
@@ -766,7 +773,7 @@ switch (state) {
                 // Module 3 + Pass F: Faction AI Quirks with Fair-Play Spread-Pressure Guardrail
                 var _f_doc = variable_instance_exists(id, "enemy_ai_doctrine") ? enemy_ai_doctrine : "SWARM";
                 if (_best_target == undefined) {
-                    // Pass F: Spread pressure — prefer targets not yet hit this turn and above 30% HP so 1HP units aren't 4v1'd
+                    // Pass F: Spread pressure -- prefer targets not yet hit this turn and above 30% HP so 1HP units aren't 4v1'd
                     var _best_score = -999999;
                     for (var u = 0; u < array_length(units); u++) {
                         var _allied_chk = units[u];
@@ -1309,14 +1316,4 @@ if (keyboard_check_pressed(ord("V"))) {
     var _now_muted = scr_audio_toggle_mute();
     scr_save_settings({ master_muted: _now_muted });
     add_log(_now_muted ? "[AUDIO MUTED]" : "[AUDIO UNMUTED - " + string(floor(scr_audio_get_master_volume() * 100)) + "%]");
-}
-if (keyboard_check_pressed(vk_f2)) {
-    show_settings_modal = !show_settings_modal;
-    scr_audio_play_ui("click");
-}
-if (keyboard_check_pressed(vk_escape)) {
-    if (show_settings_modal) {
-        show_settings_modal = false;
-        scr_audio_play_ui("cancel");
-    }
 }

@@ -195,6 +195,7 @@ brig_exec_confirm_id = "";
 launch_crisis_boss_sortie = function() {
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.launch_crisis_boss_sortie = true;
+        obj_GameManager.active_crisis_boss_sortie = true;
     }
     if (room_exists(rm_combat)) {
         scr_audio_play_ui("confirm");

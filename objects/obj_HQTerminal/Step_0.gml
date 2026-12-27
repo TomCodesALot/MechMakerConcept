@@ -298,6 +298,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
     || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
     || (save_modal_mode != "")
+    || (variable_instance_exists(id, "show_title_load_modal") && show_title_load_modal)
     || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
     || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
@@ -307,8 +308,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || _w2_peace_open
     || _w2_crisis_open
     || _w2_raid_open
-    || show_commander_modal
-    || intro_active);
+    || (!title_screen_active && (show_commander_modal || intro_active)));
 
 if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
     if (keyboard_check_pressed(vk_f5)) {
@@ -363,6 +363,11 @@ var _esc_handled = false;
 if (keyboard_check_pressed(vk_escape)) {
     if (show_settings_modal) {
         show_settings_modal = false;
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "show_title_load_modal") && show_title_load_modal) {
+        show_title_load_modal = false;
+        save_modal_mode = "";
         scr_audio_play_ui("cancel");
         _esc_handled = true;
     } else if (save_modal_mode != "") {
@@ -509,7 +514,7 @@ if (!_hq_modal_blocked) {
         else if (active_tab == 1) factory_subtab = (factory_subtab - 1 + 3) % 3;
         else if (active_tab == 0) { rd_subtab = (rd_subtab - 1 + 3) % 3; research_subtab = (research_subtab - 1 + 4) % 4; }
         else if (active_tab == 2) contracts_subtab = (contracts_subtab - 1 + 3) % 3;
-        else if (active_tab == 4) flagship_subtab = (flagship_subtab - 1 + 2) % 2;
+        else if (active_tab == 4) flagship_subtab = (flagship_subtab - 1 + 3) % 3;
         else if (active_tab == 5) pilot_deck_subtab = (pilot_deck_subtab - 1 + 3) % 3;
         scr_audio_play_ui("tab");
     }
@@ -518,7 +523,7 @@ if (!_hq_modal_blocked) {
         else if (active_tab == 1) factory_subtab = (factory_subtab + 1) % 3;
         else if (active_tab == 0) { rd_subtab = (rd_subtab + 1) % 3; research_subtab = (research_subtab + 1) % 4; }
         else if (active_tab == 2) contracts_subtab = (contracts_subtab + 1) % 3;
-        else if (active_tab == 4) flagship_subtab = (flagship_subtab + 1) % 2;
+        else if (active_tab == 4) flagship_subtab = (flagship_subtab + 1) % 3;
         else if (active_tab == 5) pilot_deck_subtab = (pilot_deck_subtab + 1) % 3;
         scr_audio_play_ui("tab");
     }

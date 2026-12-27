@@ -569,6 +569,63 @@ def main():
     if len(errors) == _err_19:
         print("  [OK] W3-A persistent settings.json (9 keys, guards, boot load, UI/hotkey sync, combat_speed accumulator) verified")
 
+    # 20. Milestone 2 Live-Playtest & Blind-Tester Defect Regressions (D1..D5, D11, D12 + BattleManager pure ASCII)
+    _err_20 = len(errors)
+    if "c_cyan" in save_sys_src:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: undefined GML constant 'c_cyan' must not be used (use c_aqua)")
+    for era_key in ["first_mobile_suit_deployed", "reverse_engineering_unlocked", "reverse_engineering_progress"]:
+        if era_key not in save_sys_src:
+            errors.append(f"scripts/scr_save_system/scr_save_system.gml: missing save/load key '{era_key}'")
+
+    if hq_step.count("flagship_subtab") < 2 or "% 3" not in hq_step:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: Tab 4 flagship_subtab Q/E cycling must use modulo 3")
+    if re.search(r'flagship_subtab\s*=\s*\([^)]*%\s*2\b', hq_step):
+        errors.append("objects/obj_HQTerminal/Step_0.gml: Tab 4 flagship_subtab still uses stale '% 2' modulo")
+    if "!title_screen_active && (show_commander_modal || intro_active)" not in hq_step:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: [O] shortcut on cold-boot Title Screen must not be blocked by intro_active")
+
+    hq_create = open("objects/obj_HQTerminal/Create_0.gml", encoding="utf-8").read()
+    if "launch_crisis_boss_sortie" not in hq_create or "active_crisis_boss_sortie" not in hq_create:
+        errors.append("objects/obj_HQTerminal/Create_0.gml: launch_crisis_boss_sortie() must set both launch_crisis_boss_sortie and active_crisis_boss_sortie")
+    if "active_crisis_boss_sortie" not in bm_create or "launch_crisis_boss_sortie" not in bm_create:
+        errors.append("objects/obj_BattleManager/Create_0.gml: must honor and reset both active_crisis_boss_sortie and launch_crisis_boss_sortie")
+
+    if '(_afid == "faction_f")' not in hq_draw or "spr_portrait_node0" not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: Audience Room must route faction_f separately with spr_portrait_node0")
+    if 'else if (_afid == "faction_f") _aud_ace_id = "char_martian_node0"' not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: Audience Room must bind char_martian_node0 to faction_f (not faction_e)")
+
+    nem_create = open("objects/obj_NemesisManager/Create_0.gml", encoding="utf-8").read()
+    if 'variable_struct_exists(active_nemeses[i], "pilot_id")' not in nem_create:
+        errors.append("objects/obj_NemesisManager/Create_0.gml: is_nemesis_active() must guard active_nemeses[i] with variable_struct_exists(..., \"pilot_id\")")
+
+    gm_create = open("objects/obj_GameManager/Create_0.gml", encoding="utf-8").read()
+    if "active_combat_context = undefined;" not in gm_create:
+        errors.append("objects/obj_GameManager/Create_0.gml: must initialize active_combat_context = undefined;")
+    if "obj_GameManager.active_combat_context = undefined;" not in save_sys_src:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: must reset obj_GameManager.active_combat_context = undefined; on load")
+    bm_c_lines = bm_create.splitlines()
+    for l_idx, b_ln in enumerate(bm_c_lines):
+        if "obj_GameManager.active_combat_context" in b_ln:
+            ctx_window = "\n".join(bm_c_lines[max(0, l_idx - 4):l_idx + 1])
+            if 'variable_instance_exists(obj_GameManager, "active_combat_context")' not in ctx_window:
+                errors.append(f"objects/obj_BattleManager/Create_0.gml:{l_idx+1}: unguarded obj_GameManager.active_combat_context read")
+
+    for bm_path_all in [
+        "objects/obj_BattleManager/Create_0.gml",
+        "objects/obj_BattleManager/Step_0.gml",
+        "objects/obj_BattleManager/Draw_0.gml",
+        "objects/obj_BattleManager/Draw_64.gml",
+    ]:
+        with open(bm_path_all, encoding="utf-8") as bfa:
+            for lno, raw_ln in enumerate(bfa, 1):
+                non_latin1 = [f"U+{ord(ch):04X}" for ch in raw_ln if ord(ch) > 255]
+                if non_latin1:
+                    errors.append(f"{bm_path_all}:{lno}: non-Latin1 glyph(s) {non_latin1} found in obj_BattleManager")
+
+    if len(errors) == _err_20:
+        print("  [OK] Milestone 2 defect regressions (c_cyan, Era save sync, Tab 4 %3, [O] Title, Mars/Sidereal Audience, Apex Boss flags, Nemesis guard, BattleManager pure ASCII) verified")
+
     if errors:
         print("\nRELEASE READINESS FAILED:")
         for e in errors:

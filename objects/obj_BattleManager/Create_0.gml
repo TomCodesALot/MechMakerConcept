@@ -40,7 +40,7 @@ srw_cutin = {
     partner_shout: ""
 };
 
-trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
+trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "", _append_perk = true) {
     if (!is_struct(_unit)) return;
     if (srw_cutin.active && srw_cutin.timer > 35) return; // Don't spam-override active flash
     var _is_al = (variable_struct_get(_unit, "team") == "ALLIED");
@@ -62,7 +62,7 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "") {
     srw_cutin.timer = srw_cutin.max_timer;
     srw_cutin.pilot_name = _pname;
     srw_cutin.callsign = _csign;
-    srw_cutin.perk_tag = (_perk != "") ? (_reason_tag + " // " + _perk) : _reason_tag;
+    srw_cutin.perk_tag = (_append_perk && _perk != "") ? (_reason_tag + " // " + _perk) : _reason_tag;
     srw_cutin.shout = _shout;
     srw_cutin.char_ref = _cref;
     srw_cutin.partner_name = "";
@@ -214,7 +214,7 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
     else if (string_pos("zaibatsu", _doc_raw) > 0 || _doc_raw == "faction_d") { enemy_ai_doctrine = "SNIPER"; enemy_ai_doctrine_label = "ZAIBATSU SNIPERS"; }
     else { enemy_ai_doctrine = "SWARM"; enemy_ai_doctrine_label = "SYNDICATE SWARM"; }
 }
-if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_crisis_boss_sortie") && obj_GameManager.active_crisis_boss_sortie) {
+if (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "active_crisis_boss_sortie") && obj_GameManager.active_crisis_boss_sortie) || (variable_instance_exists(obj_GameManager, "launch_crisis_boss_sortie") && obj_GameManager.launch_crisis_boss_sortie))) {
     enemy_ai_doctrine = "APEX";
     enemy_ai_doctrine_label = "OMEGA ARCHEO BOSS";
 }
@@ -2120,7 +2120,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         _eva_bonus = floor((_c_stats.evasion - 40) * 0.4);
     }
 
-    // Unit 0: Player Commander in the GHA-00 Genesis Prototype (Bespoke Player PMC Aegis Visor — faces 3/4 FRONT-RIGHT!)
+    // Unit 0: Player Commander in the GHA-00 Genesis Prototype (Bespoke Player PMC Aegis Visor -- faces 3/4 FRONT-RIGHT!)
     array_push(units, {
         id: "ALLIED_0",
         callsign: _cmdr_callsign,
@@ -2147,7 +2147,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Unit 1: Hephaestus Point-Defense Automated Sentry Frame (Bespoke Player PMC Colossus Forge — faces 3/4 FRONT-RIGHT!)
+    // Unit 1: Hephaestus Point-Defense Automated Sentry Frame (Bespoke Player PMC Colossus Forge -- faces 3/4 FRONT-RIGHT!)
     array_push(units, {
         id: "ALLIED_1",
         callsign: "DEFENSE-01 'SEC-GUARD'",
@@ -2591,7 +2591,7 @@ if (instance_exists(obj_GameManager)) {
         }
     }
     
-    // Module 1: Full Arms-Dealer Consequences — Opposing Faction Deploys YOUR Licensed Mechs in Their Livery!
+    // Module 1: Full Arms-Dealer Consequences -- Opposing Faction Deploys YOUR Licensed Mechs in Their Livery!
     if (instance_exists(obj_FactionManager)) {
         var _fm = obj_FactionManager;
         var _opp_raw = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "controlling_faction")) ? string_lower(string(_combat_ctx.controlling_faction)) : ((!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? string_lower(string(_combat_ctx.faction)) : "faction_c");
@@ -4132,7 +4132,7 @@ apply_ace_skill_damage = function(_caster, _target, _raw_dmg, _acc_pct, _armor_p
         if (variable_struct_exists(_target, "pilot_struct") && is_struct(_target.pilot_struct)) {
             var _ovk_s = max(0, -_limb.cur) / max(1, _limb.max);
             var _k_id_s = is_struct(_caster) ? (variable_struct_get(_caster, "character_id") ?? "player") : "player";
-            var _ctx_sec_s = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+            var _ctx_sec_s = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
             var _dest_res_s = scr_pilot_resolve_destruction(_target.pilot_struct, (_target.team == "ALLIED"), _ovk_s, _k_id_s, _ctx_sec_s);
             add_log("[PILOT FATE] " + _target.pilot_name + ": " + _dest_res_s.summary);
         } else if (instance_exists(obj_NemesisManager)) {
@@ -4211,7 +4211,7 @@ trigger_ace_active_skill = function(_u, _target_override = undefined) {
     var _eff = string(_sk[$ "effect_type"] ?? "");
     var _params = (variable_struct_exists(_sk, "params") && is_struct(_sk.params)) ? _sk.params : {};
 
-    trigger_srw_cutin(_u, _sk_name, _sk_quote);
+    trigger_srw_cutin(_u, "ACE OVERDRIVE // " + _sk_name, _sk_quote, false);
 
     // Select primary opposing target
     var _primary = undefined;
@@ -5146,7 +5146,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
                 _mitigated_dmg = max(5, floor(_mitigated_dmg * (_hr_r ? 0.50 : 0.65)));
                 _guard_r.will = min(variable_struct_get(_guard_r, "max_will") ?? 150, (variable_struct_get(_guard_r, "will") ?? 100) + 8);
                 _def.will = min(variable_struct_get(_def, "max_will") ?? 150, (variable_struct_get(_def, "will") ?? 100) + 8);
-                trigger_srw_cutin(_guard_r, "WINGMAN // SUPPORT GUARD", "I've got your six - putting my shields in the firing lane!");
+                trigger_srw_cutin(_guard_r, "WINGMAN // SUPPORT GUARD", "I've got your six - putting my shields in the firing lane!", false);
                 support_guard_vfx = { active: true, timer: 45, max_timer: 45, gc: _guard_r.grid_c, gr: _guard_r.grid_r, tc: _def.grid_c, tr: _def.grid_r };
                 add_log("[WINGMAN // SUPPORT GUARD] " + _guard_r.callsign + " intercepted lethal fire for " + _def.callsign + "!");
                 _def = _guard_r;
@@ -5233,7 +5233,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
                 // Intercom Ejection Bark (Doc 53)
                 var _def_name = _def.pilot_name + " [" + _def.callsign + "]";
                 var _def_spr = (variable_struct_exists(_def, "sprite_asset") && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male;
-                var _ej_bark = (_def.team == "HOSTILE") ? "Core containment breached! Ejecting flight recorder—!" : "Mayday! Reactor redline! Punching out!";
+                var _ej_bark = (_def.team == "HOSTILE") ? "Core containment breached! Ejecting flight recorder--!" : "Mayday! Reactor redline! Punching out!";
                 scr_vn_trigger_combat_intercom(_def_name, _def_spr, _ej_bark, 180, make_color_rgb(255, 60, 60));
 
                 // Mobile Suit Global Attrition & Service Record Hook (docs/35)
@@ -5255,7 +5255,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
                 if (variable_struct_exists(_def, "pilot_struct") && is_struct(_def.pilot_struct)) {
                     var _ovk = max(0, -_limb.cur) / max(1, _limb.max);
                     var _k_id = (is_struct(_atk)) ? (variable_struct_get(_atk, "character_id") ?? "player") : "player";
-                    var _ctx_sec = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+                    var _ctx_sec = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
                     var _dest_res = scr_pilot_resolve_destruction(_def.pilot_struct, (_def.team == "ALLIED"), _ovk, _k_id, _ctx_sec);
                     add_log("[PILOT FATE] " + _def.pilot_name + ": " + _dest_res.summary);
                 } else if (instance_exists(obj_NemesisManager)) {
@@ -5493,9 +5493,10 @@ call_flagship_orbital_strike = function(_target_c, _target_r) {
 };
 
 // Check if crisis boss battle is active
-if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_crisis_boss_sortie") && obj_GameManager.active_crisis_boss_sortie) {
+if (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "active_crisis_boss_sortie") && obj_GameManager.active_crisis_boss_sortie) || (variable_instance_exists(obj_GameManager, "launch_crisis_boss_sortie") && obj_GameManager.launch_crisis_boss_sortie))) {
     is_crisis_boss_battle = true;
-    obj_GameManager.active_crisis_boss_sortie = false;
+    if (variable_instance_exists(obj_GameManager, "active_crisis_boss_sortie")) obj_GameManager.active_crisis_boss_sortie = false;
+    if (variable_instance_exists(obj_GameManager, "launch_crisis_boss_sortie")) obj_GameManager.launch_crisis_boss_sortie = false;
     setup_apex_crisis_boss();
 } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && (variable_struct_get(obj_GameManager.active_combat_context, "endless_mode") ?? "") == "VOID_ANOMALY") {
     setup_apex_crisis_boss();
@@ -6297,7 +6298,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
             _guard.will = min(variable_struct_get(_guard, "max_will") ?? 150, (variable_struct_get(_guard, "will") ?? 100) + 8);
             _def.will   = min(variable_struct_get(_def, "max_will") ?? 150, (variable_struct_get(_def, "will") ?? 100) + 8);
             srw_cutin.active = false;
-            trigger_srw_cutin(_guard, "WINGMAN // SUPPORT GUARD", "I've got your six - putting my shields in the firing lane!");
+            trigger_srw_cutin(_guard, "WINGMAN // SUPPORT GUARD", "I've got your six - putting my shields in the firing lane!", false);
             support_guard_vfx = { active: true, timer: 45, max_timer: 45, gc: _guard.grid_c, gr: _guard.grid_r, tc: _def.grid_c, tr: _def.grid_r };
             add_log("[WINGMAN // SUPPORT GUARD] " + _guard.callsign + " intercepted lethal hit for " + _def.callsign + " (" + string(_has_rico ? 50 : 65) + "% DMG, +8 Will each)!");
             _def = _guard;
@@ -6595,17 +6596,18 @@ step_battle_cinematic_tick = function() {
         if (_rg.life <= 0) array_delete(battle_cinematic.impact_rings, i, 1);
     }
 
-    // Update Casings Physics
+    // Update Casings Physics (tight drop near firing unit's foot plane, never straying off-stage)
     for (var i = array_length(battle_cinematic.casings) - 1; i >= 0; i--) {
         var _c = battle_cinematic.casings[i];
         _c.x += _c.vx;
         _c.y += _c.vy;
         _c.vy += 0.45;
         _c.angle += _c.spin;
-        if (_c.y >= 520) {
-            _c.y = 520;
-            _c.vy = -_c.vy * 0.45;
-            _c.vx *= 0.7;
+        var _c_floor = variable_struct_exists(_c, "floor_y") ? _c.floor_y : 482;
+        if (_c.y >= _c_floor) {
+            _c.y = _c_floor;
+            _c.vy = -_c.vy * 0.40;
+            _c.vx *= 0.65;
             if (abs(_c.vy) < 1.0) _c.vy = 0;
         }
         _c.life--;
@@ -6696,12 +6698,14 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.atk_radio_bark = "Full rotary battery hot! Suppressing target position!";
             }
 
-            // Eject Spent Shell Casing & Resolve Exact Barrel Socket (matching 340, 480, 1.30)
-            var _bm_sock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480, 1.30, 1);
+            // Eject Spent Shell Casing & Resolve Exact Barrel Socket (matching draw_battle_cinematic_stage)
+            var _atk_sy_off = (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _def_sy_off = (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _bm_sock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480 + _atk_sy_off, 1.30, 1);
             if (battle_cinematic.weapon_class == "BALLISTIC") {
                 array_push(battle_cinematic.casings, {
-                    x: _bm_sock.eject_x, y: _bm_sock.eject_y, vx: random_range(-5.5, -3.0), vy: random_range(-5.0, -2.5),
-                    angle: irandom(360), spin: random_range(-18, 18), life: 75
+                    x: _bm_sock.eject_x, y: _bm_sock.eject_y, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
+                    floor_y: 482 + _atk_sy_off, angle: irandom(360), spin: random_range(-18, 18), life: 36
                 });
             }
 
@@ -6717,7 +6721,7 @@ step_battle_cinematic_tick = function() {
                 });
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.weapon.proj_type,
-                    x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: 1010, y2: 465,
+                    x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: 1010, y2: 465 + _def_sy_off,
                     cur_x: _bm_sock.muzzle_x, cur_y: _bm_sock.muzzle_y, t: 0.0, speed: (battle_cinematic.weapon_class == "ENERGY" ? 0.065 : 0.038),
                     trail: battle_cinematic.weapon.proj_type
                 });
@@ -6728,7 +6732,7 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.twin_recoil_x = -14;
                 battle_cinematic.twin_recoil_y = -3;
                 scr_audio_play_weapon(battle_cinematic.twin_weapon.short_name);
-                var _tw_sock = scr_get_mech_barrel_socket(battle_cinematic.twin_wingman, 215, 432, 1.18, 1);
+                var _tw_sock = scr_get_mech_barrel_socket(battle_cinematic.twin_wingman, 215, 432 + _atk_sy_off, 1.18, 1);
                 if (_twin_wcls != "MELEE") {
                     battle_cinematic.twin_muzzle_flash_timer = 7;
                     battle_cinematic.twin_muzzle_x = _tw_sock.muzzle_x;
@@ -6740,7 +6744,7 @@ step_battle_cinematic_tick = function() {
                     });
                     array_push(battle_cinematic.projectiles, {
                         type: battle_cinematic.twin_weapon.proj_type,
-                        x1: _tw_sock.muzzle_x, y1: _tw_sock.muzzle_y, x2: 1010, y2: 445,
+                        x1: _tw_sock.muzzle_x, y1: _tw_sock.muzzle_y, x2: 1010, y2: 445 + _def_sy_off,
                         cur_x: _tw_sock.muzzle_x, cur_y: _tw_sock.muzzle_y, t: 0.0, speed: (_twin_wcls == "ENERGY" ? 0.065 : 0.038),
                         trail: battle_cinematic.twin_weapon.proj_type
                     });
@@ -6795,8 +6799,8 @@ step_battle_cinematic_tick = function() {
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
             if (battle_cinematic.weapon_class == "BALLISTIC") {
                 array_push(battle_cinematic.casings, {
-                    x: 210, y: 420, vx: random_range(-5.5, -3.0), vy: random_range(-5.0, -2.5),
-                    angle: irandom(360), spin: random_range(-18, 18), life: 75
+                    x: 210, y: 420, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
+                    floor_y: 422, angle: irandom(360), spin: random_range(-18, 18), life: 36
                 });
             }
             array_push(battle_cinematic.projectiles, {
@@ -6813,8 +6817,8 @@ step_battle_cinematic_tick = function() {
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
             if (battle_cinematic.weapon_class == "BALLISTIC") {
                 array_push(battle_cinematic.casings, {
-                    x: 170, y: 510, vx: random_range(-5.5, -3.0), vy: random_range(-5.0, -2.5),
-                    angle: irandom(360), spin: random_range(-18, 18), life: 75
+                    x: 170, y: 510, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
+                    floor_y: 525, angle: irandom(360), spin: random_range(-18, 18), life: 36
                 });
             }
             array_push(battle_cinematic.projectiles, {
@@ -6825,8 +6829,8 @@ step_battle_cinematic_tick = function() {
             });
         }
 
-        // Staggered Firing for 6-Unit Battlegroup Stack
-        if (variable_struct_exists(battle_cinematic, "attacker_stack") && array_length(battle_cinematic.attacker_stack) > 1) {
+        // Staggered Firing for 6-Unit Battlegroup Stack (skip during Twin Attack where wingman slot is used instead)
+        if (!battle_cinematic.is_twin_attack && variable_struct_exists(battle_cinematic, "attacker_stack") && array_length(battle_cinematic.attacker_stack) > 1) {
             var _stk_atk = battle_cinematic.attacker_stack;
             var _fire_frames = [21, 25, 29, 33, 37, 41];
             for (var sf = 1; sf < min(6, array_length(_stk_atk)); sf++) {
@@ -6837,14 +6841,14 @@ step_battle_cinematic_tick = function() {
                     var _src_y = 470 + ((_fx_slot % 3 == 1) ? -40 : ((_fx_slot % 3 == 2) ? 40 : 0));
                     if (battle_cinematic.weapon_class == "BALLISTIC") {
                         array_push(battle_cinematic.casings, {
-                            x: _src_x, y: _src_y, vx: random_range(-5.5, -3.0), vy: random_range(-5.0, -2.5),
-                            angle: irandom(360), spin: random_range(-18, 18), life: 75
+                            x: _src_x, y: _src_y - 60, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
+                            floor_y: _src_y + 10, angle: irandom(360), spin: random_range(-18, 18), life: 36
                         });
                     }
                     array_push(battle_cinematic.projectiles, {
                         type: battle_cinematic.weapon.proj_type,
-                        x1: _src_x + 30, y1: _src_y, x2: 1010 + irandom_range(-25, 25), y2: 465 + irandom_range(-25, 25),
-                        cur_x: _src_x + 30, cur_y: _src_y, t: 0.0, speed: 0.038,
+                        x1: _src_x + 30, y1: _src_y - 60, x2: 1010 + irandom_range(-25, 25), y2: 465 + irandom_range(-25, 25),
+                        cur_x: _src_x + 30, cur_y: _src_y - 60, t: 0.0, speed: 0.038,
                         trail: battle_cinematic.weapon.proj_type
                     });
                 }
@@ -6855,14 +6859,16 @@ step_battle_cinematic_tick = function() {
         if (battle_cinematic.weapon.proj_type == "ROTARY_VULCAN" && (_t == 25 || _t == 29 || _t == 34 || _t == 39)) {
             battle_cinematic.atk_recoil_x = -8;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
-            var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480, 1.30, 1);
+            var _v_sy_off = (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _v_def_off = (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480 + _v_sy_off, 1.30, 1);
             battle_cinematic.muzzle_flash_timer = 4;
             battle_cinematic.muzzle_x = _bm_vsock.muzzle_x;
             battle_cinematic.muzzle_y = _bm_vsock.muzzle_y;
             battle_cinematic.muzzle_col = make_color_rgb(255, 235, 130);
             array_push(battle_cinematic.projectiles, {
                 type: "ROTARY_VULCAN",
-                x1: _bm_vsock.muzzle_x, y1: _bm_vsock.muzzle_y + irandom_range(-6, 6), x2: 1010, y2: 460 + irandom_range(-15, 15),
+                x1: _bm_vsock.muzzle_x, y1: _bm_vsock.muzzle_y + irandom_range(-6, 6), x2: 1010, y2: 460 + _v_def_off + irandom_range(-15, 15),
                 cur_x: _bm_vsock.muzzle_x, cur_y: _bm_vsock.muzzle_y, t: 0.0, speed: 0.065, trail: "tracer"
             });
         }
@@ -6926,7 +6932,7 @@ step_battle_cinematic_tick = function() {
             var _dmg = battle_cinematic.mitigated_dmg;
 
             if (battle_cinematic.is_hit && (battle_cinematic[$ "is_ricochet"] ?? false)) {
-                // CLANG! Armor Ricochet — Conventional round bounces straight off MS Alloy!
+                // CLANG! Armor Ricochet -- Conventional round bounces straight off MS Alloy!
                 battle_cinematic.screen_shake = 6.0;
                 battle_cinematic.def_recoil_x = 6;
                 battle_cinematic.hitstop_frames = 4;
@@ -7146,7 +7152,7 @@ step_battle_cinematic_tick = function() {
                         if (variable_struct_exists(_def, "pilot_struct") && is_struct(_def.pilot_struct)) {
                             var _ovk_u = max(0, -_limb.cur) / max(1, _limb.max);
                             var _k_id_u = (is_struct(_atk)) ? (variable_struct_get(_atk, "character_id") ?? "player") : "player";
-                            var _ctx_sec_u = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+                            var _ctx_sec_u = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
                             var _dest_res_u = scr_pilot_resolve_destruction(_def.pilot_struct, (_def.team == "ALLIED"), _ovk_u, _k_id_u, _ctx_sec_u);
                             add_log("[PILOT FATE] " + _def.pilot_name + ": " + _dest_res_u.summary);
                         } else if (_def.team == "HOSTILE" && _ej_roll <= 35) {
@@ -7285,22 +7291,24 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.def_recoil_x = 16;
                 scr_audio_play_weapon(battle_cinematic.counter_weapon.short_name);
 
-                // Spawn Counter Projectile & Barrel-Aligned Muzzle Flash towards Attacker (matching 1026, 480, 1.30, -1)
-                var _def_sock = scr_get_mech_barrel_socket(battle_cinematic.defender, 1026, 480, 1.30, -1);
+                // Spawn Counter Projectile & Barrel-Aligned Muzzle Flash towards Attacker (matching draw_battle_cinematic_stage)
+                var _c_def_sy = 480 + (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
+                var _c_atk_sy = 430 + (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
+                var _def_sock = scr_get_mech_barrel_socket(battle_cinematic.defender, 1026, _c_def_sy, 1.30, -1);
                 array_push(battle_cinematic.particles, {
                     sprite: spr_fx_spark, x: _def_sock.muzzle_x, y: _def_sock.muzzle_y,
                     frame: 0.0, speed: 0.45, scale: 1.4, alpha: 1.0
                 });
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.counter_weapon.proj_type,
-                    x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 350, y2: 430,
+                    x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 350, y2: _c_atk_sy,
                     cur_x: _def_sock.muzzle_x, cur_y: _def_sock.muzzle_y, t: 0.0, speed: 0.045,
                     trail: battle_cinematic.counter_weapon.proj_type
                 });
             }
         }
 
-        // Melee Counter Impact (no dash/charge needed — defender retaliates in place)
+        // Melee Counter Impact (no dash/charge needed -- defender retaliates in place)
         if (battle_cinematic.has_counter && (battle_cinematic.counter_weapon_class == "MELEE" || battle_cinematic.weapon_class == "MELEE")) {
             if (_t == 169) {
                 battle_cinematic.melee_cleave_timer = 24;
@@ -7463,7 +7471,7 @@ skip_battle_cinematic = function() {
                     if (variable_struct_exists(_def, "pilot_struct") && is_struct(_def.pilot_struct)) {
                         var _ovk2 = max(0, -_limb.cur) / max(1, _limb.max);
                         var _k_id2 = (is_struct(_atk)) ? (variable_struct_get(_atk, "character_id") ?? "player") : "player";
-                        var _ctx_sec2 = (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
+                        var _ctx_sec2 = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? (variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "Combat Zone") : "Combat Zone";
                         var _dest_res2 = scr_pilot_resolve_destruction(_def.pilot_struct, (_def.team == "ALLIED"), _ovk2, _k_id2, _ctx_sec2);
                         add_log("[PILOT FATE] " + _def.pilot_name + ": " + _dest_res2.summary);
                     } else {
@@ -7701,11 +7709,11 @@ cast_spirit_command = function(_u, _cmd_id) {
     var _sp_sy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
     add_floating_text(_sp_sx, _sp_sy - 52, "SPIRIT: " + _lbl + "!", make_color_rgb(255, 220, 90));
     if (_cmd_id == "VALOR") {
-        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", "FULL REACTOR OUTPUT - DON'T BLINK!");
+        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", "FULL REACTOR OUTPUT - DON'T BLINK!", false);
     } else if (_cmd_id == "BULLSEYE") {
-        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", "TARGETING LOCKED - ZERO MISS!");
+        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", "TARGETING LOCKED - ZERO MISS!", false);
     } else if (_cmd_id == "MIRAGE") {
-        trigger_srw_cutin(_u, "SPIRIT // MIRAGE", "TRY HITTING MY AFTERIMAGE!");
+        trigger_srw_cutin(_u, "SPIRIT // MIRAGE", "TRY HITTING MY AFTERIMAGE!", false);
     } else {
         scr_audio_play_ui("confirm");
     }
@@ -8039,9 +8047,11 @@ draw_battle_cinematic_stage = function() {
     // --- 3. DRAW SPENT BRASS CASINGS ---
     for (var i = 0; i < array_length(battle_cinematic.casings); i++) {
         var _cs = battle_cinematic.casings[i];
-        draw_set_color(make_color_rgb(255, 215, 60));
-        draw_line_width(_cs.x, _cs.y, _cs.x + lengthdir_x(7, _cs.angle), _cs.y + lengthdir_y(7, _cs.angle), 2.5);
+        draw_set_alpha(clamp(_cs.life / 12.0, 0.0, 0.9));
+        draw_set_color(make_color_rgb(205, 165, 55));
+        draw_line_width(_cs.x, _cs.y, _cs.x + lengthdir_x(4.5, _cs.angle), _cs.y + lengthdir_y(4.5, _cs.angle), 2.0);
     }
+    draw_set_alpha(1.0);
 
     // --- 4. DRAW IN-FLIGHT PROJECTILES & TRACERS ---
     for (var i = 0; i < array_length(battle_cinematic.projectiles); i++) {
