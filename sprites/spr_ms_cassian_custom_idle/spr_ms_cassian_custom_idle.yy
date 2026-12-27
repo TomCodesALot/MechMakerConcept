@@ -18,6 +18,27 @@
       "name": "1f99a9d3-6cf9-40a5-b4fc-03aa51ff24d9",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "a11d1362-f5b6-4e9f-9824-a77c0baba9d6",
+      "name": "a11d1362-f5b6-4e9f-9824-a77c0baba9d6",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "b022b42b-dfd8-456e-8315-69254952b12d",
+      "name": "b022b42b-dfd8-456e-8315-69254952b12d",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "68cbb4de-21d4-4f97-b504-e91fe1d198ba",
+      "name": "68cbb4de-21d4-4f97-b504-e91fe1d198ba",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
     }
   ],
   "gridX": 0,
@@ -66,7 +87,7 @@
     },
     "eventStubScript": null,
     "eventToFunction": {},
-    "length": 1.0,
+    "length": 4.0,
     "lockOrigin": false,
     "moments": {
       "$KeyframeStore<MomentsEventKeyframe>": "",
@@ -76,7 +97,7 @@
     },
     "name": "spr_ms_cassian_custom_idle",
     "playback": 1,
-    "playbackSpeed": 1.0,
+    "playbackSpeed": 6.0,
     "playbackSpeedType": 0,
     "resourceType": "GMSequence",
     "resourceVersion": "2.0",
@@ -117,6 +138,72 @@
               "resourceType": "Keyframe<SpriteFrameKeyframe>",
               "resourceVersion": "2.0",
               "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "a11d1362-f5b6-4e9f-9824-a77c0baba9d6",
+                    "path": "sprites/spr_ms_cassian_custom_idle/spr_ms_cassian_custom_idle.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "b26b0ce0-3c55-426e-a932-6975d3578abf",
+              "IsCreationKey": false,
+              "Key": 1.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "b022b42b-dfd8-456e-8315-69254952b12d",
+                    "path": "sprites/spr_ms_cassian_custom_idle/spr_ms_cassian_custom_idle.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "cee525db-2742-44f2-8a49-7422386d55a4",
+              "IsCreationKey": false,
+              "Key": 2.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "68cbb4de-21d4-4f97-b504-e91fe1d198ba",
+                    "path": "sprites/spr_ms_cassian_custom_idle/spr_ms_cassian_custom_idle.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "b0862014-98c1-4b03-a7b1-2ed42e10666b",
+              "IsCreationKey": false,
+              "Key": 3.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
             }
           ],
           "resourceType": "KeyframeStore<SpriteFrameKeyframe>",
@@ -135,7 +222,7 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 144
+    "yorigin": 145
   },
   "swatchColours": null,
   "swfPrecision": 0.5,

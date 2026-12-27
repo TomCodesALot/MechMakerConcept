@@ -746,8 +746,8 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         // Neural interface lead wire back to temple
         draw_set_color(make_color_rgb(0, 180, 210));
         draw_line_width(_ox + _orad, _oy, _cx + _size * 0.28, _oy - 2, max(1.0, _size / 80.0));
-    } else if (string_pos("eyepatch", _head) > 0 || (string_pos("jackal", _cid) > 0 && _fac == "faction_syndicate")) {
-        // Syndicate Reaver Angled Eye-patch
+    } else if (_base_spr != spr_portrait_jackal && (string_pos("eyepatch", _head) > 0 || (string_pos("jackal", _cid) > 0 && _fac == "faction_syndicate"))) {
+        // Syndicate Reaver Angled Eye-patch (skip when bespoke spr_portrait_jackal already paints it)
         var _ex = _cx + _size * 0.11;
         var _ey = _cy - _size * 0.05;
         draw_set_color(make_color_rgb(18, 18, 22));

@@ -405,7 +405,7 @@
           "faction_terran": "Canonical high command leader loyal to the state apparatus."
         }
       },
-      "portrait_asset": "spr_portrait_vance"
+      "portrait_asset": "spr_portrait_briggs"
     },
     {
       "id": "char_terran_oconnor",
@@ -3944,7 +3944,7 @@
           "faction_colony": "Canonical high command leader loyal to the state apparatus."
         }
       },
-      "portrait_asset": "spr_portrait_cassian"
+      "portrait_asset": "spr_portrait_zhao"
     },
     {
       "id": "char_colony_finch",
@@ -7743,7 +7743,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_cruz"
+      "portrait_asset": "spr_portrait_jackal"
     },
     {
       "id": "pilot_syndicate_rico_cruz",
@@ -15165,7 +15165,7 @@
           "faction_zaibatsu": "Signed a private security enforcement pact with Zaibatsu brokers."
         }
       },
-      "portrait_asset": "spr_portrait_cole"
+      "portrait_asset": "spr_portrait_jin"
     }
   ]
 }

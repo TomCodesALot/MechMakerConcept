@@ -220,7 +220,9 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
   "swfPrecision": 2.525,

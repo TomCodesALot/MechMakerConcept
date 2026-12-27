@@ -18,6 +18,27 @@
       "name": "73e2e31c-799c-47b4-851a-2c50500d4926",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "71ba714a-f2b7-4304-867c-82d678fe21ac",
+      "name": "71ba714a-f2b7-4304-867c-82d678fe21ac",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "40252fe6-f4e6-48aa-8234-67ef9e405b9a",
+      "name": "40252fe6-f4e6-48aa-8234-67ef9e405b9a",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "ba3763c1-3dea-495d-9000-80443eb2ea67",
+      "name": "ba3763c1-3dea-495d-9000-80443eb2ea67",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
     }
   ],
   "gridX": 0,
@@ -66,7 +87,7 @@
     },
     "eventStubScript": null,
     "eventToFunction": {},
-    "length": 1.0,
+    "length": 4.0,
     "lockOrigin": false,
     "moments": {
       "$KeyframeStore<MomentsEventKeyframe>": "",
@@ -76,7 +97,7 @@
     },
     "name": "spr_ms_chronos_idle",
     "playback": 1,
-    "playbackSpeed": 1.0,
+    "playbackSpeed": 6.0,
     "playbackSpeedType": 0,
     "resourceType": "GMSequence",
     "resourceVersion": "2.0",
@@ -117,6 +138,72 @@
               "resourceType": "Keyframe<SpriteFrameKeyframe>",
               "resourceVersion": "2.0",
               "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "71ba714a-f2b7-4304-867c-82d678fe21ac",
+                    "path": "sprites/spr_ms_chronos_idle/spr_ms_chronos_idle.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "b177705e-9d84-4251-bec4-dca6050195b4",
+              "IsCreationKey": false,
+              "Key": 1.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "40252fe6-f4e6-48aa-8234-67ef9e405b9a",
+                    "path": "sprites/spr_ms_chronos_idle/spr_ms_chronos_idle.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "397da783-4432-4537-a3f9-5686b5c81a78",
+              "IsCreationKey": false,
+              "Key": 2.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "ba3763c1-3dea-495d-9000-80443eb2ea67",
+                    "path": "sprites/spr_ms_chronos_idle/spr_ms_chronos_idle.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "8eca2e82-48b5-4096-9588-0ffdbd3921a3",
+              "IsCreationKey": false,
+              "Key": 3.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
             }
           ],
           "resourceType": "KeyframeStore<SpriteFrameKeyframe>",
@@ -135,7 +222,7 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 144
+    "yorigin": 145
   },
   "swatchColours": null,
   "swfPrecision": 0.5,

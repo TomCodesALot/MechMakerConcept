@@ -127,6 +127,12 @@ function scr_ms_db_get_roster() {
          spr_ms_takahashi_custom_idle, spr_ms_takahashi_custom_back_idle, "High-Output Magnetic Needle Rifle", "BEAM_PULSE", 880, 40, 4, "Executive Assassin Custom", "", "Twin Monomolecular Tachyon Daisho & Sashimono");
 
     // =========================================================================
+    // 5b. THARSIS MACHINE CONSENSUS / MARTIAN REDOUBT (faction_f)
+    // =========================================================================
+    _add("ms_martian_seeker_01", "THS-01 Cryo-Seeker", "faction_f", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
+         spr_ms_martian_seeker_idle, spr_ms_martian_seeker_idle, "Type-09 Magnetic Rail-Carbine", "BEAM_PULSE", 820, 48, 2, "Subterranean Recon & Cryo-Skirmisher", "", "Sub-Zero Cryo-Blade Emitter", -1, -1, spr_ms_martian_seeker_fire, -1, spr_ms_martian_seeker_hit_kinetic);
+
+    // =========================================================================
     // 5. PMC VANGUARD - 4 MODULAR CUSTOM SOCKET CHASSIS (Suits 25-28)
     // =========================================================================
     _add("custom_biped", "PMC Vanguard Heavy (Modular Socket)", "pmc_player", "CUSTOM_MECH", "biped", "alloy_vanguard_comp",
@@ -203,8 +209,9 @@ function scr_ms_db_get_roster() {
 /// @description Fast lookup of any unit in the canonical database.
 function scr_ms_db_get_unit(_unit_id) {
     var _roster = scr_ms_db_get_roster();
+    var _lookup_id = (_unit_id == "martian_seeker" || _unit_id == "seeker") ? "ms_martian_seeker_01" : _unit_id;
     for (var i = 0; i < array_length(_roster); i++) {
-        if (_roster[i].id == _unit_id) return _roster[i];
+        if (_roster[i].id == _lookup_id) return _roster[i];
     }
     return undefined;
 }

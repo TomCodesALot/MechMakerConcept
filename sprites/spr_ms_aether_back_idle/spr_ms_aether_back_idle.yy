@@ -97,7 +97,7 @@
     },
     "name": "spr_ms_aether_back_idle",
     "playback": 1,
-    "playbackSpeed": 8.0,
+    "playbackSpeed": 6.0,
     "playbackSpeedType": 0,
     "resourceType": "GMSequence",
     "resourceVersion": "2.0",
@@ -220,7 +220,9 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
   "swfPrecision": 2.525,

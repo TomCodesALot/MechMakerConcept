@@ -2,10 +2,10 @@
   "$GMSprite": "v2",
   "%Name": "spr_ms_ronin_back_idle",
   "bboxMode": 0,
-  "bbox_bottom": 154,
-  "bbox_left": 16,
-  "bbox_right": 146,
-  "bbox_top": 8,
+  "bbox_bottom": 159,
+  "bbox_left": 0,
+  "bbox_right": 159,
+  "bbox_top": 0,
   "collisionKind": 1,
   "collisionTolerance": 0,
   "DynamicTexturePage": false,
@@ -61,7 +61,7 @@
   ],
   "name": "spr_ms_ronin_back_idle",
   "nineSlice": null,
-  "origin": 0,
+  "origin": 9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"
@@ -220,7 +220,9 @@
     "visibleRange": null,
     "volume": 1.0,
     "xorigin": 80,
-    "yorigin": 145
+    "yorigin": 145,
+    "seqWidth": 160.0,
+    "seqHeight": 160.0
   },
   "swatchColours": null,
   "swfPrecision": 2.525,
