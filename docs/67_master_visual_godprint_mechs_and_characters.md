@@ -40,7 +40,9 @@
 | `spr_ms_pmc_aegis_visor` | **Aegis Visor** | Balanced Mainstay | Iconic glowing cyan rectangular visor head, angular shoulder pauldrons, matte battle rifle + forearm buckler. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_ms_pmc_colossus_forge` | **Colossus Forge** | Heavy Assault | Broad fortress shoulders, reinforced chest glacis, heavy hydraulic legs, autocannon / heavy cannon mount. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_ms_pmc_stratos_vector` | **Stratos Vector** | High-Speed Interceptor | Swept twin-fin vernier backpack, tapered aerodynamic shins, high-output beam carbine & plasma saber. | ✅ **UPGRADED (GBA SRW 160×160)** |
-| `spr_ms_ironclad_idle` | **GHA-07 Ironclad** | Zeon Zaku-Inspired Mono-Eye Raider | Classic Zeon Zaku II–inspired domed glowing crimson-pink mono-eye helmet, spiked right pauldron, left shield plate, power cables, olive-drab armor, 120mm drum/box-fed MG. | ⏳ **NEXT #1 PRIORITY (Wave A)** |
+| `spr_ms_ironclad_idle` | **GHA-07 Ironclad** | Zeon Zaku-Inspired Mono-Eye Raider | Classic Zeon Zaku II–inspired domed glowing crimson mono-eye helmet, spiked right pauldron, left shield plate, power cables, olive-drab armor, 120mm box-fed assault rifle. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_terran_skyhammer_idle` | **Terran Skyhammer** | Era-0 Heavy Attack Gunship | Olive-drab armored twin-turbine attack helicopter, cyan canopy, rocket pods, missiles, chin 30mm autocannon. | ✅ **UPGRADED (GBA SRW 160×160)** |
+| `spr_veh_terran_sabre_idle` | **Terran Sabre** | Era-0 Supersonic Interceptor | Slate-grey/blue swept-wing supersonic fighter jet, amber canopy, crimson wingtip markings, underslung missiles. | ✅ **UPGRADED (GBA SRW 160×160)** |
 | `spr_ms_centurion_idle` | **TH-C02 Centurion** | Shock Breacher | Spartan crest head, rotary chain vulcan / thermal gladius, heavy tower shield braced low. | ⏳ Queued (Wave C) |
 
 ### B. Terran Coalition (`faction_a`)
