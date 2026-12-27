@@ -88,7 +88,7 @@
 | `ms_zaibatsu_ronin_04` | **ZX-R04 Ronin Master** | Biped | Samurai kabuto crest, layered carbon lamellar armor, katana + rail-carbine. | ✅ Full Suite |
 | `ms_zaibatsu_kage_07` | **ZX-K07 Kage** | Biped | Stealth optical-camo assassin with glowing cyan visor slit & silenced rail-rifle. | ✅ Full Suite |
 | `ms_zaibatsu_tessen_09` | **ZX-T09 Tessen** | Biped | Electronic warfare & sub-drone commander suit with fan-shaped sensor array. | ✅ Full Suite |
-| `ms_zaibatsu_muramasa_03` | **ZX-M03 Muramasa** | Biped | Elite cyber-samurai duelist; crimson/cyan plasma nodachi & vernier skirt. | ✅ Full Suite |
+| `ms_zaibatsu_muramasa_03` | **ZX-M03 Muramasa** | Biped | Original obsidian/cyber-teal stealth-recon cyber-duelist; glowing neon-cyan T-visor, High-Frequency Plasma Nodachi & Corporate Rail-Carbine. | ✅ **UPGRADED (GBA SRW 160×160 — IP AUDITED)** |
 | `ms_zaibatsu_takahashi_custom` | **Muramasa Shadow (Takahashi Custom)** | Biped | Renzo Takahashi's bespoke black/gold/cyan Ace samurai with twin tachyon sabers. | ✅ Full Suite |
 
 ### F. Conventional Era-0 Support Vehicles
