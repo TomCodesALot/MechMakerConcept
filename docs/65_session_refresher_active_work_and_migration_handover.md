@@ -11,11 +11,15 @@
 
 > [!IMPORTANT]
 > **3-Machine Autonomous Polish Setup (`docs/71` v2.0 + `docs/73` Backlog — Active Now):**
-> Because chat history does NOT transfer across PCs, **every AI session on Machine A, B, or C MUST proactively confirm this machine's role & automations to the user on first sync** (also enforced via `always_on` rule `.agents/rules/session-context-refresher.md`):
-> - **`[Machine-A]`** (`/home/tom/Documents/MechMakerConcept`, `:00/:30 ET`): GML/UI/Combat/Proton QA + Morning Digest + Nightly Zip (`[LANE-A]` in `docs/73`).
-> - **`[Machine-B]`** (`/home/tom/GameMakerProjects/MechMakerConcept`, `:20 ET`): Visual Art, Sprites, Portraits & Showcases (`[LANE-B]` in `docs/73`) — **Enable ONLY**: `overnight-gba-art-sprint` (1:20 AM), `early-morning-gba-art-sprint` (5:20 AM), `wave-a-gba-art-retool` (9:20 AM).
-> - **`[Machine-C]`** (Third PC, `:40 ET`): Blind-Tester Audits, Balance/Economy Sims & Living Lore (`[LANE-C]` in `docs/73`, files `A-xxx`/`B-xxx` tickets, never edits `.gml`/`sprites/`).
-> - See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 for exact schedules and sidecar configs!
+> Because chat history does NOT transfer across PCs, **every AI session on Machine A, B, or C MUST proactively message the user on first sync** confirming this machine's role and listing the exact automations (both `sidecar-id` and Dashboard `display_name`) to enable or leave disabled (enforced via `always_on` rule `.agents/rules/session-context-refresher.md`):
+>
+> | Machine | Status | Automations to **ENABLE** (Notify User With Exact Display Name & `<automation-card>`) | Leave **DISABLED** |
+> |---|---|---|---|
+> | **`[Machine-A]`** (`/home/tom/Documents/MechMakerConcept`, `:00/:30 ET`, `[LANE-A]` GML/UI/QA) | ⏳ Pending user enable | 1) `overnight-ui-layout-polisher` (`3:00 AM ET`)<br>2) `morning-handover-digest` (`6:30 AM ET`)<br>3) `evening-ticket-fixer-qa` (`9:00 PM ET`, optional)<br>4) `nightly-qa-codev-zip` (`11:00 PM ET`) | All 3 Art Sprints (`overnight-gba-art-sprint`, `early-morning-gba-art-sprint`, `wave-a-gba-art-retool`) + all 4 Machine-C audit/lore jobs |
+> | **`[Machine-B]`** (`/home/tom/GameMakerProjects/MechMakerConcept`, `:20 ET`, `[LANE-B]` Visual Art/Sprites) | ✅ **ALL 3 ENABLED** | 1) `overnight-gba-art-sprint` — **Overnight GBA-SRW Art Sprint #1 [Machine-B Lane] (1:20 AM ET)**<br>2) `early-morning-gba-art-sprint` — **Early-Morning GBA-SRW Art Sprint #2 [Machine-B Lane] (5:20 AM ET)**<br>3) `wave-a-gba-art-retool` — **Morning GBA-SRW Art Sprint #3 [Machine-B Lane] (9:20 AM ET)** | All other 7 sidecars |
+> | **`[Machine-C]`** (Third PC, `:40 ET`, `[LANE-C]` Audits/Sims/Lore — NEVER edits `.gml`/`sprites/`) | ⏳ Pending user setup/enable | 1) `midday-combat-balance-audit` (`11:40 AM ET`)<br>2) `daily-economy-pacing-audit` (`1:40 PM ET`)<br>3) `daily-lore-dialogue-expansion` (`4:40 PM ET`)<br>4) `daily-blind-tester-sweep` (`7:40 PM ET`) | All 3 Art Sprints + all 4 Machine-A GML/UI/Zip jobs |
+>
+> See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 for full sidecar specs and [`docs/73_autonomous_polish_backlog.md`](./73_autonomous_polish_backlog.md) for the live ticket queue!
 
 ### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `5a89060` + Live Proton Hardening)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
