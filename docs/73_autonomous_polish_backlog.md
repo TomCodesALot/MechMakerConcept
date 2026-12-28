@@ -68,9 +68,9 @@
 
 | Ticket ID | Priority | Status | Target Files | Description & Acceptance Criteria |
 |---|---|---|---|---|
-| `C-001` | P1 | `OPEN` | `docs/73_autonomous_polish_backlog.md`, `docs/69_automation_run_log.md` | Run Blind-Tester static/UX audit (`casual`, `skipper`, `visual`, `combat`) on recent Flagship Siege (`5a89060`/`ae4f587`) and Wave 3 (`add847f`) strings/screens; file any concrete file/line fixes as new `A-xxx` tickets above. |
+| `C-001` | P1 | `DONE:c9e05b3` | `docs/73_autonomous_polish_backlog.md`, `docs/69_automation_run_log.md` | Run Blind-Tester static/UX audit (`casual`, `skipper`, `visual`, `combat`) on recent Flagship Siege (`5a89060`/`ae4f587`) and Wave 3 (`add847f`) strings/screens; file any concrete file/line fixes as new `A-xxx` tickets above. |
 | `C-002` | P1 | `DONE:[Machine-C]` | `tools/sim_difficulty_balance.py`, `docs/69_automation_run_log.md` | Extend headless Turn 1 -> Era 4 -> NG+ balance sim to include Map 24 Flagship Siege 3-wave attrition & SRW Twin Attack DPS across `STORY` / `STANDARD` / `IRONMAN`; file tuning tickets (`A-xxx`) if any preset drifts. |
-| `C-003` | P2 | `OPEN` | `datafiles/` | Expand living-world lore: add 4–6 Galactic Intel Wire headlines & Ace Pilot banter lines reacting to Flagship Siege defenses, SRW Twin Attacks, and Counter-Hegemony Blocs (follow `narrative-designer.md`, zero GML math edits). |
+| `C-003` | P2 | `DONE:c9e05b3` | `datafiles/` | Expand living-world lore: add 4–6 Galactic Intel Wire headlines & Ace Pilot banter lines reacting to Flagship Siege defenses, SRW Twin Attacks, and Counter-Hegemony Blocs (follow `narrative-designer.md`, zero GML math edits). |
 | `C-004` | P1 | `OPEN` | `docs/73_autonomous_polish_backlog.md`, `docs/69_automation_run_log.md` | Post-fix Blind-Tester Re-Audit (`casual`, `skipper`, `visual`, `combat`) once `[Machine-A]` resolves `A-009..A-023` (plus `A-005..A-008`), verifying Casual First-10-Min clarity `>= 8/10`, Skipper `8/8` screen PASS, and zero `1366x768` HUD overlaps. |
 
 ---
