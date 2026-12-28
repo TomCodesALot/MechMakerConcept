@@ -848,6 +848,295 @@ def simulate_flagship_siege_attrition(profiles, constants, era=2, preset="STANDA
     }
 
 
+def verify_rc2_combat_fixes():
+    """Non-failing [RC2 CHECK] probe reporting status of A-005..A-007, A-010, A-011 in obj_BattleManager/Create_0.gml."""
+    bm_path = os.path.join(ROOT, "objects/obj_BattleManager/Create_0.gml")
+    with open(bm_path, "r", encoding="utf-8", errors="ignore") as f:
+        bm_src = f.read()
+
+    # A-005: BEAM_AMPLIFIER fractional (0.15 / 0.20) vs integer (15 / 20)
+    beam_vals = [float(m.group(1)) for m in re.finditer(r'BEAM_AMPLIFIER"[\s\S]{0,160}?wpn_dmg_bonus[^\n;]*?\+\s*(\d+(?:\.\d+)?)', bm_src)]
+    a005_ok = len(beam_vals) >= 2 and all(v <= 1.0 for v in beam_vals)
+
+    # A-006: sensor_acc_bonus & evade_bonus wired inside calculate_hit_chance()
+    hit_body = extract_gml_function_body(bm_src, "calculate_hit_chance") or ""
+    a006_sensor = "sensor_acc_bonus" in hit_body
+    a006_evade = "evade_bonus" in hit_body
+
+    # A-007: resolve_combat_impact() parity for veh_ 1.85x/0.40x, KINETIC_RICOCHET, wpn_dmg_bonus
+    imp_body = extract_gml_function_body(bm_src, "resolve_combat_impact") or ""
+    a007_veh = ("veh_" in imp_body) and ("1.85" in imp_body) and ("0.40" in imp_body)
+    a007_rico = bool(re.search(r'variable_struct_get\(\s*_def\s*,\s*"ricochet_bonus"', imp_body)) or ("RICOCHET!" in imp_body) or ("_is_ricochet" in imp_body)
+    a007_wpn_bonus = "wpn_dmg_bonus" in imp_body
+
+    # A-010: Twin Attack wingman AP/Heat check & deduction + multiplier
+    twin_partner_body = extract_gml_function_body(bm_src, "get_twin_attack_partner") or ""
+    cin_body = extract_gml_function_body(bm_src, "start_battle_cinematic") or ""
+    a010_wing_ap_chk = bool(re.search(r'_wing\.current_ap|_wing\[[\$"]current_ap', twin_partner_body))
+    a010_wing_cost_deduct = bool(re.search(r'_twin_wing\.current_ap|_twin_wing\.current_heat', cin_body))
+    m_tm = re.search(r'_raw_dmg\s*=\s*floor\(\(_raw_dmg\s*\+\s*_wing_raw\)\s*\*\s*(\d+(?:\.\d+)?)\)', bm_src)
+    twin_mult = float(m_tm.group(1)) if m_tm else 1.65
+
+    # A-011: process_flagship_siege_turn_step() wave gating (prior wave cleared / active hostiles checked)
+    siege_body = extract_gml_function_body(bm_src, "process_flagship_siege_turn_step") or ""
+    wave_spawn_region = siege_body[:siege_body.find("_flak_dmg")] if "_flak_dmg" in siege_body else siege_body
+    a011_wave_gated = any(tok in wave_spawn_region for tok in ("living", "active_hostiles", "wave_cleared", "array_length", "is_destroyed"))
+
+    return {
+        "a005_beam_amp_fractional": a005_ok,
+        "a005_beam_amp_values": beam_vals,
+        "a006_sensor_acc_wired": a006_sensor,
+        "a006_evade_bonus_wired": a006_evade,
+        "a007_impact_veh_parity": a007_veh,
+        "a007_impact_ricochet_parity": a007_rico,
+        "a007_impact_wpn_bonus_parity": a007_wpn_bonus,
+        "a010_wingman_ap_checked": a010_wing_ap_chk,
+        "a010_wingman_cost_deducted": a010_wing_cost_deduct,
+        "a010_twin_mult": twin_mult,
+        "a011_siege_wave_gated": a011_wave_gated,
+    }
+
+
+def simulate_rc2_twin_counterfactual(profiles, constants):
+    """Compare Current vs RC2 Twin Attack wingman cost options (A1: 2 AP, A2: 1 AP+Heat+10SP, A3: 1.45x) across E1..E4 x Presets."""
+    era_specs = {
+        1: {"wpn": 135, "ap": 6, "arm": 18, "label": "E1 Rival MS"},
+        2: {"wpn": 165, "ap": 6, "arm": 28, "label": "E2 Rival MS"},
+        3: {"wpn": 190, "ap": 7, "arm": 36, "label": "E3 Rival MS"},
+        4: {"wpn": 220, "ap": 8, "arm": constants["boss_torso_armor"], "label": "E4 Ouroboros"},
+    }
+    options = [
+        {"id": "CUR",    "label": "Current (0AP, 1.65x)",     "wing_ap": 0, "mult": constants["twin_mult"], "wing_sp": 0},
+        {"id": "OPT_A1", "label": "Opt A1 (2AP+50%H, 1.65x)", "wing_ap": 2, "mult": constants["twin_mult"], "wing_sp": 0},
+        {"id": "OPT_A2", "label": "Opt A2 (1AP+H+10SP,1.65x)", "wing_ap": 1, "mult": constants["twin_mult"], "wing_sp": 10},
+        {"id": "OPT_A3", "label": "Opt A3 (0AP, 1.45x)",      "wing_ap": 0, "mult": 1.45,                   "wing_sp": 0},
+    ]
+    twin_arm_mult = constants["twin_armor_mult"]
+    rows = []
+    for era, es in era_specs.items():
+        for preset in ("STORY", "STANDARD", "IRONMAN"):
+            arm = int(es["arm"] * profiles[preset]["enemy_armor_mult"])
+            solo_dmg = max(15, es["wpn"] - arm)
+            two_sep = 2 * solo_dmg
+            pure_pair_shots = (es["ap"] // 2) + (es["ap"] // 2)
+            pure_pair_dmg = pure_pair_shots * solo_dmg
+            for opt in options:
+                twin_raw = int((es["wpn"] + es["wpn"]) * opt["mult"])
+                twin_dmg = max(15, twin_raw - int(arm * twin_arm_mult))
+                gain_vs_two = ((twin_dmg - two_sep) / max(1, two_sep)) * 100.0
+                lead_rem_shots = max(0, (es["ap"] - 2) // 2)
+                wing_rem_shots = max(0, (es["ap"] - opt["wing_ap"]) // 2)
+                pair_burst = twin_dmg + (lead_rem_shots + wing_rem_shots) * solo_dmg
+                burst_gain_pct = ((pair_burst - pure_pair_dmg) / max(1, pure_pair_dmg)) * 100.0
+                rows.append({
+                    "era": era,
+                    "label": es["label"],
+                    "preset": preset,
+                    "option": opt["id"],
+                    "option_label": opt["label"],
+                    "wing_ap": opt["wing_ap"],
+                    "wing_sp": opt["wing_sp"],
+                    "mult": opt["mult"],
+                    "twin_dmg": twin_dmg,
+                    "two_sep_dmg": two_sep,
+                    "gain_vs_two_pct": gain_vs_two,
+                    "pair_burst": pair_burst,
+                    "pure_pair_dmg": pure_pair_dmg,
+                    "burst_gain_pct": burst_gain_pct,
+                })
+    return rows
+
+
+def simulate_flagship_siege_with_mode(profiles, constants, era=2, preset="STANDARD", wt_lvl=2, def_tier=2, wave_mode="CURRENT", wingman_ap_cost=0):
+    """Simulate Map 24 Flagship Siege with selectable wave_mode ('CURRENT', 'RC2_GATED', 'RC2_GRACE') and wingman AP cost."""
+    prof = profiles[preset]
+    hp_m = (0.85 if era <= 1 else (1.15 if era == 2 else (1.35 if era == 3 else 1.60))) * prof["enemy_hp_mult"]
+    arm_m = (0.90 if era <= 1 else (1.15 if era == 2 else (1.30 if era == 3 else 1.50))) * prof["enemy_armor_mult"]
+    dmg_m = prof["enemy_dmg_mult"]
+    dmg_add = 0 if era <= 1 else (10 if era == 2 else (22 if era == 3 else 35))
+    acc_add = (0 if era <= 1 else (5 if era == 2 else (10 if era == 3 else 15))) + prof["enemy_acc_mod"]
+
+    p_max_hp = {1: 680, 2: 850, 3: 1020, 4: 1200}[era]
+    p_arm = {1: 28, 2: 34, 3: 40, 4: 46}[era]
+    p_wpn = {1: 125, 2: 155, 3: 185, 4: 215}[era]
+    p_acc = {1: 82, 2: 86, 3: 90, 4: 93}[era]
+    p_eva = {1: 50, 2: 58, 3: 64, 4: 70}[era]
+    p_ap = {1: 6, 2: 6, 3: 7, 4: 8}[era]
+    allies = [
+        {"hp": p_max_hp, "max_hp": p_max_hp, "arm": p_arm, "wpn": p_wpn, "ap": p_ap, "sp": 55}
+        for _ in range(4)
+    ]
+
+    def make_wave(w):
+        if w == 1:
+            return [
+                {"wave": 1, "hp": max(120, int(290 * hp_m)), "arm": max(6, int(14 * arm_m)),
+                 "dmg": max(20, int((115 + dmg_add) * dmg_m)), "ap": 6, "wpn_ap": 3,
+                 "acc": max(45, min(97, 72 + acc_add)), "eva": 36}
+                for _ in range(3)
+            ]
+        if w == 2:
+            return [
+                {"wave": 2, "hp": max(220, int(520 * hp_m)), "arm": max(12, int(24 * arm_m)),
+                 "dmg": max(20, int((145 + dmg_add) * dmg_m)), "ap": 6, "wpn_ap": 3,
+                 "acc": max(45, min(97, 80 + acc_add)), "eva": 44}
+                for _ in range(3)
+            ]
+        return [
+            {"wave": 3, "hp": max(400, int(920 * hp_m)), "arm": max(18, int(34 * arm_m)),
+             "dmg": max(30, int((215 + dmg_add) * dmg_m)), "ap": 8, "wpn_ap": 3,
+             "acc": max(45, min(97, 90 + acc_add)), "eva": 54},
+            {"wave": 3, "hp": max(220, int(500 * hp_m)), "arm": max(12, int(22 * arm_m)),
+             "dmg": max(20, int((150 + dmg_add) * dmg_m)), "ap": 6, "wpn_ap": 3,
+             "acc": max(45, min(97, 80 + acc_add)), "eva": 44},
+        ]
+
+    hostiles = make_wave(1)
+    spawned_wave = 1
+    peak_hostiles = len(hostiles)
+    orb_charges = 2 if wt_lvl >= 3 else 1
+    orb_dmg = constants["orbital_base"] + wt_lvl * constants["orbital_per_tier"]
+    flak_dmg = constants["pd_flak_base"] + def_tier * constants["pd_flak_per_tier"]
+    flak_total_dmg = 0
+    turns = 0
+
+    while turns < 15:
+        turns += 1
+        living_h = [h for h in hostiles if h["hp"] > 0]
+        if orb_charges > 0 and (len(living_h) >= 2 or spawned_wave == 3):
+            orb_charges -= 1
+            for h in living_h[:2]:
+                h["hp"] = max(0, h["hp"] - orb_dmg)
+
+        living_a = [a for a in allies if a["hp"] > 0]
+        if not living_a:
+            break
+        unit_ap = {id(a): a["ap"] for a in living_a}
+        if living_a[0]["sp"] >= 35 and len(living_a) >= 2 and unit_ap[id(living_a[1])] >= wingman_ap_cost:
+            living_h = [h for h in hostiles if h["hp"] > 0]
+            if living_h:
+                living_a[0]["sp"] -= 35
+                unit_ap[id(living_a[0])] -= 2
+                unit_ap[id(living_a[1])] = max(0, unit_ap[id(living_a[1])] - wingman_ap_cost)
+                tgt = max(living_h, key=lambda x: x["hp"])
+                hit_p = calc_hit_chance_gml(p_acc, tgt["eva"], dist=3) / 100.0
+                twin_raw = int((living_a[0]["wpn"] + living_a[1]["wpn"]) * constants["twin_mult"])
+                twin_mit = max(15, twin_raw - int(tgt["arm"] * constants["twin_armor_mult"]))
+                tgt["hp"] = max(0, tgt["hp"] - int(twin_mit * hit_p))
+
+        for al in living_a:
+            shots = unit_ap[id(al)] // 2
+            for _ in range(shots):
+                living_h = [h for h in hostiles if h["hp"] > 0]
+                if not living_h:
+                    break
+                tgt = min(living_h, key=lambda x: x["hp"])
+                hit_p = calc_hit_chance_gml(p_acc, tgt["eva"], dist=3) / 100.0
+                dmg = max(15, al["wpn"] - tgt["arm"])
+                tgt["hp"] = max(0, tgt["hp"] - int(dmg * hit_p))
+
+        if not any(h["hp"] > 0 for h in hostiles):
+            if spawned_wave < 3:
+                spawned_wave += 1
+                hostiles.extend(make_wave(spawned_wave))
+                peak_hostiles = max(peak_hostiles, len([h for h in hostiles if h["hp"] > 0]))
+            else:
+                break
+
+        living_h = [h for h in hostiles if h["hp"] > 0]
+        for idx_h, h in enumerate(living_h):
+            living_a = [a for a in allies if a["hp"] > 0]
+            if not living_a:
+                break
+            shots = h["ap"] // h["wpn_ap"]
+            for s in range(shots):
+                living_a = [a for a in allies if a["hp"] > 0]
+                if not living_a:
+                    break
+                tgt_a = living_a[(idx_h + s) % len(living_a)]
+                e_hit = calc_hit_chance_gml(h["acc"], p_eva, dist=3) / 100.0
+                crit_m = 1.0 + (max(0, 5 + prof["enemy_crit_add"]) / 100.0) * 0.50
+                raw_in = max(15, h["dmg"] - tgt_a["arm"])
+                tgt_a["hp"] = max(0, tgt_a["hp"] - int(raw_in * e_hit * crit_m))
+
+        if not any(a["hp"] > 0 for a in allies):
+            break
+
+        next_turn = turns + 1
+        living_count = sum(1 for h in hostiles if h["hp"] > 0)
+        if wave_mode == "CURRENT":
+            if spawned_wave == 1 and next_turn >= 2:
+                spawned_wave = 2
+                hostiles.extend(make_wave(2))
+            elif spawned_wave == 2 and next_turn >= 3:
+                spawned_wave = 3
+                hostiles.extend(make_wave(3))
+        elif wave_mode == "RC2_GATED":
+            if spawned_wave == 1 and living_count == 0:
+                spawned_wave = 2
+                hostiles.extend(make_wave(2))
+            elif spawned_wave == 2 and living_count == 0:
+                spawned_wave = 3
+                hostiles.extend(make_wave(3))
+        elif wave_mode == "RC2_GRACE":
+            if spawned_wave == 1 and (living_count == 0 or next_turn >= 3):
+                spawned_wave = 2
+                hostiles.extend(make_wave(2))
+            elif spawned_wave == 2 and (living_count == 0 or next_turn >= 5):
+                spawned_wave = 3
+                hostiles.extend(make_wave(3))
+
+        living_h = [h for h in hostiles if h["hp"] > 0]
+        peak_hostiles = max(peak_hostiles, len(living_h))
+        for h in living_h[:min(len(living_h), 2)]:
+            mult = 1.0 if h == living_h[0] else 0.5
+            dealt = min(h["hp"], int(flak_dmg * mult))
+            h["hp"] = max(0, h["hp"] - dealt)
+            flak_total_dmg += dealt
+
+        if not any(h["hp"] > 0 for h in hostiles) and spawned_wave == 3:
+            break
+
+    surv_allies = sum(1 for a in allies if a["hp"] > 0)
+    surv_hp_pct = (sum(a["hp"] for a in allies) / max(1, sum(a["max_hp"] for a in allies))) * 100.0
+    victory = any(a["hp"] > 0 for a in allies) and not any(h["hp"] > 0 for h in hostiles) and spawned_wave == 3
+    return {
+        "mode": wave_mode,
+        "wingman_ap_cost": wingman_ap_cost,
+        "era": era,
+        "preset": preset,
+        "victory": victory,
+        "turns": turns,
+        "peak_hostiles": peak_hostiles,
+        "surv_allies": surv_allies,
+        "surv_hp_pct": surv_hp_pct,
+        "flak_total_dmg": flak_total_dmg,
+    }
+
+
+def simulate_rc2_flagship_siege_counterfactual(profiles, constants):
+    """Compare Current vs RC2 wave-gated & +1T grace Flagship Siege pacing across Era 1..4 x STORY/STANDARD/IRONMAN."""
+    configs = [
+        ("CURRENT_0AP",   "CURRENT",   0),
+        ("RC2_GATED_0AP", "RC2_GATED", 0),
+        ("RC2_GRACE_0AP", "RC2_GRACE", 0),
+        ("RC2_GATED_2AP", "RC2_GATED", 2),
+        ("RC2_GRACE_2AP", "RC2_GRACE", 2),
+    ]
+    rows = []
+    for cfg_id, mode, w_ap in configs:
+        for era in (1, 2, 3, 4):
+            for preset in ("STORY", "STANDARD", "IRONMAN"):
+                row = simulate_flagship_siege_with_mode(
+                    profiles, constants, era=era, preset=preset,
+                    wt_lvl=min(5, era + 1), def_tier=min(5, era + 1),
+                    wave_mode=mode, wingman_ap_cost=w_ap,
+                )
+                row["cfg_id"] = cfg_id
+                rows.append(row)
+    return rows
+
+
 def run_simulation(verify_gml=True, verbose=True):
     if verify_gml:
         profiles = verify_gml_difficulty_profiles()
@@ -896,6 +1185,9 @@ def run_simulation(verify_gml=True, verbose=True):
         for era in (1, 2, 3, 4)
         for preset in ("STORY", "STANDARD", "IRONMAN")
     ]
+    rc2_checks = verify_rc2_combat_fixes() if verify_gml else {}
+    rc2_twin_cf = simulate_rc2_twin_counterfactual(profiles, constants)
+    rc2_siege_cf = simulate_rc2_flagship_siege_counterfactual(profiles, constants)
 
     if verbose:
         print("=== DIFFICULTY BALANCE SIMULATION (TURN 1 -> ERA 4 BOSS -> NG+) ===")
@@ -934,6 +1226,38 @@ def run_simulation(verify_gml=True, verbose=True):
                 f"  E{r['era']} [{r['preset']:<8}] {status:<4} | Turns={r['turns']:>2} | PeakHostiles={r['peak_hostiles']} | "
                 f"SurvUnits={r['surv_allies']}/4 ({r['surv_hp_pct']:5.1f}% HP) | PD_FlakDmg={r['flak_total_dmg']:>3}"
             )
+
+        if rc2_checks:
+            print("\n=== RC2 COMBAT FIX READINESS (A-005..A-007, A-010, A-011) ===")
+            for k, v in rc2_checks.items():
+                print(f"  [RC2 CHECK] {k}: {v}")
+
+        print("\n=== RC2 COUNTERFACTUAL: TWIN ATTACK WINGMAN COST OPTIONS (STANDARD + E4 PRESETS) ===")
+        for r in rc2_twin_cf:
+            if r["preset"] == "STANDARD" or r["era"] == 4:
+                print(
+                    f"  E{r['era']} {r['label']:<12} [{r['preset']:<8}] {r['option_label']:<25} | "
+                    f"Hit={r['twin_dmg']:>3} ({r['gain_vs_two_pct']:+5.1f}% vs 2x) | "
+                    f"PairBurst={r['pair_burst']:>4}/{r['pure_pair_dmg']:>4} ({r['burst_gain_pct']:+5.1f}%)"
+                )
+
+        print("\n=== RC2 COUNTERFACTUAL: FLAGSHIP SIEGE WAVE-GATED PACING (E1..E4 x PRESETS) ===")
+        for cfg_id in ("CURRENT_0AP", "RC2_GATED_0AP", "RC2_GRACE_0AP", "RC2_GATED_2AP", "RC2_GRACE_2AP"):
+            m_rows = [x for x in rc2_siege_cf if x["cfg_id"] == cfg_id]
+            wins = sum(1 for x in m_rows if x["victory"])
+            avg_turns = sum(x["turns"] for x in m_rows) / len(m_rows)
+            avg_peak = sum(x["peak_hostiles"] for x in m_rows) / len(m_rows)
+            avg_hp = sum(x["surv_hp_pct"] for x in m_rows) / len(m_rows)
+            print(
+                f"  [{cfg_id:<13}] Wins={wins:>2}/{len(m_rows)} | AvgTurns={avg_turns:4.2f} | "
+                f"AvgPeakHostiles={avg_peak:4.2f} | AvgSurvHP={avg_hp:5.1f}%"
+            )
+            for x in m_rows:
+                if x["preset"] == "IRONMAN" or not x["victory"]:
+                    st_lbl = "WIN" if x["victory"] else "LOSS"
+                    print(
+                        f"    E{x['era']} [{x['preset']:<8}] {st_lbl:<4} T={x['turns']:>2} PeakH={x['peak_hostiles']} SurvHP={x['surv_hp_pct']:5.1f}%"
+                    )
 
     return results
 

@@ -85,12 +85,24 @@
           "effect_type": "HIRE_ACE",
           "credits_delta": -75000,
           "pilot": {
+            "id": "pilot_event_ronin_drake",
+            "character_id": "pilot_event_ronin_drake",
             "name": "Capt. Victor 'Ronin' Drake",
             "callsign": "RONIN-1",
+            "xp": 120,
+            "level": 1,
+            "hp": 100,
+            "max_hp": 100,
+            "gunnery": 92,
+            "reflex": 84,
+            "resolve": 88,
             "accuracy": 92,
             "reflexes": 84,
             "morale": 90,
-            "salary_daily": 340
+            "salary_daily": 340,
+            "rank": "Veteran",
+            "is_alive": true,
+            "status": "ACTIVE"
           }
         },
         {
@@ -193,11 +205,24 @@
           "label": "1. Grant Asylum: Commission Pilot & Prototype into PMC Hangar",
           "credits_delta": -35000,
           "pilot": {
+            "id": "pilot_event_null_09",
+            "character_id": "pilot_event_null_09",
             "name": "Ren 'Null-09' (Defector)",
             "callsign": "NULL_09",
+            "xp": 150,
+            "level": 2,
+            "hp": 100,
+            "max_hp": 100,
+            "gunnery": 90,
+            "reflex": 92,
+            "resolve": 86,
+            "accuracy": 90,
+            "reflexes": 92,
             "salary_daily": 850,
             "combat_stat": 9,
             "morale": 95,
+            "rank": "Ace",
+            "is_alive": true,
             "status": "ACTIVE",
             "specialty": "Neural Synapse Striker"
           },
@@ -316,7 +341,7 @@
       "title": "ENCRYPTED BURST: ORBITAL INDEPENDENCE ALLIANCE",
       "sender": "Ambassador Maya Vane (Colony Liberation Front)",
       "category": "Ideological Arms Request",
-      "body": "Vanguard Command, your bipedal frame represents more than a military weapon\u2014it is the equalizer that can prevent Earth's dreadnoughts from choking the outer colonies into submission. If Earth manages to reverse-engineer your machine first, our colonies will be bombed back into the stone age. We are pleading for your support. Provide our engineers with reactor schematics, or fight alongside our skimmer wings.",
+      "body": "Vanguard Command, your bipedal frame represents more than a military weapon--it is the equalizer that can prevent Earth's dreadnoughts from choking the outer colonies into submission. If Earth manages to reverse-engineer your machine first, our colonies will be bombed back into the stone age. We are pleading for your support. Provide our engineers with reactor schematics, or fight alongside our skimmer wings.",
       "choices": [
         {
           "label": "1. Partner with Colony Fleet (+200k Cr, +40 Tritium, +30 Colony Standing)",
@@ -338,7 +363,7 @@
       "title": "SECURITY BREACH: SYNDICATE WET-WORK INFILTRATION",
       "sender": "Flagship Chief of Security Miller",
       "category": "Corporate Espionage",
-      "body": "Commander! Syndicate raiders breached Hangar Bay 3 under cover of an optical jamming flare! They weren't after money\u2014they were trying to download the Tokamak magnetic bottle assembly telemetry from our terminal! Our security team has pinned their operative down in the airlock corridor.",
+      "body": "Commander! Syndicate raiders breached Hangar Bay 3 under cover of an optical jamming flare! They weren't after money--they were trying to download the Tokamak magnetic bottle assembly telemetry from our terminal! Our security team has pinned their operative down in the airlock corridor.",
       "choices": [
         {
           "label": "1. Interrogate Operative & Trace Syndicate Backer",
@@ -358,7 +383,7 @@
       "title": "RECON REPORT: RIVAL CORP COMMISSIONS WALKING TESTBED",
       "sender": "Tactical Recon Officer Diaz",
       "category": "Competitor Arms Evolution",
-      "body": "Long-range orbital radar has picked up a high-energy seismic disturbance in the Asteroid Belt. One of our rival competitors has completed assembly of a crude bipedal hybrid\u2014a converted heavy tank chassis mounted onto bipedal walking hydraulics. It's primitive, unstable, and prone to overheating, but it proves they are closing the gap. The countdown to full rival Mobile Suit mass production is ticking down.",
+      "body": "Long-range orbital radar has picked up a high-energy seismic disturbance in the Asteroid Belt. One of our rival competitors has completed assembly of a crude bipedal hybrid--a converted heavy tank chassis mounted onto bipedal walking hydraulics. It's primitive, unstable, and prone to overheating, but it proves they are closing the gap. The countdown to full rival Mobile Suit mass production is ticking down.",
       "choices": [
         {
           "label": "1. Deploy Precision Strike on Rival Testing Grounds",
@@ -369,6 +394,118 @@
           "label": "2. Accelerate Our Next-Generation Sintering R&D",
           "credits_delta": 0,
           "consequence_desc": "We double down on superior alloy metallurgy, unlocking advanced Tier-3 composite recipes."
+        }
+      ]
+    },
+    {
+      "id": "event_node_claim_standoff",
+      "title": "SECTOR ALERT: CORPORATE RESOURCE DENIAL BLOCKADE",
+      "sender": "Sol Mining Logistics Command",
+      "category": "Resource Race",
+      "body": "Corporate claim barges backed by armed security lances have locked down key Tungsten and Tritium extraction corridors in the outer belt. Their brokers are choking off open-market ore shipments, driving up crucible import surcharges unless Iron Ridge breaks the blockade or buys through gray channels.",
+      "choices": [
+        {
+          "label": "1. Launch Breaching Sortie to Contest the Extraction Node (-45,000 Cr)",
+          "credits_delta": -45000,
+          "market_share_delta": 2,
+          "consequence_desc": "PMC strike lances shattered the corporate claim picket! Node contested (+2% Sol Market Share, scarcity surcharge cleared)."
+        },
+        {
+          "label": "2. Pay Spot Import Surcharge to Keep Crucible Lines Running (-85,000 Cr)",
+          "credits_delta": -85000,
+          "standing_terran": 5,
+          "consequence_desc": "Emergency Tungsten and Tritium ingots cleared customs at inflated spot rates (-85,000 Cr, production uninterrupted)."
+        },
+        {
+          "label": "3. Reroute Smuggler Convoys Through Syndicate Blind Lanes (+35,000 Cr)",
+          "credits_delta": 35000,
+          "standing_terran": -10,
+          "standing_colony": -5,
+          "consequence_desc": "Unlogged ore transfers bypassed the blockade (+35,000 Cr arbitrage profit, -10 Terran Standing, -5 Colony Standing)."
+        }
+      ]
+    },
+    {
+      "id": "event_three_way_espionage_leak",
+      "title": "SIGINT FLASH: THREE-WAY BLUEPRINT & ALLOY LEAK",
+      "sender": "Flagship SIGINT & Counter-Intel Desk",
+      "category": "Corporate Espionage",
+      "body": "Commander, our passive array intercepted a three-way espionage cascade! A rival conglomerate cloned one of our certified alloy quench tables while two megacorps simultaneously traded stolen chassis CAD packets over an unencrypted Lagrange burst. Our master foundry archives remain intact, but our licensing royalties face an immediate dip unless we strike back.",
+      "choices": [
+        {
+          "label": "1. Execute Counter-Raid on Rival Relay Vault (-55,000 Cr)",
+          "credits_delta": -55000,
+          "flyoff_bonus_pts": 8,
+          "market_share_delta": 2,
+          "consequence_desc": "Counter-raid purged the leaked telemetry! Rival fly-off edge erased, +8 PTS trial edge gained, +2% Sol Market Share."
+        },
+        {
+          "label": "2. Monetize Intercepted Rival Blueprints on Neutral Exchanges (+110,000 Cr)",
+          "credits_delta": 110000,
+          "standing_colony": -10,
+          "consequence_desc": "Sold mirrored rival CAD telemetry to independent yards (+110,000 Cr, -10 Colony Standing; own blueprints untouched)."
+        },
+        {
+          "label": "3. Seal Foundry Firewalls & Issue Firmware Patch (-20,000 Cr)",
+          "credits_delta": -20000,
+          "standing_terran": 10,
+          "consequence_desc": "All Hephaestus telemetry buses re-keyed (-20,000 Cr, +10 Terran Standing, royalty setback contained)."
+        }
+      ]
+    },
+    {
+      "id": "event_tender_price_war",
+      "title": "EXCHANGE BULLETIN: CORPORATE TENDER UNDERCUTTING WAR",
+      "sender": "Sol Financial News Network (SFNN)",
+      "category": "Market Warfare",
+      "body": "Two rival defense conglomerates have opened a cutthroat price war, slashing contract bids by 20% below production cost to starve Iron Ridge of faction tenders. Their aggressive dumping has spooked institutional shareholders, sending their exchange share prices tumbling within reach of a 51% controlling stake.",
+      "choices": [
+        {
+          "label": "1. Buy the Share Dip Toward 51% Controlling Interest (-120,000 Cr)",
+          "credits_delta": -120000,
+          "market_share_delta": 3,
+          "consequence_desc": "Aggressive equity sweep absorbed distressed rival stock! +3% Sol Market Share and major leverage toward hostile takeover."
+        },
+        {
+          "label": "2. Match the Tender Undercut on Faction Contracts (-40,000 Cr)",
+          "credits_delta": -40000,
+          "standing_terran": 15,
+          "standing_colony": 15,
+          "consequence_desc": "Matched competitor pricing to defend PMC order books (+15 Terran & +15 Colony Standing, margins temporarily compressed)."
+        },
+        {
+          "label": "3. Sabotage Rival Freight Logistics to Break Their Dumping (+60,000 Cr)",
+          "credits_delta": 60000,
+          "market_share_delta": 1,
+          "consequence_desc": "Covert cargo delays forced rivals to raise tender prices (+60,000 Cr recovered arbitrage, +1% Sol Market Share)."
+        }
+      ]
+    },
+    {
+      "id": "event_corp_hq_strike_window",
+      "title": "STRATEGIC WINDOW: RIVAL CORP HQ VULNERABLE",
+      "sender": "Hephaestus Tactical War Room",
+      "category": "Corporate Elimination",
+      "body": "Recon confirms a rival megacorp's outer mining network has been crippled, collapsing its orbital defense grid and slashing its stock valuation. Iron Ridge can either launch a decisive Corporate HQ Strike to liquidate the firm by force of arms, or sweep its distressed equity into a 100% hostile takeover.",
+      "choices": [
+        {
+          "label": "1. Authorize Precision Corporate HQ Strike (-90,000 Cr)",
+          "credits_delta": -90000,
+          "market_share_delta": 5,
+          "consequence_desc": "HQ defense ring shattered! War salvage secured, surviving rivals scrambled for scraps (+5% Sol Market Share)."
+        },
+        {
+          "label": "2. Execute Distressed 100% Hostile Buyout Tender (-160,000 Cr)",
+          "credits_delta": -160000,
+          "standing_terran": 10,
+          "market_share_delta": 6,
+          "consequence_desc": "Boardroom capitulation signed! Absorbed rival foundry bays and contracts peacefully (+6% Sol Market Share, +10 Terran Standing)."
+        },
+        {
+          "label": "3. Extract Liquidation Tribute & Keep Rival as Buffer (+95,000 Cr)",
+          "credits_delta": 95000,
+          "standing_colony": 10,
+          "consequence_desc": "Rival paid steep ceasefire tribute (+95,000 Cr, +10 Colony Standing) to remain solvent under Iron Ridge oversight."
         }
       ]
     }
@@ -409,6 +546,30 @@
       "topic": "COUNTER_HEGEMONY_BLOC",
       "faction_scope": "syndicate",
       "headline": "INTEL WIRE: OUTER RIM CARTELS FORM COUNTER-HEGEMONY BLOC TO BLOCKADE SUPERPOWER MONOPOLY ON HE-3 LANES."
+    },
+    {
+      "id": "wire_node_resource_race",
+      "topic": "NODE_RACE",
+      "faction_scope": "multi",
+      "headline": "INTEL WIRE: MEGACORP CLAIM RIGS CLASH OVER TUNGSTEN AND HE-3 NODES -- SPOT IMPORT SURCHARGES CLIMB ACROSS SOL."
+    },
+    {
+      "id": "wire_three_way_espionage_leak",
+      "topic": "TECH_ESPIONAGE",
+      "faction_scope": "multi",
+      "headline": "SIGINT WIRE: 3-WAY BLUEPRINT AND ALLOY LEAKS SHAKE SOL TENDER BOARDS -- NO FOUNDRY MASTER ARCHIVE ERASED."
+    },
+    {
+      "id": "wire_tender_undercut_war",
+      "topic": "MARKET_WAR",
+      "faction_scope": "multi",
+      "headline": "MARKET WIRE: CORPORATE TENDER UNDERCUTTING WAR SLASHES RIVAL SHARE PRICES -- 51% BUYOUT THRESHOLDS IN SIGHT."
+    },
+    {
+      "id": "wire_corp_hq_strike_alert",
+      "topic": "CORP_HQ_STRIKE",
+      "faction_scope": "multi",
+      "headline": "STRIKE WIRE: OUTER MINING COLLAPSE EXPOSES RIVAL CORP HQS TO DIRECT PMC ASSAULT AND FORCED LIQUIDATION."
     }
   ]
 }

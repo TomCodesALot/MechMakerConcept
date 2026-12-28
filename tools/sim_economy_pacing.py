@@ -570,6 +570,59 @@ def evaluate_ng_plus_transition(consts):
     }
 
 
+def _slice_between_anchors(src, start_anchor, end_anchor):
+    i0 = src.find(start_anchor)
+    if i0 < 0:
+        return ""
+    i1 = src.find(end_anchor, i0)
+    if i1 < 0:
+        return src[i0:]
+    return src[i0:i1]
+
+
+def verify_rc2_onboarding_and_event_guards():
+    """Non-failing [RC2 AUDIT] diagnostic for A-009 (event popup guards), A-022 (skip_tutorial schema), and A-014 (New Campaign reset)."""
+    gm = read_text("objects/obj_GameManager/Create_0.gml")
+    hq_d64 = read_text("objects/obj_HQTerminal/Draw_64.gml")
+
+    # A-009: Slice _modal_blocking + active_event_popup choice handler
+    modal_block_slice = _slice_between_anchors(hq_d64, "var _modal_blocking =", "var _click =")
+    event_popup_slice = _slice_between_anchors(
+        hq_d64,
+        "// 6. DYNAMIC NARRATIVE EVENT POPUP MODAL",
+        "// 7. NODE PIRATE RAID EMERGENCY MODAL",
+    )
+    choice_handler_slice = _slice_between_anchors(event_popup_slice, "if (_chov && _raw_click)", "var _clbl =")
+    if not choice_handler_slice:
+        choice_handler_slice = _slice_between_anchors(event_popup_slice, "if (_chov && _click)", "var _clbl =")
+    if not choice_handler_slice:
+        choice_handler_slice = _slice_between_anchors(event_popup_slice, "if (_chov &&", "var _clbl =")
+
+    # A-022: Slice skip_tutorial() in obj_GameManager/Create_0.gml
+    skip_body = extract_gml_function_body(gm, "skip_tutorial") or ""
+
+    # A-014: Slice >> NEW CAMPAIGN << reset block in obj_HQTerminal/Draw_64.gml
+    new_camp_slice = _slice_between_anchors(hq_d64, 'if (_tb.id == "NEW")', '} else if (_tb.id == "CONTINUE")')
+
+    return {
+        "a009_event_modal_blocking": "active_event_popup" in modal_block_slice,
+        "a009_event_req_material_guarded": ("req_material" in choice_handler_slice) and ("req_amount" in choice_handler_slice),
+        "a009_event_morale_delta_wired": "morale_delta" in choice_handler_slice,
+        "a009_event_standing_syndicate_wired": "standing_syndicate" in choice_handler_slice,
+        "a009_event_pilot_stats_ensured": "scr_pilot_ensure_stats" in choice_handler_slice,
+        "a022_skip_tutorial_chassis_id": bool(re.search(r'\bchassis_id\s*:', skip_body)),
+        "a022_skip_tutorial_mech_type": bool(re.search(r'\bmech_type\s*:', skip_body)),
+        "a022_skip_tutorial_power_output": bool(re.search(r'\bpower_output\s*:', skip_body)),
+        "a022_skip_tutorial_speed": bool(re.search(r'\bspeed\s*:', skip_body)),
+        "a022_skip_tutorial_part_composition": bool(re.search(r'\bpart_composition\s*:', skip_body)),
+        "a022_skip_tutorial_sync_sortie_ids": "sync_sortie_ids" in skip_body,
+        "a014_new_campaign_resets_current_turn": "current_turn" in new_camp_slice,
+        "a014_new_campaign_resets_timeline_era": "timeline_era" in new_camp_slice,
+        "a014_new_campaign_resets_territory_db": "territory_database" in new_camp_slice,
+        "a014_new_campaign_resets_certified_blueprints": "certified_blueprints" in new_camp_slice,
+    }
+
+
 def run_economy_audit(verbose=True):
     consts = parse_gml_economy_constants()
     alloy_check = analyze_alloy_codex_and_tenders()
@@ -579,6 +632,7 @@ def run_economy_audit(verbose=True):
     }
     audit_rows, trial_rows = evaluate_trials_and_audits(consts)
     ng_check = evaluate_ng_plus_transition(consts)
+    rc2_audit = verify_rc2_onboarding_and_event_guards()
 
     # Hard invariants (fail only on catastrophic softlocks)
     for p, r in sim_rows.items():
@@ -631,7 +685,11 @@ def run_economy_audit(verbose=True):
         for k, v in consts["anomalies"].items():
             print(f"  [GML CHECK] {k}: {v}")
 
-    return {"sim": sim_rows, "alloy": alloy_check, "audits": audit_rows, "trials": trial_rows, "ng": ng_check, "anomalies": consts["anomalies"]}
+        print("\n=== RC2 ONBOARDING & EVENT GUARD AUDIT (A-009, A-014, A-022) ===")
+        for k, v in rc2_audit.items():
+            print(f"  [RC2 AUDIT] {k}: {v}")
+
+    return {"sim": sim_rows, "alloy": alloy_check, "audits": audit_rows, "trials": trial_rows, "ng": ng_check, "anomalies": consts["anomalies"], "rc2_audit": rc2_audit}
 
 
 if __name__ == "__main__":

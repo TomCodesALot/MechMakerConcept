@@ -1,0 +1,298 @@
+{
+  "version": "1.0.0",
+  "schema": "iron_vanguard_competitor_ai_lore",
+  "corporations": {
+    "corp_vhi": {
+      "id": "corp_vhi",
+      "name": "Valkyrie Heavy Industries",
+      "ticker": "VHI",
+      "faction_id": "faction_a",
+      "alignment": "The Terran Coalition",
+      "ceo": "Baroness Victoria Sterling",
+      "flagship_chassis": "GHA-07 Ironclad"
+    },
+    "corp_aod": {
+      "id": "corp_aod",
+      "name": "Astraea Orbital Dynamics",
+      "ticker": "AOD",
+      "faction_id": "faction_b",
+      "alignment": "The Outer Colonies",
+      "ceo": "Dr. Sorel Vance",
+      "flagship_chassis": "AET-01 Aether"
+    },
+    "corp_rust": {
+      "id": "corp_rust",
+      "name": "Rustworks Salvage Cartel",
+      "ticker": "RUST",
+      "faction_id": "faction_c",
+      "alignment": "Rogue Mercenary Syndicates",
+      "ceo": "'Grease' Garvin",
+      "flagship_chassis": "SCR-12 Hyena"
+    },
+    "corp_hats": {
+      "id": "corp_hats",
+      "name": "Hyperion Advanced Tactical Systems",
+      "ticker": "HATS",
+      "faction_id": "faction_d",
+      "alignment": "Apex Bio-Cybernetics Zaibatsu",
+      "ceo": "Director Renzo Takahashi",
+      "flagship_chassis": "ZAI-03 Muramasa"
+    }
+  },
+  "corporate_hq_targets": {
+    "corp_vhi": {
+      "corp_id": "corp_vhi",
+      "corp_name": "Valkyrie Heavy Industries",
+      "ticker": "VHI",
+      "hq_name": "Geneva Orbital Ring (Earth)",
+      "theater": "Earth Sphere -- High Geostationary Foundry Ring",
+      "hq_max_hp": 1400,
+      "hq_defense_rating": 85,
+      "defense_profile": "Concentric 203mm orbital rail-casemates, overlapping flak screens, and two standing companies of cast-tungsten GHA-07 Ironclad siege guards.",
+      "strike_briefing": "Commander, VHI's outer tungsten mines are cold and their share price is bleeding. Geneva Orbital Ring still houses Baroness Sterling's executive drydock and main assembly matrix. Crack the ring's spine batteries and board the command hub to force immediate corporate dissolution.",
+      "destruction_aftermath": "Geneva Orbital Ring broke apart in a slow rain of slag over the Atlantic drop corridor. Coalition munitions clerks spent six hours scrubbing Valkyrie's ticker from the Senate ledger while Iron Ridge freighters claimed their orphaned foundry bays."
+    },
+    "corp_aod": {
+      "corp_id": "corp_aod",
+      "corp_name": "Astraea Orbital Dynamics",
+      "ticker": "AOD",
+      "hq_name": "Galileo Aerospace Hub (Ganymede)",
+      "theater": "Jovian Outer Sphere -- Low Ganymede Orbit",
+      "hq_max_hp": 1150,
+      "hq_defense_rating": 75,
+      "defense_profile": "Zero-G vernier interceptor wings, multi-kilowatt point-defense particle emitters, and automated ECM decoy buoys masking the main hangar axis.",
+      "strike_briefing": "Astraea's logistics chain across the Jovian siphons has collapsed. Galileo Aerospace Hub is running on emergency capacitor banks while Dr. Vance evacuates proprietary beam blueprints. Strike the vernier launch pylons before their prototype flight escapes into deep space.",
+      "destruction_aftermath": "With Galileo Aerospace Hub venting plasma across Ganymede's horizon, the Outer Colony defense board canceled Astraea's standing patents within the hour. Surviving zero-G riggers immediately signed non-compete waivers with Iron Ridge."
+    },
+    "corp_rust": {
+      "corp_id": "corp_rust",
+      "corp_name": "Rustworks Salvage Cartel",
+      "ticker": "RUST",
+      "hq_name": "Asteroid 433 Eros / Rust-Pike",
+      "theater": "Asteroid Belt -- Inner Belt Hollow",
+      "hq_max_hp": 1000,
+      "hq_defense_rating": 65,
+      "defense_profile": "Welded freighter hull bulkheads, proximity scrap-mine nets, overclocked rotary vulcan nests, and desperate SCR-12 Hyena boarding packs.",
+      "strike_briefing": "Garvin's belt raiders have lost their outer smelters and cannot replace burned-out reactor shunts. Rust-Pike is a bolted labyrinth of jury-rigged cargo hulls inside Asteroid 433 Eros. Breach the central slag gate and torch the smelter core.",
+      "destruction_aftermath": "A chain of unshielded capacitor detonations split Rust-Pike down its central tow-spine. 'Grease' Garvin vanished aboard an unflagged tug before the dust settled, leaving forty Belt salvage gangs scrambling to bid for Iron Ridge work permits."
+    },
+    "corp_hats": {
+      "corp_id": "corp_hats",
+      "corp_name": "Hyperion Advanced Tactical Systems",
+      "ticker": "HATS",
+      "hq_name": "Neo-Tokyo Orbital Silo (Mars)",
+      "theater": "Martian Sphere -- Phobos-Mars High Orbit",
+      "hq_max_hp": 1250,
+      "hq_defense_rating": 80,
+      "defense_profile": "Optical stealth baffling, autonomous ZAI sub-drone defense swarms, hypersonic coil turrets, and neural-synced ZAI-03 Muramasa executive interceptors.",
+      "strike_briefing": "Hyperion's mineral supply lines are severed and their Martian escrow credits are frozen. Neo-Tokyo Orbital Silo houses Director Takahashi's neural telemetry vaults and cleanroom fabrication shafts. Cut through the drone screen and sever the silo's core reactor.",
+      "destruction_aftermath": "Neo-Tokyo Orbital Silo went dark after its primary heat-radiator fins sheared under sustained railgun fire. Zaibatsu auditors declared the subsidiary insolvent at market open, opening Hyperion's Martian telemetry vaults to Iron Ridge salvage teams."
+    }
+  },
+  "stance_comms_barks": {
+    "corp_vhi": {
+      "CLAIM_NODE": [
+        "VHI WIRE: Valkyrie Heavy deploys armored claim rigs to lock down high-grade Tungsten extraction corridors.",
+        "STERLING: Mineral quotas belong to builders who cast real armor, Commander. Back off our claim beacons."
+      ],
+      "UNDERCUT_TENDER": [
+        "VHI WIRE: Valkyrie slashes Terran armored unit pricing 18% to freeze rival bids out of the Munitions Board.",
+        "STERLING: Our Baikal furnaces run at volume you cannot match. Check the Senate tender sheet again."
+      ],
+      "STEAL_TECH": [
+        "VHI WIRE: Coalition military attaches caught probing rival metallurgy logs for high-density alloy formulas.",
+        "STERLING: Industrial espionage is a harsh word for reverse-engineering what enters our drop zones."
+      ],
+      "ROLLOUT_MS": [
+        "VHI WIRE: Valkyrie Heavy commissions next-era Ironclad line units with reinforced reactive blast skirts.",
+        "STERLING: Fresh off the Geneva slipways -- heavier slug throwers, thicker steel, zero excuses."
+      ],
+      "SABOTAGE_RIVAL": [
+        "VHI WIRE: Unmarked orbital kinetic charges cripple rival smelter shafts along contested belt approaches.",
+        "STERLING: Accidents happen when uncertified contractors weld too close to Coalition shipping lanes."
+      ]
+    },
+    "corp_aod": {
+      "CLAIM_NODE": [
+        "AOD WIRE: Astraea Orbital extends automated He-3 siphon arrays across contested outer-sphere gas wells.",
+        "VANCE: Spaceborne fusion reserves belong to the habitats that refine them cleanly. Stand clear."
+      ],
+      "UNDERCUT_TENDER": [
+        "AOD WIRE: Astraea underbids Colony escort and interceptor tenders with subsidized zero-G lease packages.",
+        "VANCE: Why pay Iron Ridge overhead when our orbital frames deliver twice the delta-v per credit?"
+      ],
+      "STEAL_TECH": [
+        "AOD WIRE: Encrypted telemetry burst traced to Astraea labs decoding rival reactor and vernier specs.",
+        "VANCE: Your open-band combat telemetry was practically an invitation, Commander."
+      ],
+      "ROLLOUT_MS": [
+        "AOD WIRE: Astraea Orbital rolls out tuned Aether interceptor wings with upgraded beam capacitors.",
+        "VANCE: Mass-produced elegance. Every thruster vector calibrated to outrun your brick-built rigs."
+      ],
+      "SABOTAGE_RIVAL": [
+        "AOD WIRE: High-gain ECM spoofing scrambles rival mining navigation beacons across the outer belt.",
+        "VANCE: A minor telemetry anomaly in your sector? Perhaps your guidance chips were under-shielded."
+      ]
+    },
+    "corp_rust": {
+      "CLAIM_NODE": [
+        "RUST WIRE: Rustworks salvage tugs weld beacon clamps onto contested asteroid veins ahead of patrols.",
+        "GARVIN: First torch on the rock owns the vein, boss. Tell your riggers to watch their airlocks."
+      ],
+      "UNDERCUT_TENDER": [
+        "RUST WIRE: Rustworks floods border tenders with cut-rate scrap frames, crashing local contract margins.",
+        "GARVIN: Half the price, twice the weld marks, and zero waiting on fancy shipyard certifications."
+      ],
+      "STEAL_TECH": [
+        "RUST WIRE: Chop-shop brokers on Ceres caught stripping hijacked actuator pods for rival CAD data.",
+        "GARVIN: Everything washes into our salvage yards sooner or later. Nice blueprint you had there."
+      ],
+      "ROLLOUT_MS": [
+        "RUST WIRE: Rustworks pushes overclocked Hyena brawler packs out of Eros bays for immediate hire.",
+        "GARVIN: She rattles like a haunted boiler, but she packs a rotary vulcan that chews armor raw."
+      ],
+      "SABOTAGE_RIVAL": [
+        "RUST WIRE: Limpet thermite charges detonate along rival ore barges in unpatrolled belt shadows.",
+        "GARVIN: Shame about your crusher rig blowing a seal. Need a tow? Rates just doubled."
+      ]
+    },
+    "corp_hats": {
+      "CLAIM_NODE": [
+        "HATS WIRE: Hyperion autonomous survey pods secure rare-earth flux claims under stealth screening.",
+        "TAKAHASHI: Rare-earth allocation is an optimization problem. Your PMC was factored out of the solution."
+      ],
+      "UNDERCUT_TENDER": [
+        "HATS WIRE: Hyperion deploys algorithmic tender pricing to undercut rival defense bids to break-even.",
+        "TAKAHASHI: Sentimentality carries a margin penalty. The board prefers our predictive unit cost."
+      ],
+      "STEAL_TECH": [
+        "HATS WIRE: Hyperion quantum intrusion routines siphon encrypted blueprint and alloy logs off-grid.",
+        "TAKAHASHI: Your firewall latency was 14 milliseconds too slow. Thank you for the metallurgical data."
+      ],
+      "ROLLOUT_MS": [
+        "HATS WIRE: Hyperion deploys upgraded Muramasa neural-sync frames into active Martian security lanes.",
+        "TAKAHASHI: Biological reflexes cannot compete with twelve-millisecond fire control. Observe."
+      ],
+      "SABOTAGE_RIVAL": [
+        "HATS WIRE: Ghost-signal malware freezes rival crucible thermal controllers during peak smelting.",
+        "TAKAHASHI: A minor calibration variance in your foundry bus. Consider it an empirical audit."
+      ]
+    }
+  },
+  "espionage_leak_templates": {
+    "rival_to_player": {
+      "blueprint_leak": {
+        "headline": "SIGINT BREACH: RIVAL MOLE EXFILTRATES PMC CHASSIS CAD",
+        "dispatch": "{thief_name} operatives copied schematic packet {asset_name} through a compromised relay. Your original certified blueprint remains intact in the Foundry vault, but the rival has gained a temporary procurement edge and frozen royalty streams.",
+        "by_corp": {
+          "corp_vhi": "Valkyrie Heavy industrial attaches lifted sub-assembly tolerances from our Terran liaison terminal. They cannot erase our master CAD, yet their lobbyists are already using the copy to contest our next fly-off.",
+          "corp_aod": "Astraea telemetry sniffers cracked our orbital uplink and cloned our frame geometry. Our Hephaestus production bays retain full ownership, though Colony buyers are demanding immediate contract audits.",
+          "corp_rust": "Rustworks scrap-brokers bribed a freight clerk for hardcopy frame schematics. Their weld-copy is crude, yet it shaved our licensing fees and tipped off pirate raiders to our blind spots.",
+          "corp_hats": "Hyperion quantum sweepers siphoned encrypted chassis weights straight from our sensor bus. Our Foundry blueprints stay locked on board, but Takahashi's analysts now hold a dangerous fly-off counter-model."
+        }
+      },
+      "alloy_leak": {
+        "headline": "FOUNDRY LEAK: SINTERING FORMULA COPIED BY RIVAL LAB",
+        "dispatch": "A crucible quench-curve for {asset_name} was leaked to {thief_name}. Iron Ridge retains full codex mastery of the alloy, though rival imitation batches are cutting into patent royalties.",
+        "by_corp": {
+          "corp_vhi": "Valkyrie metallurgists duplicated our carbide quench ratios via slag-sample spectroscopy. Our crucible codex is untouched, but Coalition buyers expect a royalty discount until we reassert patent exclusivity.",
+          "corp_aod": "Astraea cleanrooms replicated our vacuum-sintered grain matrix from battle-damaged armor shards. Our own smelters lose nothing on the line, yet patent payouts dip while their knockoff batches circulate.",
+          "corp_rust": "Garvin's smelters reverse-engineered our flux ratio from recovered wreck plates. Their impure knockoff still forces a temporary royalty freeze across frontier buyers.",
+          "corp_hats": "Hyperion spectro-probes reconstructed our alloy lattice from unencrypted forge telemetry. Iron Ridge keeps full foundry rights, though Takahashi is undercutting our specialty ingot royalties."
+        }
+      },
+      "counter_raid_resolution": {
+        "headline": "COUNTER-RAID SUCCESS: STOLEN TELEMETRY PURGED",
+        "dispatch": "Iron Ridge security teams struck {thief_name}'s relay vault, wiping their stolen copy of {asset_name}, stripping their fly-off advantage, and triggering an immediate market scandal.",
+        "by_corp": {
+          "corp_vhi": "PMC breachers burned Valkyrie's Geneva data annex, erasing their bootleg Iron Ridge specs and sparking a Senate procurement probe that hammered VHI stock.",
+          "corp_aod": "Hephaestus cyber-warfare teams purged Astraea's Ganymede mirror servers, nullifying Dr. Vance's fly-off edge and forcing an embarrassing Colony recall.",
+          "corp_rust": "An Iron Ridge strike lance torched Rustworks' Eros cipher barge, recovering encrypted ledgers and dumping Garvin's cartel shares into freefall.",
+          "corp_hats": "Our counter-intrusion team overloaded Hyperion's Phobos relay vault, frying Takahashi's stolen combat profiles and forcing a public shareholder correction."
+        }
+      }
+    },
+    "player_to_rival": {
+      "blueprint_leak": {
+        "headline": "BLACK-OPS EXTRACTION: RIVAL CHASSIS TELEMETRY ACQUIRED",
+        "dispatch": "Iron Ridge SIGINT unlocked a full leak copy of {victim_name}'s {asset_name} chassis profile. Their assembly lines keep running, but their R&D schedule stalls while we hold an edge in head-to-head trials.",
+        "by_corp": {
+          "corp_vhi": "Our moles inside Geneva Orbital pulled full armor-slope tolerances for Valkyrie's current line chassis. Sterling's factories keep stamping steel, yet their next upgrade cycle is frozen in audit.",
+          "corp_aod": "Hephaestus interceptors tapped Astraea's Ganymede test-range burst, capturing vernier control curves without alerting their flight deck until royalties were already locked.",
+          "corp_rust": "A bribed Eros dockmaster handed over Rustworks' entire retrofit ledger. Garvin still welds scrap on schedule, but his black-market margins and R&D momentum just took a direct hit.",
+          "corp_hats": "Our cipher team spoofed a Zaibatsu maintenance handshake to clone Hyperion's actuator firmware. Takahashi's vaults remain online, yet his engineers are scrambling to plug the telemetry hole."
+        }
+      },
+      "alloy_leak": {
+        "headline": "METALLURGY HEIST: RIVAL ALLOY RECIPE DECODED",
+        "dispatch": "Field agents extracted {victim_name}'s proprietary sintering ratios for {asset_name}, delivering sample ingots to our Crucible without erasing the rival's own stock.",
+        "by_corp": {
+          "corp_vhi": "Sample bars and thermal logs from Valkyrie's Baikal arc-furnaces are now sitting in our Crucible. Sterling keeps her smelters lit, while her patent margin bleeds.",
+          "corp_aod": "Our salvage probes recovered Astraea's electron-beam flux recipe along with two trial ingots. Vance's cleanrooms stay intact, though his licensing edge is gone.",
+          "corp_rust": "We lifted Rustworks' high-sulfur slag-hardening mix right off a Ceres smelter terminal, netting spare sample ingots and halting Garvin's improvised R&D push.",
+          "corp_hats": "SIGINT decrypted Hyperion's rare-earth doping ratios and diverted two courier sample bars straight to Hephaestus Bay 1."
+        }
+      },
+      "counter_raid_resolution": {
+        "headline": "COUNTER-SWEEP ALERT: RIVAL SECURITY PLUGS LEAK",
+        "dispatch": "{victim_name} internal security traced our extraction node for {asset_name}, purging our temporary trial advantage and tightening vault encryption.",
+        "by_corp": {
+          "corp_vhi": "Valkyrie's Coalition provosts swept our Geneva cutout, forcing our handlers to burn the local data cache before the next tender.",
+          "corp_aod": "Astraea rotated its Ganymede encryption keys after a firmware audit, neutralizing our temporary edge on their interceptor metrics.",
+          "corp_rust": "Garvin's belt enforcers spaced our Ceres informant and changed their yard frequencies, closing that blind spot.",
+          "corp_hats": "Hyperion's neural security AI isolated our packet siphon, resetting their firewall keys and erasing our temporary scoring edge."
+        }
+      }
+    },
+    "rival_to_rival": {
+      "blueprint_leak": {
+        "headline": "CORPORATE CROSSFIRE: RIVAL BLUEPRINT LEAK EXPOSED",
+        "dispatch": "SIGINT confirms {thief_name} stole a copy of {victim_name}'s {asset_name} schematic. Both megacorps remain armed, while the victim suffers an immediate R&D and royalty setback.",
+        "by_corp": {
+          "corp_vhi": "Valkyrie Heavy proxies raided a rival CAD vault, cloning frame tolerances to accelerate Coalition armor studies while locking the victim in patent litigation.",
+          "corp_aod": "Astraea cyber-analysts lifted competitor thruster blueprints off an orbital relay, fueling Colony R&D while bruising rival share value.",
+          "corp_rust": "Rustworks chop-shops fenced hijacked competitor blueprints across the Belt, stalling the victim's production roadmap.",
+          "corp_hats": "Hyperion black-ops units copied a rival's control-firmware suite outright, triggering emergency security lockdowns across the victim's yards."
+        }
+      },
+      "alloy_leak": {
+        "headline": "PATENT WAR: RIVAL METALLURGY FORMULA SIPHONED",
+        "dispatch": "{thief_name} obtained a bootleg sintering formula for {asset_name} from {victim_name}, depressing the victim's patent royalties without wiping their own foundry stock.",
+        "by_corp": {
+          "corp_vhi": "Valkyrie Heavy quietly adopted a stolen rival alloy quench curve in its earthside foundries, cutting the original patent holder's margins.",
+          "corp_aod": "Astraea replicated a rival vacuum-composite recipe, squeezing the victim's specialty metal contracts across Lagrange ports.",
+          "corp_rust": "Rustworks dumped bootleg ingots forged from a stolen rival recipe onto gray exchanges, undercutting legitimate patent royalties.",
+          "corp_hats": "Hyperion reverse-engineered a competitor's rare-earth binder from intercepted foundry logs, forcing a defensive royalty cut."
+        }
+      },
+      "counter_raid_resolution": {
+        "headline": "CORPORATE RETALIATION: RIVAL COUNTER-RAID LOGGED",
+        "dispatch": "{victim_name} retaliated against {thief_name} with a kinetic data-vault raid, wiping the stolen edge and dragging both tickers into volatility.",
+        "by_corp": {
+          "corp_vhi": "Valkyrie Heavy armored breachers raided a rival listening post in retaliation for leaked specs, leaving scorched bulkheads and bruised share prices.",
+          "corp_aod": "Astraea interceptor wings struck a rival relay station to purge copied beam telemetry before the next procurement cycle.",
+          "corp_rust": "Rustworks reavers hit a competitor courier depot to burn stolen yard manifests, sparking open skirmishes along the belt.",
+          "corp_hats": "Hyperion autonomous strike drones scrubbed a rival data spire in a surgical counter-raid, erasing leaked telemetry."
+        }
+      }
+    }
+  },
+  "elimination_chronicles": {
+    "corp_vhi": {
+      "ECONOMIC_TAKEOVER": "HOLDING ABSORBED: Iron Ridge cleared 100% equity on Valkyrie Heavy Industries. Baroness Sterling tendered her resignation before the Coalition Senate while VHI's heavy cast-armor slipways and Tungsten claims passed peacefully under Iron Ridge corporate banners.",
+      "MILITARY_DESTRUCTION": "LIQUIDATED BY ARMS: With every outer Valkyrie mine shattered and Geneva Orbital Ring burning in geostationary decay, the Terran Munitions Board declared VHI insolvent. Surviving rival conglomerates scrambled to carve up 40% of its abandoned contracts while Iron Ridge seized the lion's share."
+    },
+    "corp_aod": {
+      "ECONOMIC_TAKEOVER": "HOLDING ABSORBED: Iron Ridge closed a total buyout of Astraea Orbital Dynamics. Dr. Sorel Vance signed over the Ganymede vernier patents at market close, folding AOD's zero-G assembly bays and He-3 wells into our Sovereign Crucible network.",
+      "MILITARY_DESTRUCTION": "LIQUIDATED BY ARMS: Galileo Aerospace Hub broke open under sustained Iron Ridge siege fire after Astraea's gas siphons fell silent. The Outer Colony League revoked AOD's charter at dawn, leaving Iron Ridge and surviving rivals to divide its shattered orbital market."
+    },
+    "corp_rust": {
+      "ECONOMIC_TAKEOVER": "HOLDING ABSORBED: Iron Ridge bought out the last floating debt notes of Rustworks Salvage Cartel. 'Grease' Garvin pocketed a quiet severance payout and handed over the keys to Eros's smelter rings and every belt claim beacon.",
+      "MILITARY_DESTRUCTION": "LIQUIDATED BY ARMS: Asteroid 433 Eros rang like a cracked anvil as Iron Ridge boarding teams gutted Rust-Pike's reactor core. With Garvin's reaver fleet scattered and no mines left standing, the Cartel's black-market share collapsed into liquidation."
+    },
+    "corp_hats": {
+      "ECONOMIC_TAKEOVER": "HOLDING ABSORBED: Iron Ridge executed a 100% hostile tender over Hyperion Advanced Tactical Systems. Director Takahashi yielded his board seat without a shot fired, transferring Neo-Tokyo Orbital Silo's neural R&D bays and Martian vaults to PMC control.",
+      "MILITARY_DESTRUCTION": "LIQUIDATED BY ARMS: Hyperion's Neo-Tokyo Orbital Silo tumbled out of Phobos sync after Iron Ridge railguns cracked its main radiator spine. Zaibatsu clearinghouses froze HATS stock at zero, dissolving the firm and dividing its contracts among surviving powers."
+    }
+  }
+}
