@@ -52,11 +52,14 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 certified_blueprints: (variable_instance_exists(obj_GameManager, "certified_blueprints") ? obj_GameManager.certified_blueprints : []),
                 foundry_batch_queue: (variable_instance_exists(obj_GameManager, "foundry_batch_queue") ? obj_GameManager.foundry_batch_queue : []),
                 has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
+                has_seen_ep01: (variable_instance_exists(obj_GameManager, "has_seen_ep01") ? obj_GameManager.has_seen_ep01 : false),
+                has_seen_cabin_intro: (variable_instance_exists(obj_GameManager, "has_seen_cabin_intro") ? obj_GameManager.has_seen_cabin_intro : false),
                 has_completed_dossier: (variable_instance_exists(obj_GameManager, "has_completed_dossier") ? obj_GameManager.has_completed_dossier : false),
                 has_dismissed_title_screen: (variable_instance_exists(obj_GameManager, "has_dismissed_title_screen") ? obj_GameManager.has_dismissed_title_screen : true),
                 campaign_won: (variable_instance_exists(obj_GameManager, "campaign_won") ? obj_GameManager.campaign_won : false),
                 campaign_victory_claimed: (variable_instance_exists(obj_GameManager, "campaign_victory_claimed") ? obj_GameManager.campaign_victory_claimed : false),
                 campaign_victory_path: (variable_instance_exists(obj_GameManager, "campaign_victory_path") ? obj_GameManager.campaign_victory_path : ""),
+                campaign_victory_data: (variable_instance_exists(obj_GameManager, "campaign_victory_data") ? obj_GameManager.campaign_victory_data : undefined),
                 pending_victory_modal: (variable_instance_exists(obj_GameManager, "pending_victory_modal") ? obj_GameManager.pending_victory_modal : false),
                 campaign_victory_shown: (variable_instance_exists(obj_GameManager, "campaign_victory_shown") ? obj_GameManager.campaign_victory_shown : false),
                 campaign_endless_mode: (variable_instance_exists(obj_GameManager, "campaign_endless_mode") ? obj_GameManager.campaign_endless_mode : false),
@@ -284,13 +287,17 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "foundry_batch_queue") && is_array(_gs.foundry_batch_queue)) obj_GameManager.foundry_batch_queue = _gs.foundry_batch_queue;
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (variable_struct_exists(_gs, "has_completed_dossier")) obj_GameManager.has_completed_dossier = _gs.has_completed_dossier;
+            if (variable_struct_exists(_gs, "has_seen_ep01")) obj_GameManager.has_seen_ep01 = bool(_gs.has_seen_ep01);
+            else obj_GameManager.has_seen_ep01 = (obj_GameManager.has_completed_prologue || obj_GameManager.current_turn > 1);
+            if (variable_struct_exists(_gs, "has_seen_cabin_intro")) obj_GameManager.has_seen_cabin_intro = bool(_gs.has_seen_cabin_intro);
+            else obj_GameManager.has_seen_cabin_intro = (obj_GameManager.has_completed_dossier || obj_GameManager.current_turn > 1);
             if (variable_struct_exists(_gs, "has_dismissed_title_screen")) obj_GameManager.has_dismissed_title_screen = _gs.has_dismissed_title_screen;
             else obj_GameManager.has_dismissed_title_screen = true;
-            if (variable_struct_exists(_gs, "campaign_won")) obj_GameManager.campaign_won = _gs.campaign_won;
+            if (variable_struct_exists(_gs, "campaign_won")) obj_GameManager.campaign_won = bool(_gs.campaign_won);
             else obj_GameManager.campaign_won = false;
-            if (variable_struct_exists(_gs, "campaign_victory_claimed")) obj_GameManager.campaign_victory_claimed = _gs.campaign_victory_claimed;
+            if (variable_struct_exists(_gs, "campaign_victory_claimed")) obj_GameManager.campaign_victory_claimed = bool(_gs.campaign_victory_claimed);
             else obj_GameManager.campaign_victory_claimed = false;
-            if (variable_struct_exists(_gs, "campaign_victory_path")) obj_GameManager.campaign_victory_path = _gs.campaign_victory_path;
+            if (variable_struct_exists(_gs, "campaign_victory_path") && is_string(_gs.campaign_victory_path)) obj_GameManager.campaign_victory_path = _gs.campaign_victory_path;
             else obj_GameManager.campaign_victory_path = "";
             if (variable_struct_exists(_gs, "pending_victory_modal")) obj_GameManager.pending_victory_modal = bool(_gs.pending_victory_modal);
             else obj_GameManager.pending_victory_modal = false;
@@ -298,6 +305,86 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             else obj_GameManager.campaign_victory_shown = false;
             if (variable_struct_exists(_gs, "campaign_endless_mode")) obj_GameManager.campaign_endless_mode = bool(_gs.campaign_endless_mode);
             else obj_GameManager.campaign_endless_mode = false;
+            if (variable_struct_exists(_gs, "campaign_victory_data") && is_struct(_gs.campaign_victory_data)) {
+                obj_GameManager.campaign_victory_data = _gs.campaign_victory_data;
+            } else {
+                obj_GameManager.campaign_victory_data = undefined;
+            }
+            if (obj_GameManager.pending_victory_modal && !obj_GameManager.campaign_won) {
+                obj_GameManager.campaign_won = true;
+                obj_GameManager.campaign_victory_claimed = true;
+            }
+            if (obj_GameManager.pending_victory_modal || obj_GameManager.campaign_won) {
+                var _v_path_fb = obj_GameManager.campaign_victory_path;
+                if (is_struct(obj_GameManager.campaign_victory_data)) {
+                    if (variable_struct_exists(obj_GameManager.campaign_victory_data, "victory_path") && is_string(obj_GameManager.campaign_victory_data.victory_path) && obj_GameManager.campaign_victory_data.victory_path != "") {
+                        _v_path_fb = obj_GameManager.campaign_victory_data.victory_path;
+                    } else if (variable_struct_exists(obj_GameManager.campaign_victory_data, "path") && is_string(obj_GameManager.campaign_victory_data.path) && obj_GameManager.campaign_victory_data.path != "") {
+                        _v_path_fb = obj_GameManager.campaign_victory_data.path;
+                    }
+                }
+                if (_v_path_fb == "") _v_path_fb = "WARLORD";
+                if (obj_GameManager.campaign_victory_path == "") obj_GameManager.campaign_victory_path = _v_path_fb;
+
+                var _fb_title = "THE SUPREME WARLORD HEGEMON";
+                var _fb_sub = "ABSOLUTE MILITARY DOMINION ACROSS SOL";
+                var _fb_badge = "* PAX HEGEMONIA: SOVEREIGN EMPIRE *";
+                var _fb_quote = "Peace is not the absence of conflict; it is the absolute certainty of defeat for anyone who defies us.";
+                var _fb_chron = "The sovereign banner of your Private Military Corporation flies unopposed across the solar theater, establishing an ironclad era of Mercenary Pax Hegemonia.";
+                if (_v_path_fb == "MONOPOLIST") {
+                    _fb_title = "THE CORPORATE MONOPOLIST";
+                    _fb_sub = "SUPREME MARKET HEGEMON & SHADOW SOVEREIGN";
+                    _fb_badge = "* SOL MONOPOLY CHARTER RATIFIED *";
+                    _fb_quote = "Governments declare wars; accountants and armament syndicates determine who survives them.";
+                    _fb_chron = "By ratifying mass-production replacement contracts across rival superpowers, your enterprise has monopolized the interplanetary arms trade.";
+                } else if (_v_path_fb == "ARCHEOTECH") {
+                    _fb_title = "THE ARCHEOTECH TRANSCENDENT";
+                    _fb_sub = "SINGULARITY AWAKENED // ZERO-POINT DOMINION";
+                    _fb_badge = "* TACHYON TRANSCENDENCE UNLOCKED *";
+                    _fb_quote = "We no longer merely adapt to physics; we rewrite the baseline equations of combat.";
+                    _fb_chron = "The USN-X Hephaestus has awakened its true form as a self-sustaining stellar forge, rendering conventional weaponry obsolete.";
+                } else if (_v_path_fb == "CRISIS_SAVIOR") {
+                    _fb_title = "THE APEX CRISIS SAVIOR";
+                    _fb_sub = "GUARDIAN OF SOL // EXISTENTIAL SHIELD";
+                    _fb_badge = "* SOL CRISIS VANQUISHED *";
+                    _fb_quote = "When the machines turned and the sky caught fire, only the mercenaries stood between humanity and the abyss.";
+                    _fb_chron = "Your PMC ace squadrons severed the crisis core, rescuing the Sol System from total extinction.";
+                }
+                var _fb_hi = [
+                    "Victory Path Ratified: " + _v_path_fb,
+                    "Campaign Turn Achieved: Turn " + string(obj_GameManager.current_turn),
+                    "Sorties Won in Campaign: " + string(obj_GameManager.total_sorties_won) + " Operations",
+                    "Total PMC Treasury Reserves: " + string(obj_GameManager.funds) + " Credits"
+                ];
+                if (!is_struct(obj_GameManager.campaign_victory_data)) {
+                    obj_GameManager.campaign_victory_data = {
+                        path: _v_path_fb,
+                        victory_path: _v_path_fb,
+                        title: _fb_title,
+                        subtitle: _fb_sub,
+                        badge: _fb_badge,
+                        quote: _fb_quote,
+                        chronicle: _fb_chron,
+                        stat_highlights: _fb_hi,
+                        turn: obj_GameManager.current_turn,
+                        year: obj_GameManager.current_cycle_year,
+                        day: obj_GameManager.current_cycle_day
+                    };
+                } else {
+                    var _cvd = obj_GameManager.campaign_victory_data;
+                    if (!variable_struct_exists(_cvd, "path") || !is_string(_cvd.path)) _cvd.path = _v_path_fb;
+                    if (!variable_struct_exists(_cvd, "victory_path") || !is_string(_cvd.victory_path)) _cvd.victory_path = _cvd.path;
+                    if (!variable_struct_exists(_cvd, "title") || !is_string(_cvd.title)) _cvd.title = _fb_title;
+                    if (!variable_struct_exists(_cvd, "subtitle") || !is_string(_cvd.subtitle)) _cvd.subtitle = _fb_sub;
+                    if (!variable_struct_exists(_cvd, "badge") || !is_string(_cvd.badge)) _cvd.badge = _fb_badge;
+                    if (!variable_struct_exists(_cvd, "quote") || !is_string(_cvd.quote)) _cvd.quote = _fb_quote;
+                    if (!variable_struct_exists(_cvd, "chronicle") || !is_string(_cvd.chronicle)) _cvd.chronicle = _fb_chron;
+                    if (!variable_struct_exists(_cvd, "stat_highlights") || !is_array(_cvd.stat_highlights)) _cvd.stat_highlights = _fb_hi;
+                    if (!variable_struct_exists(_cvd, "turn") || !is_numeric(_cvd.turn)) _cvd.turn = obj_GameManager.current_turn;
+                    if (!variable_struct_exists(_cvd, "year") || !is_numeric(_cvd.year)) _cvd.year = obj_GameManager.current_cycle_year;
+                    if (!variable_struct_exists(_cvd, "day") || !is_numeric(_cvd.day)) _cvd.day = obj_GameManager.current_cycle_day;
+                }
+            }
             if (variable_struct_exists(_gs, "flagship_captured_game_over")) obj_GameManager.flagship_captured_game_over = bool(_gs.flagship_captured_game_over);
             else obj_GameManager.flagship_captured_game_over = false;
             if (variable_struct_exists(_gs, "ultimatum_cooldown")) obj_GameManager.ultimatum_cooldown = _gs.ultimatum_cooldown;
@@ -522,7 +609,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 if (obj_HQTerminal.campaign_endless_mode) obj_GameManager.campaign_endless_mode = true;
                 obj_HQTerminal.campaign_victory_shown = obj_GameManager.campaign_victory_shown;
                 obj_HQTerminal.campaign_endless_mode = obj_GameManager.campaign_endless_mode;
-                obj_HQTerminal.showing_victory_modal = obj_GameManager.pending_victory_modal;
+                obj_HQTerminal.showing_victory_modal = (obj_GameManager.pending_victory_modal && obj_GameManager.campaign_won && is_struct(obj_GameManager.campaign_victory_data));
             }
         }
 

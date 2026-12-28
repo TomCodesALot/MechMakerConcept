@@ -331,7 +331,7 @@ if (file_exists("mobile_suits_timeline.json")) {
                 if (_suit.faction_id == "faction_colony") _spr_asset = spr_ms_aether_idle;
                 else if (_suit.faction_id == "faction_syndicate") _spr_asset = spr_ms_hyena_idle;
                 else if (_suit.faction_id == "faction_zaibatsu") _spr_asset = spr_ms_muramasa_idle;
-                else if (string_pos("Siege", _suit.role) > 0 || string_pos("Artillery", _suit.role) > 0) _spr_asset = spr_ms_siegebreaker_fire;
+                else if (string_pos("Siege", _suit.role) > 0 || string_pos("Artillery", _suit.role) > 0) _spr_asset = spr_ms_siegebreaker_anchor;
 
                 _suit.associated_sprite = _spr_asset;
                 _suit.schematic_sprite = spr_mech_schematic;
@@ -367,7 +367,7 @@ for (var b = 0; b < array_length(_canonical_files); b++) {
         if (string_pos("aether", _bid) > 0 || string_pos("sylph", _bid) > 0 || string_pos("helios", _bid) > 0 || string_pos("seraphim", _bid) > 0 || string_pos("stratos", _bid) > 0) _spr = spr_ms_aether_idle;
         else if (string_pos("hyena", _bid) > 0 || string_pos("marauder", _bid) > 0 || string_pos("slag", _bid) > 0 || string_pos("chimera", _bid) > 0 || string_pos("scrapper", _bid) > 0) _spr = spr_ms_hyena_idle;
         else if (string_pos("muramasa", _bid) > 0 || string_pos("ronin", _bid) > 0 || string_pos("raiden", _bid) > 0 || string_pos("susanoo", _bid) > 0 || string_pos("ghost", _bid) > 0) _spr = spr_ms_muramasa_idle;
-        else if (string_pos("siege", _bid) > 0) _spr = spr_ms_siegebreaker_fire;
+        else if (string_pos("siege", _bid) > 0) _spr = spr_ms_siegebreaker_anchor;
         
         _loaded_bp.associated_sprite = _spr;
         _loaded_bp.schematic_sprite = spr_mech_schematic;

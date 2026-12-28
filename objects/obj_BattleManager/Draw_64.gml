@@ -916,10 +916,42 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     var _is_win = (state == COMBAT_STATE.VICTORY_AAR);
     var _aar_blocked = show_settings_modal || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
     var _aar_click = _click && !_aar_blocked;
+    var _is_prologue_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
+    var _is_trial_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
+    var _is_siege_aar = is_flagship_siege_battle || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_flagship_siege"] ?? false));
+    var _has_pows = (_is_win && variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0);
+    var _aar_banter = "";
+    if (!(_is_win && _is_trial_aar)) {
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_rival_aar_note") && obj_GameManager.last_rival_aar_note != "") {
+            _aar_banter = obj_GameManager.last_rival_aar_note;
+        } else {
+            for (var abi = 0; abi < array_length(units); abi++) {
+                var _abu = units[abi];
+                if (_abu.team == "ALLIED" && !_abu.is_destroyed) {
+                    var _apnm = variable_struct_get(_abu, "pilot_name") ?? _abu.callsign;
+                    if (variable_struct_get(_abu, "is_former_rival") ?? false) {
+                        _aar_banter = _apnm + ": \"My old faction fights predictably. Keep the ammo flowing.\"";
+                        break;
+                    } else if (variable_struct_get(_abu, "is_custom_ace") ?? false) {
+                        _aar_banter = _apnm + ": \"" + _abu.callsign + " answered every stick input like a second skin.\"";
+                        break;
+                    } else if (variable_struct_get(_abu, "is_pilot_ace") ?? false) {
+                        _aar_banter = _apnm + ": \"Clean sector sweep. Returning to Hephaestus gantry.\"";
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     var _mw_w = 680;
-    var _mw_h = 440;
-    var _mw_x = (_gw - _mw_w) / 2;
-    var _mw_y = (_gh - _mw_h) / 2;
+    var _banter_y_off = (_is_win && _is_siege_aar) ? (_has_pows ? 308 : 290) : 285;
+    var _banter_txt = (_aar_banter != "") ? ("ACE COMM // " + _aar_banter) : "";
+    var _banter_h = (_banter_txt != "") ? max(20, string_height_ext(_banter_txt, 18, _mw_w - 60)) : 0;
+    var _btn_y_off = (_banter_txt != "") ? max(360, _banter_y_off + _banter_h + 14) : 360;
+    var _mw_h = (_is_win && _is_trial_aar) ? 440 : max(440, _btn_y_off + 44 + 24);
+    var _mw_x = floor((_gw - _mw_w) * 0.5);
+    var _mw_y = floor((_gh - _mw_h) * 0.5);
 
     draw_set_alpha(0.85);
     draw_set_color(c_black);
@@ -931,9 +963,6 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_set_color(_is_win ? c_lime : c_red);
     draw_rectangle(_mw_x, _mw_y, _mw_x + _mw_w, _mw_y + _mw_h, true);
 
-    var _is_prologue_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
-    var _is_trial_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
-    var _is_siege_aar = is_flagship_siege_battle || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_flagship_siege"] ?? false));
     draw_set_color(_is_win ? make_color_rgb(80, 255, 120) : make_color_rgb(255, 80, 80));
     var _aar_hdr = _is_trial_aar
         ? (_is_win ? "== MILITARY ADOPTION TRIAL COMPLETE // COMPETING FACTION BIDS ==" : "== ADOPTION TRIAL FAILED // RETURN TO HANGAR ==")
@@ -1051,7 +1080,6 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     var _era_pay_al   = floor(((_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6))) * _salv_mult);
     var _era_pay_tung = floor(((_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55))) * _salv_mult);
 
-    var _has_pows = (_is_win && variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0);
     if (_is_win) {
         draw_set_color(make_color_rgb(180, 220, 255));
         draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout (Era " + string(_aar_era) + "): +" + string(_is_prologue_aar ? 200000 : _era_pay_cr) + " Cr (+ Contract Bonus if active)");
@@ -1087,37 +1115,16 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
             draw_text(_mw_x + 30, _mw_y + 135, "* Deployed pilot morale reduced by -20.");
         }
     }
-    // Pass B: Compact Post-Battle Ace Banter in AAR
-    var _aar_banter = "";
-    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_rival_aar_note") && obj_GameManager.last_rival_aar_note != "") {
-        _aar_banter = obj_GameManager.last_rival_aar_note;
-    } else {
-        for (var abi = 0; abi < array_length(units); abi++) {
-            var _abu = units[abi];
-            if (_abu.team == "ALLIED" && !_abu.is_destroyed) {
-                var _apnm = variable_struct_get(_abu, "pilot_name") ?? _abu.callsign;
-                if (variable_struct_get(_abu, "is_former_rival") ?? false) {
-                    _aar_banter = _apnm + ": \"My old faction fights predictably. Keep the ammo flowing.\"";
-                    break;
-                } else if (variable_struct_get(_abu, "is_custom_ace") ?? false) {
-                    _aar_banter = _apnm + ": \"" + _abu.callsign + " answered every stick input like a second skin.\"";
-                    break;
-                } else if (variable_struct_get(_abu, "is_pilot_ace") ?? false) {
-                    _aar_banter = _apnm + ": \"Clean sector sweep. Returning to Hephaestus gantry.\"";
-                    break;
-                }
-            }
-        }
-    }
-    if (_aar_banter != "") {
-        var _banter_y = _mw_y + ((_is_win && _is_siege_aar) ? (_has_pows ? 308 : 290) : 285);
+    if (_banter_txt != "") {
+        var _banter_y = _mw_y + _banter_y_off;
         draw_set_color(make_color_rgb(255, 220, 110));
-        draw_text_ext(_mw_x + 30, _banter_y, "ACE COMM // " + _aar_banter, 18, _mw_w - 60);
+        draw_text_ext(_mw_x + 30, _banter_y, _banter_txt, 18, _mw_w - 60);
     }
 
-    var _btn_p_w = _is_prologue_aar ? 420 : 300;
-    var _btn_p_x = _mw_x + (_mw_w - _btn_p_w) / 2;
-    var _btn_p_y = _mw_y + 360;
+    var _btn_txt = _is_prologue_aar ? "[>> DOCK WITH HEPHAESTUS // REBOOT TACTICAL CORE >>]" : "[PROCEED TO HQ COMMAND TERMINAL]";
+    var _btn_p_w = max(_is_prologue_aar ? 440 : 380, string_width(_btn_txt) + 40);
+    var _btn_p_x = _mw_x + floor((_mw_w - _btn_p_w) * 0.5);
+    var _btn_p_y = _mw_y + _btn_y_off;
     var _btn_p_h = 44;
     var _p_hov = (!_aar_blocked && _mx >= _btn_p_x && _mx <= _btn_p_x + _btn_p_w && _my >= _btn_p_y && _my <= _btn_p_y + _btn_p_h);
 
@@ -1373,8 +1380,8 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_set_color(make_color_rgb(80, 240, 120));
     draw_rectangle(_btn_p_x, _btn_p_y, _btn_p_x + _btn_p_w, _btn_p_y + _btn_p_h, true);
     draw_set_color(c_white);
-    var _btn_txt = _is_prologue_aar ? "[>> DOCK WITH HEPHAESTUS // REBOOT TACTICAL CORE >>]" : "[PROCEED TO HQ COMMAND TERMINAL]";
-    draw_text(_btn_p_x + 16, _btn_p_y + 12, _btn_txt);
+    var _btn_tx = _btn_p_x + floor((_btn_p_w - string_width(_btn_txt)) * 0.5);
+    draw_text(_btn_tx, _btn_p_y + 12, _btn_txt);
     }
 }
 

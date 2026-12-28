@@ -259,10 +259,92 @@ def test_hq_modals_war_map_and_audio_hook():
     print("✓ HQ Red Alert modal, click blocking, War Map alert, BGM hook & Doc 64 index verified!")
 
 
+def test_m2_siege_closure_and_sprite_hardening():
+    import py_compile
+
+    bm_create = read_rel("objects/obj_BattleManager/Create_0.gml")
+    spawn_fn = slice_between(bm_create, "spawn_flagship_siege_wave = function(_wave)", "if (is_flagship_siege_battle)")
+    assert "var _make_siege_unit = function(" in spawn_fn
+    assert "_fac_id" in slice_between(spawn_fn, "var _make_siege_unit = function(", "var _hex = find_free_hull_hex"), (
+        "_make_siege_unit must accept _fac_id explicitly rather than relying on outer var _fac_norm closure"
+    )
+    assert "faction_id: _fac_id," in spawn_fn and "faction_id: _fac_norm," not in spawn_fn, (
+        "_make_siege_unit must use parameter _fac_id (never outer local _fac_norm)"
+    )
+    assert spawn_fn.count(", _fac_norm") >= 4, (
+        "All Wave 1, Wave 2, Wave 3 Champion, and Wave 3 Escort _make_siege_unit calls must pass _fac_norm"
+    )
+    assert "clamp(" in slice_between(spawn_fn, "if (!is_undefined(_named_rv))", "var _w3_wpns"), (
+        "Wave 3 named rival signature_chassis_tiers lookup must clamp era_tier index"
+    )
+
+    flak_fn = slice_between(bm_create, "process_flagship_siege_turn_step = function()", "draw_battle_cinematic_stage = function()")
+    assert "if (variable_struct_exists(_hu, \"hp\")) _hu.hp = _hu.components.torso.cur;" in flak_fn, (
+        "process_flagship_siege_turn_step() must sync _hu.hp with _hu.components.torso.cur"
+    )
+
+    harness_path = os.path.join(BASE_DIR, "tools", "qa_live_proton_flagship_siege_and_horizon.py")
+    assert os.path.exists(harness_path), "Missing live Proton QA harness tools/qa_live_proton_flagship_siege_and_horizon.py"
+    py_compile.compile(harness_path, doraise=True)
+    print("✓ Siege _fac_id closure, Wave 3 tier clamp, PD Flak HP sync & live Proton harness compile verified!")
+
+
+def test_modal_guard_and_aar_spacing():
+    hq_draw = read_rel("objects/obj_HQTerminal/Draw_64.gml")
+    # 1. debrief_modal_open must gate on higher-priority modals so its _raw_click_db
+    # cannot overlap/click-through with _siege_modal_open, _game_over_open,
+    # showing_victory_modal, save_modal_mode, show_settings_modal, or title_screen_active.
+    debrief_hdr_m = re.search(
+        r'if\s*\([^\n]*debrief_modal_open[^\n]*!is_undefined\(debrief_report\)[^\n]*\)',
+        hq_draw,
+    )
+    assert debrief_hdr_m, "Missing debrief_modal_open render block in obj_HQTerminal/Draw_64.gml"
+    debrief_cond = debrief_hdr_m.group(0)
+    for req_guard in (
+        "!title_screen_active",
+        "!show_settings_modal",
+        "save_modal_mode ==",
+        "!_siege_modal_open",
+        "!_game_over_open",
+        "!showing_victory_modal",
+    ):
+        assert req_guard in debrief_cond, (
+            f"HQTerminal/Draw_64.gml debrief_modal_open missing modal-priority guard '{req_guard}'"
+        )
+
+    # 2. war_ledger_open (including Campaign Horizon) must also block when title/settings/save/debrief is active.
+    wl_hdr_m = re.search(
+        r'if\s*\([^\n]*war_ledger_open[^\n]*war_demographics[^\n]*\)',
+        hq_draw,
+    )
+    assert wl_hdr_m, "Missing war_ledger_open render block in obj_HQTerminal/Draw_64.gml"
+    wl_cond = wl_hdr_m.group(0)
+    for req_guard in ("!title_screen_active", "!show_settings_modal", "save_modal_mode ==", "!debrief_modal_open"):
+        assert req_guard in wl_cond, (
+            f"HQTerminal/Draw_64.gml war_ledger_open missing modal-priority guard '{req_guard}'"
+        )
+
+    # 3. obj_BattleManager/Draw_64.gml VICTORY_AAR / DEFEAT_AAR must dynamically compute
+    # banter height (string_height_ext) so multi-line ACE COMM banter cannot overlap _btn_p_y.
+    bm_draw = read_rel("objects/obj_BattleManager/Draw_64.gml")
+    aar_block = slice_between(
+        bm_draw,
+        "if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR)",
+        "// 9. PROCEDURAL NEMESIS DROP-POD AMBUSH",
+    )
+    assert "string_height_ext(" in aar_block, (
+        "obj_BattleManager/Draw_64.gml AAR modal must measure _aar_banter height with string_height_ext() "
+        "before placing _btn_p_y so Siege+POW 2-3 line banter cannot overlap the proceed button"
+    )
+    print("✓ Debrief/WarLedger modal priority guards & BattleManager AAR dynamic banter spacing verified!")
+
+
 if __name__ == "__main__":
     test_faction_lockout_and_siege_outcome()
     test_game_over_persistence_and_resets()
     test_map24_and_three_wave_siege_combat()
     test_hq_modals_war_map_and_audio_hook()
+    test_m2_siege_closure_and_sprite_hardening()
+    test_modal_guard_and_aar_spacing()
     print("All Flagship Siege verification checks PASSED!")
 

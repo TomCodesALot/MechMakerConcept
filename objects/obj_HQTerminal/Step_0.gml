@@ -272,12 +272,14 @@ if (weld_active && build_mg_stage >= 5) {
 if (!weld_active && !quench_active) {
     var _salv_blk = (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active);
     var _pat_blk = (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal);
-    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk) {
+    var _deb_blk = (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || showing_victory_modal || showing_retire_modal || title_screen_active;
+    var _gm_blk = (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report)) || (variable_instance_exists(obj_GameManager, "pending_victory_modal") && obj_GameManager.pending_victory_modal) || (variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over) || (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (variable_struct_get(obj_GameManager.flagship, "under_siege") ?? false))));
+    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
         scr_vn_start_episode("ep_foundry_calibration");
-    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk) {
+    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
         obj_GameManager.has_seen_syndicate_standdown = true;
         scr_vn_start_episode("ep_syndicate_standdown");
-    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !show_commander_modal && !title_screen_active && !_salv_blk && !_pat_blk) {
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !show_commander_modal && !title_screen_active && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
         var _mw_data = obj_GameManager.pending_memorial_wake;
         obj_GameManager.pending_memorial_wake = undefined;
         scr_vn_start_memorial_wake(_mw_data);
@@ -394,7 +396,7 @@ if (keyboard_check_pressed(vk_escape)) {
         scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
         show_toast("SURVIVORS EVACUATED TO GLOBAL WAR ROOM.", make_color_rgb(255, 170, 50));
         _esc_handled = true;
-    } else if (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) {
+    } else if (!title_screen_active && !showing_victory_modal && !showing_retire_modal && variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) {
         debrief_modal_open = false;
         debrief_report = undefined;
         scr_audio_play_ui("click");

@@ -154,11 +154,12 @@ if (dev_fast_boot_to_war_map && instance_exists(obj_GameManager)) {
 
 // Initialize Visual Novel Narrative Engine (Doc 51)
 scr_vn_init();
-if (!title_screen_active) {
-    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !variable_struct_exists(obj_GameManager, "has_seen_ep01")) {
+var _has_post_battle_modal = (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report)) || (variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over) || (variable_instance_exists(obj_GameManager, "pending_victory_modal") && obj_GameManager.pending_victory_modal) || (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (variable_struct_get(obj_GameManager.flagship, "under_siege") ?? false))));
+if (!title_screen_active && !_has_post_battle_modal) {
+    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && (!variable_instance_exists(obj_GameManager, "has_seen_ep01") || !obj_GameManager.has_seen_ep01)) {
         obj_GameManager.has_seen_ep01 = true;
         scr_vn_start_episode("ep_01_inauguration");
-    } else if (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_dossier && !variable_struct_exists(obj_GameManager, "has_seen_cabin_intro")) {
+    } else if (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_dossier && (!variable_instance_exists(obj_GameManager, "has_seen_cabin_intro") || !obj_GameManager.has_seen_cabin_intro)) {
         obj_GameManager.has_seen_cabin_intro = true;
         scr_vn_start_episode("ep_00_cabin_discovery");
     }

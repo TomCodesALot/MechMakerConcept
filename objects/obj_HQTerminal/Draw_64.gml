@@ -20,8 +20,9 @@ var _down = _modal_blocking ? false : _raw_down;
 
 var _sx = random_range(-crucible_shake, crucible_shake);
 
-// Check Return from rm_combat Tactical Sortie
-if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report)) {
+// Check Return from rm_combat Tactical Sortie (defer consumption if a higher-priority modal is open, except Game Over)
+var _defer_lbr_consume = (!_game_over_open && (title_screen_active || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || showing_victory_modal || showing_retire_modal));
+if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report) && !_defer_lbr_consume) {
     var _lbr = obj_GameManager.last_battle_report;
     if (_game_over_open) {
         debrief_report = undefined;
@@ -12891,7 +12892,7 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_se
 // =========================================================================
 // PHASE E1: POST-BATTLE SALVAGE & YIELD DEBRIEF CARD MODAL
 // =========================================================================
-if (debrief_modal_open && !is_undefined(debrief_report)) {
+if (debrief_modal_open && !is_undefined(debrief_report) && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active() && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal) {
     var _dr = debrief_report;
     var _dwin = variable_struct_get(_dr, "is_win") ?? false;
     var _dsec = string_upper(string(variable_struct_get(_dr, "sector_name") ?? "COMBAT SECTOR"));
@@ -12928,8 +12929,12 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
     draw_rectangle(0, 0, _db_sw, _db_sh, false);
     draw_set_alpha(1);
 
-    var _dbw = 560;
-    var _dbh = 310;
+    var _db_banter = variable_struct_get(debrief_report, "ace_banter") ?? "";
+    var _dbw = 580;
+    var _db_banter_txt = (_db_banter != "") ? ("ACE COMM // " + _db_banter) : "";
+    var _db_banter_h = (_db_banter_txt != "") ? max(20, string_height_ext(_db_banter_txt, 18, _dbw - 64)) : 0;
+    var _db_btn_off = (_db_banter_txt != "") ? (234 + _db_banter_h + 12) : 244;
+    var _dbh = _db_btn_off + 42 + 22;
     var _dbx0 = floor((_db_sw - _dbw) * 0.5);
     var _dby0 = floor((_db_sh - _dbh) * 0.5);
     var _d_col = _dwin ? make_color_rgb(255, 215, 60) : make_color_rgb(255, 110, 90);
@@ -12959,16 +12964,16 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
             ? ("* Hull Attrition: " + string(_dmg_count) + " Unit(s) Damaged (Full Repair: " + string(_rep_total_cr) + " Cr)")
             : "* Hull Attrition: All Mobile Suits at 100% Integrity");
     draw_text(_dbx0 + 32, _dby0 + 204, _hull_line);
-    var _db_banter = variable_struct_get(debrief_report, "ace_banter") ?? "";
-    if (_db_banter != "") {
+    if (_db_banter_txt != "") {
         draw_set_color(make_color_rgb(255, 220, 110));
-        draw_text_ext(_dbx0 + 32, _dby0 + 222, "ACE COMM // " + _db_banter, 16, 520);
+        draw_text_ext(_dbx0 + 32, _dby0 + 226, _db_banter_txt, 18, _dbw - 64);
     }
 
+    var _db_by = _dby0 + _db_btn_off;
     var _raw_click_db = mouse_check_button_pressed(mb_left);
     if (_dmg_count > 0) {
-        var _rep_hov = point_in_rectangle(_mx, _my, _dbx0 + 24, _dby0 + 244, _dbx0 + 334, _dby0 + 286);
-        var _cls_hov = point_in_rectangle(_mx, _my, _dbx0 + 350, _dby0 + 244, _dbx0 + 536, _dby0 + 286);
+        var _rep_hov = point_in_rectangle(_mx, _my, _dbx0 + 24, _db_by, _dbx0 + 354, _db_by + 42);
+        var _cls_hov = point_in_rectangle(_mx, _my, _dbx0 + 368, _db_by, _dbx0 + 556, _db_by + 42);
         var _can_aff = (instance_exists(obj_GameManager) && obj_GameManager.funds >= _rep_total_cr);
 
         if (_rep_hov && _raw_click_db && instance_exists(obj_GameManager)) {
@@ -12994,16 +12999,18 @@ if (debrief_modal_open && !is_undefined(debrief_report)) {
             debrief_modal_open = false;
             debrief_report = undefined;
         }
-        scr_draw_snes_button(_dbx0 + 24, _dby0 + 244, 310, 42, "[REPAIR ALL & RETURN -" + string(_rep_total_cr) + " Cr]", _rep_hov, false, _can_aff ? make_color_rgb(80, 220, 140) : make_color_rgb(160, 80, 80));
-        scr_draw_snes_button(_dbx0 + 350, _dby0 + 244, 186, 42, "[RETURN TO HQ]", _cls_hov, false, make_color_rgb(120, 180, 220));
+        scr_draw_snes_button(_dbx0 + 24, _db_by, 330, 42, "[REPAIR ALL & RETURN -" + string(_rep_total_cr) + " Cr]", _rep_hov, false, _can_aff ? make_color_rgb(80, 220, 140) : make_color_rgb(160, 80, 80));
+        scr_draw_snes_button(_dbx0 + 368, _db_by, 188, 42, "[RETURN TO HQ]", _cls_hov, false, make_color_rgb(120, 180, 220));
     } else {
-        var _ok_hov = point_in_rectangle(_mx, _my, _dbx0 + 180, _dby0 + 244, _dbx0 + 380, _dby0 + 286);
+        var _ok_bw = 240;
+        var _ok_bx = _dbx0 + floor((_dbw - _ok_bw) * 0.5);
+        var _ok_hov = point_in_rectangle(_mx, _my, _ok_bx, _db_by, _ok_bx + _ok_bw, _db_by + 42);
         if (_ok_hov && _raw_click_db) {
             scr_audio_play_ui("confirm");
             debrief_modal_open = false;
             debrief_report = undefined;
         }
-        scr_draw_snes_button(_dbx0 + 180, _dby0 + 244, 200, 42, "[REPAIR ALL & RETURN]", _ok_hov, false, make_color_rgb(80, 220, 140));
+        scr_draw_snes_button(_ok_bx, _db_by, _ok_bw, 42, "[REPAIR ALL & RETURN]", _ok_hov, false, make_color_rgb(80, 220, 140));
     }
 }
 
@@ -14631,7 +14638,7 @@ if (instance_exists(obj_GameManager) && obj_GameManager.pending_crisis_modal && 
 // =========================================================================
 // HOI4-STYLE SOL WAR LEDGER MODAL (BILLIONS POPULATION, MANPOWER & WAR SCORE)
 // =========================================================================
-if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics") && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal) {
+if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "war_demographics") && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active() && !debrief_modal_open && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal) {
     var _fm_wl = obj_FactionManager;
     draw_set_alpha(0.86); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
     var _wlw = 1040; var _wlh = 684;

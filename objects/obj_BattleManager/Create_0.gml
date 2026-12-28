@@ -1565,7 +1565,7 @@ chassis_swap_pool = [
     { id: "ms_terran_ballista_04", name: "TH-M04 Ballista", type: "ms_terran_ballista_04", move_type: "treads", default_squad: "PLATOON_3", armor: 2350, power: 11, speed: 38, sprite_asset: spr_ms_ballista_idle, desc: "Quadruped heavy fire platform designed to saturate hostile trenches from over the horizon." },
     { id: "ms_terran_ironclad_07", name: "GHA-07 Ironclad", type: "ms_terran_ironclad_07", move_type: "biped", default_squad: "PLATOON_3", armor: 2480, power: 12, speed: 45, sprite_asset: spr_ms_ironclad_idle, desc: "The legendary backbone of Earth defense, capable of surviving orbital bombardment." },
     { id: "ms_terran_centurion_02", name: "TH-C02 Centurion", type: "ms_terran_centurion_02", move_type: "biped", default_squad: "PLATOON_3", armor: 2200, power: 14, speed: 62, sprite_asset: spr_ms_centurion_idle, desc: "Aggressive shock assault unit built to smash through perimeter gates and fortified bunkers." },
-    { id: "ms_terran_siegebreaker_01", name: "TH-S01 Siegebreaker", type: "ms_terran_siegebreaker_01", move_type: "treads", default_squad: "SUPER_ACE", armor: 3400, power: 16, speed: 32, sprite_asset: spr_ms_siegebreaker_fire, desc: "Massive stationary bombardment mech used to reduce Jovian fortresses." },
+    { id: "ms_terran_siegebreaker_01", name: "TH-S01 Siegebreaker", type: "ms_terran_siegebreaker_01", move_type: "treads", default_squad: "SUPER_ACE", armor: 3400, power: 16, speed: 32, sprite_asset: spr_ms_siegebreaker_anchor, desc: "Massive stationary bombardment mech used to reduce Jovian fortresses." },
     { id: "ms_terran_titan_04", name: "TH-X04 Titan Prime", type: "ms_terran_titan_04", move_type: "biped", default_squad: "SUPER_ACE", armor: 4800, power: 25, speed: 40, sprite_asset: spr_ms_titan_proto, desc: "Super-heavy command frame fielding unmatched armor and rail weaponry." },
     // FACTION B: Outer Colony League
     { id: "ms_colony_kepler_02", name: "OC-K02 Kepler", type: "ms_colony_kepler_02", move_type: "hover", default_squad: "SUPER_ACE", armor: 1850, power: 12, speed: 70, sprite_asset: spr_ms_kepler_idle, desc: "Zero-G orbital sniper chassis equipped with long-range sensor scopes." },
@@ -5666,7 +5666,7 @@ spawn_flagship_siege_wave = function(_wave) {
     var _dmg_add = (_era <= 1) ? 0 : ((_era == 2) ? 10 : ((_era == 3) ? 22 : 35));
     var _acc_add = ((_era <= 1) ? 0 : ((_era == 2) ? 5 : ((_era == 3) ? 10 : 15))) + _diff_prof.enemy_acc_mod;
 
-    var _make_siege_unit = function(_uid, _csign, _pname, _mtype, _spr, _mv_type, _sq_type, _pc, _pr, _hp_t, _hp_a, _hp_l, _arm, _ap, _acc, _eva, _wpns, _col, _is_ace, _is_boss) {
+    var _make_siege_unit = function(_uid, _csign, _pname, _mtype, _spr, _mv_type, _sq_type, _pc, _pr, _hp_t, _hp_a, _hp_l, _arm, _ap, _acc, _eva, _wpns, _col, _is_ace, _is_boss, _fac_id = "faction_a") {
         var _hex = find_free_hull_hex(_pc, _pr);
         var _ux = iso_to_screen_x(_hex.c, _hex.r, grid_elev[_hex.c][_hex.r], cam_x, cam_y, zoom);
         var _uy = iso_to_screen_y(_hex.c, _hex.r, grid_elev[_hex.c][_hex.r], cam_x, cam_y, zoom);
@@ -5675,7 +5675,7 @@ spawn_flagship_siege_wave = function(_wave) {
             callsign: _csign,
             pilot_name: _pname,
             team: "HOSTILE",
-            faction_id: _fac_norm,
+            faction_id: _fac_id,
             mech_type: _mtype,
             chassis_id: _mtype,
             sprite_asset: _spr,
@@ -5819,7 +5819,7 @@ spawn_flagship_siege_wave = function(_wave) {
                 max(120, floor(290 * _hp_m)), max(90, floor(180 * _hp_m)), max(100, floor(200 * _hp_m)),
                 max(6, floor(14 * _arm_m)),
                 6, 72 + _acc_add, 36,
-                _w1_wpns, _livery, false, false
+                _w1_wpns, _livery, false, false, _fac_norm
             );
         }
         add_log("[OPERATION FORGE BREACH // WAVE 1] Enemy breaching torpedoes & gunships inbound on exterior hull!");
@@ -5848,7 +5848,7 @@ spawn_flagship_siege_wave = function(_wave) {
                 max(220, floor(520 * _hp_m)), max(140, floor(320 * _hp_m)), max(160, floor(360 * _hp_m)),
                 max(12, floor(24 * _arm_m)),
                 6, 80 + _acc_add, 44,
-                _w2_wpns, _livery, false, false
+                _w2_wpns, _livery, false, false, _fac_norm
             );
         }
         scr_audio_play_sfx(snd_alarm_critical, 0.9, 0.05);
@@ -5874,7 +5874,9 @@ spawn_flagship_siege_wave = function(_wave) {
 
         if (!is_undefined(_named_rv)) {
             _c_pname = _named_rv.name;
-            _c_csign = _named_rv.signature_chassis_tiers[_named_rv.era_tier] + " [" + _named_rv.callsign + "]";
+            var _rv_tiers = (variable_struct_exists(_named_rv, "signature_chassis_tiers") && is_array(_named_rv.signature_chassis_tiers) && array_length(_named_rv.signature_chassis_tiers) > 0) ? _named_rv.signature_chassis_tiers : [_c_csign];
+            var _rv_idx = clamp(variable_struct_get(_named_rv, "era_tier") ?? 0, 0, array_length(_rv_tiers) - 1);
+            _c_csign = _rv_tiers[_rv_idx] + " [" + _named_rv.callsign + "]";
             _c_pid = _named_rv.pilot_id;
             _c_rvid = _named_rv.rival_id;
             _c_is_rv = true;
@@ -5894,7 +5896,7 @@ spawn_flagship_siege_wave = function(_wave) {
             max(400, floor(920 * _hp_m)), max(250, floor(540 * _hp_m)), max(280, floor(600 * _hp_m)),
             max(18, floor(34 * _arm_m)),
             8, 90 + _acc_add, 54,
-            _w3_wpns, _livery, true, true
+            _w3_wpns, _livery, true, true, _fac_norm
         );
         _champ.pilot_id = _c_pid;
         _champ.character_id = _c_pid;
@@ -5918,7 +5920,7 @@ spawn_flagship_siege_wave = function(_wave) {
             max(220, floor(500 * _hp_m)), max(140, floor(300 * _hp_m)), max(160, floor(340 * _hp_m)),
             max(12, floor(22 * _arm_m)),
             6, 80 + _acc_add, 44,
-            _esc_wpns, _livery, false, false
+            _esc_wpns, _livery, false, false, _fac_norm
         );
 
         scr_audio_play_sfx(snd_alarm_critical, 1.0, 0.04);
@@ -8265,6 +8267,7 @@ process_flagship_siege_turn_step = function() {
             array_delete(_living_h, _pick_idx, 1);
             if (variable_struct_exists(_hu, "components") && variable_struct_exists(_hu.components, "torso")) {
                 _hu.components.torso.cur = max(0, _hu.components.torso.cur - _flak_dmg);
+                if (variable_struct_exists(_hu, "hp")) _hu.hp = _hu.components.torso.cur;
                 var _fx_x = iso_to_screen_x(_hu.grid_c, _hu.grid_r, _hu.elev, cam_x, cam_y, zoom);
                 var _fx_y = iso_to_screen_y(_hu.grid_c, _hu.grid_r, _hu.elev, cam_x, cam_y, zoom);
                 array_push(ciws_flak_fx, { tx: _fx_x, ty: _fx_y, timer: 28, max_timer: 28 });

@@ -679,6 +679,68 @@ def main():
     if len(errors) == _err_21:
         print("  [OK] docs/64 Flagship Siege, Unified Campaign Victory, 3-Tier Horizon, War-Map Feedback & obj_[$] guard verified")
 
+    # 22. Post-5a89060 Live Proton Defect Hardening Regressions (M2)
+    _err_22 = len(errors)
+    import py_compile as _py_compile
+    bp_create = open("objects/obj_BlueprintManager/Create_0.gml", encoding="utf-8").read()
+
+    # 22a. Twin spr_ms_siegebreaker_fire idle sprite bug fixed -> spr_ms_siegebreaker_anchor
+    sb_match = re.search(r'id:\s*"ms_terran_siegebreaker_01"[^\n]*', bm_create)
+    if not sb_match or "spr_ms_siegebreaker_anchor" not in sb_match.group(0) or "spr_ms_siegebreaker_fire" in sb_match.group(0):
+        errors.append("objects/obj_BattleManager/Create_0.gml: ms_terran_siegebreaker_01 catalog entry must use spr_ms_siegebreaker_anchor (not _fire)")
+    if "spr_ms_siegebreaker_fire" in bp_create:
+        errors.append("objects/obj_BlueprintManager/Create_0.gml: idle/associated sprite assignment must not reference spr_ms_siegebreaker_fire")
+    if bp_create.count("spr_ms_siegebreaker_anchor") < 2:
+        errors.append("objects/obj_BlueprintManager/Create_0.gml: expected spr_ms_siegebreaker_anchor in both timeline & canonical blueprint loops")
+
+    # 22b. campaign_victory_data save/load + legacy fallback + guarded showing_victory_modal
+    save_fn_pos = save_sys_src.find("function scr_save_game(")
+    load_fn_pos = save_sys_src.find("function scr_load_game(")
+    save_body = save_sys_src[save_fn_pos:load_fn_pos]
+    load_body = save_sys_src[load_fn_pos:]
+    if "campaign_victory_data:" not in save_body:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: scr_save_game() must serialize campaign_victory_data")
+    if "campaign_victory_data" not in load_body or "is_struct(obj_GameManager.campaign_victory_data)" not in load_body:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: scr_load_game() must restore campaign_victory_data with non-undefined fallback")
+    if "obj_HQTerminal.showing_victory_modal = (obj_GameManager.pending_victory_modal && obj_GameManager.campaign_won && is_struct(obj_GameManager.campaign_victory_data))" not in load_body:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: showing_victory_modal must require campaign_won && is_struct(campaign_victory_data)")
+
+    # 22c. _make_siege_unit explicit _fac_id parameter (no outer var _fac_norm closure)
+    if "faction_id: _fac_norm" in bm_create or "_fac_id" not in bm_create:
+        errors.append("objects/obj_BattleManager/Create_0.gml: _make_siege_unit must accept _fac_id explicitly instead of capturing outer var _fac_norm")
+
+    # 22d. has_seen_ep01 & has_seen_cabin_intro init, save/load persistence, and post-battle VN suppression
+    for req in ["has_seen_ep01 = false;", "has_seen_cabin_intro = false;"]:
+        if req not in gm_create:
+            errors.append(f"objects/obj_GameManager/Create_0.gml: missing '{req}'")
+    for req in ["has_seen_ep01:", "has_seen_cabin_intro:"]:
+        if req not in save_body:
+            errors.append(f"scripts/scr_save_system/scr_save_system.gml: scr_save_game() missing '{req}'")
+    for req in ['variable_struct_exists(_gs, "has_seen_ep01")', 'variable_struct_exists(_gs, "has_seen_cabin_intro")']:
+        if req not in load_body:
+            errors.append(f"scripts/scr_save_system/scr_save_system.gml: scr_load_game() missing '{req}'")
+    if "_has_post_battle_modal" not in hq_create or "!obj_GameManager.has_seen_ep01" not in hq_create:
+        errors.append("objects/obj_HQTerminal/Create_0.gml: must guard ep_01_inauguration/ep_00 with !_has_post_battle_modal and !obj_GameManager.has_seen_ep01")
+    if "_deb_blk" not in hq_step or "_gm_blk" not in hq_step:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: VN auto-triggers must guard against debrief/victory/siege/gameover modals (_deb_blk && _gm_blk)")
+    else:
+        gm_blk_m = re.search(r'var\s+_gm_blk\s*=\s*[^\n;]+;', hq_step)
+        if not gm_blk_m or "last_battle_report" not in gm_blk_m.group(0) or "pending_victory_modal" not in gm_blk_m.group(0):
+            errors.append("objects/obj_HQTerminal/Step_0.gml: _gm_blk must include both last_battle_report and pending_victory_modal to prevent frame-0 VN/Debrief overlap")
+
+    # 22e. Live Proton Flagship Siege & Horizon harness exists and compiles cleanly
+    proton_harness = os.path.join("tools", "qa_live_proton_flagship_siege_and_horizon.py")
+    if not os.path.exists(proton_harness):
+        errors.append(f"Missing live Proton harness: {proton_harness}")
+    else:
+        try:
+            _py_compile.compile(proton_harness, doraise=True)
+        except Exception as _pce:
+            errors.append(f"{proton_harness}: py_compile failed: {_pce}")
+
+    if len(errors) == _err_22:
+        print("  [OK] Post-5a89060 M2 regressions (siegebreaker_anchor, campaign_victory_data, _fac_id, has_seen_ep01/cabin, Proton harness) verified")
+
     if errors:
         print("\nRELEASE READINESS FAILED:")
         for e in errors:

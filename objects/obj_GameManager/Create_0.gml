@@ -581,6 +581,8 @@ has_completed_prologue = false;
 prologue_active = false;
 pending_sector_defense = undefined;
 has_completed_intro = false;
+has_seen_ep01 = false;
+has_seen_cabin_intro = false;
 foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
 has_calibrated_foundry = false;
 foundry_variants = []; // Saved custom blueprint variants inheriting from foundry_lineage
