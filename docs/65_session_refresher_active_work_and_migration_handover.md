@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 4.4.0 (Updated 2026-12-27 — Branch: `master` @ `5a89060` + Live Proton Flagship Siege, Campaign Horizon & Hardening Pass)  
+**Document Version:** 4.5.0 (Updated 2026-12-28 — Branch: `master` @ `fe1dfbf`)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -21,7 +21,7 @@
 >
 > See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 for full sidecar specs and [`docs/73_autonomous_polish_backlog.md`](./73_autonomous_polish_backlog.md) for the live ticket queue!
 
-### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `5a89060` + Live Proton Hardening)
+### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `fe1dfbf`)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
    * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
 2. **`ad67cc6` — GBA-SRW Combat Juice (`obj_BattleManager`):**
@@ -75,6 +75,10 @@
      4. Initialized `has_seen_ep01 = false; has_seen_cabin_intro = false;` in `obj_GameManager/Create_0.gml`, fixed `variable_struct_exists` -> `variable_instance_exists` checks in `obj_HQTerminal/Create_0.gml`, and suppressed VN triggers (`ep_01_inauguration`, `ep_00_cabin_discovery`, `ep_foundry_calibration`, `ep_syndicate_standdown`, `pending_memorial_wake`) while post-battle debrief, siege, game-over, or victory modals are active (`obj_HQTerminal/{Create_0,Step_0}.gml`).
      5. Dynamically sized `debrief_modal_open` (`_dbw = 580`, `_dbh`, `_db_by`) from wrapped `ACE COMM // ...` height in `obj_HQTerminal/Draw_64.gml` so banter never overlaps `[REPAIR ALL & RETURN]`.
      6. Widened and centered `[PROCEED TO HQ COMMAND TERMINAL]` (`_btn_p_w = max(380, string_width(...) + 40)`) in `obj_BattleManager/Draw_64.gml`.
+12. **`[Machine-B]` `fe1dfbf` — Operation Clean Crucible & Iron Vanguard 1.0 RC2 (`A-001..A-028`, `19/19` QA + Live Proton `DISPLAY=:0` Pass):**
+   * Resolved all 28 `[LANE-A]` RC2 backlog tickets (`A-001..A-028`) across Engine/Economy/Persistence/Audio (`obj_GameManager`, `obj_FactionManager`, `scr_territory_war_system.gml`, `scr_save_system.gml`, `narrative_events.json` mirrors, `rm_init/RoomCreationCode.gml`, `obj_AudioManager`), Tactical Combat/Flagship Siege (`obj_BattleManager`), HQ Terminal/Crucible/Calibration/Intel Wire (`obj_HQTerminal`), and Test/Sim alignment (`tools/*.py`, including `tools/test_rc2_gate2_regressions.py`).
+   * **Verification:** Gate 1 (`19/19` QA suites + `367/367` sprites + all 8 `[GML CHECK]` anomalies fixed + `[RC2 CHECK]`/`[RC2 AUDIT]` passing) and Gate 2 (`3` Reviewer shards `[APPROVED]` + Challenger 1 regressions + Challenger 2 clean Proton `GMAssetCompiler.exe` `COMPILE_EXIT=0` & live `Runner.exe` `DISPLAY=:0` Scenarios A-D `0` errors).
+   * **Next Active Sprint (`4bf93fe` + `C-004`):** `[Machine-C]` landed `4bf93fe` (*Railroad Tycoon* Competitor AI Antagonist spec `docs/75_competitor_antagonist_tycoon_spec.md` + `tools/sim_competitor_ai.py` + `A-029..A-033`), and `C-004` is now **UNBLOCKED** for `[Machine-C]`'s post-fix Blind-Tester Re-Audit while `[LANE-A]` queues `A-029..A-033`.
 
 ### 🧱 Earlier Shipped Beta / 1.0 Foundations (Already Live on `master`)
 * **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Crucible Alchemy:** Full cold-boot Title Screen (`dev_fast_boot_to_war_map = false`), `0` starting mechs → Cold-Start Crucible → Bay 1 assembly → Pirate Boarding Defense → 3-way Superpower Trial summon; plus Discovery Codex `[RE-COOK]`, 4 Quench Baths, 118-Element Rare Dopants, Stat-Threshold Trait Synthesizer, Custom Naming, Patent Royalties, and 3 Spec Tenders (`scr_save_system` persistent).
@@ -134,7 +138,7 @@
 /usr/bin/python3 tools/test_milestone_53_dramatis_personae_and_bible.py && \
 /usr/bin/python3 tools/sim_difficulty_balance.py
 ```
-*(For repeatable live Proton `DISPLAY=:0` verification of Map 24 Flagship Siege, Campaign Horizon, War-Map Rollouts, and Unified Victory save/load, run `/usr/bin/python3 tools/qa_live_proton_flagship_siege_and_horizon.py` against the compiled `MechMakerConcept.win`.)*
+*(For repeatable live Proton `DISPLAY=:0` verification of Map 24 Flagship Siege, Campaign Horizon, War-Map Rollouts, and Unified Victory save/load, run `/usr/bin/python3 tools/qa_live_proton_flagship_siege_and_horizon.py` against the compiled `MechMakerConcept.win`. Four additional RC2 & Competitor AI checks extend this baseline to `19/19`: `tools/test_competitor_rd_timeline_and_events.py`, `tools/sim_economy_pacing.py`, `tools/test_rc2_gate2_regressions.py`, and `tools/sim_competitor_ai.py`.)*
 
 ---
 
