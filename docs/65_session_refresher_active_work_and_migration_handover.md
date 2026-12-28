@@ -1,5 +1,5 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 4.5.0 (Updated 2026-12-28 — Branch: `master` @ `fe1dfbf`)  
+**Document Version:** 4.6.0 (Updated 2026-12-28 — Branch: `master` @ `acf5db7`)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
@@ -21,7 +21,7 @@
 >
 > See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 for full sidecar specs and [`docs/73_autonomous_polish_backlog.md`](./73_autonomous_polish_backlog.md) for the live ticket queue!
 
-### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `fe1dfbf`)
+### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `acf5db7`)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
    * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
 2. **`ad67cc6` — GBA-SRW Combat Juice (`obj_BattleManager`):**
@@ -79,6 +79,10 @@
    * Resolved all 28 `[LANE-A]` RC2 backlog tickets (`A-001..A-028`) across Engine/Economy/Persistence/Audio (`obj_GameManager`, `obj_FactionManager`, `scr_territory_war_system.gml`, `scr_save_system.gml`, `narrative_events.json` mirrors, `rm_init/RoomCreationCode.gml`, `obj_AudioManager`), Tactical Combat/Flagship Siege (`obj_BattleManager`), HQ Terminal/Crucible/Calibration/Intel Wire (`obj_HQTerminal`), and Test/Sim alignment (`tools/*.py`, including `tools/test_rc2_gate2_regressions.py`).
    * **Verification:** Gate 1 (`19/19` QA suites + `367/367` sprites + all 8 `[GML CHECK]` anomalies fixed + `[RC2 CHECK]`/`[RC2 AUDIT]` passing) and Gate 2 (`3` Reviewer shards `[APPROVED]` + Challenger 1 regressions + Challenger 2 clean Proton `GMAssetCompiler.exe` `COMPILE_EXIT=0` & live `Runner.exe` `DISPLAY=:0` Scenarios A-D `0` errors).
    * **Next Active Sprint (`4bf93fe` + `C-004`):** `[Machine-C]` landed `4bf93fe` (*Railroad Tycoon* Competitor AI Antagonist spec `docs/75_competitor_antagonist_tycoon_spec.md` + `tools/sim_competitor_ai.py` + `A-029..A-033`), and `C-004` is now **UNBLOCKED** for `[Machine-C]`'s post-fix Blind-Tester Re-Audit while `[LANE-A]` queues `A-029..A-033`.
+13. **`[Machine-B]` `acf5db7` — Railroad Tycoon Competitor AI Antagonist (`A-029..A-033`, `C-005`) & `C-004` Re-Audit (`21/21` QA + Live Proton `DISPLAY=:0` Pass):**
+   * **End-to-End Competitor AI Antagonist System (`A-029..A-033`):** Implemented the per-turn 5-stance AI decision loop (`CLAIM_NODE`, `UNDERCUT_TENDER`, `STEAL_TECH`, `ROLLOUT_MS`, `SABOTAGE_RIVAL`) with `alpha_player(t, D)` scaling (`STORY`/`STANDARD`/`IRONMAN`), `100%` zero-sum Sol market pool conservation (`reconcile_market_share_pool()` / `transfer_market_share()`), 20-node `owner_id`/`CORP_CONTROLLED`/`DESTROYED` mining race preserving `ACTIVE_MINING` + resource-denial scarcity surcharges + restored `war_map_mode == 1` `[MINING (20)]` UI, 3-way non-destructive blueprint/alloy espionage + `player_rd_freeze_turns` + Counter-Espionage Raid + `obj_NemesisManager` `faction_a..d` mapping, `node_distress_mult` + `51%` trial veto/edge + Path A (`51%`/`100%`) & Path B (`can_launch_hq_strike`, `launch_hq_strike_battle`, `execute_corporate_hq_strike`, `60%/40%` redistribution) with unified `!is_eliminated` gates, `datafiles/competitor_ai_lore.json` `.yyp` bundling & HQ Stock Exchange/Intel Wire wiring, and `scr_save_system.gml` persistence + legacy isolation (`reset_rival_corporations_baseline()`).
+   * **`C-004` & `C-005` Verified:** Fixed `skip_tutorial()` `part_composition` (`a022_skip_tutorial_part_composition=True`, `15/15` `[RC2 AUDIT]` + `10/10` `[RC2 CHECK]`), extended `tools/sim_competitor_ai.py` with `verify_live_gml_competitor_contracts()`, and added `tools/test_competitor_ai_antagonist.py` (including 4 Gate 2 defect regressions).
+   * **Verification:** Gate 1 (`21/21` QA suites + `367/367` sprites, wiped `GMS2CACHE/MechMakerC_8956F5AE`, Proton `GMAssetCompiler.exe` `COMPILE_EXIT=0`, live Proton `Runner.exe` `qa_live_proton_flagship_siege_and_horizon.py` + Competitor AI Stock Exchange/Mining/HQ Strike smoke check `0` Code Errors) and Gate 2 (`2` Reviewer shards `[APPROVED]` + Final Challenger `[APPROVED]`). All `A-029..A-033`, `C-004`, and `C-005` tickets marked `DONE:acf5db7` in `docs/73`.
 
 ### 🧱 Earlier Shipped Beta / 1.0 Foundations (Already Live on `master`)
 * **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Crucible Alchemy:** Full cold-boot Title Screen (`dev_fast_boot_to_war_map = false`), `0` starting mechs → Cold-Start Crucible → Bay 1 assembly → Pirate Boarding Defense → 3-way Superpower Trial summon; plus Discovery Codex `[RE-COOK]`, 4 Quench Baths, 118-Element Rare Dopants, Stat-Threshold Trait Synthesizer, Custom Naming, Patent Royalties, and 3 Spec Tenders (`scr_save_system` persistent).
