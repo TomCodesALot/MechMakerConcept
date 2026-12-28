@@ -1,0 +1,638 @@
+#!/usr/bin/env python3
+"""
+Headless Turn 1 -> Turn 30 & Era 0 -> Era 4 / NG+ Economy & Pacing Simulation
+for MechMakerConcept.
+
+Inspects & verifies live GML constants from:
+  - objects/obj_GameManager/Create_0.gml
+  - objects/obj_FactionManager/Create_0.gml
+  - objects/obj_HQTerminal/Create_0.gml
+  - objects/obj_HQTerminal/Draw_64.gml
+  - scripts/scr_alloy_discovery_codex/scr_alloy_discovery_codex.gml
+  - scripts/scr_territory_war_system/scr_territory_war_system.gml
+
+Audits:
+  1. Rare Dopants & Crucible Metallurgy (Spec Tenders, Patent Royalties, Drill yields)
+  2. Turn 1 -> Turn 30 Economy Curve across STORY / STANDARD / IRONMAN
+  3. Procurement Trial Offers, Compliance Audits, Arms Race & Embargoes
+  4. Era 0 -> Era 4 Progression, Flagship Upgrade Sink & NG+ Legacy Vault Transition
+"""
+
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def read_text(rel_path):
+    with open(os.path.join(ROOT, rel_path), "r", encoding="utf-8", errors="ignore") as f:
+        return f.read()
+
+
+def extract_gml_function_body(src, fn_name):
+    m = re.search(rf'\b{re.escape(fn_name)}\s*=\s*function\s*\([^)]*\)\s*\{{', src)
+    if not m:
+        m = re.search(rf'\bfunction\s+{re.escape(fn_name)}\s*\([^)]*\)\s*\{{', src)
+    if not m:
+        return None
+    depth = 1
+    i = m.end()
+    while i < len(src) and depth > 0:
+        if src[i] == "{":
+            depth += 1
+        elif src[i] == "}":
+            depth -= 1
+        i += 1
+    return src[m.end():i - 1]
+
+
+def parse_gml_economy_constants():
+    gm = read_text("objects/obj_GameManager/Create_0.gml")
+    fm = read_text("objects/obj_FactionManager/Create_0.gml")
+    hq_c = read_text("objects/obj_HQTerminal/Create_0.gml")
+    hq_d64 = read_text("objects/obj_HQTerminal/Draw_64.gml")
+    codex = read_text("scripts/scr_alloy_discovery_codex/scr_alloy_discovery_codex.gml")
+    terr = read_text("scripts/scr_territory_war_system/scr_territory_war_system.gml")
+
+    # 1. Difficulty profiles
+    prof_body = extract_gml_function_body(gm, "get_difficulty_profile")
+    assert prof_body is not None, "Missing get_difficulty_profile()"
+    profiles = {}
+    for preset in ("STORY", "IRONMAN", "STANDARD"):
+        if preset != "STANDARD":
+            pm = re.search(rf'"{preset}"[\s\S]*?return\s*\{{([^}}]*)\}}', prof_body)
+            assert pm is not None, f"Missing {preset} profile"
+            blk = pm.group(1)
+        else:
+            all_rets = re.findall(r'return\s*\{([^}]*)\}', prof_body)
+            assert all_rets, "Missing STANDARD profile"
+            blk = all_rets[-1]
+        pdict = {}
+        for k in ("start_credits", "start_tungsten_bonus", "start_tritium_bonus",
+                  "payout_mult", "salvage_mult", "repair_cost_mult", "upkeep_mult"):
+            km = re.search(rf'\b{k}\s*:\s*(-?\d+(?:\.\d+)?)', blk)
+            assert km is not None, f"Missing {k} in {preset}"
+            pdict[k] = float(km.group(1))
+        profiles[preset] = pdict
+
+    # 2. Spec tenders
+    m_tend = re.search(r'alloy_spec_tenders\s*=\s*\[([\s\S]*?)\];', gm)
+    assert m_tend is not None, "Missing alloy_spec_tenders"
+    tenders = []
+    for tm in re.finditer(
+        r'id:\s*"([^"]+)"[\s\S]*?fac_id:\s*"([^"]+)"[\s\S]*?title:\s*"([^"]+)"[\s\S]*?req_trait:\s*"([^"]+)"[\s\S]*?req_qty:\s*(\d+)[\s\S]*?pay:\s*(\d+)[\s\S]*?rep:\s*(\d+)[\s\S]*?bonus_dopant:\s*"([^"]+)"',
+        m_tend.group(1),
+    ):
+        tenders.append({
+            "id": tm.group(1),
+            "fac_id": tm.group(2),
+            "title": tm.group(3),
+            "req_trait": tm.group(4),
+            "req_qty": int(tm.group(5)),
+            "pay": int(tm.group(6)),
+            "rep": int(tm.group(7)),
+            "bonus_dopant": tm.group(8),
+        })
+    assert len(tenders) == 3, f"Expected 3 alloy_spec_tenders, found {len(tenders)}"
+
+    # 3. Forge upgrade specs (Lv.1..5)
+    forge_body = extract_gml_function_body(gm, "get_forge_upgrade_spec")
+    assert forge_body is not None, "Missing get_forge_upgrade_spec()"
+    forge_specs = {}
+    for fm_m in re.finditer(
+        r'case\s+(\d+):\s*return\s*\{[^}]*cost_cr:\s*(\d+),\s*w:\s*(\d+),\s*c:\s*(\d+),\s*tr:\s*(\d+),\s*fx:\s*(\d+)',
+        forge_body,
+    ):
+        forge_specs[int(fm_m.group(1))] = {
+            "cost_cr": int(fm_m.group(2)),
+            "w": int(fm_m.group(3)),
+            "c": int(fm_m.group(4)),
+            "tr": int(fm_m.group(5)),
+            "fx": int(fm_m.group(6)),
+        }
+    assert len(forge_specs) == 5, f"Expected 5 forge tiers, got {len(forge_specs)}"
+
+    # 4. Starting Kepler Haven daily credits
+    m_kep = re.search(r'space_kepler_haven\s*=\s*\{[\s\S]*?daily_credits:\s*(\d+)[\s\S]*?daily_materials:\s*(\d+)', terr)
+    assert m_kep is not None, "Could not parse space_kepler_haven in scr_territory_war_system.gml"
+    kepler_daily_cr = int(m_kep.group(1))
+    kepler_daily_mats = int(m_kep.group(2))
+
+    # 5. Patent royalty rates in Draw_64.gml
+    m_pat_spec = re.search(r'alloy_patent_royalties\s*\+=\s*(\d+);', hq_d64)
+    all_pat_adds = [int(x) for x in re.findall(r'alloy_patent_royalties\s*\+=\s*(\d+);', hq_d64)]
+    assert len(all_pat_adds) >= 2, "Expected codex license (+8k) and spec patent (+4k) royalty adds"
+
+    # 6. Drill dopant probabilities in obj_HQTerminal/Create_0.gml
+    quench_body = extract_gml_function_body(hq_c, "crucible_resolve_quench")
+    assert quench_body is not None, "Missing crucible_resolve_quench()"
+    m_dop = re.search(r'_dop_chance\s*=\s*_is_rich_orbit\s*\?\s*(\d+)\s*:\s*(\d+)', quench_body)
+    assert m_dop is not None, "Missing _dop_chance in crucible_resolve_quench()"
+    dop_rich_pct = int(m_dop.group(1))
+    dop_earth_pct = int(m_dop.group(2))
+
+    # 7. Mass production contracts & Flagship upgrade sums
+    mp_contracts = {}
+    for fid in ("faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"):
+        mm = re.search(
+            rf'{fid}\s*:\s*\{{[\s\S]*?licensing_bounty:\s*(\d+)[\s\S]*?royalty_per_turn:\s*(\d+)[\s\S]*?req_armor:\s*(\d+)[\s\S]*?req_power:\s*(\d+)',
+            fm,
+        )
+        assert mm is not None, f"Missing mass_production_contracts.{fid}"
+        mp_contracts[fid] = {
+            "bounty": int(mm.group(1)),
+            "royalty": int(mm.group(2)),
+            "req_armor": int(mm.group(3)),
+            "req_power": int(mm.group(4)),
+        }
+
+    # 8. Static GML anomaly checks across the 3 files
+    anomalies = {}
+    # 8a. turn_count typo in evaluate_flagship_turn
+    ef_body = extract_gml_function_body(gm, "evaluate_flagship_turn")
+    anomalies["sigint_turn_count_undeclared"] = ("turn_count" in ef_body and "turn_count" not in gm.split("evaluate_flagship_turn")[0])
+
+    # 8b. count_faction_sectors / check_and_advance_faction_crises treating territory_database struct as array
+    cfs_body = extract_gml_function_body(gm, "count_faction_sectors")
+    cafc_body = extract_gml_function_body(gm, "check_and_advance_faction_crises")
+    anomalies["territory_db_array_length_on_struct"] = (
+        "array_length(_db)" in (cfs_body or "") and "var _db = {};" in terr
+    )
+    anomalies["crisis_unconditional_turn_trigger"] = (
+        "current_turn >= 14" in (cafc_body or "") and "current_turn >= 16" in (cafc_body or "")
+    )
+
+    # 8c. get_faction_demand_mult / get_faction_royalty_mult dead code
+    all_gml_hits_demand = len(re.findall(r'\bget_faction_demand_mult\b', gm + fm + hq_c + hq_d64 + terr))
+    all_gml_hits_royalty = len(re.findall(r'\bget_faction_royalty_mult\b', gm + fm + hq_c + hq_d64 + terr))
+    anomalies["unused_war_demand_mult"] = (all_gml_hits_demand <= 1)
+    anomalies["unused_war_royalty_mult"] = (all_gml_hits_royalty <= 1)
+
+    # 8d. Spec tender text vs codex threshold (1400 vs 1450)
+    anomalies["tender_armor_label_mismatch"] = (
+        "Armor >= 1400" in tenders[0]["title"] and "_armor_rating >= 1450" in codex
+    )
+
+    # 8e. Spec tender payout ignores difficulty payout_mult
+    tender_block = hq_d64[hq_d64.find("alloy_spec_tenders"):hq_d64.find("alloy_spec_tenders") + 2800]
+    anomalies["tender_ignores_payout_mult"] = ("add_funds(_td.pay)" in tender_block and "payout_mult" not in tender_block)
+
+    # 8f. Compliance audit req_armor * 6 vs variant armor
+    audit_body = extract_gml_function_body(gm, "evaluate_foundry_audit")
+    anomalies["audit_armor_x6_vs_incumbent_x10"] = (
+        "(_mp.req_armor ?? 150) * 6" in (audit_body or "") and "_mpc.req_armor * 10" in fm
+    )
+
+    # 8g. End turn daily retainer ignores territory_database struct check (good) vs kepler_daily_cr
+    anomalies["kepler_daily_cr"] = kepler_daily_cr
+
+    return {
+        "profiles": profiles,
+        "tenders": tenders,
+        "forge_specs": forge_specs,
+        "kepler_daily_cr": kepler_daily_cr,
+        "kepler_daily_mats": kepler_daily_mats,
+        "patent_adds": all_pat_adds,
+        "dop_rich_pct": dop_rich_pct,
+        "dop_earth_pct": dop_earth_pct,
+        "mp_contracts": mp_contracts,
+        "anomalies": anomalies,
+    }
+
+
+def analyze_alloy_codex_and_tenders():
+    """Python mirror of scr_alloy_discovery_analyze() to check if Spec Tenders are solvable without dopants."""
+    def sim_alloy(w, c, tr, fx, temp, press, method, dopant="", purity=1.0):
+        tot = w + c + tr + fx
+        if tot <= 0:
+            return None
+        parts = [("tungsten", w), ("silica", c), ("tritium", tr), ("flux", fx)]
+        sum_ten = sum_melt = sum_dens = sum_cond = 0.0
+        c_rat = v_rat = f_rat = 0.0
+        for name, q in parts:
+            if q <= 0:
+                continue
+            frac = q / tot
+            if name == "tungsten":
+                ten, melt, dens, cond = 1510.0, 3422.0, 19.3, 173.0
+            elif name == "silica":
+                ten, melt, dens, cond = 1800.0, 3550.0, 2.3, 140.0
+                c_rat += frac
+            elif name == "tritium":
+                ten, melt, dens, cond = 50.0, 50.0, 0.5, 280.0
+                v_rat += frac
+            else:
+                ten, melt, dens, cond = 450.0, 1520.0, 4.8, 120.0
+                f_rat += frac
+            sum_ten += ten * frac
+            sum_melt += melt * frac
+            sum_dens += dens * frac
+            sum_cond += cond * frac
+
+        # Failure checks
+        if v_rat > 0.35 and f_rat < 0.15 and temp > 3500:
+            return {"fail": True}
+        if c_rat > 0.40 and press < 1500:
+            return {"fail": True}
+        if temp > sum_melt + 1400 and f_rat < 0.10:
+            return {"fail": True}
+
+        press_f = max(0.0, min(1.4, press / 8000.0))
+        arm = int(sum_ten * (1.0 + press_f * 0.35))
+        therm = max(10.0, min(95.0, sum_cond * 0.32))
+        dens = sum_dens
+        supercon = max(0.0, min(2.5, (v_rat * 1.5 + f_rat * 2.0) * (press / 6000.0)))
+        stealth = max(0.0, min(0.50, c_rat * 0.45))
+
+        m_tag = "OIL"
+        if method == "MAGNETIC_PULSE":
+            arm = int(arm * 1.18)
+            therm *= 1.12
+            supercon = min(2.5, supercon + 0.25)
+            stealth = min(0.55, stealth + 0.18)
+            m_tag = "MAG"
+        elif method == "PLASMA_ANNEAL":
+            therm *= 1.32
+            supercon = min(2.5, supercon + 0.22)
+        elif method == "CRYO_LN2":
+            dens = max(1.2, dens * 0.80)
+            supercon = min(2.5, supercon + 0.35)
+            stealth = min(0.55, stealth + 0.08)
+        else:
+            arm = int(arm * 1.20)
+            dens += 0.6
+
+        d_tag = ""
+        if dopant in ("mat_076_os",):
+            arm += 320; dens += 2.8; d_tag = "OS"
+        elif dopant in ("mat_002_he",):
+            dens = max(1.1, dens * 0.72); therm += 10.0; d_tag = "LT"
+        elif dopant in ("mat_060_nd",):
+            supercon = min(2.5, supercon + 0.55); therm += 12.0; d_tag = "SC"
+
+        arm = int(arm * purity)
+        supercon = round(min(2.5, supercon * purity), 2)
+        dens = round(dens, 1)
+
+        traits = []
+        if arm >= 1450 or d_tag == "OS":
+            traits.append("KINETIC_RICOCHET")
+        if dens <= 4.5 or d_tag == "LT":
+            traits.append("FEATHERWEIGHT_VERNIER")
+        if supercon >= 1.15 or d_tag == "SC":
+            traits.append("BEAM_AMPLIFIER")
+        return {"fail": False, "arm": arm, "dens": dens, "sc": supercon, "traits": traits}
+
+    # Test Tier-1 Crucible limits (max 3000C, 2000 PSI) vs Tier-2 (5000C, 10000 PSI) without dopants
+    solvable_t1 = {"KINETIC_RICOCHET": False, "FEATHERWEIGHT_VERNIER": False, "BEAM_AMPLIFIER": False}
+    solvable_t2 = {"KINETIC_RICOCHET": False, "FEATHERWEIGHT_VERNIER": False, "BEAM_AMPLIFIER": False}
+    for w in range(0, 5):
+        for c in range(0, 5):
+            for tr in range(0, 4):
+                for fx in range(0, 4):
+                    if w + c + tr + fx == 0 or w + c + tr + fx > 6:
+                        continue
+                    for method in ("OIL_QUENCH", "CRYO_LN2", "PLASMA_ANNEAL", "MAGNETIC_PULSE"):
+                        r1 = sim_alloy(w, c, tr, fx, 2400, 1800, method, "", 1.0)
+                        if r1 and not r1["fail"]:
+                            for t in r1["traits"]:
+                                if t in solvable_t1:
+                                    solvable_t1[t] = True
+                        r2 = sim_alloy(w, c, tr, fx, 3200, 7500, method, "", 1.10)
+                        if r2 and not r2["fail"]:
+                            for t in r2["traits"]:
+                                if t in solvable_t2:
+                                    solvable_t2[t] = True
+
+    return {
+        "solvable_t1_no_dopant": solvable_t1,
+        "solvable_t2_no_dopant": solvable_t2,
+    }
+
+
+def simulate_turn_1_to_30_economy(preset, prof, consts):
+    """Simulate realistic Turn 1 -> Turn 30 player progression for economy & pacing."""
+    funds = prof["start_credits"]
+    tung = 25 + prof["start_tungsten_bonus"]
+    sic = 40
+    flux = 12
+    trit = 8 + prof["start_tritium_bonus"]
+    alloys_vanguard = 12
+
+    num_mechs = 1  # unit_ironclad_01 (+1 finishes Turn 6)
+    assembly_lines = 1
+    forge_lv = 0
+    crucible_tier = 1
+    pmc_sectors = 1  # space_kepler_haven (48,000 Cr/turn + 4 SiC + 1 Tritium)
+    pmc_pct = 5.0
+    patent_royalties = 0
+    mp_contracts_active = 0
+    mp_royalty_income_total = 0
+    patent_income_total = 0
+    sector_income_total = 0
+    sortie_income_total = 0
+    tender_income_total = 0
+    flagship_upgrades_bought = 0
+    flagship_spend_total = 0
+
+    # Active Mining Node C-14: +4W, +3C/turn
+    # Scheduled player actions across 30 turns:
+    # - Sorties on Turns 2, 5, 8, 11, 14, 17, 20, 23, 26, 29 (every 3 turns; captures 1 sector on T8, T14, T20, T26 -> up to 5 sectors)
+    # - Upgrades Forge Lv.1..5 as soon as affordable
+    # - Files 2 alloy patents (T6 & T12: 10k Cr -> +4k/T each, plus 1 Codex License T15: +110k + 8k/T)
+    # - Wins 1st Procurement Trial at Turn 13 (Terran 1.8M Cr bounty + 45k/T scaling royalty) and 2nd at Turn 22 (Colony 2.1M Cr + 52k/T)
+    # - Buys Flagship upgrades (T2 -> T3 -> T4) when affordable
+
+    min_funds = funds
+    era_reached = 0
+    turn_snapshots = {}
+    forge_specs = consts["forge_specs"]
+    tenders = consts["tenders"]
+    tenders_done = set()
+
+    for turn in range(1, 31):
+        if turn == 2:
+            era_reached = 1  # First MS deployed
+        elif turn == 12:
+            era_reached = 2
+        elif turn == 26:
+            era_reached = 3
+
+        # 1. Strategic upgrades during turn
+        while forge_lv < 5:
+            sp = forge_specs[forge_lv + 1]
+            if funds >= sp["cost_cr"] + 15000 and tung >= sp["w"] and sic >= sp["c"] and trit >= sp["tr"] and flux >= sp["fx"]:
+                funds -= sp["cost_cr"]
+                tung -= sp["w"]; sic -= sp["c"]; trit -= sp["tr"]; flux -= sp["fx"]
+                forge_lv += 1
+                if forge_lv >= 4:
+                    crucible_tier = 3
+                elif forge_lv >= 2:
+                    crucible_tier = 2
+            else:
+                break
+
+        # Patent registration / Codex licensing milestones
+        if turn == 6 and funds >= 10000:
+            funds -= 10000
+            patent_royalties += 4000
+        if turn == 12 and funds >= 10000:
+            funds -= 10000
+            patent_royalties += 4000
+        if turn == 15:
+            # Codex License (Tier 2 alloy: 85k + 2*25k = 135k upfront + 8k/T)
+            lic_pay = 135000
+            funds += lic_pay
+            patent_royalties += 8000
+
+        # Spec Tenders (if Crucible >= 2 on T10 / T16 / T21)
+        if turn == 10 and "t_colony_light" not in tenders_done:
+            tenders_done.add("t_colony_light")
+            funds += tenders[1]["pay"]
+            tender_income_total += tenders[1]["pay"]
+        if turn == 16 and forge_lv >= 2 and "t_terran_armor" not in tenders_done:
+            tenders_done.add("t_terran_armor")
+            funds += tenders[0]["pay"]
+            tender_income_total += tenders[0]["pay"]
+        if turn == 21 and forge_lv >= 2 and "t_zai_beam" not in tenders_done:
+            tenders_done.add("t_zai_beam")
+            funds += tenders[2]["pay"]
+            tender_income_total += tenders[2]["pay"]
+
+        # Procurement Trials (realistic Era 2 wins at Turn 13 and Turn 22)
+        if turn == 13:
+            bounty = round(consts["mp_contracts"]["faction_a"]["bounty"] * prof["payout_mult"])
+            funds += bounty
+            mp_contracts_active += 1
+        if turn == 22:
+            bounty = round(consts["mp_contracts"]["faction_b"]["bounty"] * prof["payout_mult"])
+            funds += bounty
+            mp_contracts_active += 1
+
+        # Buy Flagship upgrades (avg T2 ~230k, T3 ~570k) when treasury > 400k buffer
+        while flagship_upgrades_bought < 8 and funds >= 450000:
+            cost = 230000 if flagship_upgrades_bought < 4 else 570000
+            if funds >= cost + 150000:
+                funds -= cost
+                flagship_spend_total += cost
+                flagship_upgrades_bought += 1
+            else:
+                break
+
+        # Tactical Sorties every 3 turns
+        if turn in (2, 5, 8, 11, 14, 17, 20, 23, 26, 29):
+            trit = max(0, trit - max(1, min(4, num_mechs) // 2))
+            base_pay = 120000 if era_reached <= 1 else (180000 if era_reached == 2 else 260000)
+            pay = int(base_pay * prof["payout_mult"])
+            rep_cost = int(0.25 * 45000 * prof["repair_cost_mult"]) * min(4, num_mechs)
+            funds += (pay - rep_cost)
+            sortie_income_total += pay
+            tung += int((20 if era_reached <= 1 else 30) * prof["salvage_mult"])
+            alloys_vanguard += int((3 if era_reached <= 1 else 4) * prof["salvage_mult"])
+            if turn in (8, 14, 20, 26):
+                pmc_sectors += 1
+                pmc_pct = min(60.0, pmc_pct + 4.0)
+
+        # End Turn (matches obj_GameManager.end_turn exact logic)
+        if patent_royalties > 0:
+            ppay = round(patent_royalties * prof["payout_mult"])
+            funds += ppay
+            patent_income_total += ppay
+
+        daily_retainer = 1200 + int(pmc_pct * 450)
+        salaries = 220 + 190 + 180 + 160
+        fleet_upkeep = int(num_mechs * 350 * prof["upkeep_mult"])
+        maint = int((150 + (assembly_lines - 1) * 75) * prof["upkeep_mult"]) + fleet_upkeep
+        funds += (daily_retainer - salaries - maint)
+
+        # Mining node C-14
+        tung += 4
+        sic += 3
+
+        # Turn 6 factory rollout
+        if turn == 6:
+            num_mechs += 1
+
+        # Daily Territory Logistics (space_kepler_haven + captured sectors)
+        sec_cr = consts["kepler_daily_cr"] + max(0, pmc_sectors - 1) * 42000
+        funds += sec_cr
+        sector_income_total += sec_cr
+        sic += 4 * pmc_sectors
+        trit += 1 * pmc_sectors
+
+        # Mass Production Royalties (after 2-turn tooling)
+        if turn >= 15 and mp_contracts_active >= 1:
+            # unit_mult grows from 1.0 -> 5.0 over ~12 turns
+            units_a = min(250, 50 + (turn - 15) * 17)
+            um_a = max(1.0, units_a / 50.0)
+            roy_a = round(consts["mp_contracts"]["faction_a"]["royalty"] * um_a * 1.0 * 1.15 * 1.0 * prof["payout_mult"])
+            funds += roy_a
+            mp_royalty_income_total += roy_a
+        if turn >= 24 and mp_contracts_active >= 2:
+            units_b = min(250, 50 + (turn - 24) * 17)
+            um_b = max(1.0, units_b / 50.0)
+            roy_b = round(consts["mp_contracts"]["faction_b"]["royalty"] * um_b * 1.0 * 1.35 * 1.0 * prof["payout_mult"])
+            funds += roy_b
+            mp_royalty_income_total += roy_b
+
+        min_funds = min(min_funds, funds)
+        if turn in (1, 5, 10, 15, 20, 25, 30):
+            turn_snapshots[turn] = funds
+
+    return {
+        "preset": preset,
+        "end_funds_t30": int(round(funds)),
+        "min_funds": int(round(min_funds)),
+        "forge_lv": forge_lv,
+        "crucible_tier": crucible_tier,
+        "flagship_upgrades": flagship_upgrades_bought,
+        "flagship_spend": int(round(flagship_spend_total)),
+        "sector_income": int(round(sector_income_total)),
+        "sortie_income": int(round(sortie_income_total)),
+        "patent_income": int(round(patent_income_total)),
+        "tender_income": int(round(tender_income_total)),
+        "mp_royalty_income": int(round(mp_royalty_income_total)),
+        "snapshots": {k: int(round(v)) for k, v in turn_snapshots.items()},
+        "tung": tung,
+        "trit": trit,
+        "alloys": alloys_vanguard,
+    }
+
+
+def evaluate_trials_and_audits(consts):
+    """Compare Player Foundry Variant stats against get_incumbent_specs & evaluate_foundry_audit."""
+    # compute_foundry_variant_stats(alloy_id, t_rea, t_hyd, t_thr, prop_id)
+    # Lineages: 0=Aegis(860/14/50), 1=Colossus(1050/16/36), 2=Stratos(680/15/68)
+    lineages = [
+        ("Aegis Visor", 860, 14, 50),
+        ("Colossus Forge", 1050, 16, 36),
+        ("Stratos Vector", 680, 15, 68),
+    ]
+    inc_era0 = {
+        "faction_a": (1800, 8, 45, 480, [0.40, 0.15, 0.10, 0.35]),
+        "faction_b": (1200, 16, 120, 510, [0.10, 0.30, 0.40, 0.20]),
+        "faction_c": (1300, 10, 75, 440, [0.25, 0.15, 0.25, 0.35]),
+        "faction_d": (1350, 14, 95, 560, [0.20, 0.25, 0.25, 0.30]),
+    }
+
+    audit_results = []
+    trial_results = []
+    for lname, b_arm, b_pwr, b_spd in lineages:
+        for tier in (1, 2, 3):
+            arm = b_arm + (tier - 1) * 140
+            pwr = b_pwr + (tier - 1) * 4
+            spd = b_spd + (tier - 1) * 9
+            cr = int(arm / 5 + spd / 2 + pwr * 3)
+            # Check audit vs Terran (req_armor=180 -> *6 = 1080) and Colony (120*6=720)
+            req_arm_a = consts["mp_contracts"]["faction_a"]["req_armor"] * 6
+            req_arm_b = consts["mp_contracts"]["faction_b"]["req_armor"] * 6
+            audit_results.append({
+                "lineage": lname, "tier": tier, "armor": arm,
+                "pass_terran_audit": arm >= req_arm_a,
+                "pass_colony_audit": arm >= req_arm_b,
+            })
+            if tier == 2:
+                for fid, (ia, ip, ispd, icr, w) in inc_era0.items():
+                    sa = min(160.0, max(20.0, (arm / ia) * 100.0))
+                    sp = min(160.0, max(20.0, (pwr / ip) * 100.0))
+                    ss = min(160.0, max(20.0, (spd / ispd) * 100.0))
+                    sc = min(160.0, max(20.0, (cr / icr) * 100.0))
+                    base = sa * w[0] + sp * w[1] + ss * w[2] + sc * w[3]
+                    # Grade B (+4) + 8.0 combat pedigree + 0 standing = +12
+                    score_with_pedigree = round(base + 12.0, 1)
+                    trial_results.append({
+                        "lineage": lname, "faction": fid,
+                        "base_score": round(base, 1),
+                        "with_pedigree_b": score_with_pedigree,
+                        "pass_raw": base >= 100.0,
+                        "pass_pedigree": score_with_pedigree >= 100.0,
+                    })
+
+    return audit_results, trial_results
+
+
+def evaluate_ng_plus_transition(consts):
+    """Verify NG+ Legacy Vault heirloom costs & unseal pacing."""
+    lv1 = consts["forge_specs"][1]
+    lv2 = consts["forge_specs"][2]
+    unseal_cr = lv1["cost_cr"] + lv2["cost_cr"]
+    unseal_w = lv1["w"] + lv2["w"]
+    unseal_c = lv1["c"] + lv2["c"]
+    return {
+        "unseal_cr": unseal_cr,
+        "unseal_w": unseal_w,
+        "unseal_c": unseal_c,
+        "turn1_affordable_standard": consts["profiles"]["STANDARD"]["start_credits"] >= unseal_cr,
+        "turn1_affordable_ironman": consts["profiles"]["IRONMAN"]["start_credits"] >= unseal_cr,
+        "ancestral_scale_locked": 0.75,
+        "ancestral_scale_unsealed": 1.00,
+    }
+
+
+def run_economy_audit(verbose=True):
+    consts = parse_gml_economy_constants()
+    alloy_check = analyze_alloy_codex_and_tenders()
+    sim_rows = {
+        p: simulate_turn_1_to_30_economy(p, consts["profiles"][p], consts)
+        for p in ("STORY", "STANDARD", "IRONMAN")
+    }
+    audit_rows, trial_rows = evaluate_trials_and_audits(consts)
+    ng_check = evaluate_ng_plus_transition(consts)
+
+    # Hard invariants (fail only on catastrophic softlocks)
+    for p, r in sim_rows.items():
+        assert r["min_funds"] >= 0, f"{p}: Treasury went negative ({r['min_funds']})"
+        assert r["forge_lv"] == 5, f"{p}: Could not reach Forge Lv.5 by Turn 30"
+
+    assert ng_check["turn1_affordable_standard"] and ng_check["turn1_affordable_ironman"], (
+        "NG+ Forge Lv.2 unseal should be affordable by Turn 1-2"
+    )
+
+    if verbose:
+        print("=== ECONOMY & PACING SIMULATION (TURN 1 -> TURN 30 / ERA 0..4 / NG+) ===")
+        for p in ("STORY", "STANDARD", "IRONMAN"):
+            r = sim_rows[p]
+            print(
+                f"  [{p:<8}] T30_Funds={r['end_funds_t30']:>10,} | MinFunds={r['min_funds']:>7,} | "
+                f"ForgeLv={r['forge_lv']} | FlagUpgr={r['flagship_upgrades']}/8 (-{r['flagship_spend']:,})"
+            )
+            print(
+                f"             Income Mix: Sectors=+{r['sector_income']:,} | Sorties=+{r['sortie_income']:,} | "
+                f"Patents=+{r['patent_income']:,} | Tenders=+{r['tender_income']:,} | MP_Royalties=+{r['mp_royalty_income']:,}"
+            )
+            snaps = " -> ".join(f"T{t}:{int(v//1000)}k" for t, v in sorted(r["snapshots"].items()))
+            print(f"             Trajectory: {snaps}")
+
+        print("\n=== RARE DOPANTS & SPEC TENDERS SOLVABILITY ===")
+        print(f"  Drill Dopant Drop Rates: Rich Orbit={consts['dop_rich_pct']}% | Earth={consts['dop_earth_pct']}%")
+        print(f"  Tier-1 (<=3000C, <=2000PSI, NO Dopant): {alloy_check['solvable_t1_no_dopant']}")
+        print(f"  Tier-2 (<=5000C, <=10000PSI, NO Dopant): {alloy_check['solvable_t2_no_dopant']}")
+
+        print("\n=== PROCUREMENT TRIALS (TIER-2 VARIANT vs ERA-0 INCUMBENT) & COMPLIANCE AUDITS ===")
+        for tr in trial_rows:
+            print(
+                f"  {tr['lineage']:<14} vs {tr['faction']} | Raw={tr['base_score']:5.1f} ({'PASS' if tr['pass_raw'] else 'FAIL'}) | "
+                f"GradeB+Pedigree={tr['with_pedigree_b']:5.1f} ({'PASS' if tr['pass_pedigree'] else 'FAIL'})"
+            )
+        print("  Compliance Audit (Armor >= req_armor * 6):")
+        for ar in audit_rows:
+            print(
+                f"    {ar['lineage']:<14} T{ar['tier']} Arm={ar['armor']:>4} | "
+                f"Terran(>=1080): {'PASS' if ar['pass_terran_audit'] else 'FAIL'} | "
+                f"Colony(>=720): {'PASS' if ar['pass_colony_audit'] else 'FAIL'}"
+            )
+
+        print("\n=== NG+ LEGACY VAULT UNSEAL & STATIC GML ANOMALIES ===")
+        print(
+            f"  NG+ Forge Lv.2 Unseal Cost: {ng_check['unseal_cr']:,} Cr + {ng_check['unseal_w']}W + {ng_check['unseal_c']}C "
+            f"(T1 Affordable: STD={ng_check['turn1_affordable_standard']}, IRON={ng_check['turn1_affordable_ironman']})"
+        )
+        for k, v in consts["anomalies"].items():
+            print(f"  [GML CHECK] {k}: {v}")
+
+    return {"sim": sim_rows, "alloy": alloy_check, "audits": audit_rows, "trials": trial_rows, "ng": ng_check, "anomalies": consts["anomalies"]}
+
+
+if __name__ == "__main__":
+    run_economy_audit(verbose=True)
