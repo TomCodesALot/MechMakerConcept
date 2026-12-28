@@ -1,8 +1,9 @@
-# Document 71: Multi-Machine Agent Personas, Scheduled Automations & Concurrent Sync Registry
-**Document Version:** 1.0.0 (Created 2026-12-27 — Branch: `master` @ `c8e0418`)  
-**Scope:** Complete inventory of all **23** `.agents/rules/*.md` personas, all **10** Antigravity scheduled sidecars (`~/.gemini/config/sidecars/*/sidecar.json`), sanitized Machine B recreation templates, and the **Multi-Machine Concurrent Automation Sync & Ownership Spec** (`Machine A [Primary Linux]` vs. `Machine B [Secondary]`).  
+# Document 71: Multi-Machine Agent Personas, Scheduled Automations & 3-Machine Concurrent Sync Registry
+**Document Version:** 2.0.0 (Updated 2026-12-27 — Branch: `master` @ `ae4f587`)  
+**Scope:** Complete inventory of all **23** `.agents/rules/*.md` personas, all Antigravity scheduled sidecars (`~/.gemini/config/sidecars/*/sidecar.json`), sanitized recreation templates, and the **3-Machine Concurrent Autonomous Polish Architecture** (`[Machine-A]` Gameplay/UI/QA vs. `[Machine-B]` Visual Art/Sprites vs. `[Machine-C]` Blind-Tester Audits, Balance Sims & Living Lore) coordinated via **`docs/73_autonomous_polish_backlog.md`**.  
 **Cross-References:**  
-- Handover & Priority 1–4 Checklist: [`docs/65_session_refresher_active_work_and_migration_handover.md`](./65_session_refresher_active_work_and_migration_handover.md)  
+- Shared 3-Machine Ticket Queue: [`docs/73_autonomous_polish_backlog.md`](./72_autonomous_polish_backlog.md)  
+- Handover & Priority Checklist: [`docs/65_session_refresher_active_work_and_migration_handover.md`](./65_session_refresher_active_work_and_migration_handover.md)  
 - Progress Scale & Run Ledger: [`docs/69_automation_run_log.md`](./69_automation_run_log.md)  
 - Locked Mecha & Character Visual Spec: [`docs/67_master_visual_godprint_mechs_and_characters.md`](./67_master_visual_godprint_mechs_and_characters.md)  
 - Locked SNES Music Spec: [`docs/68_iwatsuki_snes_soundtrack_direction.md`](./68_iwatsuki_snes_soundtrack_direction.md)
@@ -178,76 +179,77 @@ Unlike `.agents/rules/*.md` (which sync via `git`), Antigravity sidecar definiti
 
 ---
 
-## 3. Multi-Machine Concurrent Automation Sync & Ownership Spec (`Machine A` vs. `Machine B`)
+## 3. 3-Machine Concurrent Autonomous Polish Architecture (`[Machine-A]` / `[Machine-B]` / `[Machine-C]`)
 
-### 3.1 Machine Roles
-| Machine | Role & Environment | Strengths / Primary Responsibility |
-|---|---|---|
-| **`[Machine-A]` Primary Linux** | `/home/tom/Documents/MechMakerConcept` (Linux + ImageMagick + `zip` + Python 3 + Antigravity sidecars) | Primary 24/7 unattended automation host, off-peak GBA-SRW Art Sprints, Nightly 8/8 QA & Co-Dev Zip builder, Morning Handover Digest. |
-| **`[Machine-B]` Secondary** | Secondary PC (GameMaker LTS 2026 IDE + Windows `.exe` export + Python 3 + optional staggered sidecars) | Live GameMaker LTS 2026 playtesting, Windows `IronVanguard.exe` export smoke tests, manual dev sessions, and optional concurrent/failover Wave B/C art or lore automations. |
+### 3.1 Strict 3-Lane File Ownership Matrix (Zero Merge Conflicts)
+To run **all 3 machines 24/7 hands-off** on `master` without colliding on shared hot-files (`objects/obj_HQTerminal/Draw_64.gml`, `objects/obj_BattleManager/*.gml`, `MechMakerConcept.yyp`), each machine owns an **exclusive file lane** and communicates asynchronously via **`docs/73_autonomous_polish_backlog.md`**:
+
+| Machine | Exclusive File Lane (ONLY Owner) | Stagger Minute (ET) | Autonomous Responsibilities |
+|---|---|---|---|
+| **`[Machine-A]`** *(Gameplay, UI & Builds)* | `objects/*.gml`, `scripts/*.gml`, `tools/test_*.py`, `docs/65` | **`:00` / `:30`** | Pulls top `OPEN` `[LANE-A]` tickets from `docs/73`, fixes GML/UI/combat bugs, runs live Proton + `15/15` QA, updates morning `docs/65` digest, rebuilds local Co-Dev `.zip`. |
+| **`[Machine-B]`** *(Visual Art & Sprites)* | `sprites/`, `docs/art_showcase/`, `docs/67`, sprite `.yyp` entries | **`:20`** | Pulls top `OPEN` `[LANE-B]` tickets from `docs/73` (`spr_veh_*_back_idle`, `spr_inf_*`, Tier-3/4 portraits, backdrops), runs Gate 5 IP audit + `audit_sprites.py` (`0` issues), exports `2×` showcases. |
+| **`[Machine-C]`** *(QA Audits, Sims & Lore)* | `datafiles/`, `tools/sim_*.py`, filing tickets in `docs/73` | **`:40`** | Runs Blind-Tester static/UX audits (`casual`/`skipper`/`visual`/`combat`) on recent commits, runs Turn 1→Era 4→NG+ economy & combat balance sims, files concrete `[LANE-A]`/`[LANE-B]` tickets into `docs/73`, and expands `datafiles/` lore/dialogue/banter. **NEVER edits `.gml` or `sprites/`.** |
 
 ### 3.2 Mandatory Pre-Run & Pre-Push Git Sync Protocol (Every Run, Every Machine)
 
-To eliminate non-fast-forward `git push` failures and accidental overwrites when both machines run unattended:
+To eliminate non-fast-forward `git push` failures and accidental overwrites when all 3 machines run unattended:
 
-1. **Pre-Run Sync (Before editing any file or claiming any sprite):**
+1. **Pre-Run Sync (Before editing any file or claiming any ticket):**
    ```bash
    git fetch origin
    git pull --rebase origin master
    ```
-   - **Never discard user WIP:** If `git status --porcelain` shows unexpected tracked modifications from a live user session, stash ONLY tracked files with `git stash push -m "auto-pre-run-stash"` (never `-u`/`-a`, so untracked `MechMakerConcept_1.0_CoDev_Playtest.zip` is untouched) — or abort cleanly and log a `SKIPPED (dirty tree)` notice rather than touching active user work.
+   - **Never discard user WIP:** If `git status --porcelain` shows unexpected tracked modifications from a live user session, abort cleanly and log `SKIPPED (dirty tree)` rather than touching active user work.
    - **Playtest Archive Exclusion (Absolute Rule):** NEVER `git add`, `git commit`, `git rm`, or `git clean` `MechMakerConcept_1.0_CoDev_Playtest.zip` or `MechMakerConcept_1.0_CoDev_Playtest/`.
 
 2. **Scoped Staging & Pre-Push Rebase Retry (Before pushing):**
-   - Stage **explicit file paths only** (`git add sprites/... docs/67_... docs/69_...`) — **never** `git add -A` or `git add .`.
-   - Verify `git diff --cached --name-only` contains zero `.zip` or build artifacts.
-   - Commit with the mandatory machine tag prefix (Section 3.4).
+   - Stage **explicit file paths inside your own lane only** (`git add ...`) — **never** `git add -A` or `git add .`.
+   - Verify `git diff --cached --name-only` contains zero `.zip` or out-of-lane files.
+   - Commit with the mandatory machine tag prefix (`[Machine-A]`, `[Machine-B]`, or `[Machine-C]`).
    - Immediately before pushing, run:
      ```bash
      git fetch origin && git pull --rebase origin master && git push origin master
      ```
-   - **Concurrent `docs/69` Ledger Conflict Rule:** Because `docs/69_automation_run_log.md` is append-only, if the other machine pushed a ledger row while a run was executing, keep **both** dated rows in chronological order, run `git add docs/69_automation_run_log.md && git rebase --continue`, and retry `git push origin master` (up to 3 attempts; **never** `git push --force`).
+   - **Append-Only Ledger / Backlog Conflict Rule (`docs/69` & `docs/73`):** If another machine pushed a ledger row or ticket update while a run was executing, keep **all** rows/tickets and preserve every `DONE:<hash>` status, run `git add docs/69_automation_run_log.md docs/73_autonomous_polish_backlog.md && git rebase --continue`, and retry `git push origin master` (up to 3 attempts; **never** `git push --force`).
 
-### 3.3 Concurrent Workload Split & Stagger Schedule (When Both Machines Are Powered On)
+### 3.3 3-Machine Staggered Schedule (Mode 3 — All 3 Machines Active 24/7)
 
-Choose **one** of two operating modes depending on whether Machine B is running unattended sidecars:
+Enable **ONLY** the sidecars belonging to each machine's column below (leave all other sidecars disabled on that machine):
 
-#### Mode 1 — Primary / Interactive Split *(Recommended Default when Machine A stays powered on 24/7)*
-- **Machine A** keeps all **10** sidecars active on their canonical `:00` / `:30` ET schedules.
-- **Machine B** keeps scheduled sidecars **disabled/uninstalled** and operates interactively (`git pull --rebase origin master` before opening `MechMakerConcept.yyp` in GameMaker LTS 2026 for live playtesting, Windows `.exe` smoke tests, and manual sessions).
+| Time (ET) | Owner | Sidecar ID | Model | Lane & Job |
+|---|---|---|---|---|
+| **01:20 AM** | **`[Machine-B]`** | `overnight-gba-art-sprint` | Default | `[LANE-B]` Art Sprint #1: next `OPEN` `B-xxx` ticket (`spr_veh_*_back_idle`, `spr_inf_*`, portraits). |
+| **03:00 AM** | **`[Machine-A]`** | `overnight-ui-layout-polisher` | `flash` | `[LANE-A]` Pull top `OPEN` `A-xxx` UI/GML ticket from `docs/73`, fix & pass `15/15` QA. |
+| **05:20 AM** | **`[Machine-B]`** | `early-morning-gba-art-sprint` | Default | `[LANE-B]` Art Sprint #2: next `OPEN` `B-xxx` ticket + `docs/art_showcase/` export. |
+| **06:30 AM** | **`[Machine-A]`** | `morning-handover-digest` | `flash_lite` | `[LANE-A]` Recalculate `docs/69` Progress Scale & refresh top summary of `docs/65`. |
+| **09:20 AM** | **`[Machine-B]`** | `wave-a-gba-art-retool` | Default | `[LANE-B]` Art Sprint #3: next `OPEN` `B-xxx` ticket + Gate 5 audit + `audit_sprites.py`. |
+| **11:40 AM** | **`[Machine-C]`** | `midday-combat-balance-audit` | `flash` | `[LANE-C]` Headless combat & Flagship Siege balance sim -> log `docs/69`, file `A-xxx` tickets in `docs/73`. |
+| **01:40 PM** | **`[Machine-C]`** | `daily-economy-pacing-audit` | `flash` | `[LANE-C]` Headless Turn 1→Era 4→NG+ economy sim -> log `docs/69`, file `A-xxx` tickets in `docs/73`. |
+| **04:40 PM** | **`[Machine-C]`** | `daily-lore-dialogue-expansion` | `flash` | `[LANE-C]` Expand `datafiles/` lore/headlines/banter (`C-xxx` tickets), validate JSON & `validate_project.py`. |
+| **07:40 PM** | **`[Machine-C]`** | `daily-blind-tester-sweep` | `flash` | `[LANE-C]` Blind-Tester audit (`casual`/`skipper`/`visual`/`combat`) on last 24h commits -> file exact file/line `A-xxx` / `B-xxx` tickets in `docs/73` (read-only on `.gml`/`sprites/`). |
+| **09:00 PM** | **`[Machine-A]`** | `evening-ticket-fixer-qa` *(optional)* | `flash` | `[LANE-A]` Pull top `OPEN` `A-xxx` bug/regression tickets filed by Machine-C at 7:40 PM, fix, run Proton + `15/15` QA. |
+| **11:00 PM** | **`[Machine-A]`** | `nightly-qa-codev-zip` | `flash_lite` | `[LANE-A]` Stateless nightly full `15/15` QA + rebuild local untracked `MechMakerConcept_1.0_CoDev_Playtest.zip`. |
 
-#### Mode 2 — Active Concurrent Automation Split *(When Both Machine A and Machine B Run Unattended Simultaneously)*
-Never run the same sidecar ID at the same minute on both machines. Split ownership by **domain** and stagger timestamps by **15–30 minutes** so `git push` windows never overlap:
+### 3.4 1-Step Onboarding Prompt for Machine A & Machine C
 
-| Workload / Sidecar Domain | Owner When Both Active | Schedule (ET) | Conflict-Prevention Rule |
-|---|---|---|---|
-| `overnight-gba-art-sprint` (Wave B Suits — top of backlog) | **`[Machine-A]`** | `0 1 * * *` (`01:00`) | Picks **next unfinished Suit/Vehicle** from top of `docs/67` queue (`TH-C02 Centurion`, `OC-A01 Aether Striker`, etc.). |
-| `overnight-ui-layout-polisher` | **`[Machine-A]`** | `0 3 * * *` (`03:00`) | Edits `Draw_64.gml` only; Machine B does not run UI polisher concurrently. |
-| `early-morning-gba-art-sprint` (Wave B/C Portraits & Stage 2B Polish) | **`[Machine-B]`** *(staggered)* | `20 5 * * *` (`05:20`) | **Portrait / Bottom-of-Queue Lane:** Machine B works strictly on Tier-3/4 Portraits (`spr_portrait_*`) or Syndicate/Mars suits when Machine A owns Terran/Colony, and checks `docs/69` `[CLAIM: ...]` before image-gen. |
-| `morning-handover-digest` | **`[Machine-A]`** | `30 6 * * *` (`06:30`) | Single owner recalculates `docs/69` % bars & refreshes `docs/65`. |
-| `wave-a-gba-art-retool` | **`[Machine-A]`** | `0 9 * * *` (`09:00`) | Single owner for morning suit/vehicle art slot. |
-| `midday-combat-balance-audit` | **`[Machine-A]`** | `0 11 * * *` (`11:00`) | Read-only audit + `docs/69` row. |
-| `daily-economy-pacing-audit` | **`[Machine-A]`** | `0 13 * * *` (`13:00`) | Read-only audit + `docs/69` row. |
-| `daily-lore-dialogue-expansion` | **`[Machine-B]`** *(staggered)* | `15 16 * * *` (`16:15`) | Machine B owns daily lore/dialogue expansion in `datafiles/` / banter strings (`+15 min` stagger). |
-| `daily-blind-tester-sweep` | **`[Machine-A]`** | `0 19 * * *` (`19:00`) | Single owner runs post-lore 8/8 QA & crash audit at 7:00 PM ET. |
-| `nightly-qa-codev-zip` | **`[Machine-A]`** | `0 23 * * *` (`23:00`) | Single owner rebuilds local untracked `.zip` on Machine A after 8/8 QA passes. |
+Paste this exact prompt on **Machine C** (or **Machine A**) after `git pull origin master`:
 
-**Art Asset Claim Lock (Concurrent Art Sprints):**  
-If both machines run art sprints on the same day, the automation MUST:
-1. Run `git fetch origin && git pull --rebase origin master` first and inspect `docs/67` + the last 10 rows of `docs/69`.
-2. Respect lane separation (`[Machine-A]` = top-down Suits/Vehicles; `[Machine-B]` = Tier-3/4 Portraits / `Martian` & `Syndicate` lane) OR push a 1-line `[CLAIM: <sprite_name>]` row to `docs/69` before generating if crossing lanes, then replace/append `[DONE: <sprite_name>]` upon completion.
+```text
+Please read docs/71_multi_machine_agents_and_automations_registry.md (v2.0) and docs/73_autonomous_polish_backlog.md. This is [Machine-C] (or [Machine-A]). Configure ONLY my machine's scheduled automations in ~/.gemini/config/sidecars/ per Section 3.3 using my local repo path, with [Machine-C] (or [Machine-A]) tagging, strict lane file ownership, and pre-run/pre-push git pull --rebase origin master sync. Leave other machines' sidecars disabled/uninstalled and present the automation cards so I can enable them.
+```
 
-### 3.4 Mandatory `[Machine-A]` / `[Machine-B]` Tag Convention
+### 3.5 Mandatory `[Machine-A]` / `[Machine-B]` / `[Machine-C]` Tag Convention
 
 Every automated or manual handover entry appended to `docs/69_automation_run_log.md` and every automated commit message MUST carry an explicit machine tag:
 
 - **In `docs/69_automation_run_log.md` (`Completed Runs Ledger`):**
   ```markdown
-  | `2026-12-27 05:20 ET` | `[Machine-B]` `early-morning-gba-art-sprint` | `DONE (8/8 QA PASS)` | `<hash>` | Upgraded `spr_portrait_briggs` (Gate 5 + GBA-SRW audit PASS) & exported `2×` showcase PNG. |
+  | `2026-12-28 05:20 ET` | `[Machine-B]` `early-morning-gba-art-sprint` | `DONE (15/15 QA PASS)` | `<hash>` | Completed `B-001`: upgraded Terran vehicle `_back_idle` strips (`audit_sprites.py = 0`). |
+  | `2026-12-28 19:40 ET` | `[Machine-C]` `daily-blind-tester-sweep` | `DONE` | `<hash>` | Audited last 24h commits across 4 Blind-Tester personas; filed `A-005` & `B-007` in `docs/73`. |
   ```
 - **In `git commit` messages:**
   ```text
-  [Machine-A] art: upgrade TH-C02 Centurion to 160x160 GBA-SRW sprite
-  [Machine-B] lore: add 4 Rim-Syndicate Galactic Intel Wire cables
+  [Machine-A] fix(ui): resolve A-001 Flagship Siege HUD overlap
+  [Machine-B] art: complete B-001 Terran vehicle back_idle GBA-SRW strips
+  [Machine-C] audit: blind-tester sweep & lore expansion (docs/72, datafiles)
   ```
-  This guarantees unambiguous attribution in `git log` and `docs/69` whenever both machines contribute asynchronously.
