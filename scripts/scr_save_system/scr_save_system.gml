@@ -101,7 +101,17 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 active_event_popup: (variable_instance_exists(obj_GameManager, "active_event_popup") ? obj_GameManager.active_event_popup : undefined),
                 pending_crisis_modal: (variable_instance_exists(obj_GameManager, "pending_crisis_modal") ? obj_GameManager.pending_crisis_modal : false),
                 pending_memorial_wake: (variable_instance_exists(obj_GameManager, "pending_memorial_wake") ? obj_GameManager.pending_memorial_wake : undefined),
-                show_campaign_victory_modal: (variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") ? obj_GameManager.show_campaign_victory_modal : false)
+                show_campaign_victory_modal: (variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") ? obj_GameManager.show_campaign_victory_modal : false),
+                rival_corporations: (variable_instance_exists(obj_GameManager, "rival_corporations") ? obj_GameManager.rival_corporations : undefined),
+                pmc_market_share_pct: (variable_instance_exists(obj_GameManager, "pmc_market_share_pct") ? obj_GameManager.pmc_market_share_pct : 5),
+                sol_monopoly_achieved: (variable_instance_exists(obj_GameManager, "sol_monopoly_achieved") ? obj_GameManager.sol_monopoly_achieved : false),
+                player_stolen_blueprints: (variable_instance_exists(obj_GameManager, "player_stolen_blueprints") ? obj_GameManager.player_stolen_blueprints : []),
+                player_leaked_alloys: (variable_instance_exists(obj_GameManager, "player_leaked_alloys") ? obj_GameManager.player_leaked_alloys : []),
+                player_royalty_setback_turns: (variable_instance_exists(obj_GameManager, "player_royalty_setback_turns") ? obj_GameManager.player_royalty_setback_turns : 0),
+                player_rd_freeze_turns: (variable_instance_exists(obj_GameManager, "player_rd_freeze_turns") ? obj_GameManager.player_rd_freeze_turns : 0),
+                player_market_edge_vs: (variable_instance_exists(obj_GameManager, "player_market_edge_vs") ? obj_GameManager.player_market_edge_vs : {}),
+                player_contract_undercut_turns: (variable_instance_exists(obj_GameManager, "player_contract_undercut_turns") ? obj_GameManager.player_contract_undercut_turns : 0),
+                resource_scarcity_surcharges: (variable_instance_exists(obj_GameManager, "resource_scarcity_surcharges") ? obj_GameManager.resource_scarcity_surcharges : { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 })
             };
         }
 
@@ -500,6 +510,65 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             } else {
                 obj_GameManager.show_campaign_victory_modal = false;
             }
+            if (variable_struct_exists(_gs, "rival_corporations") && is_struct(_gs.rival_corporations)) {
+                obj_GameManager.rival_corporations = _gs.rival_corporations;
+            } else if (variable_instance_exists(obj_GameManager, "reset_rival_corporations_baseline")) {
+                obj_GameManager.reset_rival_corporations_baseline();
+            }
+            obj_GameManager.pending_corp_intel_feed = [];
+            if (variable_struct_exists(_gs, "pmc_market_share_pct") && is_numeric(_gs.pmc_market_share_pct)) {
+                obj_GameManager.pmc_market_share_pct = _gs.pmc_market_share_pct;
+            } else {
+                obj_GameManager.pmc_market_share_pct = 5;
+            }
+            if (variable_struct_exists(_gs, "sol_monopoly_achieved")) {
+                obj_GameManager.sol_monopoly_achieved = bool(_gs.sol_monopoly_achieved);
+            } else {
+                obj_GameManager.sol_monopoly_achieved = false;
+            }
+            if (variable_struct_exists(_gs, "player_stolen_blueprints") && is_array(_gs.player_stolen_blueprints)) {
+                obj_GameManager.player_stolen_blueprints = _gs.player_stolen_blueprints;
+            } else {
+                obj_GameManager.player_stolen_blueprints = [];
+            }
+            if (variable_struct_exists(_gs, "player_leaked_alloys") && is_array(_gs.player_leaked_alloys)) {
+                obj_GameManager.player_leaked_alloys = _gs.player_leaked_alloys;
+            } else {
+                obj_GameManager.player_leaked_alloys = [];
+            }
+            if (variable_struct_exists(_gs, "player_royalty_setback_turns") && is_numeric(_gs.player_royalty_setback_turns)) {
+                obj_GameManager.player_royalty_setback_turns = _gs.player_royalty_setback_turns;
+            } else {
+                obj_GameManager.player_royalty_setback_turns = 0;
+            }
+            if (variable_struct_exists(_gs, "player_rd_freeze_turns") && is_numeric(_gs.player_rd_freeze_turns)) {
+                obj_GameManager.player_rd_freeze_turns = _gs.player_rd_freeze_turns;
+            } else {
+                obj_GameManager.player_rd_freeze_turns = 0;
+            }
+            if (variable_struct_exists(_gs, "player_market_edge_vs") && is_struct(_gs.player_market_edge_vs)) {
+                obj_GameManager.player_market_edge_vs = _gs.player_market_edge_vs;
+            } else {
+                obj_GameManager.player_market_edge_vs = {};
+            }
+            if (variable_struct_exists(_gs, "player_contract_undercut_turns") && is_numeric(_gs.player_contract_undercut_turns)) {
+                obj_GameManager.player_contract_undercut_turns = _gs.player_contract_undercut_turns;
+            } else {
+                obj_GameManager.player_contract_undercut_turns = 0;
+            }
+            if (variable_struct_exists(_gs, "resource_scarcity_surcharges") && is_struct(_gs.resource_scarcity_surcharges)) {
+                obj_GameManager.resource_scarcity_surcharges = _gs.resource_scarcity_surcharges;
+            } else {
+                obj_GameManager.resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
+            }
+            if (is_array(obj_GameManager.nodes) && obj_GameManager.current_turn > 1) {
+                for (var _lni = 0; _lni < array_length(obj_GameManager.nodes); _lni++) {
+                    var _ln = obj_GameManager.nodes[_lni];
+                    if (is_struct(_ln) && !variable_struct_exists(_ln, "owner_id")) {
+                        _ln.owner_id = ((variable_struct_get(_ln, "status") ?? "") == "ACTIVE_MINING") ? "player" : "unclaimed";
+                    }
+                }
+            }
             if (obj_GameManager.timeline_era >= 4) obj_GameManager.timeline_era_name = "ERA IV: APEX CRISIS & ARCHEOTECH";
             else if (obj_GameManager.timeline_era == 3) obj_GameManager.timeline_era_name = "ERA III: TOTAL STRATEGIC WAR";
             else if (obj_GameManager.timeline_era == 2) obj_GameManager.timeline_era_name = "ERA II: INDUSTRIAL ESCALATION";
@@ -667,6 +736,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_HQTerminal.campaign_endless_mode = obj_GameManager.campaign_endless_mode;
                 obj_HQTerminal.showing_victory_modal = (obj_GameManager.pending_victory_modal && obj_GameManager.campaign_won && is_struct(obj_GameManager.campaign_victory_data));
             }
+            obj_HQTerminal.hq_strike_modal_corp_id = "";
         }
 
         if (instance_exists(obj_GameManager) && is_struct(variable_struct_get(_save_data, "game_state"))) {
@@ -680,6 +750,9 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         }
         if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_wave2_state")) {
             obj_GameManager.ensure_wave2_state();
+        }
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_rival_tycoon_state")) {
+            obj_GameManager.ensure_rival_tycoon_state();
         }
         if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "ensure_wave2_faction_state")) {
             obj_FactionManager.ensure_wave2_faction_state();

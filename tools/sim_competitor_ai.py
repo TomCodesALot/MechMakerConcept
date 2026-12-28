@@ -1264,7 +1264,7 @@ def run_dedicated_scenarios(bundled_nodes):
     }
 
 
-def run_verification_suite(turns=30, seeds=None, quiet=False):
+def run_verification_suite(turns=30, seeds=None, quiet=False, require_m2=True):
     if seeds is None:
         seeds = list(DEFAULT_SEEDS)
     bundled_nodes = verify_repo_baselines()
@@ -1404,8 +1404,168 @@ def run_verification_suite(turns=30, seeds=None, quiet=False):
     print(f"  Gate 3 (4-Resource Node Race & Denial):      {'PASS' if gate3 else 'FAIL'}")
     print(f"  Gate 4 (3-Way Espionage & Counterplay):      {'PASS' if gate4 else 'FAIL'}")
     print(f"  Gate 5 (Zero-Sum, Path A/B & IRONMAN Safe):  {'PASS' if gate5 else 'FAIL'}")
+    live_contracts = verify_live_gml_competitor_contracts(require_m2=require_m2)
+    gate6 = all(live_contracts["m1_checks"].values()) and (
+        not require_m2 or all(live_contracts["m2_checks"].values())
+    )
+    print(f"  Gate 6 (Live GML C-005 Contracts):           {'PASS' if gate6 else 'FAIL'}")
+    if not quiet:
+        print("\n[C-005] Live GML Competitor AI Contracts:")
+        for ck, cv in live_contracts["m1_checks"].items():
+            print(f"  [M1] {ck}: {cv}")
+        for ck, cv in live_contracts["m2_checks"].items():
+            print(f"  [M2] {ck}: {cv}")
+    all_passed = all_passed and gate6
     print(f"OVERALL RESULT: {'PASS' if all_passed else 'FAIL'}")
     return 0 if all_passed else 1
+
+
+def _read_rel_text(rel_path):
+    with open(os.path.join(ROOT, rel_path), "r", encoding="utf-8", errors="ignore") as f:
+        return f.read()
+
+
+def verify_live_gml_competitor_contracts(require_m2=True):
+    """Verify live GML implementation contracts for A-029..A-033 under C-005."""
+    gm = _read_rel_text("objects/obj_GameManager/Create_0.gml")
+    nm = _read_rel_text("objects/obj_NemesisManager/Create_0.gml")
+    fm = _read_rel_text("objects/obj_FactionManager/Create_0.gml")
+    bm_c = _read_rel_text("objects/obj_BattleManager/Create_0.gml")
+    bm_d = _read_rel_text("objects/obj_BattleManager/Draw_64.gml")
+    rs = _read_rel_text("scripts/scr_research_tree_system/scr_research_tree_system.gml")
+    ss = _read_rel_text("scripts/scr_save_system/scr_save_system.gml")
+    yyp = _read_rel_text("MechMakerConcept.yyp")
+
+    # A-029: Normalized 100% pool, 5 stances, alpha_player, 51% veto, end_turn, reset, save/load
+    shares = [int(m.group(1)) for m in re.finditer(r"corp_(?:vhi|aod|rust|hats):\s*\{[\s\S]{0,350}?market_share_pct:\s*(\d+)", gm)]
+    m_pmc = re.search(r"\bpmc_market_share_pct\s*=\s*(\d+)", gm)
+    init_sum_100 = (len(shares) == 4 and m_pmc is not None and (sum(shares) + int(m_pmc.group(1)) == 100))
+
+    m_eval = re.search(r"evaluate_rival_corporations_turn\s*=\s*function\(\)\s*\{([\s\S]*?)\n\};", gm)
+    eval_body = m_eval.group(1) if m_eval else ""
+    a029_stances = all(s in eval_body for s in STANCES)
+    a029_alpha = ("get_corp_alpha_player" in gm) and ("0.20" in gm) and ("0.40" in gm) and ("0.65" in gm)
+    a029_veto = ("controlling_interest" in eval_body) and ("STEAL_TECH" in eval_body) and ("SABOTAGE_RIVAL" in eval_body)
+    a029_end_turn = ("evaluate_rival_corporations_turn()" in gm) and ("recompute_resource_scarcity()" in gm)
+    a029_reset = ("reset_campaign_state" in gm) and ("elimination_path" in gm) and ("player_stolen_blueprints" in gm)
+    a029_save = (
+        ("rival_corporations" in ss)
+        and ("pmc_market_share_pct" in ss)
+        and ("sol_monopoly_achieved" in ss)
+        and ("player_rd_freeze_turns" in ss)
+        and ("ensure_rival_tycoon_state" in ss)
+    )
+
+    # A-030: 20 nodes, ACTIVE_MINING preserved, deploy_to_node guard, assault_mining_node, scarcity
+    a030_nodes = (
+        ("resource_group" in gm)
+        and ("owner_id" in gm)
+        and ("CORP_CONTROLLED" in gm)
+        and ("DESTROYED" in gm)
+        and ("assault_mining_node" in gm)
+        and ("recompute_resource_scarcity" in gm)
+        and ("get_scarcity_surcharge_mult" in gm)
+    )
+    m_dep = re.search(r"deploy_to_node\s*=\s*function\([^)]*\)\s*\{([\s\S]*?)\n\};", gm)
+    dep_body = m_dep.group(1) if m_dep else ""
+    a030_deploy_guard = ("CORP_CONTROLLED" in dep_body) and ("DESTROYED" in dep_body) and ("ACTIVE_MINING" in dep_body)
+
+    # A-031: 3-way espionage, non-destructive leaks, R&D freeze (no obj_GameManager[$), Nemesis mapping
+    m_esp = re.search(r"resolve_corporate_espionage\s*=\s*function\([^)]*\)\s*\{([\s\S]*?)\n\};", gm)
+    esp_body = m_esp.group(1) if m_esp else ""
+    a031_espionage = (
+        ("player_to_rival" in esp_body)
+        and ("rival_to_player" in esp_body)
+        and ("rival_to_rival" in esp_body)
+        and ("BLUEPRINT" in esp_body)
+        and ("ALLOY" in esp_body)
+        and ("_LEAK" in esp_body)
+        and ("launch_player_espionage" in gm)
+        and ("execute_counter_espionage_raid" in gm)
+    )
+    m_radv = re.search(r"function\s+scr_research_advance_turn\(\)\s*\{([\s\S]*?)\n\}", rs)
+    radv_body = m_radv.group(1) if m_radv else ""
+    a031_rd_freeze = ("player_rd_freeze_turns" in radv_body) and ("obj_GameManager[$" not in rs)
+    a031_nemesis = (
+        ("contract_faction" in nm)
+        and ("_corp.contract_faction" in nm)
+        and ('"is_destroyed"' in nm)
+    )
+
+    # A-032: node_distress_mult, zero-sum transfer, Path A/B, HQ Strike, flyoff mods, unified !is_eliminated
+    a032_share_math = (
+        ("_node_distress_mult" in gm)
+        and ("transfer_market_share" in gm)
+        and ("reconcile_market_share_pool" in gm)
+        and ("min(60," not in gm)
+        and ("min(75," not in gm)
+        and ("min(80," not in gm)
+    )
+    a032_hq_strike = (
+        ("can_launch_hq_strike" in gm)
+        and ("launch_hq_strike_battle" in gm)
+        and ("execute_corporate_hq_strike" in gm)
+        and ("MILITARY_DESTRUCTION" in gm)
+        and ("is_hq_strike" in bm_c)
+        and ("is_hq_strike" in bm_d)
+        and ("is_eliminated" in bm_c)
+    )
+    a032_flyoff = (
+        ("get_trial_corporate_modifiers" in fm)
+        and ("player_edge_pts" in fm)
+        and ("board_veto_pts" in fm)
+        and ("rival_edge_pts" in fm)
+    )
+
+    # A-033: competitor_ai_lore.json registration & loader + pure ASCII
+    lore_path = os.path.join(ROOT, "datafiles", "competitor_ai_lore.json")
+    lore_ascii_ok = False
+    if os.path.isfile(lore_path):
+        with open(lore_path, "r", encoding="utf-8") as lf:
+            lore_raw = lf.read()
+        lore_data = json.loads(lore_raw)
+        lore_ascii_ok = (
+            all(ord(ch) <= 127 for ch in lore_raw)
+            and all(k in lore_data for k in ("corporations", "corporate_hq_targets", "stance_comms_barks", "espionage_leak_templates", "elimination_chronicles"))
+        )
+    a033_lore = (
+        lore_ascii_ok
+        and ('"competitor_ai_lore.json"' in yyp)
+        and ("load_competitor_ai_lore" in gm)
+        and ("get_corp_stance_bark" in gm)
+    )
+
+    m1_checks = {
+        "a029_init_pool_100": init_sum_100,
+        "a029_five_stances": a029_stances,
+        "a029_alpha_player_scaling": a029_alpha,
+        "a029_51pct_board_veto": a029_veto,
+        "a029_end_turn_wired": a029_end_turn,
+        "a029_reset_campaign_complete": a029_reset,
+        "a029_save_load_persisted": a029_save,
+        "a030_nodes_and_scarcity": a030_nodes,
+        "a030_deploy_to_node_guarded": a030_deploy_guard,
+        "a031_three_way_espionage": a031_espionage,
+        "a031_rd_freeze_safe": a031_rd_freeze,
+        "a031_nemesis_contract_faction": a031_nemesis,
+        "a032_distress_and_zero_sum": a032_share_math,
+        "a032_hq_strike_and_xspec_gate": a032_hq_strike,
+        "a032_flyoff_corporate_modifiers": a032_flyoff,
+        "a033_lore_json_yyp_loader": a033_lore,
+    }
+
+    hq_c = _read_rel_text("objects/obj_HQTerminal/Create_0.gml")
+    hq_s = _read_rel_text("objects/obj_HQTerminal/Step_0.gml")
+    hq_d = _read_rel_text("objects/obj_HQTerminal/Draw_64.gml")
+    m2_checks = {
+        "m2_hq_mining_ui_20_nodes": ("war_map_mode == 1" in hq_d) and ("assault_mining_node" in hq_d) and ("[MINING (20)]" in hq_d),
+        "m2_hq_stock_exchange_actions": ("launch_player_espionage" in hq_d) and ("execute_counter_espionage_raid" in hq_d) and ("[LIQUIDATED // HQ DESTROYED]" in hq_d) and ("[INTEL HEIST -35k]" in hq_d) and ("[COUNTER-RAID -35k]" in hq_d),
+        "m2_hq_strike_modal_and_esc": ("hq_strike_modal_corp_id" in hq_c) and ("hq_strike_modal_corp_id" in hq_s) and ("hq_strike_modal_corp_id" in hq_d) and ("launch_hq_strike_battle" in hq_d) and ("execute_corporate_hq_strike" in hq_d),
+        "m2_hq_flyoff_corporate_edge": ("get_trial_corporate_modifiers" in hq_c) and ("get_trial_corporate_modifiers" in hq_d),
+        "m2_hq_lore_alerts_wired": ("competitor_ai_lore" in hq_d) and ("sync_corp_intel_to_alerts_feed" in hq_c) and ("sync_corp_intel_to_alerts_feed" in hq_s) and ("is_node_raid: true" in hq_d),
+    }
+
+    return {"m1_checks": m1_checks, "m2_checks": m2_checks}
 
 
 def main():
@@ -1414,6 +1574,7 @@ def main():
     parser.add_argument("--seed", type=int, default=None, help="Single deterministic seed override")
     parser.add_argument("--seeds", type=str, default=None, help="Comma-separated seed list (default: 101,202,303,404,505)")
     parser.add_argument("--quiet", action="store_true", help="Print only gate verdict summary")
+    parser.add_argument("--skip-m2", action="store_true", help="Skip enforcing Milestone 2 obj_HQTerminal contracts")
     args = parser.parse_args()
 
     if args.seed is not None:
@@ -1423,7 +1584,7 @@ def main():
     else:
         seeds = list(DEFAULT_SEEDS)
 
-    sys.exit(run_verification_suite(turns=args.turns, seeds=seeds, quiet=args.quiet))
+    sys.exit(run_verification_suite(turns=args.turns, seeds=seeds, quiet=args.quiet, require_m2=not args.skip_m2))
 
 
 if __name__ == "__main__":

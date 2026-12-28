@@ -243,7 +243,7 @@ interrogate_corporate_secrets = function(_pilot_id) {
         if (variable_struct_exists(_gm.rival_corporations, _corp)) {
             var _rc = variable_struct_get(_gm.rival_corporations, _corp);
             // Grant 2,000 insider equity shares
-            if (!_rc.is_acquired) {
+            if (!_rc.is_acquired && !(variable_struct_get(_rc, "is_destroyed") ?? false)) {
                 _rc.player_shares = min(100000, _rc.player_shares + 2000);
                 _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
                 if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
@@ -285,16 +285,16 @@ evaluate_corporate_espionage_turn = function() {
     var _gm = obj_GameManager;
 
     var _corps = [
-        { id: "corp_vhi", name: "Vanguard Heavy Industries", faction: "faction_terran", candidate_ids: ["pilot_terran_cole", "char_terran_claire_vance"] },
-        { id: "corp_aod", name: "Astraea Orbital Dynamics", faction: "faction_colony", candidate_ids: ["char_colony_cassian", "pilot_colony_sorren"] },
-        { id: "corp_rust", name: "Rustworks Scrap Forge", faction: "faction_syndicate", candidate_ids: ["pilot_syndicate_jackal", "char_syndicate_cruz"] },
-        { id: "corp_hats", name: "Hyperion Advanced Tech", faction: "faction_zaibatsu", candidate_ids: ["pilot_zaibatsu_null07", "char_zaibatsu_takahashi"] }
+        { id: "corp_vhi", name: "Vanguard Heavy Industries", faction: "faction_terran", contract_faction: "faction_a", candidate_ids: ["pilot_terran_cole", "char_terran_claire_vance"] },
+        { id: "corp_aod", name: "Astraea Orbital Dynamics", faction: "faction_colony", contract_faction: "faction_b", candidate_ids: ["char_colony_cassian", "pilot_colony_sorren"] },
+        { id: "corp_rust", name: "Rustworks Scrap Forge", faction: "faction_syndicate", contract_faction: "faction_c", candidate_ids: ["pilot_syndicate_jackal", "char_syndicate_cruz"] },
+        { id: "corp_hats", name: "Hyperion Advanced Tech", faction: "faction_zaibatsu", contract_faction: "faction_d", candidate_ids: ["pilot_zaibatsu_null07", "char_zaibatsu_takahashi"] }
     ];
 
     for (var ci = 0; ci < array_length(_corps); ci++) {
         var _corp = _corps[ci];
         var _rc = variable_struct_exists(_gm.rival_corporations, _corp.id) ? variable_struct_get(_gm.rival_corporations, _corp.id) : undefined;
-        if (is_undefined(_rc) || _rc.is_acquired) continue;
+        if (is_undefined(_rc) || _rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) continue;
 
         // Calculate Corporate Threat / Encroachment Tension
         var _tension = 0;
@@ -303,7 +303,7 @@ evaluate_corporate_espionage_turn = function() {
         else if (_rc.player_equity_pct >= 10.0) _tension += 20;
 
         if (instance_exists(obj_FactionManager)) {
-            var _mp_f = variable_struct_exists(obj_FactionManager.mass_production_contracts, _corp.faction) ? variable_struct_get(obj_FactionManager.mass_production_contracts, _corp.faction) : undefined;
+            var _mp_f = variable_struct_exists(obj_FactionManager.mass_production_contracts, _corp.contract_faction) ? variable_struct_get(obj_FactionManager.mass_production_contracts, _corp.contract_faction) : undefined;
             if (!is_undefined(_mp_f) && _mp_f.replaced) _tension += 35;
         }
 
@@ -313,8 +313,8 @@ evaluate_corporate_espionage_turn = function() {
         if (_tension >= 35 && (_gm.current_turn % 3 == ci % 3)) {
             var _roll = random(100);
 
-            // Operation 1: Pilot Poaching Offer (35% chance if no pending offer and pilots exist)
-            if (_roll < 35 && is_undefined(_gm.pending_poaching_offer) && array_length(_gm.facilities.roster_pilots) > 0) {
+            // Operation 1: Pilot Poaching Offer (30% chance if no pending offer and pilots exist)
+            if (_roll < 30 && is_undefined(_gm.pending_poaching_offer) && array_length(_gm.facilities.roster_pilots) > 0) {
                 var _p_idx = 0;
                 var _best_fatigue = -1;
                 for (var p = 0; p < array_length(_gm.facilities.roster_pilots); p++) {
@@ -344,8 +344,8 @@ evaluate_corporate_espionage_turn = function() {
                 return true;
             }
 
-            // Operation 2: Corporate Black-Ops Shadow Raid on Mining Node (40% chance if nodes active and no raid pending)
-            else if (_roll < 75 && is_undefined(_gm.pending_raid) && array_length(_gm.nodes) > 0) {
+            // Operation 2: Corporate Black-Ops Shadow Raid on Mining Node (30% chance if nodes active and no raid pending)
+            else if (_roll < 60 && is_undefined(_gm.pending_raid) && array_length(_gm.nodes) > 0) {
                 var _active_nodes = [];
                 for (var n = 0; n < array_length(_gm.nodes); n++) {
                     if (_gm.nodes[n].status == "ACTIVE_MINING") array_push(_active_nodes, n);
@@ -373,7 +373,13 @@ evaluate_corporate_espionage_turn = function() {
                 }
             }
 
-            // Operation 3: Nemesis Ace Hit Contract (if fewer than 3 active nemeses)
+            // Operation 3: Non-Destructive Blueprint / Alloy Espionage Leak routed via obj_GameManager
+            else if (_roll < 80 && !(_rc.controlling_interest ?? false) && variable_instance_exists(_gm, "resolve_corporate_espionage")) {
+                _gm.resolve_corporate_espionage(_corp.id, "player", "AUTO");
+                return true;
+            }
+
+            // Operation 4: Nemesis Ace Hit Contract (if fewer than 3 active nemeses)
             else if (array_length(active_nemeses) < 3) {
                 var _pick_id = _corp.candidate_ids[0];
                 for (var ci2 = 0; ci2 < array_length(_corp.candidate_ids); ci2++) {

@@ -176,6 +176,8 @@ war_map_mode = 0;            // 0 = Cartographic Territory Map & Conquest, 1 = M
 selected_diplo_pair = "terran_colony"; // Selected pair in Diplomacy Matrix (Doc 21)
 flagship_subtab = 0;                   // 0 = Warship & Upgrades, 1 = Celestial Navigation, 2 = Rival Corporate Competitors (Doc 23)
 selected_rival_corp = "corp_vhi";      // Selected rival corporate manufacturer
+hq_strike_modal_corp_id = "";          // Modal target corp ID for Corporate HQ Strike Briefing (A-032)
+corp_intel_ticker_idx = 0;             // Index for corporate intel wire cycling (A-033)
 flagship_division_category = 0;        // 0 = Production & Harvest, 1 = Defense & Weapons, 2 = Drives & Pilots, 3 = SIGINT & Command (Doc 24)
 diplo_cables_scroll_offset = 0;        // Paging offset for diplomatic cables log
 selected_faction_dossier = "faction_terran"; // "faction_terran", "faction_colony", "faction_syndicate", "faction_zaibatsu"
@@ -362,6 +364,30 @@ var _sanitize_wire_ascii = function(_raw_s) {
     return string_trim(_out);
 };
 
+sync_corp_intel_to_alerts_feed = function() {
+    if (!instance_exists(obj_GameManager)) return;
+    if (!is_array(alerts_feed)) alerts_feed = [];
+    if (variable_instance_exists(obj_GameManager, "pending_corp_intel_feed") && is_array(obj_GameManager.pending_corp_intel_feed)) {
+        while (array_length(obj_GameManager.pending_corp_intel_feed) > 0) {
+            var _raw_ci = array_pop(obj_GameManager.pending_corp_intel_feed);
+            var _clean_ci = variable_instance_exists(obj_GameManager, "sanitize_ascii_text")
+                ? obj_GameManager.sanitize_ascii_text(string(_raw_ci))
+                : string(_raw_ci);
+            if (_clean_ci != "") {
+                var _dup_ci = false;
+                for (var _di = 0; _di < array_length(alerts_feed); _di++) {
+                    if (alerts_feed[_di] == _clean_ci) { _dup_ci = true; break; }
+                }
+                if (!_dup_ci) {
+                    array_insert(alerts_feed, 0, _clean_ci);
+                    while (array_length(alerts_feed) > 12) array_pop(alerts_feed);
+                }
+            }
+        }
+    }
+    while (array_length(alerts_feed) > 12) array_pop(alerts_feed);
+};
+
 alerts_feed = [];
 if (instance_exists(obj_GameManager)) {
     if (variable_instance_exists(obj_GameManager, "galactic_intel_wire") && is_array(obj_GameManager.galactic_intel_wire)) {
@@ -387,6 +413,17 @@ if (instance_exists(obj_GameManager)) {
             }
         }
     }
+    if (variable_instance_exists(obj_GameManager, "competitor_ai_lore") && is_struct(obj_GameManager.competitor_ai_lore) && variable_struct_exists(obj_GameManager.competitor_ai_lore, "stance_comms_barks")) {
+        var _sb_init = variable_struct_get(obj_GameManager.competitor_ai_lore, "stance_comms_barks");
+        if (is_struct(_sb_init) && variable_struct_exists(_sb_init, "corp_vhi") && variable_struct_exists(_sb_init.corp_vhi, "CLAIM_NODE")) {
+            var _bk_arr = _sb_init.corp_vhi.CLAIM_NODE;
+            if (is_array(_bk_arr) && array_length(_bk_arr) > 0) {
+                var _bk_s = _sanitize_wire_ascii(string(_bk_arr[0]));
+                if (_bk_s != "") array_push(alerts_feed, _bk_s);
+            }
+        }
+    }
+    sync_corp_intel_to_alerts_feed();
 }
 if (array_length(alerts_feed) == 0) {
     alerts_feed = [
@@ -394,6 +431,7 @@ if (array_length(alerts_feed) == 0) {
         "USN-X HEPHAESTUS: Smelt custom alloys in the Crucible and deploy prototypes from Hangar Bay."
     ];
 }
+while (array_length(alerts_feed) > 12) array_pop(alerts_feed);
 alert_index = 0;
 alert_timer = 0;
 
@@ -1377,6 +1415,10 @@ trial_showcase = {
     test_pilot_callsign: "IRON-01",
     pilot_xp_awarded: false,
     blowout_active: false,
+    corp_mod_id: "",
+    corp_player_edge: 0,
+    corp_rival_edge: 0,
+    corp_board_veto: 0,
     spy_fac_id: "faction_b",
     spy_fac_name: "OUTER COLONY LEAGUE",
     spy_name: "ADM. HELMUT ZHAO",
@@ -1547,8 +1589,12 @@ start_military_trial_showcase = function(_fac_id, _sm) {
         }
     }
 
-    var _riv_tot = clamp(round(_rs_arm * _w_arm + _rs_spd * _w_spd + _rs_dur * _w_dur + _rs_cmb * _w_cmb) + _blk_bump, 58, 95);
-    var _base_tot = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts, 25, 100);
+    var _corp_tmods = { corp_id: "", player_edge_pts: 0.0, rival_edge_pts: 0.0, board_veto_pts: 0.0, corp_eliminated: false };
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "get_trial_corporate_modifiers")) {
+        _corp_tmods = obj_FactionManager.get_trial_corporate_modifiers(_fac_id);
+    }
+    var _riv_tot = clamp(round(_rs_arm * _w_arm + _rs_spd * _w_spd + _rs_dur * _w_dur + _rs_cmb * _w_cmb) + _blk_bump + round(_corp_tmods.rival_edge_pts - _corp_tmods.board_veto_pts), 35, 98);
+    var _base_tot = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts + round(_corp_tmods.player_edge_pts), 25, 100);
     var _tot_s = clamp(_base_tot + _best_pbonus, 25, 100);
     var _won_fly = (_tot_s >= _riv_tot);
 
@@ -1632,6 +1678,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.open_pay = floor(trial_showcase.offer_pay * 0.65);
     trial_showcase.open_royalty = floor(trial_showcase.offer_royalty * 0.70);
     trial_showcase.blowout_active = (_won_fly && (_tot_s >= _riv_tot + 15));
+    trial_showcase.corp_mod_id = _corp_tmods.corp_id;
+    trial_showcase.corp_player_edge = round(_corp_tmods.player_edge_pts);
+    trial_showcase.corp_rival_edge = round(_corp_tmods.rival_edge_pts);
+    trial_showcase.corp_board_veto = round(_corp_tmods.board_veto_pts);
     trial_showcase.spy_fac_id = _spy_fid;
     trial_showcase.spy_fac_name = _spy_fname;
     trial_showcase.spy_name = _spy_nm;

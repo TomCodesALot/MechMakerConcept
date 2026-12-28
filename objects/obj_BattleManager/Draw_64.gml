@@ -44,6 +44,8 @@ var _hdr_sec_name = map_definitions[current_map_id].name;
 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) {
     if (variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue) {
         _hdr_sec_name = "USN-X HEPHAESTUS // ORBITAL BAY 1";
+    } else if (obj_GameManager.active_combat_context[$ "is_hq_strike"] ?? false) {
+        _hdr_sec_name = "HQ STRIKE // " + string_upper(variable_struct_get(obj_GameManager.active_combat_context, "sector_name") ?? "CORPORATE HQ");
     } else if (variable_struct_exists(obj_GameManager.active_combat_context, "sector_name") && obj_GameManager.active_combat_context.sector_name != "") {
         _hdr_sec_name = string_upper(obj_GameManager.active_combat_context.sector_name);
     }
@@ -1307,7 +1309,13 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                     if ((_ctx[$ "is_flagship_siege"] ?? false) == true && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "resolve_flagship_siege_outcome")) {
                         obj_GameManager.resolve_flagship_siege_outcome(_is_win, _ctx.controlling_faction);
                     }
-                    if (!is_undefined(_t) && !(_ctx[$ "is_flagship_siege"] ?? false)) {
+                    if ((_ctx[$ "is_hq_strike"] ?? false) == true && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "execute_corporate_hq_strike")) {
+                        var _hq_cid = variable_struct_get(_ctx, "target_corp_id") ?? "";
+                        if (_hq_cid != "") {
+                            obj_GameManager.execute_corporate_hq_strike(_hq_cid, _is_win);
+                        }
+                    }
+                    if (!is_undefined(_t) && !(_ctx[$ "is_flagship_siege"] ?? false) && !(_ctx[$ "is_hq_strike"] ?? false)) {
                         if (_is_win) {
                             var _prev_fac = _t.controlling_faction;
                             _t.controlling_faction = "pmc";

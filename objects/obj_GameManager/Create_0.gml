@@ -1030,6 +1030,11 @@ skip_tutorial = function() {
             max_ap: 8,
             combat_rating: 310,
             weapons: ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"],
+            part_composition: {
+                head: { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock" },
+                core: { id: "tr_aegis_03", name: "TR-03 Aegis Balanced Core" },
+                weapon: { id: "wp_starter_mg_90", name: "90mm Machine Gun", damage: 80 }
+            },
             pilot_name: "Commander",
             custom_paint_color: c_white,
             kills: 0, sorties_survived: 0
@@ -1259,16 +1264,23 @@ update_competitors_for_new_era = function() {
     var _era_key = "era_" + string(timeline_era);
     var _corps = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
     for (var c = 0; c < 4; c++) {
-        var _cp = variable_struct_get(competitor_catalog, _corps[c]);
+        var _cid = _corps[c];
+        var _cp = variable_struct_get(competitor_catalog, _cid);
+        var _rc_chk = variable_struct_exists(rival_corporations, _cid) ? variable_struct_get(rival_corporations, _cid) : undefined;
+        var _is_elim = (is_struct(_rc_chk) && ((variable_struct_get(_rc_chk, "is_acquired") ?? false) || (variable_struct_get(_rc_chk, "is_destroyed") ?? false))) || (variable_struct_get(_cp, "is_eliminated") ?? false);
+        if (_is_elim) {
+            _cp.is_eliminated = true;
+            continue;
+        }
         if (variable_struct_exists(_cp.suits_by_era, _era_key)) {
             _cp.active_line_chassis = variable_struct_get(_cp.suits_by_era, _era_key);
-            if (variable_struct_exists(rival_corporations, _corps[c])) {
-                variable_struct_get(rival_corporations, _corps[c]).flagship_chassis = _cp.active_line_chassis.name;
+            if (variable_struct_exists(rival_corporations, _cid)) {
+                variable_struct_get(rival_corporations, _cid).flagship_chassis = _cp.active_line_chassis.name;
             }
         } else {
             _cp.active_line_chassis = undefined;
-            if (variable_struct_exists(rival_corporations, _corps[c])) {
-                variable_struct_get(rival_corporations, _corps[c]).flagship_chassis = "None (Reverse-Engineering...)";
+            if (variable_struct_exists(rival_corporations, _cid)) {
+                variable_struct_get(rival_corporations, _cid).flagship_chassis = "None (Reverse-Engineering...)";
             }
         }
     }
@@ -1289,17 +1301,23 @@ evaluate_timeline_progression = function() {
         var _corps = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
         for (var c = 0; c < 4; c++) {
             var _cid = _corps[c];
+            var _rc_re = variable_struct_exists(rival_corporations, _cid) ? variable_struct_get(rival_corporations, _cid) : undefined;
+            if (is_struct(_rc_re) && ((variable_struct_get(_rc_re, "is_acquired") ?? false) || (variable_struct_get(_rc_re, "is_destroyed") ?? false))) {
+                continue;
+            }
+            if (is_struct(_rc_re) && (variable_struct_get(_rc_re, "rd_freeze_turns") ?? 0) > 0) {
+                continue;
+            }
             var _cur_prog = variable_struct_get(reverse_engineering_progress, _cid);
             if (_cur_prog < 100.0) {
                 var _re_mult = (variable_instance_exists(id, "has_mutator") && has_mutator("RAPID_ARMS_RACE")) ? 1.8 : 1.0;
                 var _delta = (3.6 + random_range(0.0, 1.4)) * _re_mult;
                 _cur_prog = min(100.0, _cur_prog + _delta);
                 variable_struct_set(reverse_engineering_progress, _cid, _cur_prog);
-                if (_cur_prog >= 100.0 && variable_struct_exists(rival_corporations, _cid)) {
-                    var _rc = variable_struct_get(rival_corporations, _cid);
-                    array_push(last_turn_events, "! ARMS REPLICATION: " + _rc.name + " rolled out their first reverse-engineered Mobile Suit!");
+                if (_cur_prog >= 100.0 && is_struct(_rc_re)) {
+                    array_push(last_turn_events, "! ARMS REPLICATION: " + _rc_re.name + " rolled out their first reverse-engineered Mobile Suit!");
                     if (instance_exists(obj_HQTerminal)) {
-                        obj_HQTerminal.show_toast("COMPETITOR MS ROLLOUT: " + _rc.name + "!", c_red);
+                        obj_HQTerminal.show_toast("COMPETITOR MS ROLLOUT: " + _rc_re.name + "!", c_red);
                     }
                 }
             }
@@ -1987,14 +2005,15 @@ is_faction_trial_in_range = function(_faction_id) {
     return false;
 };
 
-// 4c. Rival Corporate Mobile Suit Manufacturers & Stock Exchange (docs/23, docs/28)
+// 4c. Rival Corporate Mobile Suit Manufacturers & Stock Exchange (docs/23, docs/28, docs/75)
 rival_corporations = {
     corp_vhi: {
         id: "corp_vhi",
         name: "Valkyrie Heavy Industries",
         ticker: "VHI",
         alignment: "The Terran Coalition",
-        market_share_pct: 34,
+        aligned_faction_id: "faction_a",
+        market_share_pct: 32,
         hostility_pct: 15,
         specialty: "Super-Heavy Armor & Ballistic Artillery",
         flagship_chassis: "GHA-07 Ironclad",
@@ -2007,14 +2026,42 @@ rival_corporations = {
         player_equity_pct: 0.0,
         dividend_per_turn: 0,
         is_acquired: false,
-        controlling_interest: false
+        is_destroyed: false,
+        is_eliminated: false,
+        elimination_path: "",
+        controlling_interest: false,
+        cash_cr: 420000,
+        mineral_stock: { tungsten: 10, tritium: 6, silica: 12, flux: 4 },
+        controlled_node_ids: [],
+        starting_node_count: 1,
+        destroyed_nodes_count: 0,
+        hq_hp: 1400,
+        hq_max_hp: 1400,
+        hq_defense_rating: 82,
+        corp_security_tier: 2,
+        last_stance: "",
+        stance_history: [],
+        last_rollout_era: 0,
+        rollout_momentum_turns: 0,
+        undercut_active_turns: 0,
+        undercut_target_id: "",
+        scandal_turns: 0,
+        royalty_setback_turns: 0,
+        rd_freeze_turns: 0,
+        stolen_blueprints: [],
+        leaked_alloys: [],
+        owned_blueprints: ["bp_vhi_ironclad_mk1", "bp_vhi_paladin_mk2"],
+        owned_alloys: ["alloy_vhi_tungsten_glacis", "alloy_vhi_chobham_slab"],
+        market_edge_vs: {},
+        hostility_matrix: { player: 15, corp_vhi: 0, corp_aod: 25, corp_rust: 30, corp_hats: 20 }
     },
     corp_aod: {
         id: "corp_aod",
         name: "Astraea Orbital Dynamics",
         ticker: "AOD",
         alignment: "The Outer Colonies",
-        market_share_pct: 28,
+        aligned_faction_id: "faction_b",
+        market_share_pct: 27,
         hostility_pct: 20,
         specialty: "Micro-Gravity Verniers & Beam Weaponry",
         flagship_chassis: "AET-01 Aether",
@@ -2027,14 +2074,42 @@ rival_corporations = {
         player_equity_pct: 0.0,
         dividend_per_turn: 0,
         is_acquired: false,
-        controlling_interest: false
+        is_destroyed: false,
+        is_eliminated: false,
+        elimination_path: "",
+        controlling_interest: false,
+        cash_cr: 380000,
+        mineral_stock: { tungsten: 10, tritium: 6, silica: 12, flux: 4 },
+        controlled_node_ids: [],
+        starting_node_count: 1,
+        destroyed_nodes_count: 0,
+        hq_hp: 1200,
+        hq_max_hp: 1200,
+        hq_defense_rating: 76,
+        corp_security_tier: 3,
+        last_stance: "",
+        stance_history: [],
+        last_rollout_era: 0,
+        rollout_momentum_turns: 0,
+        undercut_active_turns: 0,
+        undercut_target_id: "",
+        scandal_turns: 0,
+        royalty_setback_turns: 0,
+        rd_freeze_turns: 0,
+        stolen_blueprints: [],
+        leaked_alloys: [],
+        owned_blueprints: ["bp_aod_aether_mk1", "bp_aod_valkyr_beam"],
+        owned_alloys: ["alloy_aod_aerosteel_vernier", "alloy_aod_lunar_aerogel"],
+        market_edge_vs: {},
+        hostility_matrix: { player: 20, corp_vhi: 25, corp_aod: 0, corp_rust: 30, corp_hats: 20 }
     },
     corp_rust: {
         id: "corp_rust",
         name: "Rustworks Salvage Cartel",
         ticker: "RUST",
         alignment: "Rogue Mercenary Syndicates",
-        market_share_pct: 18,
+        aligned_faction_id: "faction_c",
+        market_share_pct: 17,
         hostility_pct: 35,
         specialty: "Scavenged Junk Frames & Rotary Vulcans",
         flagship_chassis: "SCR-12 Hyena",
@@ -2047,14 +2122,42 @@ rival_corporations = {
         player_equity_pct: 0.0,
         dividend_per_turn: 0,
         is_acquired: false,
-        controlling_interest: false
+        is_destroyed: false,
+        is_eliminated: false,
+        elimination_path: "",
+        controlling_interest: false,
+        cash_cr: 220000,
+        mineral_stock: { tungsten: 10, tritium: 6, silica: 12, flux: 4 },
+        controlled_node_ids: [],
+        starting_node_count: 1,
+        destroyed_nodes_count: 0,
+        hq_hp: 1000,
+        hq_max_hp: 1000,
+        hq_defense_rating: 64,
+        corp_security_tier: 1,
+        last_stance: "",
+        stance_history: [],
+        last_rollout_era: 0,
+        rollout_momentum_turns: 0,
+        undercut_active_turns: 0,
+        undercut_target_id: "",
+        scandal_turns: 0,
+        royalty_setback_turns: 0,
+        rd_freeze_turns: 0,
+        stolen_blueprints: [],
+        leaked_alloys: [],
+        owned_blueprints: ["bp_rust_hyena_mk1", "bp_rust_shredder_mk2"],
+        owned_alloys: ["alloy_rust_slag_composite", "alloy_rust_carbide_plate"],
+        market_edge_vs: {},
+        hostility_matrix: { player: 35, corp_vhi: 30, corp_aod: 30, corp_rust: 0, corp_hats: 25 }
     },
     corp_hats: {
         id: "corp_hats",
         name: "Hyperion Advanced Tactical Systems",
         ticker: "HATS",
         alignment: "Apex Bio-Cybernetics Zaibatsu",
-        market_share_pct: 20,
+        aligned_faction_id: "faction_d",
+        market_share_pct: 19,
         hostility_pct: 25,
         specialty: "Neural Synapse Links & Predictive Combat AI",
         flagship_chassis: "ZAI-03 Muramasa",
@@ -2067,25 +2170,219 @@ rival_corporations = {
         player_equity_pct: 0.0,
         dividend_per_turn: 0,
         is_acquired: false,
-        controlling_interest: false
+        is_destroyed: false,
+        is_eliminated: false,
+        elimination_path: "",
+        controlling_interest: false,
+        cash_cr: 350000,
+        mineral_stock: { tungsten: 10, tritium: 6, silica: 12, flux: 4 },
+        controlled_node_ids: [],
+        starting_node_count: 1,
+        destroyed_nodes_count: 0,
+        hq_hp: 1250,
+        hq_max_hp: 1250,
+        hq_defense_rating: 78,
+        corp_security_tier: 4,
+        last_stance: "",
+        stance_history: [],
+        last_rollout_era: 0,
+        rollout_momentum_turns: 0,
+        undercut_active_turns: 0,
+        undercut_target_id: "",
+        scandal_turns: 0,
+        royalty_setback_turns: 0,
+        rd_freeze_turns: 0,
+        stolen_blueprints: [],
+        leaked_alloys: [],
+        owned_blueprints: ["bp_hats_muramasa_mk1", "bp_hats_synapse_mk2"],
+        owned_alloys: ["alloy_hats_hyperion_matrix", "alloy_hats_tachyon_superalloy"],
+        market_edge_vs: {},
+        hostility_matrix: { player: 25, corp_vhi: 20, corp_aod: 20, corp_rust: 25, corp_hats: 0 }
     }
 };
 pmc_market_share_pct = 5;
 sol_monopoly_achieved = false;
+player_stolen_blueprints = [];
+player_leaked_alloys = [];
+player_royalty_setback_turns = 0;
+player_rd_freeze_turns = 0;
+player_market_edge_vs = {};
+player_contract_undercut_turns = 0;
+resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
+pending_corp_intel_feed = [];
+competitor_ai_lore = {};
 
-// Corporate Stock Exchange Trading Methods (docs/28)
+get_corp_alpha_player = function(_turn) {
+    var _t = max(1, _turn);
+    if (campaign_difficulty == "STORY") {
+        return clamp(0.20 + 0.018 * (_t - 1) + ((pmc_market_share_pct >= 25) ? 0.15 : 0.0), 0.20, 0.75);
+    } else if (campaign_difficulty == "IRONMAN") {
+        return clamp(0.65 + 0.025 * (_t - 1) + ((pmc_market_share_pct >= 15) ? 0.25 : 0.0), 0.65, 1.35);
+    }
+    return clamp(0.40 + 0.022 * (_t - 1) + ((pmc_market_share_pct >= 20) ? 0.20 : 0.0), 0.40, 1.05);
+};
+
+reconcile_market_share_pool = function() {
+    var _cids = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+    var _active = [];
+    for (var _i = 0; _i < 4; _i++) {
+        var _cid = _cids[_i];
+        if (!variable_struct_exists(rival_corporations, _cid)) continue;
+        var _rc = variable_struct_get(rival_corporations, _cid);
+        var _elim = (variable_struct_get(_rc, "is_acquired") ?? false) || (variable_struct_get(_rc, "is_destroyed") ?? false);
+        _rc.is_eliminated = _elim;
+        if (_elim) {
+            _rc.market_share_pct = 0;
+        } else {
+            _rc.market_share_pct = max(1, round(_rc.market_share_pct));
+            array_push(_active, _rc);
+        }
+    }
+    var _na = array_length(_active);
+    if (_na == 0) {
+        pmc_market_share_pct = 100;
+        return 100;
+    }
+    pmc_market_share_pct = clamp(round(pmc_market_share_pct), 5, 100 - _na);
+    var _target_rival = 100 - pmc_market_share_pct;
+    var _cur_sum = 0;
+    for (var _j = 0; _j < _na; _j++) _cur_sum += _active[_j].market_share_pct;
+    if (_cur_sum != _target_rival) {
+        var _new_sum = 0;
+        var _best_idx = 0;
+        var _best_val = -1;
+        for (var _k = 0; _k < _na; _k++) {
+            var _scaled = (_cur_sum > 0) ? max(1, floor((_active[_k].market_share_pct / _cur_sum) * _target_rival)) : max(1, floor(_target_rival / _na));
+            _active[_k].market_share_pct = _scaled;
+            _new_sum += _scaled;
+            if (_scaled > _best_val) { _best_val = _scaled; _best_idx = _k; }
+        }
+        var _diff = _target_rival - _new_sum;
+        _active[_best_idx].market_share_pct = max(1, _active[_best_idx].market_share_pct + _diff);
+    }
+    return pmc_market_share_pct;
+};
+
+transfer_market_share = function(_from_id, _to_id, _amount) {
+    if (_amount <= 0 || _from_id == _to_id) return 0;
+    var _avail = 0;
+    var _from_rc = undefined;
+    var _to_rc = undefined;
+
+    if (_from_id == "player") {
+        _avail = max(0, pmc_market_share_pct - 5);
+    } else if (variable_struct_exists(rival_corporations, _from_id)) {
+        _from_rc = variable_struct_get(rival_corporations, _from_id);
+        if ((variable_struct_get(_from_rc, "is_acquired") ?? false) || (variable_struct_get(_from_rc, "is_destroyed") ?? false)) return 0;
+        _avail = max(0, _from_rc.market_share_pct - 1);
+    } else {
+        return 0;
+    }
+
+    if (_to_id != "player") {
+        if (!variable_struct_exists(rival_corporations, _to_id)) return 0;
+        _to_rc = variable_struct_get(rival_corporations, _to_id);
+        if ((variable_struct_get(_to_rc, "is_acquired") ?? false) || (variable_struct_get(_to_rc, "is_destroyed") ?? false)) return 0;
+    }
+
+    var _delta = min(floor(_amount), _avail);
+    if (_delta <= 0) return 0;
+
+    if (_from_id == "player") pmc_market_share_pct -= _delta;
+    else _from_rc.market_share_pct -= _delta;
+
+    if (_to_id == "player") pmc_market_share_pct = min(100, pmc_market_share_pct + _delta);
+    else _to_rc.market_share_pct += _delta;
+
+    return _delta;
+};
+
+reset_rival_corporations_baseline = function() {
+    var _rc_defs = [
+        { k: "corp_vhi",  name: "Valkyrie Heavy Industries", ticker: "VHI",  align: "The Terran Coalition",         fac: "faction_a", ms: 32, h: 15, spec: "Super-Heavy Armor & Ballistic Artillery",      ch: "GHA-07 Ironclad", ceo: "Baroness Victoria Sterling", hq: "Geneva Orbital Ring (Earth)",       bp: 120, cash: 420000, hp: 1400, def: 82, sec: 2, obp: ["bp_vhi_ironclad_mk1", "bp_vhi_paladin_mk2"],     oal: ["alloy_vhi_tungsten_glacis", "alloy_vhi_chobham_slab"] },
+        { k: "corp_aod",  name: "Astraea Orbital Dynamics",  ticker: "AOD",  align: "The Outer Colonies",           fac: "faction_b", ms: 27, h: 20, spec: "Micro-Gravity Verniers & Beam Weaponry",       ch: "AET-01 Aether",   ceo: "Dr. Sorel Vance",            hq: "Galileo Aerospace Hub (Ganymede)",  bp: 135, cash: 380000, hp: 1200, def: 76, sec: 3, obp: ["bp_aod_aether_mk1", "bp_aod_valkyr_beam"],        oal: ["alloy_aod_aerosteel_vernier", "alloy_aod_lunar_aerogel"] },
+        { k: "corp_rust", name: "Rustworks Salvage Cartel",  ticker: "RUST", align: "Rogue Mercenary Syndicates",   fac: "faction_c", ms: 17, h: 35, spec: "Scavenged Junk Frames & Rotary Vulcans",       ch: "SCR-12 Hyena",    ceo: "'Grease' Garvin",            hq: "Asteroid 433 Eros / Rust-Pike",     bp: 45,  cash: 220000, hp: 1000, def: 64, sec: 1, obp: ["bp_rust_hyena_mk1", "bp_rust_shredder_mk2"],      oal: ["alloy_rust_slag_composite", "alloy_rust_carbide_plate"] },
+        { k: "corp_hats", name: "Hyperion Advanced Tactical Systems", ticker: "HATS", align: "Apex Bio-Cybernetics Zaibatsu", fac: "faction_d", ms: 19, h: 25, spec: "Neural Synapse Links & Predictive Combat AI", ch: "ZAI-03 Muramasa", ceo: "Director Renzo Takahashi", hq: "Neo-Tokyo Orbital Silo (Mars)",     bp: 95,  cash: 350000, hp: 1250, def: 78, sec: 4, obp: ["bp_hats_muramasa_mk1", "bp_hats_synapse_mk2"],    oal: ["alloy_hats_hyperion_matrix", "alloy_hats_tachyon_superalloy"] }
+    ];
+    rival_corporations = {};
+    for (var _rbi = 0; _rbi < array_length(_rc_defs); _rbi++) {
+        var _rd = _rc_defs[_rbi];
+        variable_struct_set(rival_corporations, _rd.k, {
+            id: _rd.k,
+            name: _rd.name,
+            ticker: _rd.ticker,
+            alignment: _rd.align,
+            aligned_faction_id: _rd.fac,
+            market_share_pct: _rd.ms,
+            hostility_pct: _rd.h,
+            specialty: _rd.spec,
+            flagship_chassis: _rd.ch,
+            ceo: _rd.ceo,
+            hq_location: _rd.hq,
+            base_share_price: _rd.bp,
+            share_price_cr: _rd.bp,
+            total_shares: 100000,
+            player_shares: 0,
+            player_equity_pct: 0.0,
+            dividend_per_turn: 0,
+            is_acquired: false,
+            is_destroyed: false,
+            is_eliminated: false,
+            elimination_path: "",
+            controlling_interest: false,
+            cash_cr: _rd.cash,
+            mineral_stock: { tungsten: 10, tritium: 6, silica: 12, flux: 4 },
+            controlled_node_ids: [],
+            starting_node_count: 1,
+            destroyed_nodes_count: 0,
+            hq_hp: _rd.hp,
+            hq_max_hp: _rd.hp,
+            hq_defense_rating: _rd.def,
+            corp_security_tier: _rd.sec,
+            last_stance: "",
+            stance_history: [],
+            last_rollout_era: 0,
+            rollout_momentum_turns: 0,
+            undercut_active_turns: 0,
+            undercut_target_id: "",
+            scandal_turns: 0,
+            royalty_setback_turns: 0,
+            rd_freeze_turns: 0,
+            stolen_blueprints: [],
+            leaked_alloys: [],
+            owned_blueprints: _rd.obp,
+            owned_alloys: _rd.oal,
+            market_edge_vs: {},
+            hostility_matrix: { player: _rd.h, corp_vhi: 20, corp_aod: 20, corp_rust: 25, corp_hats: 20 }
+        });
+    }
+};
+
+// Corporate Stock Exchange Trading Methods (docs/28, docs/75)
 calculate_rival_share_price = function(_corp_id) {
     if (!variable_struct_exists(rival_corporations, _corp_id)) return 0;
     var _rc = variable_struct_get(rival_corporations, _corp_id);
-    if (_rc.is_acquired) {
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) {
         _rc.share_price_cr = 0;
         _rc.dividend_per_turn = 0;
         return 0;
     }
     var _era_mult = 1.0 + max(0, timeline_era - 1) * 0.35;
     var _share_mult = _rc.market_share_pct / 25.0;
-    var _scandal_mult = (_rc.hostility_pct > 60) ? 0.75 : 1.0;
-    _rc.share_price_cr = clamp(round(_rc.base_share_price * _share_mult * _era_mult * _scandal_mult), 15, 650);
+    var _scandal_mult = ((_rc.hostility_pct > 60) ? 0.75 : 1.0)
+                      * (((variable_struct_get(_rc, "undercut_active_turns") ?? 0) > 0) ? 0.92 : 1.0)
+                      * (((variable_struct_get(_rc, "scandal_turns") ?? 0) > 0) ? 0.85 : 1.0);
+    var _start_nodes = max(1, variable_struct_get(_rc, "starting_node_count") ?? 1);
+    var _ctrl_arr = variable_struct_get(_rc, "controlled_node_ids");
+    var _cur_nodes = is_array(_ctrl_arr) ? array_length(_ctrl_arr) : 0;
+    var _loss_ratio = clamp((_start_nodes - _cur_nodes) / _start_nodes, 0.0, 1.0);
+    var _node_distress_mult = clamp(1.0 - 0.45 * _loss_ratio, 0.55, 1.00);
+    var _rollout_mult = ((variable_struct_get(_rc, "rollout_momentum_turns") ?? 0) > 0) ? 1.15 : 1.0;
+
+    _rc.share_price_cr = clamp(
+        round(_rc.base_share_price * _share_mult * _era_mult * _scandal_mult * _node_distress_mult * _rollout_mult),
+        15, 650
+    );
     _rc.dividend_per_turn = floor(_rc.player_shares * (_rc.share_price_cr * 0.002));
     return _rc.share_price_cr;
 };
@@ -2095,6 +2392,10 @@ buy_rival_shares = function(_corp_id, _shares_count) {
     var _rc = variable_struct_get(rival_corporations, _corp_id);
     if (_rc.is_acquired) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("COMPANY ACQUIRED: Fully owned subsidiary!", c_yellow);
+        return false;
+    }
+    if (variable_struct_get(_rc, "is_destroyed") ?? false) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("LIQUIDATED: HQ destroyed, shares delisted!", c_red);
         return false;
     }
     calculate_rival_share_price(_corp_id);
@@ -2127,7 +2428,7 @@ buy_rival_shares = function(_corp_id, _shares_count) {
 sell_rival_shares = function(_corp_id, _shares_count) {
     if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
     var _rc = variable_struct_get(rival_corporations, _corp_id);
-    if (_rc.is_acquired || _rc.player_shares <= 0) return false;
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false) || _rc.player_shares <= 0) return false;
     var _to_sell = min(_shares_count, _rc.player_shares);
     calculate_rival_share_price(_corp_id);
     var _payout = floor(_to_sell * _rc.share_price_cr * 0.95); // 5% broker fee
@@ -2146,33 +2447,50 @@ sell_rival_shares = function(_corp_id, _shares_count) {
 execute_hostile_takeover = function(_corp_id) {
     if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
     var _rc = variable_struct_get(rival_corporations, _corp_id);
-    if (_rc.is_acquired) return false;
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) return false;
 
     // Check if player has >= 51% stake or pays buyout tender offer
     calculate_rival_share_price(_corp_id);
     if (_rc.player_shares < 100000) {
         var _rem_shares = 100000 - _rc.player_shares;
         var _tender_cost = floor(_rem_shares * _rc.share_price_cr * 1.15); // 15% buyout premium
-        if (_rc.player_equity_pct < 51.0 && funds < _tender_cost) {
-            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("BUYOUT DENIED: Need 51% controlling stake or " + string(_tender_cost) + " Cr!", c_red);
+        if (funds < _tender_cost) {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("BUYOUT DENIED: Remaining equity tender requires " + string(_tender_cost) + " Cr!", c_red);
+            scr_audio_play_ui("cancel");
             return false;
         }
-        if (funds >= _tender_cost) {
-            funds -= _tender_cost;
-            _rc.player_shares = 100000;
-        } else {
-            return false;
-        }
+        funds -= _tender_cost;
+        _rc.player_shares = 100000;
     }
 
     _rc.player_shares = 100000;
     _rc.player_equity_pct = 100.0;
     _rc.is_acquired = true;
+    _rc.is_eliminated = true;
+    _rc.elimination_path = "ECONOMIC_TAKEOVER";
     _rc.controlling_interest = true;
+    _rc.share_price_cr = 0;
+    _rc.dividend_per_turn = 0;
 
-    // 1. Absorb Sol Market Share
+    // 1. Absorb Sol Market Share (100% zero-sum conserved)
     pmc_market_share_pct = min(100, pmc_market_share_pct + _rc.market_share_pct);
     _rc.market_share_pct = 0;
+    reconcile_market_share_pool();
+
+    // 1b. Transfer corp mining nodes to PMC ownership
+    if (is_array(nodes)) {
+        for (var _ni = 0; _ni < array_length(nodes); _ni++) {
+            var _nd = nodes[_ni];
+            if (is_struct(_nd) && (variable_struct_get(_nd, "owner_id") ?? "") == _corp_id) {
+                _nd.owner_id = "player";
+                if (_nd.status == "CORP_CONTROLLED") {
+                    _nd.status = (_nd.assigned_mech_id != "Unassigned" && _nd.assigned_mech_id != "") ? "ACTIVE_MINING" : "UNCLAIMED";
+                }
+            }
+        }
+    }
+    _rc.controlled_node_ids = [];
+    if (variable_instance_exists(id, "recompute_resource_scarcity")) recompute_resource_scarcity();
 
     // 2. Absorb Manufacturing Assembly Line (+1 Bay)
     facilities.assembly_lines = min(4, facilities.assembly_lines + 1);
@@ -2222,18 +2540,27 @@ execute_hostile_takeover = function(_corp_id) {
         }
     }
 
-    // Check Sol Industrial Monopoly Condition
-    var _all_acquired = true;
+    if (variable_instance_exists(id, "get_corp_elimination_chronicle") && variable_instance_exists(id, "push_corp_intel_alert")) {
+        var _chron = get_corp_elimination_chronicle(_corp_id, "ECONOMIC_TAKEOVER");
+        if (_chron != "") push_corp_intel_alert(_chron);
+    }
+
+    // Check Sol Industrial Monopoly Condition (all 4 eliminated via A or B)
+    var _all_eliminated = true;
+    var _maj_or_elim = 0;
     var _keys = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
     for (var k = 0; k < 4; k++) {
-        if (!variable_struct_get(rival_corporations, _keys[k]).is_acquired) {
-            _all_acquired = false;
-            break;
-        }
+        var _krc = variable_struct_get(rival_corporations, _keys[k]);
+        var _k_elim = _krc.is_acquired || (variable_struct_get(_krc, "is_destroyed") ?? false);
+        if (!_k_elim) _all_eliminated = false;
+        if (_k_elim || _krc.player_equity_pct >= 51.0) _maj_or_elim++;
     }
-    if (_all_acquired) {
+    if (_all_eliminated) {
         sol_monopoly_achieved = true;
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TRIUMPH: SOL INDUSTRIAL MONOPOLY ACHIEVED!", c_yellow);
+    }
+    if (sol_monopoly_achieved || _maj_or_elim >= 3) {
+        evaluate_campaign_victory();
     }
 
     if (instance_exists(obj_HQTerminal)) {
@@ -2416,6 +2743,13 @@ stamp_foreign_chassis = function(_suit_struct, _alloy_id = "alloy_vanguard_comp"
     return true;
 };
 
+get_scarcity_surcharge_mult = function(_res_group) {
+    if (!variable_instance_exists(id, "resource_scarcity_surcharges") || !is_struct(resource_scarcity_surcharges)) return 1.0;
+    if (variable_struct_exists(flagship, "upgrades") && (variable_struct_get(flagship.upgrades, "mining_tier") ?? 1) >= 3) return 1.0;
+    var _s = variable_struct_get(resource_scarcity_surcharges, _res_group) ?? 0.0;
+    return 1.0 + clamp(_s, 0.0, 0.35);
+};
+
 repair_deployable_mech = function(_mech_idx) {
     if (!variable_struct_exists(inventory, "deployable_mechs")) return false;
     var _mechs = inventory.deployable_mechs;
@@ -2428,8 +2762,10 @@ repair_deployable_mech = function(_mech_idx) {
     var _dmg_pct = clamp(1.0 - _cond, 0.01, 1.0);
     var _rep_disc = clamp(1.0 - scr_research_get_bonus("ship_repair_disc"), 0.5, 1.0);
     var _rep_diff_mult = get_difficulty_profile().repair_cost_mult;
-    var _cred_cost = max(2000, floor(_dmg_pct * 45000 * _rep_disc * _rep_diff_mult));
-    var _tung_cost = max(2, ceil(_dmg_pct * 18 * _rep_diff_mult));
+    var _is_reserve = ((variable_struct_get(_m, "spec_type") ?? "") == "RESERVE");
+    var _scarcity_m = _is_reserve ? 1.0 : get_scarcity_surcharge_mult("Tungsten");
+    var _cred_cost = max(2000, floor(_dmg_pct * 45000 * _rep_disc * _rep_diff_mult * _scarcity_m));
+    var _tung_cost = max(2, ceil(_dmg_pct * 18 * _rep_diff_mult * _scarcity_m));
     var _cur_tung = variable_struct_exists(inventory.raw_materials, "mat_tungsten") ? inventory.raw_materials.mat_tungsten : 0;
     if (funds < _cred_cost || _cur_tung < _tung_cost) return false;
 
@@ -2547,11 +2883,20 @@ nodes = [
     {
         id: "node_asteroid_c14",
         name: "Asteroid Belt C-14",
+        sphere: "Asteroid Belt",
+        resource_group: "Tungsten",
+        owner_id: "player",
         primary_yield: "mat_tungsten",
         secondary_yield: "mat_silica_carb",
         yield_rate_primary: 4,
         yield_rate_secondary: 3,
         threat_level_pct: 20,
+        node_hp: 140,
+        node_max_hp: 140,
+        fortification_tier: 1,
+        garrison_cr: 95,
+        disrupted_turns: 0,
+        contested_turns: 0,
         current_storage: { mat_tungsten: 18, mat_silica_carb: 12 },
         assigned_mech_id: "unit_ironclad_01",
         assigned_pilot_name: "Lt. Marcus Vance",
@@ -2560,11 +2905,20 @@ nodes = [
     {
         id: "node_moon_io4",
         name: "Volcanic Moon Io-IV",
+        sphere: "Jovian Outer Sphere",
+        resource_group: "Silica",
+        owner_id: "unclaimed",
         primary_yield: "mat_silica_carb",
         secondary_yield: "mat_tungsten",
         yield_rate_primary: 6,
         yield_rate_secondary: 2,
         threat_level_pct: 35,
+        node_hp: 100,
+        node_max_hp: 100,
+        fortification_tier: 0,
+        garrison_cr: 80,
+        disrupted_turns: 0,
+        contested_turns: 0,
         current_storage: { mat_silica_carb: 0, mat_tungsten: 0 },
         assigned_mech_id: "Unassigned",
         assigned_pilot_name: "Unassigned",
@@ -2573,11 +2927,20 @@ nodes = [
     {
         id: "node_gas_giant",
         name: "Gas Giant Orbital Ring",
+        sphere: "Saturnian Outer Sphere",
+        resource_group: "Tritium",
+        owner_id: "unclaimed",
         primary_yield: "mat_tritium",
         secondary_yield: "none",
         yield_rate_primary: 3,
         yield_rate_secondary: 0,
         threat_level_pct: 50,
+        node_hp: 100,
+        node_max_hp: 100,
+        fortification_tier: 0,
+        garrison_cr: 80,
+        disrupted_turns: 0,
+        contested_turns: 0,
         current_storage: { mat_tritium: 0 },
         assigned_mech_id: "Unassigned",
         assigned_pilot_name: "Unassigned",
@@ -2586,11 +2949,20 @@ nodes = [
     {
         id: "node_shipyard_omega",
         name: "Derelict Shipyard Omega",
+        sphere: "Asteroid Belt",
+        resource_group: "Flux",
+        owner_id: "unclaimed",
         primary_yield: "mat_syn_flux",
         secondary_yield: "item_slag",
         yield_rate_primary: 3,
         yield_rate_secondary: 2,
         threat_level_pct: 65,
+        node_hp: 100,
+        node_max_hp: 100,
+        fortification_tier: 0,
+        garrison_cr: 80,
+        disrupted_turns: 0,
+        contested_turns: 0,
         current_storage: { mat_syn_flux: 0, item_slag: 0 },
         assigned_mech_id: "Unassigned",
         assigned_pilot_name: "Unassigned",
@@ -2681,6 +3053,126 @@ load_narrative_events = function() {
     }
 };
 load_narrative_events();
+
+sanitize_lore_value = function(_val) {
+    if (is_string(_val)) return sanitize_ascii_text(_val);
+    if (is_array(_val)) {
+        for (var _ai = 0; _ai < array_length(_val); _ai++) {
+            _val[_ai] = sanitize_lore_value(_val[_ai]);
+        }
+        return _val;
+    }
+    if (is_struct(_val)) {
+        var _keys = variable_struct_get_names(_val);
+        for (var _ki = 0; _ki < array_length(_keys); _ki++) {
+            var _k = _keys[_ki];
+            variable_struct_set(_val, _k, sanitize_lore_value(variable_struct_get(_val, _k)));
+        }
+        return _val;
+    }
+    return _val;
+};
+
+load_competitor_ai_lore = function() {
+    var _paths = [
+        "competitor_ai_lore.json",
+        "datafiles/competitor_ai_lore.json",
+        working_directory + "competitor_ai_lore.json",
+        working_directory + "datafiles/competitor_ai_lore.json"
+    ];
+    for (var _pi = 0; _pi < array_length(_paths); _pi++) {
+        var _fp = _paths[_pi];
+        if (!file_exists(_fp)) continue;
+        var _buf_l = -1;
+        try {
+            _buf_l = buffer_load(_fp);
+            if (_buf_l != -1) {
+                var _raw_l = buffer_read(_buf_l, buffer_string);
+                buffer_delete(_buf_l);
+                _buf_l = -1;
+                var _parsed_l = json_parse(_raw_l);
+                if (is_struct(_parsed_l)) {
+                    competitor_ai_lore = sanitize_lore_value(_parsed_l);
+                    show_debug_message("[obj_GameManager] Loaded competitor_ai_lore.json from " + _fp);
+                    return true;
+                }
+            }
+        } catch (_ex_l) {
+            if (_buf_l != -1 && buffer_exists(_buf_l)) buffer_delete(_buf_l);
+            show_debug_message("[obj_GameManager] Warning loading competitor_ai_lore.json: " + string(_ex_l));
+        }
+    }
+    return false;
+};
+load_competitor_ai_lore();
+
+push_corp_intel_alert = function(_msg) {
+    var _clean = sanitize_ascii_text(_msg);
+    if (!is_array(pending_corp_intel_feed)) pending_corp_intel_feed = [];
+    array_insert(pending_corp_intel_feed, 0, _clean);
+    if (array_length(pending_corp_intel_feed) > 16) array_pop(pending_corp_intel_feed);
+    if (is_array(last_turn_events)) array_push(last_turn_events, _clean);
+    if (instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "alerts_feed") && is_array(obj_HQTerminal.alerts_feed)) {
+        array_insert(obj_HQTerminal.alerts_feed, 0, _clean);
+        while (array_length(obj_HQTerminal.alerts_feed) > 12) array_pop(obj_HQTerminal.alerts_feed);
+        obj_HQTerminal.alert_index = 0;
+    }
+};
+
+get_corp_stance_bark = function(_corp_id, _stance) {
+    if (is_struct(competitor_ai_lore) && variable_struct_exists(competitor_ai_lore, "stance_comms_barks")) {
+        var _sb = variable_struct_get(competitor_ai_lore, "stance_comms_barks");
+        if (is_struct(_sb) && variable_struct_exists(_sb, _corp_id)) {
+            var _cb = variable_struct_get(_sb, _corp_id);
+            if (is_struct(_cb) && variable_struct_exists(_cb, _stance)) {
+                var _arr = variable_struct_get(_cb, _stance);
+                if (is_array(_arr) && array_length(_arr) > 0) {
+                    return string(_arr[irandom(array_length(_arr) - 1)]);
+                }
+            }
+        }
+    }
+    return string_upper(_corp_id) + " EXECUTED [" + string(_stance) + "]";
+};
+
+get_corp_elimination_chronicle = function(_corp_id, _path) {
+    if (is_struct(competitor_ai_lore) && variable_struct_exists(competitor_ai_lore, "elimination_chronicles")) {
+        var _ec = variable_struct_get(competitor_ai_lore, "elimination_chronicles");
+        if (is_struct(_ec) && variable_struct_exists(_ec, _corp_id)) {
+            var _cc = variable_struct_get(_ec, _corp_id);
+            if (is_struct(_cc) && variable_struct_exists(_cc, _path)) {
+                return string(variable_struct_get(_cc, _path));
+            }
+        }
+    }
+    return "";
+};
+
+get_corp_espionage_text = function(_dir_key, _kind_key, _corp_id, _thief_name, _victim_name, _asset_name) {
+    var _out = string(_thief_name) + " copied " + string(_asset_name) + " from " + string(_victim_name) + ".";
+    if (is_struct(competitor_ai_lore) && variable_struct_exists(competitor_ai_lore, "espionage_leak_templates")) {
+        var _elt = variable_struct_get(competitor_ai_lore, "espionage_leak_templates");
+        if (is_struct(_elt) && variable_struct_exists(_elt, _dir_key)) {
+            var _dk = variable_struct_get(_elt, _dir_key);
+            if (is_struct(_dk) && variable_struct_exists(_dk, _kind_key)) {
+                var _kk = variable_struct_get(_dk, _kind_key);
+                if (is_struct(_kk)) {
+                    var _hdl = variable_struct_get(_kk, "headline") ?? "ESPIONAGE EVENT";
+                    var _dsp = variable_struct_get(_kk, "dispatch") ?? _out;
+                    if (variable_struct_exists(_kk, "by_corp") && is_struct(_kk.by_corp) && variable_struct_exists(_kk.by_corp, _corp_id)) {
+                        _dsp = string(variable_struct_get(_kk.by_corp, _corp_id));
+                    }
+                    _dsp = string_replace_all(_dsp, "{thief_name}", string(_thief_name));
+                    _dsp = string_replace_all(_dsp, "{victim_name}", string(_victim_name));
+                    _dsp = string_replace_all(_dsp, "{asset_name}", string(_asset_name));
+                    _out = string(_hdl) + ": " + _dsp;
+                }
+            }
+        }
+    }
+    return sanitize_ascii_text(_out);
+};
+
 init_competitor_catalog();
 
 // =============================================================================
@@ -2816,9 +3308,17 @@ end_turn = function() {
         scr_vn_start_episode("ep_ceasefire_terran_colony");
     }
     var _diff_prof = get_difficulty_profile();
+    // Combined player royalty setback / tender undercut multiplier (capped at -25%, floor 0.75)
+    var _player_roy_mult = 1.0;
+    if ((variable_instance_exists(id, "player_royalty_setback_turns") && player_royalty_setback_turns > 0) ||
+        (variable_instance_exists(id, "player_contract_undercut_turns") && player_contract_undercut_turns > 0)) {
+        var _pen_r = ((player_royalty_setback_turns > 0) ? 0.20 : 0.0) + ((player_contract_undercut_turns > 0) ? 0.15 : 0.0);
+        _player_roy_mult = max(0.75, 1.0 - _pen_r);
+    }
+
     // Pay passive Patented Alloy Licensing Royalties each turn
     if (alloy_patent_royalties > 0) {
-        var _patent_pay = round(alloy_patent_royalties * _diff_prof.payout_mult);
+        var _patent_pay = round(alloy_patent_royalties * _diff_prof.payout_mult * _player_roy_mult);
         funds += _patent_pay;
         array_push(last_turn_events, "* PATENT ROYALTIES: +" + string(_patent_pay) + " Cr from licensed custom alloys!");
     }
@@ -2892,7 +3392,7 @@ end_turn = function() {
         var _c_id = _corp_list[ci];
         if (variable_struct_exists(rival_corporations, _c_id)) {
             var _rcp = variable_struct_get(rival_corporations, _c_id);
-            if (!_rcp.is_acquired) {
+            if (!_rcp.is_acquired && !(variable_struct_get(_rcp, "is_destroyed") ?? false)) {
                 calculate_rival_share_price(_c_id);
                 if (_rcp.player_shares > 0) {
                     var _div = floor(_rcp.player_shares * (_rcp.share_price_cr * 0.002));
@@ -2925,10 +3425,15 @@ end_turn = function() {
 
     // (Pilot recovery & fatigue recovery consolidated in Step 5 below to prevent double-ticking)
 
-    // 2. Resource Mining Node Extractions (docs/06)
+    // 2. Resource Mining Node Extractions (docs/06, docs/75)
     for (var n = 0; n < array_length(nodes); n++) {
         var _node = nodes[n];
         if (_node.status == "ACTIVE_MINING") {
+            if ((variable_struct_get(_node, "disrupted_turns") ?? 0) > 0) {
+                _node.disrupted_turns -= 1;
+                array_push(last_turn_events, "! MINING DISRUPTED: " + _node.name + " extraction offline this turn from sabotage!");
+                continue;
+            }
             // Flagship In-Sphere Refining Multiplier (Docs 23 & 24)
             var _sphere_mult = 1.0;
             if (variable_struct_exists(_node, "sphere") && _node.sphere == flagship.current_sphere) {
@@ -2967,6 +3472,21 @@ end_turn = function() {
                 array_push(last_turn_events, "! PIRATE SORTIE ALERT: " + _node.name + " is being raided!");
                 if (instance_exists(obj_HQTerminal)) {
                     obj_HQTerminal.show_toast("ALERT: " + _node.name + " UNDER PIRATE ATTACK!", c_red);
+                }
+            }
+        } else if (_node.status == "CORP_CONTROLLED") {
+            if ((variable_struct_get(_node, "disrupted_turns") ?? 0) > 0) {
+                _node.disrupted_turns -= 1;
+            } else {
+                var _own_id = variable_struct_get(_node, "owner_id") ?? "";
+                if (_own_id != "" && variable_struct_exists(rival_corporations, _own_id)) {
+                    var _own_rc = variable_struct_get(rival_corporations, _own_id);
+                    if (is_struct(_own_rc) && !(_own_rc.is_acquired || (variable_struct_get(_own_rc, "is_destroyed") ?? false)) && variable_struct_exists(_own_rc, "mineral_stock") && is_struct(_own_rc.mineral_stock)) {
+                        var _rg = string_lower(variable_struct_get(_node, "resource_group") ?? "Tungsten");
+                        if (!variable_struct_exists(_own_rc.mineral_stock, _rg)) _rg = "tungsten";
+                        var _cur_ms = variable_struct_get(_own_rc.mineral_stock, _rg) ?? 0;
+                        variable_struct_set(_own_rc.mineral_stock, _rg, _cur_ms + max(1, variable_struct_get(_node, "yield_rate_primary") ?? 2));
+                    }
                 }
             }
         }
@@ -3219,7 +3739,7 @@ end_turn = function() {
                             }
                         }
                         var _war_roy_mult = variable_instance_exists(_fm, "get_faction_royalty_mult") ? _fm.get_faction_royalty_mult(_fid) : 1.0;
-                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult * _war_roy_mult * _diff_prof.payout_mult);
+                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult * _war_roy_mult * _diff_prof.payout_mult * _player_roy_mult);
                         if (_royalty > 0) {
                             funds += _royalty;
                             _mp.cumulative_royalties_paid = (variable_struct_get(_mp, "cumulative_royalties_paid") ?? 0) + _royalty;
@@ -3394,6 +3914,14 @@ end_turn = function() {
 
     // Evaluate Timeline Progression & Procedural Competitor Updates (docs/27)
     evaluate_timeline_progression();
+
+    // 6c. Railroad Tycoon Competitor AI Antagonist Loop & Resource Scarcity (docs/75)
+    if (variable_instance_exists(id, "evaluate_rival_corporations_turn")) {
+        evaluate_rival_corporations_turn();
+    }
+    if (variable_instance_exists(id, "recompute_resource_scarcity")) {
+        recompute_resource_scarcity();
+    }
 
     // 7. Random Corporate & Narrative Events Engine (docs/27)
     evaluate_corporate_random_events();
@@ -3720,9 +4248,10 @@ resolve_poaching_offer = function(_action) {
             // Grant corporate equity or cash
             if (variable_struct_exists(rival_corporations, _po.corp_id)) {
                 var _rc = variable_struct_get(rival_corporations, _po.corp_id);
-                if (!_rc.is_acquired) {
+                if (!_rc.is_acquired && !(variable_struct_get(_rc, "is_destroyed") ?? false)) {
                     _rc.player_shares = min(100000, _rc.player_shares + 1500);
                     _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+                    if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
                 }
             }
             funds += 45000;
@@ -3798,11 +4327,15 @@ evaluate_campaign_victory = function() {
         var _cid = _corp_keys[ck];
         if (variable_struct_exists(rival_corporations, _cid)) {
             var _rc = variable_struct_get(rival_corporations, _cid);
-            if ((variable_struct_get(_rc, "player_equity_pct") ?? 0) >= 51.0) _majority_corps++;
+            if ((variable_struct_get(_rc, "player_equity_pct") ?? 0) >= 51.0 ||
+                (variable_struct_get(_rc, "is_acquired") ?? false) ||
+                (variable_struct_get(_rc, "is_destroyed") ?? false)) {
+                _majority_corps++;
+            }
         }
     }
 
-    if (_factions_replaced >= 3 || _majority_corps >= 3) {
+    if (_factions_replaced >= 3 || _majority_corps >= 3 || sol_monopoly_achieved) {
         _won_path = "MONOPOLIST";
         _v_title = "THE CORPORATE MONOPOLIST";
         _v_subtitle = "SUPREME MARKET HEGEMON & SHADOW SOVEREIGN";
@@ -3982,11 +4515,13 @@ get_campaign_phase_status = function() {
         var _cid = _corp_keys[_ck_i];
         if (variable_struct_exists(rival_corporations, _cid)) {
             var _rc = variable_struct_get(rival_corporations, _cid);
-            if (is_struct(_rc) && (variable_struct_get(_rc, "player_equity_pct") ?? 0) >= 51.0) _majority_corps++;
+            if (is_struct(_rc) && ((variable_struct_get(_rc, "player_equity_pct") ?? 0) >= 51.0 || (variable_struct_get(_rc, "is_acquired") ?? false) || (variable_struct_get(_rc, "is_destroyed") ?? false))) {
+                _majority_corps++;
+            }
         }
     }
     var _mon_cur = max(_factions_replaced, _majority_corps);
-    var _mon_met = (_factions_replaced >= 3 || _majority_corps >= 3) || (campaign_victory_claimed && campaign_victory_path == "MONOPOLIST");
+    var _mon_met = (_factions_replaced >= 3 || _majority_corps >= 3 || sol_monopoly_achieved) || (campaign_victory_claimed && campaign_victory_path == "MONOPOLIST");
     var _mon_pct = _mon_met ? 100 : clamp(floor((_mon_cur / 3.0) * 100), 0, 99);
 
     // Path 2: WARLORD
@@ -4202,20 +4737,23 @@ fabricate_mech_advanced = function(_blueprint_id, _name, _days, _cost_cr, _alloy
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ASSEMBLY CAPACITY FULL! Upgrade bays in Factory.", c_red);
         return false;
     }
-    if (funds < _cost_cr) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS! Requires " + string(_cost_cr) + " Cr", c_red);
+    var _sc_w = get_scarcity_surcharge_mult("Tungsten");
+    var _eff_cr = round(_cost_cr * _sc_w);
+    var _eff_tung = ceil(_tungsten_req * _sc_w);
+    if (funds < _eff_cr) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS! Requires " + string(_eff_cr) + " Cr", c_red);
         return false;
     }
     var _cur_alloy = variable_struct_get(inventory.alloys, "alloy_vanguard_comp") ?? 0;
     var _cur_tungsten = variable_struct_get(inventory.raw_materials, "mat_tungsten") ?? 0;
-    if (_cur_alloy < _alloys_req || _cur_tungsten < _tungsten_req) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT MATERIALS! Requires " + string(_alloys_req) + " Vanguard Alloys & " + string(_tungsten_req) + " Tungsten", c_red);
+    if (_cur_alloy < _alloys_req || _cur_tungsten < _eff_tung) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT MATERIALS! Requires " + string(_alloys_req) + " Vanguard Alloys & " + string(_eff_tung) + " Tungsten", c_red);
         return false;
     }
     // Deduct
-    spend_funds(_cost_cr);
+    spend_funds(_eff_cr);
     variable_struct_set(inventory.alloys, "alloy_vanguard_comp", _cur_alloy - _alloys_req);
-    variable_struct_set(inventory.raw_materials, "mat_tungsten", _cur_tungsten - _tungsten_req);
+    variable_struct_set(inventory.raw_materials, "mat_tungsten", _cur_tungsten - _eff_tung);
     array_push(facilities.active_fabrications, {
         mech_blueprint: _blueprint_id,
         name: _name,
@@ -4398,9 +4936,12 @@ fabricate_foundry_variant = function(_variant_idx, _batch_count = 1) {
         return false;
     }
     var _unit_cost = (_batch_count > 1) ? floor(_v.cost_cr * 0.85) : _v.cost_cr;
-    var _tot_cr = _unit_cost * _batch_count;
+    var _sc_w_fab = get_scarcity_surcharge_mult("Tungsten");
+    var _sc_f_fab = get_scarcity_surcharge_mult("Flux");
+    var _sc_cr_fab = max(_sc_w_fab, _sc_f_fab);
+    var _tot_cr = round(_unit_cost * _batch_count * _sc_cr_fab);
     var _tot_all = _v.alloys_req * _batch_count;
-    var _tot_tung = _v.tungsten_req * _batch_count;
+    var _tot_tung = ceil(_v.tungsten_req * _batch_count * _sc_w_fab);
     var _cur_alloy = variable_struct_get(inventory.alloys, _v.alloy_id) ?? (variable_struct_get(inventory.alloys, "alloy_vanguard_comp") ?? 0);
     var _alloy_key = variable_struct_exists(inventory.alloys, _v.alloy_id) ? _v.alloy_id : "alloy_vanguard_comp";
     var _cur_tung = variable_struct_get(inventory.raw_materials, "mat_tungsten") ?? 0;
@@ -4469,9 +5010,11 @@ queue_foundry_batch = function(_variant_idx, _count = 3) {
     }
     var _qty = min(_count, _slots_left);
     var _unit_cost = floor(_v.cost_cr * 0.85);
-    var _tot_cr = _unit_cost * _qty;
+    var _sc_w_q = get_scarcity_surcharge_mult("Tungsten");
+    var _sc_f_q = get_scarcity_surcharge_mult("Flux");
+    var _tot_cr = round(_unit_cost * _qty * max(_sc_w_q, _sc_f_q));
     var _tot_all = _v.alloys_req * _qty;
-    var _tot_tung = _v.tungsten_req * _qty;
+    var _tot_tung = ceil(_v.tungsten_req * _qty * _sc_w_q);
     var _alloy_key = variable_struct_exists(inventory.alloys, _v.alloy_id) ? _v.alloy_id : "alloy_vanguard_comp";
     var _cur_alloy = variable_struct_get(inventory.alloys, _alloy_key) ?? 0;
     var _cur_tung = variable_struct_get(inventory.raw_materials, "mat_tungsten") ?? 0;
@@ -4513,10 +5056,12 @@ queue_foundry_batch = function(_variant_idx, _count = 3) {
     return true;
 };
 
-// 10. Facility Management & Deployment Methods (docs/06, 07 + Slice B Hazard/Tech Gate)
+// 10. Facility Management & Deployment Methods (docs/06, 07 + Slice B Hazard/Tech Gate + docs/75)
 evaluate_mining_node_access = function(_node_idx, _mech_id) {
     if (_node_idx < 0 || _node_idx >= array_length(nodes)) return { ok: false, reason: "Invalid node" };
     var _node = nodes[_node_idx];
+    if (_node.status == "CORP_CONTROLLED") return { ok: false, reason: "CONTESTED: Capture or clear rival garrison first!" };
+    if (_node.status == "DESTROYED") return { ok: false, reason: "NODE DESTROYED: Extraction offline!" };
     var _threat = variable_struct_exists(_node, "threat_level_pct") ? _node.threat_level_pct : 0;
     if (_threat < 35) return { ok: true, reason: "SAFE_ZONE" };
 
@@ -4542,12 +5087,21 @@ evaluate_mining_node_access = function(_node_idx, _mech_id) {
 
 deploy_to_node = function(_node_idx, _mech_id, _pilot_name) {
     if (_node_idx >= 0 && _node_idx < array_length(nodes)) {
+        var _node = nodes[_node_idx];
+        if (_node.status == "CORP_CONTROLLED") {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("CONTESTED: Capture or clear rival garrison first!", c_red);
+            return false;
+        }
+        if (_node.status == "DESTROYED") {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NODE DESTROYED: Extraction offline!", c_red);
+            return false;
+        }
         var _acc = evaluate_mining_node_access(_node_idx, _mech_id);
         if (!_acc.ok) {
             if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_acc.reason, c_red);
             return false;
         }
-        var _node = nodes[_node_idx];
+        _node.owner_id = "player";
         _node.assigned_mech_id = _mech_id;
         _node.assigned_pilot_name = _pilot_name;
         _node.status = "ACTIVE_MINING";
@@ -4558,6 +5112,7 @@ deploy_to_node = function(_node_idx, _mech_id, _pilot_name) {
                 inventory.deployable_mechs[m].status = "DEPLOYED_MINING";
             }
         }
+        if (variable_instance_exists(id, "recompute_resource_scarcity")) recompute_resource_scarcity();
         return true;
     }
     return false;
@@ -4567,6 +5122,7 @@ recall_from_node = function(_node_idx) {
     if (_node_idx >= 0 && _node_idx < array_length(nodes)) {
         var _node = nodes[_node_idx];
         var _mid = _node.assigned_mech_id;
+        _node.owner_id = "unclaimed";
         _node.status = "UNCLAIMED";
         _node.assigned_mech_id = "Unassigned";
         _node.assigned_pilot_name = "Unassigned";
@@ -4577,6 +5133,7 @@ recall_from_node = function(_node_idx) {
                 inventory.deployable_mechs[m].status = "READY";
             }
         }
+        if (variable_instance_exists(id, "recompute_resource_scarcity")) recompute_resource_scarcity();
         return true;
     }
     return false;
@@ -4636,15 +5193,17 @@ spend_alloy = function(_alloy_key, _quantity) {
 
 // Modular Part Fabrication Method (docs/13)
 craft_modular_part = function(_part_data, _alloy_key, _alloy_cost, _cr_cost) {
-    if (funds < _cr_cost) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS! (Requires " + string(_cr_cost) + " Cr)", c_red);
+    var _sc_part = max(get_scarcity_surcharge_mult("Silica"), get_scarcity_surcharge_mult("Flux"));
+    var _eff_part_cr = round(_cr_cost * _sc_part);
+    if (funds < _eff_part_cr) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS! (Requires " + string(_eff_part_cr) + " Cr)", c_red);
         return false;
     }
     if (get_alloy(_alloy_key) < _alloy_cost) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT ALLOYS! (Requires " + string(_alloy_cost) + "x " + _alloy_key + ")", c_red);
         return false;
     }
-    spend_funds(_cr_cost);
+    spend_funds(_eff_part_cr);
     spend_alloy(_alloy_key, _alloy_cost);
 
     var _slot_key = _part_data.slot;
@@ -4785,7 +5344,8 @@ certified_blueprints = [];
 
 commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses) {
     if (!is_struct(_spec)) return false;
-    var _cost_cr = variable_struct_get(_spec, "cost_cr") ?? 65000;
+    var _sc_uni = max(get_scarcity_surcharge_mult("Tungsten"), get_scarcity_surcharge_mult("Flux"));
+    var _cost_cr = round((variable_struct_get(_spec, "cost_cr") ?? 65000) * _sc_uni);
     var _alloy_id = variable_struct_get(_spec, "alloy_id") ?? "alloy_vanguard_comp";
     var _alloy_req = variable_struct_get(_spec, "alloy_req") ?? 3;
 
@@ -4877,8 +5437,10 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
 mass_produce_certified_blueprint = function(_bp_idx) {
     if (_bp_idx < 0 || _bp_idx >= array_length(certified_blueprints)) return false;
     var _bp = certified_blueprints[_bp_idx];
-    if (funds < _bp.cost_cr) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.cost_cr) + " Cr TO MASS-PRODUCE " + _bp.name + "!", c_red);
+    var _sc_mp = max(get_scarcity_surcharge_mult("Tungsten"), get_scarcity_surcharge_mult("Flux"));
+    var _eff_mp_cr = round(_bp.cost_cr * _sc_mp);
+    if (funds < _eff_mp_cr) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_eff_mp_cr) + " Cr TO MASS-PRODUCE " + _bp.name + "!", c_red);
         return false;
     }
     var _bp_al_disp = variable_struct_exists(alloy_catalog, _bp.alloy_id) ? variable_struct_get(alloy_catalog, _bp.alloy_id).name : _bp.alloy_id;
@@ -4887,7 +5449,7 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.alloy_req) + "x " + _bp_al_disp + "!", c_red);
         return false;
     }
-    funds -= _bp.cost_cr;
+    funds -= _eff_mp_cr;
     add_alloy(_bp.alloy_id, -_bp.alloy_req);
 
     var _copy_num = array_length(inventory.deployable_mechs) + 1;
@@ -5051,6 +5613,12 @@ if (_res_sn != "") {
                 _snode.assigned_pilot_name = "Unassigned";
                 _snode.status = "UNCLAIMED";
                 _snode.threat_level_pct = 25;
+                _snode.node_hp = 100;
+                _snode.node_max_hp = 100;
+                _snode.fortification_tier = 0;
+                _snode.garrison_cr = 80;
+                _snode.disrupted_turns = 0;
+                _snode.contested_turns = 0;
 
                 var _res_keys = variable_struct_get_names(_snode.primary_resources);
                 _snode.primary_yield = (array_length(_res_keys) > 0) ? _res_keys[0] : "mat_tungsten";
@@ -5251,6 +5819,10 @@ flagship_upgrade = function(_track) {
 launch_corporate_sabotage = function(_corp_id) {
     if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
     var _corp = variable_struct_get(rival_corporations, _corp_id);
+    if (_corp.is_acquired || (variable_struct_get(_corp, "is_destroyed") ?? false)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SABOTAGE ABORTED: Corporation already eliminated!", c_yellow);
+        return false;
+    }
     var _cost = 50000;
 
     if (funds < _cost) {
@@ -5260,9 +5832,14 @@ launch_corporate_sabotage = function(_corp_id) {
 
     funds -= _cost;
     _corp.hostility_pct = min(100, _corp.hostility_pct + 15);
-    var _shift = min(_corp.market_share_pct, 4);
-    _corp.market_share_pct -= _shift;
-    pmc_market_share_pct = min(60, pmc_market_share_pct + _shift);
+    var _shift = transfer_market_share(_corp_id, "player", min(_corp.market_share_pct, 4));
+    reconcile_market_share_pool();
+    if (variable_struct_exists(_corp, "market_edge_vs") && is_struct(_corp.market_edge_vs) && variable_struct_exists(_corp.market_edge_vs, "player")) {
+        variable_struct_remove(_corp.market_edge_vs, "player");
+    }
+    _corp.hq_defense_rating = max(15, (variable_struct_get(_corp, "hq_defense_rating") ?? 70) - 8);
+    _corp.scandal_turns = max(variable_struct_get(_corp, "scandal_turns") ?? 0, 2);
+    calculate_rival_share_price(_corp_id);
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("CORPORATE SABOTAGE SUCCESS: Siphoned " + string(_shift) + "% market share from " + _corp.ticker + " (-50,000 Cr)!", c_orange);
@@ -5317,46 +5894,995 @@ evaluate_flagship_turn = function() {
         }
     }
 
-    // 5. SIGINT Tier 5 / Shadow Panopticon: Intercept & Siphon Market Share
+    // 5. SIGINT Tier 5 / Shadow Panopticon: Intercept & Siphon Market Share (skip eliminated corps)
     var _siphon_freq = (flagship.specialization_protocol == "shadow_panopticon") ? 4 : 5;
     if ((flagship.upgrades.sigint_tier >= 5 || flagship.specialization_protocol == "shadow_panopticon") && (current_turn % _siphon_freq == 0)) {
-        var _highest_corp = rival_corporations.corp_vhi;
-        if (rival_corporations.corp_aod.market_share_pct > _highest_corp.market_share_pct) _highest_corp = rival_corporations.corp_aod;
-        if (rival_corporations.corp_rust.market_share_pct > _highest_corp.market_share_pct) _highest_corp = rival_corporations.corp_rust;
-        if (rival_corporations.corp_hats.market_share_pct > _highest_corp.market_share_pct) _highest_corp = rival_corporations.corp_hats;
-        var _sip_pct = (flagship.specialization_protocol == "shadow_panopticon") ? 2 : 1;
-        if (_highest_corp.market_share_pct > 5) {
-            _highest_corp.market_share_pct -= _sip_pct;
-            pmc_market_share_pct = min(80, pmc_market_share_pct + _sip_pct);
-            array_push(last_turn_events, "* SIGINT EXPLOIT: Panopticon array siphoned +" + string(_sip_pct) + "% market share from " + _highest_corp.ticker + ".");
+        var _cids_s = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+        var _highest_corp = undefined;
+        for (var _si = 0; _si < 4; _si++) {
+            var _sc_id = _cids_s[_si];
+            if (!variable_struct_exists(rival_corporations, _sc_id)) continue;
+            var _sc_rc = variable_struct_get(rival_corporations, _sc_id);
+            if (_sc_rc.is_acquired || (variable_struct_get(_sc_rc, "is_destroyed") ?? false)) continue;
+            if (is_undefined(_highest_corp) || _sc_rc.market_share_pct > _highest_corp.market_share_pct) {
+                _highest_corp = _sc_rc;
+            }
+        }
+        if (!is_undefined(_highest_corp)) {
+            var _sip_pct = (flagship.specialization_protocol == "shadow_panopticon") ? 2 : 1;
+            var _moved = transfer_market_share(_highest_corp.id, "player", _sip_pct);
+            if (_moved > 0) {
+                array_push(last_turn_events, "* SIGINT EXPLOIT: Panopticon array siphoned +" + string(_moved) + "% market share from " + _highest_corp.ticker + ".");
+            }
         }
     }
 
-    // 6. Dynamic Rival Corporate Market Evolution
+    // 6. Dynamic Rival Corporate Market Evolution (zero-sum, skip eliminated corps)
     if (instance_exists(obj_FactionManager)) {
         var _fm = obj_FactionManager;
-        if (_fm.mass_production_contracts.faction_a.replaced && rival_corporations.corp_vhi.market_share_pct > 15) {
-            rival_corporations.corp_vhi.market_share_pct -= 1;
-            pmc_market_share_pct = min(75, pmc_market_share_pct + 1);
-            rival_corporations.corp_vhi.hostility_pct = min(100, rival_corporations.corp_vhi.hostility_pct + 1);
-        }
-        if (_fm.mass_production_contracts.faction_b.replaced && rival_corporations.corp_aod.market_share_pct > 15) {
-            rival_corporations.corp_aod.market_share_pct -= 1;
-            pmc_market_share_pct = min(75, pmc_market_share_pct + 1);
-            rival_corporations.corp_aod.hostility_pct = min(100, rival_corporations.corp_aod.hostility_pct + 1);
-        }
-        if (_fm.mass_production_contracts.faction_c.replaced && rival_corporations.corp_rust.market_share_pct > 10) {
-            rival_corporations.corp_rust.market_share_pct -= 1;
-            pmc_market_share_pct = min(75, pmc_market_share_pct + 1);
-            rival_corporations.corp_rust.hostility_pct = min(100, rival_corporations.corp_rust.hostility_pct + 1);
-        }
-        if (_fm.mass_production_contracts.faction_d.replaced && rival_corporations.corp_hats.market_share_pct > 10) {
-            rival_corporations.corp_hats.market_share_pct -= 1;
-            pmc_market_share_pct = min(75, pmc_market_share_pct + 1);
-            rival_corporations.corp_hats.hostility_pct = min(100, rival_corporations.corp_hats.hostility_pct + 1);
+        var _fac_corps = [
+            { fid: "faction_a", cid: "corp_vhi", floor_sh: 15 },
+            { fid: "faction_b", cid: "corp_aod", floor_sh: 15 },
+            { fid: "faction_c", cid: "corp_rust", floor_sh: 10 },
+            { fid: "faction_d", cid: "corp_hats", floor_sh: 10 }
+        ];
+        for (var _fci = 0; _fci < 4; _fci++) {
+            var _fc = _fac_corps[_fci];
+            if (variable_struct_exists(_fm.mass_production_contracts, _fc.fid) && variable_struct_exists(rival_corporations, _fc.cid)) {
+                var _mp_c = variable_struct_get(_fm.mass_production_contracts, _fc.fid);
+                var _rc_c = variable_struct_get(rival_corporations, _fc.cid);
+                if (is_struct(_mp_c) && _mp_c.replaced && !(_rc_c.is_acquired || (variable_struct_get(_rc_c, "is_destroyed") ?? false)) && _rc_c.market_share_pct > _fc.floor_sh) {
+                    transfer_market_share(_fc.cid, "player", 1);
+                    _rc_c.hostility_pct = min(100, _rc_c.hostility_pct + 1);
+                }
+            }
         }
     }
 };
+
+// =============================================================================
+// 12b. Competitor AI Antagonist System (A-029..A-033, docs/75)
+// =============================================================================
+classify_node_resource_group = function(_node) {
+    if (!is_struct(_node)) return "Tungsten";
+    var _nid = variable_struct_get(_node, "id") ?? "";
+    if (_nid == "node_asteroid_c14" || _nid == "node_earth_baikal" || _nid == "node_earth_marianas" ||
+        _nid == "node_ast_vesta" || _nid == "node_ast_psyche" || _nid == "node_jov_callisto_foundry" ||
+        _nid == "node_mars_olympus") {
+        return "Tungsten";
+    }
+    if (_nid == "node_gas_giant" || _nid == "node_luna_shackleton" || _nid == "node_jov_europa_vent" ||
+        _nid == "node_sat_rings_ice") {
+        return "Tritium";
+    }
+    if (_nid == "node_moon_io4" || _nid == "node_mars_marineris" || _nid == "node_phobos_depot" ||
+        _nid == "node_sat_titan_kraken") {
+        return "Silica";
+    }
+    if (_nid == "node_shipyard_omega" || _nid == "node_luna_oceanus" || _nid == "node_ast_ceres" ||
+        _nid == "node_jov_io_caldera" || _nid == "node_kuiper_sedna") {
+        return "Flux";
+    }
+    var _py = variable_struct_get(_node, "primary_yield") ?? "mat_tungsten";
+    if (_py == "mat_tritium" || _py == "mat_002_he" || _py == "mat_001_h") return "Tritium";
+    if (_py == "mat_silica_carb" || _py == "mat_014_si" || _py == "mat_006_c" || _py == "mat_029_cu") return "Silica";
+    if (_py == "mat_syn_flux" || _py == "mat_039_y" || _py == "mat_060_nd" || _py == "mat_072_hf" || _py == "mat_011_na" || _py == "mat_114_fl") return "Flux";
+    return "Tungsten";
+};
+
+recompute_resource_scarcity = function() {
+    var _groups = ["Tungsten", "Tritium", "Silica", "Flux"];
+    var _m_tier = (variable_struct_exists(flagship, "upgrades") && is_struct(flagship.upgrades)) ? (variable_struct_get(flagship.upgrades, "mining_tier") ?? 1) : 1;
+    var _res = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
+
+    for (var _gi = 0; _gi < 4; _gi++) {
+        var _g = _groups[_gi];
+        var _active_cnt = 0;
+        var _rival_cnt = 0;
+        var _player_cnt = 0;
+        if (is_array(nodes)) {
+            for (var _ni = 0; _ni < array_length(nodes); _ni++) {
+                var _nd = nodes[_ni];
+                if (!is_struct(_nd)) continue;
+                var _rg = variable_struct_get(_nd, "resource_group") ?? classify_node_resource_group(_nd);
+                if (_rg != _g) continue;
+                var _st = variable_struct_get(_nd, "status") ?? "UNCLAIMED";
+                var _oid = variable_struct_get(_nd, "owner_id") ?? "unclaimed";
+                if (_st != "DESTROYED") _active_cnt++;
+                if (_st == "CORP_CONTROLLED") _rival_cnt++;
+                if (_oid == "player" && _st == "ACTIVE_MINING") _player_cnt++;
+            }
+        }
+        var _ratio = _rival_cnt / max(1, _active_cnt);
+        var _sur = 0.0;
+        if (_player_cnt == 0 && _ratio >= 0.60 && _m_tier < 3) {
+            _sur = clamp(0.20 + 0.35 * (_ratio - 0.60), 0.20, 0.35);
+        }
+        variable_struct_set(_res, _g, _sur);
+    }
+    resource_scarcity_surcharges = _res;
+    return _res;
+};
+
+ensure_rival_tycoon_state = function() {
+    if (!variable_instance_exists(id, "player_stolen_blueprints") || !is_array(player_stolen_blueprints)) player_stolen_blueprints = [];
+    if (!variable_instance_exists(id, "player_leaked_alloys") || !is_array(player_leaked_alloys)) player_leaked_alloys = [];
+    if (!variable_instance_exists(id, "player_royalty_setback_turns") || !is_numeric(player_royalty_setback_turns)) player_royalty_setback_turns = 0;
+    if (!variable_instance_exists(id, "player_rd_freeze_turns") || !is_numeric(player_rd_freeze_turns)) player_rd_freeze_turns = 0;
+    if (!variable_instance_exists(id, "player_market_edge_vs") || !is_struct(player_market_edge_vs)) player_market_edge_vs = {};
+    if (!variable_instance_exists(id, "player_contract_undercut_turns") || !is_numeric(player_contract_undercut_turns)) player_contract_undercut_turns = 0;
+    if (!variable_instance_exists(id, "resource_scarcity_surcharges") || !is_struct(resource_scarcity_surcharges)) resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
+    if (!variable_instance_exists(id, "pending_corp_intel_feed") || !is_array(pending_corp_intel_feed)) pending_corp_intel_feed = [];
+    if (!variable_instance_exists(id, "sol_monopoly_achieved")) sol_monopoly_achieved = false;
+
+    var _defs = [
+        { cid: "corp_vhi", fac: "faction_a", cash: 420000, hp: 1400, def: 82, sec: 2, bp: ["bp_vhi_ironclad_mk1", "bp_vhi_paladin_mk2"], al: ["alloy_vhi_tungsten_glacis", "alloy_vhi_chobham_slab"], seed_node: "node_earth_baikal" },
+        { cid: "corp_aod", fac: "faction_b", cash: 380000, hp: 1200, def: 76, sec: 3, bp: ["bp_aod_aether_mk1", "bp_aod_valkyr_beam"], al: ["alloy_aod_aerosteel_vernier", "alloy_aod_lunar_aerogel"], seed_node: "node_luna_shackleton" },
+        { cid: "corp_rust", fac: "faction_c", cash: 220000, hp: 1000, def: 64, sec: 1, bp: ["bp_rust_hyena_mk1", "bp_rust_shredder_mk2"], al: ["alloy_rust_slag_composite", "alloy_rust_carbide_plate"], seed_node: "node_mars_marineris" },
+        { cid: "corp_hats", fac: "faction_d", cash: 350000, hp: 1250, def: 78, sec: 4, bp: ["bp_hats_muramasa_mk1", "bp_hats_synapse_mk2"], al: ["alloy_hats_hyperion_matrix", "alloy_hats_tachyon_superalloy"], seed_node: "node_jov_callisto_foundry" }
+    ];
+
+    for (var _di = 0; _di < 4; _di++) {
+        var _df = _defs[_di];
+        if (!variable_struct_exists(rival_corporations, _df.cid)) continue;
+        var _rc = variable_struct_get(rival_corporations, _df.cid);
+        if (!variable_struct_exists(_rc, "aligned_faction_id")) _rc.aligned_faction_id = _df.fac;
+        if (!variable_struct_exists(_rc, "cash_cr")) _rc.cash_cr = _df.cash;
+        if (!variable_struct_exists(_rc, "mineral_stock") || !is_struct(_rc.mineral_stock)) _rc.mineral_stock = { tungsten: 10, tritium: 6, silica: 12, flux: 4 };
+        if (!variable_struct_exists(_rc, "controlled_node_ids") || !is_array(_rc.controlled_node_ids)) _rc.controlled_node_ids = [];
+        if (!variable_struct_exists(_rc, "starting_node_count")) _rc.starting_node_count = 1;
+        if (!variable_struct_exists(_rc, "destroyed_nodes_count")) _rc.destroyed_nodes_count = 0;
+        if (!variable_struct_exists(_rc, "hq_max_hp")) _rc.hq_max_hp = _df.hp;
+        if (!variable_struct_exists(_rc, "hq_hp")) _rc.hq_hp = _df.hp;
+        if (!variable_struct_exists(_rc, "hq_defense_rating")) _rc.hq_defense_rating = _df.def;
+        if (!variable_struct_exists(_rc, "corp_security_tier")) _rc.corp_security_tier = _df.sec;
+        if (!variable_struct_exists(_rc, "is_destroyed")) _rc.is_destroyed = false;
+        if (!variable_struct_exists(_rc, "is_eliminated")) _rc.is_eliminated = (_rc.is_acquired || _rc.is_destroyed);
+        _rc.is_eliminated = (_rc.is_acquired || _rc.is_destroyed);
+        if (!variable_struct_exists(_rc, "elimination_path")) _rc.elimination_path = _rc.is_acquired ? "ECONOMIC_TAKEOVER" : (_rc.is_destroyed ? "MILITARY_DESTRUCTION" : "");
+        if (!variable_struct_exists(_rc, "last_stance")) _rc.last_stance = "";
+        if (!variable_struct_exists(_rc, "stance_history") || !is_array(_rc.stance_history)) _rc.stance_history = [];
+        if (!variable_struct_exists(_rc, "last_rollout_era")) _rc.last_rollout_era = 0;
+        if (!variable_struct_exists(_rc, "rollout_momentum_turns")) _rc.rollout_momentum_turns = 0;
+        if (!variable_struct_exists(_rc, "undercut_active_turns")) _rc.undercut_active_turns = 0;
+        if (!variable_struct_exists(_rc, "undercut_target_id")) _rc.undercut_target_id = "";
+        if (!variable_struct_exists(_rc, "scandal_turns")) _rc.scandal_turns = 0;
+        if (!variable_struct_exists(_rc, "royalty_setback_turns")) _rc.royalty_setback_turns = 0;
+        if (!variable_struct_exists(_rc, "rd_freeze_turns")) _rc.rd_freeze_turns = 0;
+        if (!variable_struct_exists(_rc, "stolen_blueprints") || !is_array(_rc.stolen_blueprints)) _rc.stolen_blueprints = [];
+        if (!variable_struct_exists(_rc, "leaked_alloys") || !is_array(_rc.leaked_alloys)) _rc.leaked_alloys = [];
+        if (!variable_struct_exists(_rc, "owned_blueprints") || !is_array(_rc.owned_blueprints)) _rc.owned_blueprints = _df.bp;
+        if (!variable_struct_exists(_rc, "owned_alloys") || !is_array(_rc.owned_alloys)) _rc.owned_alloys = _df.al;
+        if (!variable_struct_exists(_rc, "market_edge_vs") || !is_struct(_rc.market_edge_vs)) _rc.market_edge_vs = {};
+        if (!variable_struct_exists(_rc, "hostility_matrix") || !is_struct(_rc.hostility_matrix)) {
+            _rc.hostility_matrix = { player: _rc.hostility_pct, corp_vhi: 20, corp_aod: 20, corp_rust: 25, corp_hats: 20 };
+        }
+        if (variable_struct_exists(competitor_catalog, _df.cid)) {
+            var _cat_s = variable_struct_get(competitor_catalog, _df.cid);
+            if (is_struct(_cat_s)) _cat_s.is_eliminated = _rc.is_eliminated;
+        }
+    }
+
+    // Ensure 20-node extended fields & Turn-1 corp node seeding ONLY if owner_id is not yet set
+    if (is_array(nodes)) {
+        for (var _ni = 0; _ni < array_length(nodes); _ni++) {
+            var _n = nodes[_ni];
+            if (!is_struct(_n)) continue;
+            if (!variable_struct_exists(_n, "resource_group")) _n.resource_group = classify_node_resource_group(_n);
+            if (!variable_struct_exists(_n, "node_max_hp")) _n.node_max_hp = ((_n.id == "node_asteroid_c14") ? 140 : 100);
+            if (!variable_struct_exists(_n, "node_hp")) _n.node_hp = _n.node_max_hp;
+            if (!variable_struct_exists(_n, "fortification_tier")) _n.fortification_tier = ((_n.id == "node_asteroid_c14") ? 1 : 0);
+            if (!variable_struct_exists(_n, "garrison_cr")) _n.garrison_cr = ((_n.id == "node_asteroid_c14") ? 95 : 80);
+            if (!variable_struct_exists(_n, "disrupted_turns")) _n.disrupted_turns = 0;
+            if (!variable_struct_exists(_n, "contested_turns")) _n.contested_turns = 0;
+
+            if (!variable_struct_exists(_n, "owner_id")) {
+                if (_n.id == "node_asteroid_c14" || _n.status == "ACTIVE_MINING") {
+                    _n.owner_id = "player";
+                } else {
+                    var _seeded_cid = "";
+                    for (var _si = 0; _si < 4; _si++) {
+                        if (_n.id == _defs[_si].seed_node) {
+                            var _sc_obj = variable_struct_get(rival_corporations, _defs[_si].cid);
+                            if (is_struct(_sc_obj) && !_sc_obj.is_eliminated) _seeded_cid = _defs[_si].cid;
+                            break;
+                        }
+                    }
+                    if (_seeded_cid != "") {
+                        _n.owner_id = _seeded_cid;
+                        _n.status = "CORP_CONTROLLED";
+                        _n.node_max_hp = 140;
+                        _n.node_hp = 140;
+                        _n.garrison_cr = 100;
+                        _n.fortification_tier = 1;
+                    } else {
+                        _n.owner_id = "unclaimed";
+                    }
+                }
+            }
+        }
+    }
+
+    // Sync controlled_node_ids from nodes[]
+    for (var _ci = 0; _ci < 4; _ci++) {
+        var _cid_s = _defs[_ci].cid;
+        if (!variable_struct_exists(rival_corporations, _cid_s)) continue;
+        var _rc_s = variable_struct_get(rival_corporations, _cid_s);
+        _rc_s.controlled_node_ids = [];
+        if (is_array(nodes)) {
+            for (var _nj = 0; _nj < array_length(nodes); _nj++) {
+                var _nj_d = nodes[_nj];
+                if (is_struct(_nj_d) && (variable_struct_get(_nj_d, "owner_id") ?? "") == _cid_s && (variable_struct_get(_nj_d, "status") ?? "") == "CORP_CONTROLLED") {
+                    array_push(_rc_s.controlled_node_ids, _nj_d.id);
+                }
+            }
+        }
+        _rc_s.starting_node_count = max(1, max(variable_struct_get(_rc_s, "starting_node_count") ?? 1, array_length(_rc_s.controlled_node_ids)));
+    }
+
+    reconcile_market_share_pool();
+    recompute_resource_scarcity();
+};
+
+assault_mining_node = function(_node_idx, _destroy_mode = false) {
+    if (_node_idx < 0 || _node_idx >= array_length(nodes)) return false;
+    var _node = nodes[_node_idx];
+    if (!is_struct(_node)) return false;
+    if (_node.status != "CORP_CONTROLLED") {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NODE NOT HELD BY RIVAL CORP!", c_yellow);
+        return false;
+    }
+    var _cid = variable_struct_get(_node, "owner_id") ?? "";
+    var _rc = (_cid != "" && variable_struct_exists(rival_corporations, _cid)) ? variable_struct_get(rival_corporations, _cid) : undefined;
+
+    var _ready_cr = 0;
+    var _counted = 0;
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
+        for (var _mi = 0; _mi < array_length(inventory.deployable_mechs) && _counted < 4; _mi++) {
+            var _dm = inventory.deployable_mechs[_mi];
+            if (is_struct(_dm) && ((variable_struct_get(_dm, "status") ?? "READY") == "READY")) {
+                _ready_cr += (variable_struct_get(_dm, "combat_rating") ?? 250);
+                _counted++;
+            }
+        }
+    }
+    if (_counted == 0) _ready_cr = 180;
+    var _cmd_t = (variable_struct_exists(flagship, "upgrades") && is_struct(flagship.upgrades)) ? (variable_struct_get(flagship.upgrades, "command_tier") ?? 1) : 1;
+    var _atk_pwr = max(120, floor(_ready_cr * 0.45)) + (_cmd_t * 35);
+    var _def_pwr = (variable_struct_get(_node, "garrison_cr") ?? 80) + ((variable_struct_get(_node, "fortification_tier") ?? 0) * 35);
+
+    if (_destroy_mode) {
+        var _dmg = max(55, floor(55 + _ready_cr * 0.12));
+        _node.node_hp = max(0, (variable_struct_get(_node, "node_hp") ?? 100) - _dmg);
+        if (is_struct(_rc)) _rc.hostility_pct = min(100, _rc.hostility_pct + 15);
+
+        if (_node.node_hp <= 0) {
+            _node.status = "DESTROYED";
+            _node.owner_id = "unclaimed";
+            _node.node_hp = 0;
+            if (is_struct(_rc)) {
+                var _c_arr = variable_struct_get(_rc, "controlled_node_ids");
+                if (is_array(_c_arr)) {
+                    for (var _ci = array_length(_c_arr) - 1; _ci >= 0; _ci--) {
+                        if (_c_arr[_ci] == _node.id) array_delete(_c_arr, _ci, 1);
+                    }
+                }
+                _rc.destroyed_nodes_count = (variable_struct_get(_rc, "destroyed_nodes_count") ?? 0) + 1;
+                var _sh_gain = transfer_market_share(_cid, "player", min(_rc.market_share_pct, 2));
+                _rc.hq_defense_rating = max(15, (variable_struct_get(_rc, "hq_defense_rating") ?? 70) - 15);
+                calculate_rival_share_price(_cid);
+                push_corp_intel_alert("! NODE DESTROYED: PMC strike shattered " + _rc.ticker + "'s " + _node.name + " (+" + string(_sh_gain) + "% share, HQ Def -15)!");
+            }
+            reconcile_market_share_pool();
+            recompute_resource_scarcity();
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NODE DESTROYED: " + _node.name + " extraction offline!", c_orange);
+            return true;
+        } else {
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("STRIKE HIT: " + _node.name + " HP -> " + string(_node.node_hp) + "/" + string(_node.node_max_hp), c_yellow);
+            return true;
+        }
+    } else {
+        if (_atk_pwr >= _def_pwr * 1.15 || (variable_struct_get(_node, "node_hp") ?? 100) <= 40) {
+            _node.owner_id = "player";
+            _node.status = "UNCLAIMED";
+            _node.node_hp = max(60, _node.node_hp);
+            _node.garrison_cr = 85;
+            if (is_struct(_rc)) {
+                var _c_arr2 = variable_struct_get(_rc, "controlled_node_ids");
+                if (is_array(_c_arr2)) {
+                    for (var _cj = array_length(_c_arr2) - 1; _cj >= 0; _cj--) {
+                        if (_c_arr2[_cj] == _node.id) array_delete(_c_arr2, _cj, 1);
+                    }
+                }
+                _rc.hostility_pct = min(100, _rc.hostility_pct + 18);
+                _rc.hq_defense_rating = max(15, (variable_struct_get(_rc, "hq_defense_rating") ?? 70) - 10);
+                calculate_rival_share_price(_cid);
+                push_corp_intel_alert("* NODE CAPTURED: Iron Ridge seized " + _node.name + " from " + _rc.ticker + "!");
+            }
+            recompute_resource_scarcity();
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NODE CAPTURED: " + _node.name + " ready for deployment!", c_lime);
+            return true;
+        } else if (_atk_pwr >= _def_pwr * 0.85) {
+            _node.node_hp = max(0, (variable_struct_get(_node, "node_hp") ?? 100) - 35);
+            if (_node.node_hp <= 0) {
+                return assault_mining_node(_node_idx, true);
+            }
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("GARRISON CLASH: " + _node.name + " weakened to " + string(_node.node_hp) + " HP!", c_yellow);
+            return true;
+        } else {
+            if (funds >= 5000) funds -= 5000;
+            if (is_struct(_rc)) _rc.hostility_pct = min(100, _rc.hostility_pct + 10);
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ASSAULT REPELLED: Need higher Fleet CR (Atk " + string(_atk_pwr) + " vs Def " + string(_def_pwr) + ")!", c_red);
+            return false;
+        }
+    }
+};
+
+resolve_corporate_espionage = function(_atk_id, _vic_id, _target_kind = "AUTO") {
+    if (_atk_id == _vic_id) return false;
+    var _atk_is_player = (_atk_id == "player");
+    var _vic_is_player = (_vic_id == "player");
+    var _atk_rc = (!_atk_is_player && variable_struct_exists(rival_corporations, _atk_id)) ? variable_struct_get(rival_corporations, _atk_id) : undefined;
+    var _vic_rc = (!_vic_is_player && variable_struct_exists(rival_corporations, _vic_id)) ? variable_struct_get(rival_corporations, _vic_id) : undefined;
+    if (!_atk_is_player && (is_undefined(_atk_rc) || _atk_rc.is_acquired || (variable_struct_get(_atk_rc, "is_destroyed") ?? false))) return false;
+    if (!_vic_is_player && (is_undefined(_vic_rc) || _vic_rc.is_acquired || (variable_struct_get(_vic_rc, "is_destroyed") ?? false))) return false;
+
+    var _sig_t = (variable_struct_exists(flagship, "upgrades") && is_struct(flagship.upgrades)) ? (variable_struct_get(flagship.upgrades, "sigint_tier") ?? 1) : 1;
+    var _is_pano = (variable_struct_get(flagship, "specialization_protocol") ?? "") == "shadow_panopticon";
+
+    var _atk_mod = _atk_is_player
+        ? ((_sig_t * 8) + (_is_pano ? 12 : 0))
+        : (((variable_struct_get(_atk_rc, "corp_security_tier") ?? 2) * 4) + ((_atk_id == "corp_hats") ? 8 : 0));
+    var _def_mod = _vic_is_player
+        ? ((_sig_t * 10) + (_is_pano ? 15 : 0))
+        : ((variable_struct_get(_vic_rc, "corp_security_tier") ?? 2) * 8);
+
+    var _prob = clamp(0.52 + (_atk_mod - _def_mod) / 100.0, 0.15, 0.88);
+    var _roll = random(1.0);
+
+    var _kind = string_upper(string(_target_kind));
+    if (_kind != "BLUEPRINT" && _kind != "ALLOY") {
+        _kind = (irandom(1) == 0) ? "BLUEPRINT" : "ALLOY";
+    }
+
+    var _atk_name = _atk_is_player ? "Iron Ridge PMC" : _atk_rc.name;
+    var _vic_name = _vic_is_player ? "Iron Ridge PMC" : _vic_rc.name;
+    var _dir_key = _atk_is_player ? "player_to_rival" : (_vic_is_player ? "rival_to_player" : "rival_to_rival");
+    var _corp_for_lore = _atk_is_player ? _vic_id : _atk_id;
+
+    if (_roll < _prob) {
+        var _asset_name = "";
+        var _asset_id = "";
+        if (_kind == "BLUEPRINT") {
+            if (_vic_is_player) {
+                if (is_array(certified_blueprints) && array_length(certified_blueprints) > 0) {
+                    _asset_id = string(variable_struct_get(certified_blueprints[0], "id") ?? "bp_pmc_proto") + "_LEAK";
+                    _asset_name = string(variable_struct_get(certified_blueprints[0], "name") ?? "Hephaestus Prototype");
+                } else {
+                    _asset_id = "bp_ms_aegis_visor_LEAK";
+                    _asset_name = "Aegis Visor Frame";
+                }
+            } else {
+                var _vic_cat = variable_struct_exists(competitor_catalog, _vic_id) ? variable_struct_get(competitor_catalog, _vic_id) : undefined;
+                if (is_struct(_vic_cat) && !is_undefined(_vic_cat.active_line_chassis)) {
+                    _asset_id = string(_vic_cat.active_line_chassis.id) + "_LEAK";
+                    _asset_name = string(_vic_cat.active_line_chassis.name);
+                } else {
+                    _asset_id = string(_vic_id) + "_chassis_LEAK";
+                    _asset_name = string(_vic_rc.flagship_chassis);
+                }
+            }
+
+            var _bp_leak = { blueprint_id: _asset_id, name: _asset_name, source_corp_id: _vic_id, turn_acquired: current_turn };
+            if (_atk_is_player) {
+                array_push(player_stolen_blueprints, _bp_leak);
+                rd_points += 120;
+            } else {
+                array_push(_atk_rc.stolen_blueprints, _bp_leak);
+                if (variable_struct_exists(reverse_engineering_progress, _atk_id)) {
+                    variable_struct_set(reverse_engineering_progress, _atk_id, min(100.0, variable_struct_get(reverse_engineering_progress, _atk_id) + 14.0));
+                }
+            }
+        } else {
+            var _al_trait = "KINETIC_RICOCHET";
+            if (_vic_is_player) {
+                _asset_id = "alloy_vanguard_comp_LEAK";
+                _asset_name = "Vanguard Composite";
+                if (instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "discovered_alloy_codex") && is_array(obj_BlueprintManager.discovered_alloy_codex) && array_length(obj_BlueprintManager.discovered_alloy_codex) > 0) {
+                    var _ce = obj_BlueprintManager.discovered_alloy_codex[0];
+                    if (is_struct(_ce)) {
+                        _asset_id = string(variable_struct_get(_ce, "code") ?? "alloy_custom") + "_LEAK";
+                        _asset_name = string(variable_struct_get(_ce, "name") ?? "Custom Sintered Alloy");
+                        _al_trait = string(variable_struct_get(_ce, "primary_trait") ?? "KINETIC_RICOCHET");
+                    }
+                }
+            } else {
+                var _owned_al = variable_struct_get(_vic_rc, "owned_alloys");
+                var _base_al = (is_array(_owned_al) && array_length(_owned_al) > 0) ? string(_owned_al[0]) : ("alloy_" + _vic_id);
+                _asset_id = _base_al + "_LEAK";
+                _asset_name = _vic_rc.ticker + " Proprietary Alloy";
+            }
+
+            var _al_leak = { alloy_id: _asset_id, name: _asset_name, trait: _al_trait, source_corp_id: _vic_id, turn_acquired: current_turn };
+            if (_atk_is_player) {
+                array_push(player_leaked_alloys, _al_leak);
+                add_alloy("alloy_vanguard_comp", 2);
+                rd_points += 80;
+            } else {
+                array_push(_atk_rc.leaked_alloys, _al_leak);
+                if (variable_struct_exists(reverse_engineering_progress, _atk_id)) {
+                    variable_struct_set(reverse_engineering_progress, _atk_id, min(100.0, variable_struct_get(reverse_engineering_progress, _atk_id) + 14.0));
+                }
+            }
+        }
+
+        // Apply market_edge_vs (+8 pts for 4 turns) on attacker
+        if (_atk_is_player) {
+            variable_struct_set(player_market_edge_vs, _vic_id, { bonus_pts: 8, turns_left: 4 });
+        } else {
+            variable_struct_set(_atk_rc.market_edge_vs, _vic_id, { bonus_pts: 8, turns_left: 4 });
+        }
+
+        // Temporary setback on victim (NEVER deletes blueprints or alloys!)
+        if (_vic_is_player) {
+            player_royalty_setback_turns = max(player_royalty_setback_turns, 3);
+            player_rd_freeze_turns = max(player_rd_freeze_turns, 2);
+        } else {
+            _vic_rc.royalty_setback_turns = max(variable_struct_get(_vic_rc, "royalty_setback_turns") ?? 0, 3);
+            _vic_rc.rd_freeze_turns = max(variable_struct_get(_vic_rc, "rd_freeze_turns") ?? 0, 2);
+            if (variable_struct_exists(reverse_engineering_progress, _vic_id)) {
+                variable_struct_set(reverse_engineering_progress, _vic_id, max(0.0, variable_struct_get(reverse_engineering_progress, _vic_id) - 12.0));
+            }
+            _vic_rc.hostility_pct = min(100, _vic_rc.hostility_pct + (_atk_is_player ? 12 : 8));
+        }
+
+        var _lore_msg = get_corp_espionage_text(_dir_key, (_kind == "BLUEPRINT") ? "blueprint_leak" : "alloy_leak", _corp_for_lore, _atk_name, _vic_name, _asset_name);
+        push_corp_intel_alert("! " + _lore_msg);
+        return true;
+    } else {
+        // Caught / Foiled
+        if (_atk_is_player) {
+            funds = max(0, funds - 15000);
+            if (is_struct(_vic_rc)) _vic_rc.hostility_pct = min(100, _vic_rc.hostility_pct + 15);
+            push_corp_intel_alert("! ESPIONAGE FOILED: " + _vic_name + " security intercepted PMC infiltration (-15,000 Cr, +15 Hostility).");
+        } else {
+            _atk_rc.cash_cr = max(0, _atk_rc.cash_cr - 15000);
+            if (_vic_is_player) {
+                _atk_rc.hostility_pct = min(100, _atk_rc.hostility_pct + 15);
+                if (instance_exists(obj_NemesisManager)) {
+                    obj_NemesisManager.add_prisoner("spy_" + _atk_id + "_" + string(current_turn), _atk_rc.ticker + " Infiltrator", _atk_id);
+                }
+                push_corp_intel_alert("* COUNTER-INTEL INTERCEPT: Hephaestus SIGINT arrested " + _atk_rc.ticker + " espionage agent into Brig!");
+            }
+        }
+        return false;
+    }
+};
+
+launch_player_espionage = function(_corp_id, _target_kind = "AUTO") {
+    if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
+    var _rc = variable_struct_get(rival_corporations, _corp_id);
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TARGET ELIMINATED: No active corporate vaults.", c_yellow);
+        return false;
+    }
+    var _cost = 35000;
+    if (funds < _cost) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS: Intel Heist requires 35,000 Cr!", c_red);
+        return false;
+    }
+    funds -= _cost;
+    var _ok = resolve_corporate_espionage("player", _corp_id, _target_kind);
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast(_ok ? ("INTEL HEIST SUCCESS: Extracted " + _rc.ticker + " telemetry!") : ("INTEL HEIST BLOWN: Agent compromised near " + _rc.ticker + "!"), _ok ? c_lime : c_red);
+    }
+    return _ok;
+};
+
+execute_counter_espionage_raid = function(_corp_id) {
+    if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
+    var _rc = variable_struct_get(rival_corporations, _corp_id);
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TARGET ELIMINATED: Cannot raid liquidated corporation.", c_yellow);
+        return false;
+    }
+    var _cost = 35000;
+    if (funds < _cost) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS: Counter-Espionage Raid costs 35,000 Cr!", c_red);
+        return false;
+    }
+    funds -= _cost;
+
+    if (variable_struct_exists(_rc, "market_edge_vs") && is_struct(_rc.market_edge_vs) && variable_struct_exists(_rc.market_edge_vs, "player")) {
+        variable_struct_remove(_rc.market_edge_vs, "player");
+    }
+    _rc.hostility_pct = min(100, _rc.hostility_pct + 20);
+    _rc.scandal_turns = max(variable_struct_get(_rc, "scandal_turns") ?? 0, 3);
+    if (_rc.player_shares < 100000) {
+        _rc.player_shares = min(100000, _rc.player_shares + 1500);
+        _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+        if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
+    } else {
+        funds += 45000;
+    }
+    player_rd_freeze_turns = max(0, player_rd_freeze_turns - 1);
+    player_royalty_setback_turns = max(0, player_royalty_setback_turns - 1);
+    calculate_rival_share_price(_corp_id);
+
+    var _raid_lore = get_corp_espionage_text("rival_to_player", "counter_raid_resolution", _corp_id, _rc.name, "Iron Ridge PMC", "PMC Schematics");
+    push_corp_intel_alert("* " + _raid_lore);
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("COUNTER-RAID SUCCESS: Purged " + _rc.ticker + " edge & triggered market scandal (+1,500 shares)!", c_lime);
+    }
+    return true;
+};
+
+can_launch_hq_strike = function(_corp_id) {
+    if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
+    var _rc = variable_struct_get(rival_corporations, _corp_id);
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) return false;
+    var _ctrl = variable_struct_get(_rc, "controlled_node_ids");
+    var _ncnt = is_array(_ctrl) ? array_length(_ctrl) : 0;
+    var _def_r = variable_struct_get(_rc, "hq_defense_rating") ?? 75;
+    return (_ncnt == 0 || _def_r <= 40);
+};
+
+launch_hq_strike_battle = function(_corp_id) {
+    if (!can_launch_hq_strike(_corp_id)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("HQ STRIKE LOCKED: Destroy rival nodes or drop HQ Defense <= 40 first!", c_red);
+        return false;
+    }
+    var _rc = variable_struct_get(rival_corporations, _corp_id);
+    active_combat_context = {
+        is_hq_strike: true,
+        target_corp_id: _corp_id,
+        sector_id: "",
+        sector_name: _rc.hq_location,
+        region: "SPACE",
+        subregion: "Corporate HQ Citadel",
+        controlling_faction: variable_struct_get(_rc, "aligned_faction_id") ?? "faction_a",
+        defense_rating: variable_struct_get(_rc, "hq_defense_rating") ?? 40,
+        garrison_unit: string(_rc.flagship_chassis) + " HQ Guard",
+        is_invasion: true
+    };
+    if (room_exists(rm_combat)) {
+        room_goto(rm_combat);
+        return true;
+    }
+    return execute_corporate_hq_strike(_corp_id, true);
+};
+
+execute_corporate_hq_strike = function(_corp_id, _combat_won = true) {
+    if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
+    var _rc = variable_struct_get(rival_corporations, _corp_id);
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) return false;
+
+    if (!_combat_won) {
+        _rc.hq_hp = max(100, (variable_struct_get(_rc, "hq_hp") ?? 1000) - 300);
+        push_corp_intel_alert("! HQ STRIKE REPULSED: " + _rc.name + " citadel held (" + string(_rc.hq_hp) + " HP left).");
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("HQ STRIKE REPULSED: " + _rc.ticker + " damaged (" + string(_rc.hq_hp) + " HP)!", c_orange);
+        return false;
+    }
+
+    _rc.hq_hp = 0;
+    _rc.is_destroyed = true;
+    _rc.is_eliminated = true;
+    _rc.elimination_path = "MILITARY_DESTRUCTION";
+    _rc.share_price_cr = 0;
+    _rc.player_shares = 0;
+    _rc.player_equity_pct = 0.0;
+    _rc.dividend_per_turn = 0;
+    _rc.controlling_interest = false;
+
+    if (variable_struct_exists(competitor_catalog, _corp_id)) {
+        var _cat = variable_struct_get(competitor_catalog, _corp_id);
+        _cat.is_eliminated = true;
+        if (!is_undefined(_cat.active_line_chassis)) {
+            array_push(player_stolen_blueprints, {
+                blueprint_id: string(_cat.active_line_chassis.id) + "_SALVAGE",
+                name: string(_cat.active_line_chassis.name),
+                source_corp_id: _corp_id,
+                turn_acquired: current_turn
+            });
+        }
+    }
+
+    // Free all remaining nodes held by destroyed corp
+    if (is_array(nodes)) {
+        for (var _ni = 0; _ni < array_length(nodes); _ni++) {
+            var _nd = nodes[_ni];
+            if (is_struct(_nd) && (variable_struct_get(_nd, "owner_id") ?? "") == _corp_id) {
+                _nd.owner_id = "unclaimed";
+                _nd.status = "UNCLAIMED";
+            }
+        }
+    }
+    _rc.controlled_node_ids = [];
+
+    // War salvage
+    funds += 180000;
+    add_raw_material("mat_tungsten", 15);
+    add_raw_material("mat_syn_flux", 10);
+
+    // 60% / 40% Zero-Sum Market Share Redistribution
+    var _lost_share = _rc.market_share_pct;
+    _rc.market_share_pct = 0;
+    var _cids = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+    var _surv = [];
+    var _surv_tot = 0;
+    for (var _si = 0; _si < 4; _si++) {
+        var _scid = _cids[_si];
+        if (!variable_struct_exists(rival_corporations, _scid)) continue;
+        var _src = variable_struct_get(rival_corporations, _scid);
+        if (!(_src.is_acquired || (variable_struct_get(_src, "is_destroyed") ?? false))) {
+            array_push(_surv, _src);
+            _surv_tot += _src.market_share_pct;
+        }
+    }
+    if (array_length(_surv) == 0) {
+        pmc_market_share_pct += _lost_share;
+    } else {
+        var _pmc_gain = floor(_lost_share * 0.60);
+        var _rival_pool = _lost_share - _pmc_gain;
+        var _distributed = 0;
+        for (var _sj = 0; _sj < array_length(_surv); _sj++) {
+            var _s = _surv[_sj];
+            var _add_s = (_surv_tot > 0) ? floor(_rival_pool * (_s.market_share_pct / _surv_tot)) : floor(_rival_pool / array_length(_surv));
+            _s.market_share_pct += _add_s;
+            _distributed += _add_s;
+        }
+        pmc_market_share_pct += _pmc_gain + (_rival_pool - _distributed);
+    }
+    reconcile_market_share_pool();
+    recompute_resource_scarcity();
+
+    var _chron = get_corp_elimination_chronicle(_corp_id, "MILITARY_DESTRUCTION");
+    if (_chron != "") push_corp_intel_alert("! " + _chron);
+    else push_corp_intel_alert("! HQ DESTROYED: " + _rc.name + " liquidated! (+180,000 Cr salvage)");
+
+    // Check Sol Monopoly / MONOPOLIST Victory
+    var _all_elim = true;
+    var _maj_or_elim = 0;
+    for (var _ki = 0; _ki < 4; _ki++) {
+        var _krc = variable_struct_get(rival_corporations, _cids[_ki]);
+        var _kel = (_krc.is_acquired || (variable_struct_get(_krc, "is_destroyed") ?? false));
+        if (!_kel) _all_elim = false;
+        if (_kel || _krc.player_equity_pct >= 51.0) _maj_or_elim++;
+    }
+    if (_all_elim) {
+        sol_monopoly_achieved = true;
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("TRIUMPH: SOL INDUSTRIAL MONOPOLY ACHIEVED!", c_yellow);
+    }
+    if (sol_monopoly_achieved || _maj_or_elim >= 3) {
+        evaluate_campaign_victory();
+    }
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("HQ CITADEL DESTROYED: " + _rc.name + " LIQUIDATED!", c_lime);
+    }
+    return true;
+};
+
+evaluate_rival_corporations_turn = function() {
+    ensure_rival_tycoon_state();
+
+    // 1. Tick player espionage timers
+    if (player_royalty_setback_turns > 0) player_royalty_setback_turns--;
+    if (player_rd_freeze_turns > 0) player_rd_freeze_turns--;
+    if (player_contract_undercut_turns > 0) player_contract_undercut_turns--;
+    if (is_struct(player_market_edge_vs)) {
+        var _pe_keys = variable_struct_get_names(player_market_edge_vs);
+        for (var _pei = 0; _pei < array_length(_pe_keys); _pei++) {
+            var _pk = _pe_keys[_pei];
+            var _pe = variable_struct_get(player_market_edge_vs, _pk);
+            if (is_struct(_pe)) {
+                _pe.turns_left = (variable_struct_get(_pe, "turns_left") ?? 0) - 1;
+                if (_pe.turns_left <= 0) variable_struct_remove(player_market_edge_vs, _pk);
+            }
+        }
+    }
+
+    var _cids = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+    var _stances = ["CLAIM_NODE", "UNDERCUT_TENDER", "STEAL_TECH", "ROLLOUT_MS", "SABOTAGE_RIVAL"];
+    var _biases = {
+        corp_vhi:  { CLAIM_NODE: 18, ROLLOUT_MS: 16, UNDERCUT_TENDER: 8,  STEAL_TECH: 0,  SABOTAGE_RIVAL: 2 },
+        corp_aod:  { CLAIM_NODE: 8,  ROLLOUT_MS: 18, UNDERCUT_TENDER: 6,  STEAL_TECH: 16, SABOTAGE_RIVAL: 4 },
+        corp_rust: { CLAIM_NODE: 14, ROLLOUT_MS: 4,  UNDERCUT_TENDER: 10, STEAL_TECH: 8,  SABOTAGE_RIVAL: 20 },
+        corp_hats: { CLAIM_NODE: 2,  ROLLOUT_MS: 8,  UNDERCUT_TENDER: 18, STEAL_TECH: 18, SABOTAGE_RIVAL: 8 }
+    };
+    var _alpha_p = get_corp_alpha_player(current_turn);
+    var _early_boost = (current_turn <= 8) ? ((campaign_difficulty == "STORY") ? 20 : ((campaign_difficulty == "STANDARD") ? 10 : 0)) : 0;
+
+    // Identify market share leader for SABOTAGE_RIVAL precondition
+    var _leader_id = "player";
+    var _leader_sh = pmc_market_share_pct;
+    for (var _li = 0; _li < 4; _li++) {
+        var _lrc = variable_struct_get(rival_corporations, _cids[_li]);
+        if (!(_lrc.is_acquired || _lrc.is_destroyed) && _lrc.market_share_pct > _leader_sh) {
+            _leader_sh = _lrc.market_share_pct;
+            _leader_id = _cids[_li];
+        }
+    }
+
+    for (var _ci = 0; _ci < 4; _ci++) {
+        var _cid = _cids[_ci];
+        var _rc = variable_struct_get(rival_corporations, _cid);
+        if (_rc.is_acquired || _rc.is_destroyed) continue;
+
+        // Tick corp timers
+        if (_rc.rollout_momentum_turns > 0) _rc.rollout_momentum_turns--;
+        if (_rc.undercut_active_turns > 0) _rc.undercut_active_turns--;
+        if (_rc.scandal_turns > 0) _rc.scandal_turns--;
+        if (_rc.royalty_setback_turns > 0) _rc.royalty_setback_turns--;
+        if (_rc.rd_freeze_turns > 0) _rc.rd_freeze_turns--;
+        if (is_struct(_rc.market_edge_vs)) {
+            var _re_keys = variable_struct_get_names(_rc.market_edge_vs);
+            for (var _rei = 0; _rei < array_length(_re_keys); _rei++) {
+                var _rk = _re_keys[_rei];
+                var _re = variable_struct_get(_rc.market_edge_vs, _rk);
+                if (is_struct(_re)) {
+                    _re.turns_left = (variable_struct_get(_re, "turns_left") ?? 0) - 1;
+                    if (_re.turns_left <= 0) variable_struct_remove(_rc.market_edge_vs, _rk);
+                }
+            }
+        }
+
+        // Passive corporate income
+        var _inc = floor((18000 + _rc.market_share_pct * 1100 + array_length(_rc.controlled_node_ids) * 9000) * (_rc.royalty_setback_turns > 0 ? 0.80 : 1.0));
+        _rc.cash_cr += _inc;
+
+        // Find scarcest mineral
+        var _scarce_min = "Tungsten";
+        var _min_qty = 999999;
+        var _m_keys = [["tungsten", "Tungsten"], ["tritium", "Tritium"], ["silica", "Silica"], ["flux", "Flux"]];
+        for (var _mki = 0; _mki < 4; _mki++) {
+            var _mq = variable_struct_get(_rc.mineral_stock, _m_keys[_mki][0]) ?? 0;
+            if (_mq < _min_qty) { _min_qty = _mq; _scarce_min = _m_keys[_mki][1]; }
+        }
+
+        var _corp_bias = variable_struct_get(_biases, _cid);
+        var _best_score = -99999;
+        var _best_stance = "";
+        var _best_target = "";
+        var _best_node_idx = -1;
+
+        var _targets = ["player", "corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+        var _re_self = variable_struct_exists(reverse_engineering_progress, _cid) ? variable_struct_get(reverse_engineering_progress, _cid) : 0.0;
+
+        for (var _si = 0; _si < 5; _si++) {
+            var _st = _stances[_si];
+            var _rep_pen = (_st == _rc.last_stance) ? -18.0 : 0.0;
+            var _b_bias = variable_struct_get(_corp_bias, _st) ?? 0;
+
+            if (_st == "CLAIM_NODE") {
+                if (is_array(nodes)) {
+                    for (var _ni = 0; _ni < array_length(nodes); _ni++) {
+                        var _nd = nodes[_ni];
+                        if (!is_struct(_nd)) continue;
+                        if (_nd.status == "DESTROYED") continue;
+                        var _noid = variable_struct_get(_nd, "owner_id") ?? "unclaimed";
+                        if (_noid == _cid) continue;
+                        if (_noid != "unclaimed" && _noid != "player") {
+                            var _nrc = variable_struct_exists(rival_corporations, _noid) ? variable_struct_get(rival_corporations, _noid) : undefined;
+                            if (is_undefined(_nrc) || _nrc.is_acquired || _nrc.is_destroyed) continue;
+                        }
+                        var _cost_n = (_noid == "unclaimed") ? 35000 : 55000;
+                        if (_rc.cash_cr < _cost_n) continue;
+                        var _rg = variable_struct_get(_nd, "resource_group") ?? "Tungsten";
+                        var _sc_b = (_rg == _scarce_min && _min_qty < 8) ? 24.0 : 10.0;
+                        var _c_pen = (_noid == "unclaimed") ? 0.0 : (12.0 + 0.10 * (variable_struct_get(_nd, "garrison_cr") ?? 80));
+                        var _sc = 32.0 + _sc_b + 4.0 * (variable_struct_get(_nd, "yield_rate_primary") ?? 2) - _c_pen + _b_bias + _rep_pen;
+                        if (_noid == "player") _sc *= _alpha_p;
+                        else if (_noid != "unclaimed") _sc += _early_boost;
+                        if (_sc > _best_score) { _best_score = _sc; _best_stance = _st; _best_target = _noid; _best_node_idx = _ni; }
+                    }
+                }
+            } else if (_st == "ROLLOUT_MS") {
+                var _can_ro = (_re_self >= 100.0) || (timeline_era > _rc.last_rollout_era && array_length(_rc.controlled_node_ids) >= 1);
+                var _has_tung = (variable_struct_get(_rc.mineral_stock, "tungsten") ?? 0) >= 8;
+                var _has_sil = (variable_struct_get(_rc.mineral_stock, "silica") ?? 0) >= 6;
+                if (_can_ro && _rc.cash_cr >= 60000 && _has_tung && _has_sil) {
+                    var _ready_pts = (_re_self >= 100.0) ? 40.0 : 26.0;
+                    var _sc_ro = _ready_pts + 12.0 * max(0, timeline_era - _rc.last_rollout_era) + _b_bias + _rep_pen;
+                    if (_sc_ro > _best_score) { _best_score = _sc_ro; _best_stance = _st; _best_target = _cid; _best_node_idx = -1; }
+                }
+            } else {
+                for (var _ti = 0; _ti < array_length(_targets); _ti++) {
+                    var _tgt = _targets[_ti];
+                    if (_tgt == _cid) continue;
+                    var _tgt_rc = (_tgt != "player" && variable_struct_exists(rival_corporations, _tgt)) ? variable_struct_get(rival_corporations, _tgt) : undefined;
+                    if (_tgt != "player" && (is_undefined(_tgt_rc) || _tgt_rc.is_acquired || _tgt_rc.is_destroyed)) continue;
+
+                    // 51% Board Veto
+                    if (_tgt == "player" && _rc.controlling_interest && (_st == "STEAL_TECH" || _st == "SABOTAGE_RIVAL")) {
+                        continue;
+                    }
+
+                    var _tgt_sh = (_tgt == "player") ? pmc_market_share_pct : _tgt_rc.market_share_pct;
+                    var _tgt_host = (_tgt == "player") ? _rc.hostility_pct : (variable_struct_get(_rc.hostility_matrix, _tgt) ?? 20);
+
+                    if (_st == "UNDERCUT_TENDER") {
+                        if (_rc.cash_cr < 18000) continue;
+                        var _gap = max(0, _tgt_sh - _rc.market_share_pct);
+                        var _c_press = 0.0;
+                        if (_tgt == "player" && instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.mass_production_contracts, _rc.aligned_faction_id)) {
+                            var _mp_a = variable_struct_get(obj_FactionManager.mass_production_contracts, _rc.aligned_faction_id);
+                            if (is_struct(_mp_a) && _mp_a.replaced) _c_press = 18.0;
+                        }
+                        var _sc_ut = 26.0 + 0.9 * _tgt_sh + 0.6 * _gap + _c_press + _b_bias + _rep_pen;
+                        if (_tgt == "player") _sc_ut *= _alpha_p;
+                        else _sc_ut += _early_boost;
+                        if (_sc_ut > _best_score) { _best_score = _sc_ut; _best_stance = _st; _best_target = _tgt; _best_node_idx = -1; }
+                    } else if (_st == "STEAL_TECH") {
+                        if (_rc.cash_cr < 30000) continue;
+                        var _tgt_re = (_tgt == "player") ? (60.0 + array_length(certified_blueprints) * 15.0) : (variable_struct_exists(reverse_engineering_progress, _tgt) ? variable_struct_get(reverse_engineering_progress, _tgt) : 0.0);
+                        var _tdelta = max(0, _tgt_re - _re_self);
+                        var _sc_st = 24.0 + 0.5 * _tdelta + 14.0 + _b_bias + _rep_pen;
+                        if (_tgt == "player") _sc_st *= _alpha_p;
+                        else _sc_st += _early_boost;
+                        if (_sc_st > _best_score) { _best_score = _sc_st; _best_stance = _st; _best_target = _tgt; _best_node_idx = -1; }
+                    } else if (_st == "SABOTAGE_RIVAL") {
+                        if (_rc.cash_cr < 45000) continue;
+                        var _tgt_nodes = 0;
+                        if (_tgt == "player") {
+                            for (var _pni = 0; _pni < array_length(nodes); _pni++) {
+                                if ((variable_struct_get(nodes[_pni], "owner_id") ?? "") == "player" && nodes[_pni].status == "ACTIVE_MINING") _tgt_nodes++;
+                            }
+                        } else {
+                            _tgt_nodes = array_length(_tgt_rc.controlled_node_ids);
+                        }
+                        if (_tgt_host < 30 && _tgt_nodes == 0 && _tgt != _leader_id) continue;
+                        var _sc_sb = 22.0 + 0.5 * _tgt_host + ((_tgt_nodes > 0) ? 12.0 : 0.0) + _b_bias + _rep_pen;
+                        if (_tgt == "player") _sc_sb *= _alpha_p;
+                        else _sc_sb += _early_boost;
+                        if (_sc_sb > _best_score) { _best_score = _sc_sb; _best_stance = _st; _best_target = _tgt; _best_node_idx = -1; }
+                    }
+                }
+            }
+        }
+
+        // Execute best stance
+        if (_best_stance != "") {
+            if (_best_stance == "CLAIM_NODE" && _best_node_idx >= 0 && _best_node_idx < array_length(nodes)) {
+                var _cnode = nodes[_best_node_idx];
+                var _prev_own = variable_struct_get(_cnode, "owner_id") ?? "unclaimed";
+                var _n_cost = (_prev_own == "unclaimed") ? 35000 : 55000;
+                _rc.cash_cr = max(0, _rc.cash_cr - _n_cost);
+                if (_prev_own == "unclaimed") {
+                    _cnode.owner_id = _cid;
+                    _cnode.status = "CORP_CONTROLLED";
+                    _cnode.garrison_cr = 120;
+                    _cnode.node_hp = 100;
+                    _cnode.node_max_hp = 100;
+                } else {
+                    var _atk_pw = 110 + (timeline_era * 35) + (_re_self * 0.45);
+                    var _def_pw = (variable_struct_get(_cnode, "garrison_cr") ?? 80) + ((variable_struct_get(_cnode, "fortification_tier") ?? 0) * 35) + ((_prev_own == "player") ? 45 : 0);
+                    if (_atk_pw >= _def_pw * 1.15) {
+                        if (_prev_own == "player" && _cnode.assigned_mech_id != "Unassigned") {
+                            for (var _pm = 0; _pm < array_length(inventory.deployable_mechs); _pm++) {
+                                if (inventory.deployable_mechs[_pm].id == _cnode.assigned_mech_id) {
+                                    inventory.deployable_mechs[_pm].status = "DAMAGED";
+                                    inventory.deployable_mechs[_pm].current_condition_pct = 0.65;
+                                }
+                            }
+                            _cnode.assigned_mech_id = "Unassigned";
+                            _cnode.assigned_pilot_name = "Unassigned";
+                            push_corp_intel_alert("! MINING LOSS: " + _rc.ticker + " seized " + _cnode.name + "! Assigned mech evacuated to Hangar (65% HP).");
+                        }
+                        _cnode.owner_id = _cid;
+                        _cnode.status = "CORP_CONTROLLED";
+                        _cnode.garrison_cr = 120;
+                        _cnode.node_hp = 100;
+                    } else if (_atk_pw >= _def_pw * 0.85) {
+                        _cnode.node_hp = max(0, (variable_struct_get(_cnode, "node_hp") ?? 100) - 35);
+                        if (_cnode.node_hp <= 0) {
+                            if (_prev_own == "player" && variable_struct_exists(_cnode, "assigned_mech_id") && _cnode.assigned_mech_id != "Unassigned") {
+                                for (var _pm_d = 0; _pm_d < array_length(inventory.deployable_mechs); _pm_d++) {
+                                    if (inventory.deployable_mechs[_pm_d].id == _cnode.assigned_mech_id) {
+                                        inventory.deployable_mechs[_pm_d].status = "DAMAGED";
+                                        inventory.deployable_mechs[_pm_d].current_condition_pct = 0.65;
+                                    }
+                                }
+                                _cnode.assigned_mech_id = "Unassigned";
+                                _cnode.assigned_pilot_name = "Unassigned";
+                                push_corp_intel_alert("! MINING DESTROYED: " + _rc.ticker + " shattered " + _cnode.name + "! Assigned mech evacuated to Hangar (65% HP).");
+                            }
+                            _cnode.status = "DESTROYED";
+                            _cnode.owner_id = "unclaimed";
+                        }
+                    } else {
+                        _rc.cash_cr = max(0, _rc.cash_cr - 25000);
+                        if (_prev_own == "player") _rc.hostility_pct = min(100, _rc.hostility_pct + 10);
+                    }
+                }
+            } else if (_best_stance == "UNDERCUT_TENDER") {
+                _rc.cash_cr = max(0, _rc.cash_cr - 18000);
+                var _u_sh = (_best_target == "player") ? pmc_market_share_pct : variable_struct_get(rival_corporations, _best_target).market_share_pct;
+                var _d_sh = clamp(round(1 + 0.04 * _u_sh), 1, 3);
+                transfer_market_share(_best_target, _cid, _d_sh);
+                _rc.undercut_active_turns = 2;
+                _rc.undercut_target_id = _best_target;
+                if (_best_target == "player") player_contract_undercut_turns = max(player_contract_undercut_turns, 2);
+            } else if (_best_stance == "STEAL_TECH") {
+                _rc.cash_cr = max(0, _rc.cash_cr - 30000);
+                resolve_corporate_espionage(_cid, _best_target, "AUTO");
+            } else if (_best_stance == "ROLLOUT_MS") {
+                _rc.cash_cr = max(0, _rc.cash_cr - 60000);
+                _rc.mineral_stock.tungsten = max(0, _rc.mineral_stock.tungsten - 8);
+                _rc.mineral_stock.silica = max(0, _rc.mineral_stock.silica - 6);
+                _rc.last_rollout_era = timeline_era;
+                _rc.rollout_momentum_turns = 2;
+                for (var _rni = 0; _rni < array_length(nodes); _rni++) {
+                    if ((variable_struct_get(nodes[_rni], "owner_id") ?? "") == _cid) {
+                        nodes[_rni].garrison_cr = min(240, (variable_struct_get(nodes[_rni], "garrison_cr") ?? 80) + 40);
+                    }
+                }
+                var _ro_gain = (timeline_era >= 3) ? 5 : 3;
+                var _ro_need = _ro_gain;
+                for (var _rti = 0; _rti < array_length(_cids) && _ro_need > 0; _rti++) {
+                    var _rtid = _cids[_rti];
+                    if (_rtid == _cid) continue;
+                    var _moved_ro = transfer_market_share(_rtid, _cid, min(2, _ro_need));
+                    _ro_need -= _moved_ro;
+                }
+                if (_ro_need > 0) transfer_market_share("player", _cid, _ro_need);
+            } else if (_best_stance == "SABOTAGE_RIVAL") {
+                _rc.cash_cr = max(0, _rc.cash_cr - 45000);
+                if (_best_target == "player") {
+                    for (var _sni = 0; _sni < array_length(nodes); _sni++) {
+                        if ((variable_struct_get(nodes[_sni], "owner_id") ?? "") == "player" && nodes[_sni].status == "ACTIVE_MINING") {
+                            nodes[_sni].node_hp = max(25, (variable_struct_get(nodes[_sni], "node_hp") ?? 140) - 30);
+                            nodes[_sni].disrupted_turns = 1;
+                            break;
+                        }
+                    }
+                    player_rd_freeze_turns = max(player_rd_freeze_turns, 1);
+                } else {
+                    var _sb_rc = variable_struct_get(rival_corporations, _best_target);
+                    if (is_struct(_sb_rc)) {
+                        for (var _snj = 0; _snj < array_length(nodes); _snj++) {
+                            if ((variable_struct_get(nodes[_snj], "owner_id") ?? "") == _best_target) {
+                                nodes[_snj].node_hp = max(20, (variable_struct_get(nodes[_snj], "node_hp") ?? 100) - 30);
+                                nodes[_snj].disrupted_turns = 1;
+                                break;
+                            }
+                        }
+                        if (variable_struct_exists(reverse_engineering_progress, _best_target)) {
+                            variable_struct_set(reverse_engineering_progress, _best_target, max(0.0, variable_struct_get(reverse_engineering_progress, _best_target) - 10.0));
+                        }
+                        _sb_rc.rd_freeze_turns = max(_sb_rc.rd_freeze_turns, 1);
+                    }
+                }
+                if (random(1.0) < 0.35) {
+                    _rc.hostility_pct = min(100, _rc.hostility_pct + 12);
+                    _rc.scandal_turns = max(_rc.scandal_turns, 1);
+                }
+            }
+
+            _rc.last_stance = _best_stance;
+            array_push(_rc.stance_history, _best_stance);
+            if (array_length(_rc.stance_history) > 10) array_delete(_rc.stance_history, 0, 1);
+            var _bark = get_corp_stance_bark(_cid, _best_stance);
+            push_corp_intel_alert("* " + _bark);
+        }
+
+        // Resync corp controlled_node_ids & share price
+        _rc.controlled_node_ids = [];
+        if (is_array(nodes)) {
+            for (var _nk = 0; _nk < array_length(nodes); _nk++) {
+                if ((variable_struct_get(nodes[_nk], "owner_id") ?? "") == _cid && nodes[_nk].status == "CORP_CONTROLLED") {
+                    array_push(_rc.controlled_node_ids, nodes[_nk].id);
+                }
+            }
+        }
+        _rc.starting_node_count = max(_rc.starting_node_count, array_length(_rc.controlled_node_ids));
+        calculate_rival_share_price(_cid);
+    }
+
+    reconcile_market_share_pool();
+    recompute_resource_scarcity();
+};
+
+ensure_rival_tycoon_state();
 
 get_mining_nodes_by_sphere = function(_sphere) {
     if (_sphere == "all" || _sphere == "") return nodes;
@@ -6797,6 +8323,14 @@ reset_campaign_state = function() {
     tutorial_active = true;
     pmc_market_share_pct = 5;
     sol_monopoly_achieved = false;
+    player_stolen_blueprints = [];
+    player_leaked_alloys = [];
+    player_royalty_setback_turns = 0;
+    player_rd_freeze_turns = 0;
+    player_market_edge_vs = {};
+    player_contract_undercut_turns = 0;
+    resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
+    pending_corp_intel_feed = [];
     has_seen_era2_vn = false;
     has_seen_era3_vn = false;
     has_seen_era4_vn = false;
@@ -6817,15 +8351,16 @@ reset_campaign_state = function() {
 
     if (is_struct(rival_corporations)) {
         var _rc_defs = [
-            { k: "corp_vhi",  ms: 34, h: 15, bp: 120 },
-            { k: "corp_aod",  ms: 28, h: 20, bp: 135 },
-            { k: "corp_rust", ms: 18, h: 35, bp: 45 },
-            { k: "corp_hats", ms: 20, h: 25, bp: 95 }
+            { k: "corp_vhi",  ms: 32, h: 15, bp: 120, fac: "faction_a", cash: 420000, hp: 1400, def: 82, sec: 2, obp: ["bp_vhi_ironclad_mk1", "bp_vhi_paladin_mk2"], oal: ["alloy_vhi_tungsten_glacis", "alloy_vhi_chobham_slab"] },
+            { k: "corp_aod",  ms: 27, h: 20, bp: 135, fac: "faction_b", cash: 380000, hp: 1200, def: 76, sec: 3, obp: ["bp_aod_aether_mk1", "bp_aod_valkyr_beam"], oal: ["alloy_aod_aerosteel_vernier", "alloy_aod_lunar_aerogel"] },
+            { k: "corp_rust", ms: 17, h: 35, bp: 45,  fac: "faction_c", cash: 220000, hp: 1000, def: 64, sec: 1, obp: ["bp_rust_hyena_mk1", "bp_rust_shredder_mk2"], oal: ["alloy_rust_slag_composite", "alloy_rust_carbide_plate"] },
+            { k: "corp_hats", ms: 19, h: 25, bp: 95,  fac: "faction_d", cash: 350000, hp: 1250, def: 78, sec: 4, obp: ["bp_hats_muramasa_mk1", "bp_hats_synapse_mk2"], oal: ["alloy_hats_hyperion_matrix", "alloy_hats_tachyon_superalloy"] }
         ];
         for (var _rci = 0; _rci < array_length(_rc_defs); _rci++) {
             var _rd = _rc_defs[_rci];
             if (variable_struct_exists(rival_corporations, _rd.k)) {
                 var _rco = variable_struct_get(rival_corporations, _rd.k);
+                _rco.aligned_faction_id = _rd.fac;
                 _rco.market_share_pct = _rd.ms;
                 _rco.hostility_pct = _rd.h;
                 _rco.share_price_cr = _rd.bp;
@@ -6833,7 +8368,34 @@ reset_campaign_state = function() {
                 _rco.player_equity_pct = 0.0;
                 _rco.dividend_per_turn = 0;
                 _rco.is_acquired = false;
+                _rco.is_destroyed = false;
+                _rco.is_eliminated = false;
+                _rco.elimination_path = "";
                 _rco.controlling_interest = false;
+                _rco.cash_cr = _rd.cash;
+                _rco.mineral_stock = { tungsten: 10, tritium: 6, silica: 12, flux: 4 };
+                _rco.controlled_node_ids = [];
+                _rco.starting_node_count = 1;
+                _rco.destroyed_nodes_count = 0;
+                _rco.hq_hp = _rd.hp;
+                _rco.hq_max_hp = _rd.hp;
+                _rco.hq_defense_rating = _rd.def;
+                _rco.corp_security_tier = _rd.sec;
+                _rco.last_stance = "";
+                _rco.stance_history = [];
+                _rco.last_rollout_era = 0;
+                _rco.rollout_momentum_turns = 0;
+                _rco.undercut_active_turns = 0;
+                _rco.undercut_target_id = "";
+                _rco.scandal_turns = 0;
+                _rco.royalty_setback_turns = 0;
+                _rco.rd_freeze_turns = 0;
+                _rco.stolen_blueprints = [];
+                _rco.leaked_alloys = [];
+                _rco.owned_blueprints = _rd.obp;
+                _rco.owned_alloys = _rd.oal;
+                _rco.market_edge_vs = {};
+                _rco.hostility_matrix = { player: _rd.h, corp_vhi: 20, corp_aod: 20, corp_rust: 25, corp_hats: 20 };
             }
         }
     }
@@ -6864,13 +8426,34 @@ reset_campaign_state = function() {
     active_sortie_ids = [];
 
     if (is_array(nodes)) {
+        var _seed_map = {
+            node_earth_baikal: "corp_vhi",
+            node_luna_shackleton: "corp_aod",
+            node_mars_marineris: "corp_rust",
+            node_jov_callisto_foundry: "corp_hats"
+        };
         for (var _ni = 0; _ni < array_length(nodes); _ni++) {
             var _nd = nodes[_ni];
             if (is_struct(_nd)) {
                 _nd.assigned_mech_id = "Unassigned";
                 _nd.assigned_pilot_name = "Unassigned";
                 _nd.status = "UNCLAIMED";
+                _nd.owner_id = "unclaimed";
+                _nd.node_hp = 100;
+                _nd.node_max_hp = 100;
+                _nd.fortification_tier = 0;
+                _nd.garrison_cr = 80;
+                _nd.disrupted_turns = 0;
+                _nd.contested_turns = 0;
                 _nd.current_storage = {};
+                if (variable_struct_exists(_seed_map, _nd.id)) {
+                    _nd.owner_id = variable_struct_get(_seed_map, _nd.id);
+                    _nd.status = "CORP_CONTROLLED";
+                    _nd.node_hp = 140;
+                    _nd.node_max_hp = 140;
+                    _nd.fortification_tier = 1;
+                    _nd.garrison_cr = 100;
+                }
             }
         }
     }
@@ -6929,6 +8512,7 @@ reset_campaign_state = function() {
     init_competitor_catalog();
     scr_research_init();
     ensure_wave2_state();
+    ensure_rival_tycoon_state();
     active_alloy_bounty = rotate_alloy_bounty(1);
 
     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "reset_campaign_state")) {

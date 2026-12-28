@@ -2475,6 +2475,51 @@ get_incumbent_specs = function(_faction_id) {
     return _base;
 };
 
+get_trial_corporate_modifiers = function(_faction_id) {
+    var _res = {
+        corp_id: "",
+        player_edge_pts: 0.0,
+        rival_edge_pts: 0.0,
+        board_veto_pts: 0.0,
+        corp_eliminated: false
+    };
+    if (!instance_exists(obj_GameManager)) return _res;
+    var _gm = obj_GameManager;
+    var _cid = "";
+    if (_faction_id == "faction_a") _cid = "corp_vhi";
+    else if (_faction_id == "faction_b") _cid = "corp_aod";
+    else if (_faction_id == "faction_c") _cid = "corp_rust";
+    else if (_faction_id == "faction_d") _cid = "corp_hats";
+    _res.corp_id = _cid;
+    if (_cid == "") return _res;
+
+    if (variable_instance_exists(_gm, "player_market_edge_vs") && is_struct(_gm.player_market_edge_vs) && variable_struct_exists(_gm.player_market_edge_vs, _cid)) {
+        var _pe = variable_struct_get(_gm.player_market_edge_vs, _cid);
+        if (is_struct(_pe) && (variable_struct_get(_pe, "turns_left") ?? 0) > 0) {
+            _res.player_edge_pts = variable_struct_get(_pe, "bonus_pts") ?? 0;
+        }
+    }
+    if (variable_instance_exists(_gm, "rival_corporations") && is_struct(_gm.rival_corporations) && variable_struct_exists(_gm.rival_corporations, _cid)) {
+        var _rc = variable_struct_get(_gm.rival_corporations, _cid);
+        if (is_struct(_rc)) {
+            var _elim = (variable_struct_get(_rc, "is_acquired") ?? false) || (variable_struct_get(_rc, "is_destroyed") ?? false);
+            _res.corp_eliminated = _elim;
+            if (!_elim) {
+                if (variable_struct_get(_rc, "controlling_interest") ?? false) {
+                    _res.board_veto_pts = 15.0;
+                }
+                if (variable_struct_exists(_rc, "market_edge_vs") && is_struct(_rc.market_edge_vs) && variable_struct_exists(_rc.market_edge_vs, "player")) {
+                    var _re = variable_struct_get(_rc.market_edge_vs, "player");
+                    if (is_struct(_re) && (variable_struct_get(_re, "turns_left") ?? 0) > 0) {
+                        _res.rival_edge_pts = variable_struct_get(_re, "bonus_pts") ?? 0;
+                    }
+                }
+            }
+        }
+    }
+    return _res;
+};
+
 run_procurement_trial = function(_faction_id, _mech) {
     var _inc = get_incumbent_specs(_faction_id);
     if (is_undefined(_mech)) return undefined;
@@ -2507,7 +2552,9 @@ run_procurement_trial = function(_faction_id, _mech) {
     // Certified Blueprint Grade Bonus (Hangar 3.0 -> Fly-Off Arena bridge)
     var _cert_g = string_upper(string(variable_struct_get(_mech, "locked_grade") ?? (variable_struct_get(_mech, "quality_grade") ?? "C")));
     var _cert_pts = (_cert_g == "S" || _cert_g == "S_GRADE_MASTERWORK") ? 12.0 : ((_cert_g == "A") ? 8.0 : ((_cert_g == "B") ? 4.0 : 0.0));
-    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts) * 10.0) / 10.0;
+    var _corp_mods = get_trial_corporate_modifiers(_faction_id);
+    var _edge_swing = _corp_mods.player_edge_pts + _corp_mods.board_veto_pts - _corp_mods.rival_edge_pts;
+    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts + _edge_swing) * 10.0) / 10.0;
 
     // S-Grade Masterwork OSS Pitch Score Bonus (+25% multiplier) (Goal D)
     var _oss_bonus_pct = 0.0;
@@ -2531,12 +2578,15 @@ run_procurement_trial = function(_faction_id, _mech) {
         if (_pedigree_bonus > 0) {
             _report += " [Combat Telemetry: " + _pedigree_rating + " (+" + string(_pedigree_bonus) + " pts)]";
         }
+        if (_corp_mods.player_edge_pts > 0) _report += " [SIGINT Edge +" + string(floor(_corp_mods.player_edge_pts)) + "]";
+        if (_corp_mods.board_veto_pts > 0) _report += " [51% Board Veto +" + string(floor(_corp_mods.board_veto_pts)) + "]";
         if (_oss_bonus_pct > 0.0) {
             _report += " [* S-Grade Masterwork Pitch: +" + string(floor(_oss_bonus_pct)) + "% OSS Score *]";
         }
     } else {
         var _deficit = 100.0 - _composite_score;
         _report = "TENDER REJECTED: Candidate fell short of doctrine standard by " + string(_deficit) + " pts. Improve components, boost faction standing, or deploy in PMC combat for field telemetry!";
+        if (_corp_mods.rival_edge_pts > 0) _report += " [Rival Intel Edge -" + string(floor(_corp_mods.rival_edge_pts)) + "]";
     }
 
     return {
@@ -2559,6 +2609,9 @@ run_procurement_trial = function(_faction_id, _mech) {
         standing_bonus: round(_st_bonus),
         pedigree_bonus: _pedigree_bonus,
         pedigree_rating: _pedigree_rating,
+        player_edge_bonus: _corp_mods.player_edge_pts,
+        board_veto_bonus: _corp_mods.board_veto_pts,
+        rival_edge_penalty: _corp_mods.rival_edge_pts,
         composite_score: _composite_score,
         passed: _passed,
         report: _report
@@ -2704,7 +2757,8 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
     // Certified Blueprint Grade Bonus (Hangar 3.0 -> Fly-Off Arena bridge)
     var _cert_g = string_upper(string(variable_struct_get(_mech, "locked_grade") ?? (variable_struct_get(_mech, "quality_grade") ?? "C")));
     var _cert_pts = (_cert_g == "S" || _cert_g == "S_GRADE_MASTERWORK") ? 12.0 : ((_cert_g == "A") ? 8.0 : ((_cert_g == "B") ? 4.0 : 0.0));
-    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts) * 10.0) / 10.0;
+    var _corp_mods = get_trial_corporate_modifiers(_faction_id);
+    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts + _corp_mods.player_edge_pts) * 10.0) / 10.0;
 
     // S-Grade Masterwork OSS Pitch Score Bonus (+25% multiplier) (Goal D)
     var _oss_bonus_pct = 0.0;
@@ -2744,6 +2798,12 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
     if (_faction_id == "faction_b") { _rival_corp = "Astraea Dynamics"; _rival_score = 104.0; }
     else if (_faction_id == "faction_c") { _rival_corp = "Rustworks Cartel"; _rival_score = 94.0; }
     else if (_faction_id == "faction_d") { _rival_corp = "Hyperion Tactical"; _rival_score = 108.0; }
+    if (_corp_mods.corp_eliminated) {
+        _rival_corp += " [LIQUIDATED]";
+        _rival_score = max(40.0, _rival_score - 25.0);
+    } else {
+        _rival_score = max(40.0, _rival_score + _corp_mods.rival_edge_pts - _corp_mods.board_veto_pts);
+    }
 
     var _report = "";
     if (_passed) {
@@ -2751,6 +2811,8 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         if (_pedigree_bonus > 0) {
             _report += " [Combat Telemetry: " + _pedigree_rating + " (+" + string(_pedigree_bonus) + " pts)]";
         }
+        if (_corp_mods.player_edge_pts > 0) _report += " [SIGINT Edge +" + string(floor(_corp_mods.player_edge_pts)) + "]";
+        if (_corp_mods.board_veto_pts > 0) _report += " [51% Board Veto -15 Rival]";
         if (_oss_bonus_pct > 0.0) {
             _report += " [* S-Grade Masterwork Pitch: +" + string(floor(_oss_bonus_pct)) + "% OSS Score *]";
         }
@@ -2780,6 +2842,9 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         standing_bonus: round(_st_bonus),
         pedigree_bonus: _pedigree_bonus,
         pedigree_rating: _pedigree_rating,
+        player_edge_bonus: _corp_mods.player_edge_pts,
+        board_veto_bonus: _corp_mods.board_veto_pts,
+        rival_edge_penalty: _corp_mods.rival_edge_pts,
         composite_score: _composite_score,
         grade: _grade,
         passed: _passed,

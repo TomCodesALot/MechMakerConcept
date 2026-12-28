@@ -24,10 +24,17 @@ if (_cur_ww > 0 && _cur_wh > 0 && (_cur_ww != last_win_w || _cur_wh != last_win_
 // 1. Toast & Alert Timers
 if (toast_timer > 0) toast_timer--;
 
+if (variable_instance_exists(id, "sync_corp_intel_to_alerts_feed")) {
+    sync_corp_intel_to_alerts_feed();
+}
 alert_timer++;
 if (alert_timer >= 320) {
     alert_timer = 0;
-    alert_index = (alert_index + 1) % array_length(alerts_feed);
+    if (array_length(alerts_feed) > 0) {
+        alert_index = (alert_index + 1) % array_length(alerts_feed);
+    } else {
+        alert_index = 0;
+    }
 }
 
 // 2. Camera / UI Screen Shake Recovery & Quench Bath FX Timer
@@ -316,6 +323,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
     || show_turn_briefing_modal
     || _evt_modal_open
     || _poach_modal_open
@@ -476,6 +484,10 @@ if (keyboard_check_pressed(vk_escape)) {
         }
         scr_audio_play_ui("cancel");
         _esc_handled = true;
+    } else if (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") {
+        hq_strike_modal_corp_id = "";
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else if (active_tutorial_modal != "" || show_turn_briefing_modal || showing_retire_modal || combat_modal_active || order_modal_active || order_dispatch_mode) {
         active_tutorial_modal = "";
         show_turn_briefing_modal = false;
@@ -527,6 +539,7 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active)
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
     || _evt_modal_open
     || _poach_modal_open
     || _ult_modal_open
@@ -658,8 +671,19 @@ if (active_tab == 0 && rd_subtab == 0) {
         if (mouse_wheel_down()) pt_scroll_offset += 1;
     }
 } else if (active_tab == 3 && war_subtab == 0) {
-    if (mouse_wheel_up()) mining_scroll_offset = max(0, mining_scroll_offset - 1);
-    if (mouse_wheel_down()) mining_scroll_offset += 1;
+    if (war_map_mode == 1) {
+        if (mouse_wheel_up()) mining_scroll_offset = max(0, mining_scroll_offset - 1);
+        if (mouse_wheel_down()) mining_scroll_offset += 1;
+        var _ms_max = 0;
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_mining_nodes_by_sphere")) {
+            var _ms_list = obj_GameManager.get_mining_nodes_by_sphere(mining_sphere_filter);
+            _ms_max = max(0, array_length(_ms_list) - 4);
+        }
+        mining_scroll_offset = clamp(mining_scroll_offset, 0, _ms_max);
+    } else {
+        if (mouse_wheel_up()) mining_scroll_offset = max(0, mining_scroll_offset - 1);
+        if (mouse_wheel_down()) mining_scroll_offset += 1;
+    }
 } else if (active_tab == 3 && war_subtab == 2) {
     if (mouse_wheel_up()) diplo_cables_scroll_offset = max(0, diplo_cables_scroll_offset - 1);
     if (mouse_wheel_down()) diplo_cables_scroll_offset += 1;

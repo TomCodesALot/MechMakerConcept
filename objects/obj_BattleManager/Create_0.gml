@@ -1541,7 +1541,12 @@ for (var hzi = 0; hzi < array_length(_hz_spots); hzi++) {
     }
 }
 
-if (!is_undefined(_combat_ctx) && !_is_siege_ctx) {
+var _is_hq_strike_ctx = (!is_undefined(_combat_ctx) && (_combat_ctx[$ "is_hq_strike"] ?? false));
+if (_is_hq_strike_ctx) {
+    map_definitions[current_map_id].name = "HQ STRIKE // " + string_upper(_combat_ctx.sector_name);
+    map_definitions[current_map_id].desc = "Corporate HQ Citadel Assault // " + (variable_struct_get(_combat_ctx, "subregion") ?? "Orbital Citadel");
+    map_definitions[current_map_id].ambient_tag = "[CORPORATE HQ STRIKE // DEFENSE: " + string(variable_struct_get(_combat_ctx, "defense_rating") ?? 60) + " // GARRISON: " + string_upper(variable_struct_get(_combat_ctx, "garrison_unit") ?? "HQ GUARD") + "]";
+} else if (!is_undefined(_combat_ctx) && !_is_siege_ctx) {
     map_definitions[current_map_id].name = string_upper(_combat_ctx.sector_name) + " FRONT";
     map_definitions[current_map_id].desc = "Tactical Engagement Zone // " + _combat_ctx.subregion;
     map_definitions[current_map_id].ambient_tag = "[" + string_upper(_combat_ctx.region) + " THEATER // " + (_combat_ctx.is_invasion ? "OFFENSIVE INVASION VECTOR" : "SOVEREIGN DEFENSE PERIMETER") + " // GARRISON: " + string_upper(_combat_ctx.garrison_unit) + "]";
@@ -2784,12 +2789,43 @@ if (instance_exists(obj_GameManager)) {
         }
     }
     
-    // Check Competitor Rare Prototype X-Chassis Incursion
+    // Corporate HQ Strike Boss & Citadel Garrison Scaling (A-032)
+    if (!is_undefined(_combat_ctx) && (_combat_ctx[$ "is_hq_strike"] ?? false)) {
+        var _hq_def_r = variable_struct_get(_combat_ctx, "defense_rating") ?? 60;
+        var _hq_scale = clamp(0.85 + (_hq_def_r / 200.0), 0.90, 1.35);
+        var _hq_gname = variable_struct_get(_combat_ctx, "garrison_unit") ?? "HQ Citadel Guard";
+        for (var _hqu = 0; _hqu < array_length(units); _hqu++) {
+            if (units[_hqu].team == "HOSTILE") {
+                if (variable_struct_exists(units[_hqu], "components") && variable_struct_exists(units[_hqu].components, "torso")) {
+                    units[_hqu].components.torso.max = max(120, floor(units[_hqu].components.torso.max * _hq_scale));
+                    units[_hqu].components.torso.cur = units[_hqu].components.torso.max;
+                    units[_hqu].components.torso.armor = floor(units[_hqu].components.torso.armor * _hq_scale);
+                }
+                if (units[_hqu].id == "HOSTILE_0") {
+                    units[_hqu].is_pilot_ace = true;
+                    units[_hqu].callsign = _hq_gname + " [COMMANDER]";
+                    units[_hqu].max_ap += 1;
+                    units[_hqu].current_ap += 1;
+                }
+            }
+        }
+        add_log("[HQ STRIKE] Assaulting corporate citadel: " + string(_combat_ctx.sector_name) + " (Defense Rating " + string(_hq_def_r) + ")!");
+    }
+
+    // Check Competitor Rare Prototype X-Chassis Incursion (skip eliminated corps)
     if (variable_struct_exists(_gm, "competitor_catalog") && is_struct(_gm.competitor_catalog)) {
         var _rival_keys = variable_struct_get_names(_gm.competitor_catalog);
         for (var r = 0; r < array_length(_rival_keys); r++) {
-            var _rc = _gm.competitor_catalog[$ _rival_keys[r]];
-            if (is_struct(_rc) && _rc.has_rare_x_spec && variable_struct_exists(_rc, "rare_x_chassis") && !is_undefined(_rc.rare_x_chassis) && _era >= 3) {
+            var _rk_id = _rival_keys[r];
+            var _rc = _gm.competitor_catalog[$ _rk_id];
+            var _rc_elim = (is_struct(_rc) && (variable_struct_get(_rc, "is_eliminated") ?? false));
+            if (!_rc_elim && variable_instance_exists(_gm, "rival_corporations") && is_struct(_gm.rival_corporations) && variable_struct_exists(_gm.rival_corporations, _rk_id)) {
+                var _rc_stat = variable_struct_get(_gm.rival_corporations, _rk_id);
+                if (is_struct(_rc_stat) && ((variable_struct_get(_rc_stat, "is_acquired") ?? false) || (variable_struct_get(_rc_stat, "is_destroyed") ?? false))) {
+                    _rc_elim = true;
+                }
+            }
+            if (!_rc_elim && is_struct(_rc) && _rc.has_rare_x_spec && variable_struct_exists(_rc, "rare_x_chassis") && !is_undefined(_rc.rare_x_chassis) && _era >= 3) {
                 // Elite hostile leader upgrades to competitor prototype
                 for (var u = 0; u < array_length(units); u++) {
                     if (units[u].id == "HOSTILE_0") {

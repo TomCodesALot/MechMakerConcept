@@ -35,6 +35,7 @@
     {"$GMIncludedFile":"","%Name":"heavy_assault_blueprint.json","CopyToMask":-1,"filePath":"datafiles/blueprints","name":"heavy_assault_blueprint.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"bp_ms_ironclad_07.json","CopyToMask":-1,"filePath":"datafiles","name":"bp_ms_ironclad_07.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"characters_roster.json","CopyToMask":-1,"filePath":"datafiles","name":"characters_roster.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"competitor_ai_lore.json","CopyToMask":-1,"filePath":"datafiles","name":"competitor_ai_lore.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"conventional_vehicles.json","CopyToMask":-1,"filePath":"datafiles","name":"conventional_vehicles.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"pmc_economy.json","CopyToMask":-1,"filePath":"datafiles/economy","name":"pmc_economy.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"factions_lore.json","CopyToMask":-1,"filePath":"datafiles","name":"factions_lore.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},

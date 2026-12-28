@@ -991,6 +991,13 @@ function scr_research_advance_turn() {
     var _sys = scr_research_get_system();
     if (is_undefined(_sys)) return;
 
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "player_rd_freeze_turns") && obj_GameManager.player_rd_freeze_turns > 0) {
+        if (variable_instance_exists(obj_GameManager, "last_turn_events") && is_array(obj_GameManager.last_turn_events)) {
+            array_push(obj_GameManager.last_turn_events, "! R&D FREEZE ACTIVE: Corporate espionage disruption paused tech progress (" + string(obj_GameManager.player_rd_freeze_turns) + "T left).");
+        }
+        return;
+    }
+
     var _db = scr_research_get_tech_db();
 
     for (var s = 0; s < array_length(_sys.slots); s++) {
