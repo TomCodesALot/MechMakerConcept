@@ -895,8 +895,29 @@ map_definitions = [
         cliff_col_se: make_color_rgb(18, 34, 30),
         cliff_col_sw: make_color_rgb(10, 20, 18),
         ambient_tag: "[CALIBRATION // LEVEL 1 TOURNAMENT ARENA // 4 PILLARS]"
+    },
+    {
+        id: 24,
+        name: "USN-X HEPHAESTUS // EXTERIOR HULL",
+        theater: "SPACE",
+        category: "SPACE",
+        gravity: 0.0,
+        desc: "Armored dorsal foundry hull plating, point-defense flak turrets, and vacuum drop-offs.",
+        bg_col: make_color_rgb(5, 8, 16),
+        grid_col_base: make_color_rgb(28, 36, 52),
+        grid_col_elev1: make_color_rgb(46, 58, 82),
+        grid_col_elev2: make_color_rgb(72, 88, 118),
+        cliff_col_se: make_color_rgb(20, 26, 38),
+        cliff_col_sw: make_color_rgb(10, 14, 22),
+        ambient_tag: "[FLAGSHIP SIEGE // HULL EXTERIOR // PD FLAK & VACUUM]"
     }
 ];
+
+is_flagship_siege_battle = false;
+siege_wave = 1;
+siege_max_waves = 3;
+siege_attacker_faction = "faction_a";
+siege_retreat_toast_timer = 0;
 
 grid_cols = 20;
 grid_rows = 20;
@@ -1349,6 +1370,35 @@ load_map = function(_map_idx) {
             }
         }
         grid_cover[5][5] = 2; grid_cover[14][5] = 2; grid_cover[5][14] = 2; grid_cover[14][14] = 2;
+    } else if (current_map_id == 24) {
+        // MAP 24: USN-X HEPHAESTUS // EXTERIOR HULL (FLAGSHIP SIEGE)
+        for (var c = 0; c < grid_cols; c++) {
+            for (var r = 0; r < grid_rows; r++) {
+                if (r <= 2 || r >= 17) {
+                    if (c == 5 || c == 14) {
+                        grid_terrain[c][r] = 1; // Flanking boarding gantries
+                        grid_elev[c][r] = 1;
+                    } else {
+                        grid_terrain[c][r] = 4; // Deep space vacuum void
+                        grid_elev[c][r] = 0;
+                    }
+                } else {
+                    grid_terrain[c][r] = 1; // Central hull spine armor plating
+                    grid_elev[c][r] = (c >= 6 && c <= 13 && r >= 7 && r <= 12) ? 2 : 1; // Dorsal spine elev 2
+                }
+            }
+        }
+        // Point-defense flak turrets / armored bulkheads (Heavy cover = 2, 220 HP)
+        grid_cover[5][6] = 2;
+        grid_cover[5][13] = 2;
+        grid_cover[11][6] = 2;
+        grid_cover[11][13] = 2;
+        grid_cover[8][9] = 2;
+        // Hull radiator baffles / cargo locks (Light cover = 1, 100 HP)
+        grid_cover[7][5] = 1;
+        grid_cover[7][14] = 1;
+        grid_cover[14][7] = 1;
+        grid_cover[14][12] = 1;
     }
 
     // Initialize Gihren's Greed BASE hex ownership & Wave 2 Destructible Cover HP (220 Heavy / 100 Light)
@@ -1450,12 +1500,25 @@ process_turn_supply = function(_team) {
 
 var _target_map_id = 0;
 var _combat_ctx = undefined;
+var _is_siege_ctx = false;
 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context)) {
     _combat_ctx = obj_GameManager.active_combat_context;
     _target_map_id = scr_territory_get_battle_map_id(_combat_ctx.sector_id);
+    _is_siege_ctx = (variable_struct_get(_combat_ctx, "is_flagship_siege") ?? false);
+}
+if (_is_siege_ctx) {
+    is_flagship_siege_battle = true;
+    siege_wave = 1;
+    siege_max_waves = 3;
+    siege_attacker_faction = string(variable_struct_get(_combat_ctx, "controlling_faction") ?? "faction_a");
+    mission_objective_type = "ELIMINATE";
+    _target_map_id = 24;
+    nemesis_incursion_checked = true;
 }
 load_map(_target_map_id);
-if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_boarding_defense") && _combat_ctx.is_boarding_defense) {
+if (_is_siege_ctx) {
+    scr_audio_play_location_bgm("flagship_siege");
+} else if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_boarding_defense") && _combat_ctx.is_boarding_defense) {
     scr_audio_play_location_bgm("boarding");
 }
 
@@ -1475,7 +1538,7 @@ for (var hzi = 0; hzi < array_length(_hz_spots); hzi++) {
     }
 }
 
-if (!is_undefined(_combat_ctx)) {
+if (!is_undefined(_combat_ctx) && !_is_siege_ctx) {
     map_definitions[current_map_id].name = string_upper(_combat_ctx.sector_name) + " FRONT";
     map_definitions[current_map_id].desc = "Tactical Engagement Zone // " + _combat_ctx.subregion;
     map_definitions[current_map_id].ambient_tag = "[" + string_upper(_combat_ctx.region) + " THEATER // " + (_combat_ctx.is_invasion ? "OFFENSIVE INVASION VECTOR" : "SOVEREIGN DEFENSE PERIMETER") + " // GARRISON: " + string_upper(_combat_ctx.garrison_unit) + "]";
@@ -2284,7 +2347,7 @@ if (_is_board_ctx) {
         }
     }
 }
-if ((is_undefined(_combat_ctx) || !variable_struct_exists(_combat_ctx, "is_prologue") || !_combat_ctx.is_prologue) && !_is_board_ctx && array_length(units) > 0) {
+if ((is_undefined(_combat_ctx) || !variable_struct_exists(_combat_ctx, "is_prologue") || !_combat_ctx.is_prologue) && !_is_board_ctx && !_is_siege_ctx && array_length(units) > 0) {
     var _first_enemy = undefined;
     for (var u = 0; u < array_length(units); u++) {
         if (units[u].team == "HOSTILE") {
@@ -2746,9 +2809,9 @@ if (instance_exists(obj_GameManager)) {
         var _dmechs = _gm.inventory.deployable_mechs;
         var _sortie_list = (variable_instance_exists(_gm, "selected_sortie_indices") && is_array(_gm.selected_sortie_indices) && array_length(_gm.selected_sortie_indices) > 0) ? _gm.selected_sortie_indices : [0, 1, 2, 3];
 
-        // Game Master Decision: Consume Tritium fuel on Battle/Sortie launch (not idle HQ days)
+        // Game Master Decision: Consume Tritium fuel on Battle/Sortie launch (not idle HQ days or defensive Flagship Siege)
         var _is_prol_run = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prologue") && _combat_ctx.is_prologue);
-        if (!_is_prol_run && variable_instance_exists(_gm, "spend_raw_material")) {
+        if (!_is_prol_run && !_is_siege_ctx && variable_instance_exists(_gm, "spend_raw_material")) {
             var _sortie_fuel = max(1, ceil(min(array_length(_sortie_list), 4) / 2));
             if (_gm.spend_raw_material("mat_tritium", _sortie_fuel)) {
                 _gm.supply_starvation = false;
@@ -5522,6 +5585,367 @@ split_mode_active = false;
 split_selected_units = {};
 reorg_mode_active = false;
 
+find_free_hull_hex = function(_pref_c, _pref_r) {
+    var _pc = clamp(_pref_c, 0, grid_cols - 1);
+    var _pr = clamp(_pref_r, 0, grid_rows - 1);
+    var _best_c = _pc;
+    var _best_r = _pr;
+    var _best_d = 999999;
+    for (var _fc = 0; _fc < grid_cols; _fc++) {
+        for (var _fr = 0; _fr < grid_rows; _fr++) {
+            if (grid_terrain[_fc][_fr] == 4) continue;
+            var _occ = false;
+            for (var _fu = 0; _fu < array_length(units); _fu++) {
+                var _fchk = units[_fu];
+                if (is_struct(_fchk) && !(_fchk[$ "is_destroyed"] ?? false) && _fchk.grid_c == _fc && _fchk.grid_r == _fr) {
+                    _occ = true;
+                    break;
+                }
+            }
+            if (_occ) continue;
+            var _fd = iso_distance(_pc, _pr, _fc, _fr);
+            if (_fd < _best_d) {
+                _best_d = _fd;
+                _best_c = _fc;
+                _best_r = _fr;
+            }
+        }
+    }
+    if (_best_d >= 999999) {
+        for (var _fc2 = 0; _fc2 < grid_cols; _fc2++) {
+            for (var _fr2 = 0; _fr2 < grid_rows; _fr2++) {
+                if (grid_terrain[_fc2][_fr2] == 4) continue;
+                var _fd2 = iso_distance(_pc, _pr, _fc2, _fr2);
+                if (_fd2 < _best_d) {
+                    _best_d = _fd2;
+                    _best_c = _fc2;
+                    _best_r = _fr2;
+                }
+            }
+        }
+    }
+    return { c: _best_c, r: _best_r };
+};
+
+spawn_flagship_siege_wave = function(_wave) {
+    if (_wave == 1) {
+        for (var _wi = array_length(units) - 1; _wi >= 0; _wi--) {
+            if (units[_wi].team == "HOSTILE") {
+                array_delete(units, _wi, 1);
+            }
+        }
+    }
+
+    var _raw_fac = string_lower(string(siege_attacker_faction));
+    var _fkey = "faction_a";
+    if (_raw_fac == "faction_b" || string_pos("colony", _raw_fac) > 0 || string_pos("outer", _raw_fac) > 0) _fkey = "faction_b";
+    else if (_raw_fac == "faction_c" || string_pos("syndicate", _raw_fac) > 0) _fkey = "faction_c";
+    else if (_raw_fac == "faction_d" || string_pos("zaibatsu", _raw_fac) > 0 || string_pos("kuroda", _raw_fac) > 0) _fkey = "faction_d";
+    else if (_raw_fac == "faction_e" || string_pos("sidereal", _raw_fac) > 0) _fkey = "faction_e";
+    else if (_raw_fac == "faction_f" || string_pos("mars", _raw_fac) > 0 || string_pos("martian", _raw_fac) > 0) _fkey = "faction_f";
+
+    var _fac_norm = (_fkey == "faction_f") ? "faction_mars" : ((_fkey == "faction_e") ? "faction_e" : scr_normalize_faction_key(_fkey));
+    var _livery = make_color_rgb(130, 185, 255);
+    if (_fkey == "faction_b") _livery = make_color_rgb(120, 235, 195);
+    else if (_fkey == "faction_c") _livery = make_color_rgb(245, 165, 85);
+    else if (_fkey == "faction_d") _livery = make_color_rgb(195, 145, 255);
+    else if (_fkey == "faction_e") _livery = make_color_rgb(180, 230, 255);
+    else if (_fkey == "faction_f") _livery = make_color_rgb(255, 110, 95);
+
+    var _era = 1;
+    var _diff_prof = { enemy_hp_mult: 1.0, enemy_armor_mult: 1.0, enemy_dmg_mult: 1.0, enemy_acc_mod: 0, enemy_crit_add: 0 };
+    if (instance_exists(obj_GameManager)) {
+        _era = max(1, variable_instance_exists(obj_GameManager, "timeline_era") ? obj_GameManager.timeline_era : 1);
+        if (variable_instance_exists(obj_GameManager, "get_difficulty_profile")) {
+            _diff_prof = obj_GameManager.get_difficulty_profile();
+        }
+    }
+    var _hp_m = ((_era <= 1) ? 0.85 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.35 : 1.60))) * _diff_prof.enemy_hp_mult;
+    var _arm_m = ((_era <= 1) ? 0.90 : ((_era == 2) ? 1.15 : ((_era == 3) ? 1.30 : 1.50))) * _diff_prof.enemy_armor_mult;
+    var _dmg_m = _diff_prof.enemy_dmg_mult;
+    var _dmg_add = (_era <= 1) ? 0 : ((_era == 2) ? 10 : ((_era == 3) ? 22 : 35));
+    var _acc_add = ((_era <= 1) ? 0 : ((_era == 2) ? 5 : ((_era == 3) ? 10 : 15))) + _diff_prof.enemy_acc_mod;
+
+    var _make_siege_unit = function(_uid, _csign, _pname, _mtype, _spr, _mv_type, _sq_type, _pc, _pr, _hp_t, _hp_a, _hp_l, _arm, _ap, _acc, _eva, _wpns, _col, _is_ace, _is_boss) {
+        var _hex = find_free_hull_hex(_pc, _pr);
+        var _ux = iso_to_screen_x(_hex.c, _hex.r, grid_elev[_hex.c][_hex.r], cam_x, cam_y, zoom);
+        var _uy = iso_to_screen_y(_hex.c, _hex.r, grid_elev[_hex.c][_hex.r], cam_x, cam_y, zoom);
+        var _nu = {
+            id: _uid,
+            callsign: _csign,
+            pilot_name: _pname,
+            team: "HOSTILE",
+            faction_id: _fac_norm,
+            mech_type: _mtype,
+            chassis_id: _mtype,
+            sprite_asset: _spr,
+            squad_type: _sq_type,
+            squad_members_count: 1,
+            squad_max_count: 1,
+            move_type: _mv_type,
+            space_adapted: true,
+            is_aircraft: false,
+            grid_c: _hex.c,
+            grid_r: _hex.r,
+            elev: grid_elev[_hex.c][_hex.r],
+            visual_x: _ux,
+            visual_y: _uy,
+            facing: 3,
+            max_ap: _ap,
+            current_ap: _ap,
+            move_range: (_mv_type == "hover" || _mv_type == "aero") ? 5 : 4,
+            current_heat: 0,
+            max_heat: 100,
+            heat_dissipation: 28,
+            accuracy: clamp(_acc, 45, 97),
+            evasion: clamp(_eva, 10, 80),
+            crit_chance: 5,
+            braced: false,
+            is_aimed_shot: false,
+            is_overheated: false,
+            support_fire_used: false,
+            support_def_used: false,
+            ew_lock_stacks: 0,
+            hits_taken_this_turn: 0,
+            is_suppressed: false,
+            out_of_supply: false,
+            skill_acc_buff: 0,
+            skill_dmg_buff: 0,
+            skill_eva_buff: 0,
+            skill_used: false,
+            will: 100,
+            max_will: 150,
+            sp_max: 55,
+            sp_cur: 55,
+            spirit_bullseye: false,
+            spirit_mirage: false,
+            spirit_valor: false,
+            spirit_discount: 0,
+            formation_slot: 0,
+            damaged_parts: { head: false, torso: false, arm_left: false, arm_right: false, legs: false, backpack: false },
+            components: create_components(_hp_t, _hp_a, _hp_l, floor(_hp_t * 0.4), floor(_hp_t * 0.45), _arm),
+            weapons: _wpns,
+            anim_state: "idle",
+            anim_timer: 0,
+            anim_frame: 0.0,
+            anim_speed: 0.16,
+            recoil_x: 0,
+            recoil_y: 0,
+            recoil_shake: 0,
+            image_blend: _col,
+            is_destroyed: false,
+            is_pilot_ace: _is_ace,
+            is_boss: _is_boss,
+            is_named_rival: false,
+            rival_id: "",
+            pilot_id: _uid,
+            character_id: "",
+            wingman_id: "",
+            bond_rank: 0,
+            power_output: 12,
+            kills: 0,
+            nemesis_target_id: "",
+            ace_skill_used: false,
+            ace_perfect_evade_turns: 0,
+            ace_double_turn_ready: false,
+            ace_character_id: "",
+            ace_livery_color: c_white,
+            ace_bastion_turns: 0,
+            ace_bastion_dmg_red_pct: 0,
+            ace_bastion_counter_mult: 1.0,
+            ace_perfect_evade_counter_mult: 1.0,
+            ace_overdrive_turns: 0,
+            ace_overdrive_dmg_mult: 1.0,
+            ace_overdrive_crit_pct: 0,
+            ace_overdrive_evasion_pct: 0,
+            ace_armor_shred_pct: 0,
+            ace_salvage_bonus_pct: 0
+        };
+        init_unit_ace_fantasy(_nu);
+        array_push(units, _nu);
+        return _nu;
+    };
+
+    if (_wave == 1) {
+        var _w1_pool = [
+            { mt: "veh_terran_skyhammer", spr: spr_veh_terran_skyhammer_idle, nm: "UH-44 Skyhammer Gunship" },
+            { mt: "veh_terran_sabre",     spr: spr_veh_terran_sabre_idle,     nm: "A-14 Sabre Breacher" },
+            { mt: "veh_terran_skyhammer", spr: spr_veh_terran_skyhammer_idle, nm: "UH-44 Torpedo Skiff" }
+        ];
+        if (_fkey == "faction_b") {
+            _w1_pool = [
+                { mt: "veh_colony_gunship", spr: spr_veh_colony_gunship_idle, nm: "V-88 Colony Gunship" },
+                { mt: "veh_colony_dart",    spr: spr_veh_colony_dart_idle,    nm: "S-10 Dart Breacher" },
+                { mt: "veh_colony_gunship", spr: spr_veh_colony_gunship_idle, nm: "V-88 Torpedo Skiff" }
+            ];
+        } else if (_fkey == "faction_c") {
+            _w1_pool = [
+                { mt: "veh_syndicate_chopper", spr: spr_veh_syndicate_chopper_idle, nm: "H-09 Buzzsaw Gunship" },
+                { mt: "veh_syndicate_bomber",  spr: spr_veh_syndicate_bomber_idle,  nm: "Scrap Torpedo Bomber" },
+                { mt: "veh_syndicate_chopper", spr: spr_veh_syndicate_chopper_idle, nm: "H-09 Boarding Skiff" }
+            ];
+        } else if (_fkey == "faction_d") {
+            _w1_pool = [
+                { mt: "veh_zaibatsu_rotor",     spr: spr_veh_zaibatsu_rotor_idle,     nm: "Zaibatsu Assault Rotor" },
+                { mt: "veh_zaibatsu_drone_jet", spr: spr_veh_zaibatsu_drone_jet_idle, nm: "Zaibatsu Torpedo Drone" },
+                { mt: "veh_zaibatsu_rotor",     spr: spr_veh_zaibatsu_rotor_idle,     nm: "Zaibatsu Breacher Skiff" }
+            ];
+        } else if (_fkey == "faction_e") {
+            _w1_pool = [
+                { mt: "ms_colony_sylph_01", spr: spr_ms_zephyr_idle, nm: "AOD-01 Sylph Skiff" },
+                { mt: "ms_colony_sylph_01", spr: spr_ms_zephyr_idle, nm: "Sidereal Breacher Wing" },
+                { mt: "ms_colony_sylph_01", spr: spr_ms_zephyr_idle, nm: "AOD-01 Torpedo Escort" }
+            ];
+        } else if (_fkey == "faction_f") {
+            _w1_pool = [
+                { mt: "ms_martian_seeker_01", spr: spr_ms_martian_seeker_idle, nm: "Martian Breaching Skiff" },
+                { mt: "ms_martian_seeker_01", spr: spr_ms_martian_seeker_idle, nm: "Tharsis Torpedo Wing" },
+                { mt: "ms_martian_seeker_01", spr: spr_ms_martian_seeker_idle, nm: "Ares Interceptor Skiff" }
+            ];
+        }
+        var _w1_coords = [[13, 3], [14, 9], [13, 16]];
+        for (var _i1 = 0; _i1 < 3; _i1++) {
+            var _spec1 = _w1_pool[_i1];
+            var _w1_wpns = [
+                { name: "Breaching Torpedo Rack", short_name: "TORPEDO",    proj_type: "MICRO_MISSILE",  dmg_type: "ORDNANCE", type: "ORDNANCE", ap_cost: 3, heat_cost: 14, range_min: 2, range_max: 6, damage: max(20, floor((115 + _dmg_add) * _dmg_m)), anim_state: "fire_missiles", desc: "Anti-hull boarding torpedo salvo." },
+                { name: "30mm Hull Autocannon",   short_name: "AUTOCANNON", proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",  type: "KINETIC",  ap_cost: 2, heat_cost: 8,  range_min: 1, range_max: 4, damage: max(15, floor((85 + _dmg_add) * _dmg_m)),  anim_state: "fire_rifle",    desc: "Rapid armor-piercing autocannon." }
+            ];
+            _make_siege_unit(
+                "SIEGE_W1_" + string(_i1 + 1),
+                _spec1.nm + " #" + string(_i1 + 1),
+                "Boarding Flight " + string(_i1 + 1),
+                _spec1.mt, _spec1.spr, "hover", "SOLO",
+                _w1_coords[_i1][0], _w1_coords[_i1][1],
+                max(120, floor(290 * _hp_m)), max(90, floor(180 * _hp_m)), max(100, floor(200 * _hp_m)),
+                max(6, floor(14 * _arm_m)),
+                6, 72 + _acc_add, 36,
+                _w1_wpns, _livery, false, false
+            );
+        }
+        add_log("[OPERATION FORGE BREACH // WAVE 1] Enemy breaching torpedoes & gunships inbound on exterior hull!");
+    } else if (_wave == 2) {
+        var _w2_mt = "centurion";
+        var _w2_spr = spr_ms_centurion_idle;
+        var _w2_nm = "TH-C02 Centurion Shock";
+        if (_fkey == "faction_b") { _w2_mt = "aether"; _w2_spr = spr_ms_aether_idle; _w2_nm = "OC-A01 Aether Striker"; }
+        else if (_fkey == "faction_c") { _w2_mt = "gorgon"; _w2_spr = spr_ms_gorgon_idle; _w2_nm = "RS-G04 Gorgon Breacher"; }
+        else if (_fkey == "faction_d") { _w2_mt = "ronin"; _w2_spr = spr_ms_ronin_idle; _w2_nm = "ZX-R04 Ronin Marine"; }
+        else if (_fkey == "faction_e") { _w2_mt = "oberon"; _w2_spr = spr_ms_oberon_idle; _w2_nm = "OC-O08 Skyhook Guard"; }
+        else if (_fkey == "faction_f") { _w2_mt = "martian_seeker"; _w2_spr = spr_ms_martian_seeker_idle; _w2_nm = "MS-04 Tharsis Shock"; }
+
+        var _w2_coords = [[13, 5], [14, 9], [13, 14]];
+        for (var _i2 = 0; _i2 < 3; _i2++) {
+            var _w2_wpns = [
+                { name: "Shock Assault Rifle",  short_name: "ASSAULT RIFLE", proj_type: "KINETIC_CANNON", dmg_type: "KINETIC", type: "KINETIC", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 5, damage: max(20, floor((145 + _dmg_add) * _dmg_m)), anim_state: "fire_rifle", desc: "Heavy marine breaching rifle." },
+                { name: "Thermal Plasma Blade", short_name: "PLASMA BLADE",  proj_type: "MELEE",          dmg_type: "MELEE",   type: "MELEE",   ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 1, damage: max(25, floor((175 + _dmg_add) * _dmg_m)), anim_state: "melee",      desc: "Close-quarters hull cutter." }
+            ];
+            _make_siege_unit(
+                "SIEGE_W2_" + string(_i2 + 1),
+                _w2_nm + " #" + string(_i2 + 1),
+                "Shock Marine " + string(_i2 + 1),
+                _w2_mt, _w2_spr, "biped", "SOLO",
+                _w2_coords[_i2][0], _w2_coords[_i2][1],
+                max(220, floor(520 * _hp_m)), max(140, floor(320 * _hp_m)), max(160, floor(360 * _hp_m)),
+                max(12, floor(24 * _arm_m)),
+                6, 80 + _acc_add, 44,
+                _w2_wpns, _livery, false, false
+            );
+        }
+        scr_audio_play_sfx(snd_alarm_critical, 0.9, 0.05);
+        add_log("[OPERATION FORGE BREACH // WAVE 2] Marine Shock Mobile Suits landed on dorsal deck!");
+    } else if (_wave == 3) {
+        var _rv_fac = (_fkey == "faction_f") ? "faction_mars" : _fkey;
+        var _named_rv = (_fkey == "faction_e") ? undefined : scr_nemesis_get_named_rival_for_faction(_rv_fac);
+
+        var _c_pname = "Col. Vance-Prime";
+        var _c_csign = "TH-X04 Titan Prime";
+        var _c_mt = "titan";
+        var _c_spr = spr_ms_titan_proto;
+        var _c_pid = "SIEGE_CHAMP_A";
+        var _c_pstruct = undefined;
+        var _c_rvid = "";
+        var _c_is_rv = false;
+
+        if (_fkey == "faction_b") { _c_pname = "Cmdr. Solis"; _c_csign = "OC-X04 Chronos Sovereign"; _c_mt = "chronos"; _c_spr = spr_ms_chronos_idle; _c_pid = "SIEGE_CHAMP_B"; }
+        else if (_fkey == "faction_c") { _c_pname = "Warlord Reaver"; _c_csign = "RS-R09 Iron Reaver"; _c_mt = "iron_reaver"; _c_spr = spr_ms_iron_reaver_idle; _c_pid = "SIEGE_CHAMP_C"; }
+        else if (_fkey == "faction_d") { _c_pname = "Lord Takahashi"; _c_csign = "Takahashi Custom"; _c_mt = "takahashi_custom"; _c_spr = spr_ms_takahashi_custom_idle; _c_pid = "SIEGE_CHAMP_D"; }
+        else if (_fkey == "faction_e") { _c_pname = "Archon Strategos"; _c_csign = "Archon Vanguard Prime"; _c_mt = "chronos"; _c_spr = spr_ms_chronos_idle; _c_pid = "SIEGE_CHAMP_E"; }
+        else if (_fkey == "faction_f") { _c_pname = "Consensus Node 0"; _c_csign = "Node 0-Prime"; _c_mt = "martian_seeker"; _c_spr = spr_ms_martian_seeker_idle; _c_pid = "SIEGE_CHAMP_F"; }
+
+        if (!is_undefined(_named_rv)) {
+            _c_pname = _named_rv.name;
+            _c_csign = _named_rv.signature_chassis_tiers[_named_rv.era_tier] + " [" + _named_rv.callsign + "]";
+            _c_pid = _named_rv.pilot_id;
+            _c_rvid = _named_rv.rival_id;
+            _c_is_rv = true;
+            if (instance_exists(obj_NemesisManager)) {
+                _c_pstruct = obj_NemesisManager.get_character(_named_rv.pilot_id);
+            }
+        }
+
+        var _w3_wpns = [
+            { name: "Flagship Sieging Cannon", short_name: "HEAVY CANNON", proj_type: "RAILGUN_SLUG", dmg_type: "ENERGY", type: "ENERGY", ap_cost: 3, heat_cost: 18, range_min: 1, range_max: 7, damage: max(30, floor((215 + _dmg_add) * _dmg_m)), anim_state: "fire_beam", desc: "High-output siege lance." },
+            { name: "Champion Plasma Saber",   short_name: "PLASMA SABER", proj_type: "MELEE",        dmg_type: "MELEE",  type: "MELEE",  ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 1, damage: max(35, floor((250 + _dmg_add) * _dmg_m)), anim_state: "melee",     desc: "Overcharged ace close-combat blade." }
+        ];
+        var _champ = _make_siege_unit(
+            "SIEGE_W3_CHAMP",
+            _c_csign, _c_pname, _c_mt, _c_spr, "hover", "SUPER_ACE",
+            15, 9,
+            max(400, floor(920 * _hp_m)), max(250, floor(540 * _hp_m)), max(280, floor(600 * _hp_m)),
+            max(18, floor(34 * _arm_m)),
+            8, 90 + _acc_add, 54,
+            _w3_wpns, _livery, true, true
+        );
+        _champ.pilot_id = _c_pid;
+        _champ.character_id = _c_pid;
+        _champ.is_named_rival = _c_is_rv;
+        _champ.rival_id = _c_rvid;
+        if (!is_undefined(_c_pstruct)) _champ.pilot_struct = _c_pstruct;
+        init_unit_ace_fantasy(_champ);
+
+        // Escort Guard for Wave 3 Champion
+        var _esc_wpns = [
+            { name: "Escort Heavy Rifle", short_name: "HEAVY RIFLE", proj_type: "KINETIC_CANNON", dmg_type: "KINETIC", type: "KINETIC", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 5, damage: max(20, floor((150 + _dmg_add) * _dmg_m)), anim_state: "fire_rifle", desc: "Champion wingman rifle." },
+            { name: "Escort Beam Saber",  short_name: "BEAM SABER",  proj_type: "MELEE",          dmg_type: "MELEE",   type: "MELEE",   ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 1, damage: max(25, floor((170 + _dmg_add) * _dmg_m)), anim_state: "melee",      desc: "Defensive close-range saber." }
+        ];
+        _make_siege_unit(
+            "SIEGE_W3_ESCORT",
+            "Champion Escort", "Vanguard Wingman",
+            (_fkey == "faction_b" || _fkey == "faction_e") ? "aether" : ((_fkey == "faction_d") ? "ronin" : ((_fkey == "faction_c") ? "gorgon" : ((_fkey == "faction_f") ? "martian_seeker" : "centurion"))),
+            (_fkey == "faction_b" || _fkey == "faction_e") ? spr_ms_aether_idle : ((_fkey == "faction_d") ? spr_ms_ronin_idle : ((_fkey == "faction_c") ? spr_ms_gorgon_idle : ((_fkey == "faction_f") ? spr_ms_martian_seeker_idle : spr_ms_centurion_idle))),
+            "biped", "SOLO",
+            14, 10,
+            max(220, floor(500 * _hp_m)), max(140, floor(300 * _hp_m)), max(160, floor(340 * _hp_m)),
+            max(12, floor(22 * _arm_m)),
+            6, 80 + _acc_add, 44,
+            _esc_wpns, _livery, false, false
+        );
+
+        scr_audio_play_sfx(snd_alarm_critical, 1.0, 0.04);
+        trigger_srw_cutin(_champ, "OPERATION FORGE BREACH // WAVE 3", "NO QUARTER - SEIZE THE HEPHAESTUS CORE!", false);
+        add_log("[OPERATION FORGE BREACH // WAVE 3] " + _champ.pilot_name + " (" + _champ.callsign + ") spearheading final boarding wave!");
+    }
+};
+
+if (is_flagship_siege_battle) {
+    // Ensure all ALLIED units sit on safe non-vacuum hull tiles
+    for (var _au_i = 0; _au_i < array_length(units); _au_i++) {
+        var _au_chk = units[_au_i];
+        if (_au_chk.team == "ALLIED" && !_au_chk.is_destroyed) {
+            if (grid_terrain[_au_chk.grid_c][_au_chk.grid_r] == 4) {
+                var _safe_h = find_free_hull_hex(_au_chk.grid_c, _au_chk.grid_r);
+                _au_chk.grid_c = _safe_h.c;
+                _au_chk.grid_r = _safe_h.r;
+            }
+            _au_chk.elev = grid_elev[_au_chk.grid_c][_au_chk.grid_r];
+            _au_chk.visual_x = iso_to_screen_x(_au_chk.grid_c, _au_chk.grid_r, _au_chk.elev, cam_x, cam_y, zoom);
+            _au_chk.visual_y = iso_to_screen_y(_au_chk.grid_c, _au_chk.grid_r, _au_chk.elev, cam_x, cam_y, zoom);
+        }
+    }
+    spawn_flagship_siege_wave(1);
+    mission_objective_type = "ELIMINATE";
+}
+
 // Initialize formation_slot and damaged_parts on all units + Apply Cyber-Newtype Crisis Buffs
 for (var u = 0; u < array_length(units); u++) {
     if (!variable_struct_exists(units[u], "formation_slot")) {
@@ -7612,7 +8036,7 @@ objective_target_turns = 4;
 
 setup_mission_objectives = function() {
     var _is_pro = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_prologue"] ?? false));
-    if (_is_pro) {
+    if (_is_pro || is_flagship_siege_battle) {
         mission_objective_type = "ELIMINATE";
     } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "mission_objective")) {
         mission_objective_type = obj_GameManager.active_combat_context.mission_objective;
@@ -7781,6 +8205,12 @@ check_combat_resolution = function() {
     }
 
     if (!_any_hostile || (mission_objective_type == "DEMOLITION" && !_any_depot)) {
+        if (is_flagship_siege_battle && siege_wave < siege_max_waves) {
+            siege_wave++;
+            spawn_flagship_siege_wave(siege_wave);
+            recalculate_moves();
+            return false;
+        }
         state = COMBAT_STATE.VICTORY_AAR;
         scr_audio_play_location_bgm("victory");
         add_log(mission_objective_type == "DEMOLITION" ? "[DEMOLITION COMPLETE] All Hostile Supply Depots destroyed!" : "[SECTOR SECURED] ALL HOSTILE FORCES NEUTRALIZED! Mission accomplished.");
@@ -7802,6 +8232,55 @@ check_combat_resolution = function() {
     }
 
     recalculate_moves();
+    return false;
+};
+
+process_flagship_siege_turn_step = function() {
+    if (!is_flagship_siege_battle) return false;
+
+    if (siege_wave == 1 && turn_number >= 2) {
+        siege_wave = 2;
+        spawn_flagship_siege_wave(2);
+    } else if (siege_wave == 2 && turn_number >= 3) {
+        siege_wave = 3;
+        spawn_flagship_siege_wave(3);
+    }
+
+    var _def_tier = 1;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && variable_struct_exists(obj_GameManager.flagship, "upgrades") && variable_struct_exists(obj_GameManager.flagship.upgrades, "defense_tier")) {
+        _def_tier = obj_GameManager.flagship.upgrades.defense_tier;
+    }
+    var _flak_dmg = 18 + (_def_tier * 8);
+    var _living_h = [];
+    for (var _hi = 0; _hi < array_length(units); _hi++) {
+        if (units[_hi].team == "HOSTILE" && !units[_hi].is_destroyed) {
+            array_push(_living_h, units[_hi]);
+        }
+    }
+    if (array_length(_living_h) > 0) {
+        var _num_hits = min(array_length(_living_h), irandom_range(1, 2));
+        for (var _k = 0; _k < _num_hits; _k++) {
+            var _pick_idx = irandom(array_length(_living_h) - 1);
+            var _hu = _living_h[_pick_idx];
+            array_delete(_living_h, _pick_idx, 1);
+            if (variable_struct_exists(_hu, "components") && variable_struct_exists(_hu.components, "torso")) {
+                _hu.components.torso.cur = max(0, _hu.components.torso.cur - _flak_dmg);
+                var _fx_x = iso_to_screen_x(_hu.grid_c, _hu.grid_r, _hu.elev, cam_x, cam_y, zoom);
+                var _fx_y = iso_to_screen_y(_hu.grid_c, _hu.grid_r, _hu.elev, cam_x, cam_y, zoom);
+                array_push(ciws_flak_fx, { tx: _fx_x, ty: _fx_y, timer: 28, max_timer: 28 });
+                add_floating_text(_fx_x, _fx_y - 42, "PD FLAK! -" + string(_flak_dmg), make_color_rgb(255, 220, 100));
+                add_log("[HEPHAESTUS PD FLAK] Dorsal turrets hit " + _hu.callsign + " for -" + string(_flak_dmg) + " HULL!");
+                if (_hu.components.torso.cur <= 0) {
+                    _hu.is_destroyed = true;
+                    _hu.components.torso.intact = false;
+                    _hu.anim_state = "destroyed";
+                    add_log("[PD FLAK KILL] " + _hu.callsign + " shredded by Hephaestus point-defense!");
+                }
+            }
+        }
+        scr_audio_play_sfx(snd_weapon_vulcan, 0.85, 0.08);
+        if (check_combat_resolution()) return true;
+    }
     return false;
 };
 

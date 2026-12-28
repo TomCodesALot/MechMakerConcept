@@ -71,6 +71,7 @@ salvager_intro_active = false;
 salvager_intro_slide = 0; // 0: Dead Drift (Mule-09), 1: USN-X Hephaestus Forge OS, 2: Syndicate Boarders!
 patron_summons_modal = false; // Fires right after winning the Beat 3 Pirate Boarding Defense!
 war_ledger_open = false;      // HOI4-Style Sol Population, Manpower & War Score Ledger Modal
+war_ledger_view = "LEDGER";   // "LEDGER" | "HORIZON" (3-Tier Campaign Phase & 4-Path Goal Tracker)
 audience_faction_id = "";     // Pass E: Active Civ-Style Faction Leader Diplomatic Audience Room
 field_guide_open = false;     // Pass I: Compact [?] Tactical & Foundry Field Guide Modal
 field_guide_page = 0;         // Paginated Field Guide (0 = Core Systems, 1 = Advanced Systems)
@@ -2325,6 +2326,17 @@ debrief_modal_open = false;
 debrief_report = undefined;
 campaign_victory_shown = false;
 campaign_endless_mode = false;
+if (instance_exists(obj_GameManager)) {
+    if (variable_instance_exists(obj_GameManager, "campaign_victory_shown")) {
+        campaign_victory_shown = obj_GameManager.campaign_victory_shown;
+    }
+    if (variable_instance_exists(obj_GameManager, "campaign_endless_mode")) {
+        campaign_endless_mode = obj_GameManager.campaign_endless_mode;
+    }
+    if (variable_instance_exists(obj_GameManager, "pending_victory_modal") && obj_GameManager.pending_victory_modal) {
+        showing_victory_modal = true;
+    }
+}
 
 // Phase E2: Cosmetic Squadron Formation Role Tags (No combat stat modifiers)
 squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];

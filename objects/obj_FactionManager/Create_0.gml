@@ -44,7 +44,8 @@ factions = {
         preferred_ally_id: "faction_d",
         peace_focus: "Stockpiling tungsten ingots & expanding GHA-07 Ironclad assembly lines.",
         winning_agenda: "Imposes 40% planetary tariffs; enforces Helium-3 tribute quotas.",
-        desperate_protocol: "Declares martial law; unseals VHD-X01 Juggernaut Prime; offers 2.0x emergency bounties."
+        desperate_protocol: "Declares martial law; unseals VHD-X01 Juggernaut Prime; offers 2.0x emergency bounties.",
+        offensive_broken_turns: 0
     },
     faction_b: {
         id: "faction_b",
@@ -63,7 +64,8 @@ factions = {
         preferred_ally_id: "faction_c",
         peace_focus: "Expanding Helium-3 gas refining & bio-dome defense shielding.",
         winning_agenda: "Launches interplanetary crusade; enforces low-Earth orbital blockade.",
-        desperate_protocol: "Unseals lost-tech Astraea Dominus X-01; issues frantic 2.0x humanitarian tenders."
+        desperate_protocol: "Unseals lost-tech Astraea Dominus X-01; issues frantic 2.0x humanitarian tenders.",
+        offensive_broken_turns: 0
     },
     faction_c: {
         id: "faction_c",
@@ -82,7 +84,8 @@ factions = {
         preferred_ally_id: "faction_b",
         peace_focus: "Stripping derelict hulks & assembling jury-rigged SCR-12 Hyena frames.",
         winning_agenda: "Consolidates pirate armada under Cruz; enforces protection rackets on all trade corridors.",
-        desperate_protocol: "Unseals AJS-X02 Rust Behemoth; launches suicide overclocked swarms; offers 2.0x bounties."
+        desperate_protocol: "Unseals AJS-X02 Rust Behemoth; launches suicide overclocked swarms; offers 2.0x bounties.",
+        offensive_broken_turns: 0
     },
     faction_d: {
         id: "faction_d",
@@ -101,7 +104,8 @@ factions = {
         preferred_ally_id: "faction_a",
         peace_focus: "R&D into spinal neural links, hostile takeovers, and producing ZAI-03 Muramasa dueling frames.",
         winning_agenda: "Forecloses on sovereign planetary debt; replaces human garrisons with autonomous combat drones.",
-        desperate_protocol: "Unseals rogue HATS-X01 Amaterasu Zero; deploys pain-inhibited cybernetic suicide aces; offers 2.0x bounties."
+        desperate_protocol: "Unseals rogue HATS-X01 Amaterasu Zero; deploys pain-inhibited cybernetic suicide aces; offers 2.0x bounties.",
+        offensive_broken_turns: 0
     },
     faction_e: {
         id: "faction_e",
@@ -121,7 +125,8 @@ factions = {
         is_dormant: false,
         peace_focus: "Constructing high-orbit solar mirrors & zero-G crystalline vacuum superalloys.",
         winning_agenda: "Proclaims Universal Vacatur; demands total human evacuation of Earth.",
-        desperate_protocol: "Unseals orbital beam fortress Astraea Archon X-09; issues 2.0x preservation tenders."
+        desperate_protocol: "Unseals orbital beam fortress Astraea Archon X-09; issues 2.0x preservation tenders.",
+        offensive_broken_turns: 0
     },
     faction_f: {
         id: "faction_f",
@@ -141,7 +146,8 @@ factions = {
         is_dormant: true,
         peace_focus: "Subterranean quantum computations & geothermal core tapping beneath Olympus Mons.",
         winning_agenda: "Initiates Global Entropy Purge; demands unconditional biological disarmament.",
-        desperate_protocol: "Unseals Deus-Machina: Ouroboros Prime; deploys nanite self-repair waves; issues 2.0x tenders to Sister Ship Hephaestus."
+        desperate_protocol: "Unseals Deus-Machina: Ouroboros Prime; deploys nanite self-repair waves; issues 2.0x tenders to Sister Ship Hephaestus.",
+        offensive_broken_turns: 0
     }
 };
 
@@ -742,6 +748,18 @@ ensure_wave2_faction_state = function() {
     }
     if (!variable_struct_exists(arms_race_state, "faction_f")) {
         arms_race_state.faction_f = { index: 50, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" };
+    }
+
+    if (variable_instance_exists(id, "factions") && is_struct(factions)) {
+        for (var _obi = 0; _obi < array_length(_fids_w2); _obi++) {
+            var _obk = _fids_w2[_obi];
+            if (variable_struct_exists(factions, _obk)) {
+                var _obf = variable_struct_get(factions, _obk);
+                if (is_struct(_obf) && !variable_struct_exists(_obf, "offensive_broken_turns")) {
+                    _obf.offensive_broken_turns = 0;
+                }
+            }
+        }
     }
 };
 
@@ -1779,6 +1797,9 @@ evaluate_faction_ai_turn = function() {
     for (var fi = 0; fi < array_length(_f_ids); fi++) {
         var _fid = _f_ids[fi];
         var _f = variable_struct_get(factions, _fid);
+        if (is_struct(_f) && variable_struct_exists(_f, "offensive_broken_turns") && _f.offensive_broken_turns > 0) {
+            _f.offensive_broken_turns = max(0, _f.offensive_broken_turns - 1);
+        }
         var _fpct = 20;
         if (_fid == "faction_a") _fpct = variable_struct_get(_tc, "terran_pct") ?? 35;
         else if (_fid == "faction_b") _fpct = variable_struct_get(_tc, "colony_pct") ?? 28;
@@ -1849,7 +1870,18 @@ evaluate_flagship_siege_assault = function() {
     if (counter_hegemony_bloc.peace_truce_turns_left > 0) {
         return { active: false };
     }
-    var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d"];
+    if (instance_exists(obj_GameManager)) {
+        if (variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over) {
+            return { active: false };
+        }
+        if (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (variable_struct_get(obj_GameManager.flagship, "under_siege") ?? false)) {
+            return { active: false };
+        }
+    }
+    var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+    if (variable_instance_exists(id, "mars_unlocked") && mars_unlocked) {
+        array_push(_f_keys, "faction_f");
+    }
     for (var i = 0; i < array_length(_f_keys); i++) {
         var _fid = _f_keys[i];
         var _std = get_standing(_fid);
@@ -1858,7 +1890,9 @@ evaluate_flagship_siege_assault = function() {
             if (variable_struct_exists(_f, "siege_cooldown") && _f.siege_cooldown > 0) {
                 _f.siege_cooldown--;
             }
-            if (_std <= -80 && (!variable_struct_exists(_f, "siege_cooldown") || _f.siege_cooldown <= 0)) {
+            if ((variable_struct_get(_f, "offensive_broken_turns") ?? 0) > 0) continue;
+            if ((variable_struct_get(_f, "siege_cooldown") ?? 0) > 0) continue;
+            if (_std <= -80) {
                 _f.siege_cooldown = 15; // 15 turns between full armada assault incursions
                 var _f_name = variable_struct_exists(_f, "name") ? _f.name : "Hostile Superpower";
                 
@@ -1984,6 +2018,10 @@ simulate_war_turn = function() {
     var _zaibatsu_pwr  = factions.faction_d.military_strength_score + _z_bonus + _allies_z;
 
     var _clash_reports = [];
+    var _brk_a = ((variable_struct_get(factions.faction_a, "offensive_broken_turns") ?? 0) > 0);
+    var _brk_b = ((variable_struct_get(factions.faction_b, "offensive_broken_turns") ?? 0) > 0);
+    var _brk_c = ((variable_struct_get(factions.faction_c, "offensive_broken_turns") ?? 0) > 0);
+    var _brk_d = ((variable_struct_get(factions.faction_d, "offensive_broken_turns") ?? 0) > 0);
 
     // Gundam-Style Planetary & Orbital Territory Clashes (Doc 39)
     var _territory_clash_reports = scr_territory_simulate_faction_clash();
@@ -1995,7 +2033,7 @@ simulate_war_turn = function() {
     var _rel_tc = get_relation("faction_a", "faction_b");
     if (!is_undefined(_rel_tc) && _rel_tc.state == "WAR") {
         var _clash = (_terran_pwr - _colony_pwr) + irandom_range(-6, 6);
-        if (_clash > 4 && territory_control.colony_pct > 5) {
+        if (!_brk_a && _clash > 4 && territory_control.colony_pct > 5) {
             var _shift = irandom_range(1, 3);
             territory_control.terran_pct = min(75, territory_control.terran_pct + _shift);
             territory_control.colony_pct = max(0, territory_control.colony_pct - _shift);
@@ -2004,7 +2042,7 @@ simulate_war_turn = function() {
                 ("Terran armored line breaches Colony defenses in Sector 4 (+ " + string(_shift) + "% control)!");
             array_push(_clash_reports, _rep);
             scr_pilot_simulate_ai_clash("faction_a", "faction_b", true, "Sector 4 Orbital");
-        } else if (_clash < -4 && territory_control.terran_pct > 5) {
+        } else if (!_brk_b && _clash < -4 && territory_control.terran_pct > 5) {
             var _shift = irandom_range(1, 3);
             territory_control.colony_pct = min(75, territory_control.colony_pct + _shift);
             territory_control.terran_pct = max(0, territory_control.terran_pct - _shift);
@@ -2019,7 +2057,7 @@ simulate_war_turn = function() {
     // Clash 2: Syndicate Opportunism / War vs Terran
     var _rel_ts = get_relation("faction_a", "faction_c");
     if (!is_undefined(_rel_ts) && _rel_ts.state == "WAR" && territory_control.terran_pct > 5) {
-        if (_syndicate_pwr >= 35 && random(100) < 45) {
+        if (!_brk_c && _syndicate_pwr >= 35 && random(100) < 45) {
             territory_control.syndicate_pct = min(35, territory_control.syndicate_pct + 1);
             territory_control.terran_pct = max(0, territory_control.terran_pct - 1);
             array_push(_clash_reports, "Rogue Syndicates conduct hit-and-run raids on Terran supply depots (+1% Syndicate)!");
@@ -2030,7 +2068,7 @@ simulate_war_turn = function() {
     // Clash 3: Zaibatsu Operations
     var _rel_cz = get_relation("faction_b", "faction_d");
     if (!is_undefined(_rel_cz) && _rel_cz.state == "WAR" && territory_control.colony_pct > 5) {
-        if (_zaibatsu_pwr >= 45 && random(100) < 40) {
+        if (!_brk_d && _zaibatsu_pwr >= 45 && random(100) < 40) {
             territory_control.zaibatsu_pct = min(35, territory_control.zaibatsu_pct + 1);
             territory_control.colony_pct = max(0, territory_control.colony_pct - 1);
             array_push(_clash_reports, "Apex Zaibatsu cyber-legions seize Jovian mining nodes from Colonies (+1% Zaibatsu)!");

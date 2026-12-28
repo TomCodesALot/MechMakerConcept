@@ -8,7 +8,7 @@ import os
 import json
 from PIL import Image
 
-PROJECT_DIR = "/home/tom/GameMakerProjects/MechMakerConcept"
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 YYP_PATH = os.path.join(PROJECT_DIR, "MechMakerConcept.yyp")
 
 def audit_martian_pipeline():

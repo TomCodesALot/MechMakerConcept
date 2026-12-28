@@ -374,6 +374,50 @@ if (hover_c >= _c_min && hover_c <= _c_max && hover_r >= _r_min && hover_r <= _r
 }
 draw_primitive_end();
 
+// PASS 1B-3: Map 24 (USN-X Hephaestus Exterior Hull) Bulkhead Seam Lines & Dorsal Warning Chevrons
+if (current_map_id == 24) {
+    var _h_seam_col = make_color_rgb(135, 175, 225);
+    var _h_chev_col = make_color_rgb(245, 190, 65);
+    var _h_gant_col = make_color_rgb(90, 235, 255);
+    draw_primitive_begin(pr_linelist);
+    for (var _hc24 = _c_min; _hc24 <= _c_max; _hc24++) {
+        var _hx24 = floor(_hc24 * _hex_dx + _cam_px);
+        var _odd24 = ((_hc24 & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+        // Fore (r == 3) and Aft (r == 16) hull edge seam lines and warning chevrons
+        var _hy_top = floor(3 * _hex_dy + _odd24 + _cam_py);
+        var _hy_bot = floor(16 * _hex_dy + _odd24 + _cam_py);
+        var _is_gantry_col = (_hc24 == 5 || _hc24 == 14);
+        var _edge_c = _is_gantry_col ? _h_gant_col : _h_chev_col;
+
+        // Top deck bulkhead seam (upper edge of r == 3) & warning chevrons
+        draw_vertex_color(_hx24 - 16 * zoom, _hy_top - 22 * zoom, _h_seam_col, 0.45);
+        draw_vertex_color(_hx24 + 16 * zoom, _hy_top - 22 * zoom, _h_seam_col, 0.45);
+        draw_vertex_color(_hx24 - 10 * zoom, _hy_top - 16 * zoom, _edge_c, 0.60);
+        draw_vertex_color(_hx24, _hy_top - 21 * zoom, _edge_c, 0.60);
+        draw_vertex_color(_hx24, _hy_top - 21 * zoom, _edge_c, 0.60);
+        draw_vertex_color(_hx24 + 10 * zoom, _hy_top - 16 * zoom, _edge_c, 0.60);
+
+        // Bottom deck bulkhead seam (lower edge of r == 16) & warning chevrons
+        draw_vertex_color(_hx24 - 16 * zoom, _hy_bot + 22 * zoom, _h_seam_col, 0.45);
+        draw_vertex_color(_hx24 + 16 * zoom, _hy_bot + 22 * zoom, _h_seam_col, 0.45);
+        draw_vertex_color(_hx24 - 10 * zoom, _hy_bot + 16 * zoom, _edge_c, 0.60);
+        draw_vertex_color(_hx24, _hy_bot + 21 * zoom, _edge_c, 0.60);
+        draw_vertex_color(_hx24, _hy_bot + 21 * zoom, _edge_c, 0.60);
+        draw_vertex_color(_hx24 + 10 * zoom, _hy_bot + 16 * zoom, _edge_c, 0.60);
+
+        // Dorsal armor spine longitudinal seam lines along r == 7..12
+        if (_hc24 >= 6 && _hc24 <= 13) {
+            var _hy_d1 = floor(7 * _hex_dy + _odd24 + _cam_py);
+            var _hy_d2 = floor(12 * _hex_dy + _odd24 + _cam_py);
+            draw_vertex_color(_hx24 - 14 * zoom, _hy_d1 - 20 * zoom, _h_seam_col, 0.35);
+            draw_vertex_color(_hx24 + 14 * zoom, _hy_d1 - 20 * zoom, _h_seam_col, 0.35);
+            draw_vertex_color(_hx24 - 14 * zoom, _hy_d2 + 20 * zoom, _h_seam_col, 0.35);
+            draw_vertex_color(_hx24 + 14 * zoom, _hy_d2 + 20 * zoom, _h_seam_col, 0.35);
+        }
+    }
+    draw_primitive_end();
+}
+
 // PASS 1C: Batched Text Pass (Elevation & Cover/Base labels -- single font texture bind!)
 var _el_col = make_color_rgb(140, 200, 240);
 var _el_sc = 0.52 * zoom;

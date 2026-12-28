@@ -626,6 +626,59 @@ def main():
     if len(errors) == _err_20:
         print("  [OK] Milestone 2 defect regressions (c_cyan, Era save sync, Tab 4 %3, [O] Title, Mars/Sidereal Audience, Apex Boss flags, Nemesis guard, BattleManager pure ASCII) verified")
 
+    # 21. docs/64 Unified Campaign Victory, 3-Tier Horizon, Visible War-Map Feedback & Flagship Siege Pre-Flight
+    _err_21 = len(errors)
+    tw_src = open("scripts/scr_territory_war_system/scr_territory_war_system.gml", encoding="utf-8").read()
+    aud_src = open("scripts/scr_audio_manager/scr_audio_manager.gml", encoding="utf-8").read()
+    fm_create = open("objects/obj_FactionManager/Create_0.gml", encoding="utf-8").read()
+    bm_draw0 = open("objects/obj_BattleManager/Draw_0.gml", encoding="utf-8").read()
+
+    # Unified Campaign Victory & Endless Ops bridge
+    for sym in ["path: _won_path", "victory_path: _won_path", "obj_HQTerminal.showing_victory_modal = true", "get_campaign_phase_status = function()", "resolve_flagship_siege_outcome = function(", "flagship_captured_game_over = false;"]:
+        if sym not in gm_create:
+            errors.append(f"objects/obj_GameManager/Create_0.gml: missing docs/64 symbol '{sym}'")
+
+    if "|| showing_victory_modal" not in hq_step or "|| showing_retire_modal" not in hq_step:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: showing_victory_modal / showing_retire_modal must be in high-priority modal guards")
+    if "|| _siege_modal_open" not in hq_step or "|| _game_over_open" not in hq_step:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: _siege_modal_open / _game_over_open must be in modal guards")
+    if "|| _siege_modal_open" not in hq_draw or "|| _game_over_open" not in hq_draw or "|| showing_victory_modal" not in hq_draw or "|| showing_retire_modal" not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: _modal_blocking missing siege/gameover/victory/retire modal guards")
+    if "!showing_victory_modal && !showing_retire_modal" not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: Module 2 victory modal missing !showing_victory_modal && !showing_retire_modal guard")
+    if "war_ledger_view" not in hq_create or "[CAMPAIGN HORIZON]" not in hq_draw:
+        errors.append("objects/obj_HQTerminal: missing war_ledger_view / [CAMPAIGN HORIZON] 3-Tier Horizon UI")
+
+    # Visible War-Map Feedback
+    if "mass_production_contracts" not in tw_src or "deployable_mechs" not in tw_src:
+        errors.append("scripts/scr_territory_war_system/scr_territory_war_system.gml: scr_territory_get_garrison_spec() missing MP/Vanguard War-Map feedback")
+
+    # Flagship Siege readiness (Map 24, 20T lockout, save defaults, BGM hook)
+    if "offensive_broken_turns" not in fm_create:
+        errors.append("objects/obj_FactionManager/Create_0.gml: missing offensive_broken_turns 20-turn lockout state")
+    if "flagship_captured_game_over" not in save_sys_src:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: missing flagship_captured_game_over persistence")
+    if 'case "flagship_siege":' not in aud_src:
+        errors.append("scripts/scr_audio_manager/scr_audio_manager.gml: missing flagship_siege BGM route")
+    if "USN-X HEPHAESTUS // EXTERIOR HULL" not in bm_create or "current_map_id == 24" not in bm_draw0:
+        errors.append("objects/obj_BattleManager: missing Map 24 USN-X HEPHAESTUS // EXTERIOR HULL setup")
+    if "check_combat_resolution()" not in bm_step or "process_flagship_siege_turn_step()" not in bm_step:
+        errors.append("objects/obj_BattleManager/Step_0.gml: missing check_combat_resolution() / process_flagship_siege_turn_step() wiring")
+    if "resolve_flagship_siege_outcome" not in bm_draw64:
+        errors.append("objects/obj_BattleManager/Draw_64.gml: missing AAR resolve_flagship_siege_outcome() call")
+
+    # Gate 1 regression guard: forbid struct accessor [$ ...] directly on obj_<Asset> instances
+    import glob as _glob
+    for gml_p in sorted(_glob.glob("objects/**/*.gml", recursive=True) + _glob.glob("scripts/**/*.gml", recursive=True)):
+        with open(gml_p, encoding="utf-8") as gf:
+            for lno, raw_ln in enumerate(gf, 1):
+                code_part = strip_gml_line_comment(raw_ln)
+                if re.search(r'\bobj_[A-Za-z0-9_]+\[\$', code_part):
+                    errors.append(f"{gml_p}:{lno}: illegal struct accessor '[$' directly on object asset/instance (use variable_instance_exists)")
+
+    if len(errors) == _err_21:
+        print("  [OK] docs/64 Flagship Siege, Unified Campaign Victory, 3-Tier Horizon, War-Map Feedback & obj_[$] guard verified")
+
     if errors:
         print("\nRELEASE READINESS FAILED:")
         for e in errors:

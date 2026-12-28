@@ -1,6 +1,57 @@
 #!/usr/bin/env python3
 import sys
 
+
+def strip_gml_comments_and_strings(src):
+    """Strip GML comments and string literals so delimiter checks ignore text inside strings."""
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        nxt = src[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            i += 2
+            while i < n - 1 and not (src[i] == "*" and src[i + 1] == "/"):
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+            i += 2
+            continue
+        if ch == "@" and nxt in ('"', "'"):
+            quote = nxt
+            i += 2
+            while i < n and src[i] != quote:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+            i += 1
+            out.append('""')
+            continue
+        if ch == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if src[i] == '"':
+                    i += 1
+                    break
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+            out.append('""')
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def test_syntax_and_structures():
     print("=== 1. VERIFYING GML FILE INTEGRITY & TOKEN BALANCES ===")
     files_to_check = [
@@ -11,8 +62,8 @@ def test_syntax_and_structures():
         "objects/obj_BattleManager/Draw_64.gml"
     ]
     for filepath in files_to_check:
-        with open(filepath, "r") as f:
-            content = f.read()
+        with open(filepath, "r", encoding="utf-8") as f:
+            content = strip_gml_comments_and_strings(f.read())
         curlies = content.count("{") - content.count("}")
         parens = content.count("(") - content.count(")")
         brackets = content.count("[") - content.count("]")

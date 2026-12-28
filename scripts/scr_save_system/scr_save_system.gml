@@ -57,6 +57,10 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 campaign_won: (variable_instance_exists(obj_GameManager, "campaign_won") ? obj_GameManager.campaign_won : false),
                 campaign_victory_claimed: (variable_instance_exists(obj_GameManager, "campaign_victory_claimed") ? obj_GameManager.campaign_victory_claimed : false),
                 campaign_victory_path: (variable_instance_exists(obj_GameManager, "campaign_victory_path") ? obj_GameManager.campaign_victory_path : ""),
+                pending_victory_modal: (variable_instance_exists(obj_GameManager, "pending_victory_modal") ? obj_GameManager.pending_victory_modal : false),
+                campaign_victory_shown: (variable_instance_exists(obj_GameManager, "campaign_victory_shown") ? obj_GameManager.campaign_victory_shown : false),
+                campaign_endless_mode: (variable_instance_exists(obj_GameManager, "campaign_endless_mode") ? obj_GameManager.campaign_endless_mode : false),
+                flagship_captured_game_over: (variable_instance_exists(obj_GameManager, "flagship_captured_game_over") ? obj_GameManager.flagship_captured_game_over : false),
                 ultimatum_cooldown: (variable_instance_exists(obj_GameManager, "ultimatum_cooldown") ? obj_GameManager.ultimatum_cooldown : 0),
                 active_alloy_bounty: (variable_instance_exists(obj_GameManager, "active_alloy_bounty") ? obj_GameManager.active_alloy_bounty : undefined),
                 alloy_patent_royalties: (variable_instance_exists(obj_GameManager, "alloy_patent_royalties") ? obj_GameManager.alloy_patent_royalties : 0),
@@ -252,6 +256,14 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "facilities")) obj_GameManager.facilities = _gs.facilities;
             if (variable_struct_exists(_gs, "nodes") && is_array(_gs.nodes)) obj_GameManager.nodes = _gs.nodes;
             if (variable_struct_exists(_gs, "flagship") && is_struct(_gs.flagship)) obj_GameManager.flagship = _gs.flagship;
+            if (variable_instance_exists(obj_GameManager, "ensure_flagship_nav_fields")) {
+                obj_GameManager.ensure_flagship_nav_fields();
+            }
+            if (is_struct(obj_GameManager.flagship)) {
+                if (!variable_struct_exists(obj_GameManager.flagship, "under_siege")) obj_GameManager.flagship.under_siege = false;
+                if (!variable_struct_exists(obj_GameManager.flagship, "siege_attacker")) obj_GameManager.flagship.siege_attacker = "";
+                if (!variable_struct_exists(obj_GameManager.flagship, "siege_attacker_name")) obj_GameManager.flagship.siege_attacker_name = "";
+            }
             if (variable_struct_exists(_gs, "research_system") && is_struct(_gs.research_system)) {
                 obj_GameManager.research_system = _gs.research_system;
             }
@@ -280,6 +292,14 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             else obj_GameManager.campaign_victory_claimed = false;
             if (variable_struct_exists(_gs, "campaign_victory_path")) obj_GameManager.campaign_victory_path = _gs.campaign_victory_path;
             else obj_GameManager.campaign_victory_path = "";
+            if (variable_struct_exists(_gs, "pending_victory_modal")) obj_GameManager.pending_victory_modal = bool(_gs.pending_victory_modal);
+            else obj_GameManager.pending_victory_modal = false;
+            if (variable_struct_exists(_gs, "campaign_victory_shown")) obj_GameManager.campaign_victory_shown = bool(_gs.campaign_victory_shown);
+            else obj_GameManager.campaign_victory_shown = false;
+            if (variable_struct_exists(_gs, "campaign_endless_mode")) obj_GameManager.campaign_endless_mode = bool(_gs.campaign_endless_mode);
+            else obj_GameManager.campaign_endless_mode = false;
+            if (variable_struct_exists(_gs, "flagship_captured_game_over")) obj_GameManager.flagship_captured_game_over = bool(_gs.flagship_captured_game_over);
+            else obj_GameManager.flagship_captured_game_over = false;
             if (variable_struct_exists(_gs, "ultimatum_cooldown")) obj_GameManager.ultimatum_cooldown = _gs.ultimatum_cooldown;
             else obj_GameManager.ultimatum_cooldown = 0;
             if (variable_struct_exists(_gs, "active_alloy_bounty") && is_struct(_gs.active_alloy_bounty)) obj_GameManager.active_alloy_bounty = _gs.active_alloy_bounty;
@@ -481,15 +501,29 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
         }
 
         // 3b. Restore HQ Crucible / Refinery state
-        if (instance_exists(obj_HQTerminal) && is_struct(variable_struct_get(_save_data, "hq_state"))) {
-            var _hs = _save_data.hq_state;
-            if (variable_struct_exists(_hs, "refinery_method_idx")) obj_HQTerminal.refinery_method_idx = _hs.refinery_method_idx;
-            if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
-            if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
-            if (variable_struct_exists(_hs, "discovered_master_alloys") && is_struct(_hs.discovered_master_alloys)) obj_HQTerminal.discovered_master_alloys = _hs.discovered_master_alloys;
-            if (variable_struct_exists(_hs, "squad_slot_roles") && is_array(_hs.squad_slot_roles) && array_length(_hs.squad_slot_roles) == 4) obj_HQTerminal.squad_slot_roles = _hs.squad_slot_roles;
-            if (variable_struct_exists(_hs, "campaign_victory_shown")) obj_HQTerminal.campaign_victory_shown = _hs.campaign_victory_shown;
-            if (variable_struct_exists(_hs, "campaign_endless_mode")) obj_HQTerminal.campaign_endless_mode = _hs.campaign_endless_mode;
+        if (instance_exists(obj_HQTerminal)) {
+            if (is_struct(variable_struct_get(_save_data, "hq_state"))) {
+                var _hs = _save_data.hq_state;
+                if (variable_struct_exists(_hs, "refinery_method_idx")) obj_HQTerminal.refinery_method_idx = _hs.refinery_method_idx;
+                if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
+                if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
+                if (variable_struct_exists(_hs, "discovered_master_alloys") && is_struct(_hs.discovered_master_alloys)) obj_HQTerminal.discovered_master_alloys = _hs.discovered_master_alloys;
+                if (variable_struct_exists(_hs, "squad_slot_roles") && is_array(_hs.squad_slot_roles) && array_length(_hs.squad_slot_roles) == 4) obj_HQTerminal.squad_slot_roles = _hs.squad_slot_roles;
+                if (variable_struct_exists(_hs, "campaign_victory_shown")) obj_HQTerminal.campaign_victory_shown = _hs.campaign_victory_shown;
+                else obj_HQTerminal.campaign_victory_shown = false;
+                if (variable_struct_exists(_hs, "campaign_endless_mode")) obj_HQTerminal.campaign_endless_mode = _hs.campaign_endless_mode;
+                else obj_HQTerminal.campaign_endless_mode = false;
+            } else {
+                obj_HQTerminal.campaign_victory_shown = false;
+                obj_HQTerminal.campaign_endless_mode = false;
+            }
+            if (instance_exists(obj_GameManager)) {
+                if (obj_HQTerminal.campaign_victory_shown) obj_GameManager.campaign_victory_shown = true;
+                if (obj_HQTerminal.campaign_endless_mode) obj_GameManager.campaign_endless_mode = true;
+                obj_HQTerminal.campaign_victory_shown = obj_GameManager.campaign_victory_shown;
+                obj_HQTerminal.campaign_endless_mode = obj_GameManager.campaign_endless_mode;
+                obj_HQTerminal.showing_victory_modal = obj_GameManager.pending_victory_modal;
+            }
         }
 
         if (instance_exists(obj_GameManager) && is_struct(variable_struct_get(_save_data, "game_state"))) {

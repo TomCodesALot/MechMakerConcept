@@ -294,6 +294,8 @@ var _w2_audit_open = (instance_exists(obj_GameManager) && variable_instance_exis
 var _w2_peace_open = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference);
 var _w2_crisis_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis));
 var _w2_raid_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid));
+var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
+var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
     || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
@@ -308,6 +310,10 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || _w2_peace_open
     || _w2_crisis_open
     || _w2_raid_open
+    || _siege_modal_open
+    || _game_over_open
+    || showing_victory_modal
+    || showing_retire_modal
     || (!title_screen_active && (show_commander_modal || intro_active)));
 
 if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
@@ -373,6 +379,9 @@ if (keyboard_check_pressed(vk_escape)) {
     } else if (save_modal_mode != "") {
         save_modal_mode = "";
         scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (!title_screen_active && (_siege_modal_open || _game_over_open)) {
+        // Neither Urgent Flagship Siege modal nor Game Over modal is dismissible via [ESC]
         _esc_handled = true;
     } else if (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) {
         stronghold_defeat_modal_open = false;
@@ -498,6 +507,10 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
     || _w2_audit_open
     || _w2_peace_open
+    || _siege_modal_open
+    || _game_over_open
+    || showing_victory_modal
+    || showing_retire_modal
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)));
 if (!_hq_modal_blocked) {

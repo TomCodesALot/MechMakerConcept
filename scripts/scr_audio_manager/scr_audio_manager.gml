@@ -241,6 +241,7 @@ function scr_audio_play_location_bgm(_context) {
         case "nemesis":
         case "boss":
         case "boarding":
+        case "flagship_siege":
             scr_audio_play_bgm(bgm_nemesis_incursion, 600, true);
             break;
         case "victory":

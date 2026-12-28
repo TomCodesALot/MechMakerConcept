@@ -43,6 +43,9 @@ if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) {
         srw_cutin.is_dual = false;
     }
 }
+if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_toast_timer > 0) {
+    siege_retreat_toast_timer--;
+}
 if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
     orbital_fx.timer--;
     if (orbital_fx.timer <= 0) orbital_fx.active = false;
@@ -133,7 +136,12 @@ for (var i = array_length(projectiles) - 1; i >= 0; i--) {
 if (deployment_deck_active) {
     if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("H"))) {
         deployment_deck_active = false;
-        if (room_exists(rm_hq_terminal)) {
+        if (is_flagship_siege_battle) {
+            siege_retreat_toast_timer = 150;
+            scr_audio_play_ui("cancel");
+            add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
+        } else if (room_exists(rm_hq_terminal)) {
+            if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
             room_goto(rm_hq_terminal);
             exit;
         }
@@ -163,7 +171,12 @@ if (show_settings_modal) {
 var _gui_mx = device_mouse_x_to_gui(0);
 var _gui_my = device_mouse_y_to_gui(0);
 if (state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)) {
-    if (room_exists(rm_hq_terminal)) {
+    if (is_flagship_siege_battle) {
+        siege_retreat_toast_timer = 150;
+        scr_audio_play_ui("cancel");
+        add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
+    } else if (room_exists(rm_hq_terminal)) {
+        if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
         room_goto(rm_hq_terminal);
         exit;
     }
@@ -642,56 +655,31 @@ switch (state) {
         }
 
         if (array_length(projectiles) == 0) {
-            // Check Victory Condition (All Hostile Units Destroyed)
-            var _any_hostile = false;
-            for (var u = 0; u < array_length(units); u++) {
-                if (units[u].team == "HOSTILE" && !units[u].is_destroyed) {
-                    _any_hostile = true;
-                    break;
-                }
-            }
-            if (!_any_hostile) {
-                state = COMBAT_STATE.VICTORY_AAR;
-                scr_audio_play_location_bgm("victory");
-                add_log("[SECTOR SECURED] ALL HOSTILE FORCES NEUTRALIZED! Mission accomplished.");
-
-                // Living Pilot Mission Completion XP (+55 XP to all surviving allied pilots) & Fatigue Check
-                if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
-                    for (var u = 0; u < array_length(units); u++) {
-                        var _un = units[u];
-                        if (_un.team == "ALLIED" && !_un.is_destroyed) {
-                            if (variable_struct_exists(_un, "pilot_struct") && is_struct(_un.pilot_struct)) {
-                                var _mxp = scr_pilot_award_xp(_un.pilot_struct, 55, 0, "PMC");
-                                _un.pilot_struct.fatigue = min(100, (variable_struct_get(_un.pilot_struct, "fatigue") ?? 0) + 15);
-                                if (_mxp.promoted) add_log("[MISSION PROMOTION] " + _un.pilot_name + " promoted to " + string_upper(_mxp.new_rank) + "!");
-                            }
-                            if (variable_struct_exists(_un, "fatigue") && _un.fatigue >= 50) {
-                                for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
-                                    var _plt = obj_GameManager.facilities.roster_pilots[p];
-                                    if (_plt.name == _un.pilot_name || string_pos(_un.pilot_name, _plt.name) > 0) {
-                                        obj_GameManager.mutate_pilot_trait(p, "Ghost of Phobos");
-                                        break;
+            if (check_combat_resolution()) {
+                if (state == COMBAT_STATE.VICTORY_AAR) {
+                    // Living Pilot Mission Completion XP (+55 XP to all surviving allied pilots) & Fatigue Check
+                    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+                        for (var u = 0; u < array_length(units); u++) {
+                            var _un = units[u];
+                            if (_un.team == "ALLIED" && !_un.is_destroyed) {
+                                if (variable_struct_exists(_un, "pilot_struct") && is_struct(_un.pilot_struct)) {
+                                    var _mxp = scr_pilot_award_xp(_un.pilot_struct, 55, 0, "PMC");
+                                    _un.pilot_struct.fatigue = min(100, (variable_struct_get(_un.pilot_struct, "fatigue") ?? 0) + 15);
+                                    if (_mxp.promoted) add_log("[MISSION PROMOTION] " + _un.pilot_name + " promoted to " + string_upper(_mxp.new_rank) + "!");
+                                }
+                                if (variable_struct_exists(_un, "fatigue") && _un.fatigue >= 50) {
+                                    for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
+                                        var _plt = obj_GameManager.facilities.roster_pilots[p];
+                                        if (_plt.name == _un.pilot_name || string_pos(_un.pilot_name, _plt.name) > 0) {
+                                            obj_GameManager.mutate_pilot_trait(p, "Ghost of Phobos");
+                                            break;
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-                exit;
-            }
-
-            // Check Defeat Condition (All Allied Units Destroyed)
-            var _any_allied = false;
-            for (var u = 0; u < array_length(units); u++) {
-                if (units[u].team == "ALLIED" && !units[u].is_destroyed) {
-                    _any_allied = true;
-                    break;
-                }
-            }
-            if (!_any_allied) {
-                state = COMBAT_STATE.DEFEAT_AAR;
-                scr_audio_play_location_bgm("defeat");
-                add_log("[CRITICAL FAILURE] ALL ALLIED MOBILE SUITS DESTROYED!");
                 exit;
             }
 
@@ -888,6 +876,7 @@ switch (state) {
                 // Hostile Phase Complete -> Refresh Next Turn & Process Supply Lines
                 turn_number++;
                 if (check_combat_resolution()) exit;
+                if (process_flagship_siege_turn_step()) exit;
                 tick_team_ace_durations("ALLIED");
                 hostile_turn_ace_ticked = false;
                 process_turn_supply("ALLIED");
@@ -1292,13 +1281,12 @@ switch (state) {
                     spawn_combat_projectile(_h_atk, _low_ally, _w);
                     state = COMBAT_STATE.ATTACK_EXECUTION;
                 }
-                if (irandom(5) == 0) turn_number++;
-            } else if (array_length(_living_hostiles) == 0) {
-                state = COMBAT_STATE.VICTORY_AAR;
-                scr_audio_play_location_bgm("victory");
-            } else if (array_length(_living_allies) == 0) {
-                state = COMBAT_STATE.DEFEAT_AAR;
-                scr_audio_play_location_bgm("defeat");
+                if (irandom(5) == 0) {
+                    turn_number++;
+                    if (process_flagship_siege_turn_step()) exit;
+                }
+            } else {
+                if (check_combat_resolution()) exit;
             }
         }
         break;

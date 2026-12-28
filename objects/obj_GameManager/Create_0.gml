@@ -187,6 +187,10 @@ campaign_won = false;
 campaign_victory_claimed = false;
 campaign_victory_path = "";  // "MONOPOLIST", "WARLORD", "ARCHEOTECH", "CRISIS_SAVIOR"
 campaign_victory_data = undefined;
+pending_victory_modal = false;
+campaign_victory_shown = false;
+campaign_endless_mode = false;
+flagship_captured_game_over = false;
 crisis_defeated = false;
 active_crisis_boss_sortie = false;
 launch_crisis_boss_sortie = false;
@@ -210,7 +214,7 @@ command_feed = [];
 
 generate_command_card = function(_slot_type) {
     var _cur_era = variable_instance_exists(id, "timeline_era") ? max(0, timeline_era) : 0;
-    var _endless_active = (variable_instance_exists(id, "campaign_victory_claimed") && campaign_victory_claimed && instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "id") && variable_instance_exists(obj_HQTerminal, "campaign_endless_mode") && obj_HQTerminal.campaign_endless_mode);
+    var _endless_active = (variable_instance_exists(id, "campaign_victory_claimed") && campaign_victory_claimed && ((variable_instance_exists(id, "campaign_endless_mode") && campaign_endless_mode) || (instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "id") && variable_instance_exists(obj_HQTerminal, "campaign_endless_mode") && obj_HQTerminal.campaign_endless_mode)));
     if (_endless_active) {
         if (!variable_instance_exists(id, "post_victory_contract_mode") || post_victory_contract_mode == "") {
             if (campaign_victory_path == "WARLORD") post_victory_contract_mode = "RECONSTRUCTION";
@@ -1345,6 +1349,64 @@ ensure_flagship_nav_fields = function() {
     if (!variable_struct_exists(flagship, "boarding_alert")) flagship.boarding_alert = false;
     if (!variable_struct_exists(flagship, "anim_from_sector")) flagship.anim_from_sector = "";
     if (!variable_struct_exists(flagship, "anim_t")) flagship.anim_t = 1.0;
+    if (!variable_struct_exists(flagship, "under_siege")) flagship.under_siege = false;
+    if (!variable_struct_exists(flagship, "siege_attacker")) flagship.siege_attacker = "";
+    if (!variable_struct_exists(flagship, "siege_attacker_name")) flagship.siege_attacker_name = "";
+};
+
+/// @function resolve_flagship_siege_outcome(_is_win, _attacker_fid)
+/// @description Resolves Operation Forge Breach hull defense victory or defeat.
+resolve_flagship_siege_outcome = function(_is_win, _attacker_fid = "") {
+    ensure_flagship_nav_fields();
+    var _saved_fid = string(variable_struct_get(flagship, "siege_attacker") ?? "");
+    var _saved_fname = string(variable_struct_get(flagship, "siege_attacker_name") ?? "");
+    var _fid = (_attacker_fid != "") ? string(_attacker_fid) : _saved_fid;
+    var _atk_name = (_saved_fname != "") ? _saved_fname : ((_fid != "") ? string_upper(_fid) : "HOSTILE ARMADA");
+
+    flagship.under_siege = false;
+    flagship.siege_attacker = "";
+    flagship.siege_attacker_name = "";
+
+    if (_is_win) {
+        add_funds(250000);
+        add_raw_material("mat_076_os", 2);
+        add_raw_material("mat_002_he", 2);
+        add_raw_material("mat_tritium", 3);
+        add_raw_material("mat_tungsten", 8);
+
+        if (_fid != "" && instance_exists(obj_FactionManager)) {
+            var _fm = obj_FactionManager;
+            if (variable_instance_exists(_fm, "factions") && is_struct(_fm.factions) && variable_struct_exists(_fm.factions, _fid)) {
+                var _f = variable_struct_get(_fm.factions, _fid);
+                if (is_struct(_f)) {
+                    _f.offensive_broken_turns = 20;
+                    _f.siege_cooldown = 20;
+                    if (variable_struct_exists(_f, "name")) _atk_name = _f.name;
+                }
+            }
+            if (variable_instance_exists(_fm, "war_demographics") && is_struct(_fm.war_demographics) && variable_struct_exists(_fm.war_demographics, _fid)) {
+                var _wd = variable_struct_get(_fm.war_demographics, _fid);
+                if (is_struct(_wd)) {
+                    _wd.war_exhaustion = min(100, (variable_struct_get(_wd, "war_exhaustion") ?? 0) + 10);
+                }
+            }
+            if (variable_instance_exists(_fm, "add_diplomatic_cable")) {
+                _fm.add_diplomatic_cable("USN-X Hephaestus", _atk_name, "SIEGE BROKEN: OPERATION FORGE BREACH REPELLED", _atk_name + " boarding armada shattered against Hephaestus exterior hull! Enemy offensive capacity broken for 20 turns.", "HIGH", "WAR");
+            }
+        }
+        array_push(last_turn_events, "* SIEGE BROKEN: Repelled " + _atk_name + " armada! +250,000 Cr, rare isotopes & 20-turn enemy offensive lockout!");
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("SIEGE BROKEN! +250,000 Cr & 20T Enemy Offensive Lockout!", c_lime);
+        }
+    } else {
+        if (_fid != "" && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "factions") && is_struct(obj_FactionManager.factions) && variable_struct_exists(obj_FactionManager.factions, _fid)) {
+            var _f_win = variable_struct_get(obj_FactionManager.factions, _fid);
+            if (is_struct(_f_win) && variable_struct_exists(_f_win, "name")) _atk_name = _f_win.name;
+        }
+        flagship_captured_game_over = true;
+        array_push(last_turn_events, "! HULL BREACH CRITICAL: USN-X HEPHAESTUS CAPTURED BY " + string_upper(_atk_name) + " !");
+        scr_audio_play_location_bgm("defeat");
+    }
 };
 
 /// @function get_hephaestus_max_hops()
@@ -3044,12 +3106,14 @@ end_turn = function() {
     // 6. Dynamic War Map & Faction AI Turn Evaluation (docs/04, docs/21, docs/64)
     if (instance_exists(obj_FactionManager)) {
         obj_FactionManager.evaluate_faction_ai_turn();
-        var _siege = obj_FactionManager.evaluate_flagship_siege_assault();
-        if (is_struct(_siege) && variable_struct_exists(_siege, "active") && _siege.active) {
-            flagship.under_siege = true;
-            flagship.siege_attacker = _siege.faction_id;
-            flagship.siege_attacker_name = _siege.faction_name;
-            array_push(last_turn_events, "! RED ALERT: " + _siege.faction_name + " launched [OPERATION FORGE BREACH]! Flagship under direct fleet assault!");
+        if (!(variable_struct_get(flagship, "under_siege") ?? false)) {
+            var _siege = obj_FactionManager.evaluate_flagship_siege_assault();
+            if (is_struct(_siege) && variable_struct_exists(_siege, "active") && _siege.active) {
+                flagship.under_siege = true;
+                flagship.siege_attacker = _siege.faction_id;
+                flagship.siege_attacker_name = _siege.faction_name;
+                array_push(last_turn_events, "! RED ALERT: " + _siege.faction_name + " launched [OPERATION FORGE BREACH]! Flagship under direct fleet assault!");
+            }
         }
         if (current_turn % 4 == 0) {
             obj_FactionManager.simulate_war_turn();
@@ -3081,8 +3145,17 @@ end_turn = function() {
                         for (var ci = 0; ci < array_length(_sec.connected_ids); ci++) {
                             var _adj = scr_territory_get(_sec.connected_ids[ci]);
                             if (!is_undefined(_adj) && _adj.controlling_faction != "pmc") {
-                                array_push(_candidates, { sector: _sec, attacker: _adj.controlling_faction });
-                                break;
+                                var _adj_ok = true;
+                                if (variable_instance_exists(obj_FactionManager, "factions") && is_struct(obj_FactionManager.factions) && variable_struct_exists(obj_FactionManager.factions, _adj.controlling_faction)) {
+                                    var _adj_f = variable_struct_get(obj_FactionManager.factions, _adj.controlling_faction);
+                                    if (is_struct(_adj_f) && (variable_struct_get(_adj_f, "offensive_broken_turns") ?? 0) > 0) {
+                                        _adj_ok = false;
+                                    }
+                                }
+                                if (_adj_ok) {
+                                    array_push(_candidates, { sector: _sec, attacker: _adj.controlling_faction });
+                                    break;
+                                }
                             }
                         }
                     }
@@ -3105,7 +3178,7 @@ end_turn = function() {
 
         // E3: Rotate Daily Custom-Alloy Faction Bounty & Tick Live Command Feed
         active_alloy_bounty = rotate_alloy_bounty(current_turn);
-        if (campaign_victory_claimed && instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "id") && variable_instance_exists(obj_HQTerminal, "campaign_endless_mode") && obj_HQTerminal.campaign_endless_mode) {
+        if (campaign_victory_claimed && ((variable_instance_exists(id, "campaign_endless_mode") && campaign_endless_mode) || (instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "id") && variable_instance_exists(obj_HQTerminal, "campaign_endless_mode") && obj_HQTerminal.campaign_endless_mode))) {
             if (post_victory_contract_mode == "") {
                 if (campaign_victory_path == "WARLORD") post_victory_contract_mode = "RECONSTRUCTION";
                 else if (campaign_victory_path == "MONOPOLIST") post_victory_contract_mode = "ANTITRUST_DEFENSE";
@@ -3692,6 +3765,7 @@ evaluate_campaign_victory = function() {
         campaign_victory_claimed = true;
         campaign_victory_path = _won_path;
         campaign_victory_data = {
+            path: _won_path,
             victory_path: _won_path,
             title: _v_title,
             subtitle: _v_subtitle,
@@ -3705,6 +3779,7 @@ evaluate_campaign_victory = function() {
         };
 
         array_push(last_turn_events, "** GRAND CAMPAIGN VICTORY ACHIEVED: " + _v_title + " **");
+        pending_victory_modal = true;
         save_legacy_vault();
         if (instance_exists(obj_HQTerminal)) {
             obj_HQTerminal.showing_victory_modal = true;
@@ -3715,6 +3790,108 @@ evaluate_campaign_victory = function() {
     }
 
     return undefined;
+};
+
+/// @function get_campaign_phase_status()
+/// @description Returns current Campaign Phase (1-3) and 4-Path Grand Victory progress telemetry (docs/64).
+get_campaign_phase_status = function() {
+    var _cur_era = variable_instance_exists(id, "timeline_era") ? timeline_era : 0;
+    var _p_num = 1;
+    var _p_name = "PHASE 1: SURVIVAL & FOUNDATION";
+    var _p_goal = "Clear debt, sinter Vanguard Composite, build Unit-01, survive early sorties.";
+    if (current_turn >= 81 || _cur_era >= 4) {
+        _p_num = 3;
+        _p_name = "PHASE 3: THE ENDGAME HEGEMONY";
+        _p_goal = "Achieve 1 of 4 Grand Victory Paths, repel Fleet Sieges & crush Apex Crisis.";
+    } else if (current_turn >= 21 || _cur_era >= 2) {
+        _p_num = 2;
+        _p_name = "PHASE 2: THE INDUSTRIAL ARMS RACE";
+        _p_goal = "Win Faction Fly-Offs, license Mobile Suits & upgrade Hephaestus divisions.";
+    }
+
+    var _fm = instance_exists(obj_FactionManager) ? obj_FactionManager : undefined;
+
+    // Path 1: MONOPOLIST
+    var _factions_replaced = 0;
+    if (!is_undefined(_fm) && variable_instance_exists(_fm, "mass_production_contracts") && is_struct(_fm.mass_production_contracts)) {
+        var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d"];
+        for (var _fk_i = 0; _fk_i < 4; _fk_i++) {
+            var _fid = _f_keys[_fk_i];
+            if (variable_struct_exists(_fm.mass_production_contracts, _fid)) {
+                var _mp = variable_struct_get(_fm.mass_production_contracts, _fid);
+                if (is_struct(_mp) && (variable_struct_get(_mp, "replaced") ?? false)) _factions_replaced++;
+            }
+        }
+    }
+    var _majority_corps = 0;
+    var _corp_keys = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+    for (var _ck_i = 0; _ck_i < 4; _ck_i++) {
+        var _cid = _corp_keys[_ck_i];
+        if (variable_struct_exists(rival_corporations, _cid)) {
+            var _rc = variable_struct_get(rival_corporations, _cid);
+            if (is_struct(_rc) && (variable_struct_get(_rc, "player_equity_pct") ?? 0) >= 51.0) _majority_corps++;
+        }
+    }
+    var _mon_cur = max(_factions_replaced, _majority_corps);
+    var _mon_met = (_factions_replaced >= 3 || _majority_corps >= 3) || (campaign_victory_claimed && campaign_victory_path == "MONOPOLIST");
+    var _mon_pct = _mon_met ? 100 : clamp(floor((_mon_cur / 3.0) * 100), 0, 99);
+
+    // Path 2: WARLORD
+    var _pmc_pct = (!is_undefined(_fm) && variable_instance_exists(_fm, "territory_control") && is_struct(_fm.territory_control)) ? (variable_struct_get(_fm.territory_control, "pmc_pct") ?? 0) : 0;
+    var _holds_earth_cap = false;
+    var _holds_space_cap = false;
+    var _holds_mars_cap = false;
+    if (!is_undefined(_fm) && variable_instance_exists(_fm, "territory_database") && is_struct(_fm.territory_database)) {
+        var _td = _fm.territory_database;
+        if ((variable_struct_exists(_td, "earth_granite_redoubt") && _td.earth_granite_redoubt.controlling_faction == "pmc") ||
+            (variable_struct_exists(_td, "earth_cascadia_driver") && _td.earth_cascadia_driver.controlling_faction == "pmc") ||
+            (variable_struct_exists(_td, "earth_gibraltar_redoubt") && _td.earth_gibraltar_redoubt.controlling_faction == "pmc")) {
+            _holds_earth_cap = true;
+        }
+        if ((variable_struct_exists(_td, "space_selene_zenith") && _td.space_selene_zenith.controlling_faction == "pmc") ||
+            (variable_struct_exists(_td, "space_kepler_haven") && _td.space_kepler_haven.controlling_faction == "pmc") ||
+            (variable_struct_exists(_td, "space_tartarus_citadel") && _td.space_tartarus_citadel.controlling_faction == "pmc")) {
+            _holds_space_cap = true;
+        }
+        if ((variable_struct_exists(_td, "mars_olympus_caldera") && _td.mars_olympus_caldera.controlling_faction == "pmc") ||
+            (variable_struct_exists(_td, "mars_tharsis_foundry") && _td.mars_tharsis_foundry.controlling_faction == "pmc") ||
+            (variable_struct_exists(_td, "mars_marineris_rift") && _td.mars_marineris_rift.controlling_faction == "pmc")) {
+            _holds_mars_cap = true;
+        }
+    }
+    var _holds_all_capitals = (_holds_earth_cap && _holds_space_cap && _holds_mars_cap);
+    var _war_met = (_pmc_pct >= 60 || _holds_all_capitals) || (campaign_victory_claimed && campaign_victory_path == "WARLORD");
+    var _war_cur = _war_met ? max(60, _pmc_pct) : _pmc_pct;
+    var _war_pct = _war_met ? 100 : clamp(floor((_pmc_pct / 60.0) * 100), 0, 99);
+
+    // Path 3: ARCHEOTECH
+    var _t5_count = 0;
+    var _tracks = ["fabrication_tier", "mining_tier", "defense_tier", "weapons_tier", "propulsion_tier", "pilot_suite_tier", "sigint_tier", "command_tier"];
+    for (var _tr_i = 0; _tr_i < array_length(_tracks); _tr_i++) {
+        if ((variable_struct_get(flagship.upgrades, _tracks[_tr_i]) ?? 1) >= 5) _t5_count++;
+    }
+    var _techs_unlocked = (variable_struct_exists(self, "research_unlocked_techs") && is_array(research_unlocked_techs)) ? array_length(research_unlocked_techs) : 0;
+    var _arch_met = (_t5_count >= 8 || _techs_unlocked >= 30) || (campaign_victory_claimed && campaign_victory_path == "ARCHEOTECH");
+    var _arch_pct = _arch_met ? 100 : clamp(floor((_t5_count / 8.0) * 100), 0, 99);
+
+    // Path 4: CRISIS_SAVIOR
+    var _in_crisis_era = (_cur_era >= 4 || current_turn >= 150 || current_cycle_year >= 218);
+    var _repelled = (crisis_defeated || total_sorties_won >= 15);
+    var _crisis_met = (_in_crisis_era && _repelled) || (campaign_victory_claimed && campaign_victory_path == "CRISIS_SAVIOR");
+    var _crisis_cur = _crisis_met ? 15 : (crisis_defeated ? 15 : min(15, total_sorties_won));
+    var _crisis_pct = _crisis_met ? 100 : (_in_crisis_era ? clamp(floor((_crisis_cur / 15.0) * 100), 0, 99) : clamp(floor((max(0, _cur_era) / 4.0) * 50 + (_crisis_cur / 15.0) * 40), 0, 90));
+
+    return {
+        phase_num: _p_num,
+        phase_name: _p_name,
+        goal_summary: _p_goal,
+        paths: [
+            { id: "MONOPOLIST", label: "Corporate Monopolist", cur: _mon_cur, target: 3, pct: _mon_pct, met: _mon_met },
+            { id: "WARLORD", label: "Warlord Hegemon", cur: _war_cur, target: 60, pct: _war_pct, met: _war_met },
+            { id: "ARCHEOTECH", label: "Archeotech Transcendent", cur: _t5_count, target: 8, pct: _arch_pct, met: _arch_met },
+            { id: "CRISIS_SAVIOR", label: "Sovereign Crisis Savior", cur: _crisis_cur, target: 15, pct: _crisis_pct, met: _crisis_met }
+        ]
+    };
 };
 
 // 9c. Sid Meier's Pirates-Style Career Retirement & Legacy Assessment (docs/12)
@@ -3845,8 +4022,23 @@ retire_career = function() {
 
 resume_sandbox = function() {
     career_summary = undefined;
+    if (campaign_victory_claimed) {
+        campaign_victory_shown = true;
+        campaign_endless_mode = true;
+        pending_victory_modal = false;
+        if (!variable_instance_exists(id, "post_victory_contract_mode") || post_victory_contract_mode == "") {
+            if (campaign_victory_path == "WARLORD") post_victory_contract_mode = "RECONSTRUCTION";
+            else if (campaign_victory_path == "MONOPOLIST") post_victory_contract_mode = "ANTITRUST_DEFENSE";
+            else post_victory_contract_mode = "VOID_ANOMALY";
+        }
+    }
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.showing_retire_modal = false;
+        if (campaign_victory_claimed) {
+            obj_HQTerminal.showing_victory_modal = false;
+            obj_HQTerminal.campaign_victory_shown = true;
+            obj_HQTerminal.campaign_endless_mode = true;
+        }
         obj_HQTerminal.show_toast("SANDBOX RESUMED: Commander returned to active strategic operations!", c_lime);
     }
 };

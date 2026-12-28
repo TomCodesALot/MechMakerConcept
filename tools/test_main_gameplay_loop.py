@@ -410,6 +410,87 @@ def check_gameplay_loop_contracts():
     except Exception as exc:
         issues.append(f"Stage 9 (Difficulty Balance Sim): {exc}")
 
+    # Stage 10: docs/64 Unified Campaign Victory, 3-Tier Progression Horizon, Visible War-Map Feedback & Flagship Siege
+    hq_create = read_rel("objects/obj_HQTerminal/Create_0.gml")
+    tw_sys = read_rel("scripts/scr_territory_war_system/scr_territory_war_system.gml")
+
+    # 10a. Unified Campaign Victory (evaluate_campaign_victory -> showing_victory_modal -> Endless Sandbox / Retire + HoF + Legacy Vault)
+    for sym in ["pending_victory_modal = false;", "campaign_victory_shown = false;", "campaign_endless_mode = false;"]:
+        if sym not in gm_create:
+            issues.append(f"Stage 10 (Victory): obj_GameManager/Create_0.gml missing init '{sym}'")
+    ecv_pos = gm_create.find("evaluate_campaign_victory = function()")
+    ecv_end = gm_create.find("get_campaign_phase_status = function()", ecv_pos)
+    if ecv_pos == -1 or ecv_end == -1:
+        issues.append("Stage 10 (Victory): Missing evaluate_campaign_victory() or get_campaign_phase_status() in obj_GameManager/Create_0.gml")
+    else:
+        ecv_body = gm_create[ecv_pos:ecv_end]
+        for sym in ["path: _won_path", "victory_path: _won_path", "pending_victory_modal = true;", "obj_HQTerminal.showing_victory_modal = true"]:
+            if sym not in ecv_body:
+                issues.append(f"Stage 10 (Victory): evaluate_campaign_victory() missing '{sym}'")
+    if "obj_HQTerminal.campaign_endless_mode = true;" not in gm_create:
+        issues.append("Stage 10 (Victory): resume_sandbox() missing obj_HQTerminal.campaign_endless_mode = true;")
+
+    for sym in ["pending_victory_modal", "campaign_victory_shown", "campaign_endless_mode"]:
+        if sym not in save_sys:
+            issues.append(f"Stage 10 (Victory): scr_save_system.gml missing cross-room sync key '{sym}'")
+    for sym in ["obj_GameManager.campaign_victory_shown", "obj_GameManager.campaign_endless_mode", "obj_GameManager.pending_victory_modal"]:
+        if sym not in hq_create:
+            issues.append(f"Stage 10 (Victory): obj_HQTerminal/Create_0.gml missing cross-room sync '{sym}'")
+
+    vic_modal_pos = hq_draw.find("if (showing_victory_modal && instance_exists(obj_GameManager)")
+    vic_modal_end = hq_draw.find("if (showing_retire_modal && instance_exists(obj_GameManager)", vic_modal_pos)
+    if vic_modal_pos == -1 or vic_modal_end == -1:
+        issues.append("Stage 10 (Victory): Missing showing_victory_modal / showing_retire_modal blocks in obj_HQTerminal/Draw_64.gml")
+    else:
+        vic_body = hq_draw[vic_modal_pos:vic_modal_end]
+        for sym in ["_raw_click", "campaign_endless_mode = true", "campaign_victory_shown = true", "save_hall_of_fame_entry", "save_legacy_vault"]:
+            if sym not in vic_body:
+                issues.append(f"Stage 10 (Victory): showing_victory_modal missing '{sym}'")
+        ret_modal_end = hq_draw.find("INTERACTIVE SITUATION BRIEFING", vic_modal_end)
+        if ret_modal_end != -1 and "_raw_click" not in hq_draw[vic_modal_end:ret_modal_end]:
+            issues.append("Stage 10 (Victory): showing_retire_modal missing _raw_click bypass")
+
+    if "!showing_victory_modal && !showing_retire_modal" not in hq_draw:
+        issues.append("Stage 10 (Victory): Module 2 modal missing '!showing_victory_modal && !showing_retire_modal' double-modal guard")
+    mod2_pos = hq_draw.find("MODULE 2: SRW CAMPAIGN HALL OF FAME")
+    mod2_end = hq_draw.find("MODULE 5:", mod2_pos)
+    if mod2_pos != -1 and mod2_end != -1:
+        mod2_body = hq_draw[mod2_pos:mod2_end]
+        for sym in [
+            "obj_GameManager.campaign_won = true;",
+            "obj_GameManager.campaign_victory_claimed = true;",
+            "obj_GameManager.campaign_victory_shown = true;",
+            "obj_GameManager.campaign_endless_mode = true;",
+            "obj_GameManager.pending_victory_modal = false;",
+        ]:
+            if sym not in mod2_body:
+                issues.append(f"Stage 10 (Victory): Module 2 missing persistent GameManager sync '{sym}'")
+
+    # 10b. 3-Tier Progression Horizon & War Ledger [CAMPAIGN HORIZON] sub-view
+    gps_pos = gm_create.find("get_campaign_phase_status = function()")
+    if gps_pos == -1:
+        issues.append("Stage 10 (Horizon): Missing get_campaign_phase_status() in obj_GameManager/Create_0.gml")
+    else:
+        gps_body = gm_create[gps_pos:gps_pos + 6500]
+        for sym in ["MONOPOLIST", "WARLORD", "ARCHEOTECH", "CRISIS_SAVIOR", "phase_num", "phase_name", "goal_summary"]:
+            if sym not in gps_body:
+                issues.append(f"Stage 10 (Horizon): get_campaign_phase_status() missing '{sym}'")
+    if "war_ledger_view" not in hq_create:
+        issues.append("Stage 10 (Horizon): obj_HQTerminal/Create_0.gml missing war_ledger_view")
+    if "[CAMPAIGN HORIZON]" not in hq_draw or 'war_ledger_view == "HORIZON"' not in hq_draw:
+        issues.append("Stage 10 (Horizon): obj_HQTerminal/Draw_64.gml missing [CAMPAIGN HORIZON] War Ledger sub-view")
+
+    # 10c. Visible War-Map Feedback Loop (mass_production_contracts & deployable_mechs in scr_territory_get_garrison_spec)
+    gspec_pos = tw_sys.find("function scr_territory_get_garrison_spec(_t)")
+    gspec_end = tw_sys.find("function scr_draw_tactical_counter(", gspec_pos)
+    if gspec_pos == -1 or gspec_end == -1:
+        issues.append("Stage 10 (War Map): Missing scr_territory_get_garrison_spec() in scripts/scr_territory_war_system/scr_territory_war_system.gml")
+    else:
+        gspec_body = tw_sys[gspec_pos:gspec_end]
+        for sym in ["deployable_mechs", "mass_production_contracts", "ROLLOUT", "FRONTLINE", "MATURE", "replacement_name"]:
+            if sym not in gspec_body:
+                issues.append(f"Stage 10 (War Map): scr_territory_get_garrison_spec() missing '{sym}'")
+
     return issues
 
 

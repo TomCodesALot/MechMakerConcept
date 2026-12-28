@@ -1008,13 +1008,20 @@ function scr_territory_resolve_ai_skirmishes() {
     var _unlocked_keys = [];
     for (var i = 0; i < array_length(_keys); i++) {
         var _t = variable_struct_get(_fm.territory_database, _keys[i]);
-        if (_t.controlling_faction == "pmc") continue;
+        var _owner_fac = _t.controlling_faction;
+        if (_owner_fac == "pmc") continue;
         if (_t.is_unlocked) {
+            if (variable_instance_exists(_fm, "factions") && is_struct(_fm.factions) && variable_struct_exists(_fm.factions, _owner_fac)) {
+                var _ofac = variable_struct_get(_fm.factions, _owner_fac);
+                if (is_struct(_ofac) && (variable_struct_get(_ofac, "offensive_broken_turns") ?? 0) > 0) {
+                    continue;
+                }
+            }
             array_push(_unlocked_keys, _keys[i]);
         }
     }
 
-    if (array_length(_unlocked_keys) < 2) return;
+    if (array_length(_unlocked_keys) < 1) return [];
 
     var _atk_key = _unlocked_keys[irandom(array_length(_unlocked_keys) - 1)];
     var _atk_t = variable_struct_get(_fm.territory_database, _atk_key);
@@ -1130,6 +1137,64 @@ function scr_territory_get_garrison_spec(_t) {
         _spec.unit_sprite_name = "spr_mini_ms_grunt";
         _spec.stack_count = max(4, floor(_def / 12));
         _spec.unit_label = "Iron Ridge Custom Lance";
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "inventory") && is_struct(obj_GameManager.inventory) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs") && is_array(obj_GameManager.inventory.deployable_mechs) && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+            var _dm0 = obj_GameManager.inventory.deployable_mechs[0];
+            if (is_struct(_dm0)) {
+                var _dm_name = string(variable_struct_get(_dm0, "name") ?? "Iron Ridge Custom");
+                _spec.unit_label = _dm_name + " Vanguard";
+                var _dm_spr = variable_struct_get(_dm0, "sprite_asset") ?? -1;
+                var _dm_lin = variable_struct_get(_dm0, "lineage_idx") ?? (variable_instance_exists(obj_GameManager, "foundry_lineage") ? obj_GameManager.foundry_lineage : 0);
+                var _dm_cls = string_upper(string(variable_struct_get(_dm0, "weight_class") ?? (variable_struct_get(_dm0, "class") ?? "")));
+                if (_dm_spr == spr_ms_pmc_stratos_vector || _dm_spr == spr_ms_custom_aero_striker_idle || _dm_lin == 2 || string_pos("LIGHT", _dm_cls) > 0 || string_pos("RECON", _dm_cls) > 0) {
+                    _spec.unit_sprite_name = "spr_mini_ms_aerostriker";
+                } else if (_dm_spr == spr_ms_pmc_colossus_forge || _dm_spr == spr_ms_custom_biped_heavy_idle || _dm_lin == 1 || string_pos("HEAVY", _dm_cls) > 0) {
+                    _spec.unit_sprite_name = "spr_mini_ms_commander";
+                } else if (_dm_spr == spr_ms_custom_hover_sniper_idle) {
+                    _spec.unit_sprite_name = "spr_mini_ms_hoversniper";
+                } else if (_dm_spr == spr_ms_custom_tread_artillery_idle) {
+                    _spec.unit_sprite_name = "spr_mini_ms_artillery";
+                } else if (_dm_spr == spr_ms_ironclad_idle) {
+                    _spec.unit_sprite_name = "spr_mini_ms_ironclad";
+                } else {
+                    _spec.unit_sprite_name = "spr_mini_ms_grunt";
+                }
+            }
+        }
+    }
+
+    // Visible War-Map Feedback Loop: reflect active player mass-production rollouts on superpower sectors
+    if ((_fac == "faction_a" || _fac == "faction_b" || _fac == "faction_c" || _fac == "faction_d") &&
+        instance_exists(obj_FactionManager) &&
+        variable_instance_exists(obj_FactionManager, "mass_production_contracts") &&
+        is_struct(obj_FactionManager.mass_production_contracts) &&
+        variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac)) {
+        var _mp = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac);
+        if (is_struct(_mp) && (variable_struct_get(_mp, "replaced") ?? false)) {
+            var _stg = variable_struct_get(_mp, "adoption_stage") ?? "UNADOPTED";
+            if (_stg == "ROLLOUT" || _stg == "FRONTLINE" || _stg == "MATURE") {
+                var _raw_grade = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
+                var _grade = (string_length(_raw_grade) >= 1) ? string_copy(_raw_grade, 1, 1) : "C";
+                var _rep_name = string(variable_struct_get(_mp, "replacement_name") ?? "Licensed Vanguard");
+                _spec.unit_label = _rep_name + " [" + _grade + "]";
+
+                var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? -1;
+                var _rep_low = string_lower(_rep_name);
+                var _gm_lin = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) ? obj_GameManager.foundry_lineage : 0;
+                if (_exp_spr == spr_ms_pmc_stratos_vector || _exp_spr == spr_ms_custom_aero_striker_idle || _exp_spr == spr_ms_aether_idle || string_pos("stratos", _rep_low) > 0 || string_pos("aero", _rep_low) > 0) {
+                    _spec.unit_sprite_name = "spr_mini_ms_aerostriker";
+                } else if (_exp_spr == spr_ms_pmc_colossus_forge || _exp_spr == spr_ms_custom_biped_heavy_idle || string_pos("colossus", _rep_low) > 0 || _grade == "S") {
+                    _spec.unit_sprite_name = "spr_mini_ms_commander";
+                } else if (_exp_spr == spr_ms_pmc_aegis_visor) {
+                    _spec.unit_sprite_name = (_grade == "A") ? "spr_mini_ms_commander" : "spr_mini_ms_grunt";
+                } else if (_gm_lin == 2) {
+                    _spec.unit_sprite_name = "spr_mini_ms_aerostriker";
+                } else if (_gm_lin == 1) {
+                    _spec.unit_sprite_name = "spr_mini_ms_commander";
+                } else {
+                    _spec.unit_sprite_name = "spr_mini_ms_grunt";
+                }
+            }
+        }
     }
     
     return _spec;

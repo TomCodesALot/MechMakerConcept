@@ -92,7 +92,10 @@ draw_text(_gw * 0.34 + 160, 14, "ENEMIES: " + string(_hostile_alive) + (_hostile
 
 var _obj_lbl = "GOAL: DEFEAT ALL ENEMIES";
 var _obj_col = make_color_rgb(160, 220, 255);
-if (mission_objective_type == "HOLD_LINE") {
+if (is_flagship_siege_battle) {
+    _obj_lbl = "GOAL: REPEL SIEGE (WAVE " + string(siege_wave) + "/3)";
+    _obj_col = make_color_rgb(255, 95, 95);
+} else if (mission_objective_type == "HOLD_LINE") {
     _obj_lbl = "OBJ: HOLD PERIMETER (TURN " + string(min(turn_number, objective_target_turns)) + "/" + string(objective_target_turns) + ")";
     _obj_col = make_color_rgb(255, 220, 90);
 } else if (mission_objective_type == "DEMOLITION") {
@@ -143,9 +146,16 @@ var _ret_x = _aud_x + _aud_w + 8;
 var _ret_w = 160;
 var _ret_hov = (!_hud_modal_open && _mx >= _ret_x && _mx <= _ret_x + _ret_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_ret_hov && _hud_click) {
-    if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
+    if (is_flagship_siege_battle) {
+        siege_retreat_toast_timer = 150;
+        scr_audio_play_ui("cancel");
+        add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
+    } else if (room_exists(rm_hq_terminal)) {
+        if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
+        room_goto(rm_hq_terminal);
+    }
 }
-scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, "[ESC: RETREAT HQ]", _ret_hov, false, make_color_rgb(220, 80, 50));
+scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, is_flagship_siege_battle ? "[SIEGE: NO RETREAT]" : "[ESC: RETREAT HQ]", _ret_hov, false, make_color_rgb(220, 80, 50));
 
 // 1b. PROLOGUE AMBUSH OR LIVE MILITARY ADOPTION TRIAL SCOREBOARD
 var _is_prologue_combat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
@@ -884,6 +894,21 @@ for (var i = 0; i < array_length(floating_texts); i++) {
     draw_set_alpha(1.0);
 }
 
+if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_toast_timer > 0) {
+    var _st_x = floor(_gw * 0.5) - 240;
+    var _st_y = 86;
+    draw_set_alpha(min(1.0, siege_retreat_toast_timer / 20.0));
+    draw_set_color(make_color_rgb(70, 14, 18));
+    draw_rectangle(_st_x, _st_y, _st_x + 480, _st_y + 32, false);
+    draw_set_color(make_color_rgb(255, 90, 90));
+    draw_rectangle(_st_x, _st_y, _st_x + 480, _st_y + 32, true);
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(255, 225, 160));
+    draw_text(floor(_gw * 0.5), _st_y + 8, "CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
+    draw_set_halign(fa_left);
+    draw_set_alpha(1.0);
+}
+
 // =========================================================================
 // 7. AFTER-ACTION REPORT (AAR) MODAL (VICTORY OR DEFEAT)
 // =========================================================================
@@ -908,12 +933,15 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
 
     var _is_prologue_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
     var _is_trial_aar = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
+    var _is_siege_aar = is_flagship_siege_battle || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_flagship_siege"] ?? false));
     draw_set_color(_is_win ? make_color_rgb(80, 255, 120) : make_color_rgb(255, 80, 80));
     var _aar_hdr = _is_trial_aar
         ? (_is_win ? "== MILITARY ADOPTION TRIAL COMPLETE // COMPETING FACTION BIDS ==" : "== ADOPTION TRIAL FAILED // RETURN TO HANGAR ==")
-        : (_is_prologue_aar
-            ? (_is_win ? "== PROLOGUE VICTORY // DOCKING BAY SECURED ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==")
-            : (_is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // SQUADRON DESTROYED =="));
+        : (_is_siege_aar
+            ? (_is_win ? "== OPERATION FORGE BREACH REPELLED // HULL SECURED ==" : "== HULL BREACH CRITICAL // FOUNDRY CAPTURED ==")
+            : (_is_prologue_aar
+                ? (_is_win ? "== PROLOGUE VICTORY // DOCKING BAY SECURED ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==")
+                : (_is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // SQUADRON DESTROYED ==")));
     var _aar_sc = min(1.0, (_mw_w - 60) / max(1, string_width(_aar_hdr)));
     draw_text_transformed(_mw_x + 30, _mw_y + 24, _aar_hdr, _aar_sc, _aar_sc, 0);
 
@@ -1023,6 +1051,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     var _era_pay_al   = floor(((_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6))) * _salv_mult);
     var _era_pay_tung = floor(((_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55))) * _salv_mult);
 
+    var _has_pows = (_is_win && variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0);
     if (_is_win) {
         draw_set_color(make_color_rgb(180, 220, 255));
         draw_text(_mw_x + 30, _mw_y + 85, "* Mission Payout (Era " + string(_aar_era) + "): +" + string(_is_prologue_aar ? 200000 : _era_pay_cr) + " Cr (+ Contract Bonus if active)");
@@ -1035,15 +1064,28 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_set_color(make_color_rgb(200, 230, 255));
         draw_text(_mw_x + 50, _mw_y + 195, "-> " + string(_is_prologue_aar ? 4 : _era_pay_al) + "x Vanguard Composite Plating");
         draw_text(_mw_x + 50, _mw_y + 220, "-> " + string(_is_prologue_aar ? 25 : _era_pay_tung) + "x Raw Tungsten Ore");
-        if (variable_instance_exists(id, "captured_pows") && array_length(captured_pows) > 0) {
+        if (_has_pows) {
             draw_set_color(make_color_rgb(120, 240, 255));
             draw_text(_mw_x + 50, _mw_y + 245, "-> " + string(array_length(captured_pows)) + "x Captured Enemy Pilots (Transferred to Flagship Brig)");
         }
+        if (_is_siege_aar) {
+            var _sb_y_off = _has_pows ? 265 : 246;
+            draw_set_color(make_color_rgb(255, 220, 90));
+            draw_text(_mw_x + 30, _mw_y + _sb_y_off, "* SIEGE BONUS: +250,000 Cr, +2x Os, +2x He-3, +3x Tritium, +8x Tungsten");
+            draw_set_color(make_color_rgb(110, 245, 180));
+            draw_text(_mw_x + 30, _mw_y + _sb_y_off + 20, "* ENEMY OFFENSIVE BROKEN: Attacker locked out of offensive ops for 20 turns!");
+        }
     } else {
         draw_set_color(make_color_rgb(255, 80, 80));
-        draw_text(_mw_x + 30, _mw_y + 85, "* DEFEAT: Squadron forced to withdraw from the theater.");
-        draw_text(_mw_x + 30, _mw_y + 110, "* Emergency med-evac: Lead pilot admitted to ICU (2 days).");
-        draw_text(_mw_x + 30, _mw_y + 135, "* Deployed pilot morale reduced by -20.");
+        if (_is_siege_aar) {
+            draw_text(_mw_x + 30, _mw_y + 85, "* HULL BREACH CRITICAL: Boarding armada seized USN-X Hephaestus!");
+            draw_text(_mw_x + 30, _mw_y + 110, "* Foundry reactors scuttled; command deck overrun.");
+            draw_text(_mw_x + 30, _mw_y + 135, "* Proceed to Command Terminal for Emergency Resolution.");
+        } else {
+            draw_text(_mw_x + 30, _mw_y + 85, "* DEFEAT: Squadron forced to withdraw from the theater.");
+            draw_text(_mw_x + 30, _mw_y + 110, "* Emergency med-evac: Lead pilot admitted to ICU (2 days).");
+            draw_text(_mw_x + 30, _mw_y + 135, "* Deployed pilot morale reduced by -20.");
+        }
     }
     // Pass B: Compact Post-Battle Ace Banter in AAR
     var _aar_banter = "";
@@ -1068,8 +1110,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         }
     }
     if (_aar_banter != "") {
+        var _banter_y = _mw_y + ((_is_win && _is_siege_aar) ? (_has_pows ? 308 : 290) : 285);
         draw_set_color(make_color_rgb(255, 220, 110));
-        draw_text_ext(_mw_x + 30, _mw_y + 285, "ACE COMM // " + _aar_banter, 18, _mw_w - 60);
+        draw_text_ext(_mw_x + 30, _banter_y, "ACE COMM // " + _aar_banter, 18, _mw_w - 60);
     }
 
     var _btn_p_w = _is_prologue_aar ? 420 : 300;
@@ -1137,7 +1180,10 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                     if (_is_win && (variable_struct_get(_ctx, "is_crisis_intercept") ?? false) && instance_exists(obj_GameManager)) {
                         obj_GameManager.resolve_active_crisis_victory();
                     }
-                    if (!is_undefined(_t)) {
+                    if ((_ctx[$ "is_flagship_siege"] ?? false) == true && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "resolve_flagship_siege_outcome")) {
+                        obj_GameManager.resolve_flagship_siege_outcome(_is_win, _ctx.controlling_faction);
+                    }
+                    if (!is_undefined(_t) && !(_ctx[$ "is_flagship_siege"] ?? false)) {
                         if (_is_win) {
                             var _prev_fac = _t.controlling_faction;
                             _t.controlling_faction = "pmc";
@@ -1463,12 +1509,17 @@ if (deployment_deck_active) {
     var _rtb_hov = (_mx >= _rtb_x && _mx <= _rtb_x + _rtb_w && _my >= _rtb_y && _my <= _rtb_y + _rtb_h);
     if (_rtb_hov && _click) {
         deployment_deck_active = false;
-        if (room_exists(rm_hq_terminal)) {
+        if (is_flagship_siege_battle) {
+            siege_retreat_toast_timer = 150;
+            scr_audio_play_ui("cancel");
+            add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
+        } else if (room_exists(rm_hq_terminal)) {
+            if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
             room_goto(rm_hq_terminal);
             exit;
         }
     }
-    scr_draw_snes_button(_rtb_x, _rtb_y, _rtb_w, _rtb_h, "[RTB: RETREAT]", _rtb_hov, false, make_color_rgb(230, 110, 50));
+    scr_draw_snes_button(_rtb_x, _rtb_y, _rtb_w, _rtb_h, is_flagship_siege_battle ? "[SIEGE: LOCKED]" : "[RTB: RETREAT]", _rtb_hov, false, make_color_rgb(230, 110, 50));
 
     // COLUMN 1: UNIT SLOTS (x: _deck_x + 16, w: 270)
     var _col1_x = _deck_x + 16;
