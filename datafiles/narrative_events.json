@@ -372,5 +372,43 @@
         }
       ]
     }
+  ],
+  "galactic_intel_wire": [
+    {
+      "id": "wire_hephaestus_pd_flak",
+      "topic": "FLAGSHIP_SIEGE",
+      "faction_scope": "multi",
+      "headline": "INTEL WIRE: USN-X HEPHAESTUS EXTERIOR HULL REINFORCED -- PD FLAK TURRETS CALIBRATED FOR MULTI-WAVE SIEGE DEFENSE."
+    },
+    {
+      "id": "wire_hephaestus_20t_attrition",
+      "topic": "FLAGSHIP_SIEGE",
+      "faction_scope": "terran",
+      "headline": "SIEGE BRIEF: COALITION WARGAMES WARN BOARDING WAVES BROKEN AT TURN 20 IF HEPHAESTUS OUTER FLAK GRID HOLDS."
+    },
+    {
+      "id": "wire_twin_attack_doctrine",
+      "topic": "TWIN_ATTACK",
+      "faction_scope": "colony",
+      "headline": "TACTICAL DOCTRINE: COLONY WINGMEN FIELD SYNCHRONIZED TWIN ATTACK MANEUVERS WITH 35% ARMOR-PIERCING SALVOS."
+    },
+    {
+      "id": "wire_shared_sortie_synergy",
+      "topic": "TWIN_ATTACK",
+      "faction_scope": "multi",
+      "headline": "SORTIE TELEMETRY: VETERAN WINGMAN BONDS ENABLE COMBINED-FIRE STRIKES ACROSS ADJACENT HEX FORMATIONS."
+    },
+    {
+      "id": "wire_counter_hegemony_summit",
+      "topic": "COUNTER_HEGEMONY_BLOC",
+      "faction_scope": "zaibatsu",
+      "headline": "SOL DIPLOMACY: ZAIBATSU AND COLONY ENVOYS DRAFT MULTI-POLAR DETERRENCE ACCORD AGAINST TERRAN EMBARGOES."
+    },
+    {
+      "id": "wire_rim_balance_of_power",
+      "topic": "COUNTER_HEGEMONY_BLOC",
+      "faction_scope": "syndicate",
+      "headline": "INTEL WIRE: OUTER RIM CARTELS FORM COUNTER-HEGEMONY BLOC TO BLOCKADE SUPERPOWER MONOPOLY ON HE-3 LANES."
+    }
   ]
 }

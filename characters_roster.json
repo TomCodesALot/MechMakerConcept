@@ -16148,6 +16148,60 @@
       "line_a_to_b": "I know those temple ports, Ren. Renzo used the same needle on me before I walked out. Stop fighting his war.",
       "line_b_to_a": "Directive override active, Jin Takahashi-Chen. Do not speak to me of names before Null-07... my head is splitting.",
       "context": "combat_clash"
+    },
+    {
+      "pair_id": "banter_vance_node0",
+      "char_id_a": "char_terran_vance",
+      "char_id_b": "char_martian_node0",
+      "relationship_tag": "SIEGE_DEFENSE_PROTOCOL",
+      "line_a_to_b": "The USN-X Hephaestus hull eats orbital raids for breakfast. Twenty turns of PD Flak will turn your Consensus waves to slag.",
+      "line_b_to_a": "Point-defense saturation peaks at cycle twenty, General. My THS-01 boarding wave calculates three blind arcs along your dorsal spine.",
+      "context": "combat_clash"
+    },
+    {
+      "pair_id": "banter_torval_cassian",
+      "char_id_a": "pilot_syndicate_apex_chimera_dread",
+      "char_id_b": "char_colony_cassian",
+      "relationship_tag": "HEPHAESTUS_HULL_BREACH",
+      "line_a_to_b": "Look at that bloated Hephaestus hull! Four Chimera rail-arms will peel its PD flak turrets right off before wave three hits!",
+      "line_b_to_a": "Only a scavenger mistakes a flagship fortress for drifting salvage, Torval. Those flak batteries break boarding waves in seconds.",
+      "context": "combat_clash"
+    },
+    {
+      "pair_id": "banter_sorren_elysium",
+      "char_id_a": "pilot_colony_sorren",
+      "char_id_b": "pilot_colony_elysium_zero",
+      "relationship_tag": "TWIN_STRIKE_WINGMEN",
+      "line_a_to_b": "Elysium, lock wingman telemetry on my parallax vector. Two sorties beside you, and our Twin Attack threads any armor plate.",
+      "line_b_to_a": "On your mark, Ghost! I will blind their scopes with my OCX-15 wake -- punch your rail needle right through the gap!",
+      "context": "allied_sortie"
+    },
+    {
+      "pair_id": "banter_cole_jin",
+      "char_id_a": "pilot_terran_cole",
+      "char_id_b": "pilot_indep_transhuman_nomad_jin",
+      "relationship_tag": "COMBINED_FIRE_BOND",
+      "line_a_to_b": "Stack on my GHA-07 shield, Jin. After all these shared sorties, we sync our Twin Attack on a single breath -- pin and cleave!",
+      "line_b_to_a": "Thirty-five percent armor pierce isn't luck, Breaker. Hold their guard with your buckler and my monoblade finishes the cut.",
+      "context": "allied_sortie"
+    },
+    {
+      "pair_id": "banter_zhao_kuroda",
+      "char_id_a": "char_colony_helmut_zhao",
+      "char_id_b": "char_zaibatsu_shiro_kuroda",
+      "relationship_tag": "COUNTER_HEGEMONY_PACT",
+      "line_a_to_b": "You poached my daughter into corporate black, Kuroda. Yet without a multi-polar bloc, Earth's hegemony starves every orbital lane.",
+      "line_b_to_a": "Sentiment is costly, Admiral. Sign the Counter-Hegemony freight accord and our Zaibatsu vaults break Terran embargoes tonight.",
+      "context": "strategic_parley"
+    },
+    {
+      "pair_id": "banter_nadia_jackal",
+      "char_id_a": "pilot_syndicate_nadia",
+      "char_id_b": "pilot_syndicate_jackal",
+      "relationship_tag": "CARTEL_DETERRENCE_BLOC",
+      "line_a_to_b": "Let the Terran senators and megacorps cry about balance of power! Our Rim bloc owns the slag lanes and nobody taxes Depot 9.",
+      "line_b_to_a": "Damn straight, Spark. When one empire tries to swallow Sol whole, the Jackal pack and your thermite torches keep 'em honest!",
+      "context": "allied_sortie"
     }
   ]
 }
