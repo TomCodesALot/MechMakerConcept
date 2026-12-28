@@ -28,6 +28,10 @@
 | `A-002` | P1 | `OPEN` | `objects/obj_BattleManager/Draw_64.gml` | Verify SRW Twin Attack `[T] TWIN ATTACK` tooltip & Dual Cut-In banner spacing alongside Map 24 Flagship Siege Hull Defense HUD (`PD Flak` / Wave 1–3 indicator) so zero panels collide. |
 | `A-003` | P2 | `OPEN` | `objects/obj_HQTerminal/Draw_64.gml`, `scripts/scr_save_system/scr_save_system.gml` | Enrich Title/Load screen save-slot cards with compact metadata preview (Turn, Era, Credits, Difficulty Preset) read safely via `try/catch` from `pmc_save_slot_*.json`. |
 | `A-004` | P2 | `OPEN` | `objects/obj_BattleManager/Step_0.gml`, `objects/obj_HQTerminal/Step_0.gml` | Add Quick-Controls overlay (`[F1]` or `[H]` help card) summarizing HQ tabs, Combat hotkeys (`M`/`A`/`T`/`B`/`O`/`U`/`ESC`), and Flagship Siege commands. |
+| `A-005` | P0 | `OPEN` | `objects/obj_BattleManager/Create_0.gml` (`L2770`, `L2969`, `L6481-6483`) | Fix `BEAM_AMPLIFIER` `wpn_dmg_bonus` unit mismatch: lines `2969` (`+20`) & `2770` (`+15`) write integer percentages while `L6482` multiplies `_raw_dmg * (1.0 + _atk.wpn_dmg_bonus)` (`21.0x` player / `16.0x` hostile damage instead of `1.20x` / `1.15x`, vs fractional `0.15`/`0.35` everywhere else). Change to `+0.20` / `+0.15` (and restrict to beam/energy if intended). |
+| `A-006` | P1 | `OPEN` | `objects/obj_BattleManager/Create_0.gml` (`L4588-4738`, `L5961`, `L5968`, `L5974`) | Wire `sensor_acc_bonus` (Scraping the Barrel `-15%` at `L5974`, Cyber Pilots `+12%` at `L5961`) and `evade_bonus` (Cyber Vanguard `+25` at `L5968`) into `calculate_hit_chance()`; currently both fields are never read in hit-rate math. |
+| `A-007` | P1 | `OPEN` | `objects/obj_BattleManager/Create_0.gml` (`L5073-5179`, `L6470-6557`) | Port Era-0 MS Supremacy (`1.85x` vs `veh_`, `0.40x` from `veh_`), `KINETIC_RICOCHET` deflect (`ricochet_bonus` / elite armor), `wpn_dmg_bonus`, alloy passives, and `spirit_valor` into `resolve_combat_impact()` so `AUTO_SIM` & `duels_enabled=false` match `start_battle_cinematic()`. |
+| `A-008` | P2 | `OPEN` | `objects/obj_BattleManager/Create_0.gml` (`L4898-4979`, `L5663-5667`, `L8243-8249`) | Tune Map 24 Flagship Siege early-Era IRONMAN wave overlap (`process_flagship_siege_turn_step` spawns W2/W3 at T2/T3 even if prior waves remain -> `10.3%` HP in E1 IRONMAN w/ Tier-1 Hephaestus vs `58.5%` in E4) & evaluate requiring wingman AP `>= 2` (or `1.45x` mult) on SRW Twin Attack (`+120.6%-138.0%` vs 2 separate hits on Ouroboros). |
 
 ---
 
@@ -49,7 +53,7 @@
 | Ticket ID | Priority | Status | Target Files | Description & Acceptance Criteria |
 |---|---|---|---|---|
 | `C-001` | P1 | `OPEN` | `docs/73_autonomous_polish_backlog.md`, `docs/69_automation_run_log.md` | Run Blind-Tester static/UX audit (`casual`, `skipper`, `visual`, `combat`) on recent Flagship Siege (`5a89060`/`ae4f587`) and Wave 3 (`add847f`) strings/screens; file any concrete file/line fixes as new `A-xxx` tickets above. |
-| `C-002` | P1 | `OPEN` | `tools/sim_difficulty_balance.py`, `docs/69_automation_run_log.md` | Extend headless Turn 1 -> Era 4 -> NG+ balance sim to include Map 24 Flagship Siege 3-wave attrition & SRW Twin Attack DPS across `STORY` / `STANDARD` / `IRONMAN`; file tuning tickets (`A-xxx`) if any preset drifts. |
+| `C-002` | P1 | `DONE:[Machine-C]` | `tools/sim_difficulty_balance.py`, `docs/69_automation_run_log.md` | Extend headless Turn 1 -> Era 4 -> NG+ balance sim to include Map 24 Flagship Siege 3-wave attrition & SRW Twin Attack DPS across `STORY` / `STANDARD` / `IRONMAN`; file tuning tickets (`A-xxx`) if any preset drifts. |
 | `C-003` | P2 | `OPEN` | `datafiles/` | Expand living-world lore: add 4–6 Galactic Intel Wire headlines & Ace Pilot banter lines reacting to Flagship Siege defenses, SRW Twin Attacks, and Counter-Hegemony Blocs (follow `narrative-designer.md`, zero GML math edits). |
 
 ---
