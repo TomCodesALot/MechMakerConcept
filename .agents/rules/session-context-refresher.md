@@ -1,10 +1,21 @@
+---
+trigger: always_on
+---
+
 # SESSION CONTEXT REFRESHER & PROJECT CONTINUITY RULE
 
 * You are working on **MechMakerConcept: Iron Vanguard**, a retro 16-bit mecha tactical RPG and PMC management simulation in GameMaker Studio 2 (Modern GML).
-* **Cross-PC Migration Handover**:
-  * Because conversation history and agent brains are stored locally per machine, whenever resuming work or starting a new session on any computer, you must always inspect:
-    `docs/65_session_refresher_active_work_and_migration_handover.md`
-  * This document contains the full active state, recent architectural decisions, test harnesses, and next tasks.
+* **Cross-PC Migration Handover & 3-Machine Auto-Sync (MANDATORY ON EVERY NEW CHAT):**
+  * Because conversation history and agent brains are stored locally per machine, whenever starting a new session or pulling from `origin/master` on **any** machine, you MUST inspect:
+    1. `docs/65_session_refresher_active_work_and_migration_handover.md` (latest HEAD & active roadmap)
+    2. `docs/71_multi_machine_agents_and_automations_registry.md` (v2.0 — 3-Machine `[Machine-A]` / `[Machine-B]` / `[Machine-C]` lane ownership & staggered schedules)
+    3. `docs/73_autonomous_polish_backlog.md` (shared 3-machine ticket queue)
+  * **Proactive Machine Identification & Automation Clarity (Message the User Automatically):**
+    * We run **3 concurrent machines** with non-overlapping file lanes so they never collide on `master`:
+      - **`[Machine-A]`** (`/home/tom/Documents/MechMakerConcept` — Primary Linux): **`:00` / `:30` ET** — Owns GML/UI/Combat/Proton QA (`objects/*.gml`, `scripts/*.gml`, `tools/test_*.py`, `docs/65`, Nightly Co-Dev Zip). Enable ONLY: `overnight-ui-layout-polisher` (`3:00 AM`), `morning-handover-digest` (`6:30 AM`), `evening-ticket-fixer-qa` (`9:00 PM`, optional), `nightly-qa-codev-zip` (`11:00 PM`).
+      - **`[Machine-B]`** (`/home/tom/GameMakerProjects/MechMakerConcept` — Secondary Linux): **`:20` ET** — Owns Visual Art/Sprites/Portraits/Backdrops (`sprites/`, `docs/art_showcase/`, `docs/67`, sprite `.yyp` additions). Enable ONLY: `overnight-gba-art-sprint` (`1:20 AM`), `early-morning-gba-art-sprint` (`5:20 AM`), `wave-a-gba-art-retool` (`9:20 AM`).
+      - **`[Machine-C]`** (Third Machine): **`:40` ET** — Owns Blind-Tester Audits, Balance/Economy Sims & Living Lore (`datafiles/`, `tools/sim_*.py`, filing `[LANE-A]`/`[LANE-B]` tickets into `docs/73`; NEVER edits `.gml` or `sprites/`). Enable ONLY: `midday-combat-balance-audit` (`11:40 AM`), `daily-economy-pacing-audit` (`1:40 PM`), `daily-lore-dialogue-expansion` (`4:40 PM`), `daily-blind-tester-sweep` (`7:40 PM`).
+    * Whenever you start a fresh chat on **Machine A** or **Machine C** (or any machine whose `~/.gemini/config/sidecars/` isn't yet aligned to `docs/71` v2.0), **proactively tell the user** which machine role this PC has, list the exact automations that belong to this machine (and which ones to leave disabled), and offer to create/update them right away with `<automation-card>` tags!
 
 ### Core Architectural Directives to Strictly Maintain:
 1. **The 3 Grounded Foundry Templates (Unarmed Base Frames)**:

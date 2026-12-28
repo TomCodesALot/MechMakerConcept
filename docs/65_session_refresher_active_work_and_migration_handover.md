@@ -9,6 +9,14 @@
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
+> [!IMPORTANT]
+> **3-Machine Autonomous Polish Setup (`docs/71` v2.0 + `docs/73` Backlog — Active Now):**
+> Because chat history does NOT transfer across PCs, **every AI session on Machine A, B, or C MUST proactively confirm this machine's role & automations to the user on first sync** (also enforced via `always_on` rule `.agents/rules/session-context-refresher.md`):
+> - **`[Machine-A]`** (`/home/tom/Documents/MechMakerConcept`, `:00/:30 ET`): GML/UI/Combat/Proton QA + Morning Digest + Nightly Zip (`[LANE-A]` in `docs/73`).
+> - **`[Machine-B]`** (`/home/tom/GameMakerProjects/MechMakerConcept`, `:20 ET`): Visual Art, Sprites, Portraits & Showcases (`[LANE-B]` in `docs/73`) — **Enable ONLY**: `overnight-gba-art-sprint` (1:20 AM), `early-morning-gba-art-sprint` (5:20 AM), `wave-a-gba-art-retool` (9:20 AM).
+> - **`[Machine-C]`** (Third PC, `:40 ET`): Blind-Tester Audits, Balance/Economy Sims & Living Lore (`[LANE-C]` in `docs/73`, files `A-xxx`/`B-xxx` tickets, never edits `.gml`/`sprites/`).
+> - See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 for exact schedules and sidecar configs!
+
 ### ✅ Just Shipped & Pushed to `origin/master` (`d534a15` .. `5a89060` + Live Proton Hardening)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
    * Upgraded `ZX-M03 Muramasa` (`spr_ms_muramasa_idle`) to a `160×160` 100% Original-IP GBA Super Robot Taisen sprite and exported its `2×` animated `.gif` & `.png` showcase assets to `docs/art_showcase/zaibatsu/`.
