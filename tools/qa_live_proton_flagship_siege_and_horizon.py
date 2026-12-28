@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -104,8 +105,42 @@ def run_cmd(cmd, env=None):
 
 
 def kill_lingering_runner():
-    subprocess.run("pkill -9 -f '[R]unner.exe' || true", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(0.8)
+    self_pid = os.getpid()
+    parent_pid = os.getppid()
+    killed = False
+    for pid_str in os.listdir("/proc"):
+        if not pid_str.isdigit():
+            continue
+        pid = int(pid_str)
+        if pid in (self_pid, parent_pid):
+            continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                raw = f.read()
+            with open(f"/proc/{pid}/comm", "r", encoding="utf-8", errors="ignore") as f:
+                comm = f.read().strip()
+        except OSError:
+            continue
+        args = [a for a in raw.decode("utf-8", errors="ignore").split("\0") if a]
+        if not args and comm.lower() != "runner.exe":
+            continue
+        exe_base = args[0].replace("\\", "/").rsplit("/", 1)[-1].lower() if args else ""
+        is_runner = (
+            comm.lower() == "runner.exe"
+            or exe_base == "runner.exe"
+            or (
+                "preloader" in exe_base
+                and any(a.replace("\\", "/").rsplit("/", 1)[-1].lower() == "runner.exe" for a in args)
+            )
+        )
+        if is_runner:
+            try:
+                os.kill(pid, signal.SIGKILL)
+                killed = True
+            except OSError:
+                pass
+    if killed:
+        time.sleep(0.8)
 
 
 def backup_appdata():
@@ -814,17 +849,60 @@ def check_edge_hits(im, geom, gx_list, gy, pred):
     return hits
 
 
-def detect_aar_state(im, geom):
+def check_vert_edge_hits(im, geom, gx, gy_list, pred):
+    hits = 0
+    for gy in gy_list:
+        for dx in (-1, 0, 1):
+            c = sample_gui_pixel(im, geom, gx + dx, gy)
+            if pred(c):
+                hits += 1
+                break
+    return hits
+
+
+def detect_aar_geometry(im, geom):
     xs = list(range(380, 990, 40))
-    # AAR modal is centered 680x440 -> x: 343..1023, y: 164..604
-    green_hits = check_edge_hits(im, geom, xs, 164, lambda c: c[1] >= 180 and c[0] <= 75 and c[2] <= 75)
-    red_hits = check_edge_hits(im, geom, xs, 164, lambda c: c[0] >= 180 and c[1] <= 75 and c[2] <= 75)
-    btn_green = check_edge_hits(im, geom, [560, 620, 683, 740, 800], 524, lambda c: c[1] >= 170 and c[0] <= 120)
-    if green_hits >= len(xs) // 2 and btn_green >= 3:
-        return "VICTORY_AAR"
-    if red_hits >= len(xs) // 2 and btn_green >= 3:
-        return "DEFEAT_AAR"
-    return None
+    side_ys = list(range(260, 541, 20))
+    is_green = lambda c: c[1] >= 180 and c[0] <= 75 and c[2] <= 75
+    is_red = lambda c: c[0] >= 180 and c[1] <= 75 and c[2] <= 75
+
+    # Evaluate bottom border (y=600..668) + left/right borders (x=343, x=1023 across y=260..540)
+    # so a top-edge [LIVE COMMS] red radio banner (~y=153) cannot misclassify VICTORY_AAR as DEFEAT_AAR.
+    g_left = check_vert_edge_hits(im, geom, 343, side_ys, is_green)
+    g_right = check_vert_edge_hits(im, geom, 1023, side_ys, is_green)
+    r_left = check_vert_edge_hits(im, geom, 343, side_ys, is_red)
+    r_right = check_vert_edge_hits(im, geom, 1023, side_ys, is_red)
+
+    candidate_bot_ys = [604, 614, 615] + [y for y in range(598, 668, 2) if y not in (604, 614, 615)]
+    for bot_y in candidate_bot_ys:
+        g_bot = check_edge_hits(im, geom, xs, bot_y, is_green)
+        r_bot = check_edge_hits(im, geom, xs, bot_y, is_red)
+        g_ok = g_bot >= len(xs) // 2 and (g_left >= len(side_ys) // 2 or g_right >= len(side_ys) // 2)
+        r_ok = r_bot >= len(xs) // 2 and (r_left >= len(side_ys) // 2 or r_right >= len(side_ys) // 2)
+        if not g_ok and not r_ok:
+            continue
+
+        top_y = max(80, GUI_H - bot_y)
+        btn_y_min = max(510, top_y + 350)
+        btn_y_max = min(GUI_H - 44, bot_y - 44)
+        for by in range(btn_y_min, btn_y_max + 1, 2):
+            btn_green = check_edge_hits(im, geom, [560, 620, 683, 740, 800], by, lambda c: c[1] >= 170 and c[0] <= 120)
+            if btn_green >= 3:
+                g_score = g_bot + g_left + g_right
+                r_score = r_bot + r_left + r_right
+                state = "VICTORY_AAR" if (g_ok and g_score >= r_score) else "DEFEAT_AAR"
+                return state, min(GUI_H - 24, by + 22)
+    return None, None
+
+
+def detect_aar_state(im, geom):
+    state, _ = detect_aar_geometry(im, geom)
+    return state
+
+
+def find_aar_proceed_y(im, geom, default_y=546):
+    _, btn_cy = detect_aar_geometry(im, geom)
+    return btn_cy if btn_cy is not None else default_y
 
 
 def has_red_alert_modal(im, geom):
@@ -946,8 +1024,8 @@ def run_live_suite():
             click_gui(win_id, geom, 210, 275, "War Map: Cascadia (Faction A MP Rollout)", env, post_delay=0.5)
             capture_screenshot(win_id, "04_scen_a_faction_rollout_dossier", env)
 
-            # Click Dossier PHASE X/3 badge -> (1286, 136)
-            click_gui(win_id, geom, 1286, 136, "Dossier: PHASE X/3 Horizon Badge", env, post_delay=0.6)
+            # Click Dossier PHASE X/3 badge -> (1286, 153)
+            click_gui(win_id, geom, 1286, 153, "Dossier: PHASE X/3 Horizon Badge", env, post_delay=0.6)
             im_horizon = capture_screenshot(win_id, "05_scen_a_campaign_horizon", env)
             assert has_war_ledger_modal(im_horizon, geom), "War Ledger modal did not open on PHASE X/3 badge click!"
 
@@ -997,6 +1075,7 @@ def run_live_suite():
             press_key(win_id, "u", "Engage AUTO_SIM [U]", env, post_delay=0.5)
 
             aar_state = None
+            im_aar_b = None
             t_start = time.time()
             poll_idx = 0
             while time.time() - t_start < 90:
@@ -1005,12 +1084,14 @@ def run_live_suite():
                 im_poll = capture_screenshot(win_id, f"13_scen_b_autosim_poll_{poll_idx:02d}", env)
                 aar_state = detect_aar_state(im_poll, geom)
                 if aar_state is not None:
+                    im_aar_b = im_poll
                     break
             assert aar_state == "VICTORY_AAR", f"Scenario B expected VICTORY_AAR, got {aar_state}"
-            capture_screenshot(win_id, "14_scen_b_victory_aar", env)
+            im_aar_b = capture_screenshot(win_id, "14_scen_b_victory_aar", env)
 
-            # Dismiss Victory AAR -> return to HQ
-            click_gui(win_id, geom, 683, 546, "Victory AAR: Return to HQ", env, post_delay=2.0)
+            # Dismiss Victory AAR -> return to HQ (supports 440px & dynamic >=460px Siege AAR)
+            aar_b_y = find_aar_proceed_y(im_aar_b, geom, default_y=566)
+            click_gui(win_id, geom, 683, aar_b_y, "Victory AAR: Return to HQ", env, post_delay=2.0)
             im_ret_hq = capture_screenshot(win_id, "15_scen_b_return_hq", env)
             assert has_debrief_modal(im_ret_hq, geom), "Expected debrief_modal_open on HQ return after Victory AAR!"
 
@@ -1055,9 +1136,10 @@ def run_live_suite():
                 if aar_c is not None:
                     break
             assert aar_c == "DEFEAT_AAR", f"Scenario C expected DEFEAT_AAR, got {aar_c}"
-            capture_screenshot(win_id, "19_scen_c_defeat_aar", env)
+            im_aar_c = capture_screenshot(win_id, "19_scen_c_defeat_aar", env)
 
-            click_gui(win_id, geom, 683, 546, "Defeat AAR: Return to HQ", env, post_delay=2.0)
+            aar_c_y = find_aar_proceed_y(im_aar_c, geom, default_y=546)
+            click_gui(win_id, geom, 683, aar_c_y, "Defeat AAR: Return to HQ", env, post_delay=2.0)
             im_gameover = capture_screenshot(win_id, "20_scen_c_foundry_captured_gameover", env)
             assert has_game_over_modal(im_gameover, geom), "FOUNDRY CAPTURED // GAME OVER modal did not appear!"
             assert not has_debrief_modal(im_gameover, geom), "debrief_modal_open must be suppressed during Game Over!"
@@ -1117,6 +1199,27 @@ def run_live_suite():
         restore_appdata()
 
 
+def configure_runtime_paths(game_win=None, runner_exe=None):
+    global RUNNER_EXE, GAME_WIN_WINPATH, GAME_WIN_LINUXPATH
+    if runner_exe:
+        RUNNER_EXE = runner_exe
+    if game_win:
+        if game_win.startswith("/"):
+            GAME_WIN_LINUXPATH = game_win
+            if "/pfx/drive_c/" in game_win:
+                rel = game_win.split("/pfx/drive_c/", 1)[1].replace("/", "\\")
+                GAME_WIN_WINPATH = f"C:\\{rel}"
+            else:
+                GAME_WIN_WINPATH = "Z:" + game_win.replace("/", "\\")
+        else:
+            GAME_WIN_WINPATH = game_win
+            if game_win[:3].lower() == "c:\\":
+                rel = game_win[3:].replace("\\", "/")
+                GAME_WIN_LINUXPATH = os.path.join(STEAM_COMPAT_DATA, "pfx/drive_c", rel)
+            elif game_win[:2].lower() == "z:":
+                GAME_WIN_LINUXPATH = game_win[2:].replace("\\", "/")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Live Proton QA harness for Map 24 Flagship Siege & Campaign Horizon.")
     parser.add_argument(
@@ -1124,7 +1227,18 @@ def main():
         action="store_true",
         help="Validate fixture generation & backup/restore only without launching Runner.exe.",
     )
+    parser.add_argument(
+        "--game-win",
+        default=None,
+        help="Optional override path (Linux or Wine/Windows) to compiled MechMakerConcept.win.",
+    )
+    parser.add_argument(
+        "--runner-exe",
+        default=None,
+        help="Optional override path to GameMaker Windows Runner.exe.",
+    )
     args = parser.parse_args()
+    configure_runtime_paths(game_win=args.game_win, runner_exe=args.runner_exe)
     if args.smoke_fixtures:
         backup_appdata()
         try:

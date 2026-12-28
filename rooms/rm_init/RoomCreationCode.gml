@@ -1,7 +1,13 @@
 audio_master_gain(0.0);
-var _log_f = file_text_open_append("boot_log.txt");
-file_text_write_string(_log_f, "[BOOT] rm_init RoomCreationCode started!\n");
-file_text_close(_log_f);
+try {
+    var _log_f = file_text_open_append("boot_log.txt");
+    if (_log_f != -1) {
+        file_text_write_string(_log_f, "[BOOT] rm_init RoomCreationCode started!\n");
+        file_text_close(_log_f);
+    }
+} catch (_log_ex) {
+    show_debug_message("[rm_init] boot_log.txt write skipped: " + string(_log_ex));
+}
 /// @description rm_init Room Creation Code
 // Bootstrap core manager singletons and transition to rm_hq_terminal
 
@@ -57,6 +63,12 @@ if (instance_exists(obj_GameManager)) {
 show_debug_message("[rm_init] Core managers initialized. Transitioning to rm_hq_terminal...");
 room_goto(rm_hq_terminal);
 
-var _log_f2 = file_text_open_append("boot_log.txt");
-file_text_write_string(_log_f2, "[BOOT] rm_init finished, room_goto(rm_hq_terminal) called!\n");
-file_text_close(_log_f2);
+try {
+    var _log_f2 = file_text_open_append("boot_log.txt");
+    if (_log_f2 != -1) {
+        file_text_write_string(_log_f2, "[BOOT] rm_init finished, room_goto(rm_hq_terminal) called!\n");
+        file_text_close(_log_f2);
+    }
+} catch (_log_ex2) {
+    show_debug_message("[rm_init] boot_log.txt close write skipped: " + string(_log_ex2));
+}

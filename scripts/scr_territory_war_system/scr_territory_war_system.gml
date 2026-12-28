@@ -27,7 +27,7 @@ function scr_init_territory_database() {
         controlling_faction: "pmc", // Player starting headquarters & charter port!
         starting_faction: "pmc",
         is_unlocked: true,
-        daily_credits: 48000,
+        daily_credits: 22000,
         material_type: "composite",
         daily_materials: 22,
         defense_rating: 80,

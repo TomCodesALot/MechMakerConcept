@@ -319,4 +319,74 @@ assert ai_blk_m is not None and "is_ace_overdrive_ready(_ai_u)" in ai_blk_m.grou
 
 print("[PASS] 11. Ace Fantasy Combat (10 Skill Effects, Overdrive, 2-Hex Aura, Livery, Cross-Banter, Apex Boss Init, Gate 2 Guards) verified.")
 
+# 12. Operation Clean Crucible & Iron Vanguard 1.0 RC2 Combat Regressions (A-004..A-008, A-010, A-018, A-021)
+# A-004: Combat [F1] / [? HELP] Quick-Controls Overlay
+assert "show_help_modal = false;" in create_gml, "A-004: show_help_modal must initialize to false in obj_BattleManager/Create_0.gml"
+assert "show_help_modal" in draw64_gml and "[? HELP]" in draw64_gml, "A-004: [? HELP] button & modal missing in obj_BattleManager/Draw_64.gml"
+assert "vk_f1" in bm_step_gml and "show_help_modal" in bm_step_gml, "A-004: [F1] / [ESC] show_help_modal handler missing in obj_BattleManager/Step_0.gml"
+f1_pos = bm_step_gml.find("keyboard_check_pressed(vk_f1)")
+retreat_esc_pos = bm_step_gml.find("state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)")
+assert f1_pos != -1 and retreat_esc_pos != -1 and f1_pos < retreat_esc_pos, (
+    "A-004: show_help_modal [F1]/[ESC] close must run BEFORE retreat-on-ESC in obj_BattleManager/Step_0.gml"
+)
+
+# A-005: BEAM_AMPLIFIER fractional beam_dmg_bonus & wpn_dmg_bonus accumulation
+assert "beam_dmg_bonus" in create_gml and "+ 0.15" in create_gml and "+ 0.20" in create_gml, (
+    "A-005: BEAM_AMPLIFIER must grant fractional beam_dmg_bonus (+0.15 / +0.20)"
+)
+assert 'wpn_dmg_bonus") ?? 0) + 15' not in create_gml and 'wpn_dmg_bonus") ?? 0) + 20' not in create_gml, (
+    "A-005: Integer +15 / +20 wpn_dmg_bonus bug must not return"
+)
+assert '(variable_struct_get(_au, "wpn_dmg_bonus") ?? 0) + _dm.wpn_dmg_bonus' in create_gml, (
+    "A-005: Component wpn_dmg_bonus must accumulate onto alloy bonuses"
+)
+
+# A-006: sensor_acc_bonus & evade_bonus in calculate_hit_chance()
+calc_hit_body = _extract_gml_fn(create_gml, "calculate_hit_chance")
+assert calc_hit_body is not None and "sensor_acc_bonus" in calc_hit_body and "evade_bonus" in calc_hit_body, (
+    "A-006: calculate_hit_chance() must wire sensor_acc_bonus and evade_bonus"
+)
+
+# A-007: resolve_combat_impact() parity with start_battle_cinematic()
+rci_body = _extract_gml_fn(create_gml, "resolve_combat_impact")
+assert rci_body is not None
+for _r_tok in ("1.85", "0.40", "ricochet_bonus", "beam_dmg_bonus", "spirit_valor", "1.15"):
+    assert _r_tok in rci_body, f"A-007: resolve_combat_impact() missing parity modifier '{_r_tok}'"
+
+# A-008 & A-010: Twin Attack wingman AP >= 2, heat deduction, weapon auto-select, Clash log
+assert '(_wing[$ "current_ap"] ?? 0) < 2' in twin_fn_body and "is_overheated" in twin_fn_body, (
+    "A-008/A-010: get_twin_attack_partner() must enforce wingman current_ap >= 2 and !is_overheated"
+)
+assert "_twin_wing.current_ap = max(0," in start_body and "_twin_wing.current_heat" in start_body, (
+    "A-008/A-010: start_battle_cinematic() must deduct wingman AP and heat"
+)
+assert 'Unavailable: " + _tw_fail_msg' in rcp_body and 'Unavailable: " + (_twin_chk.reason' not in rcp_body, (
+    "A-010: resolve_clash_prompt('TWIN') must never print 'Unavailable: READY.'"
+)
+assert "twin_attack_armed" in bm_step_gml and "ap_cost" in bm_step_gml, (
+    "A-010: obj_BattleManager/Step_0.gml must auto-select affordable/in-range weapon when Twin Attack arms/fires"
+)
+
+# A-018: [R] solely reorganizes stack; Reset Camera moved to [Z]/vk_home; clash_prompt_enabled toggle
+cam_reset_m = re.search(r'if\s*\([^\n]*ord\("Z"\)[^\n]*vk_home[^\n]*\)\s*\{[^}]*select_unit\(', bm_step_gml, re.DOTALL)
+assert cam_reset_m is not None, "A-018: Camera reset must be bound to ord('Z') / vk_home"
+r_reorg_m = re.search(r'keyboard_check_pressed\(ord\("R"\)\)[^\n]*reorganize_stack\(', bm_step_gml)
+assert r_reorg_m is not None and "ord(\"R\")" not in bm_step_gml[:bm_step_gml.find("case COMBAT_STATE.PLAYER_PHASE:")], (
+    "A-018: [R] must solely invoke reorganize_stack() and must not reset camera"
+)
+assert "clash_prompt_enabled = false;" in create_gml, "A-018: clash_prompt_enabled must default to false in Create_0.gml"
+assert "clash_prompt_enabled) {" in bm_step_gml, "A-018: Step_0.gml must gate COMBAT_STATE.CLASH_PROMPT on clash_prompt_enabled"
+assert "CLASH PROMPT:" in draw64_gml, "A-018: Settings Tab 1 must expose CLASH PROMPT toggle"
+
+# A-021: Ace Overdrive [G] hotkey, gated badge, and Step_0 twin_ui_hovered computation
+assert 'ord("G")' in bm_step_gml and "trigger_ace_active_skill" in bm_step_gml, (
+    "A-021: [G] Ace Overdrive hotkey missing in obj_BattleManager/Step_0.gml"
+)
+assert "twin_ui_hovered" in bm_step_gml, "A-021: twin_ui_hovered must be computed in obj_BattleManager/Step_0.gml"
+assert "[OD:" in draw64_gml and "is_ace_overdrive_ready(_cur_u)" in draw64_gml, (
+    "A-021: Active status HUD must gate overdrive badge on is_ace_overdrive_ready() and show [OD: XT]"
+)
+
+print("[PASS] 12. RC2 Combat Regressions (A-004..A-008, A-010, A-018, A-021) verified.")
+
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

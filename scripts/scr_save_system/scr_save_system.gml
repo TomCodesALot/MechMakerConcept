@@ -92,7 +92,16 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 blueprint_weakness_bonuses: (variable_instance_exists(obj_GameManager, "blueprint_weakness_bonuses") ? obj_GameManager.blueprint_weakness_bonuses : {}),
                 first_mobile_suit_deployed: (variable_instance_exists(obj_GameManager, "first_mobile_suit_deployed") ? obj_GameManager.first_mobile_suit_deployed : false),
                 reverse_engineering_unlocked: (variable_instance_exists(obj_GameManager, "reverse_engineering_unlocked") ? obj_GameManager.reverse_engineering_unlocked : false),
-                reverse_engineering_progress: (variable_instance_exists(obj_GameManager, "reverse_engineering_progress") ? obj_GameManager.reverse_engineering_progress : { corp_vhi: 0.0, corp_aod: 0.0, corp_rust: 0.0, corp_hats: 0.0 })
+                reverse_engineering_progress: (variable_instance_exists(obj_GameManager, "reverse_engineering_progress") ? obj_GameManager.reverse_engineering_progress : { corp_vhi: 0.0, corp_aod: 0.0, corp_rust: 0.0, corp_hats: 0.0 }),
+                story_episodes_seen: (variable_instance_exists(obj_GameManager, "story_episodes_seen") && is_struct(obj_GameManager.story_episodes_seen) ? obj_GameManager.story_episodes_seen : {}),
+                pending_ultimatum: (variable_instance_exists(obj_GameManager, "pending_ultimatum") ? obj_GameManager.pending_ultimatum : undefined),
+                pending_poaching_offer: (variable_instance_exists(obj_GameManager, "pending_poaching_offer") ? obj_GameManager.pending_poaching_offer : undefined),
+                pending_sector_defense: (variable_instance_exists(obj_GameManager, "pending_sector_defense") ? obj_GameManager.pending_sector_defense : undefined),
+                pending_raid: (variable_instance_exists(obj_GameManager, "pending_raid") ? obj_GameManager.pending_raid : undefined),
+                active_event_popup: (variable_instance_exists(obj_GameManager, "active_event_popup") ? obj_GameManager.active_event_popup : undefined),
+                pending_crisis_modal: (variable_instance_exists(obj_GameManager, "pending_crisis_modal") ? obj_GameManager.pending_crisis_modal : false),
+                pending_memorial_wake: (variable_instance_exists(obj_GameManager, "pending_memorial_wake") ? obj_GameManager.pending_memorial_wake : undefined),
+                show_campaign_victory_modal: (variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") ? obj_GameManager.show_campaign_victory_modal : false)
             };
         }
 
@@ -395,7 +404,9 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "alloy_spec_tenders") && is_array(_gs.alloy_spec_tenders)) obj_GameManager.alloy_spec_tenders = _gs.alloy_spec_tenders;
             if (variable_struct_exists(_gs, "command_feed") && is_array(_gs.command_feed)) obj_GameManager.command_feed = _gs.command_feed;
             if (variable_struct_exists(_gs, "active_faction_crisis") && is_struct(_gs.active_faction_crisis)) obj_GameManager.active_faction_crisis = _gs.active_faction_crisis;
+            else obj_GameManager.active_faction_crisis = undefined;
             if (variable_struct_exists(_gs, "resolved_faction_crises") && is_struct(_gs.resolved_faction_crises)) obj_GameManager.resolved_faction_crises = _gs.resolved_faction_crises;
+            else obj_GameManager.resolved_faction_crises = {};
             if (variable_struct_exists(_gs, "cyber_vanguard_active")) obj_GameManager.cyber_vanguard_active = _gs.cyber_vanguard_active;
             if (variable_struct_exists(_gs, "cyber_pilots_unlocked")) obj_GameManager.cyber_pilots_unlocked = _gs.cyber_pilots_unlocked;
             if (variable_struct_exists(_gs, "salvaged_ace_parts") && is_array(_gs.salvaged_ace_parts)) obj_GameManager.salvaged_ace_parts = _gs.salvaged_ace_parts;
@@ -443,6 +454,51 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_GameManager.reverse_engineering_progress = _gs.reverse_engineering_progress;
             } else {
                 obj_GameManager.reverse_engineering_progress = { corp_vhi: 0.0, corp_aod: 0.0, corp_rust: 0.0, corp_hats: 0.0 };
+            }
+            if (variable_struct_exists(_gs, "story_episodes_seen") && is_struct(_gs.story_episodes_seen)) {
+                obj_GameManager.story_episodes_seen = _gs.story_episodes_seen;
+            } else {
+                obj_GameManager.story_episodes_seen = {};
+            }
+            if (variable_struct_exists(_gs, "pending_ultimatum") && is_struct(_gs.pending_ultimatum)) {
+                obj_GameManager.pending_ultimatum = _gs.pending_ultimatum;
+            } else {
+                obj_GameManager.pending_ultimatum = undefined;
+            }
+            if (variable_struct_exists(_gs, "pending_poaching_offer") && is_struct(_gs.pending_poaching_offer)) {
+                obj_GameManager.pending_poaching_offer = _gs.pending_poaching_offer;
+            } else {
+                obj_GameManager.pending_poaching_offer = undefined;
+            }
+            if (variable_struct_exists(_gs, "pending_sector_defense") && is_struct(_gs.pending_sector_defense)) {
+                obj_GameManager.pending_sector_defense = _gs.pending_sector_defense;
+            } else {
+                obj_GameManager.pending_sector_defense = undefined;
+            }
+            if (variable_struct_exists(_gs, "pending_raid") && is_struct(_gs.pending_raid)) {
+                obj_GameManager.pending_raid = _gs.pending_raid;
+            } else {
+                obj_GameManager.pending_raid = undefined;
+            }
+            if (variable_struct_exists(_gs, "active_event_popup") && is_struct(_gs.active_event_popup)) {
+                obj_GameManager.active_event_popup = _gs.active_event_popup;
+            } else {
+                obj_GameManager.active_event_popup = undefined;
+            }
+            if (variable_struct_exists(_gs, "pending_crisis_modal")) {
+                obj_GameManager.pending_crisis_modal = bool(_gs.pending_crisis_modal);
+            } else {
+                obj_GameManager.pending_crisis_modal = false;
+            }
+            if (variable_struct_exists(_gs, "pending_memorial_wake") && is_struct(_gs.pending_memorial_wake)) {
+                obj_GameManager.pending_memorial_wake = _gs.pending_memorial_wake;
+            } else {
+                obj_GameManager.pending_memorial_wake = undefined;
+            }
+            if (variable_struct_exists(_gs, "show_campaign_victory_modal")) {
+                obj_GameManager.show_campaign_victory_modal = bool(_gs.show_campaign_victory_modal);
+            } else {
+                obj_GameManager.show_campaign_victory_modal = false;
             }
             if (obj_GameManager.timeline_era >= 4) obj_GameManager.timeline_era_name = "ERA IV: APEX CRISIS & ARCHEOTECH";
             else if (obj_GameManager.timeline_era == 3) obj_GameManager.timeline_era_name = "ERA III: TOTAL STRATEGIC WAR";

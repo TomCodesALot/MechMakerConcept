@@ -27,7 +27,7 @@ last_win_h = -1;
 active_tab = 3; // Default to Strategic War Room Centerpiece (Gihren's Greed Style)              // 0 = R&D Lab, 1 = Factory Floor, 2 = Contracts, 3 = War Map
 show_advanced_ops = false; // Streamlined 3-Deck Core Loop vs Full 6-Deck Ops
 title_has_save = (file_exists("pmc_save_slot_1.json") || file_exists("pmc_save_slot_2.json") || file_exists("pmc_save_slot_3.json") || file_exists("pmc_autosave.json"));
-show_boot_continue_modal = (title_has_save && instance_exists(obj_GameManager) && !obj_GameManager.has_completed_intro && !obj_GameManager.has_completed_dossier);
+show_boot_continue_modal = false; // Superseded by Title Screen [CONTINUE / LOAD CAMPAIGN SLOT]
 title_difficulty_idx = 1; // 0 = STORY, 1 = MERCENARY STANDARD, 2 = ACE IRONMAN
 save_modal_mode = "";     // "" | "SAVE" | "LOAD"
 save_slot_cache = [];
@@ -342,13 +342,58 @@ show_toast = function(_msg, _col = c_white) {
 };
 scr_show_toast = show_toast;
 
-// 3. Alert Ticker Feed (docs/09_ui_ux_flow.md)
-alerts_feed = [
-    "TERRAN HIGH COMMAND: Fortification contract awarded for Sector 4 defense line.",
-    "OUTER COLONIES INTEL: High-spec fusion core prototypes sought by ace vanguard pilots.",
-    "SYNDICATE COMMS: Black market smugglers offering synthetic flux for unlogged munitions.",
-    "TACTICAL ALERT: Pirate reconnaissance sighted near Asteroid Belt mining claims."
-];
+// 3. Alert Ticker Feed (docs/09_ui_ux_flow.md & A-012 Galactic Intel Wire Ingestion)
+var _sanitize_wire_ascii = function(_raw_s) {
+    var _s = string(_raw_s);
+    var _out = "";
+    var _n = string_length(_s);
+    for (var _si = 1; _si <= _n; _si++) {
+        var _ch = string_char_at(_s, _si);
+        var _o = ord(_ch);
+        if (_o == 8212 || _o == 8211) {
+            _out += "--";
+        } else if (_o >= 32 && _o <= 126) {
+            _out += _ch;
+        } else {
+            _out += " ";
+        }
+    }
+    _out = string_replace_all(_out, "/" + "/", "-");
+    return string_trim(_out);
+};
+
+alerts_feed = [];
+if (instance_exists(obj_GameManager)) {
+    if (variable_instance_exists(obj_GameManager, "galactic_intel_wire") && is_array(obj_GameManager.galactic_intel_wire)) {
+        for (var _wi = 0; _wi < array_length(obj_GameManager.galactic_intel_wire); _wi++) {
+            var _witem = obj_GameManager.galactic_intel_wire[_wi];
+            var _wh = is_struct(_witem) ? string(variable_struct_get(_witem, "headline") ?? "") : string(_witem);
+            _wh = _sanitize_wire_ascii(_wh);
+            if (_wh != "") array_push(alerts_feed, _wh);
+        }
+    }
+    if (variable_instance_exists(obj_GameManager, "narrative_events_list") && is_array(obj_GameManager.narrative_events_list)) {
+        var _ev_added = 0;
+        for (var _ei = 0; _ei < array_length(obj_GameManager.narrative_events_list) && _ev_added < 2; _ei++) {
+            var _ev_it = obj_GameManager.narrative_events_list[_ei];
+            if (!is_struct(_ev_it)) continue;
+            var _et = _sanitize_wire_ascii(string(variable_struct_get(_ev_it, "title") ?? ""));
+            var _es = _sanitize_wire_ascii(string(variable_struct_get(_ev_it, "sender") ?? ""));
+            if (_et != "") {
+                var _eh = (_es != "") ? (_es + ": " + _et) : _et;
+                if (string_length(_eh) > 118) _eh = string_copy(_eh, 1, 115) + "...";
+                array_push(alerts_feed, _eh);
+                _ev_added++;
+            }
+        }
+    }
+}
+if (array_length(alerts_feed) == 0) {
+    alerts_feed = [
+        "SOL WIRE: Superpowers competing to modernize frontline forces with Mobile Suit contracts.",
+        "USN-X HEPHAESTUS: Smelt custom alloys in the Crucible and deploy prototypes from Hangar Bay."
+    ];
+}
 alert_index = 0;
 alert_timer = 0;
 
@@ -386,8 +431,9 @@ crucible_batch = {
     mat_tritium: 0
 };
 
-// Schedule 1-Style Refinery, 4 Quench Baths, Dopant Slot & Thermal Quench Minigame State
+// Schedule 1-Style Refinery, 4 Quench Baths, Furnace Mode, Dopant Slot & Thermal Quench Minigame State
 crucible_process_method = "OIL_QUENCH"; // OIL_QUENCH, CRYO_LN2, PLASMA_ANNEAL, MAGNETIC_PULSE
+crucible_furnace_mode = "ARC_SMELT";    // ARC_SMELT, VACUUM_INDUCTION, PLASMA_SINTERING, CRYO_QUENCH
 crucible_dopant_id = "";
 crucible_dopant_label = "";
 crucible_dopant_col = make_color_rgb(100, 225, 255);
@@ -577,8 +623,22 @@ crucible_execute_synthesis = function() {
         return;
     }
 
-    var _q_yield = 1 + max(0, quench_bonus_yield);
+    var _fmode = variable_instance_exists(id, "crucible_furnace_mode") ? crucible_furnace_mode : "ARC_SMELT";
+    var _furnace_mult = 1.0;
+    if (_fmode == "VACUUM_INDUCTION") {
+        _furnace_mult = 1.08;
+        volatility_meter = max(0.0, volatility_meter - 15.0);
+    } else if (_fmode == "PLASMA_SINTERING") {
+        _furnace_mult = 1.12;
+    } else if (_fmode == "CRYO_QUENCH") {
+        _furnace_mult = 1.06;
+    }
+
     var _q_grd = (is_string(quench_last_grade) && quench_last_grade != "") ? quench_last_grade : "A";
+    if (_fmode == "CRYO_QUENCH" && (_q_grd == "B" || _q_grd == "C")) {
+        _q_grd = "A";
+    }
+    var _q_yield = 1 + max(0, quench_bonus_yield) + ((_fmode == "PLASMA_SINTERING" && _q_grd == "S") ? 1 : 0);
 
     // Recipe 1: Vanguard Composite Plating (only when no Rare Element Dopant is injected!)
     // 2 Tungsten, 1 Silica-Carbon | Temp 2200°C - 2500°C | Pressure < 1200 PSI
@@ -691,11 +751,11 @@ crucible_execute_synthesis = function() {
         }
     }
 
-    // 5. Procedural Combinatorial Metallurgy Engine (Quench Baths + Rare Element Dopants + 5-Tier Forge Upgrades!)
+    // 5. Procedural Combinatorial Metallurgy Engine (Quench Baths + Furnace Mode + Rare Element Dopants + 5-Tier Forge Upgrades!)
     var _ft_syn = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
     var _dop_boost = (_ft_syn >= 3 && crucible_dopant_id != "") ? 1.25 : 1.0;
     var _lv5_boost = (_ft_syn >= 5) ? 1.15 : 1.0;
-    var _pmult = refinery_purity_mult * quench_bonus_mult * _dop_boost * _lv5_boost;
+    var _pmult = refinery_purity_mult * quench_bonus_mult * _dop_boost * _lv5_boost * _furnace_mult;
     var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, _pmult, crucible_dopant_id);
     if (_discovery.is_failure) {
         crucible_shake = 18.0;
@@ -712,8 +772,8 @@ crucible_execute_synthesis = function() {
         quench_fx_timer = 34;
         quench_fx_mode = crucible_process_method;
         var _is_brand_new = scr_alloy_codex_register_discovery(_discovery);
-        scr_audio_play_crucible_quench(crucible_process_method, quench_last_grade, _is_brand_new);
-        var _yield_qty = 1 + quench_bonus_yield;
+        scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _is_brand_new);
+        var _yield_qty = _q_yield;
         obj_GameManager.add_alloy(_discovery.code, _yield_qty);
         // Consume loaded raw materials & dopant, then reset chamber Temp/PSI cleanly after pour
         crucible_batch.mat_tungsten = 0;
@@ -726,14 +786,14 @@ crucible_execute_synthesis = function() {
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         chamber_glow_alpha = 0.0;
-        crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, quench_last_grade, _discovery.primary_trait + " | " + _discovery.field_verdict);
+        crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, _q_grd, _discovery.primary_trait + " | " + _discovery.field_verdict);
         if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
             obj_GameManager.has_calibrated_foundry = true;
             obj_GameManager.advance_tutorial_step();
         }
-        if (_is_brand_new || quench_last_grade == "S") {
+        if (_is_brand_new || _q_grd == "S") {
             alloy_spec_modal = {
-                alloy_id: _discovery.code, name: _discovery.name, grade: quench_last_grade, qty: _yield_qty,
+                alloy_id: _discovery.code, name: _discovery.name, grade: _q_grd, qty: _yield_qty,
                 armor_hp: _discovery.armor_hp, thermal_rate: _discovery.thermal_rate,
                 density_g_cm3: _discovery.density_g_cm3, superconductivity: _discovery.superconductivity,
                 primary_trait: _discovery.primary_trait, field_verdict: _discovery.field_verdict,
@@ -742,7 +802,7 @@ crucible_execute_synthesis = function() {
             alloy_rename_active = false;
             alloy_rename_buf = _discovery.name;
         }
-        show_toast("FORGED [" + quench_last_grade + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.primary_trait + ")", c_lime);
+        show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.primary_trait + ")", c_lime);
         quench_bonus_mult = 1.0;
         quench_bonus_yield = 0;
         return;
@@ -880,6 +940,10 @@ crucible_resolve_quench = function() {
         quench_last_grade = crucible_overclock_enabled ? "C" : "B";
         quench_bonus_mult = crucible_overclock_enabled ? 0.90 : 1.0;
         quench_bonus_yield = 0;
+    }
+    if (variable_instance_exists(id, "crucible_furnace_mode") && crucible_furnace_mode == "CRYO_QUENCH" && (quench_last_grade == "B" || quench_last_grade == "C")) {
+        quench_last_grade = "A";
+        quench_bonus_mult = max(quench_bonus_mult, 1.10);
     }
     var _prev_batch = {
         mat_tungsten: crucible_batch.mat_tungsten,

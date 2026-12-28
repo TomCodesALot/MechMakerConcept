@@ -155,7 +155,19 @@ if (deployment_deck_active) {
     exit;
 }
 
-// 4c. Global Retreat Shortcut to HQ Terminal (ESC cancels Settings/Modes first; only retreats in PLAYER_PHASE!)
+// 4c. Global Help / Settings / Retreat Shortcuts (ESC cancels Help/Settings/Modes first; only retreats in PLAYER_PHASE!)
+if (keyboard_check_pressed(vk_f1)) {
+    show_help_modal = !show_help_modal;
+    scr_audio_play_ui("click");
+    exit;
+}
+if (show_help_modal) {
+    if (keyboard_check_pressed(vk_escape)) {
+        show_help_modal = false;
+        scr_audio_play_ui("cancel");
+    }
+    exit;
+}
 if (keyboard_check_pressed(vk_f2)) {
     show_settings_modal = !show_settings_modal;
     scr_audio_play_ui("click");
@@ -217,8 +229,8 @@ if (is_dragging) {
 if (mouse_wheel_up()) zoom_target = clamp(zoom_target + 0.08, 0.60, 1.35);
 if (mouse_wheel_down()) zoom_target = clamp(zoom_target - 0.08, 0.60, 1.35);
 
-// Reset Camera Key [R]
-if (keyboard_check_pressed(ord("R"))) {
+// Reset Camera Key [Z] / [HOME]
+if (keyboard_check_pressed(ord("Z")) || keyboard_check_pressed(vk_home)) {
     select_unit(selected_unit_idx);
 }
 
@@ -284,8 +296,34 @@ hover_r = screen_to_iso_row(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 
 // Check if mouse is hovering over interactive HUD regions (Responsive to live _gw/_gh & stack_drawer_x)
 var _cur_gh = display_get_gui_height();
+twin_ui_hovered = false;
+var _step_cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+var _step_modal_open = show_settings_modal || show_help_modal || deployment_deck_active || (state == COMBAT_STATE.CLASH_PROMPT) || (state == COMBAT_STATE.VICTORY_AAR) || (state == COMBAT_STATE.DEFEAT_AAR) || (state == COMBAT_STATE.NEMESIS_INCURSION) || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
+if (!_step_modal_open && _step_cur_u != undefined && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+    var _step_act_x = 20;
+    var _step_act_y = _cur_gh - 60;
+    var _step_act_w = min(1016, stack_drawer_x - 32);
+    var _step_drawer_open = (combat_tactics_open || spirit_tray_open);
+    var _step_help_y = _step_drawer_open ? (_step_act_y - 92) : (_step_act_y - 24);
+    var _step_tw_y = _step_help_y - 34;
+    var _step_tw_h = 28;
+    var _step_twin = get_twin_attack_partner(_step_cur_u);
+    if (_step_twin.eligible && !is_undefined(_step_twin.partner)) {
+        var _step_tw_w = min(460, _step_act_w);
+        if (_gui_mx >= _step_act_x && _gui_mx <= _step_act_x + _step_tw_w && _gui_my >= _step_tw_y && _gui_my <= _step_tw_y + _step_tw_h) {
+            twin_ui_hovered = true;
+        }
+    }
+    if (_step_cur_u.team == "ALLIED" && is_ace_overdrive_ready(_step_cur_u)) {
+        var _step_od_x = (_step_twin.eligible && !is_undefined(_step_twin.partner)) ? (_step_act_x + min(460, _step_act_w) + 8) : _step_act_x;
+        var _step_od_w = min(250, (_step_act_x + _step_act_w) - _step_od_x);
+        if (_step_od_w >= 120 && _gui_mx >= _step_od_x && _gui_mx <= _step_od_x + _step_od_w && _gui_my >= _step_tw_y && _gui_my <= _step_tw_y + _step_tw_h) {
+            twin_ui_hovered = true;
+        }
+    }
+}
 var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 156 : 88;
-var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24) || (variable_instance_exists(id, "twin_ui_hovered") && twin_ui_hovered);
+var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24) || twin_ui_hovered;
 
 // Snappy 1-Click Combat Stance Hotkey [X] (cycles VOLLEY -> CHARGE -> DEFEND)
 if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("X"))) {
@@ -297,12 +335,27 @@ if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || st
 }
 
 // SRW Twin / Combo Team Attack Hotkey [T]
-if (!show_settings_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("T"))) {
+if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("T"))) {
     var _tw_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
     var _tw_res = (!is_undefined(_tw_u)) ? get_twin_attack_partner(_tw_u) : { eligible: false, partner: undefined, reason: "No active unit" };
     if (_tw_res.eligible) {
         twin_attack_armed = !twin_attack_armed;
         if (twin_attack_armed) {
+            if (is_array(_tw_u.weapons) && array_length(_tw_u.weapons) > 0) {
+                var _tw_cur_w = (selected_weapon >= 0 && selected_weapon < array_length(_tw_u.weapons)) ? _tw_u.weapons[selected_weapon] : undefined;
+                if (is_undefined(_tw_cur_w) || _tw_u.current_ap < _tw_cur_w.ap_cost) {
+                    var _best_arm_wi = -1;
+                    var _best_arm_dmg = -1;
+                    for (var _awi = 0; _awi < array_length(_tw_u.weapons); _awi++) {
+                        var _cand_aw = _tw_u.weapons[_awi];
+                        if (is_struct(_cand_aw) && _tw_u.current_ap >= _cand_aw.ap_cost && _cand_aw.damage > _best_arm_dmg) {
+                            _best_arm_dmg = _cand_aw.damage;
+                            _best_arm_wi = _awi;
+                        }
+                    }
+                    if (_best_arm_wi != -1) selected_weapon = _best_arm_wi;
+                }
+            }
             state = COMBAT_STATE.TARGET_MODE;
             scr_audio_play_ui("confirm");
             add_log("[TWIN ATTACK ARMED] Synced w/ " + _tw_res.partner.callsign + " (-35 SP) - click an enemy in range!");
@@ -314,6 +367,20 @@ if (!show_settings_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMB
         twin_attack_armed = false;
         scr_audio_play_ui("cancel");
         add_log("[TWIN ATTACK] Unavailable: " + _tw_res.reason);
+    }
+}
+
+// Direct Ace Overdrive Hotkey [G]
+if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("G"))) {
+    var _od_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+    if (!is_undefined(_od_u) && _od_u.team == "ALLIED" && is_ace_overdrive_ready(_od_u)) {
+        trigger_ace_active_skill(_od_u);
+        combat_tactics_open = false;
+        spirit_tray_open = false;
+        exit;
+    } else {
+        scr_audio_play_ui("cancel");
+        add_log("[ACE OVERDRIVE] Requires an Allied Ace at Will >= 120 or Hull <= 40% (1/Battle).");
     }
 }
 
@@ -447,7 +514,10 @@ switch (state) {
         }
         if (keyboard_check_pressed(ord("U"))) {
             auto_combat_enabled = !auto_combat_enabled;
-            if (auto_combat_enabled) state = COMBAT_STATE.AUTO_SIM;
+            if (auto_combat_enabled) {
+                auto_sim_step_count = 0;
+                state = COMBAT_STATE.AUTO_SIM;
+            }
             scr_audio_play_ui("confirm");
             add_log("[AUTO-COMBAT] Autonomous Battle Simulation: " + (auto_combat_enabled ? "ENGAGED" : "DISENGAGED"));
         }
@@ -594,6 +664,30 @@ switch (state) {
                 var _target = units[u];
                 if (_target.team == "HOSTILE" && !_target.is_destroyed && _target.grid_c == hover_c && _target.grid_r == hover_r) {
                     var _dist = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, _target.grid_c, _target.grid_r);
+                    if (twin_attack_armed) {
+                        var _cur_eff_max = _w.range_max + max(0, _cur_u.elev - _target.elev);
+                        var _tgt_is_air_tw = (variable_struct_exists(_target, "is_aircraft") && _target.is_aircraft) || (variable_struct_get(_target, "move_type") == "aero");
+                        var _atk_is_air_tw = (variable_struct_exists(_cur_u, "is_aircraft") && _cur_u.is_aircraft) || (variable_struct_get(_cur_u, "move_type") == "aero");
+                        var _cur_air_bad = (_w.proj_type == "MELEE" && _tgt_is_air_tw && !_atk_is_air_tw);
+                        if (_dist < _w.range_min || _dist > _cur_eff_max || _cur_u.current_ap < _w.ap_cost || _cur_air_bad) {
+                            var _best_tw_wi = -1;
+                            var _best_tw_dmg = -1;
+                            for (var _tw_wi = 0; _tw_wi < array_length(_cur_u.weapons); _tw_wi++) {
+                                var _cw_tw = _cur_u.weapons[_tw_wi];
+                                if (!is_struct(_cw_tw) || _cur_u.current_ap < _cw_tw.ap_cost) continue;
+                                if (_cw_tw.proj_type == "MELEE" && _tgt_is_air_tw && !_atk_is_air_tw) continue;
+                                var _cw_max = _cw_tw.range_max + max(0, _cur_u.elev - _target.elev);
+                                if (_dist >= _cw_tw.range_min && _dist <= _cw_max && _cw_tw.damage > _best_tw_dmg) {
+                                    _best_tw_dmg = _cw_tw.damage;
+                                    _best_tw_wi = _tw_wi;
+                                }
+                            }
+                            if (_best_tw_wi != -1) {
+                                selected_weapon = _best_tw_wi;
+                                _w = _cur_u.weapons[selected_weapon];
+                            }
+                        }
+                    }
 
                     var _eff_max_w_range = _w.range_max + max(0, _cur_u.elev - _target.elev);
                     if (_dist >= _w.range_min && _dist <= _eff_max_w_range) {
@@ -618,7 +712,12 @@ switch (state) {
                             exit;
                         }
                         open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
-                        resolve_clash_prompt(selected_combat_stance);
+                        if (variable_instance_exists(id, "clash_prompt_enabled") && clash_prompt_enabled) {
+                            clash_prompt.just_opened = true;
+                            state = COMBAT_STATE.CLASH_PROMPT;
+                        } else {
+                            resolve_clash_prompt(selected_combat_stance);
+                        }
                         exit;
                     }
                 }
@@ -1281,7 +1380,8 @@ switch (state) {
                     spawn_combat_projectile(_h_atk, _low_ally, _w);
                     state = COMBAT_STATE.ATTACK_EXECUTION;
                 }
-                if (irandom(5) == 0) {
+                auto_sim_step_count = (auto_sim_step_count + 1) mod 5;
+                if (auto_sim_step_count == 0) {
                     turn_number++;
                     if (process_flagship_siege_turn_step()) exit;
                 }

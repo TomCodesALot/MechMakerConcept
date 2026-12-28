@@ -17,7 +17,7 @@ funds = 100000;         // Current Credits (Cr) - Balanced PMC Seed Capital (100
 alloy_patent_royalties = 0;
 licensed_faction_alloy_traits = { faction_a: [], faction_b: [], faction_c: [], faction_d: [] };
 alloy_spec_tenders = [
-    { id: "t_terran_armor", fac_id: "faction_a", fac_lbl: "TERRAN",   title: "HEAVY GLACIS TENDER: Armor >= 1400 + KINETIC_RICOCHET (3x)",   req_trait: "KINETIC_RICOCHET",      req_qty: 3, pay: 165000, rep: 18, bonus_dopant: "mat_076_os", done: false },
+    { id: "t_terran_armor", fac_id: "faction_a", fac_lbl: "TERRAN",   title: "HEAVY GLACIS TENDER: Armor >= 1450 + KINETIC_RICOCHET (3x)",   req_trait: "KINETIC_RICOCHET",      req_qty: 3, pay: 165000, rep: 18, bonus_dopant: "mat_076_os", done: false },
     { id: "t_colony_light", fac_id: "faction_b", fac_lbl: "COLONY",   title: "ZERO-G VERNIER TENDER: Density <= 4.5 + FEATHERWEIGHT (3x)",  req_trait: "FEATHERWEIGHT_VERNIER", req_qty: 3, pay: 145000, rep: 18, bonus_dopant: "mat_002_he", done: false },
     { id: "t_zai_beam",     fac_id: "faction_d", fac_lbl: "ZAIBATSU", title: "BEAM-CORE TENDER: Supercon >= 1.15 + BEAM_AMPLIFIER (3x)",    req_trait: "BEAM_AMPLIFIER",        req_qty: 3, pay: 195000, rep: 18, bonus_dopant: "mat_060_nd", done: false }
 ];
@@ -156,6 +156,51 @@ pilot_add_xp = function(_pilot_id, _xp_gain) {
     }
 };
 
+/// @function create_event_pilot(_pdata)
+/// @description Normalizes a narrative event pilot payload into a full roster pilot struct.
+create_event_pilot = function(_pdata) {
+    var _src = is_struct(_pdata) ? _pdata : {};
+    var _uid = "pilot_evt_" + string(current_turn) + "_" + string(array_length(facilities.roster_pilots)) + "_" + string(irandom(9999));
+    var _has_acc = variable_struct_exists(_src, "accuracy") && is_numeric(_src.accuracy);
+    var _has_cstat = variable_struct_exists(_src, "combat_stat") && is_numeric(_src.combat_stat);
+    var _acc = _has_acc ? _src.accuracy : (_has_cstat ? clamp(60 + _src.combat_stat * 3, 60, 95) : 78);
+    var _ref = (variable_struct_exists(_src, "reflexes") && is_numeric(_src.reflexes)) ? _src.reflexes : 76;
+    var _mor = (variable_struct_exists(_src, "morale") && is_numeric(_src.morale)) ? _src.morale : 85;
+    var _cstat = _has_cstat ? _src.combat_stat : max(5, round(_acc / 10));
+    var _tstat = (variable_struct_exists(_src, "tactics_stat") && is_numeric(_src.tactics_stat)) ? _src.tactics_stat : max(5, round(_ref / 10));
+    var _plt = {
+        id: _uid,
+        character_id: _uid,
+        name: variable_struct_get(_src, "name") ?? "Event Mercenary Pilot",
+        callsign: variable_struct_get(_src, "callsign") ?? "MERC-1",
+        salary_daily: variable_struct_get(_src, "salary_daily") ?? 250,
+        accuracy: _acc,
+        reflexes: _ref,
+        morale: _mor,
+        combat_stat: _cstat,
+        tactics_stat: _tstat,
+        specialty: variable_struct_get(_src, "specialty") ?? "",
+        is_alive: true,
+        status: "ACTIVE",
+        is_deployed: false,
+        fatigue: 0,
+        recovery_days: 0,
+        recovery_days_left: 0,
+        combat_trauma_mode: "",
+        trauma_rehab_turns: 0,
+        has_cyber_splice: false,
+        level: 1,
+        unspent_stat_points: 0,
+        xp: variable_struct_get(_src, "xp") ?? 80,
+        kills: 0,
+        sorties: 1,
+        rank_perks: [],
+        mutated_traits: []
+    };
+    scr_pilot_ensure_stats(_plt);
+    return _plt;
+};
+
 flagship_is_in_theater = function(_theater_name) {
     if (!variable_struct_exists(flagship, "current_sphere")) return false;
     if (flagship.transit_turns_left > 0) return false; // En route, not stationed
@@ -195,6 +240,7 @@ crisis_defeated = false;
 active_crisis_boss_sortie = false;
 launch_crisis_boss_sortie = false;
 active_combat_context = undefined;
+last_battle_report = undefined;
 // Last-Stand Faction Desperation Crisis Events (Operation Iron Rain, Project Titan-Graft Cyborgs, Phobos Grey Goo, Project Blackout Kill-Switch)
 active_faction_crisis = undefined;
 resolved_faction_crises = {};
@@ -957,20 +1003,38 @@ skip_tutorial = function() {
     if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
         array_push(inventory.deployable_mechs, {
             id: "ms_salvager_starter_01",
+            blueprint_id: "bp_ms_aegis_visor_01",
+            callsign: "HEPHAESTUS-01",
             name: "MS-01 Hephaestus Prototype",
+            class: "Medium Tactical",
             chassis_type: "pmc_aegis_visor",
+            chassis_id: "pmc_aegis_visor",
+            mech_type: "pmc_aegis_visor",
+            lineage_idx: 0,
             sprite_asset: spr_ms_pmc_aegis_visor,
             alloy_id: "alloy_vanguard_comp",
             alloy_name: "Vanguard Composite",
             quality_grade: "B",
             locked_grade: "B",
-            max_hp: 760, cur_hp: 760, armor_rating: 760, speed_rating: 62, weapon_damage: 120, max_ap: 8,
-            weapons: ["wp_starter_mg_90", "wp_heat_hawk"],
+            spec_type: "PROTOTYPE",
+            propulsion_id: "prop_std_biped",
+            assigned_pilot: "Commander",
+            status: "READY",
+            current_condition_pct: 1.0,
+            max_hp: 760, cur_hp: 760,
+            armor_rating: 860,
+            power_output: 14,
+            speed: 55,
+            speed_rating: 55,
+            weapon_damage: 120,
+            max_ap: 8,
+            combat_rating: 310,
+            weapons: ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"],
             pilot_name: "Commander",
             custom_paint_color: c_white,
             kills: 0, sorties_survived: 0
         });
-        selected_sortie_indices = [0];
+        sync_sortie_ids();
     }
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.salvager_intro_active = false;
@@ -1577,9 +1641,12 @@ upgrade_forge_hardware = function() {
 count_faction_sectors = function(_fid) {
     if (!instance_exists(obj_FactionManager) || !variable_instance_exists(obj_FactionManager, "territory_database")) return 5;
     var _db = obj_FactionManager.territory_database;
+    if (!is_struct(_db)) return 5;
+    var _tkeys = variable_struct_get_names(_db);
     var _cnt = 0;
-    for (var _i = 0; _i < array_length(_db); _i++) {
-        if (_db[_i].controlling_faction == _fid) _cnt++;
+    for (var _i = 0; _i < array_length(_tkeys); _i++) {
+        var _sec = variable_struct_get(_db, _tkeys[_i]);
+        if (is_struct(_sec) && (variable_struct_get(_sec, "controlling_faction") ?? "") == _fid) _cnt++;
     }
     return _cnt;
 };
@@ -1597,9 +1664,13 @@ check_and_advance_faction_crises = function() {
         if (active_faction_crisis.id == "CRISIS_GREY_GOO") {
             active_faction_crisis.infected_count = (variable_struct_get(active_faction_crisis, "infected_count") ?? 1) + 1;
             var _db_g = obj_FactionManager.territory_database;
-            for (var _gi = 0; _gi < array_length(_db_g); _gi++) {
-                if (_db_g[_gi].region == "MARS" || _db_g[_gi].region == "SPACE") {
-                    _db_g[_gi].defense_rating = max(10, _db_g[_gi].defense_rating - 12);
+            if (is_struct(_db_g)) {
+                var _gk_g = variable_struct_get_names(_db_g);
+                for (var _gi = 0; _gi < array_length(_gk_g); _gi++) {
+                    var _sec_g = variable_struct_get(_db_g, _gk_g[_gi]);
+                    if (is_struct(_sec_g) && (_sec_g.region == "MARS" || _sec_g.region == "SPACE")) {
+                        _sec_g.defense_rating = max(10, _sec_g.defense_rating - 12);
+                    }
                 }
             }
             array_push(last_turn_events, "! GREY GOO SPREADING: Nanite tide consumed sector defenses (" + string(active_faction_crisis.turns_left) + "T until Earth Impact)!");
@@ -1614,10 +1685,14 @@ check_and_advance_faction_crises = function() {
             if (_cid == "CRISIS_SOLAR_RAY") {
                 var _db_s = obj_FactionManager.territory_database;
                 var _hits = 0;
-                for (var _si = 0; _si < array_length(_db_s) && _hits < 3; _si++) {
-                    if (_db_s[_si].region == "EARTH" && _db_s[_si].controlling_faction == "faction_a") {
-                        _db_s[_si].defense_rating = max(10, _db_s[_si].defense_rating - 45);
-                        _hits++;
+                if (is_struct(_db_s)) {
+                    var _gk_s = variable_struct_get_names(_db_s);
+                    for (var _si = 0; _si < array_length(_gk_s) && _hits < 3; _si++) {
+                        var _sec_s = variable_struct_get(_db_s, _gk_s[_si]);
+                        if (is_struct(_sec_s) && _sec_s.region == "EARTH" && _sec_s.controlling_faction == "faction_a") {
+                            _sec_s.defense_rating = max(10, _sec_s.defense_rating - 45);
+                            _hits++;
+                        }
                     }
                 }
                 array_push(last_turn_events, "!!! OPERATION IRON RAIN IMPACT !!! Outer Colony kinetic asteroids slammed into Earth Sphere citadels (-45 DEF across 3 Terran sectors)!");
@@ -1627,22 +1702,34 @@ check_and_advance_faction_crises = function() {
                 array_push(last_turn_events, "!!! PROJECT TITAN-GRAFT ONLINE !!! Terran Coalition deployed hardwired Cyborg Soldiers (+35% DMG, +25% Evade)!");
             } else if (_cid == "CRISIS_GREY_GOO") {
                 var _db_m = obj_FactionManager.territory_database;
-                for (var _mi = 0; _mi < array_length(_db_m); _mi++) {
-                    if (_db_m[_mi].region == "EARTH") _db_m[_mi].defense_rating = max(10, _db_m[_mi].defense_rating - 30);
+                if (is_struct(_db_m)) {
+                    var _gk_m = variable_struct_get_names(_db_m);
+                    for (var _mi = 0; _mi < array_length(_gk_m); _mi++) {
+                        var _sec_m = variable_struct_get(_db_m, _gk_m[_mi]);
+                        if (is_struct(_sec_m) && _sec_m.region == "EARTH") _sec_m.defense_rating = max(10, _sec_m.defense_rating - 30);
+                    }
                 }
                 funds = max(0, funds - 25000);
                 array_push(last_turn_events, "!!! PHOBOS GREY GOO BREACHED EARTH ORBIT !!! Nanite clouds ravaged Earth defenses (-30 DEF) & containment cost -25k Cr!");
                 obj_FactionManager.inflict_war_casualties("faction_a", 18.0, 140.0, false);
             } else if (_cid == "CRISIS_MOBILE_DOLL_AI") {
                 var _db_z = obj_FactionManager.territory_database;
-                for (var _zi = 0; _zi < array_length(_db_z); _zi++) {
-                    if (_db_z[_zi].controlling_faction == "faction_d") _db_z[_zi].defense_rating = min(100, _db_z[_zi].defense_rating + 35);
+                if (is_struct(_db_z)) {
+                    var _gk_z = variable_struct_get_names(_db_z);
+                    for (var _zi = 0; _zi < array_length(_gk_z); _zi++) {
+                        var _sec_z = variable_struct_get(_db_z, _gk_z[_zi]);
+                        if (is_struct(_sec_z) && _sec_z.controlling_faction == "faction_d") _sec_z.defense_rating = min(100, _sec_z.defense_rating + 35);
+                    }
                 }
                 array_push(last_turn_events, "!!! PROJECT BLACKOUT TRIGGERED !!! Zaibatsu corporate kill-switch firmware hijacked orbital grids & fortified Zaibatsu sectors!");
             } else if (_cid == "CRISIS_KESSLER_SHROUD") {
                 var _db_k = obj_FactionManager.territory_database;
-                for (var _ki = 0; _ki < array_length(_db_k); _ki++) {
-                    if (_db_k[_ki].region == "SPACE") _db_k[_ki].defense_rating = max(10, _db_k[_ki].defense_rating - 25);
+                if (is_struct(_db_k)) {
+                    var _gk_k = variable_struct_get_names(_db_k);
+                    for (var _ki = 0; _ki < array_length(_gk_k); _ki++) {
+                        var _sec_k = variable_struct_get(_db_k, _gk_k[_ki]);
+                        if (is_struct(_sec_k) && _sec_k.region == "SPACE") _sec_k.defense_rating = max(10, _sec_k.defense_rating - 25);
+                    }
                 }
                 array_push(last_turn_events, "!!! KESSLER SHROUD DETONATED !!! Orbital shrapnel belt crippled Space defenses (-25 DEF)!");
             } else if (_cid == "CRISIS_ARMS_COALITION") {
@@ -1662,7 +1749,7 @@ check_and_advance_faction_crises = function() {
     // 2. Check if any superpower dropped onto its last legs (<= 2 sectors OR Scraping the Barrel conscription!)
     var _b_desp = (count_faction_sectors("faction_b") <= 2 || obj_FactionManager.war_demographics.faction_b.conscription_lvl >= 3);
     var _a_desp = (count_faction_sectors("faction_a") <= 2 || obj_FactionManager.war_demographics.faction_a.conscription_lvl >= 3);
-    var _f_desp = ((obj_FactionManager.mars_unlocked && count_faction_sectors("faction_f") <= 2) || obj_FactionManager.war_demographics.faction_f.conscription_lvl >= 3 || current_turn >= 16);
+    var _f_desp = (obj_FactionManager.mars_unlocked && (count_faction_sectors("faction_f") <= 2 || obj_FactionManager.war_demographics.faction_f.conscription_lvl >= 3));
     var _d_desp = (count_faction_sectors("faction_d") <= 2 || obj_FactionManager.war_demographics.faction_d.conscription_lvl >= 3);
     if (!variable_struct_exists(resolved_faction_crises, "CRISIS_SOLAR_RAY") && _b_desp) {
         active_faction_crisis = {
@@ -1721,7 +1808,7 @@ check_and_advance_faction_crises = function() {
         };
         pending_crisis_modal = true;
         array_push(last_turn_events, "!!! DESPERATION CRISIS: APEX ZAIBATSU TRIGGERED PROJECT BLACKOUT CORPORATE KILL-SWITCH (4T) !!!");
-    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_KESSLER_SHROUD") && (count_faction_sectors("faction_c") <= 2 || obj_FactionManager.war_demographics.faction_c.conscription_lvl >= 3 || current_turn >= 14)) {
+    } else if (!variable_struct_exists(resolved_faction_crises, "CRISIS_KESSLER_SHROUD") && (count_faction_sectors("faction_c") <= 2 || obj_FactionManager.war_demographics.faction_c.conscription_lvl >= 3)) {
         active_faction_crisis = {
             id: "CRISIS_KESSLER_SHROUD",
             faction_id: "faction_c",
@@ -1809,10 +1896,14 @@ execute_crisis_exploit_choice = function() {
             obj_FactionManager.modify_standing("faction_a", -40);
             var _db_e = obj_FactionManager.territory_database;
             var _ec = 0;
-            for (var _ei = 0; _ei < array_length(_db_e) && _ec < 3; _ei++) {
-                if (_db_e[_ei].region == "EARTH" && _db_e[_ei].controlling_faction == "faction_a") {
-                    _db_e[_ei].defense_rating = max(10, _db_e[_ei].defense_rating - 45);
-                    _ec++;
+            if (is_struct(_db_e)) {
+                var _gk_e = variable_struct_get_names(_db_e);
+                for (var _ei = 0; _ei < array_length(_gk_e) && _ec < 3; _ei++) {
+                    var _sec_e = variable_struct_get(_db_e, _gk_e[_ei]);
+                    if (is_struct(_sec_e) && _sec_e.region == "EARTH" && _sec_e.controlling_faction == "faction_a") {
+                        _sec_e.defense_rating = max(10, _sec_e.defense_rating - 45);
+                        _ec++;
+                    }
                 }
             }
         }
@@ -2399,7 +2490,7 @@ toggle_sortie_mech = function(_mech_idx) {
 
 // 6. Base Facility Upgrades & Roster (docs/07_base_management.md)
 facilities = {
-    crucible_tier: 1,             // Tier 1: Max 3000°C, 2000 PSI; Tier 2: Max 6000°C, 10,000 PSI
+    crucible_tier: 1,             // Tier 1: Max 3000C, 2000 PSI; Tier 2: Max 6000C, 10,000 PSI
     forge_upgrade_tier: 0,        // Unified 5-Tier Forge Track (0=Derelict .. 5=Zero-G Industrial Crucible)
     containment_shielding: false, // Prevents catastrophic lab damage on breach
     assembly_lines: 1,            // Number of concurrent manufacturing bays (up to 4)
@@ -2512,22 +2603,81 @@ pending_raid = undefined;
 
 // 8. Dynamic Narrative Events Engine (docs/08_narrative_events.md)
 narrative_events_list = [];
+galactic_intel_wire = [];
 active_event_popup = undefined;
 
-load_narrative_events = function() {
-    try {
-        if (file_exists("narrative_events.json")) {
-            var _buf_ne = buffer_load("narrative_events.json");
-            var _str = buffer_read(_buf_ne, buffer_string);
-            buffer_delete(_buf_ne);
-            var _data = json_parse(_str);
-            if (is_struct(_data) && is_array(variable_struct_get(_data, "events"))) {
-                narrative_events_list = _data.events;
-                show_debug_message("[obj_GameManager] Loaded " + string(array_length(narrative_events_list)) + " narrative events.");
-            }
+sanitize_ascii_text = function(_val) {
+    var _raw = is_string(_val) ? _val : string(_val);
+    var _out = "";
+    var _len = string_length(_raw);
+    for (var _si = 1; _si <= _len; _si++) {
+        var _ch = string_char_at(_raw, _si);
+        var _o = ord(_ch);
+        if (_o <= 127) {
+            _out += _ch;
+        } else {
+            _out += "-";
         }
-    } catch (_ex) {
-        show_debug_message("[obj_GameManager] Exception loading narrative events: " + string(_ex));
+    }
+    _out = string_replace_all(_out, chr(47) + chr(47), "/ /");
+    return _out;
+};
+
+load_narrative_events = function() {
+    var _paths = ["narrative_events.json", "datafiles/narrative_events.json"];
+    for (var _pi = 0; _pi < array_length(_paths); _pi++) {
+        var _fp = _paths[_pi];
+        if (!file_exists(_fp)) continue;
+        var _buf_ne = -1;
+        try {
+            _buf_ne = buffer_load(_fp);
+            if (_buf_ne != -1) {
+                var _str = buffer_read(_buf_ne, buffer_string);
+                buffer_delete(_buf_ne);
+                _buf_ne = -1;
+                var _data = json_parse(_str);
+                if (is_struct(_data)) {
+                    var _ev_arr = variable_struct_get(_data, "events");
+                    if (is_array(_ev_arr)) {
+                        for (var _ei = 0; _ei < array_length(_ev_arr); _ei++) {
+                            var _ev = _ev_arr[_ei];
+                            if (!is_struct(_ev)) continue;
+                            if (variable_struct_exists(_ev, "title")) _ev.title = sanitize_ascii_text(_ev.title);
+                            if (variable_struct_exists(_ev, "sender")) _ev.sender = sanitize_ascii_text(_ev.sender);
+                            if (variable_struct_exists(_ev, "category")) _ev.category = sanitize_ascii_text(_ev.category);
+                            if (variable_struct_exists(_ev, "body")) _ev.body = sanitize_ascii_text(_ev.body);
+                            if (variable_struct_exists(_ev, "choices") && is_array(_ev.choices)) {
+                                for (var _ci = 0; _ci < array_length(_ev.choices); _ci++) {
+                                    var _ch = _ev.choices[_ci];
+                                    if (!is_struct(_ch)) continue;
+                                    if (variable_struct_exists(_ch, "label")) _ch.label = sanitize_ascii_text(_ch.label);
+                                    if (variable_struct_exists(_ch, "desc")) _ch.desc = sanitize_ascii_text(_ch.desc);
+                                    if (variable_struct_exists(_ch, "consequence_desc")) _ch.consequence_desc = sanitize_ascii_text(_ch.consequence_desc);
+                                }
+                            }
+                        }
+                        narrative_events_list = _ev_arr;
+                    }
+                    var _wire_arr = variable_struct_get(_data, "galactic_intel_wire");
+                    if (is_array(_wire_arr)) {
+                        for (var _wi = 0; _wi < array_length(_wire_arr); _wi++) {
+                            var _witem = _wire_arr[_wi];
+                            if (!is_struct(_witem)) continue;
+                            if (variable_struct_exists(_witem, "id")) variable_struct_set(_witem, "id", sanitize_ascii_text(variable_struct_get(_witem, "id")));
+                            if (variable_struct_exists(_witem, "topic")) _witem.topic = sanitize_ascii_text(_witem.topic);
+                            if (variable_struct_exists(_witem, "faction_scope")) _witem.faction_scope = sanitize_ascii_text(_witem.faction_scope);
+                            if (variable_struct_exists(_witem, "headline")) _witem.headline = sanitize_ascii_text(_witem.headline);
+                        }
+                        galactic_intel_wire = _wire_arr;
+                    }
+                    show_debug_message("[obj_GameManager] Loaded " + string(array_length(narrative_events_list)) + " narrative events and " + string(array_length(galactic_intel_wire)) + " intel wire entries.");
+                    return;
+                }
+            }
+        } catch (_ex) {
+            if (_buf_ne != -1 && buffer_exists(_buf_ne)) buffer_delete(_buf_ne);
+            show_debug_message("[obj_GameManager] Exception loading narrative events: " + string(_ex));
+        }
     }
 };
 load_narrative_events();
@@ -3019,7 +3169,7 @@ end_turn = function() {
                         }
                     } else {
                         _mp.active_frontline_units = min(250, (variable_struct_get(_mp, "active_frontline_units") ?? 50) + irandom_range(12, 22));
-                        var _unit_multiplier = max(1.0, _mp.active_frontline_units / 50.0);
+                        var _unit_multiplier = min(2.75, 1.0 + max(0, _mp.active_frontline_units - 50) / 115.0);
                         // Module 1: Scale royalties by Faction Territory Control % & Certified Blueprint Grade (C/B/A/S)
                         var _terr_pct = variable_struct_exists(_fm.territory_control, _t_pct_keys[fk]) ? variable_struct_get(_fm.territory_control, _t_pct_keys[fk]) : 25;
                         var _terr_mult = clamp(_terr_pct / 25.0, 0.55, 1.85);
@@ -3068,7 +3218,8 @@ end_turn = function() {
                                 array_push(last_turn_events, "! EMBARGO BLOCKADE (" + _mp.faction_name + "): Trade royalties frozen! (Activate Syndicate Smuggler Charter to bypass at 70%)");
                             }
                         }
-                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult * _diff_prof.payout_mult);
+                        var _war_roy_mult = variable_instance_exists(_fm, "get_faction_royalty_mult") ? _fm.get_faction_royalty_mult(_fid) : 1.0;
+                        var _royalty = round(_mp.royalty_per_turn * _unit_multiplier * _terr_mult * _grade_mult * _corr_mult * _audit_mult * _smug_mult * _war_roy_mult * _diff_prof.payout_mult);
                         if (_royalty > 0) {
                             funds += _royalty;
                             _mp.cumulative_royalties_paid = (variable_struct_get(_mp, "cumulative_royalties_paid") ?? 0) + _royalty;
@@ -5168,7 +5319,7 @@ evaluate_flagship_turn = function() {
 
     // 5. SIGINT Tier 5 / Shadow Panopticon: Intercept & Siphon Market Share
     var _siphon_freq = (flagship.specialization_protocol == "shadow_panopticon") ? 4 : 5;
-    if ((flagship.upgrades.sigint_tier >= 5 || flagship.specialization_protocol == "shadow_panopticon") && (turn_count % _siphon_freq == 0)) {
+    if ((flagship.upgrades.sigint_tier >= 5 || flagship.specialization_protocol == "shadow_panopticon") && (current_turn % _siphon_freq == 0)) {
         var _highest_corp = rival_corporations.corp_vhi;
         if (rival_corporations.corp_aod.market_share_pct > _highest_corp.market_share_pct) _highest_corp = rival_corporations.corp_aod;
         if (rival_corporations.corp_rust.market_share_pct > _highest_corp.market_share_pct) _highest_corp = rival_corporations.corp_rust;
@@ -5923,7 +6074,7 @@ evaluate_foundry_audit = function() {
             _bp = {
                 id: _mp.replacement_blueprint_id,
                 name: _mp.replacement_name,
-                armor_rating: (_mp.req_armor ?? 150) * 6,
+                armor_rating: round((_mp.req_armor ?? 150) * 4.5),
                 net_power: _mp.req_power ?? 10,
                 alloy_id: "alloy_vanguard_comp",
                 alloy_req: 3
@@ -5935,7 +6086,7 @@ evaluate_foundry_audit = function() {
         var _bp_heat = scr_blueprint_calc_heat_dispersion(_bp);
         var _bp_al = variable_struct_get(_bp, "alloy_id") ?? "alloy_vanguard_comp";
         var _bp_al_req = variable_struct_get(_bp, "alloy_req") ?? 3;
-        var _req_arm = (_mp.req_armor ?? 150) * 6;
+        var _req_arm = round((_mp.req_armor ?? 150) * 4.5);
         var _req_pwr = _mp.req_power ?? 10;
         var _req_heat = 25.0;
         var _ctier = variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1;
@@ -6552,6 +6703,275 @@ apply_ng_plus_legacy = function() {
         obj_HQTerminal.show_toast("NG+ LEGACY INHERITED (ALL 3 HEIRLOOMS ACTIVE)!", c_yellow);
     }
     return true;
+};
+
+reset_campaign_state = function() {
+    funds = 100000;
+    escrow_funds = 0;
+    rd_points = 0;
+    current_turn = 1;
+    current_cycle_year = 214;
+    current_cycle_day = 1;
+    timeline_era = 0;
+    timeline_era_name = "ERA 0: CONVENTIONAL STEEL & JET FUEL";
+    first_mobile_suit_deployed = false;
+    reverse_engineering_unlocked = false;
+    reverse_engineering_progress = { corp_vhi: 0.0, corp_aod: 0.0, corp_rust: 0.0, corp_hats: 0.0 };
+    difficulty_starter_bonus_applied = false;
+    total_sorties_won = 0;
+    supply_starvation = false;
+    total_fleet_upkeep_cr = 0;
+    total_fleet_tritium_burn = 0;
+    last_turn_events = [];
+    show_turn_report = false;
+    career_summary = undefined;
+
+    campaign_won = false;
+    campaign_victory_claimed = false;
+    campaign_victory_path = "";
+    campaign_victory_data = undefined;
+    pending_victory_modal = false;
+    campaign_victory_shown = false;
+    campaign_endless_mode = false;
+    show_campaign_victory_modal = false;
+    flagship_captured_game_over = false;
+    crisis_defeated = false;
+    active_crisis_boss_sortie = false;
+    launch_crisis_boss_sortie = false;
+    active_combat_context = undefined;
+    last_battle_report = undefined;
+    active_faction_crisis = undefined;
+    resolved_faction_crises = {};
+    cyber_vanguard_active = false;
+    cyber_pilots_unlocked = false;
+    pending_crisis_modal = false;
+    pending_poaching_offer = undefined;
+    pending_ultimatum = undefined;
+    pending_memorial_wake = undefined;
+    pending_raid = undefined;
+    pending_sector_defense = undefined;
+    active_event_popup = undefined;
+    ultimatum_cooldown = 0;
+
+    alloy_patent_royalties = 0;
+    licensed_faction_alloy_traits = { faction_a: [], faction_b: [], faction_c: [], faction_d: [] };
+    if (is_array(alloy_spec_tenders)) {
+        for (var _ti = 0; _ti < array_length(alloy_spec_tenders); _ti++) {
+            if (is_struct(alloy_spec_tenders[_ti])) alloy_spec_tenders[_ti].done = false;
+        }
+    }
+    command_feed = [];
+    foundry_lineage = 0;
+    has_calibrated_foundry = false;
+    foundry_variants = [];
+    certified_blueprints = [];
+    foundry_batch_queue = [];
+    chassis_salvage_progress = {};
+    unlocked_foreign_chassis = {};
+    salvaged_ace_parts = [];
+    war_bond_portfolio = [];
+    subcontract_orders = [];
+    leaked_knockoff_blueprints = [];
+    black_market_auction = undefined;
+    archeotech_cores_inventory = [];
+    pending_foundry_audit = undefined;
+    active_squad_formation = "NONE";
+    post_victory_contract_mode = "";
+    antitrust_threat_pending = false;
+    endless_contracts_completed = 0;
+    active_mutators = [];
+    ng_plus_legacy_enabled = false;
+    ng_plus_generation = 0;
+    battle_attacked_factions = [];
+    blueprint_weakness_bonuses = {};
+    story_episodes_seen = {};
+    has_seen_ep01 = false;
+    has_seen_cabin_intro = false;
+    has_seen_syndicate_standdown = false;
+    has_completed_intro = false;
+    has_completed_dossier = false;
+    has_completed_prologue = false;
+    prologue_active = false;
+    has_completed_tutorial = false;
+    tutorial_step = 0;
+    tutorial_active = true;
+    pmc_market_share_pct = 5;
+    sol_monopoly_achieved = false;
+    has_seen_era2_vn = false;
+    has_seen_era3_vn = false;
+    has_seen_era4_vn = false;
+    pmc_karma_noble = 50;
+    pmc_karma_pragmatist = 50;
+    pmc_karma_profiteer = 20;
+
+    if (is_struct(alloy_catalog)) {
+        var _ac_keys = variable_struct_get_names(alloy_catalog);
+        for (var _aci = 0; _aci < array_length(_ac_keys); _aci++) {
+            var _ack = _ac_keys[_aci];
+            var _acv = variable_struct_get(alloy_catalog, _ack);
+            if (is_struct(_acv) && (variable_struct_get(_acv, "is_custom") ?? false)) {
+                variable_struct_remove(alloy_catalog, _ack);
+            }
+        }
+    }
+
+    if (is_struct(rival_corporations)) {
+        var _rc_defs = [
+            { k: "corp_vhi",  ms: 34, h: 15, bp: 120 },
+            { k: "corp_aod",  ms: 28, h: 20, bp: 135 },
+            { k: "corp_rust", ms: 18, h: 35, bp: 45 },
+            { k: "corp_hats", ms: 20, h: 25, bp: 95 }
+        ];
+        for (var _rci = 0; _rci < array_length(_rc_defs); _rci++) {
+            var _rd = _rc_defs[_rci];
+            if (variable_struct_exists(rival_corporations, _rd.k)) {
+                var _rco = variable_struct_get(rival_corporations, _rd.k);
+                _rco.market_share_pct = _rd.ms;
+                _rco.hostility_pct = _rd.h;
+                _rco.share_price_cr = _rd.bp;
+                _rco.player_shares = 0;
+                _rco.player_equity_pct = 0.0;
+                _rco.dividend_per_turn = 0;
+                _rco.is_acquired = false;
+                _rco.controlling_interest = false;
+            }
+        }
+    }
+
+    inventory.raw_materials = {
+        mat_tungsten: 25,
+        mat_silica_carb: 40,
+        mat_syn_flux: 12,
+        mat_tritium: 8,
+        item_slag: 0
+    };
+    inventory.alloys = {
+        alloy_vanguard_comp: 12,
+        alloy_hyperion_matrix: 6,
+        alloy_aerosteel_flux: 8,
+        alloy_adamantine_carbide: 6,
+        alloy_reactive_damascus: 4,
+        alloy_tachyon_superalloy: 2,
+        alloy_lunar_aerogel: 4,
+        alloy_sol_ferrite: 4,
+        alloy_chobham_reactive: 4,
+        structural_alloys: 850,
+        avionics_components: 240,
+        rare_composites: 95
+    };
+    inventory.deployable_mechs = [];
+    selected_sortie_indices = [];
+    active_sortie_ids = [];
+
+    if (is_array(nodes)) {
+        for (var _ni = 0; _ni < array_length(nodes); _ni++) {
+            var _nd = nodes[_ni];
+            if (is_struct(_nd)) {
+                _nd.assigned_mech_id = "Unassigned";
+                _nd.assigned_pilot_name = "Unassigned";
+                _nd.status = "UNCLAIMED";
+                _nd.current_storage = {};
+            }
+        }
+    }
+
+    facilities.crucible_tier = 1;
+    facilities.forge_upgrade_tier = 0;
+    facilities.containment_shielding = false;
+    facilities.assembly_lines = 1;
+    facilities.hangar_bays = 1;
+    facilities.lab_tier = 1;
+    facilities.foundry_crucibles = 1;
+    facilities.active_fabrications = [];
+    facilities.pmc_memorial_wall = [];
+    facilities.roster_pilots = [
+        { id: "pilot_terran_vance_starter", character_id: "pilot_terran_vance_starter", name: "Lt. Marcus Vance", callsign: "VANGUARD-1", level: 1, unspent_stat_points: 0, combat_stat: 9, tactics_stat: 8, accuracy: 88, reflexes: 75, morale: 95, salary_daily: 220, is_deployed: false, status: "ACTIVE", recovery_days: 0, recovery_days_left: 0, kills: 3, sorties: 5, fatigue: 0, xp: 120, rank_perks: ["Quick Draw"], mutated_traits: [] },
+        { id: "pilot_terran_cole", character_id: "pilot_terran_cole", name: "Sgt. Sarah Cole", callsign: "DEATHBLOW", level: 1, unspent_stat_points: 0, combat_stat: 8, tactics_stat: 7, accuracy: 82, reflexes: 79, morale: 88, salary_daily: 190, is_deployed: false, status: "ACTIVE", recovery_days: 0, recovery_days_left: 0, kills: 1, sorties: 2, fatigue: 0, xp: 45, rank_perks: [], mutated_traits: [] }
+    ];
+    for (var _rpi = 0; _rpi < array_length(facilities.roster_pilots); _rpi++) {
+        scr_pilot_ensure_stats(facilities.roster_pilots[_rpi]);
+    }
+    player_pilots = facilities.roster_pilots;
+    facilities.roster_engineers = [
+        { name: "Dr. Elena Rostova", role: "Lead Metallurgist", metallurgy: 82, precision: 78, salary_daily: 180 },
+        { name: "Master Chief Travis", role: "Hydraulics Specialist", metallurgy: 70, precision: 86, salary_daily: 160 }
+    ];
+    refresh_cantina_recruits();
+
+    flagship.current_sphere = "Space";
+    flagship.current_sector_id = "space_kepler_haven";
+    flagship.destination_sphere = "";
+    flagship.transit_turns_left = 0;
+    flagship.moved_this_turn = false;
+    flagship.boarding_alert = false;
+    flagship.interception_threat = 0;
+    flagship.anim_from_sector = "";
+    flagship.anim_t = 1.0;
+    flagship.hull_hp = 8500;
+    flagship.hull_max_hp = 8500;
+    flagship.specialization_protocol = "";
+    flagship.orbital_strike_available = false;
+    flagship.orbital_strike_cooldown = 0;
+    flagship.under_siege = false;
+    flagship.siege_attacker = "";
+    flagship.siege_attacker_name = "";
+    flagship.upgrades = {
+        fabrication_tier: 1,
+        mining_tier: 1,
+        defense_tier: 1,
+        weapons_tier: 1,
+        propulsion_tier: 1,
+        pilot_suite_tier: 1,
+        sigint_tier: 1,
+        command_tier: 1
+    };
+
+    init_competitor_catalog();
+    scr_research_init();
+    ensure_wave2_state();
+    active_alloy_bounty = rotate_alloy_bounty(1);
+
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "reset_campaign_state")) {
+        obj_FactionManager.reset_campaign_state();
+    }
+    if (instance_exists(obj_NemesisManager)) {
+        obj_NemesisManager.active_nemeses = [];
+        obj_NemesisManager.prisoner_list = [];
+        obj_NemesisManager.executed_list = [];
+        scr_nemesis_init_named_rivals();
+        populate_market_from_nemesis();
+    }
+    if (instance_exists(obj_BlueprintManager)) {
+        obj_BlueprintManager.masterwork_inventory = [];
+        obj_BlueprintManager.discovered_alloy_codex = [];
+        if (variable_instance_exists(obj_BlueprintManager, "unlocked_blueprints") && is_struct(obj_BlueprintManager.unlocked_blueprints)) {
+            var _ub_keys = variable_struct_get_names(obj_BlueprintManager.unlocked_blueprints);
+            for (var _ubi = 0; _ubi < array_length(_ub_keys); _ubi++) {
+                var _ubk = _ub_keys[_ubi];
+                var _ubv = variable_struct_get(obj_BlueprintManager.unlocked_blueprints, _ubk);
+                var _is_cust = (string_pos("custom", _ubk) > 0 || string_pos("bp_cert_", _ubk) > 0 || string_pos("bp_ancestral", _ubk) > 0 || string_pos("var_pmc_", _ubk) > 0);
+                if (!_is_cust && is_struct(_ubv)) {
+                    var _bfac = variable_struct_get(_ubv, "faction_id") ?? "";
+                    if (_bfac == "player" || (variable_struct_get(_ubv, "is_custom") ?? false)) _is_cust = true;
+                }
+                if (_is_cust) {
+                    variable_struct_remove(obj_BlueprintManager.unlocked_blueprints, _ubk);
+                }
+            }
+        }
+        if (variable_instance_exists(obj_BlueprintManager, "all_blueprint_list") && is_array(obj_BlueprintManager.all_blueprint_list)) {
+            for (var _abi = array_length(obj_BlueprintManager.all_blueprint_list) - 1; _abi >= 0; _abi--) {
+                var _abv = obj_BlueprintManager.all_blueprint_list[_abi];
+                if (is_struct(_abv)) {
+                    var _abid = string(variable_struct_get(_abv, "id") ?? "");
+                    var _abfac = variable_struct_get(_abv, "faction_id") ?? "";
+                    if (string_pos("custom", _abid) > 0 || string_pos("bp_cert_", _abid) > 0 || string_pos("bp_ancestral", _abid) > 0 || _abfac == "player" || (variable_struct_get(_abv, "is_custom") ?? false)) {
+                        array_delete(obj_BlueprintManager.all_blueprint_list, _abi, 1);
+                    }
+                }
+            }
+        }
+    }
 };
 
 ensure_wave2_state();

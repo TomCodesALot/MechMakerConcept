@@ -183,7 +183,7 @@ faction_liaisons = {
         { name: "Chairman Kurogane Sato", title: "Apex Board of Directors", note: "Offers sovereign debt-foreclosure & Amaterasu Zero." }
     ],
     faction_e: [
-        { name: "Envoy Lyra Solis", title: "Sidereal Telemetry Attaché", note: "Evaluates zero-G vacuum superalloys & orbital range." },
+        { name: "Envoy Lyra Solis", title: "Sidereal Telemetry Attache", note: "Evaluates zero-G vacuum superalloys & orbital range." },
         { name: "Commodore Cassian Vale", title: "Sidereal Orbital Fleet", note: "Recruits high-orbit skirmisher squadrons." },
         { name: "Archon Selene", title: "Universal Vacatur Assembly", note: "Unseals Astraea Archon X-09 orbital fortress." }
     ],
@@ -236,7 +236,7 @@ evaluate_faction_contacts = function() {
 };
 
 get_active_faction_liaison = function(_faction_id) {
-    if (!variable_struct_exists(faction_liaisons, _faction_id)) return { name: "Field Attaché", title: "Liaison", tier: 1, unlocked: true, note: "" };
+    if (!variable_struct_exists(faction_liaisons, _faction_id)) return { name: "Field Attache", title: "Liaison", tier: 1, unlocked: true, note: "" };
     var _fc = variable_struct_get(faction_contacts, _faction_id);
     var _roster = variable_struct_get(faction_liaisons, _faction_id);
     var _idx = clamp(_fc.tier - 1, 0, array_length(_roster) - 1);
@@ -1557,7 +1557,7 @@ get_relation_by_id = function(_pair_id) {
     return undefined;
 };
 
-// 7c. Set Diplomatic State & Record Communiqué
+// 7c. Set Diplomatic State & Record Communique
 set_diplomatic_state = function(_pair_id, _new_state, _duration, _reason) {
     var _rel = get_relation_by_id(_pair_id);
     if (is_undefined(_rel)) return;
@@ -2442,7 +2442,7 @@ get_incumbent_specs = function(_faction_id) {
         if (is_struct(_mpc) && variable_struct_exists(_mpc, "baseline_suit_name")) {
             _base.name = _mpc.baseline_suit_name;
             variable_struct_set(_base, "id", _mpc.baseline_suit_id);
-            _base.armor = _mpc.req_armor * 10;
+            _base.armor = round(_mpc.req_armor * 5.2);
             _base.power = _mpc.req_power;
             _base.doctrine_focus = variable_struct_get(_mpc, "doctrine") ?? _base.doctrine_focus;
         }
@@ -3029,10 +3029,11 @@ get_faction_trade_inventory = function(_faction_id) {
         }
     ];
 
+    var _war_demand = get_faction_demand_mult(_faction_id);
     for (var i = 0; i < array_length(_items); i++) {
         var _it = _items[i];
-        _it.buy_price = round(_it.base_price * _it.demand_mult * _buy_mult);
-        _it.sell_price = round(_it.base_price * _it.demand_mult * 0.70 * _sell_mult);
+        _it.buy_price = round(_it.base_price * _it.demand_mult * _buy_mult * _war_demand);
+        _it.sell_price = round(_it.base_price * _it.demand_mult * 0.70 * _sell_mult * _war_demand);
     }
 
     return _items;
@@ -3308,4 +3309,208 @@ on_mobile_suit_revolution = function() {
     if (variable_struct_exists(territory_control, "last_shift_report")) {
         territory_control.last_shift_report = "GLOBAL CEASEFIRE: Superpowers suspend operations to negotiate Mobile Suit contracts with the Iron Vanguard!";
     }
+};
+
+reset_campaign_state = function() {
+    faction_standing = {
+        faction_a: 0,
+        faction_b: 0,
+        faction_c: 0,
+        faction_d: 0,
+        faction_e: 0,
+        faction_f: 0
+    };
+
+    var _def_ms = { faction_a: 55, faction_b: 50, faction_c: 30, faction_d: 45, faction_e: 48, faction_f: 65 };
+    var _fkeys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    for (var _fi = 0; _fi < array_length(_fkeys); _fi++) {
+        var _fk = _fkeys[_fi];
+        if (variable_struct_exists(factions, _fk)) {
+            var _f = variable_struct_get(factions, _fk);
+            _f.military_strength_score = variable_struct_get(_def_ms, _fk);
+            _f.standing = 0;
+            _f.standing_title = (_fk == "faction_f") ? "Classified / Red Crypt" : "Neutral";
+            _f.ai_state = "PEACE";
+            _f.contract_bounty_multiplier = 1.0;
+            _f.superweapon_unsealed = false;
+            _f.offensive_broken_turns = 0;
+            _f.siege_cooldown = 0;
+            _f.is_dormant = (_fk == "faction_f");
+        }
+    }
+
+    faction_contacts = {
+        faction_a: { unlocked: true,  tier: 1, unlock_reason: "Terran orbital radar locked onto Hephaestus reactor ignition." },
+        faction_b: { unlocked: true,  tier: 1, unlock_reason: "Outer Colonies quartermaster opened encrypted tight-beam." },
+        faction_c: { unlocked: true,  tier: 1, unlock_reason: "Pirates stood down on Foundry boot & wiped your prologue debt." },
+        faction_d: { unlocked: false, tier: 1, unlock_reason: "Requires Crucible Tier 2+ or 1st Procurement Trial win." },
+        faction_e: { unlocked: false, tier: 1, unlock_reason: "Requires Space-capable build / Stratos Vector or +5 Standing." },
+        faction_f: { unlocked: false, tier: 1, unlock_reason: "Dormant in Red Crypt until Crucible Tier 3 or Mars contact." }
+    };
+
+    active_contracts = [];
+    available_contracts = [
+        {
+            id: "cnt_terran_convoy_01",
+            faction: "faction_a",
+            faction_name: "The Terran Coalition",
+            type: "ESCORT_SORTIE",
+            title: "OPERATION MAMMOTH ESCORT: TANK CONVOY DEFENSE",
+            briefing: "Terran Coalition requires armored support to escort a supply convoy of T-720 Mammoth Battle Tanks through contested volcanic terrain.",
+            required_tier: 1,
+            required_quantity: 1,
+            delivered_quantity: 0,
+            payout_credits: 320000,
+            reputation_gain: 15,
+            reputation_penalty: -15,
+            deadline_days: 25,
+            days_remaining: 25,
+            penalty_credits: 60000
+        },
+        {
+            id: "cnt_colony_patrol_01",
+            faction: "faction_b",
+            faction_name: "The Outer Colonies",
+            type: "INTERCEPTION_SORTIE",
+            title: "SECTOR HARRIER: INTERCEPT SYNDICATE TECHNICALS",
+            briefing: "Colony defense militia requests fast tactical interdiction against roving packs of pirate technicals threatening water mining claims.",
+            required_tier: 1,
+            required_quantity: 1,
+            delivered_quantity: 0,
+            payout_credits: 280000,
+            reward_material_id: "mat_tritium",
+            reward_material_amount: 5,
+            reputation_gain: 20,
+            reputation_penalty: -10,
+            deadline_days: 18,
+            days_remaining: 18,
+            penalty_credits: 40000
+        },
+        {
+            id: "cnt_syndicate_black_01",
+            faction: "faction_c",
+            faction_name: "Rogue Mercenary Syndicates",
+            type: "BLACK_OPS_SALE",
+            title: "BLACK MARKET RUN: EXPERIMENTAL TOKAMAK FLUX",
+            briefing: "Smugglers will pay top dollar in refined Synthetic Flux for uncataloged magnetic containment rings. 35% Risk of Terran Intelligence leak!",
+            required_tier: 1,
+            required_quantity: 1,
+            delivered_quantity: 0,
+            payout_credits: 220000,
+            reward_material_id: "mat_syn_flux",
+            reward_material_amount: 8,
+            tech_leak_risk_pct: 35,
+            reputation_gain: 25,
+            reputation_penalty: 0,
+            deadline_days: 12,
+            days_remaining: 12,
+            penalty_credits: 0
+        },
+        {
+            id: "cnt_zaibatsu_neural_01",
+            faction: "faction_d",
+            faction_name: "Apex Bio-Cybernetics Zaibatsu",
+            type: "PROTOTYPE_BOUNTY",
+            title: "PROJECT SUSANOO: NEURAL-SYNC HARMONIC CORE",
+            briefing: "Director Renzo Takahashi requires an over-clocked Tokamak reactor core tuned to >=90% harmonic sync to field-test spinal neural-link interface latency.",
+            required_tier: 2,
+            required_quantity: 1,
+            delivered_quantity: 0,
+            payout_credits: 340000,
+            reward_material_id: "mat_syn_flux",
+            reward_material_amount: 10,
+            reputation_gain: 20,
+            reputation_penalty: -10,
+            deadline_days: 15,
+            days_remaining: 15,
+            penalty_credits: 50000
+        }
+    ];
+
+    for (var _mi = 0; _mi < array_length(_fkeys); _mi++) {
+        var _mfk = _fkeys[_mi];
+        if (variable_struct_exists(mass_production_contracts, _mfk)) {
+            var _mp = variable_struct_get(mass_production_contracts, _mfk);
+            _mp.replaced = false;
+            _mp.replacement_name = "Standard Issue";
+            _mp.replacement_blueprint_id = "";
+            _mp.adoption_stage = "INCUMBENT";
+            _mp.tooling_turns_remaining = 2;
+            _mp.active_frontline_units = 0;
+            _mp.cumulative_royalties_paid = 0;
+            _mp.block_level = 1;
+            _mp.corridor_integrity = 100;
+            _mp.smuggler_charter_active = false;
+            _mp.audit_cert_turns_left = 0;
+            _mp.last_audit_turn = 0;
+        }
+    }
+
+    diplomatic_relations = {
+        terran_colony: { pair_id: "terran_colony", faction_1: "faction_a", faction_2: "faction_b", name_1: "The Terran Coalition", name_2: "The Outer Colonies", state: "WAR", tension: 88, base_friction: 3.0, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Orbital Colonial Sovereignty & Jovian Gas Mine Hegemony", historical_grievance: "Centuries of Earth-centric colonial taxation & repressive mineral tariffs", total_wars_fought: 4, war_duration_turns: 8, last_event_turn: 1 },
+        terran_syndicate: { pair_id: "terran_syndicate", faction_1: "faction_a", faction_2: "faction_c", name_1: "The Terran Coalition", name_2: "Rogue Mercenary Syndicates", state: "COLD_WAR", tension: 68, base_friction: 2.5, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Smuggling contraband past Earth orbital blockades", historical_grievance: "Ruthless federal crackdowns on free-trader merchant networks", total_wars_fought: 2, war_duration_turns: 0, last_event_turn: 1 },
+        terran_zaibatsu: { pair_id: "terran_zaibatsu", faction_1: "faction_a", faction_2: "faction_d", name_1: "The Terran Coalition", name_2: "Apex Bio-Cybernetics Zaibatsu", state: "NON_AGGRESSION", tension: 35, base_friction: 1.0, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Corporate sovereign charter and patent tax disputes", historical_grievance: "Federal antitrust threats vs corporate sovereign immunity claims", total_wars_fought: 1, war_duration_turns: 0, last_event_turn: 1 },
+        colony_syndicate: { pair_id: "colony_syndicate", faction_1: "faction_b", faction_2: "faction_c", name_1: "The Outer Colonies", name_2: "Rogue Mercenary Syndicates", state: "ALLIANCE", tension: 42, base_friction: 1.0, treaty_turns_left: 14, treaty_max_turns: 18, casus_belli: "Mutual defense pact against Earth imperial expansion", historical_grievance: "Syndicate price-gouging on life-support parts during blockades", total_wars_fought: 1, war_duration_turns: 0, last_event_turn: 1 },
+        colony_zaibatsu: { pair_id: "colony_zaibatsu", faction_1: "faction_b", faction_2: "faction_d", name_1: "The Outer Colonies", name_2: "Apex Bio-Cybernetics Zaibatsu", state: "COLD_WAR", tension: 62, base_friction: 2.0, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Zaibatsu patent monopolies and cybernetic pilot debt indentures", historical_grievance: "Colony mineral strikes sabotaged by Zaibatsu black-ops contractors", total_wars_fought: 2, war_duration_turns: 0, last_event_turn: 1 },
+        syndicate_zaibatsu: { pair_id: "syndicate_zaibatsu", faction_1: "faction_c", faction_2: "faction_d", name_1: "Rogue Mercenary Syndicates", name_2: "Apex Bio-Cybernetics Zaibatsu", state: "TRUCE", tension: 45, base_friction: 1.5, treaty_turns_left: 9, treaty_max_turns: 14, casus_belli: "Stolen neuro-link blueprints and pirated bioware tech", historical_grievance: "Cartel raids on offshore research installations", total_wars_fought: 3, war_duration_turns: 0, last_event_turn: 1 },
+        terran_astran: { pair_id: "terran_astran", faction_1: "faction_a", faction_2: "faction_e", name_1: "The Terran Coalition", name_2: "The Sidereal Sovereign League", state: "WAR", tension: 92, base_friction: 3.5, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Universal Planetary Vacatur Edict vs Terran Territorial Sovereignty", historical_grievance: "Centuries of Earth-bound neglect and Astran calls to forcibly evacuate Earth", total_wars_fought: 3, war_duration_turns: 6, last_event_turn: 1 },
+        colony_astran: { pair_id: "colony_astran", faction_1: "faction_b", faction_2: "faction_e", name_1: "The Outer Colonies", name_2: "The Sidereal Sovereign League", state: "ALLIANCE", tension: 28, base_friction: 0.8, treaty_turns_left: 20, treaty_max_turns: 25, casus_belli: "Shared Spacenoid heritage and deep-space mutual defense", historical_grievance: "Disagreements over whether to reform trade with Earth or abandon Earth completely", total_wars_fought: 0, war_duration_turns: 0, last_event_turn: 1 },
+        syndicate_astran: { pair_id: "syndicate_astran", faction_1: "faction_c", faction_2: "faction_e", name_1: "Rogue Mercenary Syndicates", name_2: "The Sidereal Sovereign League", state: "COLD_WAR", tension: 58, base_friction: 1.8, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Black-market mining incursions into Jovian ice rings", historical_grievance: "Syndicate piracy against Astran solar collector sails", total_wars_fought: 1, war_duration_turns: 0, last_event_turn: 1 },
+        zaibatsu_astran: { pair_id: "zaibatsu_astran", faction_1: "faction_d", faction_2: "faction_e", name_1: "Apex Bio-Cybernetics Zaibatsu", name_2: "The Sidereal Sovereign League", state: "COLD_WAR", tension: 65, base_friction: 2.2, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Stolen LFIP liquid-breathing cockpit schematics vs Zaibatsu neuro-tech", historical_grievance: "Zaibatsu patent claims over Astran cryogenic genetic strains", total_wars_fought: 2, war_duration_turns: 0, last_event_turn: 1 },
+        terran_martian: { pair_id: "terran_martian", faction_1: "faction_a", faction_2: "faction_f", name_1: "The Terran Coalition", name_2: "The Tharsis Machine Consensus", state: "WAR", tension: 96, base_friction: 4.0, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Vengeance for the Y142 Martian Colonization Flotilla ambush", historical_grievance: "Terrestrial corporate strikes that doomed the first 120,000 Martian colonists", total_wars_fought: 1, war_duration_turns: 0, last_event_turn: 1 },
+        zaibatsu_martian: { pair_id: "zaibatsu_martian", faction_1: "faction_d", faction_2: "faction_f", name_1: "Apex Bio-Cybernetics Zaibatsu", name_2: "The Tharsis Machine Consensus", state: "WAR", tension: 90, base_friction: 3.5, treaty_turns_left: 0, treaty_max_turns: 0, casus_belli: "Corporate attempts to infiltrate and seize the Ares Primus quantum core", historical_grievance: "Zaibatsu espionage black-ops probing subterranean Olympus Mons crypts", total_wars_fought: 1, war_duration_turns: 0, last_event_turn: 1 }
+    };
+
+    diplomatic_cables_log = [
+        { id: "cable_hist_01", turn: 1, sender: "The Terran Coalition", recipient: "The Outer Colonies", title: "DECLARATION OF UNRESTRICTED ENGAGEMENT", body: "Federal High Command authorizes unrestricted kinetic strikes along Sector 4 trenches. All colonial craft in Jovian orbit designated hostile.", priority: "URGENT", state: "WAR" },
+        { id: "cable_hist_02", turn: 1, sender: "The Outer Colonies", recipient: "Rogue Mercenary Syndicates", title: "JOVIAN MUTUAL DEFENSE ACCORD RATIFIED", body: "Colonial Council ratifies mutual defense pact with Free-Trader Guilds. Joint patrols established along Jupiter orbital corridor.", priority: "HIGH", state: "ALLIANCE" },
+        { id: "cable_hist_03", turn: 1, sender: "Apex Bio-Cybernetics Zaibatsu", recipient: "Rogue Mercenary Syndicates", title: "CEASEFIRE ACCORD: CALLISTO PATENT SETTLEMENT", body: "Hostilities suspended for 14 turns following neutral arbitration over seized cybernetic neural schematics.", priority: "NORMAL", state: "TRUCE" },
+        { id: "cable_hist_04", turn: 1, sender: "The Terran Coalition", recipient: "Apex Bio-Cybernetics Zaibatsu", title: "FEDERAL-CORPORATE NON-AGGRESSION PACT", body: "Terran Ministry of Commerce confirms mutual non-aggression and preferential tariff status with Zaibatsu industrial habitats.", priority: "NORMAL", state: "NON_AGGRESSION" }
+    ];
+
+    hegemon_faction_id = "";
+    coalition_active = false;
+
+    territory_control = {
+        terran_pct: 20, colony_pct: 20, syndicate_pct: 20, zaibatsu_pct: 20, astran_pct: 20, martian_pct: 0, pmc_pct: 0,
+        contested_sector: "GIBRALTAR & IRONSPIRE BASTION CORRIDOR",
+        last_shift_report: "Superpowers entrenched across Earth and Space frontlines (20% Sol parity)."
+    };
+    territory_database = scr_init_territory_database();
+    mars_unlocked = false;
+    scr_territory_recalculate_control_percentages();
+
+    war_demographics = {
+        faction_a: { id: "faction_a", name: "TERRAN COALITION",         pop_m: 9200.0, pop_start_m: 9200.0, mp_m: 184.0, mp_max_m: 184.0, conscription_lvl: 0, war_exhaustion: 4,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 28, capitulated: false },
+        faction_b: { id: "faction_b", name: "OUTER COLONY LEAGUE",      pop_m: 3400.0, pop_start_m: 3400.0, mp_m: 68.0,  mp_max_m: 68.0,  conscription_lvl: 0, war_exhaustion: 6,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 22, capitulated: false },
+        faction_d: { id: "faction_d", name: "APEX ZAIBATSU",            pop_m: 2100.0, pop_start_m: 2100.0, mp_m: 42.0,  mp_max_m: 42.0,  conscription_lvl: 0, war_exhaustion: 5,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 20, capitulated: false },
+        faction_e: { id: "faction_e", name: "SIDEREAL SOVEREIGN LEAGUE", pop_m: 1650.0, pop_start_m: 1650.0, mp_m: 33.0,  mp_max_m: 33.0,  conscription_lvl: 0, war_exhaustion: 5,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 18, capitulated: false },
+        faction_f: { id: "faction_f", name: "RED MARS / THARSIS",       pop_m: 450.0,  pop_start_m: 450.0,  mp_m: 9.0,   mp_max_m: 9.0,   conscription_lvl: 0, war_exhaustion: 8,  mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 12, capitulated: false },
+        faction_c: { id: "faction_c", name: "RIM-SYNDICATE",            pop_m: 180.0,  pop_start_m: 180.0,  mp_m: 3.6,   mp_max_m: 3.6,   conscription_lvl: 0, war_exhaustion: 10, mil_casualties_m: 0.0, civ_casualties_m: 0.0, war_score: 10, capitulated: false }
+    };
+
+    arms_race_state = {
+        faction_a: { index: 52, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+        faction_b: { index: 48, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+        faction_c: { index: 44, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+        faction_d: { index: 55, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+        faction_e: { index: 46, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" },
+        faction_f: { index: 50, embargo: false, ultimatum_turns: 0, ultimatum_reason: "" }
+    };
+
+    subcontract_arms_race_heat = { faction_a: 0, faction_b: 0, faction_c: 0, faction_d: 0, faction_e: 0, faction_f: 0 };
+    counter_hegemony_bloc = { active: false, cohesion: 0, member_factions: [], peace_truce_turns_left: 0, summit_resolved: false };
+    pending_peace_settlement = undefined;
+    pending_sol_peace_conference = false;
+    peace_annex_only = false;
+    salvage_double_active = false;
+    pmc_war_contribution = 5;
+    global_casualties_m = 0.0;
+    factions_overthrown = [];
+    pmc_expeditions_launched = 0;
+
+    if (variable_instance_exists(id, "roll_playthrough_mass_production_selection")) {
+        roll_playthrough_mass_production_selection();
+    }
+    ensure_wave2_faction_state();
 };

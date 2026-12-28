@@ -221,6 +221,11 @@ if (weld_active && build_mg_stage < 5) {
         }
     } else if (build_mg_stage == 3) {
         // Stage 4: Reactor Core Nonlinear Thermal Surge (Hold [SPACE] or Mouse, release in Blue Band!)
+        var _g_mx = device_mouse_x_to_gui(0);
+        var _g_my = device_mouse_y_to_gui(0);
+        if (mouse_check_button_pressed(mb_left) && point_in_rectangle(_g_mx, _g_my, 490, 375, 790, 425)) {
+            build_mg_react_charging = true;
+        }
         var _react_held = keyboard_check(vk_space) || (mouse_check_button(mb_left) && build_mg_react_charging);
         if (_react_held) {
             build_mg_react_charging = true;
@@ -296,6 +301,9 @@ var _w2_audit_open = (instance_exists(obj_GameManager) && variable_instance_exis
 var _w2_peace_open = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference);
 var _w2_crisis_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis));
 var _w2_raid_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid));
+var _evt_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup));
+var _poach_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer));
+var _ult_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && is_struct(obj_GameManager.pending_ultimatum));
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
@@ -308,6 +316,10 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || show_turn_briefing_modal
+    || _evt_modal_open
+    || _poach_modal_open
+    || _ult_modal_open
     || _w2_audit_open
     || _w2_peace_open
     || _w2_crisis_open
@@ -454,8 +466,14 @@ if (keyboard_check_pressed(vk_escape)) {
         obj_GameManager.pending_crisis_modal = false;
         scr_audio_play_ui("cancel");
         _esc_handled = true;
-    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") && obj_GameManager.show_campaign_victory_modal) {
-        obj_GameManager.show_campaign_victory_modal = false;
+    } else if (showing_victory_modal || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") && obj_GameManager.show_campaign_victory_modal)) {
+        showing_victory_modal = false;
+        campaign_victory_shown = true;
+        if (instance_exists(obj_GameManager)) {
+            obj_GameManager.show_campaign_victory_modal = false;
+            obj_GameManager.pending_victory_modal = false;
+            obj_GameManager.campaign_victory_shown = true;
+        }
         scr_audio_play_ui("cancel");
         _esc_handled = true;
     } else if (active_tutorial_modal != "" || show_turn_briefing_modal || showing_retire_modal || combat_modal_active || order_modal_active || order_dispatch_mode) {
@@ -501,12 +519,17 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
     || (variable_instance_exists(id, "field_guide_open") && field_guide_open)
     || (save_modal_mode != "")
+    || (active_tutorial_modal != "")
+    || show_turn_briefing_modal
     || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
     || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
     || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active)
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || _evt_modal_open
+    || _poach_modal_open
+    || _ult_modal_open
     || _w2_audit_open
     || _w2_peace_open
     || _siege_modal_open
@@ -543,13 +566,37 @@ if (!_hq_modal_blocked) {
         scr_audio_play_ui("tab");
     }
 
-    if (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(ord("C"))) {
-        if (room_exists(rm_combat)) {
-            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
-                obj_GameManager.tutorial_step = 4;
+    if (active_tab == 3 && (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(ord("C")))) {
+        var _sel_t_hk = (selected_territory_id != "") ? scr_territory_get(selected_territory_id) : undefined;
+        var _hk_in_range = (!is_undefined(_sel_t_hk) && (!instance_exists(obj_GameManager) || obj_GameManager.get_hephaestus_hop_dist(_sel_t_hk.id) <= 2));
+        if (!is_undefined(_sel_t_hk) && _hk_in_range && room_exists(rm_combat)) {
+            if (instance_exists(obj_GameManager)) {
+                if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+                    obj_GameManager.tutorial_step = 4;
+                }
+                obj_GameManager.active_combat_context = {
+                    sector_id: _sel_t_hk.id,
+                    sector_name: _sel_t_hk.name,
+                    region: _sel_t_hk.region,
+                    subregion: _sel_t_hk.subregion,
+                    controlling_faction: _sel_t_hk.controlling_faction,
+                    defense_rating: _sel_t_hk.defense_rating,
+                    garrison_unit: _sel_t_hk.garrison_unit,
+                    is_invasion: (_sel_t_hk.controlling_faction != "pmc"),
+                    mission_objective: scr_territory_get_mission_type(_sel_t_hk),
+                    recon_active: (variable_struct_exists(_sel_t_hk, "recon_active") && _sel_t_hk.recon_active),
+                    sabotaged_active: (variable_struct_exists(_sel_t_hk, "sabotaged_active") && _sel_t_hk.sabotaged_active),
+                    origin_base_id: scr_territory_get_adjacent_pmc_base(_sel_t_hk.id)
+                };
             }
             scr_audio_play_ui("confirm");
             room_goto(rm_combat);
+        } else if (is_undefined(_sel_t_hk)) {
+            scr_audio_play_ui("cancel");
+            show_toast("SELECT A VALID WAR MAP SECTOR BEFORE LAUNCHING SORTIE!", c_orange);
+        } else {
+            scr_audio_play_ui("cancel");
+            show_toast("OUT OF RANGE: Fly USN-X Hephaestus within 2 hops of " + _sel_t_hk.name + " first!", c_orange);
         }
     }
 

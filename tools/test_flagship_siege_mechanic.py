@@ -339,6 +339,42 @@ def test_modal_guard_and_aar_spacing():
     print("✓ Debrief/WarLedger modal priority guards & BattleManager AAR dynamic banter spacing verified!")
 
 
+def test_rc2_siege_pacing_and_hud_telemetry():
+    bm_create = read_rel("objects/obj_BattleManager/Create_0.gml")
+    bm_step = read_rel("objects/obj_BattleManager/Step_0.gml")
+    bm_draw = read_rel("objects/obj_BattleManager/Draw_64.gml")
+
+    # A-008 & A-011: Non-stacking wave escalation & deterministic AUTO_SIM pacing
+    siege_step = slice_between(
+        bm_create,
+        "process_flagship_siege_turn_step = function()",
+        "draw_battle_cinematic_stage = function()",
+    )
+    assert "siege_wave == 1 && turn_number >= 2" not in siege_step and "siege_wave == 2 && turn_number >= 3" not in siege_step, (
+        "A-008/A-011: process_flagship_siege_turn_step() must not unconditionally stack Wave 2/3 at Turn 2/3"
+    )
+    assert "_pre_living_h == 0" in siege_step and "turn_number >= 5" in siege_step and "turn_number >= 8" in siege_step, (
+        "A-008/A-011: Wave 2/3 escalation must gate on wave clear, <=1 foe at Turn 3/6, or stall Turn 5/8"
+    )
+    assert "auto_sim_step_count = 0;" in bm_create, "A-011: auto_sim_step_count must initialize to 0 in Create_0.gml"
+    auto_blk = slice_between(bm_step, "case COMBAT_STATE.AUTO_SIM:", "// Combat Audio & Settings Shortcuts")
+    assert "auto_sim_step_count" in auto_blk and "irandom(5) == 0" not in auto_blk, (
+        "A-011: AUTO_SIM must use deterministic auto_sim_step_count pacing instead of irandom(5) == 0"
+    )
+
+    # A-011, A-019, A-020: Map 24 PD Flak telemetry, top-bar _obj_max_w clamp, AAR wrapping
+    assert "PD FLAK:" in bm_draw and "NEXT WAVE" in bm_draw, (
+        "A-011: Map 24 Hull Defense HUD must display PD FLAK DMG and NEXT WAVE trigger telemetry"
+    )
+    assert "_obj_max_w" in bm_draw and "_hlp_bx" in bm_draw, (
+        "A-019: Objective label must clamp width against _hlp_bx ([? HELP] button)"
+    )
+    assert "_aar_lw" in bm_draw and "_sb_l1" in bm_draw and "draw_text_ext(_aar_lx" in bm_draw, (
+        "A-020: AAR siege bonus & salvage lines must wrap cleanly inside _aar_lw"
+    )
+    print("✓ RC2 Siege non-stacking waves, deterministic AUTO_SIM, PD Flak HUD, _obj_max_w & AAR wrap verified!")
+
+
 if __name__ == "__main__":
     test_faction_lockout_and_siege_outcome()
     test_game_over_persistence_and_resets()
@@ -346,5 +382,6 @@ if __name__ == "__main__":
     test_hq_modals_war_map_and_audio_hook()
     test_m2_siege_closure_and_sprite_hardening()
     test_modal_guard_and_aar_spacing()
+    test_rc2_siege_pacing_and_hud_telemetry()
     print("All Flagship Siege verification checks PASSED!")
 

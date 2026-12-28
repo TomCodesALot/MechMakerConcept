@@ -127,12 +127,12 @@ hq_draw = os.path.join(BASE_DIR, 'objects/obj_HQTerminal/Draw_64.gml')
 with open(hq_draw, 'r', encoding='utf-8') as f:
     hq_text = f.read()
 
-assert 'ACTIVE TIMELINE ERA:' in hq_text
+assert 'ACTIVE ERA:' in hq_text
 assert '1. EARLY WAR' in hq_text and '4. APEX CRISIS' in hq_text
 assert 'SOL SYSTEM MARKET SHARE' in hq_text
-assert 'R&D Doctrine:' in hq_text
-assert 'Active Line Chassis:' in hq_text
-assert 'PROTOTYPE X-SPEC:' in hq_text
+assert 'Doctrine:' in hq_text
+assert 'Chassis:' in hq_text
+assert 'X-SPEC:' in hq_text
 assert 'market_share_delta' in hq_text
 print("  [PASS] obj_HQTerminal: 16-bit SNES Timeline Era bar, corporate dossiers with R&D doctrines, and market share consequence parsing verified.")
 

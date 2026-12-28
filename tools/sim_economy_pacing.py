@@ -174,18 +174,29 @@ def parse_gml_economy_constants():
         "Armor >= 1400" in tenders[0]["title"] and "_armor_rating >= 1450" in codex
     )
 
-    # 8e. Spec tender payout ignores difficulty payout_mult
-    tender_block = hq_d64[hq_d64.find("alloy_spec_tenders"):hq_d64.find("alloy_spec_tenders") + 2800]
-    anomalies["tender_ignores_payout_mult"] = ("add_funds(_td.pay)" in tender_block and "payout_mult" not in tender_block)
-
-    # 8f. Compliance audit req_armor * 6 vs variant armor
-    audit_body = extract_gml_function_body(gm, "evaluate_foundry_audit")
-    anomalies["audit_armor_x6_vs_incumbent_x10"] = (
-        "(_mp.req_armor ?? 150) * 6" in (audit_body or "") and "_mpc.req_armor * 10" in fm
+    # 8e. Spec tender payout & Codex license payout ignore difficulty payout_mult
+    tender_block = hq_d64[hq_d64.find("alloy_spec_tenders"):hq_d64.find("alloy_spec_tenders") + 3200]
+    lic_idx = hq_d64.find("_lic_pay")
+    lic_block = hq_d64[max(0, lic_idx - 200):lic_idx + 400] if lic_idx != -1 else ""
+    anomalies["tender_ignores_payout_mult"] = (
+        ("add_funds(_td.pay)" in tender_block and "payout_mult" not in tender_block)
+        or ("payout_mult" not in lic_block)
     )
 
-    # 8g. End turn daily retainer ignores territory_database struct check (good) vs kepler_daily_cr
+    # 8f. Compliance audit req_armor * 4.5 vs incumbent * 5.2 (A-027)
+    audit_body = extract_gml_function_body(gm, "evaluate_foundry_audit")
+    anomalies["audit_armor_x6_vs_incumbent_x10"] = (
+        "(_mp.req_armor ?? 150) * 6" in (audit_body or "")
+        or "_mpc.req_armor * 10" in fm
+        or "round((_mp.req_armor ?? 150) * 4.5)" not in (audit_body or "")
+        or "round(_mpc.req_armor * 5.2)" not in fm
+    )
+
+    # 8g. End turn daily retainer / kepler_daily_cr & frontline unit taper (A-028)
     anomalies["kepler_daily_cr"] = kepler_daily_cr
+    frontline_taper_ok = "min(2.75, 1.0 + max(0, _mp.active_frontline_units - 50) / 115.0)" in gm
+    demand_wired_in_fm = "get_faction_demand_mult(_faction_id)" in fm
+    royalty_wired_in_gm = "get_faction_royalty_mult(_fid)" in gm
 
     return {
         "profiles": profiles,
@@ -198,6 +209,9 @@ def parse_gml_economy_constants():
         "dop_earth_pct": dop_earth_pct,
         "mp_contracts": mp_contracts,
         "anomalies": anomalies,
+        "frontline_taper_ok": frontline_taper_ok,
+        "demand_wired_in_fm": demand_wired_in_fm,
+        "royalty_wired_in_gm": royalty_wired_in_gm,
     }
 
 
@@ -324,7 +338,7 @@ def simulate_turn_1_to_30_economy(preset, prof, consts):
     assembly_lines = 1
     forge_lv = 0
     crucible_tier = 1
-    pmc_sectors = 1  # space_kepler_haven (48,000 Cr/turn + 4 SiC + 1 Tritium)
+    pmc_sectors = 1  # space_kepler_haven (22,000 Cr/turn + 4 SiC + 1 Tritium)
     pmc_pct = 5.0
     patent_royalties = 0
     mp_contracts_active = 0
@@ -381,24 +395,27 @@ def simulate_turn_1_to_30_economy(preset, prof, consts):
             funds -= 10000
             patent_royalties += 4000
         if turn == 15:
-            # Codex License (Tier 2 alloy: 85k + 2*25k = 135k upfront + 8k/T)
-            lic_pay = 135000
+            # Codex License (Tier 2 alloy: 85k + 2*25k = 135k upfront * payout_mult + 8k/T)
+            lic_pay = round(135000 * prof["payout_mult"])
             funds += lic_pay
             patent_royalties += 8000
 
-        # Spec Tenders (if Crucible >= 2 on T10 / T16 / T21)
+        # Spec Tenders (if Crucible >= 2 on T10 / T16 / T21; scaled by payout_mult per A-028)
         if turn == 10 and "t_colony_light" not in tenders_done:
             tenders_done.add("t_colony_light")
-            funds += tenders[1]["pay"]
-            tender_income_total += tenders[1]["pay"]
+            tpay = round(tenders[1]["pay"] * prof["payout_mult"])
+            funds += tpay
+            tender_income_total += tpay
         if turn == 16 and forge_lv >= 2 and "t_terran_armor" not in tenders_done:
             tenders_done.add("t_terran_armor")
-            funds += tenders[0]["pay"]
-            tender_income_total += tenders[0]["pay"]
+            tpay = round(tenders[0]["pay"] * prof["payout_mult"])
+            funds += tpay
+            tender_income_total += tpay
         if turn == 21 and forge_lv >= 2 and "t_zai_beam" not in tenders_done:
             tenders_done.add("t_zai_beam")
-            funds += tenders[2]["pay"]
-            tender_income_total += tenders[2]["pay"]
+            tpay = round(tenders[2]["pay"] * prof["payout_mult"])
+            funds += tpay
+            tender_income_total += tpay
 
         # Procurement Trials (realistic Era 2 wins at Turn 13 and Turn 22)
         if turn == 13:
@@ -461,18 +478,19 @@ def simulate_turn_1_to_30_economy(preset, prof, consts):
         sic += 4 * pmc_sectors
         trit += 1 * pmc_sectors
 
-        # Mass Production Royalties (after 2-turn tooling)
+        # Mass Production Royalties (after 2-turn tooling, with A-028 frontline taper + war royalty mult)
         if turn >= 15 and mp_contracts_active >= 1:
-            # unit_mult grows from 1.0 -> 5.0 over ~12 turns
             units_a = min(250, 50 + (turn - 15) * 17)
-            um_a = max(1.0, units_a / 50.0)
-            roy_a = round(consts["mp_contracts"]["faction_a"]["royalty"] * um_a * 1.0 * 1.15 * 1.0 * prof["payout_mult"])
+            um_a = min(2.75, 1.0 + max(0, units_a - 50) / 115.0)
+            war_roy_a = 1.25 if turn >= 18 else 1.0
+            roy_a = round(consts["mp_contracts"]["faction_a"]["royalty"] * um_a * 1.0 * 1.15 * 1.0 * war_roy_a * prof["payout_mult"])
             funds += roy_a
             mp_royalty_income_total += roy_a
         if turn >= 24 and mp_contracts_active >= 2:
             units_b = min(250, 50 + (turn - 24) * 17)
-            um_b = max(1.0, units_b / 50.0)
-            roy_b = round(consts["mp_contracts"]["faction_b"]["royalty"] * um_b * 1.0 * 1.35 * 1.0 * prof["payout_mult"])
+            um_b = min(2.75, 1.0 + max(0, units_b - 50) / 115.0)
+            war_roy_b = 1.25 if turn >= 26 else 1.0
+            roy_b = round(consts["mp_contracts"]["faction_b"]["royalty"] * um_b * 1.0 * 1.35 * 1.0 * war_roy_b * prof["payout_mult"])
             funds += roy_b
             mp_royalty_income_total += roy_b
 
@@ -510,10 +528,10 @@ def evaluate_trials_and_audits(consts):
         ("Stratos Vector", 680, 15, 68),
     ]
     inc_era0 = {
-        "faction_a": (1800, 8, 45, 480, [0.40, 0.15, 0.10, 0.35]),
-        "faction_b": (1200, 16, 120, 510, [0.10, 0.30, 0.40, 0.20]),
-        "faction_c": (1300, 10, 75, 440, [0.25, 0.15, 0.25, 0.35]),
-        "faction_d": (1350, 14, 95, 560, [0.20, 0.25, 0.25, 0.30]),
+        "faction_a": (round(consts["mp_contracts"]["faction_a"]["req_armor"] * 5.2), 8, 45, 480, [0.40, 0.15, 0.10, 0.35]),
+        "faction_b": (round(consts["mp_contracts"]["faction_b"]["req_armor"] * 5.2), 16, 120, 510, [0.10, 0.30, 0.40, 0.20]),
+        "faction_c": (round(consts["mp_contracts"]["faction_c"]["req_armor"] * 5.2), 10, 75, 440, [0.25, 0.15, 0.25, 0.35]),
+        "faction_d": (round(consts["mp_contracts"]["faction_d"]["req_armor"] * 5.2), 14, 95, 560, [0.20, 0.25, 0.25, 0.30]),
     }
 
     audit_results = []
@@ -524,9 +542,9 @@ def evaluate_trials_and_audits(consts):
             pwr = b_pwr + (tier - 1) * 4
             spd = b_spd + (tier - 1) * 9
             cr = int(arm / 5 + spd / 2 + pwr * 3)
-            # Check audit vs Terran (req_armor=180 -> *6 = 1080) and Colony (120*6=720)
-            req_arm_a = consts["mp_contracts"]["faction_a"]["req_armor"] * 6
-            req_arm_b = consts["mp_contracts"]["faction_b"]["req_armor"] * 6
+            # A-027: Check audit vs Terran (round(180 * 4.5) = 810) and Colony (round(120 * 4.5) = 540)
+            req_arm_a = round(consts["mp_contracts"]["faction_a"]["req_armor"] * 4.5)
+            req_arm_b = round(consts["mp_contracts"]["faction_b"]["req_armor"] * 4.5)
             audit_results.append({
                 "lineage": lname, "tier": tier, "armor": arm,
                 "pass_terran_audit": arm >= req_arm_a,
@@ -583,6 +601,7 @@ def _slice_between_anchors(src, start_anchor, end_anchor):
 def verify_rc2_onboarding_and_event_guards():
     """Non-failing [RC2 AUDIT] diagnostic for A-009 (event popup guards), A-022 (skip_tutorial schema), and A-014 (New Campaign reset)."""
     gm = read_text("objects/obj_GameManager/Create_0.gml")
+    fm = read_text("objects/obj_FactionManager/Create_0.gml")
     hq_d64 = read_text("objects/obj_HQTerminal/Draw_64.gml")
 
     # A-009: Slice _modal_blocking + active_event_popup choice handler
@@ -597,29 +616,39 @@ def verify_rc2_onboarding_and_event_guards():
         choice_handler_slice = _slice_between_anchors(event_popup_slice, "if (_chov && _click)", "var _clbl =")
     if not choice_handler_slice:
         choice_handler_slice = _slice_between_anchors(event_popup_slice, "if (_chov &&", "var _clbl =")
+    evt_pilot_body = extract_gml_function_body(gm, "create_event_pilot") or ""
 
     # A-022: Slice skip_tutorial() in obj_GameManager/Create_0.gml
     skip_body = extract_gml_function_body(gm, "skip_tutorial") or ""
 
-    # A-014: Slice >> NEW CAMPAIGN << reset block in obj_HQTerminal/Draw_64.gml
+    # A-014: Slice >> NEW CAMPAIGN << reset block in obj_HQTerminal/Draw_64.gml + reset_campaign_state()
     new_camp_slice = _slice_between_anchors(hq_d64, 'if (_tb.id == "NEW")', '} else if (_tb.id == "CONTINUE")')
+    gm_reset_body = extract_gml_function_body(gm, "reset_campaign_state") or ""
+    fm_reset_body = extract_gml_function_body(fm, "reset_campaign_state") or ""
+    reset_scope = (
+        new_camp_slice
+        + ("\n" + gm_reset_body + "\n" + fm_reset_body if "reset_campaign_state" in new_camp_slice else "")
+    )
 
     return {
         "a009_event_modal_blocking": "active_event_popup" in modal_block_slice,
         "a009_event_req_material_guarded": ("req_material" in choice_handler_slice) and ("req_amount" in choice_handler_slice),
         "a009_event_morale_delta_wired": "morale_delta" in choice_handler_slice,
         "a009_event_standing_syndicate_wired": "standing_syndicate" in choice_handler_slice,
-        "a009_event_pilot_stats_ensured": "scr_pilot_ensure_stats" in choice_handler_slice,
+        "a009_event_pilot_stats_ensured": (
+            "scr_pilot_ensure_stats" in choice_handler_slice
+            or ("create_event_pilot" in choice_handler_slice and "scr_pilot_ensure_stats" in evt_pilot_body)
+        ),
         "a022_skip_tutorial_chassis_id": bool(re.search(r'\bchassis_id\s*:', skip_body)),
         "a022_skip_tutorial_mech_type": bool(re.search(r'\bmech_type\s*:', skip_body)),
         "a022_skip_tutorial_power_output": bool(re.search(r'\bpower_output\s*:', skip_body)),
         "a022_skip_tutorial_speed": bool(re.search(r'\bspeed\s*:', skip_body)),
         "a022_skip_tutorial_part_composition": bool(re.search(r'\bpart_composition\s*:', skip_body)),
         "a022_skip_tutorial_sync_sortie_ids": "sync_sortie_ids" in skip_body,
-        "a014_new_campaign_resets_current_turn": "current_turn" in new_camp_slice,
-        "a014_new_campaign_resets_timeline_era": "timeline_era" in new_camp_slice,
-        "a014_new_campaign_resets_territory_db": "territory_database" in new_camp_slice,
-        "a014_new_campaign_resets_certified_blueprints": "certified_blueprints" in new_camp_slice,
+        "a014_new_campaign_resets_current_turn": "current_turn" in reset_scope,
+        "a014_new_campaign_resets_timeline_era": "timeline_era" in reset_scope,
+        "a014_new_campaign_resets_territory_db": "territory_database" in reset_scope,
+        "a014_new_campaign_resets_certified_blueprints": "certified_blueprints" in reset_scope,
     }
 
 
@@ -641,6 +670,28 @@ def run_economy_audit(verbose=True):
 
     assert ng_check["turn1_affordable_standard"] and ng_check["turn1_affordable_ironman"], (
         "NG+ Forge Lv.2 unseal should be affordable by Turn 1-2"
+    )
+
+    # Assert ALL A-025..A-028 GML static checks remain FIXED (False)
+    for anom_key in (
+        "sigint_turn_count_undeclared",
+        "territory_db_array_length_on_struct",
+        "crisis_unconditional_turn_trigger",
+        "unused_war_demand_mult",
+        "unused_war_royalty_mult",
+        "tender_armor_label_mismatch",
+        "tender_ignores_payout_mult",
+        "audit_armor_x6_vs_incumbent_x10",
+    ):
+        assert consts["anomalies"][anom_key] is False, (
+            f"GML regression detected: {anom_key} must be False (fixed), got {consts['anomalies'][anom_key]}"
+        )
+    assert consts["anomalies"]["kepler_daily_cr"] == 22000, (
+        f"Expected space_kepler_haven.daily_credits == 22000 (A-028), got {consts['anomalies']['kepler_daily_cr']}"
+    )
+    assert consts["frontline_taper_ok"], "A-028: missing frontline unit royalty taper min(2.75, ...)"
+    assert consts["demand_wired_in_fm"] and consts["royalty_wired_in_gm"], (
+        "A-028: get_faction_demand_mult / get_faction_royalty_mult must stay wired"
     )
 
     if verbose:
@@ -669,12 +720,12 @@ def run_economy_audit(verbose=True):
                 f"  {tr['lineage']:<14} vs {tr['faction']} | Raw={tr['base_score']:5.1f} ({'PASS' if tr['pass_raw'] else 'FAIL'}) | "
                 f"GradeB+Pedigree={tr['with_pedigree_b']:5.1f} ({'PASS' if tr['pass_pedigree'] else 'FAIL'})"
             )
-        print("  Compliance Audit (Armor >= req_armor * 6):")
+        print("  Compliance Audit (Armor >= round(req_armor * 4.5)):")
         for ar in audit_rows:
             print(
                 f"    {ar['lineage']:<14} T{ar['tier']} Arm={ar['armor']:>4} | "
-                f"Terran(>=1080): {'PASS' if ar['pass_terran_audit'] else 'FAIL'} | "
-                f"Colony(>=720): {'PASS' if ar['pass_colony_audit'] else 'FAIL'}"
+                f"Terran(>=810): {'PASS' if ar['pass_terran_audit'] else 'FAIL'} | "
+                f"Colony(>=540): {'PASS' if ar['pass_colony_audit'] else 'FAIL'}"
             )
 
         print("\n=== NG+ LEGACY VAULT UNSEAL & STATIC GML ANOMALIES ===")

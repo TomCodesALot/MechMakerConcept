@@ -198,6 +198,35 @@ def parse_gml_tuning_constants():
     m_twin_pierce = re.search(r'_is_twin_exec\s*\?\s*floor\(_eff_limb_armor\s*\*\s*(\d+(?:\.\d+)?)\)', bm_c_src)
     assert m_twin_mult and m_twin_pierce, "Could not parse Twin Attack multiplier/pierce in obj_BattleManager/Create_0.gml"
 
+    # 6. A-005..A-008, A-010, A-011 Fixed Combat Contracts in obj_BattleManager
+    assert "beam_dmg_bonus" in bm_c_src and "+ 0.15" in bm_c_src and "+ 0.20" in bm_c_src, (
+        "A-005: BEAM_AMPLIFIER must use fractional beam_dmg_bonus (+0.15 / +0.20)"
+    )
+    assert '(variable_struct_get(_au, "wpn_dmg_bonus") ?? 0) + _dm.wpn_dmg_bonus' in bm_c_src, (
+        "A-005: wpn_dmg_bonus must accumulate across alloy & component bonuses"
+    )
+    hit_body = extract_gml_function_body(bm_c_src, "calculate_hit_chance") or ""
+    assert "sensor_acc_bonus" in hit_body and "evade_bonus" in hit_body, (
+        "A-006: calculate_hit_chance() must wire sensor_acc_bonus and evade_bonus"
+    )
+    rci_body = extract_gml_function_body(bm_c_src, "resolve_combat_impact") or ""
+    for req_tok in ("1.85", "0.40", "ricochet_bonus", "beam_dmg_bonus", "spirit_valor", "1.15"):
+        assert req_tok in rci_body, f"A-007: resolve_combat_impact() missing parity modifier '{req_tok}'"
+    twin_body = extract_gml_function_body(bm_c_src, "get_twin_attack_partner") or ""
+    assert '(_wing[$ "current_ap"] ?? 0) < 2' in twin_body and "is_overheated" in twin_body, (
+        "A-008/A-010: get_twin_attack_partner() must require wingman current_ap >= 2 and !is_overheated"
+    )
+    sbc_body = extract_gml_function_body(bm_c_src, "start_battle_cinematic") or ""
+    assert "_twin_wing.current_ap = max(0," in sbc_body and "_twin_wing.current_heat" in sbc_body, (
+        "A-008/A-010: start_battle_cinematic() must deduct wingman AP and heat on Twin Attack"
+    )
+    assert "siege_wave == 1 && turn_number >= 2" not in siege_step_body and "siege_wave == 2 && turn_number >= 3" not in siege_step_body, (
+        "A-008/A-011: process_flagship_siege_turn_step() must not unconditionally stack waves on Turn 2/3"
+    )
+    assert "_pre_living_h == 0" in siege_step_body and "turn_number >= 5" in siege_step_body and "turn_number >= 8" in siege_step_body, (
+        "A-008/A-011: process_flagship_siege_turn_step() must gate Wave 2/3 escalation on wipe/near-wipe or stall turn threshold"
+    )
+
     return {
         "era_pay_cr_base": era_pay_cr_base,
         "era_pay_al_base": era_pay_al_base,
@@ -497,10 +526,12 @@ def calc_hit_chance_gml(
     def_is_veh=False,
     wpn_pierce_cover=False,
     def_braced=False,
+    sensor_acc_bonus=0,
+    evade_bonus=0,
 ):
     """Mirror obj_BattleManager.calculate_hit_chance() in Create_0.gml."""
-    base = float(atk_acc)
-    eva = float(def_eva)
+    base = float(atk_acc) + float(sensor_acc_bonus)
+    eva = float(def_eva) + float(evade_bonus)
     if rear:
         base += 30
     elif flank:
@@ -742,21 +773,21 @@ def simulate_flagship_siege_attrition(profiles, constants, era=2, preset="STANDA
             for h in living_h[:2]:  # AoE radius 1 typically catches ~2 clustered hostiles
                 h["hp"] = max(0, h["hp"] - orb_dmg)
 
-        # Twin Attack burst if SP >= 35 and >=2 allies alive
+        # Twin Attack burst if SP >= 35 and >=2 allies alive with wingman AP >= 2
         living_a = [a for a in allies if a["hp"] > 0]
         if not living_a:
             break
-        if living_a[0]["sp"] >= 35 and len(living_a) >= 2:
+        if living_a[0]["sp"] >= 35 and len(living_a) >= 2 and living_a[1]["ap"] >= 2:
+            living_a[0]["sp"] -= 35
+            twin_used += 1
             living_h = [h for h in hostiles if h["hp"] > 0]
             if living_h:
-                living_a[0]["sp"] -= 35
-                twin_used += 1
                 tgt = max(living_h, key=lambda x: x["hp"])
                 hit_p = calc_hit_chance_gml(p_acc, tgt["eva"], dist=3) / 100.0
                 twin_raw = int((living_a[0]["wpn"] + living_a[1]["wpn"]) * constants["twin_mult"])
                 twin_mit = max(15, twin_raw - int(tgt["arm"] * constants["twin_armor_mult"]))
                 tgt["hp"] = max(0, tgt["hp"] - int(twin_mit * hit_p))
-                # Consumes 1 attack (2 AP) from unit 0; unit 1 still retains full AP in GML
+                # A-008/A-010: Consumes 2 AP from both unit 0 and wingman unit 1
                 a0_extra_shots = max(0, (living_a[0]["ap"] - 2) // 2)
                 for _ in range(a0_extra_shots):
                     living_h = [h for h in hostiles if h["hp"] > 0]
@@ -765,6 +796,16 @@ def simulate_flagship_siege_attrition(profiles, constants, era=2, preset="STANDA
                     t2 = min(living_h, key=lambda x: x["hp"])
                     hp2 = calc_hit_chance_gml(p_acc, t2["eva"], dist=3) / 100.0
                     t2["hp"] = max(0, t2["hp"] - int(max(15, living_a[0]["wpn"] - t2["arm"]) * hp2))
+                a1_extra_shots = max(0, (living_a[1]["ap"] - 2) // 2)
+                for _ in range(a1_extra_shots):
+                    living_h = [h for h in hostiles if h["hp"] > 0]
+                    if not living_h:
+                        break
+                    t3 = min(living_h, key=lambda x: x["hp"])
+                    hp3 = calc_hit_chance_gml(p_acc, t3["eva"], dist=3) / 100.0
+                    t3["hp"] = max(0, t3["hp"] - int(max(15, living_a[1]["wpn"] - t3["arm"]) * hp3))
+                rest_allies = living_a[2:]
+            else:
                 rest_allies = living_a[1:]
         else:
             rest_allies = living_a
@@ -810,13 +851,14 @@ def simulate_flagship_siege_attrition(profiles, constants, era=2, preset="STANDA
         if not any(a["hp"] > 0 for a in allies):
             break
 
-        # process_flagship_siege_turn_step() at turn end (lines 8240-8288):
-        # Turn >= 2 spawns Wave 2, Turn >= 3 spawns Wave 3 even if prior waves remain!
+        # process_flagship_siege_turn_step() at turn end (A-008/A-011):
+        # Escalate only on wave clear, <=1 survivor at Turn 3/6, or stall threshold Turn 5/8
         next_turn = turns + 1
-        if spawned_wave == 1 and next_turn >= 2:
+        pre_living_h = sum(1 for h in hostiles if h["hp"] > 0)
+        if spawned_wave == 1 and (pre_living_h == 0 or ((pre_living_h <= 1 and next_turn >= 3) or next_turn >= 5)):
             spawned_wave = 2
             hostiles.extend(make_wave(2))
-        elif spawned_wave == 2 and next_turn >= 3:
+        elif spawned_wave == 2 and (pre_living_h == 0 or ((pre_living_h <= 1 and next_turn >= 6) or next_turn >= 8)):
             spawned_wave = 3
             hostiles.extend(make_wave(3))
 
@@ -855,7 +897,7 @@ def verify_rc2_combat_fixes():
         bm_src = f.read()
 
     # A-005: BEAM_AMPLIFIER fractional (0.15 / 0.20) vs integer (15 / 20)
-    beam_vals = [float(m.group(1)) for m in re.finditer(r'BEAM_AMPLIFIER"[\s\S]{0,160}?wpn_dmg_bonus[^\n;]*?\+\s*(\d+(?:\.\d+)?)', bm_src)]
+    beam_vals = [float(m.group(1)) for m in re.finditer(r'BEAM_AMPLIFIER"[\s\S]{0,160}?(?:beam_dmg_bonus|wpn_dmg_bonus)[^\n;]*?\+\s*(\d+(?:\.\d+)?)', bm_src)]
     a005_ok = len(beam_vals) >= 2 and all(v <= 1.0 for v in beam_vals)
 
     # A-006: sensor_acc_bonus & evade_bonus wired inside calculate_hit_chance()
@@ -872,7 +914,7 @@ def verify_rc2_combat_fixes():
     # A-010: Twin Attack wingman AP/Heat check & deduction + multiplier
     twin_partner_body = extract_gml_function_body(bm_src, "get_twin_attack_partner") or ""
     cin_body = extract_gml_function_body(bm_src, "start_battle_cinematic") or ""
-    a010_wing_ap_chk = bool(re.search(r'_wing\.current_ap|_wing\[[\$"]current_ap', twin_partner_body))
+    a010_wing_ap_chk = bool(re.search(r'_wing\.current_ap|_wing\[\$\s*"current_ap"', twin_partner_body))
     a010_wing_cost_deduct = bool(re.search(r'_twin_wing\.current_ap|_twin_wing\.current_heat', cin_body))
     m_tm = re.search(r'_raw_dmg\s*=\s*floor\(\(_raw_dmg\s*\+\s*_wing_raw\)\s*\*\s*(\d+(?:\.\d+)?)\)', bm_src)
     twin_mult = float(m_tm.group(1)) if m_tm else 1.65
@@ -1216,7 +1258,7 @@ def run_simulation(verify_gml=True, verbose=True):
             if r["preset"] == "STANDARD" or r["target"] == "Ouroboros Torso":
                 print(
                     f"  E{r['era']} {r['target']:<15} [{r['preset']:<8}] Arm={r['eff_arm']:>2} Wpn={r['wpn_dmg']:>3} | "
-                    f"2xSep={r['two_sep_dmg']:>3} vs Twin={r['twin_dmg']:>3} ({r['gain_vs_two_pct']:+5.1f}% DMG, 1-unit AP)"
+                    f"2xSep={r['two_sep_dmg']:>3} vs Twin={r['twin_dmg']:>3} ({r['gain_vs_two_pct']:+5.1f}% DMG, 2-unit AP)"
                 )
 
         print("\n=== MAP 24 FLAGSHIP SIEGE 3-WAVE ATTRITION (ERA 1..4 x PRESETS) ===")

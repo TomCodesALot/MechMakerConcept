@@ -443,28 +443,31 @@ def check_gameplay_loop_contracts():
         issues.append("Stage 10 (Victory): Missing showing_victory_modal / showing_retire_modal blocks in obj_HQTerminal/Draw_64.gml")
     else:
         vic_body = hq_draw[vic_modal_pos:vic_modal_end]
-        for sym in ["_raw_click", "campaign_endless_mode = true", "campaign_victory_shown = true", "save_hall_of_fame_entry", "save_legacy_vault"]:
+        for sym in [
+            "_raw_click", "campaign_endless_mode = true", "campaign_victory_shown = true",
+            "save_hall_of_fame_entry", "save_legacy_vault",
+            "TOP SURVIVING SQUADRON ACES:", "IN MEMORIAM:", "BLUEPRINT LEGACY:",
+            "compute_final_campaign_score",
+        ]:
             if sym not in vic_body:
-                issues.append(f"Stage 10 (Victory): showing_victory_modal missing '{sym}'")
+                issues.append(f"Stage 10 (Victory): unified showing_victory_modal missing '{sym}'")
         ret_modal_end = hq_draw.find("INTERACTIVE SITUATION BRIEFING", vic_modal_end)
         if ret_modal_end != -1 and "_raw_click" not in hq_draw[vic_modal_end:ret_modal_end]:
             issues.append("Stage 10 (Victory): showing_retire_modal missing _raw_click bypass")
 
-    if "!showing_victory_modal && !showing_retire_modal" not in hq_draw:
-        issues.append("Stage 10 (Victory): Module 2 modal missing '!showing_victory_modal && !showing_retire_modal' double-modal guard")
-    mod2_pos = hq_draw.find("MODULE 2: SRW CAMPAIGN HALL OF FAME")
-    mod2_end = hq_draw.find("MODULE 5:", mod2_pos)
-    if mod2_pos != -1 and mod2_end != -1:
-        mod2_body = hq_draw[mod2_pos:mod2_end]
-        for sym in [
-            "obj_GameManager.campaign_won = true;",
-            "obj_GameManager.campaign_victory_claimed = true;",
-            "obj_GameManager.campaign_victory_shown = true;",
-            "obj_GameManager.campaign_endless_mode = true;",
-            "obj_GameManager.pending_victory_modal = false;",
-        ]:
-            if sym not in mod2_body:
-                issues.append(f"Stage 10 (Victory): Module 2 missing persistent GameManager sync '{sym}'")
+    if "MODULE 2: SRW CAMPAIGN HALL OF FAME" in hq_draw:
+        issues.append("Stage 10 (Victory A-023): Duplicate MODULE 2: SRW CAMPAIGN HALL OF FAME 880x560 modal must be removed")
+    uni_pos = hq_draw.find("UNIFIED GRAND CAMPAIGN VICTORY ROUTING")
+    uni_end = hq_draw.find("MODULE 5:", uni_pos)
+    if uni_pos == -1 or uni_end == -1:
+        issues.append("Stage 10 (Victory A-023): Missing UNIFIED GRAND CAMPAIGN VICTORY ROUTING block in obj_HQTerminal/Draw_64.gml")
+    else:
+        uni_body = hq_draw[uni_pos:uni_end]
+        for sym in ["_has_grand_vic", "_has_dom_vic", "showing_victory_modal = true;", "obj_GameManager.pending_victory_modal = true;"]:
+            if sym not in uni_body:
+                issues.append(f"Stage 10 (Victory A-023): UNIFIED GRAND CAMPAIGN VICTORY ROUTING missing '{sym}'")
+    if "obj_GameManager.campaign_victory_shown = true;" not in hq_step:
+        issues.append("Stage 10 (Victory A-023): obj_HQTerminal/Step_0.gml [ESC] handler must set obj_GameManager.campaign_victory_shown = true;")
 
     # 10b. 3-Tier Progression Horizon & War Ledger [CAMPAIGN HORIZON] sub-view
     gps_pos = gm_create.find("get_campaign_phase_status = function()")
@@ -490,6 +493,69 @@ def check_gameplay_loop_contracts():
         for sym in ["deployable_mechs", "mass_production_contracts", "ROLLOUT", "FRONTLINE", "MATURE", "replacement_name"]:
             if sym not in gspec_body:
                 issues.append(f"Stage 10 (War Map): scr_territory_get_garrison_spec() missing '{sym}'")
+
+    # Stage 11: RC2 Clean Crucible End-to-End Regressions (A-009, A-012..A-018, A-022)
+    # A-009: create_event_pilot & active_event_popup affordability/material/standing/morale guards
+    if "create_event_pilot = function(" not in gm_create:
+        issues.append("Stage 11 (A-009): Missing create_event_pilot() in obj_GameManager/Create_0.gml")
+    ev_pos = hq_draw.find("DYNAMIC NARRATIVE EVENT POPUP MODAL")
+    if ev_pos == -1:
+        issues.append("Stage 11 (A-009): Missing DYNAMIC NARRATIVE EVENT POPUP MODAL block in obj_HQTerminal/Draw_64.gml")
+    else:
+        ev_slice = hq_draw[ev_pos:ev_pos + 5500]
+        for sym in ["req_material", "req_amount", "obj_GameManager.funds >= abs(_choice.credits_delta)", "create_event_pilot", "morale_delta", "standing_syndicate"]:
+            if sym not in ev_slice:
+                issues.append(f"Stage 11 (A-009): active_event_popup missing '{sym}'")
+
+    # A-012: galactic_intel_wire JSON + load_narrative_events + alerts_feed ingestion
+    if "galactic_intel_wire" not in gm_create or "galactic_intel_wire" not in hq_create:
+        issues.append("Stage 11 (A-012): Missing galactic_intel_wire ingestion across GameManager / HQTerminal")
+
+    # A-013: Modal blocking + save/load persistence & reset for transient modals
+    for sym in ["_evt_modal_open", "_poach_modal_open", "_ult_modal_open", "show_turn_briefing_modal", "active_tutorial_modal"]:
+        if sym not in hq_step:
+            issues.append(f"Stage 11 (A-013): Missing _hq_modal_blocked guard '{sym}' in HQTerminal/Step_0.gml")
+    mb_m = re.search(r'var\s+_modal_blocking\s*=\s*\((.*?)\);', hq_draw, re.DOTALL)
+    if not mb_m:
+        issues.append("Stage 11 (A-013): Missing _modal_blocking in obj_HQTerminal/Draw_64.gml")
+    else:
+        for sym in ["active_event_popup", "pending_poaching_offer", "pending_ultimatum", "show_turn_briefing_modal", "active_tutorial_modal"]:
+            if sym not in mb_m.group(1):
+                issues.append(f"Stage 11 (A-013): _modal_blocking missing '{sym}' in HQTerminal/Draw_64.gml")
+    for sym in ["story_episodes_seen", "pending_ultimatum", "pending_poaching_offer", "pending_sector_defense", "pending_raid", "active_event_popup"]:
+        if sym not in save_sys:
+            issues.append(f"Stage 11 (A-013): Missing transient modal/episode save/load key '{sym}' in scr_save_system.gml")
+
+    # A-014: reset_campaign_state() on GameManager & FactionManager, wired into HQ New Campaign
+    if "reset_campaign_state = function()" not in gm_create or "reset_campaign_state = function()" not in fm_create:
+        issues.append("Stage 11 (A-014): Missing reset_campaign_state() on GameManager or FactionManager")
+    if "obj_GameManager.reset_campaign_state()" not in hq_draw:
+        issues.append("Stage 11 (A-014): obj_HQTerminal/Draw_64.gml New Campaign flow must invoke reset_campaign_state()")
+
+    # A-015..A-018: PMC_MANUAL tabs, decoupled crucible_furnace_mode, Stage 4 GUI charge, HQ [S]/[C] active_tab == 3
+    man_pos = hq_draw.find("PMC_MANUAL")
+    if man_pos == -1:
+        issues.append("Stage 11 (A-015): Missing PMC_MANUAL section in obj_HQTerminal/Draw_64.gml")
+    else:
+        man_slice = hq_draw[man_pos:man_pos + 4500]
+        for lbl in ["[1] WAR MAP", "[2] HANGAR", "[3] R&D FORGE", "[4] CONTRACTS", "[5] FLAGSHIP", "[6] PILOTS", "NEXT DAY >"]:
+            if lbl not in man_slice:
+                issues.append(f"Stage 11 (A-015): PMC_MANUAL missing accurate label '{lbl}'")
+    if 'crucible_furnace_mode = "ARC_SMELT"' not in hq_create or "crucible_furnace_mode" not in hq_draw:
+        issues.append("Stage 11 (A-016): crucible_furnace_mode decoupling missing across HQTerminal Create_0 / Draw_64")
+    if "device_mouse_x_to_gui" not in hq_step or "build_mg_react_charging = true;" not in hq_step:
+        issues.append("Stage 11 (A-017): Stage 4 reactor charge GUI click capture missing in obj_HQTerminal/Step_0.gml")
+    if "active_tab == 3" not in hq_step:
+        issues.append("Stage 11 (A-018): HQTerminal/Step_0.gml [S]/[C] sortie hotkey must be restricted to active_tab == 3")
+
+    # A-022: skip_tutorial() full schema + sync_sortie_ids(), [4] CONTRACTS in _core_decks, Title unmute CTA
+    skip_pos = gm_create.find("skip_tutorial = function()")
+    if skip_pos == -1 or "sync_sortie_ids()" not in gm_create[skip_pos:skip_pos + 2200]:
+        issues.append("Stage 11 (A-022): skip_tutorial() must populate full starter mech schema and call sync_sortie_ids()")
+    if '"[4] CONTRACTS"' not in hq_draw or "show_advanced_ops ? 74 : 102" not in hq_draw:
+        issues.append("Stage 11 (A-022): _core_decks must expose [4] CONTRACTS with _d_w = show_advanced_ops ? 74 : 102")
+    if "AUDIO MUTED" not in hq_draw:
+        issues.append("Stage 11 (A-022): Title Screen missing explicit unmute CTA when scr_audio_is_muted()")
 
     return issues
 

@@ -644,8 +644,10 @@ def main():
         errors.append("objects/obj_HQTerminal/Step_0.gml: _siege_modal_open / _game_over_open must be in modal guards")
     if "|| _siege_modal_open" not in hq_draw or "|| _game_over_open" not in hq_draw or "|| showing_victory_modal" not in hq_draw or "|| showing_retire_modal" not in hq_draw:
         errors.append("objects/obj_HQTerminal/Draw_64.gml: _modal_blocking missing siege/gameover/victory/retire modal guards")
-    if "!showing_victory_modal && !showing_retire_modal" not in hq_draw:
-        errors.append("objects/obj_HQTerminal/Draw_64.gml: Module 2 victory modal missing !showing_victory_modal && !showing_retire_modal guard")
+    if "MODULE 2: SRW CAMPAIGN HALL OF FAME" in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: duplicate MODULE 2: SRW CAMPAIGN HALL OF FAME modal must stay removed (unified into showing_victory_modal)")
+    if "UNIFIED GRAND CAMPAIGN VICTORY ROUTING" not in hq_draw or "TOP SURVIVING SQUADRON ACES:" not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: unified showing_victory_modal / UNIFIED GRAND CAMPAIGN VICTORY ROUTING missing")
     if "war_ledger_view" not in hq_create or "[CAMPAIGN HORIZON]" not in hq_draw:
         errors.append("objects/obj_HQTerminal: missing war_ledger_view / [CAMPAIGN HORIZON] 3-Tier Horizon UI")
 
@@ -740,6 +742,72 @@ def main():
 
     if len(errors) == _err_22:
         print("  [OK] Post-5a89060 M2 regressions (siegebreaker_anchor, campaign_victory_data, _fac_id, has_seen_ep01/cabin, Proton harness) verified")
+
+    # 23. RC2 Clean Crucible Regressions (A-003, A-012, A-022, A-023, A-025..A-028)
+    _err_23 = len(errors)
+
+    # A-003: scr_save_get_slot_meta & HQ slot metadata display
+    if "function scr_save_get_slot_meta(" not in save_sys_src:
+        errors.append("scripts/scr_save_system/scr_save_system.gml: missing scr_save_get_slot_meta()")
+    if "scr_save_get_slot_meta(" not in hq_create or "save_slot_cache" not in hq_draw:
+        errors.append("objects/obj_HQTerminal: missing save_slot_cache / scr_save_get_slot_meta() slot card metadata")
+
+    # A-012: narrative_events.json mirror parity, pure ASCII & galactic_intel_wire schema
+    ne_df_bytes = open("datafiles/narrative_events.json", "rb").read()
+    ne_rt_bytes = open("narrative_events.json", "rb").read()
+    if ne_df_bytes != ne_rt_bytes:
+        errors.append("datafiles/narrative_events.json and narrative_events.json are NOT byte-identical")
+    ne_df_txt = ne_df_bytes.decode("utf-8", errors="strict")
+    if any(ord(ch) > 127 for ch in ne_df_txt):
+        errors.append("datafiles/narrative_events.json contains non-ASCII characters")
+    ne_json = json.loads(ne_df_txt)
+    wire = ne_json.get("galactic_intel_wire", []) if isinstance(ne_json, dict) else []
+    if len(wire) < 4:
+        errors.append(f"datafiles/narrative_events.json: expected >= 4 galactic_intel_wire entries, got {len(wire)}")
+    for item in wire:
+        for rk in ("id", "topic", "faction_scope", "headline"):
+            if rk not in item:
+                errors.append(f"datafiles/narrative_events.json: galactic_intel_wire entry missing '{rk}'")
+        if len(item.get("headline", "")) > 120:
+            errors.append(f"datafiles/narrative_events.json: galactic_intel_wire '{item.get('id')}' headline exceeds 120 chars")
+
+    # A-022: rm_init guarded boot_log.txt I/O & AudioManager cold-boot mute invariant
+    rm_init_code = open("rooms/rm_init/RoomCreationCode.gml", encoding="utf-8").read()
+    if "boot_log.txt" in rm_init_code:
+        for m in re.finditer(r'file_text_open_\w+\(\s*"boot_log\.txt"\s*\)', rm_init_code):
+            pre = rm_init_code[max(0, m.start() - 120):m.start()]
+            post = rm_init_code[m.end():min(len(rm_init_code), m.end() + 220)]
+            if "try" not in pre or "!= -1" not in post:
+                errors.append(f"rooms/rm_init/RoomCreationCode.gml: boot_log.txt open at {m.start()} must be wrapped in try and != -1")
+    if "master_muted = true;" not in aud_create:
+        errors.append("objects/obj_AudioManager/Create_0.gml: cold-boot master_muted = true invariant violated")
+
+    # A-023: show_boot_continue_modal dead gate removed from _vn_click & >= 0.72 scale floor
+    if "show_boot_continue_modal = false;" not in hq_create:
+        errors.append("objects/obj_HQTerminal/Create_0.gml: show_boot_continue_modal = false; must remain initialized")
+    vn_click_m = re.search(r'var\s+_vn_click\s*=[^\n;]+;', hq_draw)
+    if not vn_click_m or "show_boot_continue_modal" in vn_click_m.group(0):
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: _vn_click must not retain dead '|| show_boot_continue_modal' gate")
+    if "clamp((_pb_w - 16) / max(1, string_width(_sg_txt)), 0.72" not in bm_draw64:
+        errors.append("objects/obj_BattleManager/Draw_64.gml: Map 24 HUD telemetry must enforce >= 0.72 scale floor")
+
+    # A-025..A-028: SIGINT current_turn, territory_database struct iteration, crisis gates, 1450 armor title, Kepler 22000
+    ef_m = re.search(r'evaluate_flagship_turn\s*=\s*function\(\)\s*\{(.*?)\n\};', gm_create, re.DOTALL)
+    if not ef_m or "turn_count" in ef_m.group(1) or "current_turn % _siphon_freq" not in ef_m.group(1):
+        errors.append("objects/obj_GameManager/Create_0.gml: evaluate_flagship_turn() must use current_turn (never turn_count)")
+    cfs_m = re.search(r'count_faction_sectors\s*=\s*function\(_fid\)\s*\{(.*?)\n\};', gm_create, re.DOTALL)
+    if not cfs_m or "variable_struct_get_names(_db)" not in cfs_m.group(1) or "array_length(_db)" in cfs_m.group(1):
+        errors.append("objects/obj_GameManager/Create_0.gml: count_faction_sectors() must iterate territory_database via variable_struct_get_names")
+    cafc_m = re.search(r'check_and_advance_faction_crises\s*=\s*function\(\)\s*\{(.*?)\n\};', gm_create, re.DOTALL)
+    if not cafc_m or "current_turn >= 14" in cafc_m.group(1) or "current_turn >= 16" in cafc_m.group(1):
+        errors.append("objects/obj_GameManager/Create_0.gml: check_and_advance_faction_crises() must not unconditionally trigger on current_turn >= 14 / >= 16")
+    if "Armor >= 1450" not in gm_create or "Armor >= 1400" in gm_create:
+        errors.append("objects/obj_GameManager/Create_0.gml: t_terran_armor title must match Codex threshold 'Armor >= 1450'")
+    if "daily_credits: 22000" not in tw_src:
+        errors.append("scripts/scr_territory_war_system/scr_territory_war_system.gml: space_kepler_haven.daily_credits must be 22000 (A-028)")
+
+    if len(errors) == _err_23:
+        print("  [OK] RC2 regressions (A-003 slot meta, A-012 intel wire, A-022 boot/audio, A-023 victory/scale, A-025..A-028) verified")
 
     if errors:
         print("\nRELEASE READINESS FAILED:")
