@@ -35,12 +35,12 @@
 
 | Ticket ID | Priority | Status | Target Assets | Description & Acceptance Criteria |
 |---|---|---|---|---|
-| `B-001` | P1 | `OPEN` | `sprites/spr_veh_terran_*_back_idle` (3 sprites) | Upgrade Terran Era-0 vehicle `_back_idle` strips (`mammoth`, `skyhammer`, `sabre`) to `160x160` GBA-SRW parity (`origin=(80,145)`, 0 halos, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
-| `B-002` | P1 | `OPEN` | `sprites/spr_veh_colony_*_back_idle` (3 sprites) | Upgrade Colony Era-0 vehicle `_back_idle` strips (`gunship`, `stiletto`, `dart`) to `160x160` GBA-SRW parity (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
-| `B-003` | P1 | `OPEN` | `sprites/spr_veh_syndicate_*_back_idle` (3 sprites) | Upgrade Syndicate Era-0 vehicle `_back_idle` strips (`technical`, `chopper`, `bomber`) to `160x160` GBA-SRW parity (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
-| `B-004` | P1 | `OPEN` | `sprites/spr_veh_zaibatsu_*_back_idle` (3 sprites) | Upgrade Zaibatsu Era-0 vehicle `_back_idle` strips (`kurogane`, `rotor`, `drone_jet`) to `160x160` GBA-SRW parity (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
-| `B-005` | P1 | `OPEN` | `sprites/spr_inf_*_squad_idle` (4 sprites) | Upgrade all 4 faction infantry squad strips (`terran`, `colony`, `syndicate`, `zaibatsu`) to crisp `160x160` GBA-SRW pixel art (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
-| `B-006` | P2 | `OPEN` | `sprites/spr_portrait_*`, `docs/art_showcase/` | Audit remaining Tier-3/4 named Ace/Leader portraits against `docs/67` & Gate 5 IP originality; refresh `2x` showcase PNGs/GIFs in `docs/art_showcase/`. |
+| `B-001` | P1 | `DONE:[Machine-B]` | `sprites/spr_veh_terran_*_back_idle` (3 sprites) | Upgrade Terran Era-0 vehicle `_back_idle` strips (`mammoth`, `skyhammer`, `sabre`) to `160x160` GBA-SRW parity (`origin=(80,145)`, 0 halos, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
+| `B-002` | P1 | `DONE:[Machine-B]` | `sprites/spr_veh_colony_*_back_idle` (3 sprites) | Upgrade Colony Era-0 vehicle `_back_idle` strips (`gunship`, `stiletto`, `dart`) to `160x160` GBA-SRW parity (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
+| `B-003` | P1 | `DONE:[Machine-B]` | `sprites/spr_veh_syndicate_*_back_idle` (3 sprites) | Upgrade Syndicate Era-0 vehicle `_back_idle` strips (`technical`, `chopper`, `bomber`) to `160x160` GBA-SRW parity (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
+| `B-004` | P1 | `DONE:[Machine-B]` | `sprites/spr_veh_zaibatsu_*_back_idle` (3 sprites) | Upgrade Zaibatsu Era-0 vehicle `_back_idle` strips (`kurogane`, `rotor`, `drone_jet`) to `160x160` GBA-SRW parity (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
+| `B-005` | P1 | `DONE:[Machine-B]` | `sprites/spr_inf_*_squad_idle` (4 sprites) | Upgrade all 4 faction infantry squad strips (`terran`, `colony`, `syndicate`, `zaibatsu`) to crisp `160x160` GBA-SRW pixel art (`origin=(80,145)`, Gate 5 `[APPROVED]`, `audit_sprites.py = 0`). |
+| `B-006` | P2 | `DONE:[Machine-B]` | `sprites/spr_portrait_*`, `docs/art_showcase/` | Audit remaining Tier-3/4 named Ace/Leader portraits against `docs/67` & Gate 5 IP originality; upgraded `spr_portrait_vance`, `spr_portrait_commander_female`, & `spr_portrait_node0` and refreshed full `2x` showcase PNGs/GIFs in `docs/art_showcase/`. |
 
 ---
 
