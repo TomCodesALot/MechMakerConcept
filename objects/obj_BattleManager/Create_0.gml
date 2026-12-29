@@ -7248,7 +7248,9 @@ update_battle_cinematic = function() {
     }
 
     var _spd = variable_instance_exists(id, "combat_speed") ? clamp(combat_speed, 1.0, 2.0) : 1.0;
-    var _cond_mult = (variable_struct_exists(battle_cinematic, "is_condensed") && battle_cinematic.is_condensed) ? 2.0 : 1.0;
+    var _is_cond = (variable_struct_exists(battle_cinematic, "is_condensed") && battle_cinematic.is_condensed);
+    var _cond_wcls = variable_struct_exists(battle_cinematic, "weapon_class") ? battle_cinematic.weapon_class : "";
+    var _cond_mult = _is_cond ? ((_cond_wcls == "MELEE") ? 1.4 : 2.0) : 1.0;
     var _step_rate = _spd * _cond_mult;
     if (!variable_instance_exists(id, "cinematic_speed_accum")) cinematic_speed_accum = 0.0;
     cinematic_speed_accum += _step_rate;
@@ -7466,7 +7468,7 @@ step_battle_cinematic_tick = function() {
         // Melee High-Speed Dash Thrust
         if (battle_cinematic.weapon_class == "MELEE") {
             if (_t >= 21 && _t <= 38) {
-                battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 620.0, 0.22);
+                battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 645.0, 0.24);
                 battle_cinematic.speedlines_alpha = 0.85;
             } else if (_t == 39) {
                 battle_cinematic.melee_cleave_timer = 24;
@@ -7569,11 +7571,17 @@ step_battle_cinematic_tick = function() {
             });
         }
 
-        // Recover to idle after full 6-frame action (30 ticks @ 12 FPS)
+        // Recover to idle after full 6-frame action (30 ticks @ 12 FPS); melee waits for cleave completion
         if (_t == 56) {
-            battle_cinematic.atk_anim_state = "idle";
-            if (battle_cinematic.is_twin_attack) battle_cinematic.twin_anim_state = "idle";
+            if (battle_cinematic.weapon_class != "MELEE") battle_cinematic.atk_anim_state = "idle";
+            if (battle_cinematic.is_twin_attack && _twin_wcls != "MELEE") battle_cinematic.twin_anim_state = "idle";
         }
+    }
+
+    // Bounded post-cleave melee recovery (Phase 1/2 only, preserves Phase 4 counter-attacks at _t 150..185)
+    if (_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0) {
+        if (battle_cinematic.atk_anim_state == "melee") battle_cinematic.atk_anim_state = "idle";
+        if (battle_cinematic.is_twin_attack && battle_cinematic.twin_anim_state == "melee") battle_cinematic.twin_anim_state = "idle";
     }
 
     // --- Update In-Flight Projectiles ---

@@ -130,29 +130,45 @@ if (quench_active) {
 }
 
 // 5-Stage Fantasy Life Mech Assembly Minigame Step (Overhauled Skill Arcade Suite!)
+if (weld_active) {
+    if (build_mg_fb_timer > 0) build_mg_fb_timer--;
+    if (build_mg_pop_scale > 0.0) build_mg_pop_scale = max(0.0, build_mg_pop_scale - 0.10);
+}
 if (weld_active && build_mg_stage < 5) {
     weld_timer--;
     if (build_mg_stage == 0) {
         // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams ([SPACE] or Click in Gold Ring!)
         if (build_mg_weld_flash > 0) build_mg_weld_flash--;
+        var _wpx_arr = [600, 640, 680, 640];
+        var _wpy_arr = [335, 355, 335, 395];
+        var _w_ci = clamp(build_mg_weld_idx, 0, 3);
+        var _wpx = _wpx_arr[_w_ci];
+        var _wpy = _wpy_arr[_w_ci];
         var _ring_spd = 0.72 + build_mg_weld_idx * 0.14;
         build_mg_weld_ring_r -= _ring_spd;
         if (build_mg_weld_ring_r < 6.0) {
             // Missed timing window -> resets ring with penalty
             build_mg_weld_ring_r = 44.0;
+            build_mg_trigger_feedback("TIMING MISSED!", c_red, _wpx, _wpy, 0.8);
             scr_audio_play_ui("cancel");
+            if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.55, 0.05);
         }
         if (keyboard_check_pressed(vk_space)) {
             if (build_mg_weld_ring_r >= 12.0 && build_mg_weld_ring_r <= 22.0) {
                 build_mg_weld_score += 2;
                 build_mg_weld_flash = 12;
+                build_mg_trigger_feedback("PERFECT WELD! +2", make_color_rgb(255, 215, 65), _wpx, _wpy, 1.0);
                 scr_audio_play_sfx(snd_plasma_weld, 0.90, 0.06, 1.15);
+                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.72, 0.04);
             } else if (build_mg_weld_ring_r >= 8.0 && build_mg_weld_ring_r <= 28.0) {
                 build_mg_weld_score += 1;
                 build_mg_weld_flash = 6;
+                build_mg_trigger_feedback("GOOD WELD +1", c_aqua, _wpx, _wpy, 0.65);
                 scr_audio_play_sfx(snd_plasma_weld, 0.70, 0.08, 0.92);
             } else {
+                build_mg_trigger_feedback("MISSED WELD!", c_red, _wpx, _wpy, 0.85);
                 scr_audio_play_ui("cancel");
+                if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05);
             }
             weld_points[build_mg_weld_idx] = true;
             build_mg_weld_idx++;
@@ -174,17 +190,22 @@ if (weld_active && build_mg_stage < 5) {
                 scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08);
             } else {
                 build_mg_leg_charge = max(0, build_mg_leg_charge - 9);
+                build_mg_trigger_feedback("REPEAT -9%", c_red, 640, 286, 0.75);
                 scr_audio_play_ui("cancel");
+                if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05);
             }
         }
         if (build_mg_leg_charge >= 92) {
             // Hydraulic Redline Blowout!
             build_mg_leg_charge = 52;
             build_mg_gyro_hold = max(0, build_mg_gyro_hold - 45);
-            scr_audio_play_sfx(snd_alarm_critical, 0.70, 0.04);
+            build_mg_trigger_feedback("BLOWOUT! -45", c_red, 640, 286, 1.15);
+            if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.70, 0.04);
         } else if (build_mg_leg_charge >= 62 && build_mg_leg_charge <= 84) {
             build_mg_gyro_hold++;
             if (build_mg_gyro_hold >= 150) {
+                build_mg_trigger_feedback("GYRO LOCKED!", c_lime, 640, 286, 1.1);
+                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.80, 0.03);
                 weld_advance_stage(2);
             }
         }
@@ -205,14 +226,20 @@ if (weld_active && build_mg_stage < 5) {
         if (_dc != 0 || _dr != 0) {
             build_mg_grid_c = clamp(build_mg_grid_c + _dc, 0, 4);
             build_mg_grid_r = clamp(build_mg_grid_r + _dr, 0, 3);
+            var _tx_fb = 475 + build_mg_grid_c * 66 + 31;
+            var _ty_fb = 264 + build_mg_grid_r * 52 + 24;
             scr_audio_play_ui("click");
             if (build_mg_grid_c == build_mg_decoy_c && build_mg_grid_r == build_mg_decoy_r) {
                 weld_timer = max(1, weld_timer - 35);
                 build_mg_decoy_c = (build_mg_decoy_c + 3) mod 5;
+                build_mg_trigger_feedback("ECM DECOY! -0.6s", make_color_rgb(210, 90, 255), _tx_fb, _ty_fb, 0.95);
                 scr_audio_play_ui("cancel");
+                if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.60, 0.05);
             } else if (build_mg_grid_c == build_mg_tgt_c && build_mg_grid_r == build_mg_tgt_r) {
                 build_mg_locks++;
+                build_mg_trigger_feedback("TARGET LOCKED!", c_lime, _tx_fb, _ty_fb, 1.0);
                 scr_audio_play_ui("select");
+                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.78, 0.03);
                 if (build_mg_locks >= 4) {
                     weld_advance_stage(2);
                 } else {
@@ -239,12 +266,23 @@ if (weld_active && build_mg_stage < 5) {
             build_mg_react_val = min(1.0, build_mg_react_val + 0.011 + build_mg_react_val * 0.016);
             if (build_mg_react_val >= 1.0) {
                 build_mg_react_charging = false;
-                scr_audio_play_sfx(snd_alarm_critical, 0.75, 0.03);
+                build_mg_trigger_feedback("THERMAL SPIKE!", c_red, 640, 311, 1.15);
+                if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.75, 0.03);
                 weld_advance_stage(0); // Overheated!
             }
         } else if (build_mg_react_charging) {
             build_mg_react_charging = false;
             var _r3 = (build_mg_react_val >= 0.66 && build_mg_react_val <= 0.84) ? 2 : ((build_mg_react_val >= 0.48 && build_mg_react_val <= 0.94) ? 1 : 0);
+            if (_r3 == 2) {
+                build_mg_trigger_feedback("CORE PEAK! +1 AP", c_aqua, 640, 311, 1.1);
+                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.85, 0.02);
+            } else if (_r3 == 1) {
+                build_mg_trigger_feedback("SURGE STABLE", c_yellow, 640, 311, 0.85);
+                if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05);
+            } else {
+                build_mg_trigger_feedback("THERMAL SPIKE!", c_red, 640, 311, 1.0);
+                if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.70, 0.04);
+            }
             weld_advance_stage(_r3);
         }
     } else if (build_mg_stage == 4) {
@@ -261,6 +299,16 @@ if (weld_active && build_mg_stage < 5) {
             build_mg_bore_last_txt = (_pts == 2) ? "BULLSEYE! (+2)" : ((_pts == 1) ? "ON-TARGET (+1)" : "WIDE MISS (0)");
             array_push(build_mg_bore_marks, { dx: _bx_off, dy: _by_off, pts: _pts });
             scr_audio_play_sfx(snd_weapon_cannon_120mm, 0.85, 0.06);
+            if (_pts == 2) {
+                build_mg_trigger_feedback("BULLSEYE! +2", c_lime, 640 + _bx_off, 344 + _by_off, 1.1);
+                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.82, 0.03);
+            } else if (_pts == 1) {
+                build_mg_trigger_feedback("HIT! +1", c_yellow, 640 + _bx_off, 344 + _by_off, 0.8);
+                if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.70, 0.05);
+            } else {
+                build_mg_trigger_feedback("WIDE MISS!", c_red, 640 + _bx_off, 344 + _by_off, 0.95);
+                if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.60, 0.04);
+            }
             if (build_mg_bore_shots >= 3) {
                 weld_advance_stage((build_mg_bore_score >= 5) ? 2 : ((build_mg_bore_score >= 3) ? 1 : 0));
             }

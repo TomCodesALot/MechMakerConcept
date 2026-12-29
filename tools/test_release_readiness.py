@@ -809,6 +809,63 @@ def main():
     if len(errors) == _err_23:
         print("  [OK] RC2 regressions (A-003 slot meta, A-012 intel wire, A-022 boot/audio, A-023 victory/scale, A-025..A-028) verified")
 
+    # 24. A-034 Part 2 & Crucible / 5-Stage Calibration / Stock Exchange UX Polish
+    _err_24 = len(errors)
+    ms_db_src = open("scripts/scr_mobile_suit_database/scr_mobile_suit_database.gml", encoding="utf-8").read()
+
+    # Pure ASCII check on modified GML modules
+    for ascii_gml in [
+        "objects/obj_BattleManager/Create_0.gml",
+        "scripts/scr_mobile_suit_database/scr_mobile_suit_database.gml",
+        "scripts/scr_save_system/scr_save_system.gml",
+        "objects/obj_GameManager/Create_0.gml",
+    ]:
+        with open(ascii_gml, encoding="utf-8") as af:
+            for lno, raw_ln in enumerate(af, 1):
+                bad_ch = [f"U+{ord(ch):04X}" for ch in raw_ln if ord(ch) > 127]
+                if bad_ch:
+                    errors.append(f"{ascii_gml}:{lno}: non-ASCII glyph(s) {bad_ch} detected")
+
+    # Crucible polish: quench_flash_grade, hoisted target window before _win_x, Forge Lv pips, snd_ui_stamp guard
+    for tok in ["quench_flash_grade", "quench_flash_col"]:
+        if tok not in hq_create:
+            errors.append(f"objects/obj_HQTerminal/Create_0.gml: missing Crucible flash state '{tok}'")
+    if "audio_exists(snd_ui_stamp)" not in hq_create:
+        errors.append("objects/obj_HQTerminal/Create_0.gml: snd_ui_stamp must be guarded with audio_exists(snd_ui_stamp)")
+    pos_tgt_hoist = hq_draw.find("var _tgt_t_min = 1500;")
+    pos_win_x = hq_draw.find("var _win_x = _c_x + 24;")
+    if pos_tgt_hoist == -1 or pos_win_x == -1 or pos_tgt_hoist > pos_win_x:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: Crucible _tgt_t_min target window must be hoisted above _win_x")
+    if "_ember_pulse" not in hq_draw or "quench_flash_grade" not in hq_draw or "for (var _fpi = 0; _fpi < 5; _fpi++)" not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: Crucible ember pulse, quench_flash_grade badge, or 5-pip Forge Tier indicator missing")
+
+    # 5-Stage Calibration polish: feedback helper, Step_0 decrement before build_mg_stage < 5, Draw_64 overlay, audio_exists guards
+    for tok in ["build_mg_fb_timer", "build_mg_pop_scale", "build_mg_trigger_feedback"]:
+        if tok not in hq_create:
+            errors.append(f"objects/obj_HQTerminal/Create_0.gml: missing 5-Stage Calibration feedback symbol '{tok}'")
+    was_m = re.search(r'weld_advance_stage\s*=\s*function\([^)]*\)\s*\{(.*?)\n\};', hq_create, re.DOTALL)
+    if not was_m or "build_mg_fb_timer = 0" in was_m.group(1) or "build_mg_pop_scale = 0" in was_m.group(1):
+        errors.append("objects/obj_HQTerminal/Create_0.gml: weld_advance_stage() must NOT reset build_mg_fb_timer or build_mg_pop_scale")
+    pos_fb_dec = hq_step.find("if (build_mg_fb_timer > 0) build_mg_fb_timer--;")
+    pos_stage_lt5 = hq_step.find("if (weld_active && build_mg_stage < 5)")
+    if pos_fb_dec == -1 or pos_stage_lt5 == -1 or pos_fb_dec > pos_stage_lt5:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: build_mg_fb_timer decrement must execute BEFORE 'if (weld_active && build_mg_stage < 5)'")
+    for snd_tok in ["audio_exists(snd_ui_confirm)", "audio_exists(snd_impact_armor)", "audio_exists(snd_alarm_critical)"]:
+        if snd_tok not in hq_step and snd_tok not in hq_create and snd_tok not in hq_draw:
+            errors.append(f"5-Stage Calibration: missing '{snd_tok}' guard")
+    if "build_mg_fb_timer > 0" not in hq_draw or "build_mg_pop_scale" not in hq_draw:
+        errors.append("objects/obj_HQTerminal/Draw_64.gml: missing cross-stage calibration feedback overlay")
+
+    # Stock Exchange polish: 51% threshold marker & delta badges
+    for tok in ["_m51_x", "_eq51_x", "pmc_prev_market_share_pct", "prev_market_share_pct", "_cd_hov"]:
+        if tok not in hq_draw:
+            errors.append(f"objects/obj_HQTerminal/Draw_64.gml: Stock Exchange missing '{tok}'")
+    if "scr_ms_db_get_unit_sprite" not in ms_db_src or "_short_aliases" not in ms_db_src:
+        errors.append("scripts/scr_mobile_suit_database/scr_mobile_suit_database.gml: missing A-034 Part 2 _short_aliases fallback")
+
+    if len(errors) == _err_24:
+        print("  [OK] A-034 Part 2 & Crucible / 5-Stage Calibration / Stock Exchange polish verified")
+
     if errors:
         print("\nRELEASE READINESS FAILED:")
         for e in errors:

@@ -104,6 +104,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 show_campaign_victory_modal: (variable_instance_exists(obj_GameManager, "show_campaign_victory_modal") ? obj_GameManager.show_campaign_victory_modal : false),
                 rival_corporations: (variable_instance_exists(obj_GameManager, "rival_corporations") ? obj_GameManager.rival_corporations : undefined),
                 pmc_market_share_pct: (variable_instance_exists(obj_GameManager, "pmc_market_share_pct") ? obj_GameManager.pmc_market_share_pct : 5),
+                pmc_prev_market_share_pct: (variable_instance_exists(obj_GameManager, "pmc_prev_market_share_pct") ? obj_GameManager.pmc_prev_market_share_pct : (variable_instance_exists(obj_GameManager, "pmc_market_share_pct") ? obj_GameManager.pmc_market_share_pct : 5)),
                 sol_monopoly_achieved: (variable_instance_exists(obj_GameManager, "sol_monopoly_achieved") ? obj_GameManager.sol_monopoly_achieved : false),
                 player_stolen_blueprints: (variable_instance_exists(obj_GameManager, "player_stolen_blueprints") ? obj_GameManager.player_stolen_blueprints : []),
                 player_leaked_alloys: (variable_instance_exists(obj_GameManager, "player_leaked_alloys") ? obj_GameManager.player_leaked_alloys : []),
@@ -521,6 +522,24 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_GameManager.pmc_market_share_pct = _gs.pmc_market_share_pct;
             } else {
                 obj_GameManager.pmc_market_share_pct = 5;
+            }
+            if (variable_struct_exists(_gs, "pmc_prev_market_share_pct") && is_numeric(_gs.pmc_prev_market_share_pct)) {
+                obj_GameManager.pmc_prev_market_share_pct = _gs.pmc_prev_market_share_pct;
+            } else {
+                obj_GameManager.pmc_prev_market_share_pct = obj_GameManager.pmc_market_share_pct;
+            }
+            obj_GameManager.last_share_snapshot_turn = -1;
+            if (is_struct(obj_GameManager.rival_corporations)) {
+                var _l_cids = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+                for (var _lci = 0; _lci < 4; _lci++) {
+                    var _lcid = _l_cids[_lci];
+                    if (variable_struct_exists(obj_GameManager.rival_corporations, _lcid)) {
+                        var _lrc = variable_struct_get(obj_GameManager.rival_corporations, _lcid);
+                        if (is_struct(_lrc) && !variable_struct_exists(_lrc, "prev_market_share_pct")) {
+                            _lrc.prev_market_share_pct = _lrc.market_share_pct;
+                        }
+                    }
+                }
             }
             if (variable_struct_exists(_gs, "sol_monopoly_achieved")) {
                 obj_GameManager.sol_monopoly_achieved = bool(_gs.sol_monopoly_achieved);

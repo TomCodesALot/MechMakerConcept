@@ -259,7 +259,7 @@ def test_a029_corporate_ai_and_persistence(errors):
     save_body = extract_gml_function_body(ss, "scr_save_game") or ""
     load_body = extract_gml_function_body(ss, "scr_load_game") or ""
     for key in (
-        "rival_corporations", "pmc_market_share_pct", "sol_monopoly_achieved",
+        "rival_corporations", "pmc_market_share_pct", "pmc_prev_market_share_pct", "sol_monopoly_achieved",
         "player_stolen_blueprints", "player_leaked_alloys", "player_royalty_setback_turns",
         "player_rd_freeze_turns", "player_market_edge_vs", "player_contract_undercut_turns",
         "resource_scarcity_surcharges"
@@ -270,6 +270,14 @@ def test_a029_corporate_ai_and_persistence(errors):
             errors.append(f"A-029: scr_load_game() missing restore/default for {key}")
     if "ensure_rival_tycoon_state" not in load_body:
         errors.append("A-029: scr_load_game() must call ensure_rival_tycoon_state() for legacy migration")
+
+    # Stock Exchange market-share delta tracking (prev_market_share_pct / pmc_prev_market_share_pct)
+    if "pmc_prev_market_share_pct" not in gm or "prev_market_share_pct" not in gm:
+        errors.append("Stock Exchange: pmc_prev_market_share_pct / prev_market_share_pct missing in obj_GameManager/Create_0.gml")
+    if "snapshot_market_share_prev" not in eval_body:
+        errors.append("Stock Exchange: evaluate_rival_corporations_turn() must snapshot market share deltas via snapshot_market_share_prev()")
+    if "prev_market_share_pct" not in ens_body or "pmc_prev_market_share_pct" not in ens_body:
+        errors.append("Stock Exchange: ensure_rival_tycoon_state() must backfill prev_market_share_pct and pmc_prev_market_share_pct")
 
 
 def test_a030_mining_race_and_scarcity(errors):
@@ -501,6 +509,11 @@ def test_m2_hq_terminal_contracts(errors):
         if legacy_tok not in hq_d:
             errors.append(f"M2 regression: obj_HQTerminal/Draw_64.gml dropped legacy anchor {legacy_tok}")
 
+    # Stock Exchange UX Polish: 51% threshold marker, delta badges & hover polish
+    for tok in ('"51%"', "0.51", "pmc_prev_market_share_pct", "prev_market_share_pct", "_cd_hov"):
+        if tok not in hq_d:
+            errors.append(f"M2 Stock Exchange Polish: obj_HQTerminal/Draw_64.gml missing {tok}")
+
     # 3. A-033: sync_corp_intel_to_alerts_feed & lore alerts
     if "sync_corp_intel_to_alerts_feed" not in hq_c or "sync_corp_intel_to_alerts_feed" not in hq_s:
         errors.append("M2 A-033: sync_corp_intel_to_alerts_feed missing in Create_0.gml / Step_0.gml")
@@ -578,6 +591,16 @@ def test_gate2_bug_regressions(errors):
         errors.append("Gate 2 Regression #4: scr_load_game() must reset obj_GameManager.pending_corp_intel_feed = []")
     if 'obj_HQTerminal.hq_strike_modal_corp_id = ""' not in load_body:
         errors.append('Gate 2 Regression #4: scr_load_game() must reset obj_HQTerminal.hq_strike_modal_corp_id = ""')
+
+    # 5. Market Share snapshot lifecycle across New Campaign & Save/Load
+    rst_body = extract_gml_function_body(gm, "reset_campaign_state") or ""
+    for tok in ("pmc_prev_market_share_pct = 5;", "last_share_snapshot_turn = -1;", "_rco.prev_market_share_pct = _rd.ms;"):
+        if tok not in rst_body:
+            errors.append(f"Gate 2 Regression #5: reset_campaign_state() missing '{tok}'")
+    if "obj_GameManager.last_share_snapshot_turn = -1;" not in load_body:
+        errors.append("Gate 2 Regression #5: scr_load_game() must reset obj_GameManager.last_share_snapshot_turn = -1;")
+    if '!variable_struct_exists(_lrc, "prev_market_share_pct")' not in load_body or "_lrc.prev_market_share_pct = _lrc.market_share_pct;" not in load_body:
+        errors.append("Gate 2 Regression #5: scr_load_game() must backfill prev_market_share_pct on loaded rival_corporations structs")
 
 
 def main():

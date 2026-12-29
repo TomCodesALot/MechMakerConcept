@@ -2014,6 +2014,7 @@ rival_corporations = {
         alignment: "The Terran Coalition",
         aligned_faction_id: "faction_a",
         market_share_pct: 32,
+        prev_market_share_pct: 32,
         hostility_pct: 15,
         specialty: "Super-Heavy Armor & Ballistic Artillery",
         flagship_chassis: "GHA-07 Ironclad",
@@ -2062,6 +2063,7 @@ rival_corporations = {
         alignment: "The Outer Colonies",
         aligned_faction_id: "faction_b",
         market_share_pct: 27,
+        prev_market_share_pct: 27,
         hostility_pct: 20,
         specialty: "Micro-Gravity Verniers & Beam Weaponry",
         flagship_chassis: "AET-01 Aether",
@@ -2110,6 +2112,7 @@ rival_corporations = {
         alignment: "Rogue Mercenary Syndicates",
         aligned_faction_id: "faction_c",
         market_share_pct: 17,
+        prev_market_share_pct: 17,
         hostility_pct: 35,
         specialty: "Scavenged Junk Frames & Rotary Vulcans",
         flagship_chassis: "SCR-12 Hyena",
@@ -2158,6 +2161,7 @@ rival_corporations = {
         alignment: "Apex Bio-Cybernetics Zaibatsu",
         aligned_faction_id: "faction_d",
         market_share_pct: 19,
+        prev_market_share_pct: 19,
         hostility_pct: 25,
         specialty: "Neural Synapse Links & Predictive Combat AI",
         flagship_chassis: "ZAI-03 Muramasa",
@@ -2201,6 +2205,8 @@ rival_corporations = {
     }
 };
 pmc_market_share_pct = 5;
+pmc_prev_market_share_pct = 5;
+last_share_snapshot_turn = -1;
 sol_monopoly_achieved = false;
 player_stolen_blueprints = [];
 player_leaked_alloys = [];
@@ -2314,6 +2320,7 @@ reset_rival_corporations_baseline = function() {
             alignment: _rd.align,
             aligned_faction_id: _rd.fac,
             market_share_pct: _rd.ms,
+            prev_market_share_pct: _rd.ms,
             hostility_pct: _rd.h,
             specialty: _rd.spec,
             flagship_chassis: _rd.ch,
@@ -2356,6 +2363,8 @@ reset_rival_corporations_baseline = function() {
             hostility_matrix: { player: _rd.h, corp_vhi: 20, corp_aod: 20, corp_rust: 25, corp_hats: 20 }
         });
     }
+    pmc_prev_market_share_pct = pmc_market_share_pct;
+    last_share_snapshot_turn = -1;
 };
 
 // Corporate Stock Exchange Trading Methods (docs/28, docs/75)
@@ -2392,29 +2401,36 @@ buy_rival_shares = function(_corp_id, _shares_count) {
     var _rc = variable_struct_get(rival_corporations, _corp_id);
     if (_rc.is_acquired) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("COMPANY ACQUIRED: Fully owned subsidiary!", c_yellow);
+        scr_audio_play_ui("cancel");
         return false;
     }
     if (variable_struct_get(_rc, "is_destroyed") ?? false) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("LIQUIDATED: HQ destroyed, shares delisted!", c_red);
+        scr_audio_play_ui("cancel");
         return false;
     }
     calculate_rival_share_price(_corp_id);
     var _cost = floor(_shares_count * _rc.share_price_cr);
     if (funds < _cost) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS! (Requires " + string(_cost) + " Cr)", c_red);
+        scr_audio_play_ui("cancel");
         return false;
     }
     if (_rc.player_shares + _shares_count > 100000) {
         _shares_count = 100000 - _rc.player_shares;
         _cost = floor(_shares_count * _rc.share_price_cr);
     }
-    if (_shares_count <= 0) return false;
+    if (_shares_count <= 0) {
+        scr_audio_play_ui("cancel");
+        return false;
+    }
 
     funds -= _cost;
     _rc.player_shares += _shares_count;
     _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
     if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
     _rc.dividend_per_turn = floor(_rc.player_shares * (_rc.share_price_cr * 0.002));
+    scr_audio_play_ui("confirm");
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("ACQUIRED " + string(_shares_count) + " SHARES OF " + _rc.ticker + " (" + string(_rc.player_equity_pct) + "% STAKE)!", c_lime);
@@ -2428,7 +2444,10 @@ buy_rival_shares = function(_corp_id, _shares_count) {
 sell_rival_shares = function(_corp_id, _shares_count) {
     if (!variable_struct_exists(rival_corporations, _corp_id)) return false;
     var _rc = variable_struct_get(rival_corporations, _corp_id);
-    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false) || _rc.player_shares <= 0) return false;
+    if (_rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false) || _rc.player_shares <= 0) {
+        scr_audio_play_ui("cancel");
+        return false;
+    }
     var _to_sell = min(_shares_count, _rc.player_shares);
     calculate_rival_share_price(_corp_id);
     var _payout = floor(_to_sell * _rc.share_price_cr * 0.95); // 5% broker fee
@@ -2437,6 +2456,7 @@ sell_rival_shares = function(_corp_id, _shares_count) {
     _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
     if (_rc.player_equity_pct < 51.0) _rc.controlling_interest = false;
     _rc.dividend_per_turn = floor(_rc.player_shares * (_rc.share_price_cr * 0.002));
+    scr_audio_play_ui("confirm");
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("SOLD " + string(_to_sell) + " SHARES OF " + _rc.ticker + " (+" + string(_payout) + " Cr)!", c_yellow);
@@ -2566,6 +2586,7 @@ execute_hostile_takeover = function(_corp_id) {
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("HOSTILE TAKEOVER COMPLETE: " + _rc.name + " ACQUIRED!", c_lime);
     }
+    scr_audio_play_ui("confirm");
     return true;
 };
 
@@ -5821,12 +5842,14 @@ launch_corporate_sabotage = function(_corp_id) {
     var _corp = variable_struct_get(rival_corporations, _corp_id);
     if (_corp.is_acquired || (variable_struct_get(_corp, "is_destroyed") ?? false)) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SABOTAGE ABORTED: Corporation already eliminated!", c_yellow);
+        scr_audio_play_ui("cancel");
         return false;
     }
     var _cost = 50000;
 
     if (funds < _cost) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS: Black-ops sabotage costs " + string(_cost) + " Cr!", c_red);
+        scr_audio_play_ui("cancel");
         return false;
     }
 
@@ -5840,6 +5863,7 @@ launch_corporate_sabotage = function(_corp_id) {
     _corp.hq_defense_rating = max(15, (variable_struct_get(_corp, "hq_defense_rating") ?? 70) - 8);
     _corp.scandal_turns = max(variable_struct_get(_corp, "scandal_turns") ?? 0, 2);
     calculate_rival_share_price(_corp_id);
+    scr_audio_play_ui("confirm");
 
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.show_toast("CORPORATE SABOTAGE SUCCESS: Siphoned " + string(_shift) + "% market share from " + _corp.ticker + " (-50,000 Cr)!", c_orange);
@@ -5847,7 +5871,22 @@ launch_corporate_sabotage = function(_corp_id) {
     return true;
 };
 
+snapshot_market_share_prev = function() {
+    if (variable_instance_exists(id, "last_share_snapshot_turn") && last_share_snapshot_turn == current_turn) return;
+    last_share_snapshot_turn = current_turn;
+    pmc_prev_market_share_pct = pmc_market_share_pct;
+    var _scids = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
+    for (var _sci = 0; _sci < 4; _sci++) {
+        var _scid = _scids[_sci];
+        if (variable_struct_exists(rival_corporations, _scid)) {
+            var _src = variable_struct_get(rival_corporations, _scid);
+            if (is_struct(_src)) _src.prev_market_share_pct = _src.market_share_pct;
+        }
+    }
+};
+
 evaluate_flagship_turn = function() {
+    snapshot_market_share_prev();
     // 1. Orbital Transit countdown
     if (flagship.transit_turns_left > 0) {
         flagship.transit_turns_left -= 1;
@@ -6014,6 +6053,8 @@ ensure_rival_tycoon_state = function() {
     if (!variable_instance_exists(id, "resource_scarcity_surcharges") || !is_struct(resource_scarcity_surcharges)) resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
     if (!variable_instance_exists(id, "pending_corp_intel_feed") || !is_array(pending_corp_intel_feed)) pending_corp_intel_feed = [];
     if (!variable_instance_exists(id, "sol_monopoly_achieved")) sol_monopoly_achieved = false;
+    if (!variable_instance_exists(id, "pmc_prev_market_share_pct") || !is_numeric(pmc_prev_market_share_pct)) pmc_prev_market_share_pct = pmc_market_share_pct;
+    if (!variable_instance_exists(id, "last_share_snapshot_turn") || !is_numeric(last_share_snapshot_turn)) last_share_snapshot_turn = -1;
 
     var _defs = [
         { cid: "corp_vhi", fac: "faction_a", cash: 420000, hp: 1400, def: 82, sec: 2, bp: ["bp_vhi_ironclad_mk1", "bp_vhi_paladin_mk2"], al: ["alloy_vhi_tungsten_glacis", "alloy_vhi_chobham_slab"], seed_node: "node_earth_baikal" },
@@ -6027,6 +6068,7 @@ ensure_rival_tycoon_state = function() {
         if (!variable_struct_exists(rival_corporations, _df.cid)) continue;
         var _rc = variable_struct_get(rival_corporations, _df.cid);
         if (!variable_struct_exists(_rc, "aligned_faction_id")) _rc.aligned_faction_id = _df.fac;
+        if (!variable_struct_exists(_rc, "prev_market_share_pct")) _rc.prev_market_share_pct = _rc.market_share_pct;
         if (!variable_struct_exists(_rc, "cash_cr")) _rc.cash_cr = _df.cash;
         if (!variable_struct_exists(_rc, "mineral_stock") || !is_struct(_rc.mineral_stock)) _rc.mineral_stock = { tungsten: 10, tritium: 6, silica: 12, flux: 4 };
         if (!variable_struct_exists(_rc, "controlled_node_ids") || !is_array(_rc.controlled_node_ids)) _rc.controlled_node_ids = [];
@@ -6564,6 +6606,7 @@ execute_corporate_hq_strike = function(_corp_id, _combat_won = true) {
 
 evaluate_rival_corporations_turn = function() {
     ensure_rival_tycoon_state();
+    snapshot_market_share_prev();
 
     // 1. Tick player espionage timers
     if (player_royalty_setback_turns > 0) player_royalty_setback_turns--;
@@ -8322,6 +8365,8 @@ reset_campaign_state = function() {
     tutorial_step = 0;
     tutorial_active = true;
     pmc_market_share_pct = 5;
+    pmc_prev_market_share_pct = 5;
+    last_share_snapshot_turn = -1;
     sol_monopoly_achieved = false;
     player_stolen_blueprints = [];
     player_leaked_alloys = [];
@@ -8362,6 +8407,7 @@ reset_campaign_state = function() {
                 var _rco = variable_struct_get(rival_corporations, _rd.k);
                 _rco.aligned_faction_id = _rd.fac;
                 _rco.market_share_pct = _rd.ms;
+                _rco.prev_market_share_pct = _rd.ms;
                 _rco.hostility_pct = _rd.h;
                 _rco.share_price_cr = _rd.bp;
                 _rco.player_shares = 0;

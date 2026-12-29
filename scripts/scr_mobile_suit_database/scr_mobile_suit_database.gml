@@ -236,16 +236,73 @@ function scr_ms_db_get_unit(_unit_id) {
 /// @function scr_ms_db_get_unit_sprite(_unit_or_id, _state, _perspective)
 /// @description Single authoritative sprite resolver for EVERY unit, animation state, and perspective.
 function scr_ms_db_get_unit_sprite(_unit_or_id, _state = "idle", _perspective = "front") {
+    static _lookup_fields = ["id", "mech_type", "chassis_id", "blueprint_id"];
+    static _short_aliases = {
+        ironclad: "ms_terran_ironclad_07",
+        centurion: "ms_terran_centurion_02",
+        ballista: "ms_terran_ballista_04",
+        trenchcoat: "ms_terran_trenchcoat_09",
+        siegebreaker: "ms_terran_siegebreaker_01",
+        titan: "ms_terran_titan_04",
+        titan_prime: "ms_terran_titan_04",
+        titan_proto: "ms_terran_titan_04",
+        aether: "ms_colony_aether_01",
+        kepler: "ms_colony_kepler_02",
+        sylph: "ms_colony_sylph_01",
+        zephyr: "ms_colony_sylph_01",
+        oberon: "ms_colony_oberon_08",
+        chronos: "ms_colony_chronos_01",
+        cassian: "ms_colony_cassian_custom",
+        cassian_custom: "ms_colony_cassian_custom",
+        hyena: "ms_syndicate_hyena_12",
+        gorgon: "ms_syndicate_gorgon_04",
+        bloodhound: "ms_syndicate_bloodhound_06",
+        vandal: "ms_syndicate_scrapper_01",
+        scrapper: "ms_syndicate_scrapper_01",
+        marauder: "ms_syndicate_marauder_02",
+        iron_reaver: "ms_syndicate_iron_reaver_09",
+        reaver: "ms_syndicate_iron_reaver_09",
+        kamaitachi: "ms_zaibatsu_kamaitachi_03",
+        ronin: "ms_zaibatsu_ronin_04",
+        kage: "ms_zaibatsu_kage_07",
+        tessen: "ms_zaibatsu_tessen_09",
+        muramasa: "ms_zaibatsu_muramasa_03",
+        takahashi: "ms_zaibatsu_takahashi_custom",
+        takahashi_custom: "ms_zaibatsu_takahashi_custom",
+        martian_seeker: "ms_martian_seeker_01",
+        seeker: "ms_martian_seeker_01",
+        cryo_seeker: "ms_martian_seeker_01",
+        aegis: "pmc_aegis_visor",
+        aegis_visor: "pmc_aegis_visor",
+        colossus: "pmc_colossus_forge",
+        colossus_forge: "pmc_colossus_forge",
+        stratos: "pmc_stratos_vector",
+        stratos_vector: "pmc_stratos_vector"
+    };
+
     var _u = undefined;
     if (is_struct(_unit_or_id)) {
         if (variable_struct_exists(_unit_or_id, "sprites")) {
             _u = _unit_or_id;
         } else {
-            var _uid = variable_struct_get(_unit_or_id, "id") ?? "";
-            _u = scr_ms_db_get_unit(_uid);
+            for (var _k = 0; _k < array_length(_lookup_fields); _k++) {
+                var _cand = variable_struct_get(_unit_or_id, _lookup_fields[_k]);
+                if (is_string(_cand) && _cand != "") {
+                    _u = scr_ms_db_get_unit(_cand);
+                    if (is_undefined(_u)) {
+                        var _canon = variable_struct_get(_short_aliases, string_lower(_cand));
+                        if (!is_undefined(_canon)) _u = scr_ms_db_get_unit(_canon);
+                    }
+                    if (!is_undefined(_u)) break;
+                }
+            }
         }
     } else if (is_string(_unit_or_id)) {
         _u = scr_ms_db_get_unit(_unit_or_id);
+        if (is_undefined(_u)) {
+            var _canon_str = variable_struct_get(_short_aliases, string_lower(_unit_or_id));
+            if (!is_undefined(_canon_str)) _u = scr_ms_db_get_unit(_canon_str);
+        }
     }
 
     if (!is_undefined(_u) && is_struct(_u) && variable_struct_exists(_u, "sprites")) {

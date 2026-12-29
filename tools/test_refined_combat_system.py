@@ -389,4 +389,41 @@ assert "[OD:" in draw64_gml and "is_ace_overdrive_ready(_cur_u)" in draw64_gml, 
 
 print("[PASS] 12. RC2 Combat Regressions (A-004..A-008, A-010, A-018, A-021) verified.")
 
+# 13. A-034 Part 2: Condensed-Squad Melee Timing & scr_ms_db_get_unit_sprite Fallback
+assert '(_cond_wcls == "MELEE") ? 1.4 : 2.0' in create_gml, (
+    "A-034 Part 2: Condensed melee pacing _cond_mult == 1.4 missing in obj_BattleManager/Create_0.gml"
+)
+step_cin_body = _extract_gml_fn(create_gml, "step_battle_cinematic_tick")
+assert step_cin_body is not None, "step_battle_cinematic_tick() missing in obj_BattleManager/Create_0.gml"
+assert 'if (battle_cinematic.weapon_class != "MELEE") battle_cinematic.atk_anim_state = "idle";' in step_cin_body, (
+    "A-034 Part 2: _t == 56 idle reset must skip MELEE weapon_class"
+)
+assert "_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0" in step_cin_body, (
+    "A-034 Part 2: bounded post-cleave melee recovery (_t 65..85 && melee_cleave_timer <= 0) missing"
+)
+
+with open('scripts/scr_mobile_suit_database/scr_mobile_suit_database.gml', encoding='utf-8') as f:
+    ms_db_gml = f.read()
+get_spr_body = _extract_gml_fn(ms_db_gml, "scr_ms_db_get_unit_sprite")
+if get_spr_body is None:
+    m_spr = re.search(r'function\s+scr_ms_db_get_unit_sprite\s*\([^)]*\)\s*\{', ms_db_gml)
+    assert m_spr is not None, "scr_ms_db_get_unit_sprite() missing in scr_mobile_suit_database.gml"
+    depth, idx, in_str = 1, m_spr.end(), False
+    while idx < len(ms_db_gml) and depth > 0:
+        ch = ms_db_gml[idx]
+        if ch == "\\" and in_str:
+            idx += 2
+            continue
+        if ch == '"':
+            in_str = not in_str
+        elif not in_str:
+            if ch == "{": depth += 1
+            elif ch == "}": depth -= 1
+        idx += 1
+    get_spr_body = ms_db_gml[m_spr.end():idx - 1]
+for req_tok in ['"id"', '"mech_type"', '"chassis_id"', "_short_aliases", "ironclad", "aether", "muramasa", "hyena", "aegis", "colossus", "stratos"]:
+    assert req_tok in get_spr_body, f"A-034 Part 2: scr_ms_db_get_unit_sprite() missing '{req_tok}'"
+
+print("[PASS] 13. A-034 Part 2 (Condensed Melee Timing & scr_ms_db_get_unit_sprite Alias/Fallback) verified.")
+
 print("=== ALL REFINED COMBAT & CAMPAIGN SYSTEMS VERIFIED 100% ===")

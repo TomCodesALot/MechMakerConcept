@@ -477,6 +477,8 @@ crucible_dopant_label = "";
 crucible_dopant_col = make_color_rgb(100, 225, 255);
 quench_fx_timer = 0;
 quench_fx_mode = "OIL_QUENCH";
+quench_flash_grade = "";
+quench_flash_col = c_lime;
 discovered_master_alloys = {}; // Pure Discovery Puzzle: unlocks Master Cards only after cracked by hand!
 alloy_spec_modal = undefined;  // Breakthrough / S-Grade Metallurgical Spec Card modal
 alloy_rename_active = false;
@@ -557,6 +559,21 @@ build_mg_seq = [1, 3, 2, 4];
 build_mg_seq_step = 0;
 build_mg_seq_show_timer = 90;
 build_mg_summary = undefined;
+build_mg_fb_timer = 0;
+build_mg_fb_text = "";
+build_mg_fb_col = c_lime;
+build_mg_fb_x = 0;
+build_mg_fb_y = 0;
+build_mg_pop_scale = 0.0;
+
+build_mg_trigger_feedback = function(_txt, _col, _fx, _fy, _pop = 1.0) {
+    build_mg_fb_timer = 26;
+    build_mg_fb_text = _txt;
+    build_mg_fb_col = _col;
+    build_mg_fb_x = _fx;
+    build_mg_fb_y = _fy;
+    build_mg_pop_scale = clamp(_pop, 0.0, 1.4);
+};
 foundry_munition_id = "STD";
 foundry_subsystem_id = "NONE";
 crucible_last_result = undefined; // Persistent Last Forge Result card (ok, alloy_id, name, qty, grade, msg)
@@ -713,6 +730,8 @@ crucible_execute_synthesis = function() {
         variable_struct_set(discovered_master_alloys, "alloy_vanguard_comp", true);
         quench_fx_timer = 34;
         quench_fx_mode = crucible_process_method;
+        quench_flash_grade = _q_grd;
+        quench_flash_col = (_q_grd == "S") ? make_color_rgb(255, 215, 65) : ((_q_grd == "A") ? c_aqua : ((_q_grd == "B") ? c_lime : c_orange));
         obj_GameManager.add_alloy("alloy_vanguard_comp", _q_yield);
         crucible_record_result(true, "alloy_vanguard_comp", "Vanguard Composite", _q_yield, _q_grd, "+30% Kinetic Armor Plating");
         if (_was_new_m1 || _q_grd == "S") {
@@ -770,6 +789,8 @@ crucible_execute_synthesis = function() {
             variable_struct_set(discovered_master_alloys, _cd.id, true);
             quench_fx_timer = 34;
             quench_fx_mode = crucible_process_method;
+            quench_flash_grade = _q_grd;
+            quench_flash_col = (_q_grd == "S") ? make_color_rgb(255, 215, 65) : ((_q_grd == "A") ? c_aqua : ((_q_grd == "B") ? c_lime : c_orange));
             obj_GameManager.add_alloy(_cd.id, _q_yield);
             crucible_record_result(true, _cd.id, _cd.name, _q_yield, _q_grd, _cd.msg);
             if (_was_new_mc || _q_grd == "S") {
@@ -809,6 +830,8 @@ crucible_execute_synthesis = function() {
         crucible_shake = 12.0;
         quench_fx_timer = 34;
         quench_fx_mode = crucible_process_method;
+        quench_flash_grade = _q_grd;
+        quench_flash_col = (_q_grd == "S") ? make_color_rgb(255, 215, 65) : ((_q_grd == "A") ? c_aqua : ((_q_grd == "B") ? c_lime : c_orange));
         var _is_brand_new = scr_alloy_codex_register_discovery(_discovery);
         scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _is_brand_new);
         var _yield_qty = _q_yield;
@@ -983,6 +1006,9 @@ crucible_resolve_quench = function() {
         quench_last_grade = "A";
         quench_bonus_mult = max(quench_bonus_mult, 1.10);
     }
+    if ((quench_last_grade == "A" || quench_last_grade == "S") && audio_exists(snd_ui_stamp)) {
+        scr_audio_play_sfx(snd_ui_stamp, 0.80, 0.04, 1.0);
+    }
     var _prev_batch = {
         mat_tungsten: crucible_batch.mat_tungsten,
         mat_silica_carb: crucible_batch.mat_silica_carb,
@@ -1052,6 +1078,12 @@ weld_start_calibration = function(_vidx) {
     build_mg_seq_step = 0;
     build_mg_seq_show_timer = 0;
     build_mg_summary = undefined;
+    build_mg_fb_timer = 0;
+    build_mg_fb_text = "";
+    build_mg_fb_col = c_lime;
+    build_mg_fb_x = 0;
+    build_mg_fb_y = 0;
+    build_mg_pop_scale = 0.0;
     scr_audio_play_ui("select");
 };
 

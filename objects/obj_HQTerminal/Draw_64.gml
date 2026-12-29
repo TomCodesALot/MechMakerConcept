@@ -3961,6 +3961,62 @@ if (active_tab == 0) {
         draw_set_color(c_white);
         draw_text_transformed(_tut_btn_x + 10, _tut_btn_y + 6, "[?] GUIDE", 0.88, 0.88, 0);
 
+        // Hoisted Stoichiometric Target Window & Forge Tier Telemetry (shared by gauges & Forge plaque)
+        var _tgt_name = "PROCEDURAL METALLURGICAL DISCOVERY";
+        var _tgt_tier = "TIER ?";
+        var _tgt_t_min = 1500; var _tgt_t_max = 5000;
+        var _tgt_p_min = 0; var _tgt_p_max = 10000;
+        var _tgt_bonus = "Combinatorial Material Exploration";
+        var _tgt_purity = 95;
+        var _is_known_tgt = false;
+
+        if (crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 && crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
+            _tgt_name = "VANGUARD COMPOSITE ARMOR"; _tgt_tier = "TIER 1";
+            _tgt_t_min = 2200; _tgt_t_max = 2500; _tgt_p_min = 0; _tgt_p_max = 1200;
+            _tgt_bonus = "+30% Kinetic Defense Plating"; _tgt_purity = 99; _is_known_tgt = true;
+        } else if (crucible_batch.mat_tritium >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_silica_carb == 0) {
+            _tgt_name = "HYPERION SUPERCONDUCTOR MATRIX"; _tgt_tier = "TIER 2";
+            _tgt_t_min = 4000; _tgt_t_max = 4600; _tgt_p_min = 4000; _tgt_p_max = 10000;
+            _tgt_bonus = "Apex Tokamak Core Superconductor"; _tgt_purity = 98; _is_known_tgt = true;
+        } else if (crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
+            _tgt_name = "AEROSTEEL VERNIER FLUX"; _tgt_tier = "TIER 2";
+            _tgt_t_min = 1800; _tgt_t_max = 2250; _tgt_p_min = 0; _tgt_p_max = 1200;
+            _tgt_bonus = "Lightweight High-G Thruster Shell"; _tgt_purity = 97; _is_known_tgt = true;
+        } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tritium == 0) {
+            _tgt_name = "ADAMANTINE HEAVY CARBIDE"; _tgt_tier = "TIER 3";
+            _tgt_t_min = 3000; _tgt_t_max = 3550; _tgt_p_min = 3000; _tgt_p_max = 10000;
+            _tgt_bonus = "Superheavy Ballistic Deflection"; _tgt_purity = 98; _is_known_tgt = true;
+        } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tritium >= 1 && crucible_batch.mat_silica_carb == 0) {
+            _tgt_name = "REACTIVE DAMASCUS COMPOSITE"; _tgt_tier = "TIER 5";
+            _tgt_t_min = 3400; _tgt_t_max = 3800; _tgt_p_min = 4500; _tgt_p_max = 7000;
+            _tgt_bonus = "+35% Explosive Kinetic Deflection"; _tgt_purity = 99; _is_known_tgt = true;
+        } else if (crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_silica_carb == 0) {
+            _tgt_name = "TACHYON SUPERALLOY MATRIX"; _tgt_tier = "APEX 5";
+            _tgt_t_min = 4600; _tgt_t_max = 4950; _tgt_p_min = 8000; _tgt_p_max = 10000;
+            _tgt_bonus = "+40% Energy Weapon Output Conduit"; _tgt_purity = 99; _is_known_tgt = true;
+        } else if (crucible_batch.mat_silica_carb >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
+            _tgt_name = "LUNAR AEROGEL MATRIX"; _tgt_tier = "TIER 4";
+            _tgt_t_min = 1700; _tgt_t_max = 2100; _tgt_p_min = 0; _tgt_p_max = 800;
+            _tgt_bonus = "-40% Chassis Mass / +50% Heat Venting"; _tgt_purity = 96; _is_known_tgt = true;
+        } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux == 0) {
+            _tgt_name = "SOL FERRITE HIGH-PERMEABILITY"; _tgt_tier = "TIER 5";
+            _tgt_t_min = 4100; _tgt_t_max = 4400; _tgt_p_min = 5500; _tgt_p_max = 8500;
+            _tgt_bonus = "+45% Railgun Velocity & Shield Pierce"; _tgt_purity = 98; _is_known_tgt = true;
+        }
+
+        var _pw_tgt = scr_alloy_get_target_window(crucible_batch);
+        if (!_is_known_tgt) {
+            _tgt_t_min = _pw_tgt.t_min;
+            _tgt_t_max = _pw_tgt.t_max;
+            _tgt_p_min = _pw_tgt.p_min;
+            _tgt_p_max = _pw_tgt.p_max;
+        }
+        var _temp_ok = (crucible_temp_c >= _tgt_t_min && crucible_temp_c <= _tgt_t_max);
+        var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
+        var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+        var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
+        var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;
         var _win_y = _c_y + 44;
@@ -4003,10 +4059,23 @@ if (active_tab == 0) {
         }
         draw_set_alpha(1.0);
 
-        // Radial Thermal Corona in Center
+        // Radial Thermal Corona in Center + Breathing Inner Heat-Ember Glow Rim & Motes
+        var _ember_pulse = 0.72 + 0.28 * sin(current_time * 0.007);
         draw_set_color(_core_glow_col);
-        draw_set_alpha(0.20 + _temp_norm * 0.55);
+        draw_set_alpha((0.12 + _temp_norm * 0.34 + ((_tot_in_qz > 0) ? 0.12 : 0.0)) * _ember_pulse);
+        draw_rectangle(_qz_x + 1, _qz_y + 1, _qz_x + _qz_w - 1, _qz_y + _qz_h - 1, true);
+        draw_rectangle(_qz_x + 2, _qz_y + 2, _qz_x + _qz_w - 2, _qz_y + _qz_h - 2, true);
+        draw_set_alpha((0.20 + _temp_norm * 0.55) * _ember_pulse);
         draw_circle(_qz_x + _qz_w / 2, _qz_y + _qz_h / 2, 28 + _temp_norm * 42, false);
+        var _em_cnt = clamp(4 + floor(_temp_norm * 4) + min(2, _tot_in_qz), 4, 10);
+        for (var _emi = 0; _emi < _em_cnt; _emi++) {
+            var _em_p = frac((current_time * 0.0014) + (_emi * 0.17));
+            var _em_x = _qz_x + 12 + floor(((_emi * 53 + floor(sin(current_time * 0.003 + _emi) * 10)) mod (_qz_w - 24) + (_qz_w - 24)) mod (_qz_w - 24));
+            var _em_y = _qz_y + _qz_h - 6 - _em_p * (_qz_h - 16);
+            draw_set_color((_emi mod 2 == 0) ? _core_glow_col : make_color_rgb(255, 220, 110));
+            draw_set_alpha((1.0 - _em_p) * (0.35 + _temp_norm * 0.55) * _ember_pulse);
+            draw_rectangle(_em_x, _em_y, _em_x + 2, _em_y + 2, false);
+        }
         draw_set_alpha(1.0);
 
         // Dynamic Procedural Elemental Reaction Sparks
@@ -4090,6 +4159,22 @@ if (active_tab == 0) {
                 draw_set_color(make_color_rgb(255, 175, 70));
                 draw_rectangle(_qz_x, _qz_y, _qz_x + _qz_w, _qz_y + _qz_h, false);
             }
+            var _qf_col = variable_instance_exists(id, "quench_flash_col") ? quench_flash_col : c_lime;
+            var _qf_bcol = (_qfa > 0.65) ? merge_color(_qf_col, c_white, 0.70) : _qf_col;
+            draw_set_alpha(clamp(_qfa * 1.1, 0, 1));
+            draw_set_color(_qf_bcol);
+            draw_rectangle(_qz_x - 2, _qz_y - 2, _qz_x + _qz_w + 2, _qz_y + _qz_h + 2, true);
+            draw_rectangle(_qz_x - 3, _qz_y - 3, _qz_x + _qz_w + 3, _qz_y + _qz_h + 3, true);
+            var _qf_grd = variable_instance_exists(id, "quench_flash_grade") ? quench_flash_grade : "";
+            if (_qf_grd != "") {
+                var _st_txt = "QUENCH [" + _qf_grd + "]";
+                draw_set_alpha(_qfa * 0.92);
+                draw_set_color(make_color_rgb(10, 16, 26));
+                draw_rectangle(_qz_x + 6, _qz_y + 6, _qz_x + 112, _qz_y + 26, false);
+                draw_set_color(_qf_col);
+                draw_rectangle(_qz_x + 6, _qz_y + 6, _qz_x + 112, _qz_y + 26, true);
+                draw_text_transformed(_qz_x + 12, _qz_y + 9, _st_txt, 0.78, 0.78, 0);
+            }
             draw_set_alpha(1.0);
         }
 
@@ -4111,8 +4196,19 @@ if (active_tab == 0) {
         draw_set_color(c_white);
         draw_text(_gauge_x, _gauge_y, "CHAMBER TEMPERATURE:");
         draw_set_color(_temp_col);
-        draw_text(_gauge_x, _gauge_y + 18, string(floor(crucible_temp_c)) + " °C  [OP RANGE: 1700 - 4950°C]");
+        draw_text(_gauge_x, _gauge_y + 18, string(floor(crucible_temp_c)) + " C  [OP RANGE: 1700 - 4950 C]");
         scr_draw_snes_gauge(_gauge_x, _gauge_y + 38, _gw_w, 16, crucible_temp_c, 5000.0, _temp_col, -1, 6);
+        if (_batch_tot > 0 && (_ft_lv >= 4 || _is_known_tgt)) {
+            var _tx0 = _gauge_x + floor(_gw_w * clamp(_tgt_t_min / 5000.0, 0.0, 1.0));
+            var _tx1 = _gauge_x + floor(_gw_w * clamp(_tgt_t_max / 5000.0, 0.0, 1.0));
+            draw_set_alpha(0.30);
+            draw_set_color(_temp_ok ? c_lime : c_yellow);
+            draw_rectangle(_tx0, _gauge_y + 38, max(_tx0 + 2, _tx1), _gauge_y + 54, false);
+            draw_set_alpha(0.95);
+            draw_line(_tx0, _gauge_y + 36, _tx0, _gauge_y + 56);
+            draw_line(max(_tx0 + 2, _tx1), _gauge_y + 36, max(_tx0 + 2, _tx1), _gauge_y + 56);
+            draw_set_alpha(1.0);
+        }
 
         // 2. Pressure Gauge
         var _psi_norm = clamp(crucible_pressure_psi / 10000.0, 0, 1);
@@ -4122,6 +4218,17 @@ if (active_tab == 0) {
         draw_set_color(_psi_col);
         draw_text(_gauge_x, _gauge_y + 82, string(floor(crucible_pressure_psi)) + " PSI  [VAC <800 | COMP >4000]");
         scr_draw_snes_gauge(_gauge_x, _gauge_y + 102, _gw_w, 16, crucible_pressure_psi, 10000.0, _psi_col, -1, 6);
+        if (_batch_tot > 0 && (_ft_lv >= 4 || _is_known_tgt)) {
+            var _px0 = _gauge_x + floor(_gw_w * clamp(_tgt_p_min / 10000.0, 0.0, 1.0));
+            var _px1 = _gauge_x + floor(_gw_w * clamp(_tgt_p_max / 10000.0, 0.0, 1.0));
+            draw_set_alpha(0.30);
+            draw_set_color(_psi_ok ? c_lime : c_aqua);
+            draw_rectangle(_px0, _gauge_y + 102, max(_px0 + 2, _px1), _gauge_y + 118, false);
+            draw_set_alpha(0.95);
+            draw_line(_px0, _gauge_y + 100, _px0, _gauge_y + 120);
+            draw_line(max(_px0 + 2, _px1), _gauge_y + 100, max(_px0 + 2, _px1), _gauge_y + 120);
+            draw_set_alpha(1.0);
+        }
 
         // 3. Volatility Gauge
         var _vol_col = (volatility_meter > 70) ? c_red : ((volatility_meter > 35) ? c_yellow : c_lime);
@@ -4477,73 +4584,27 @@ if (active_tab == 0) {
 
         // --- SUBVIEW 0: LIVE STOICHIOMETRIC REACTION PREVIEW & 8 MASTER ALLOYS ---
         if (crucible_subview == 0) {
-            // 1. Detect Target Canonical Sintering Alloy from Current Batch
-            var _tgt_name = "PROCEDURAL METALLURGICAL DISCOVERY";
-            var _tgt_tier = "TIER ?";
-            var _tgt_t_min = 1500; var _tgt_t_max = 5000;
-            var _tgt_p_min = 0; var _tgt_p_max = 10000;
-            var _tgt_bonus = "Combinatorial Material Exploration";
-            var _tgt_purity = 95;
-            var _is_known_tgt = false;
-
-            if (crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 && crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
-                _tgt_name = "VANGUARD COMPOSITE ARMOR"; _tgt_tier = "TIER 1";
-                _tgt_t_min = 2200; _tgt_t_max = 2500; _tgt_p_min = 0; _tgt_p_max = 1200;
-                _tgt_bonus = "+30% Kinetic Defense Plating"; _tgt_purity = 99; _is_known_tgt = true;
-            } else if (crucible_batch.mat_tritium >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_silica_carb == 0) {
-                _tgt_name = "HYPERION SUPERCONDUCTOR MATRIX"; _tgt_tier = "TIER 2";
-                _tgt_t_min = 4000; _tgt_t_max = 4600; _tgt_p_min = 4000; _tgt_p_max = 10000;
-                _tgt_bonus = "Apex Tokamak Core Superconductor"; _tgt_purity = 98; _is_known_tgt = true;
-            } else if (crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
-                _tgt_name = "AEROSTEEL VERNIER FLUX"; _tgt_tier = "TIER 2";
-                _tgt_t_min = 1800; _tgt_t_max = 2250; _tgt_p_min = 0; _tgt_p_max = 1200;
-                _tgt_bonus = "Lightweight High-G Thruster Shell"; _tgt_purity = 97; _is_known_tgt = true;
-            } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tritium == 0) {
-                _tgt_name = "ADAMANTINE HEAVY CARBIDE"; _tgt_tier = "TIER 3";
-                _tgt_t_min = 3000; _tgt_t_max = 3550; _tgt_p_min = 3000; _tgt_p_max = 10000;
-                _tgt_bonus = "Superheavy Ballistic Deflection"; _tgt_purity = 98; _is_known_tgt = true;
-            } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tritium >= 1 && crucible_batch.mat_silica_carb == 0) {
-                _tgt_name = "REACTIVE DAMASCUS COMPOSITE"; _tgt_tier = "TIER 5";
-                _tgt_t_min = 3400; _tgt_t_max = 3800; _tgt_p_min = 4500; _tgt_p_max = 7000;
-                _tgt_bonus = "+35% Explosive Kinetic Deflection"; _tgt_purity = 99; _is_known_tgt = true;
-            } else if (crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_silica_carb == 0) {
-                _tgt_name = "TACHYON SUPERALLOY MATRIX"; _tgt_tier = "APEX 5";
-                _tgt_t_min = 4600; _tgt_t_max = 4950; _tgt_p_min = 8000; _tgt_p_max = 10000;
-                _tgt_bonus = "+40% Energy Weapon Output Conduit"; _tgt_purity = 99; _is_known_tgt = true;
-            } else if (crucible_batch.mat_silica_carb >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
-                _tgt_name = "LUNAR AEROGEL MATRIX"; _tgt_tier = "TIER 4";
-                _tgt_t_min = 1700; _tgt_t_max = 2100; _tgt_p_min = 0; _tgt_p_max = 800;
-                _tgt_bonus = "-40% Chassis Mass / +50% Heat Venting"; _tgt_purity = 96; _is_known_tgt = true;
-            } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux == 0) {
-                _tgt_name = "SOL FERRITE HIGH-PERMEABILITY"; _tgt_tier = "TIER 5";
-                _tgt_t_min = 4100; _tgt_t_max = 4400; _tgt_p_min = 5500; _tgt_p_max = 8500;
-                _tgt_bonus = "+45% Railgun Velocity & Shield Pierce"; _tgt_purity = 98; _is_known_tgt = true;
-            }
-
-            // For custom experimental mixes, compute the TRUE safe/optimal target window!
-            var _pw_tgt = scr_alloy_get_target_window(crucible_batch);
-            if (!_is_known_tgt) {
-                _tgt_t_min = _pw_tgt.t_min;
-                _tgt_t_max = _pw_tgt.t_max;
-                _tgt_p_min = _pw_tgt.p_min;
-                _tgt_p_max = _pw_tgt.p_max;
-            }
-            var _temp_ok = (crucible_temp_c >= _tgt_t_min && crucible_temp_c <= _tgt_t_max);
-            var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
-            var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
-            var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
-
+            // Uses hoisted target-window & Forge Tier locals from top of rd_subtab == 0
             // 2. Render Live Stoichiometric Reaction Plaque (Unified 5-Tier Forge Hardware Upgrade Track!)
             var _bw_y = _met_y + 44;
             scr_draw_snes_panel(_met_x + 16, _bw_y, _met_w - 32, 132, "FORGE LV." + string(_ft_lv) + " // " + string_upper(_ft_cur_sp.name), make_color_rgb(100, 220, 255), true);
+            // Forge Tier (Lv.0-Lv.5) 5-Pip Clarity Indicator in Plaque Header
+            for (var _fpi = 0; _fpi < 5; _fpi++) {
+                var _fpx = _met_x + _met_w - 94 + _fpi * 13;
+                var _fpy = _bw_y + 6;
+                var _fp_on = (_fpi < _ft_lv);
+                draw_set_color(_fp_on ? make_color_rgb(90, 235, 255) : make_color_rgb(22, 34, 50));
+                draw_rectangle(_fpx, _fpy, _fpx + 9, _fpy + 10, false);
+                draw_set_color(_fp_on ? c_white : make_color_rgb(65, 95, 130));
+                draw_rectangle(_fpx, _fpy, _fpx + 9, _fpy + 10, true);
+            }
 
             // Ingot Swatch Preview + Explicit "SWATCH" Label
             scr_draw_alloy_swatch(_met_x + 28, _bw_y + 38, 110, 56, crucible_batch);
             draw_set_color(make_color_rgb(160, 200, 235));
-            draw_text_transformed(_met_x + 56, _bw_y + 98, "SWATCH", 0.70, 0.70, 0);
+            draw_text_transformed(_met_x + 56, _bw_y + 98, "SWATCH", 0.72, 0.72, 0);
 
             var _cur_hex = scr_alloy_get_hex(crucible_batch);
-            var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
 
             // Target Alloy Header & Classification (auto-scaled so long names never overflow plaque)
             var _tgt_hdr = _tgt_name + " [" + _tgt_tier + "]";
@@ -7036,13 +7097,18 @@ else if (active_tab == 1) {
                             if (_in_gold) {
                                 build_mg_weld_score += 2;
                                 build_mg_weld_flash = 12;
+                                build_mg_trigger_feedback("PERFECT WELD! +2", make_color_rgb(255, 215, 65), _pxw, _pyw, 1.0);
                                 scr_audio_play_sfx(snd_plasma_weld, 0.90, 0.06, 1.15);
+                                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.72, 0.04);
                             } else if (build_mg_weld_ring_r >= 8.0 && build_mg_weld_ring_r <= 28.0) {
                                 build_mg_weld_score += 1;
                                 build_mg_weld_flash = 6;
+                                build_mg_trigger_feedback("GOOD WELD +1", c_aqua, _pxw, _pyw, 0.65);
                                 scr_audio_play_sfx(snd_plasma_weld, 0.70, 0.08, 0.92);
                             } else {
+                                build_mg_trigger_feedback("MISSED WELD!", c_red, _pxw, _pyw, 0.85);
                                 scr_audio_play_ui("cancel");
+                                if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05);
                             }
                             weld_points[build_mg_weld_idx] = true;
                             build_mg_weld_idx++;
@@ -7056,6 +7122,16 @@ else if (active_tab == 1) {
                     draw_circle(_pxw, _pyw, _is_cur_w ? 9 : 7, false);
                     draw_set_color(c_black);
                     draw_circle(_pxw, _pyw, _is_cur_w ? 9 : 7, true);
+                }
+                // 4-Pip Arc Weld Progress Indicator
+                for (var _wpi = 0; _wpi < 4; _wpi++) {
+                    var _wpx_p = _mw_x + 286 + _wpi * 28;
+                    var _wpy_p = _mw_y + 314;
+                    var _wp_done = (_wpi < build_mg_weld_idx);
+                    draw_set_color(_wp_done ? c_lime : ((_wpi == build_mg_weld_idx) ? make_color_rgb(255, 215, 65) : make_color_rgb(20, 28, 40)));
+                    draw_rectangle(_wpx_p, _wpy_p, _wpx_p + 22, _wpy_p + 8, false);
+                    draw_set_color(make_color_rgb(90, 130, 175));
+                    draw_rectangle(_wpx_p, _wpy_p, _wpx_p + 22, _wpy_p + 8, true);
                 }
                 draw_set_color(build_mg_weld_flash > 0 ? c_yellow : c_white);
                 var _w1_txt = "Weld " + string(min(4, build_mg_weld_idx + 1)) + "/4  |  Press [SPACE] or CLICK card when CYAN ring hits GOLD! (Score: " + string(build_mg_weld_score) + "/8)";
@@ -7072,6 +7148,13 @@ else if (active_tab == 1) {
                 draw_rectangle(_gx + floor(_g_w * 0.92), _gy + 2, _gx + _g_w - 2, _gy + _g_h - 2, false);
                 // Current Servo Pressure Fill
                 var _in_trq = (build_mg_leg_charge >= 62 && build_mg_leg_charge <= 84);
+                if (_in_trq) {
+                    var _gpulse = 0.55 + 0.45 * sin(current_time * 0.015);
+                    draw_set_alpha(_gpulse);
+                    draw_set_color(c_lime);
+                    draw_rectangle(_gx + floor(_g_w * 0.62) - 1, _gy, _gx + floor(_g_w * 0.84) + 1, _gy + _g_h, true);
+                    draw_set_alpha(1.0);
+                }
                 draw_set_color(_in_trq ? c_lime : ((build_mg_leg_charge >= 85) ? make_color_rgb(255, 90, 80) : make_color_rgb(80, 200, 255)));
                 draw_rectangle(_gx + 2, _gy + 9, _gx + floor((_g_w - 4) * (build_mg_leg_charge / 100.0)), _gy + _g_h - 9, false);
                 draw_set_color(make_color_rgb(100, 200, 255));
@@ -7094,11 +7177,11 @@ else if (active_tab == 1) {
                 var _r_nxt = (build_mg_last_leg != 1);
                 if (_ll_hov && _click) {
                     if (_l_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 14); build_mg_last_leg = 0; scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08); }
-                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 9); scr_audio_play_ui("cancel"); }
+                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 9); build_mg_trigger_feedback("REPEAT -9%", c_red, 640, 286, 0.75); scr_audio_play_ui("cancel"); if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05); }
                 }
                 if (_rl_hov && _click) {
                     if (_r_nxt) { build_mg_leg_charge = min(100, build_mg_leg_charge + 14); build_mg_last_leg = 1; scr_audio_play_sfx(snd_mech_servo, 0.55, 0.08); }
-                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 9); scr_audio_play_ui("cancel"); }
+                    else { build_mg_leg_charge = max(0, build_mg_leg_charge - 9); build_mg_trigger_feedback("REPEAT -9%", c_red, 640, 286, 0.75); scr_audio_play_ui("cancel"); if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05); }
                 }
                 scr_draw_snes_button(_mw_x + 110, _mw_y + 210, 200, 60, "LEFT LEG [A]", _ll_hov, _l_nxt, _l_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
                 scr_draw_snes_button(_mw_x + 370, _mw_y + 210, 200, 60, "RIGHT LEG [D]", _rl_hov, _r_nxt, _r_nxt ? make_color_rgb(80, 230, 140) : make_color_rgb(100, 120, 140));
@@ -7121,14 +7204,20 @@ else if (active_tab == 1) {
                         var _ghov = point_in_rectangle(_mx, _my, _cx0, _cy0, _cx0 + _cw, _cy0 + _ch);
                         if (_ghov && _click && _is_adj) {
                             build_mg_grid_c = gc; build_mg_grid_r = gr;
+                            var _tx_c = _cx0 + _cw * 0.5;
+                            var _ty_c = _cy0 + _ch * 0.5;
                             scr_audio_play_ui("click");
                             if (_is_dec) {
                                 weld_timer = max(1, weld_timer - 35);
                                 build_mg_decoy_c = (build_mg_decoy_c + 3) mod 5;
+                                build_mg_trigger_feedback("ECM DECOY! -0.6s", make_color_rgb(210, 90, 255), _tx_c, _ty_c, 0.95);
                                 scr_audio_play_ui("cancel");
+                                if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.60, 0.05);
                             } else if (_is_tgt) {
                                 build_mg_locks++;
+                                build_mg_trigger_feedback("TARGET LOCKED!", c_lime, _tx_c, _ty_c, 1.0);
                                 scr_audio_play_ui("select");
+                                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.78, 0.03);
                                 if (build_mg_locks >= 4) weld_advance_stage(2);
                                 else {
                                     var _nc2 = irandom(4); var _nr2 = irandom(3);
@@ -7158,6 +7247,14 @@ else if (active_tab == 1) {
                         }
                     }
                 }
+                // Target TTL Countdown Strip
+                var _ttl_pct = clamp(build_mg_tgt_ttl / 165.0, 0, 1);
+                draw_set_color(make_color_rgb(14, 20, 30));
+                draw_rectangle(_gx0, _mw_y + 338, _gx0 + 326, _mw_y + 346, false);
+                draw_set_color((_ttl_pct < 0.30) ? make_color_rgb(255, 110, 70) : make_color_rgb(255, 200, 70));
+                draw_rectangle(_gx0 + 1, _mw_y + 339, _gx0 + 1 + floor(324 * _ttl_pct), _mw_y + 345, false);
+                draw_set_color(make_color_rgb(70, 100, 140));
+                draw_rectangle(_gx0, _mw_y + 338, _gx0 + 326, _mw_y + 346, true);
             } else if (build_mg_stage == 3) {
                 // Stage 4: Reactor Core Nonlinear Thermal Surge Hold-and-Release
                 var _rx_b = _mw_x + 90; var _ry_b = _mw_y + 150; var _rw_b = 500; var _rh_b = 42;
@@ -7176,8 +7273,13 @@ else if (active_tab == 1) {
                 draw_rectangle(_rx_b + _rw_b * 0.66, _ry_b + 3, _rx_b + _rw_b * 0.84, _ry_b + _rh_b - 3, false);
                 draw_set_color(make_color_rgb(220, 50, 50));
                 draw_rectangle(_rx_b + _rw_b * 0.94, _ry_b + 3, _rx_b + _rw_b - 2, _ry_b + _rh_b - 3, false);
+                var _r_fill_x = _rx_b + floor((_rw_b - 4) * build_mg_react_val);
                 draw_set_color(c_white);
-                draw_rectangle(_rx_b + 2, _ry_b + 8, _rx_b + floor((_rw_b - 4) * build_mg_react_val), _ry_b + _rh_b - 8, false);
+                draw_rectangle(_rx_b + 2, _ry_b + 8, max(_rx_b + 2, _r_fill_x), _ry_b + _rh_b - 8, false);
+                draw_set_color((build_mg_react_val >= 0.66 && build_mg_react_val <= 0.84) ? c_aqua : c_yellow);
+                draw_line_width(max(_rx_b + 2, _r_fill_x), _ry_b - 2, max(_rx_b + 2, _r_fill_x), _ry_b + _rh_b + 2, 2);
+                draw_set_color(c_white);
+                draw_text_transformed(_rx_b, _ry_b + _rh_b + 8, "SURGE: " + string(floor(build_mg_react_val * 100)) + "%", 0.78, 0.78, 0);
 
                 var _cb_hov = point_in_rectangle(_mx, _my, _mw_x + 190, _mw_y + 235, _mw_x + 490, _mw_y + 285);
                 if (_cb_hov && _click) {
@@ -7225,9 +7327,35 @@ else if (active_tab == 1) {
                     build_mg_bore_last_txt = (_pts2 == 2) ? "BULLSEYE! (+2)" : ((_pts2 == 1) ? "ON-TARGET (+1)" : "WIDE MISS (0)");
                     array_push(build_mg_bore_marks, { dx: _bx_off2, dy: _by_off2, pts: _pts2 });
                     scr_audio_play_sfx(snd_weapon_cannon_120mm, 0.85, 0.06);
+                    if (_pts2 == 2) {
+                        build_mg_trigger_feedback("BULLSEYE! +2", c_lime, _bcx + _bx_off2, _bcy + _by_off2, 1.1);
+                        if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.82, 0.03);
+                    } else if (_pts2 == 1) {
+                        build_mg_trigger_feedback("HIT! +1", c_yellow, _bcx + _bx_off2, _bcy + _by_off2, 0.8);
+                        if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.70, 0.05);
+                    } else {
+                        build_mg_trigger_feedback("WIDE MISS!", c_red, _bcx + _bx_off2, _bcy + _by_off2, 0.95);
+                        if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.60, 0.04);
+                    }
                     if (build_mg_bore_shots >= 3) {
                         weld_advance_stage((build_mg_bore_score >= 5) ? 2 : ((build_mg_bore_score >= 3) ? 1 : 0));
                     }
+                }
+                // 3-Pip Bore Zero Tracker
+                for (var _bpi = 0; _bpi < 3; _bpi++) {
+                    var _bpx = _mw_x + 495 + _bpi * 24;
+                    var _bpy = _mw_y + 306;
+                    var _bp_col = make_color_rgb(20, 28, 40);
+                    if (_bpi < array_length(build_mg_bore_marks)) {
+                        var _bmk = build_mg_bore_marks[_bpi];
+                        _bp_col = (_bmk.pts == 2) ? c_lime : ((_bmk.pts == 1) ? c_yellow : c_red);
+                    } else if (_bpi == build_mg_bore_shots) {
+                        _bp_col = c_aqua;
+                    }
+                    draw_set_color(_bp_col);
+                    draw_rectangle(_bpx, _bpy, _bpx + 18, _bpy + 12, false);
+                    draw_set_color(make_color_rgb(100, 140, 180));
+                    draw_rectangle(_bpx, _bpy, _bpx + 18, _bpy + 12, true);
                 }
                 draw_set_color(c_yellow);
                 draw_text(_mw_x + 110, _mw_y + 306, "SHOTS: " + string(build_mg_bore_shots) + "/3  |  SCORE: " + string(build_mg_bore_score) + "/6  " + build_mg_bore_last_txt);
@@ -7376,6 +7504,37 @@ else if (active_tab == 1) {
                         show_toast("COMMISSIONED TO HANGAR: " + string(_sm.mech_name) + " (KEPT PRIVATE)!", c_lime);
                     }
                     scr_draw_snes_button(_mw_x + 205, _mw_y + 320, 457, 36, "[COMMISSION TO HANGAR -- KEEP EXCLUSIVE FOR PMC]", _done_hov, false, make_color_rgb(70, 230, 140));
+                }
+            }
+
+            // Cross-Stage Hit/Miss Flash Ring, Screen-Pop & Floating Feedback Overlay (persists cleanly onto Stage 5!)
+            if ((variable_instance_exists(id, "build_mg_fb_timer") && build_mg_fb_timer > 0) || (variable_instance_exists(id, "build_mg_pop_scale") && build_mg_pop_scale > 0.0)) {
+                var _pop_pad = round(build_mg_pop_scale * 4);
+                if (_pop_pad > 0) {
+                    draw_set_alpha(clamp(build_mg_pop_scale * 0.75, 0, 0.85));
+                    draw_set_color(build_mg_fb_col);
+                    draw_rectangle(_mw_x - _pop_pad, _mw_y - _pop_pad, _mw_x + _mw_w + _pop_pad, _mw_y + _mw_h + _pop_pad, true);
+                    draw_set_alpha(1.0);
+                }
+                if (build_mg_fb_timer > 0) {
+                    var _fa = clamp(build_mg_fb_timer / 26.0, 0, 1);
+                    var _fx_c = clamp(build_mg_fb_x, _mw_x + 90, _mw_x + _mw_w - 90);
+                    var _fy_c = clamp(build_mg_fb_y, _mw_y + 92, _mw_y + _mw_h - 28);
+                    var _fr_rad = 14 + (1.0 - _fa) * 34;
+                    draw_set_alpha(_fa * 0.90);
+                    draw_set_color(build_mg_fb_col);
+                    draw_circle(_fx_c, _fy_c, _fr_rad, true);
+                    draw_circle(_fx_c, _fy_c, max(2, _fr_rad - 2), true);
+                    var _fb_w = max(130, floor(string_width(build_mg_fb_text) * 0.86) + 20);
+                    var _fb_x1 = clamp(_fx_c - floor(_fb_w * 0.5), _mw_x + 12, _mw_x + _mw_w - _fb_w - 12);
+                    var _fb_y1 = clamp(_fy_c - 34 - floor((1.0 - _fa) * 14), _mw_y + 62, _mw_y + _mw_h - 32);
+                    draw_set_alpha(_fa * 0.94);
+                    draw_set_color(make_color_rgb(10, 16, 26));
+                    draw_rectangle(_fb_x1, _fb_y1, _fb_x1 + _fb_w, _fb_y1 + 24, false);
+                    draw_set_color(build_mg_fb_col);
+                    draw_rectangle(_fb_x1, _fb_y1, _fb_x1 + _fb_w, _fb_y1 + 24, true);
+                    draw_text_transformed(_fb_x1 + 10, _fb_y1 + 4, build_mg_fb_text, 0.86, 0.86, 0);
+                    draw_set_alpha(1.0);
                 }
             }
         }
@@ -9920,7 +10079,10 @@ else if (active_tab == 4) {
             var _mono_tag = (_elim_count == 4)
                 ? "  [* SOL MONOPOLY ACHIEVED *]"
                 : ("  [MONOPOLY: " + string(_elim_count) + "/4 | ACQ:" + string(_acquired_count) + " LIQ:" + string(_destroyed_count) + "]");
-            var _ms_hdr = "SOL SYSTEM MARKET SHARE: VHI " + string(_rc.corp_vhi.market_share_pct) + "% | AOD " + string(_rc.corp_aod.market_share_pct) + "% | RUST " + string(_rc.corp_rust.market_share_pct) + "% | HATS " + string(_rc.corp_hats.market_share_pct) + "% | PMC: " + string(_gm.pmc_market_share_pct) + "%" + _mono_tag;
+            var _pmc_prev = variable_instance_exists(_gm, "pmc_prev_market_share_pct") ? _gm.pmc_prev_market_share_pct : _gm.pmc_market_share_pct;
+            var _pmc_delta = _gm.pmc_market_share_pct - _pmc_prev;
+            var _pmc_d_str = (_pmc_delta > 0) ? (" (+" + string(_pmc_delta) + "%)") : ((_pmc_delta < 0) ? (" (" + string(_pmc_delta) + "%)") : " (0%)");
+            var _ms_hdr = "SOL SYSTEM MARKET SHARE: VHI " + string(_rc.corp_vhi.market_share_pct) + "% | AOD " + string(_rc.corp_aod.market_share_pct) + "% | RUST " + string(_rc.corp_rust.market_share_pct) + "% | HATS " + string(_rc.corp_hats.market_share_pct) + "% | PMC: " + string(_gm.pmc_market_share_pct) + "%" + _pmc_d_str + _mono_tag;
             if (string_width(_ms_hdr) * 0.74 > _rw) {
                 while (string_width(_ms_hdr + "...") * 0.74 > _rw && string_length(_ms_hdr) > 20) {
                     _ms_hdr = string_copy(_ms_hdr, 1, string_length(_ms_hdr) - 1);
@@ -9950,6 +10112,14 @@ else if (active_tab == 4) {
 
             draw_set_color(make_color_rgb(45, 75, 110));
             draw_rectangle(_rx, _mbar_y, _rx + _rw, _mbar_y + _mbar_h, true);
+            // Crisp 51% Hostile-Takeover Majority Threshold Marker Line
+            var _m51_x = _rx + floor(_rw * 0.51);
+            draw_set_color(make_color_rgb(255, 230, 110));
+            draw_line_width(_m51_x, _mbar_y - 1, _m51_x, _mbar_y + _mbar_h + 1, 2);
+            draw_set_color(make_color_rgb(12, 18, 28));
+            draw_rectangle(_m51_x + 3, _mbar_y + 2, _m51_x + 34, _mbar_y + _mbar_h - 2, false);
+            draw_set_color(make_color_rgb(255, 230, 110));
+            draw_text_transformed(_m51_x + 5, _mbar_y + 2, "51%", 0.72, 0.72, 0);
 
             // 4 Corporate Dossiers & Stock Exchange Trading Desks (docs/23, docs/28, A-032/A-033)
             var _corp_keys = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
@@ -9966,16 +10136,17 @@ else if (active_tab == 4) {
                 var _row = floor(ci / 2);
                 var _cdx = _rx + _col * (_cd_w + 16);
                 var _cdy = _cd_y_start + _row * (_cd_h + 10);
+                var _cd_hov = point_in_rectangle(_mx, _my, _cdx, _cdy, _cdx + _cd_w, _cdy + _cd_h);
 
-                draw_set_color(make_color_rgb(10, 16, 24));
+                draw_set_color((_cd_hov && !_cp_elim) ? make_color_rgb(14, 22, 34) : make_color_rgb(10, 16, 24));
                 draw_rectangle(_cdx, _cdy, _cdx + _cd_w, _cdy + _cd_h, false);
-                draw_set_color(_cp.is_acquired ? make_color_rgb(180, 140, 40) : (_cp_dest ? make_color_rgb(180, 55, 55) : make_color_rgb(30, 50, 75)));
+                draw_set_color(_cp.is_acquired ? make_color_rgb(180, 140, 40) : (_cp_dest ? make_color_rgb(180, 55, 55) : (_cd_hov ? make_color_rgb(80, 140, 200) : make_color_rgb(30, 50, 75))));
                 draw_rectangle(_cdx, _cdy, _cdx + _cd_w, _cdy + _cd_h, true);
 
                 // Line 1: Header & Stock Price (non-overlapping, scale >= 0.72)
                 draw_set_color(make_color_rgb(255, 215, 80));
                 var _c_hdr = _cp.name + " [" + _cp.ticker + "]";
-                var _ch_sc = clamp((_cd_w - 270) / max(1, string_width(_c_hdr)), 0.72, 0.86);
+                var _ch_sc = clamp((_cd_w - 295) / max(1, string_width(_c_hdr)), 0.72, 0.86);
                 draw_text_transformed(_cdx + 14, _cdy + 6, _c_hdr, _ch_sc, _ch_sc, 0);
 
                 if (_cp.is_acquired) {
@@ -9985,10 +10156,17 @@ else if (active_tab == 4) {
                     draw_set_color(make_color_rgb(255, 95, 85));
                     draw_text_transformed(_cdx + _cd_w - 246, _cdy + 6, "[LIQUIDATED // HQ DESTROYED]", 0.76, 0.76, 0);
                 } else {
+                    var _cp_prev = variable_struct_get(_cp, "prev_market_share_pct") ?? _cp.market_share_pct;
+                    var _cp_d = _cp.market_share_pct - _cp_prev;
+                    var _cp_d_str = (_cp_d > 0) ? ("+" + string(_cp_d) + "%") : ((_cp_d < 0) ? (string(_cp_d) + "%") : "0%");
+                    var _cp_d_col = (_cp_d > 0) ? c_lime : ((_cp_d < 0) ? make_color_rgb(255, 95, 85) : make_color_rgb(145, 170, 195));
                     draw_set_color(make_color_rgb(100, 220, 255));
                     var _stk_str = "Stock: " + string(_cp.share_price_cr) + " Cr | Share: " + string(_cp.market_share_pct) + "%";
-                    var _ss_sc = clamp(240 / max(1, string_width(_stk_str)), 0.72, 0.80);
-                    draw_text_transformed(_cdx + _cd_w - 246, _cdy + 6, _stk_str, _ss_sc, _ss_sc, 0);
+                    var _ss_sc = clamp(210 / max(1, string_width(_stk_str)), 0.72, 0.78);
+                    var _stk_x = _cdx + _cd_w - 268;
+                    draw_text_transformed(_stk_x, _cdy + 6, _stk_str, _ss_sc, _ss_sc, 0);
+                    draw_set_color(_cp_d_col);
+                    draw_text_transformed(_stk_x + floor(string_width(_stk_str) * _ss_sc) + 5, _cdy + 6, "(" + _cp_d_str + ")", 0.72, 0.72, 0);
                 }
 
                 var _cp_cat = variable_struct_exists(_gm.competitor_catalog, _cid) ? variable_struct_get(_gm.competitor_catalog, _cid) : undefined;
@@ -10054,19 +10232,30 @@ else if (active_tab == 4) {
                 var _tel_line = "RE:" + string_format(_re_prog, 1, 0) + "% | [" + _st_tag_c + "] | Nodes:" + string(_cp_ncnt) + " | HQ:" + string(_cp_hq_hp) + "/" + string(_cp_hq_mhp) + " D" + string(_cp_hq_def);
                 draw_text_transformed(_cdx + 14, _cdy + 67, _tel_line, 0.72, 0.72, 0);
 
-                // Corporate Hostility Gauge
+                // Corporate Hostility Gauge (left) & Player Equity vs 51% Takeover Marker (right)
                 var _hbar_x = _cdx + 14;
                 var _hbar_y = _cdy + 84;
                 var _hbar_w = _cd_w - 28;
                 var _hbar_h = 6;
+                var _host_w = floor(_hbar_w * 0.48);
+                var _eq_x = _hbar_x + _host_w + 10;
+                var _eq_w = _hbar_w - _host_w - 10;
                 draw_set_color(make_color_rgb(20, 28, 38));
-                draw_rectangle(_hbar_x, _hbar_y, _hbar_x + _hbar_w, _hbar_y + _hbar_h, false);
+                draw_rectangle(_hbar_x, _hbar_y, _hbar_x + _host_w, _hbar_y + _hbar_h, false);
+                draw_rectangle(_eq_x, _hbar_y, _eq_x + _eq_w, _hbar_y + _hbar_h, false);
 
-                var _hw = _cp_elim ? 0 : (_hbar_w * (_cp.hostility_pct / 100.0));
+                var _hw = _cp_elim ? 0 : (_host_w * (_cp.hostility_pct / 100.0));
                 var _hcol = (_cp.hostility_pct >= 75) ? make_color_rgb(255, 60, 60) :
                             ((_cp.hostility_pct >= 40) ? make_color_rgb(255, 170, 40) : make_color_rgb(80, 220, 120));
                 draw_set_color(_hcol);
                 draw_rectangle(_hbar_x, _hbar_y, _hbar_x + _hw, _hbar_y + _hbar_h, false);
+
+                var _eq_fill = _cp_dest ? 0 : (_eq_w * clamp(_cp.player_equity_pct / 100.0, 0.0, 1.0));
+                draw_set_color((_cp.player_equity_pct >= 51.0) ? c_lime : make_color_rgb(90, 210, 255));
+                if (_eq_fill > 0) draw_rectangle(_eq_x, _hbar_y, _eq_x + _eq_fill, _hbar_y + _hbar_h, false);
+                var _eq51_x = _eq_x + floor(_eq_w * 0.51);
+                draw_set_color(make_color_rgb(255, 220, 80));
+                draw_line(_eq51_x, _hbar_y - 1, _eq51_x, _hbar_y + _hbar_h + 1);
 
                 // Line 6+: Actions Area (Acquired Seal, Liquidated Seal, or Active Trading & Black-Ops Desk)
                 if (_cp.is_acquired) {
