@@ -801,6 +801,18 @@
     },
     {
       "id": {
+        "name": "spr_cutin_cole",
+        "path": "sprites/spr_cutin_cole/spr_cutin_cole.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_vance",
+        "path": "sprites/spr_cutin_vance/spr_cutin_vance.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_decade_evolution",
         "path": "sprites/spr_decade_evolution/spr_decade_evolution.yy"
       }
