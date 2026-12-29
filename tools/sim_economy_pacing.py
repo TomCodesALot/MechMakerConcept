@@ -817,6 +817,70 @@ def audit_a037_gml_readiness():
     return checks
 
 
+def audit_extended_economy_integrity():
+    """Check Drill material-key mapping, 6-faction MP royalty/arms-race coverage, and Pilot Academy + Competitor AI T1-30 stress."""
+    gm = read_text("objects/obj_GameManager/Create_0.gml")
+    fm = read_text("objects/obj_FactionManager/Create_0.gml")
+    hq_c = read_text("objects/obj_HQTerminal/Create_0.gml")
+
+    add_mat_body = extract_gml_function_body(gm, "add_raw_material") or ""
+    quench_body = extract_gml_function_body(hq_c, "crucible_resolve_quench") or ""
+    end_turn_body = extract_gml_function_body(gm, "end_turn") or ""
+    arms_body = extract_gml_function_body(fm, "evaluate_arms_race_and_embargoes") or ""
+
+    # 1. Drill local sector bonus passes unprefixed _dock_sec.material_type ("composite", "tungsten", "tritium", etc.)
+    drill_passes_raw_type = "_dock_sec.material_type" in quench_body
+    add_mat_maps_unprefixed = ('"composite"' in add_mat_body) or ('"tungsten"' in add_mat_body)
+    drill_local_material_key_unmapped = drill_passes_raw_type and not add_mat_maps_unprefixed
+
+    # 2. end_turn Step 5b MP royalties loop vs 6 factions (faction_a..faction_f)
+    m_et_fkeys = re.search(r'_f_keys\s*=\s*\[([^\]]+)\]', end_turn_body)
+    et_fkeys_txt = m_et_fkeys.group(1) if m_et_fkeys else ""
+    end_turn_excludes_faction_ef = ("faction_e" not in et_fkeys_txt) or ("faction_f" not in et_fkeys_txt)
+
+    # 3. evaluate_arms_race_and_embargoes loop vs faction_f
+    m_ar_keys = re.search(r'_ar_keys\s*=\s*\[([^\]]+)\]', arms_body)
+    ar_keys_txt = m_ar_keys.group(1) if m_ar_keys else ""
+    arms_race_excludes_faction_f = "faction_f" not in ar_keys_txt
+
+    # 4. Competitor AI + Pilot Academy stress comparison (T1-30 with T1-T3 Academy spend -108k Cr, +10% sortie payout,
+    #    periodic -25% royalty setback/undercut on 6 turns, and +20% Tungsten scarcity repair/forge surcharge on 4 turns)
+    consts = parse_gml_economy_constants()
+    stress_rows = {}
+    for p in ("STORY", "STANDARD", "IRONMAN"):
+        base = simulate_turn_1_to_30_economy(p, consts["profiles"][p], consts)
+        academy_cost = 2 * (8000 + 16000 + 30000)  # 2 pilots T1-T3 = 108,000 Cr
+        cmd_sortie_bonus = int(base["sortie_income"] * 0.10)
+        ai_royalty_drag = int((base["patent_income"] + base["mp_royalty_income"]) * 0.25 * (6.0 / 30.0))
+        scarcity_drag = int(45000 * 0.20 * 4 * consts["profiles"][p]["repair_cost_mult"])
+        adj_funds = base["end_funds_t30"] - academy_cost + cmd_sortie_bonus - ai_royalty_drag - scarcity_drag
+        stress_rows[p] = {
+            "base_t30": base["end_funds_t30"],
+            "stressed_t30": adj_funds,
+            "academy_cost": academy_cost,
+            "cmd_sortie_bonus": cmd_sortie_bonus,
+            "ai_drag": ai_royalty_drag + scarcity_drag,
+        }
+
+    print("\n=== EXTENDED ECONOMY INTEGRITY & AI/ACADEMY STRESS (2026-12-29) ===")
+    print(f"  [ECON AUDIT] drill_local_material_key_unmapped: {drill_local_material_key_unmapped}")
+    print(f"  [ECON AUDIT] end_turn_excludes_faction_ef_royalties: {end_turn_excludes_faction_ef}")
+    print(f"  [ECON AUDIT] arms_race_excludes_faction_f: {arms_race_excludes_faction_f}")
+    for p in ("STORY", "STANDARD", "IRONMAN"):
+        sr = stress_rows[p]
+        print(
+            f"  [STRESS {p:<8}] BaseT30={sr['base_t30']:>10,} -> StressedT30={sr['stressed_t30']:>10,} "
+            f"(Academy=-{sr['academy_cost']:,}, CmdPayout=+{sr['cmd_sortie_bonus']:,}, AI/ScarcityDrag=-{sr['ai_drag']:,})"
+        )
+    return {
+        "drill_local_material_key_unmapped": drill_local_material_key_unmapped,
+        "end_turn_excludes_faction_ef": end_turn_excludes_faction_ef,
+        "arms_race_excludes_faction_f": arms_race_excludes_faction_f,
+        "stress": stress_rows,
+    }
+
+
 if __name__ == "__main__":
     run_economy_audit(verbose=True)
     audit_a037_gml_readiness()
+    audit_extended_economy_integrity()
