@@ -813,6 +813,12 @@
     },
     {
       "id": {
+        "name": "spr_cutin_briggs",
+        "path": "sprites/spr_cutin_briggs/spr_cutin_briggs.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_cutin_cassian",
         "path": "sprites/spr_cutin_cassian/spr_cutin_cassian.yy"
       }
@@ -831,8 +837,20 @@
     },
     {
       "id": {
+        "name": "spr_cutin_elysium",
+        "path": "sprites/spr_cutin_elysium/spr_cutin_elysium.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_cutin_nadia",
         "path": "sprites/spr_cutin_nadia/spr_cutin_nadia.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_renzo",
+        "path": "sprites/spr_cutin_renzo/spr_cutin_renzo.yy"
       }
     },
     {
@@ -845,6 +863,12 @@
       "id": {
         "name": "spr_cutin_vance",
         "path": "sprites/spr_cutin_vance/spr_cutin_vance.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_zhao",
+        "path": "sprites/spr_cutin_zhao/spr_cutin_zhao.yy"
       }
     },
     {
