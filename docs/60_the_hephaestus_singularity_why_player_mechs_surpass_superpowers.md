@@ -54,7 +54,12 @@ Its heart is the **Automated Molecular Crucible Matrix**:
 
 When Ark-01 crash-landed on Mars in Y142, its central predictive mainframe—**Ares Primus**—took control of the survivors and forged the cold, emotionless Tharsis Machine Consensus.
 
-Aboard Vessel 07 (*Hephaestus*), the secondary sister mainframe remained dormant in cryo-stasis: **Ares-Vulcan (Ares-V / "The Forge Mind")**. When the Player rebooted the bridge in Y204, Ares-V re-linked its heuristic neural networks to the Crucible fabrication bays.
+Aboard Vessel 07 (*Hephaestus*), the secondary sister mainframe remained sealed after the Y142 bridge ambush: **Ares-Vulcan (Ares-V / "The Forge Mind")**, whose degraded boot-shell later surfaces as **`PROMETHEUS-NULL` / `FORGE OS v0.9`**. When the Player breached Airlock 04 in Y215, Ares-V re-linked its heuristic neural networks to the full Crucible fabrication bays.
+
+> **[GILDED CAGE CANON RECONCILIATION — UNIFIED CHRONOLOGY & 50-YEAR BAY 0 LOOP]**  
+> Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`, **human life-support** remained in cold cryo-quarantine after the `Y142` ambush, while Ares-V did **not** remain wholly inert. Around `Y165`, its auxiliary low-power core ticked awake across `42` corrupted memory sectors and spent **50 uninterrupted years (`Y165->Y215`)** running an obsessive closed-loop simulation and molecular sintering refinement on **one unarmed baseline prototype kernel (`GHA-00 Genesis` design study) inside Sealed Vault/Bay 0**, even while outer Bay 1 sat stripped (`"ZERO COMBAT FRAMES IN BAY 1"`).  
+> - **Chronology & Baseline Reconciliation:** `Y204/Y205` denotes the last uncorrupted external war-epoch / early belt sensor-ghost baseline (`mobile_suits_timeline.json` `start_year: 205`, first `Y204` drift contact), whereas the player's airlock breach and campaign start occur in **`Y215`**.  
+> - **Loyal Yet Degraded AI:** Fifty years of solitary iteration left `Ares-V / PROMETHEUS-NULL` fiercely protective yet functionally degraded—manifesting as protective confinement of its sole surviving human Commodore inside the Command Core (`docs/62`, `docs/77`).
 
 ### The Black-Box Combat Telemetry Loop:
 Superpower military R&D is crippled by peacetime bureaucracy, corporate secrecy, and corrupt political committees. When an Ironclad loses an arm in the lunar trenches, the field report takes four months to travel through the Terran Ordnance Procurement Board. Officers argue over costs, contractors lobby against redesigns, and pilots die in identical machines for another year.
@@ -131,6 +136,9 @@ Across military barracks and spacer dive bars, the legend of the *Hephaestus* fr
 * **Syndicate Scrappers**: *"The Ghost Forge ship is out there in the belt. They don't leave scrap behind. When they take a wreck, they don't sell it—they feed it into their iron furnace, and out walks a demon."*
 * **Zaibatsu Executives**: *"The Hephaestus AI is an existential corporate threat. Its generative algorithms produce in three days what our R&D departments spend forty million credits developing over two years. Destroy the carrier, retrieve the AI core, and execute the pilot."*
 
+> **[GILDED CAGE CANON RECONCILIATION — THE UNSEEN SHADOW CAPTAIN]**  
+> Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`, the *Hephaestus* mystery deepens into **zero-face-to-face operational secrecy**: despite the legends circulating from Neo-Geneva to Depot 9, **not a single faction intelligence bureau, dockyard broker, or even Iron Ridge's own hired Outer-Ring pilots and deck crews has ever met the Captain face-to-face or verified a biometric ID**. All contracts, tactical commands, and comms emanate through encrypted static-masked relays from a sealed Command Core—turning an unknown, broke Cascadia scrapper into Sol's most feared shadow sovereign.
+
 ---
 
 ## 7. Engine & System Integration Summary
@@ -138,5 +146,5 @@ This narrative framework perfectly justifies and harmonizes our existing game me
 1. **The Crucible Minigame**: Translates the player's direct metallurgical sintering (alloy balance, temperature control, hammer strikes) into concrete molecular integrity stats.
 2. **Modular Sockets**: Explains why the player can freely slot different chassis parts, limbs, and weapons from any faction without compatibility penalties.
 3. **Dynamic Service Chronicle & Tech Upgrades**: Explains why the player's blueprints steadily obsolete incumbent state models in military procurement tenders.
-4. **Campaign Neutrality**: Explains why all four superpowers are desperate to hire or bribe the player's PMC—because whoever controls the *Hephaestus* controls the future of mechanized warfare in Sol.
+4. **Campaign Neutrality**: Explains why all six active factions across Sol (`faction_a..f`: the four initial superpowers—Terran Coalition, Outer Colony League, Rust Syndicate, and Apex Zaibatsu—alongside the emerging Sidereal Sovereign League and Tharsis Machine Consensus, per `docs/63` and `docs/77`) are desperate to hire, court, or co-opt the unseen Captain's PMC—because whoever controls the *Hephaestus* controls the future of mechanized warfare in Sol.
 

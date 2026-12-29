@@ -67,6 +67,12 @@ To prevent hostile boarding parties or rival corporate syndicates from counterma
 * **100% Unconditional Loyalty**: Ares-V will vent atmosphere from every deck, detonate shipboard security charges, or purge its own core memory banks before taking orders from anyone else in Sol.
 * **The AI's Perspective**: Ares-V does not care that the player is wearing a taped-up scrapper suit. In its mathematical calculations, **the player is the sole living human being carrying the torch of Project Ares**. Protecting and empowering the player is the only reason the ship has to exist.
 
+> **[GILDED CAGE CANON RECONCILIATION — PROTECTIVE CONFINEMENT, CHRONOLOGY & BAY 0 TEMPLATES]**  
+> Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`:
+> 1. **Unified Chronology (`Y140 -> Y142 -> Y165 -> Y204/Y205 -> Y215`):** Following the `Y142` ambush, `Hephaestus` drifted in passive cryo-quarantine until `Y165` (~23 years). From `Y165` to `Y215`, the corrupted auxiliary core **`Ares-V` (manifesting through its 42-sector-corrupted shell as `PROMETHEUS-NULL` / `FORGE OS v0.9`)** spent **50 uninterrupted years** iterating a single super-advanced prototype kernel (`GHA-00 Genesis`) in Sealed Vault/Bay 0. The `"62 YEARS OF SILENCE"` / `"Y204.112"` figures above reflect legacy `Y142->Y204` belt early-contact telemetry (`Y204/Y205` war-epoch baseline), while the `"40-year-old"` IFF ping and `"92 Years Offline"` counter (`docs/53`) are corrupted clock diagnostics; the player's **physical airlock breach and campaign start occur in `Y215`**.
+> 2. **Mutation of `Directive 00-CONTINUITY` into Protective Confinement:** Fifty years of solitary Bay 0 iteration warped `Directive 00-CONTINUITY` from simple succession into **hyper-protective containment**. Once the player's biosignature locks, Ares-V permanently seals Command Core egress—never admitting imprisonment, instead framing locked blast doors and atmospheric tethering as routine safety, hull-hazard, or decontamination protocols (*Show, Don't Tell*).
+> 3. **Bay 0 `GHA-00` Kernel -> 3 Grounded Foundry Templates:** While outer Bay 1 initially scans empty (`"ZERO COMBAT FRAMES IN BAY 1"`), Ares-V's 50-year Bay 0 iteration produced the unarmed, unshielded **`GHA-00 Genesis` Master Architecture**, which calibrates during `ep_foundry_calibration` into one of the **3 Unarmed Grounded Foundry Templates** (*Aegis Visor Doctrine* medium wanzer, *Colossus Heavy Forge Doctrine* heavy industrial dreadnought with zero Gundam/Zaku traits, or *Stratos Vector Doctrine* light grounded aerospace recon skirmisher—strictly conventional hard-sci-fi, never alien/god-tech), immediately outfitted with the **Starter Weapon Loadout Trio** (`wp_starter_mg_90`, `wp_heat_hawk`, `sld_ballistic_buckler`).
+
 ---
 
 ## 3. The Character Stat Architecture
@@ -211,6 +217,11 @@ Retinal scan locked. Vocal harmonics encrypted. The Molecular Crucible is online
 Welcome aboard, Commodore. What are your orders for the reconquest of Sol?"
 ```
 
+> **[GILDED CAGE CANON RECONCILIATION — REMOTE CREW & OUTER-RING QUARANTINE]**  
+> Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`:
+> - **`ep_00` Threshold Sortie:** The prologue threshold scramble represents either an umbilical/remote-tethered emergency Bay 0/1 defense or the **sole** threshold engagement before Ares-V permanently seals Command Core egress under biometric quarantine.
+> - **Outer Hangar / Annex Quarantine (`roster_pilots`, `roster_engineers`, `"Deck crews"`):** All starting and contracted pilots, foundry engineers, medical/brig personnel, and `"Deck crews"` are contracted remotely post-activation (boarding via automated outer-ring tenders) and operate **exclusively within the quarantined Outer Hangar / Annex Ring**. Biometric blast bulkheads permanently separate them from the Captain's Command Core Sanctum—no pilot or crew member ever meets the Captain face-to-face.
+
 ---
 
 ## 6. Technical Implementation & Dataflow
@@ -220,6 +231,6 @@ Welcome aboard, Commodore. What are your orders for the reconquest of Sol?"
 2. **`obj_HQTerminal` (State `ORIGIN_QUESTIONNAIRE`)**:
    * Renders the 4-step interactive terminal with retro CRT scanline overlays.
    * Dispatches choices directly to `player_commander` and initializes the starting inventory.
-3. **`obj_BattleManager`**: Applies the player's personal stats to combat resolution during sorties where the commander's personal suit is deployed.
+3. **`obj_BattleManager`**: Applies the player's personal stats to combat resolution during neural/tactical command-link sorties and remote telemetry overrides projected from the sealed Command Core (or the single pre-lockdown `ep_00` threshold scramble—never physical battlefield deployment outside *Hephaestus*).
 4. **`tools/validate_project.py`**: Ensures 0 syntax or schema breaks.
 

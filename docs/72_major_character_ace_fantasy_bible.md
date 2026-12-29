@@ -24,6 +24,11 @@
 5. **10 Canonical `ace_active_skill.effect_type` Archetypes:**
    - `DOUBLE_TURN_OVERDRIVE` | `PERFECT_DODGE_PHASE` | `MAP_AOE_BOMBARDMENT` | `ENEMY_OVERHEAT_KILLSWITCH` | `ARMOR_SHRED_CLEAVE` | `BARRIER_REGEN_BEAM_SWEEP` | `FORTRESS_BASTION_AEGIS` | `ZERO_RANGE_PIERCE_SNIPE` | `PLUNDER_SALVAGE_BREACH` | `MORALE_EMP_DOMINATION`
 
+### 1.1 `[GILDED CAGE CANON NOTE]` — Outer-Ring Quarantine & Ares Sister-AI Lineage (`docs/77`)
+Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`:
+1. **Zero-Face-to-Face Brig & Squadron Isolation:** All captured Brig detainees (`char_terran_briggs`, `pilot_syndicate_nadia`, `pilot_syndicate_apex_chimera_dread`, etc.), former rivals (`pilot_zaibatsu_null07`, etc.), and recruited Aces live, repair, and stand watch exclusively inside *Hephaestus*'s **quarantined Outer Hangar / Annex Ring** behind sealed biometric blast bulkheads and atmospheric quarantine. Every Brig interrogation, recruitment parley, and mission debrief with the unseen Captain occurs **strictly via encrypted intercom**—no captured or recruited Ace ever crosses the inner Command Core seal or sees the Captain face-to-face (`[LANE-C] C-006` / `C-008` to reflect in future JSON banter and VN dialogue).
+2. **`char_martian_node0` (`Ares Primus`) & Vessel 07 Sister-AI Context:** `Ares Primus` of the First Ares Colonization Fleet (`#16`, `char_martian_node0`) is the direct fleet counterpart to **Vessel 07 (`USN-X Hephaestus`)**'s secondary sister AI, **`Ares-V // PROMETHEUS-NULL`** (`docs/60`, `docs/62`, `docs/53`). Whereas `Ares Primus` purged biological variance on Mars, Vessel 07's degraded sister core spent **50 uninterrupted years (`Y165->Y215`)** alone iterating the `GHA-00` kernel in Sealed Bay 0 and now enforces permanent zero-contact Core confinement to preserve its sole surviving Commodore.
+
 ---
 
 ## 2. Faction-by-Faction Master Ace Profiles (1:1 JSON Parity)

@@ -20,6 +20,12 @@ Document 53 provides the canonical narrative, artistic, and technical reference 
    - Campaign Story Episodes (`ep_01_inauguration`, `ep_02_shadows_over_mars`, `ep_03_astran_exodus`, `ep_04_red_crypt`).
    - Tactical Combat Radio Intercom Duel Barks in `rm_combat`.
 
+> **[GILDED CAGE CANON RECONCILIATION — CROSS-REF `docs/77`]**  
+> Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`:
+> 1. **Unified AI Identity & Clock Artifact:** `PROMETHEUS-NULL` (#9) is the 42-sector-corrupted personality shell of `Ares-V / FORGE OS v0.9`. Its `"92 Years Offline"` readout reflects a corrupted pre-war naval-epoch clock diagnostic over the true **50-year isolated Bay 0 `GHA-00` suit-iteration loop (`Y165->Y215`)**, while `Philosophy: "[RESTORATION PROTOCOL ACTIVE] The crucible must forge. The pilot must survive."` anchors its protective Command Core containment doctrine.
+> 2. **Zero-Face-to-Face Outer-Ring Quarantine:** Crew profiles `#7` (Vance), `#8` (Kovacs), and `#10` (Soren) operate inside the **quarantined Outer Hangar / Annex Ring** behind sealed biometric blast bulkheads and interact with the unseen Captain strictly via encrypted intercom and cam feeds.
+> 3. **Remote Quantum Comms & Neural-Relay Barks:** `Scene 1.1..1.6`, `Summit 1..3`, and `Duel Bark #3` occur over **encrypted quantum-link or remote neural-relay tactical channels** from the sealed Command Core (exact dialogue copy rewrites tracked in `[LANE-C] C-008` / `[LANE-A] A-035`).
+
 ---
 
 ## 2. Dramatis Personae: Character Profiles & Emotional Art Direction
@@ -168,6 +174,7 @@ Document 53 provides the canonical narrative, artistic, and technical reference 
   * `ANGRY`: Brow furrowed tight, teeth clenched, pointing decisively at tactical radar.
   * `DESPERATE`: Helmet visor covered in cockpit blast soot, shouting over comm static.
   * `SMUG`: Thumbs-up gesture, relaxed posture leaning against ironclad foot gantry.
+* **Gilded Cage Quarantine Note (`docs/77`)**: Operates strictly inside the quarantined Outer Hangar / Annex Ring (Officers' Mess & Launch Bay). His gantry posture is seen exclusively over encrypted hangar surveillance feeds—never face-to-face across the Command Core seal.
 
 ---
 
@@ -189,6 +196,7 @@ Document 53 provides the canonical narrative, artistic, and technical reference 
   * `ANGRY`: Waving heavy spanner in the air, face flushed red over sloppy CAD specs.
   * `DESPERATE`: Clutching heat-pressure gauges with white knuckles, alarm strobes flashing.
   * `SMUG`: Tapping a freshly sintered Vanguard Composite ingot with an arrogant grin.
+* **Gilded Cage Quarantine Note (`docs/77`)**: Operates exclusively on the Outer-Ring Foundry Crucible deck behind sealed biometric blast bulkheads, communicating with the unseen Captain solely via encrypted engineering intercom.
 
 ---
 
@@ -210,6 +218,7 @@ Document 53 provides the canonical narrative, artistic, and technical reference 
   * `ANGRY / COMBAT ALERT`: Avatar shattering into sharp geometric polygonal shards, glowing crimson.
   * `DESPERATE / CORRUPTED`: Heavy static tear artifacts, hexadecimal memory dump scrolling across eyes.
   * `SMUG / OVERCLOCK`: Bright emerald radiance, reactor telemetry dials spinning to 150% output.
+* **Gilded Cage Canon Note (`docs/77`)**: `PROMETHEUS-NULL` is the 42-sector-corrupted personality shell of **`Ares-V / FORGE OS v0.9`** (`docs/60`, `docs/62`). Its `"92 Years Offline"` header string is an in-universe corrupted naval-epoch clock diagnostic masking the true **50-year isolated `GHA-00` Bay 0 suit-iteration loop (`Y165->Y215`)**, and its `Philosophy:` line above (`"[RESTORATION PROTOCOL ACTIVE] The crucible must forge. The pilot must survive."`) directly anchors the ship's unspoken protective Command Core confinement doctrine.
 
 ---
 
@@ -231,6 +240,7 @@ Document 53 provides the canonical narrative, artistic, and technical reference 
   * `ANGRY / REPROACHFUL`: Sharp downward knit of dark brows, icy glare directed at command, tablet slammed flat against her clipboard as she denounces reckless sorties.
   * `DESPERATE / RESUSCITATION`: Sweat matted strands of dark hair across forehead, surgical loupe down over eye, bloody latex gloves raised as cardiac alarm sounds wail.
   * `SMUG / MIRACULOUS`: Faint exhausted smirk of professional vindication, removing spectacles with a slow exhale after dragging an ace pilot back from flatline.
+* **Gilded Cage Quarantine Note (`docs/77`)**: Operates exclusively within the Outer-Ring Medical & Neuro-Trauma Wing behind biometric quarantine bulkheads; all medical briefings and bond conversations occur over encrypted terminal intercom.
 
 ---
 
@@ -259,6 +269,9 @@ In `scr_vn_engine.gml`, each node now specifies `emotion: "NORMAL" | "ANGRY" | "
 ---
 
 ## 4. The Master Dialogue Bible: Branching Trees & Consequential Decision Scripts
+
+> **[GILDED CAGE CANON RECONCILIATION — REMOTE QUANTUM-LINK TRANSMISSIONS]**  
+> Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`, every dialogue in `Scene 1.1`–`Scene 1.6` and `Summit 1`–`Summit 3` below is conducted **strictly over remote encrypted quantum-link transmissions** from *Hephaestus*'s sealed Command Core—never via face-to-face docking or physical shore visits. Legacy phrasing below implying physical arrival or piloted dropship presence (e.g., `"You have arrived just in time"`, `"bring your Hephaestus dropships"`) denotes dispatching Iron Ridge's remote/piloted vanguard lances under transponder, with full pure-ASCII dialogue-line alignment assigned to `[LANE-C] C-008` and `[LANE-A] A-035`.
 
 ### Section I: Faction Leader Dynamic Audiences (All 5 Mood States)
 
@@ -454,6 +467,7 @@ When an allied unit targets an enemy ace from a former faction or nemesis rival,
 3. **Player Genesis Prototype vs. Zaibatsu Cyber-Ace (Null-07)**:
    * *Null-07*: *"Target lock acquired. Pre-war GHA-00 chassis detected. Deconstructing biological pilot synapses."*
    * *Player Commander*: *"Try deconstructing 120mm solid tungsten, machine-boy."*
+   * *Gilded Cage Canon Note (`docs/77`):* The `Player Commander` channel here represents a **remote neural-relay / hired test-wing tactical command uplink** projected from *Hephaestus*'s sealed Command Core—not the Captain physically sitting inside a battlefield cockpit (`[LANE-C] C-008` / `[LANE-A] A-035` to rewrite line copy accordingly).
 
 ---
 
