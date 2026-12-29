@@ -312,5 +312,31 @@
     "corp_aod": "Colony squadrons are bypassing standard tenders to order one-off Ace prototypes straight from the Ghost.",
     "corp_rust": "Even Syndicate warlords are paying premium escrow for custom-tuned single Ace rigs instead of surplus scrap.",
     "corp_hats": "Hyperion's custom shop lost another VIP Ace commission to Hephaestus's Crucible bench."
-  }
+  },
+  "living_world_intel_wires": [
+    {
+      "id": "wire_named_rival_vanguard_duel",
+      "topic": "NAMED_RIVALS",
+      "faction_scope": "terran",
+      "headline": "RIVAL WIRE: BARONESS STERLING AUTHORIZES SCARRED ACE RE-DROPS TO CONTEST IRON RIDGE WINGMAN DUOS."
+    },
+    {
+      "id": "wire_twin_attack_pierce_alert",
+      "topic": "SRW_TWIN_ATTACK",
+      "faction_scope": "multi",
+      "headline": "COMBAT WIRE: ADJACENT PMC TWIN ATTACKS CRACK 35% ARMOR PLATING ON IMPACT -- RIVAL DOCTRINES SCRAMBLE."
+    },
+    {
+      "id": "wire_flagship_siege_flak_curtain",
+      "topic": "FLAGSHIP_SIEGE",
+      "faction_scope": "multi",
+      "headline": "SIEGE INTEL: HEPHAESTUS EXTERIOR HULL PD FLAK SHREDS BOARDING LANCES BEFORE WAVE THREE DEPLOYMENT."
+    },
+    {
+      "id": "wire_bloc_deterrence_corridor",
+      "topic": "COUNTER_HEGEMONY_BLOC",
+      "faction_scope": "colony",
+      "headline": "BLOC WIRE: COUNTER-HEGEMONY COALITION OPENS DUTY-FREE HE-3 LANES TO ISOLATE TERRAN SANCTION FLEETS."
+    }
+  ]
 }

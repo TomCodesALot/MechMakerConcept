@@ -996,5 +996,55 @@
       "treasury_shortfall": "Machine Consensus: Energy-credit reserve below 50% threshold. Bulk adoption rejected.",
       "singular_ace_commission": "Machine Consensus: Allocating singular frame escrow for Sister Ark 07 Ace calibration."
     }
-  }
+  },
+  "living_world_diplomatic_cables": [
+    {
+      "id": "cable_terran_siege_postmortem",
+      "faction_id": "faction_terran",
+      "topic": "FLAGSHIP_SIEGE",
+      "sender": "Terran Coalition Admiralty Attache",
+      "subject": "ENCRYPTED CABLE: HEPHAESTUS OUTER FLAK & TURN-20 LOCKOUT",
+      "body": "High Command's twenty-turn siege simulation broke against Hephaestus's perimeter flak grid. Until Valkyrie Heavy fields denser tungsten breach shields, Baikal orders naval wings to treat the Ghost's hull as a sovereign no-fly bastion."
+    },
+    {
+      "id": "cable_colony_counter_hegemony_accord",
+      "faction_id": "faction_colony",
+      "topic": "COUNTER_HEGEMONY_BLOC",
+      "sender": "Outer Colony League Foreign Directorate",
+      "subject": "DIPLOMATIC CABLE: L-5 MULTI-POLAR DETERRENCE PACT",
+      "body": "To counter Terran embargo fleets, L-5 envoys have ratified a shared radar-corridor protocol with Zaibatsu and Rim factors. If Iron Ridge escorts our tritium tankers, Astraea Orbital will subsidize dual-unit Twin Attack fire-control rigs."
+    },
+    {
+      "id": "cable_syndicate_named_rival_bounty",
+      "faction_id": "faction_syndicate",
+      "topic": "NAMED_RIVALS",
+      "sender": "Rim-Syndicate Shadow Syndicate Desk",
+      "subject": "BLACK WIRE: GARVIN & SCARRED ACES MARK IRON RIDGE",
+      "body": "Grease Garvin doubled salvage bounties on any Iron Ridge wing caught outside Hephaestus's guns, while our scarred Brig veterans warn that named rival commanders are hunting your Wingman Duos with grudge-tuned frames."
+    },
+    {
+      "id": "cable_zaibatsu_twin_attack_audit",
+      "faction_id": "faction_zaibatsu",
+      "topic": "SRW_TWIN_ATTACK",
+      "sender": "Hyperion Tactical Telemetry Bureau",
+      "subject": "EXECUTIVE MEMO: PMC DUAL-UNIT ARMOR PIERCE VARIANCE",
+      "body": "Director Takahashi's analysts logged Iron Ridge Wingman Duos punching clean through 35% of reactive plating during synchronized Twin Attacks. Hyperion is accelerating neural-sync countermeasures before the next Sol summit."
+    },
+    {
+      "id": "cable_astran_bloc_parity_dispatch",
+      "faction_id": "faction_astran",
+      "topic": "COUNTER_HEGEMONY_BLOC",
+      "sender": "Sidereal Sovereign League Chancery",
+      "subject": "HIGH-ORBIT DISPATCH: COUNTER-HEGEMONY CORRIDOR NEUTRALITY",
+      "body": "Astraea-01 observes the emerging Counter-Hegemony Bloc with guarded pragmatism. Should Earth's heavy divisions attempt another resource squeeze, our particle arrays will hold the outer Lagrange gates open for allied carriers."
+    },
+    {
+      "id": "cable_martian_sister_ark_siege_note",
+      "faction_id": "faction_martian",
+      "topic": "FLAGSHIP_SIEGE",
+      "sender": "Arch-Logician Vael-01 // Tharsis Relay",
+      "subject": "ARITHMETIC CABLE: SISTER ARK 07 HULL INTEGRITY 98.4%",
+      "body": "Ares Primus calculates a 94.2% survival probability for Sister Vessel 07 under three-wave boarding attrition when paired with synchronized Wingman Twin fire. Biological siege fleets remain statistically suboptimal against pre-war hulls."
+    }
+  ]
 }

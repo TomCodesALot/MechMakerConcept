@@ -192,5 +192,39 @@
       "alloy_reaction": "Standardizing this alloy across the lance will pay dividends in endurance.",
       "mech_reaction": "Command-grade comms array on this chassis keeps the whole wing synchronized."
     }
-  }
+  },
+  "living_world_ace_banter": [
+    {
+      "id": "ace_banter_siege_flak_cole_nadia",
+      "topic": "FLAGSHIP_SIEGE",
+      "speakers": ["pilot_terran_cole", "pilot_syndicate_nadia"],
+      "context": "flagship_siege_intercom",
+      "line_a": "PD Flak just lit up the hull like a smelter spill, Spark! Keep Wave Two off the starboard bays!",
+      "line_b": "Already threading the flak curtain, Breaker! Twenty turns or bust--nobody cracks our steel door!"
+    },
+    {
+      "id": "ace_banter_twin_attack_sorren_null07",
+      "topic": "SRW_TWIN_ATTACK",
+      "speakers": ["pilot_colony_sorren", "pilot_zaibatsu_null07"],
+      "context": "twin_attack_sync",
+      "line_a": "Locking Twin Attack telemetry on your vector, Null-07. Two triggers, one pierce window.",
+      "line_b": "Synchronization delta under four milliseconds, Ghost. Firing combined salvo through reactive armor."
+    },
+    {
+      "id": "ace_banter_named_rival_jackal_torval",
+      "topic": "NAMED_RIVALS",
+      "speakers": ["pilot_syndicate_jackal", "pilot_syndicate_apex_chimera_dread"],
+      "context": "named_rival_clash",
+      "line_a": "Look who crawled back with fresh weld scars--that rival Ace still remembers our last drop!",
+      "line_b": "Good. Let him bring his grudge within wrench range, Jackal. We settle old debts on the hex."
+    },
+    {
+      "id": "ace_banter_counter_hegemony_elysium_jin",
+      "topic": "COUNTER_HEGEMONY_BLOC",
+      "speakers": ["pilot_colony_elysium_zero", "pilot_indep_transhuman_nomad_jin"],
+      "context": "annex_bloc_briefing",
+      "line_a": "Colony and Zaibatsu envoys signed the Counter-Hegemony Pact, yet both still wire the Boss behind closed glass.",
+      "line_b": "Blocs shift every quarter, Elysium. Up here, only Hephaestus alloys keep both sides honest."
+    }
+  ]
 }
