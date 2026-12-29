@@ -16202,6 +16202,51 @@
       "line_a_to_b": "Let the Terran senators and megacorps cry about balance of power! Our Rim bloc owns the slag lanes and nobody taxes Depot 9.",
       "line_b_to_a": "Damn straight, Spark. When one empire tries to swallow Sol whole, the Jackal pack and your thermite torches keep 'em honest!",
       "context": "allied_sortie"
+    },
+    {
+      "pair_id": "banter_rostova_cole_quarantine",
+      "char_id_a": "pilot_terran_rostova",
+      "char_id_b": "pilot_terran_cole",
+      "relationship_tag": "ANNEX_QUARANTINE_RUMOR",
+      "line_a_to_b": "Six sorties out of Bay 1 and I still only know Command's voice through frosted intercom glass.",
+      "line_b_to_a": "Keep your shots clean and don't poke the Core bulkhead, kid. The Boss pays in real tungsten.",
+      "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_vance_cole_bulkhead",
+      "char_id_a": "pilot_terran_vance_starter",
+      "char_id_b": "pilot_terran_cole",
+      "relationship_tag": "VETERAN_RESPECT",
+      "line_a_to_b": "Pay clears on time and Crucible plates hold, even if the Commodore never leaves Bay Zero.",
+      "line_b_to_a": "Better an unseen ghost who reads the radar right than an admiral who forgets us in orbit.",
+      "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_null07_sorren_core_seal",
+      "char_id_a": "pilot_zaibatsu_null07",
+      "char_id_b": "pilot_colony_sorren",
+      "relationship_tag": "CORE_SECURITY_SPECULATION",
+      "line_a_to_b": "The Command Core seal carries 1.2 meters of pre-war lead-tungsten. No wetware scanner pierces it.",
+      "line_b_to_a": "Stick to the Outer Annex, Ren. PROMETHEUS-NULL locks the airlocks if anyone lingers near the hatch.",
+      "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_nadia_kestrel_conveyor",
+      "char_id_a": "pilot_syndicate_nadia",
+      "char_id_b": "pilot_zaibatsu_maya",
+      "relationship_tag": "CREW_CURIOSITY",
+      "line_a_to_b": "Ever shared a drink with the Commodore in the Mess? All I ever see is the Bay 1 cargo chute!",
+      "line_b_to_a": "The Boss stays behind the quarantine seal, Nadia. Less chance of a Zaibatsu sleeper slipping inside.",
+      "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_jackal_kira_brig_speaker",
+      "char_id_a": "pilot_syndicate_jackal",
+      "char_id_b": "pilot_colony_kira",
+      "relationship_tag": "FORMER_RIVAL_OBSERVATION",
+      "line_a_to_b": "Locked in an Outer-Ring Brig cell, taking pardon orders from a static speaker box. Wild.",
+      "line_b_to_a": "That speaker box just outmaneuvered three superpower admiralties, Jackal. Watch your flanks.",
+      "context": "combat_clash"
     }
   ]
 }

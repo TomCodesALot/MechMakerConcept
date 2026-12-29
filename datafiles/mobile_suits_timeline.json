@@ -12,7 +12,8 @@
       "faction_syndicate": 14,
       "faction_zaibatsu": 13,
       "faction_martian": 3
-    }
+    },
+    "hephaestus_singularity_chronology": "Y142 ambush -> Y165-Y215 50-year isolated Bay 0 GHA-00 Genesis iteration by Ares-V / PROMETHEUS-NULL; Y204/Y205 Belt ghost telemetry pings align with start_year 205; Y215 Airlock 04 breach initiates the 3 Foundry Templates."
   },
   "mobile_suits": [
     {
@@ -1010,7 +1011,7 @@
         "Swept-Wing Vernier Binders",
         "Forearm Beam Saber"
       ],
-      "manufacturing_lore": "The iconic colonial space-superiority workhorse\u2014the League's proud answer to the Terran Ironclad. Produced in modular orbital shipyards using 3D electron-beam sintered ceramics. Its swept-wing vernier binders give it unmatched 3D agility in vacuum, allowing colonial insurgent squads to dance outside clumsy Terran firing arcs.",
+      "manufacturing_lore": "The iconic colonial space-superiority workhorse--the League's proud answer to the Terran Ironclad. Produced in modular orbital shipyards using 3D electron-beam sintered ceramics. Its swept-wing vernier binders give it unmatched 3D agility in vacuum, allowing colonial insurgent squads to dance outside clumsy Terran firing arcs.",
       "battlefield_reputation": "The symbol of colonial liberation. Terran artillery crews dread hearing the high-pitched turbine whine of approaching Aether Stryker strike wings.",
       "height_meters": 17.2,
       "empty_weight_tonnes": 24.5,
@@ -1805,8 +1806,8 @@
         "Heavy Salvage Claw",
         "Improvised Buckler Shield"
       ],
-      "manufacturing_lore": "The undisputed icon of the Asteroid Belt\u2014the terrifying 'Zaku II' of the rim! Madame Cruz's Scrap Guild engineered the Hyena so any pirate clan with a welding torch and a wrench could assemble one in a hollowed-out asteroid. Its asymmetric silhouette is unforgettable: a curved slab of spaceship hull bolted to the left shoulder as an improvised buckler, a three-pronged salvage claw on the left arm, exposed hydraulic cabling snaking around the waist, and a glowing crimson mono-eye sweeping behind a dark slit visor.",
-      "battlefield_reputation": "The terror of the shipping routes. Hyenas don't just kill enemy mechs\u2014they rip off weapons and armor plates while the pilot is still trapped inside the burning cockpit.",
+      "manufacturing_lore": "The undisputed icon of the Asteroid Belt--the terrifying 'Zaku II' of the rim! Madame Cruz's Scrap Guild engineered the Hyena so any pirate clan with a welding torch and a wrench could assemble one in a hollowed-out asteroid. Its asymmetric silhouette is unforgettable: a curved slab of spaceship hull bolted to the left shoulder as an improvised buckler, a three-pronged salvage claw on the left arm, exposed hydraulic cabling snaking around the waist, and a glowing crimson mono-eye sweeping behind a dark slit visor.",
+      "battlefield_reputation": "The terror of the shipping routes. Hyenas don't just kill enemy mechs--they rip off weapons and armor plates while the pilot is still trapped inside the burning cockpit.",
       "height_meters": 17.5,
       "empty_weight_tonnes": 44.0,
       "combat_weight_tonnes": 65.0,
@@ -2598,7 +2599,7 @@
         "Silenced Burst-Plasma Carbine",
         "Optical Stealth Veil"
       ],
-      "manufacturing_lore": "The terrifying corporate grunt unit\u2014the Zaibatsu's cold, sterile answer to mass-production warfare. Built on fully automated robotic assembly lines without human hands touching a single bolt. Features faceted obsidian stealth armor, exposed artificial myomer muscle bundles, and a horizontal slit visor with a glowing crimson optical sweep. Moves in absolute silence and strikes with surgical brutality.",
+      "manufacturing_lore": "The terrifying corporate grunt unit--the Zaibatsu's cold, sterile answer to mass-production warfare. Built on fully automated robotic assembly lines without human hands touching a single bolt. Features faceted obsidian stealth armor, exposed artificial myomer muscle bundles, and a horizontal slit visor with a glowing crimson optical sweep. Moves in absolute silence and strikes with surgical brutality.",
       "battlefield_reputation": "Silent, uniform, and merciless. When an elite Muramasa strike team infiltrates an enemy fortress, defensive garrisons are eliminated before an alarm can be raised.",
       "height_meters": 17.5,
       "empty_weight_tonnes": 26.5,

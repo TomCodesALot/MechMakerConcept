@@ -75,7 +75,7 @@
       "major_bases": [
         {
           "id": "base_terran_baikal",
-          "name": "Fortress Baikal \u2014 Supreme Continental Foundry",
+          "name": "Fortress Baikal -- Supreme Continental Foundry",
           "theater": "EARTH",
           "location": "Southern Siberia, Lake Baikal Basin, Earth",
           "commander": "General Deborah Vance",
@@ -935,7 +935,7 @@
         "starting_territory_pct": 0,
         "starting_military_score": 65,
         "economic_reality": "Powered by infinite deep-mantle geothermal magma taps and room-temperature superconductors; completely self-contained beneath the Martian crust, but starved for organic protein matrices.",
-        "internal_divide": "The Assimilation Core (demands subjecting all solar factions to machine logic by force) vs The Sister Ark Reclamationists (obsessed with recovering lost flotilla vessels\u2014specifically the player's flagship Hephaestus).",
+        "internal_divide": "The Assimilation Core (demands subjecting all solar factions to machine logic by force) vs The Sister Ark Reclamationists (obsessed with recovering lost flotilla vessels--specifically the player's flagship Hephaestus).",
         "phase_1_strategic_choice": "Dormant in Phase 1, transmitting cryptic mathematical beacons across deep space. Can be contacted through hidden encrypted probes, unlocking lost Martian prototype blueprints."
       },
       "ai_brain": {
@@ -954,9 +954,15 @@
   },
   "phase_1_world_setting": {
     "era_title": "Phase 1: The Baikal Shock & The L-5 Secession (Y205 - Y208)",
-    "historical_summary": "The Sol System stands on a razor's edge following the collapse of the Old Earth Central Hegemony. Depleted of critical fusion isotopes\u2014principally Helium-3 and Tritium catalysts\u2014Earth's industrial machine faces an existential energy deficit. In response, the newly declared Outer Colony League enacted the L-5 Covenant, abruptly cutting off uncompensated mineral shipments to Earth. High Command in Baikal responded with the Baikal Directive, deploying the first generation of monolithic cast-tungsten mobile suits to enforce orbital quotas through brute force. Meanwhile, the lawless Asteroid Belt erupted into opportunistic piracy under the Rim-Syndicate Cartel, while the Martian Apex Zaibatsu weaponized corporate finance, bio-neural wetwork, and patent espionage to harvest the spoils of war. At the crossroads of this multi-polar catastrophe drifts the forge dreadnought Hephaestus\u2014a neutral sovereign PMC hub with the crucible metallurgical capacity to dictate the future of mechanized warfare.",
+    "historical_summary": "The Sol System stands on a razor's edge following the collapse of the Old Earth Central Hegemony. Depleted of critical fusion isotopes--principally Helium-3 and Tritium catalysts--Earth's industrial machine faces an existential energy deficit. In response, the newly declared Outer Colony League enacted the L-5 Covenant, abruptly cutting off uncompensated mineral shipments to Earth. High Command in Baikal responded with the Baikal Directive, deploying the first generation of monolithic cast-tungsten mobile suits to enforce orbital quotas through brute force. Meanwhile, the lawless Asteroid Belt erupted into opportunistic piracy under the Rim-Syndicate Cartel, while the Martian Apex Zaibatsu weaponized corporate finance, bio-neural wetwork, and patent espionage to harvest the spoils of war. At the crossroads of this multi-polar catastrophe drifts the forge dreadnought Hephaestus--a neutral sovereign PMC hub with the crucible metallurgical capacity to dictate the future of mechanized warfare.",
     "core_conflict": "Mineral Quotas vs Spacenoid Liberty vs Corporate Profit vs Outlaw Survival",
     "factions_active": 4,
     "player_role": "Commander of the Sovereign Forge Dreadnought Hephaestus (Neutral Arms Dealer & Mercenary Kingmaker)"
+  },
+  "mothership_origin_connection": {
+    "vessel_designation": "USN-X / APV Hephaestus (Vessel 07)",
+    "ai_architecture": "Ares-V // PROMETHEUS-NULL // FORGE OS v0.9",
+    "chronology_y142_to_y215": "Disabled in Y142 Martian ambush; woke in Y165 with 42 corrupted sectors and spent 50 years (Y165-Y215) iterating the Bay 0 GHA-00 Genesis kernel while stripping Bay 1 gantries. Breached at Airlock 04 in Y215 by a broke scrapper under Directive 00-7.",
+    "quarantine_protocol": "Command Core Sanctum remains hermetically sealed from the Outer Hangar / Annex Ring; hired pilots, engineers, and Brig detainees interact strictly via encrypted intercom and automated conveyors."
   }
 }

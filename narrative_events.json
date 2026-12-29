@@ -199,7 +199,7 @@
       "title": "RADAR ANOMALY: DEFECTOR TEST PILOT INCOMING",
       "sender": "Hangar Control Bridge",
       "category": "Military Defection",
-      "body": "Commander! An experimental mobile suit with transhuman neural avionics has crossed our flight deck without transponder codes. The pilot identifies as Ren 'Null-09', lead test pilot from Hyperion Advanced Tactical Systems, requesting asylum with their tuned Muramasa-X prototype!",
+      "body": "Commander! An experimental mobile suit with transhuman neural avionics dropped onto our quarantined Outer-Ring Annex deck without transponder codes. Over encrypted intercom, the pilot identifies as Ren 'Null-09' from Hyperion Advanced Tactical Systems, requesting remote contract asylum with their Muramasa-X prototype!",
       "choices": [
         {
           "label": "1. Grant Asylum: Commission Pilot & Prototype into PMC Hangar",
@@ -363,7 +363,7 @@
       "title": "SECURITY BREACH: SYNDICATE WET-WORK INFILTRATION",
       "sender": "Flagship Chief of Security Miller",
       "category": "Corporate Espionage",
-      "body": "Commander! Syndicate raiders breached Hangar Bay 3 under cover of an optical jamming flare! They weren't after money--they were trying to download the Tokamak magnetic bottle assembly telemetry from our terminal! Our security team has pinned their operative down in the airlock corridor.",
+      "body": "Commander! Syndicate raiders breached Outer-Ring Hangar Bay 3 under cover of an optical jamming flare to siphon Tokamak telemetry from an Annex terminal! Outer-Ring security pinned their operative in the Annex airlock corridor well short of the sealed Command Core bulkhead.",
       "choices": [
         {
           "label": "1. Interrogate Operative & Trace Syndicate Backer",
@@ -570,6 +570,36 @@
       "topic": "CORP_HQ_STRIKE",
       "faction_scope": "multi",
       "headline": "STRIKE WIRE: OUTER MINING COLLAPSE EXPOSES RIVAL CORP HQS TO DIRECT PMC ASSAULT AND FORCED LIQUIDATION."
+    },
+    {
+      "id": "wire_shadow_captain_crest",
+      "headline": "SOL INTEL WIRE // Unverified static crest linked to 47 orbital victories; zero biometric matches in Coalition vaults.",
+      "topic": "unseen_captain",
+      "faction_scope": "all"
+    },
+    {
+      "id": "wire_hephaestus_50yr_ghost",
+      "headline": "BELT TELEMETRY // Drift Object 07 exhibits 50-year pre-war fabrication harmonics; Y205 ghost pings now confirmed active.",
+      "topic": "hephaestus_anomaly",
+      "faction_scope": "independent"
+    },
+    {
+      "id": "wire_outer_ring_quarantine",
+      "headline": "MERCENARY RUMOR // Iron Ridge pilots report strict Outer-Ring Annex quarantine; no mercenary has met the Commander.",
+      "topic": "outer_ring_quarantine",
+      "faction_scope": "independent"
+    },
+    {
+      "id": "wire_biometric_blindness",
+      "headline": "COUNTER-INTEL // Terran & Zaibatsu sweeps fail to identify Hephaestus leadership despite mounting fleet losses.",
+      "topic": "biometric_blindness",
+      "faction_scope": "faction_a"
+    },
+    {
+      "id": "wire_unnamed_commodore_mythos",
+      "headline": "SYNDICATE WIRE // Syndicate brokers dub the unseen Hephaestus boss 'The Ghost in Bay Zero' after three failed raids.",
+      "topic": "shadow_mythos",
+      "faction_scope": "faction_c"
     }
   ]
 }
