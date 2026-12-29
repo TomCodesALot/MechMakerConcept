@@ -15,52 +15,133 @@ if (variable_instance_exists(id, "battle_cinematic") && battle_cinematic.active)
     exit;
 }
 
-// 0B. DEEP SPACE BACKDROP (Soft Nebula Glow, Smooth Planetary Limb & GPU-Batched Parallax Starfield)
-if (_is_space_map) {
-    var _bg_w = max(room_width, display_get_gui_width());
-    var _bg_h = max(room_height, display_get_gui_height());
+// 0B. THEATER ARENA BACKDROP SPRITE (48px Parallax Overscan) & PROCEDURAL ATMOSPHERE
+var _view_w = max(room_width, display_get_gui_width());
+var _view_h = max(room_height, display_get_gui_height());
+var _arena_th = resolve_arena_theater(-1);
+var _arena_spr = spr_bg_arena_earth_badlands;
+if (_arena_th == "HEPHAESTUS_HULL") _arena_spr = spr_bg_arena_hephaestus_hull;
+else if (_arena_th == "DEEP_SPACE") _arena_spr = spr_bg_arena_deep_space;
+else if (_arena_th == "MARS_SLAG") _arena_spr = spr_bg_arena_mars_slag;
+else if (_arena_th == "COASTAL_WATER") _arena_spr = spr_bg_arena_coastal_water;
+
+var _has_arena_spr = sprite_exists(_arena_spr);
+if (_has_arena_spr) {
+    var _px = clamp(cam_x * 0.08, -44, 44);
+    var _py = clamp(cam_y * 0.08, -44, 44);
+    draw_sprite_stretched_ext(_arena_spr, 0, -48 + _px, -48 + _py, _view_w + 96, _view_h + 96, c_white, 1.0);
+}
+
+if (_arena_th == "DEEP_SPACE" || _arena_th == "HEPHAESTUS_HULL" || _is_space_map) {
     draw_set_circle_precision(48);
 
-    // Subtle Multi-Ring Feathered Cosmic Nebula Glow (zero hard polygon edges)
-    var _neb1_x = _bg_w * 0.24; var _neb1_y = _bg_h * 0.34;
+    // Subtle Multi-Ring Feathered Cosmic Nebula Glow (harmonized over spr_bg_arena_*)
+    var _neb_a1 = _has_arena_spr ? 0.015 : 0.032;
+    var _neb_a2 = _has_arena_spr ? 0.014 : 0.028;
+    var _neb1_x = _view_w * 0.24; var _neb1_y = _view_h * 0.34;
     draw_set_color(make_color_rgb(20, 48, 105));
     for (var nr = 5; nr >= 1; nr--) {
-        draw_set_alpha(0.032);
+        draw_set_alpha(_neb_a1);
         draw_circle(_neb1_x, _neb1_y, nr * 64, false);
     }
-    var _neb2_x = _bg_w * 0.74; var _neb2_y = _bg_h * 0.26;
+    var _neb2_x = _view_w * 0.74; var _neb2_y = _view_h * 0.26;
     draw_set_color(make_color_rgb(56, 26, 94));
     for (var nr = 5; nr >= 1; nr--) {
-        draw_set_alpha(0.028);
+        draw_set_alpha(_neb_a2);
         draw_circle(_neb2_x, _neb2_y, nr * 54, false);
     }
 
-    // Smooth Distant Planetary Horizon Limb in Lower-Right Void
-    draw_set_alpha(0.45);
-    draw_set_color(make_color_rgb(10, 32, 66));
-    draw_circle(_bg_w * 0.88, _bg_h * 1.15, 380, false);
-    draw_set_alpha(0.50);
-    draw_set_color(make_color_rgb(75, 185, 255));
-    draw_circle(_bg_w * 0.88, _bg_h * 1.15, 382, true);
-    draw_set_alpha(0.18);
-    draw_circle(_bg_w * 0.88, _bg_h * 1.15, 392, true);
+    // Fallback Distant Planetary Horizon Limb when backdrop sprite is absent
+    if (!_has_arena_spr) {
+        draw_set_alpha(0.45);
+        draw_set_color(make_color_rgb(10, 32, 66));
+        draw_circle(_view_w * 0.88, _view_h * 1.15, 380, false);
+        draw_set_alpha(0.50);
+        draw_set_color(make_color_rgb(75, 185, 255));
+        draw_circle(_view_w * 0.88, _view_h * 1.15, 382, true);
+        draw_set_alpha(0.18);
+        draw_circle(_view_w * 0.88, _view_h * 1.15, 392, true);
+    }
     draw_set_alpha(1.0);
 
     // 140 Twinkling Parallax Stars in 1 Single GPU pr_pointlist Batch!
     var _px_off = cam_x * 0.12;
     var _py_off = cam_y * 0.12;
     var _st_t = current_time * 0.0022;
+    var _st_scale = _has_arena_spr ? 0.65 : 1.0;
     draw_primitive_begin(pr_pointlist);
     for (var _si = 0; _si < 140; _si++) {
-        var _stx = ((_si * 211 + 47 + floor(_px_off)) mod _bg_w + _bg_w) mod _bg_w;
-        var _sty = ((_si * 137 + 29 + floor(_py_off)) mod _bg_h + _bg_h) mod _bg_h;
-        var _sta = 0.35 + 0.65 * abs(sin(_st_t + _si * 0.7));
+        var _stx = ((_si * 211 + 47 + floor(_px_off)) mod _view_w + _view_w) mod _view_w;
+        var _sty = ((_si * 137 + 29 + floor(_py_off)) mod _view_h + _view_h) mod _view_h;
+        var _sta = (0.35 + 0.65 * abs(sin(_st_t + _si * 0.7))) * _st_scale;
         var _stc = (_si % 5 == 0) ? make_color_rgb(150, 215, 255) : ((_si % 7 == 0) ? make_color_rgb(255, 230, 180) : c_white);
         draw_vertex_color(_stx, _sty, _stc, _sta);
         if (_si % 9 == 0) {
             draw_vertex_color(_stx + 1, _sty, _stc, _sta * 0.7);
             draw_vertex_color(_stx, _sty + 1, _stc, _sta * 0.7);
         }
+    }
+    draw_primitive_end();
+
+    // Hephaestus Exterior Hull Beacon Pulses along perimeter flanks
+    if (_arena_th == "HEPHAESTUS_HULL") {
+        var _hb_t = current_time * 0.004;
+        for (var _hbi = 0; _hbi < 6; _hbi++) {
+            var _hbx = (_view_w * 0.12) + _hbi * (_view_w * 0.15);
+            var _hby = (_hbi % 2 == 0) ? (_view_h * 0.08) : (_view_h * 0.92);
+            var _hbp = 0.20 + 0.65 * max(0.0, sin(_hb_t + _hbi * 1.2));
+            draw_set_alpha(_hbp * 0.55);
+            draw_set_color((_hbi % 2 == 0) ? make_color_rgb(255, 190, 60) : make_color_rgb(90, 230, 255));
+            draw_circle(_hbx, _hby, 3.0, false);
+            draw_set_alpha(_hbp * 0.18);
+            draw_circle(_hbx, _hby, 8.0, false);
+        }
+        draw_set_alpha(1.0);
+    }
+} else if (_arena_th == "COASTAL_WATER") {
+    // Subtle Coastal Wave Glints in 1 GPU pr_linelist Batch
+    var _wg_t = current_time * 0.0025;
+    var _wg_ox = cam_x * 0.10;
+    var _wg_oy = cam_y * 0.10;
+    draw_primitive_begin(pr_linelist);
+    for (var _wgi = 0; _wgi < 28; _wgi++) {
+        var _wgx = ((_wgi * 229 + 31 + floor(_wg_ox + current_time * 0.02 * ((_wgi % 2 == 0) ? 1 : -1))) mod _view_w + _view_w) mod _view_w;
+        var _wgy = ((_wgi * 139 + 19 + floor(_wg_oy)) mod _view_h + _view_h) mod _view_h;
+        var _wgl = 10 + (_wgi % 4) * 5;
+        var _wga = 0.14 + 0.20 * abs(sin(_wg_t + _wgi * 0.9));
+        var _wgc = (_wgi % 3 == 0) ? make_color_rgb(160, 235, 255) : make_color_rgb(95, 185, 230);
+        draw_vertex_color(_wgx, _wgy, _wgc, _wga);
+        draw_vertex_color(_wgx + _wgl, _wgy, _wgc, _wga * 0.25);
+    }
+    draw_primitive_end();
+} else if (_arena_th == "MARS_SLAG") {
+    // Subtle Rising Mars Embers in 1 GPU pr_pointlist Batch
+    var _em_ox = cam_x * 0.10;
+    var _em_oy = cam_y * 0.10;
+    draw_primitive_begin(pr_pointlist);
+    for (var _emi = 0; _emi < 36; _emi++) {
+        var _em_rise = (current_time * (0.018 + (_emi % 4) * 0.006) + _emi * 47) mod _view_h;
+        var _emx = ((_emi * 193 + 53 + floor(_em_ox + sin(current_time * 0.002 + _emi) * 12)) mod _view_w + _view_w) mod _view_w;
+        var _emy = ((_view_h - _em_rise + floor(_em_oy)) mod _view_h + _view_h) mod _view_h;
+        var _ema = 0.22 + 0.45 * abs(sin(current_time * 0.0035 + _emi * 0.8));
+        var _emc = (_emi % 3 == 0) ? make_color_rgb(255, 215, 95) : make_color_rgb(255, 115, 45);
+        draw_vertex_color(_emx, _emy, _emc, _ema);
+        if (_emi % 4 == 0) {
+            draw_vertex_color(_emx + 1, _emy, _emc, _ema * 0.7);
+        }
+    }
+    draw_primitive_end();
+} else {
+    // Subtle Earth Badlands Drifting Dust Motes in 1 GPU pr_pointlist Batch
+    var _dm_ox = cam_x * 0.10;
+    var _dm_oy = cam_y * 0.10;
+    draw_primitive_begin(pr_pointlist);
+    for (var _dmi = 0; _dmi < 32; _dmi++) {
+        var _dmx = ((_dmi * 217 + 41 + floor(_dm_ox + current_time * (0.015 + (_dmi % 3) * 0.007))) mod _view_w + _view_w) mod _view_w;
+        var _dmy = ((_dmi * 149 + 23 + floor(_dm_oy + sin(current_time * 0.0015 + _dmi) * 8)) mod _view_h + _view_h) mod _view_h;
+        var _dma = 0.16 + 0.24 * abs(sin(current_time * 0.002 + _dmi * 0.7));
+        var _dmc = (_dmi % 2 == 0) ? make_color_rgb(205, 180, 140) : make_color_rgb(155, 145, 130);
+        draw_vertex_color(_dmx, _dmy, _dmc, _dma);
     }
     draw_primitive_end();
 }
@@ -75,8 +156,6 @@ var _cam_px = cam_x + _sx;
 var _cam_py = cam_y + _sy;
 
 // Screen Frustum Culling Bounds
-var _view_w = max(room_width, display_get_gui_width());
-var _view_h = max(room_height, display_get_gui_height());
 var _cull_pad = _hex_rad * 2.0;
 
 var _col_road   = make_color_rgb(44, 54, 68);
@@ -120,7 +199,10 @@ for (var c = _c_min; c <= _c_max; c++) {
         else if (_terr == 4) _tile_col = _col_space;
         else if (_terr == 5) _tile_col = merge_color(_col_l1, _col_l2, 0.5 + 0.5 * sin(_time_l + c * 0.8 + r * 0.4));
 
-        var _hex_fill_a = (_is_space_map && _elev == 0 && _terr != 1 && _terr != 2) ? 0.20 : 1.0;
+        var _hex_fill_a = 0.78;
+        if (_terr == 4) _hex_fill_a = 0.20;
+        else if (_terr == 3 || _terr == 5) _hex_fill_a = 0.64;
+        else if (_elev >= 1 || _terr == 1) _hex_fill_a = 0.92;
         draw_hex_batch_fill_verts(_hx, _hy, _hex_rad, _tile_col, _hex_fill_a);
 
         // Static Cover / Base Fill directly inside same column batch
@@ -272,7 +354,7 @@ for (var c = _c_min; c <= _c_max; c++) {
     var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
     for (var r = _r_min; r <= _r_max; r++) {
         var _hy = floor(r * _hex_dy + _odd_off + _cam_py);
-        var _bd_a = (_is_space_map && grid_elev[c][r] == 0 && grid_terrain[c][r] == 4) ? 0.34 : 0.88;
+        var _bd_a = (grid_terrain[c][r] == 4 && grid_elev[c][r] == 0) ? 0.34 : 0.88;
         draw_hex_batch_line_verts(_hx, _hy, _hex_rad, _col_border, _bd_a);
         if (grid_elev[c][r] > 0) {
             draw_hex_batch_line_verts(_hx, _hy, _hex_rad * 0.84, _col_ering, 0.45);

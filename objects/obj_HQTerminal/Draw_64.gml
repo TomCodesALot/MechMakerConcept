@@ -78,7 +78,49 @@ if (!title_screen_active) {
 draw_set_color(make_color_rgb(8, 12, 18));
 draw_rectangle(0, 0, _gw, _gh, false);
 
-if (active_tab != 3) {
+if (active_tab == 3) {
+    // War Map Command Deck Backdrop
+    draw_set_color(make_color_rgb(6, 10, 16));
+    draw_rectangle(0, 0, _gw, _gh, false);
+
+    if (sprite_exists(spr_bg_warmap_deck)) {
+        draw_sprite_stretched_ext(spr_bg_warmap_deck, 0, 0, 0, _gw, _gh, c_white, 0.42);
+    }
+
+    // Subtle Dark Vignette Framing so Radar & Dossier Panels Pop
+    draw_set_color(make_color_rgb(4, 8, 14));
+    draw_set_alpha(0.38);
+    draw_rectangle(0, 0, _gw, 14, false);
+    draw_rectangle(0, _gh - 14, _gw, _gh, false);
+    draw_rectangle(0, 0, 14, _gh, false);
+    draw_rectangle(_gw - 14, 0, _gw, _gh, false);
+    draw_set_alpha(0.18);
+    draw_rectangle(14, 14, _gw - 14, 34, false);
+    draw_rectangle(14, _gh - 34, _gw - 14, _gh - 14, false);
+    draw_rectangle(14, 34, 34, _gh - 34, false);
+    draw_rectangle(_gw - 34, 34, _gw - 14, _gh - 34, false);
+
+    // Tactical Outer Frame Lines & Animated Orbital Telemetry Accents
+    draw_set_color(make_color_rgb(0, 195, 235));
+    draw_set_alpha(0.24);
+    draw_rectangle(8, 56, _gw - 8, _gh - 8, true);
+    draw_set_alpha(0.45);
+    draw_line(8, 56, 30, 56);
+    draw_line(8, 56, 8, 78);
+    draw_line(_gw - 30, 56, _gw - 8, 56);
+    draw_line(_gw - 8, 56, _gw - 8, 78);
+    draw_line(8, _gh - 8, 30, _gh - 8);
+    draw_line(8, _gh - 30, 8, _gh - 8);
+    draw_line(_gw - 30, _gh - 8, _gw - 8, _gh - 8);
+    draw_line(_gw - 8, _gh - 30, _gw - 8, _gh - 8);
+
+    var _wm_tel_p = (current_time * 0.04) % (_gw - 64);
+    draw_set_color(make_color_rgb(40, 210, 245));
+    draw_set_alpha(0.22);
+    draw_line(32 + _wm_tel_p, 56, min(_gw - 32, 32 + _wm_tel_p + 48), 56);
+    draw_line(_gw - 32 - _wm_tel_p, _gh - 8, max(32, _gw - 32 - _wm_tel_p - 48), _gh - 8);
+    draw_set_alpha(1.0);
+} else {
     var _loc_bg = (active_tab == 0 || active_tab == 1 || active_tab == 5) ? spr_loc_hangar_bay : spr_loc_war_room;
     if (sprite_exists(_loc_bg)) {
         draw_sprite_ext(_loc_bg, 0, 0, 0, _gw / 1024.0, _gh / 576.0, 0, c_white, 0.24);
@@ -87,8 +129,10 @@ if (active_tab != 3) {
 
 // Tactical Coordinate Grid
 draw_set_color(make_color_rgb(16, 24, 36));
+draw_set_alpha((active_tab == 3) ? 0.35 : 1.0);
 for (var gx = 0; gx < _gw; gx += 48) draw_line(gx, 0, gx, _gh);
 for (var gy = 0; gy < _gh; gy += 48) draw_line(0, gy, _gw, gy);
+draw_set_alpha(1.0);
 
 // =========================================================================
 // 2. PERSISTENT TOP COMMAND BAR & HQ DECK SWITCHER (y: 6 to 54)
@@ -777,11 +821,79 @@ if (war_map_mode == 1) {
 } else {
 
 if (_mars_locked) {
-    // Red Crypt Blackout
-    draw_set_color(make_color_rgb(24, 10, 14));
-    draw_rectangle(_rad_x + 12, _rad_y + 26, _rad_x + _rad_w - 12, _rad_y + _rad_h - 12, false);
-    draw_set_color(make_color_rgb(180, 40, 50));
-    draw_rectangle(_rad_x + 12, _rad_y + 26, _rad_x + _rad_w - 12, _rad_y + _rad_h - 12, true);
+    // Red Crypt Encrypted Tactical Blackout Raster
+    var _mb_x1 = _rad_x + 12;
+    var _mb_y1 = _rad_y + 26;
+    var _mb_x2 = _rad_x + _rad_w - 12;
+    var _mb_y2 = _rad_y + _rad_h - 12;
+    var _mb_w = _mb_x2 - _mb_x1;
+    var _mb_h = _mb_y2 - _mb_y1;
+
+    draw_set_color(make_color_rgb(18, 7, 11));
+    draw_rectangle(_mb_x1, _mb_y1, _mb_x2, _mb_y2, false);
+
+    // Subtle dark crimson grid
+    draw_set_color(make_color_rgb(65, 16, 22));
+    draw_set_alpha(0.35);
+    for (var mbx = _mb_x1 + 48; mbx < _mb_x2; mbx += 48) draw_line(mbx, _mb_y1, mbx, _mb_y2);
+    for (var mby = _mb_y1 + 48; mby < _mb_y2; mby += 48) draw_line(_mb_x1, mby, _mb_x2, mby);
+
+    // Layered encrypted horizontal scanlines
+    var _mb_scan_off = floor((current_time * 0.025) % 8);
+    draw_set_color(make_color_rgb(120, 24, 34));
+    for (var sly = _mb_y1 + _mb_scan_off; sly < _mb_y2; sly += 6) {
+        draw_set_alpha(((sly % 12) < 4) ? 0.16 : 0.07);
+        draw_line(_mb_x1 + 2, sly, _mb_x2 - 2, sly);
+    }
+
+    // Atmospheric dust static speckles
+    var _mb_tick = floor(current_time * 0.012);
+    draw_set_color(make_color_rgb(175, 52, 58));
+    draw_set_alpha(0.24);
+    for (var msi = 0; msi < 36; msi++) {
+        var _msx = _mb_x1 + 16 + (((msi * 137 + _mb_tick * 29) % max(1, _mb_w - 32)));
+        var _msy = _mb_y1 + 16 + (((msi * 89 + _mb_tick * 17) % max(1, _mb_h - 32)));
+        draw_rectangle(_msx, _msy, _msx + 3, _msy + 1, false);
+    }
+
+    // Encrypted Radar Lock Reticle (Right half of canvas, clear of briefing text)
+    var _ret_cx = _mb_x2 - 175;
+    var _ret_cy = _mb_y1 + floor(_mb_h * 0.54);
+    draw_set_color(make_color_rgb(190, 38, 48));
+    draw_set_alpha(0.32);
+    draw_circle(_ret_cx, _ret_cy, 132, true);
+    draw_circle(_ret_cx, _ret_cy, 88, true);
+    draw_circle(_ret_cx, _ret_cy, 44, true);
+    draw_line(_ret_cx - 148, _ret_cy, _ret_cx - 54, _ret_cy);
+    draw_line(_ret_cx + 54, _ret_cy, _ret_cx + 148, _ret_cy);
+    draw_line(_ret_cx, _ret_cy - 148, _ret_cx, _ret_cy - 54);
+    draw_line(_ret_cx, _ret_cy + 54, _ret_cx, _ret_cy + 148);
+
+    var _lock_ang = (current_time * 0.0011) % (2.0 * pi);
+    draw_set_color(make_color_rgb(255, 70, 75));
+    draw_set_alpha(0.45);
+    draw_line(_ret_cx, _ret_cy, _ret_cx + lengthdir_x(130, -radtodeg(_lock_ang)), _ret_cy + lengthdir_y(130, -radtodeg(_lock_ang)));
+    draw_set_alpha(0.65);
+    draw_text_transformed(_ret_cx - 46, _ret_cy - 8, "SIG // LOCKED", 0.72, 0.72, 0);
+
+    // Dark vignette edges + warning border & corner brackets
+    draw_set_color(make_color_rgb(10, 4, 6));
+    draw_set_alpha(0.40);
+    draw_rectangle(_mb_x1, _mb_y1, _mb_x2, _mb_y1 + 14, false);
+    draw_rectangle(_mb_x1, _mb_y2 - 14, _mb_x2, _mb_y2, false);
+    draw_set_alpha(1.0);
+
+    var _mb_pulse = 0.65 + 0.35 * sin(current_time * 0.006);
+    draw_set_color(make_color_rgb(floor(180 + 55 * _mb_pulse), 40, 50));
+    draw_rectangle(_mb_x1, _mb_y1, _mb_x2, _mb_y2, true);
+    draw_rectangle(_mb_x1, _mb_y1, _mb_x1 + 18, _mb_y1 + 3, false);
+    draw_rectangle(_mb_x1, _mb_y1, _mb_x1 + 3, _mb_y1 + 18, false);
+    draw_rectangle(_mb_x2 - 18, _mb_y1, _mb_x2, _mb_y1 + 3, false);
+    draw_rectangle(_mb_x2 - 3, _mb_y1, _mb_x2, _mb_y1 + 18, false);
+    draw_rectangle(_mb_x1, _mb_y2 - 3, _mb_x1 + 18, _mb_y2, false);
+    draw_rectangle(_mb_x1, _mb_y2 - 18, _mb_x1 + 3, _mb_y2, false);
+    draw_rectangle(_mb_x2 - 18, _mb_y2 - 3, _mb_x2, _mb_y2, false);
+    draw_rectangle(_mb_x2 - 3, _mb_y2 - 18, _mb_x2, _mb_y2, false);
 
     draw_set_color(make_color_rgb(255, 60, 60));
     var _mb_hdr = "! THARSIS SENSOR BLACKOUT // PROTOCOL OMEGA ACTIVE !";
@@ -814,19 +926,37 @@ if (_mars_locked) {
         var _bg_spr = asset_get_index(_sh_layout.map_sprite_name);
         if (_bg_spr == -1 || !sprite_exists(_bg_spr)) _bg_spr = spr_map_earth_theater;
 
+        var _sh_bx1 = _rad_x + 12;
+        var _sh_by1 = _rad_y + 26;
+        var _sh_bw = _rad_w - 24;
+        var _sh_bh = _rad_h - 38;
+        draw_set_color(make_color_rgb(8, 14, 22));
+        draw_rectangle(_sh_bx1, _sh_by1, _sh_bx1 + _sh_bw, _sh_by1 + _sh_bh, false);
+
         if (sprite_exists(_bg_spr)) {
-            draw_sprite_stretched_ext(_bg_spr, 0, _rad_x + 12, _rad_y + 26, _rad_w - 24, _rad_h - 38, c_white, 0.76);
+            draw_sprite_stretched_ext(_bg_spr, 0, _sh_bx1, _sh_by1, _sh_bw, _sh_bh, c_white, 0.80);
         }
 
-        // Radar Scan Coordinates Grid Lines
-        draw_set_color(make_color_rgb(18, 30, 46));
-        draw_set_alpha(0.5);
-        for (var gx = _rad_x + 40; gx < _rad_x + _rad_w - 20; gx += 64) {
-            draw_line(gx, _rad_y + 26, gx, _rad_y + _rad_h - 12);
+        // Radar Scan Coordinates Grid Lines aligned to Stronghold 16x10 Hex Spacing (42x48)
+        draw_set_color(make_color_rgb(22, 42, 62));
+        draw_set_alpha(0.32);
+        for (var gx = _rad_x + 36; gx < _sh_bx1 + _sh_bw; gx += 42) {
+            draw_line(gx, _sh_by1, gx, _sh_by1 + _sh_bh);
         }
-        for (var gy = _rad_y + 40; gy < _rad_y + _rad_h - 12; gy += 48) {
-            draw_line(_rad_x + 12, gy, _rad_x + _rad_w - 12, gy);
+        for (var gy = _rad_y + 42; gy < _sh_by1 + _sh_bh; gy += 48) {
+            draw_line(_sh_bx1, gy, _sh_bx1 + _sh_bw, gy);
         }
+
+        // Subtle Stronghold Canvas Vignette & Crisp Tactical Framing
+        draw_set_color(make_color_rgb(6, 10, 16));
+        draw_set_alpha(0.38);
+        draw_rectangle(_sh_bx1, _sh_by1, _sh_bx1 + _sh_bw, _sh_by1 + 14, false);
+        draw_rectangle(_sh_bx1, _sh_by1 + _sh_bh - 14, _sh_bx1 + _sh_bw, _sh_by1 + _sh_bh, false);
+        draw_rectangle(_sh_bx1, _sh_by1, _sh_bx1 + 14, _sh_by1 + _sh_bh, false);
+        draw_rectangle(_sh_bx1 + _sh_bw - 14, _sh_by1, _sh_bx1 + _sh_bw, _sh_by1 + _sh_bh, false);
+        draw_set_alpha(0.75);
+        draw_set_color(make_color_rgb(45, 95, 135));
+        draw_rectangle(_sh_bx1, _sh_by1, _sh_bx1 + _sh_bw, _sh_by1 + _sh_bh, true);
         draw_set_alpha(1.0);
 
         // Ensure Hex Grid Terrain, Units, and Fog of War Initialized for Stronghold
@@ -1720,34 +1850,100 @@ if (_mars_locked) {
         }
 
         // Deep planetary backdrop fill behind sprite (ensures no pitch-black void)
-        var _base_fill = make_color_rgb(10, 20, 34);
-        if (_region_str == "MARS") _base_fill = make_color_rgb(28, 12, 16);
-        else if (_region_str == "SPACE") _base_fill = make_color_rgb(6, 10, 18);
+        var _vx1 = _rad_x + 12;
+        var _vy1 = _rad_y + 34;
+        var _vw = _rad_w - 24;
+        var _vh = _rad_h - 46;
+        var _vx2 = _vx1 + _vw;
+        var _vy2 = _vy1 + _vh;
+
+        var _base_fill = make_color_rgb(8, 16, 28);
+        if (_region_str == "MARS") _base_fill = make_color_rgb(24, 10, 14);
+        else if (_region_str == "SPACE") _base_fill = make_color_rgb(5, 8, 16);
         draw_set_color(_base_fill);
-        draw_rectangle(_rad_x + 12, _rad_y + 34, _rad_x + _rad_w - 12, _rad_y + _rad_h - 12, false);
+        draw_rectangle(_vx1, _vy1, _vx2, _vy2, false);
 
         if (_bg_spr != -1 && sprite_exists(_bg_spr)) {
-            var _bg_alpha = (_region_str == "EARTH") ? 0.88 : 0.75;
-            draw_sprite_stretched_ext(_bg_spr, 0, _rad_x + 12, _rad_y + 34, _rad_w - 24, _rad_h - 46, c_white, _bg_alpha);
+            var _bg_alpha = (_region_str == "EARTH") ? 0.84 : ((_region_str == "SPACE") ? 0.78 : 0.80);
+            draw_sprite_stretched_ext(_bg_spr, 0, _vx1, _vy1, _vw, _vh, c_white, _bg_alpha);
+        }
+
+        // Sphere-Specific Atmospheric Rim & Orbital Tinting Accents
+        var _rim_col = make_color_rgb(40, 195, 245);
+        if (_region_str == "SPACE") _rim_col = make_color_rgb(90, 175, 255);
+        else if (_region_str == "MARS") _rim_col = make_color_rgb(240, 105, 70);
+
+        draw_set_color(_rim_col);
+        draw_set_alpha(0.11);
+        draw_rectangle(_vx1, _vy1, _vx2, _vy1 + 26, false);
+        if (_region_str == "SPACE") {
+            draw_set_alpha(0.14);
+            draw_ellipse(_vx1 + 60, _vy1 + 48, _vx2 - 60, _vy2 - 48, true);
+        } else if (_region_str == "MARS") {
+            draw_set_alpha(0.08);
+            draw_rectangle(_vx1, _vy2 - 36, _vx2, _vy2, false);
+        } else {
+            draw_set_alpha(0.10);
+            draw_ellipse(_vx1 + 90, _vy1 + 22, _vx2 - 90, _vy2 - 22, true);
         }
 
         // Tactical Radar Coordinate Grid Lines
-        draw_set_color(make_color_rgb(18, 30, 46));
-        draw_set_alpha(0.45);
-        for (var gx = _rad_x + 40; gx < _rad_x + _rad_w - 20; gx += 64) {
-            draw_line(gx, _rad_y + 26, gx, _rad_y + _rad_h - 12);
+        draw_set_color(make_color_rgb(20, 36, 54));
+        draw_set_alpha(0.36);
+        for (var gx = _vx1 + 28; gx < _vx2 - 8; gx += 64) {
+            draw_line(gx, _vy1, gx, _vy2);
         }
-        for (var gy = _rad_y + 40; gy < _rad_y + _rad_h - 12; gy += 48) {
-            draw_line(_rad_x + 12, gy, _rad_x + _rad_w - 12, gy);
+        for (var gy = _vy1 + 24; gy < _vy2 - 8; gy += 48) {
+            draw_line(_vx1, gy, _vx2, gy);
         }
-        draw_set_alpha(1.0);
 
-        // Range Radar Circles
+        // Range Radar Circles & Animated Radar Scan Sweep
         var _rcx = _rad_x + _rad_w / 2;
         var _rcy = _rad_y + _rad_h / 2;
-        draw_set_color(make_color_rgb(22, 50, 75));
+        draw_set_color(_rim_col);
+        draw_set_alpha(0.24);
         draw_circle(_rcx, _rcy, 140, true);
-        draw_circle(_rcx, _rcy, 250, true);
+        draw_circle(_rcx, _rcy, 224, true);
+
+        var _sw_ang = (current_time * 0.00055) % (2.0 * pi);
+        var _sw_r = min(_vw * 0.48, _vh * 0.47);
+        for (var swi = 3; swi >= 1; swi--) {
+            var _tr_ang = _sw_ang - swi * 0.075;
+            draw_set_alpha(0.11 - swi * 0.025);
+            draw_line(_rcx, _rcy, _rcx + lengthdir_x(_sw_r, -radtodeg(_tr_ang)), _rcy + lengthdir_y(_sw_r, -radtodeg(_tr_ang)));
+        }
+        draw_set_alpha(0.26);
+        draw_line(_rcx, _rcy, _rcx + lengthdir_x(_sw_r, -radtodeg(_sw_ang)), _rcy + lengthdir_y(_sw_r, -radtodeg(_sw_ang)));
+
+        // Subtle Lagrange / Orbital Perimeter Beacon Pulses
+        var _bcn_pts = [
+            [_vx1 + 48, _vy1 + 44],
+            [_vx2 - 48, _vy1 + 64],
+            [_vx1 + 52, _vy2 - 44],
+            [_vx2 - 52, _vy2 - 44]
+        ];
+        for (var bi = 0; bi < 4; bi++) {
+            var _bxp = _bcn_pts[bi][0];
+            var _byp = _bcn_pts[bi][1];
+            var _bp_a = 0.22 + 0.16 * sin(current_time * 0.004 + bi * 1.57);
+            draw_set_color(_rim_col);
+            draw_set_alpha(_bp_a);
+            draw_circle(_bxp, _byp, 4 + 2 * sin(current_time * 0.004 + bi), true);
+            draw_line(_bxp - 7, _byp, _bxp + 7, _byp);
+            draw_line(_bxp, _byp - 7, _bxp, _byp + 7);
+        }
+
+        // Crisp Dark-Vignette Framing Around Radar Viewport
+        draw_set_color(make_color_rgb(5, 9, 15));
+        draw_set_alpha(0.45);
+        draw_rectangle(_vx1, _vy1, _vx2, _vy1 + 14, false);
+        draw_rectangle(_vx1, _vy2 - 14, _vx2, _vy2, false);
+        draw_rectangle(_vx1, _vy1, _vx1 + 16, _vy2, false);
+        draw_rectangle(_vx2 - 16, _vy1, _vx2, _vy2, false);
+        draw_set_alpha(0.85);
+        draw_set_color(make_color_rgb(35, 72, 108));
+        draw_rectangle(_vx1, _vy1, _vx2, _vy2, true);
+        draw_set_alpha(1.0);
 
         var _is_global_earth = (_region_str == "EARTH" && earth_view_mode == "GLOBAL");
         var _gx_scale = (_rad_w - 24) / 1376.0;

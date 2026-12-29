@@ -1419,6 +1419,31 @@ load_map = function(_map_idx) {
     }
 };
 
+resolve_arena_theater = function(_terr_override = -1) {
+    var _is_siege_flag = (variable_instance_exists(id, "is_flagship_siege_battle") && is_flagship_siege_battle);
+    if (current_map_id == 24 || _is_siege_flag) {
+        return "HEPHAESTUS_HULL";
+    }
+    var _safe_map_id = clamp(current_map_id, 0, max(0, array_length(map_definitions) - 1));
+    var _cur_map = map_definitions[_safe_map_id];
+    var _is_space = (string_upper(string(variable_struct_get(_cur_map, "theater") ?? "")) == "SPACE" || _terr_override == 4);
+    var _is_mars_ctx = false;
+    var _is_space_ctx = false;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context")) {
+        if (is_struct(obj_GameManager.active_combat_context)) {
+            var _ctx_region = string_upper(string(obj_GameManager.active_combat_context[$ "region"] ?? ""));
+            _is_mars_ctx = (_ctx_region == "MARS");
+            _is_space_ctx = (_ctx_region == "SPACE");
+        }
+    }
+    var _is_explicit_water = (_terr_override == 3 || current_map_id == 1 || current_map_id == 4);
+    var _is_explicit_slag = (_terr_override == 5 || current_map_id == 2 || current_map_id == 7);
+    if (_is_space || _is_space_ctx) return "DEEP_SPACE";
+    if (_is_explicit_water) return "COASTAL_WATER";
+    if (_is_explicit_slag || _is_mars_ctx) return "MARS_SLAG";
+    return "EARTH_BADLANDS";
+};
+
 damage_tile_cover = function(_c, _r, _raw_dmg, _is_orbital = false) {
     if (_c < 0 || _c >= grid_cols || _r < 0 || _r >= grid_rows) return;
     if (grid_cover[_c][_r] <= 0) return;
@@ -6358,6 +6383,8 @@ battle_cinematic = {
     is_space: false,
     is_water: false,
     is_slag: false,
+    map_id: 0,
+    duel_theater: "EARTH_BADLANDS",
     is_air_atk: false,
     is_air_def: false,
     has_counter: false,
@@ -7161,6 +7188,8 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.is_space = _is_space;
     battle_cinematic.is_water = _is_water;
     battle_cinematic.is_slag = _is_slag;
+    battle_cinematic.map_id = current_map_id;
+    battle_cinematic.duel_theater = resolve_arena_theater(_terr);
     battle_cinematic.is_air_atk = _is_air_atk;
     battle_cinematic.is_air_def = _is_air_def;
 
@@ -8518,39 +8547,105 @@ draw_battle_cinematic_stage = function() {
     // ---------------------------------------------------------------------
     // A. PANORAMIC ENVIRONMENTAL BACKDROP
     // ---------------------------------------------------------------------
-    if (battle_cinematic.is_space) {
-        // Deep Space / Vacuum Void
+    var _d_th = variable_struct_exists(battle_cinematic, "duel_theater") ? battle_cinematic.duel_theater : (battle_cinematic.is_space ? "DEEP_SPACE" : (battle_cinematic.is_water ? "COASTAL_WATER" : (battle_cinematic.is_slag ? "MARS_SLAG" : "EARTH_BADLANDS")));
+    var _d_spr = spr_bg_duel_earth_badlands;
+    if (_d_th == "HEPHAESTUS_HULL") _d_spr = spr_bg_duel_hephaestus_hull;
+    else if (_d_th == "DEEP_SPACE") _d_spr = spr_bg_duel_deep_space;
+    else if (_d_th == "MARS_SLAG") _d_spr = spr_bg_duel_mars_slag;
+    else if (_d_th == "COASTAL_WATER") _d_spr = spr_bg_duel_coastal_water;
+
+    if (_d_th == "DEEP_SPACE" || _d_th == "HEPHAESTUS_HULL") {
         draw_rectangle_color(0, _top_y, _gw, _bot_y, make_color_rgb(4, 7, 16), make_color_rgb(4, 7, 16), make_color_rgb(14, 22, 42), make_color_rgb(14, 22, 42), false);
+    } else if (_d_th == "COASTAL_WATER") {
+        draw_rectangle_color(0, _top_y, _gw, _bot_y, make_color_rgb(10, 28, 48), make_color_rgb(14, 38, 64), make_color_rgb(6, 18, 32), make_color_rgb(8, 22, 38), false);
+    } else if (_d_th == "MARS_SLAG") {
+        draw_rectangle_color(0, _top_y, _gw, _bot_y, make_color_rgb(28, 12, 14), make_color_rgb(38, 18, 18), make_color_rgb(16, 8, 10), make_color_rgb(22, 10, 12), false);
+    } else {
+        draw_rectangle_color(0, _top_y, _gw, _bot_y, make_color_rgb(22, 16, 26), make_color_rgb(32, 24, 38), make_color_rgb(14, 10, 18), make_color_rgb(18, 12, 22), false);
+    }
 
-        draw_set_color(make_color_rgb(10, 36, 70));
-        draw_circle(_gw * 0.72, _gh * 1.05, 420, false);
-        draw_set_color(make_color_rgb(50, 160, 255));
-        draw_set_alpha(0.35);
-        draw_circle(_gw * 0.72, _gh * 1.05, 425, true);
-        draw_circle(_gw * 0.72, _gh * 1.05, 432, true);
-        draw_set_alpha(1.0);
+    var _has_duel_spr = sprite_exists(_d_spr);
+    if (_has_duel_spr) {
+        draw_sprite_stretched_ext(_d_spr, 0, -16 + _shake_x, -16 + _shake_y, _gw + 32, _gh + 32, c_white, 1.0);
+    } else if (_d_th == "COASTAL_WATER") {
+        draw_set_color(make_color_rgb(18, 55, 92));
+        draw_rectangle(0, 500, _gw, _bot_y, false);
+    } else if (_d_th != "DEEP_SPACE" && _d_th != "HEPHAESTUS_HULL") {
+        draw_set_color((_d_th == "MARS_SLAG") ? make_color_rgb(44, 22, 18) : make_color_rgb(38, 28, 36));
+        draw_rectangle(0, 480, _gw, _bot_y, false);
+    }
 
-        for (var i = 0; i < 70; i++) {
-            var _sx = (i * 197 + 53) % _gw;
-            var _sy = _top_y + ((i * 131 + 29) % max(1, _bot_y - _top_y));
-            var _tw = 0.35 + 0.65 * abs(sin((current_time * 0.002) + i));
-            draw_set_color(c_white);
-            draw_set_alpha(_tw);
-            draw_point(_sx, _sy);
-            if (i % 6 == 0) draw_circle(_sx, _sy, 1.2, false);
+    // Subtle Per-Theater GML Ambient FX
+    if (_d_th == "DEEP_SPACE" || _d_th == "HEPHAESTUS_HULL") {
+        if (!_has_duel_spr && _d_th == "DEEP_SPACE") {
+            draw_set_color(make_color_rgb(10, 36, 70));
+            draw_circle(_gw * 0.72, _gh * 1.05, 420, false);
+            draw_set_color(make_color_rgb(50, 160, 255));
+            draw_set_alpha(0.35);
+            draw_circle(_gw * 0.72, _gh * 1.05, 425, true);
+            draw_circle(_gw * 0.72, _gh * 1.05, 432, true);
+            draw_set_alpha(1.0);
+        }
+        var _d_star_lim = (_d_th == "HEPHAESTUS_HULL") ? 392 : _bot_y;
+        for (var _dsi = 0; _dsi < 70; _dsi++) {
+            var _dsx = ((_dsi * 197 + 53 + floor(_shake_x * 0.5)) % _gw + _gw) % _gw;
+            var _dsy = _top_y + ((_dsi * 131 + 29) % max(1, _d_star_lim - _top_y));
+            var _dtw = 0.30 + 0.60 * abs(sin((current_time * 0.002) + _dsi));
+            draw_set_color((_dsi % 5 == 0) ? make_color_rgb(160, 220, 255) : c_white);
+            draw_set_alpha(_has_duel_spr ? (_dtw * 0.65) : _dtw);
+            draw_point(_dsx, _dsy);
+            if (_dsi % 6 == 0) draw_circle(_dsx, _dsy, 1.1, false);
+        }
+        if (_d_th == "HEPHAESTUS_HULL") {
+            for (var _dbi = 0; _dbi < 6; _dbi++) {
+                var _dbx = 130 + _dbi * 220 + _shake_x;
+                var _dby = 404 + _shake_y;
+                var _db_p = 0.25 + 0.75 * max(0.0, sin(current_time * 0.0045 + _dbi * 1.1));
+                draw_set_alpha(_db_p * 0.55);
+                draw_set_color((_dbi % 2 == 0) ? make_color_rgb(255, 185, 55) : make_color_rgb(80, 225, 255));
+                draw_circle(_dbx, _dby, 3.5, false);
+                draw_set_alpha(_db_p * 0.20);
+                draw_circle(_dbx, _dby, 9.0, false);
+            }
         }
         draw_set_alpha(1.0);
-    } else if (battle_cinematic.is_water) {
-        // Coastal Harbor / Water Canal
-        draw_rectangle_color(0, _top_y, _gw, _bot_y, make_color_rgb(10, 28, 48), make_color_rgb(14, 38, 64), make_color_rgb(6, 18, 32), make_color_rgb(8, 22, 38), false);
-        var _wave_y = 500;
-        draw_set_color(make_color_rgb(18, 55, 92));
-        draw_rectangle(0, _wave_y, _gw, _bot_y, false);
+    } else if (_d_th == "MARS_SLAG") {
+        for (var _mei = 0; _mei < 28; _mei++) {
+            var _me_spd = 18.0 + (_mei % 5) * 6.0;
+            var _me_prog = ((current_time * 0.001 * _me_spd) + _mei * 37) % 340;
+            var _mex = ((_mei * 173 + 41) % _gw) + sin(current_time * 0.002 + _mei) * 14.0 + _shake_x;
+            var _mey = _bot_y - _me_prog + _shake_y;
+            if (_mey > _top_y && _mey < _bot_y) {
+                var _me_a = clamp(1.0 - (_me_prog / 340.0), 0.10, 0.85) * 0.72;
+                draw_set_alpha(_me_a);
+                draw_set_color((_mei % 3 == 0) ? make_color_rgb(255, 215, 95) : make_color_rgb(255, 110, 40));
+                draw_circle(_mex, _mey, (_mei % 4 == 0) ? 2.0 : 1.3, false);
+            }
+        }
+        draw_set_alpha(1.0);
+    } else if (_d_th == "COASTAL_WATER") {
+        for (var _wri = 0; _wri < 18; _wri++) {
+            var _wry = 418 + (_wri * 13) + _shake_y;
+            if (_wry < _bot_y) {
+                var _wrx = ((_wri * 223 + floor(current_time * 0.045 * ((_wri % 2 == 0) ? 1 : -1))) % _gw + _gw) % _gw;
+                var _wrw = 24 + (_wri % 4) * 14;
+                var _wra = 0.14 + 0.16 * abs(sin(current_time * 0.003 + _wri * 0.8));
+                draw_set_alpha(_wra);
+                draw_set_color(make_color_rgb(130, 215, 255));
+                draw_line_width(_wrx, _wry, _wrx + _wrw, _wry, 1.5);
+            }
+        }
+        draw_set_alpha(1.0);
     } else {
-        // Terran Badlands / Granite Redoubt
-        draw_rectangle_color(0, _top_y, _gw, _bot_y, make_color_rgb(22, 16, 26), make_color_rgb(32, 24, 38), make_color_rgb(14, 10, 18), make_color_rgb(18, 12, 22), false);
-        draw_set_color(make_color_rgb(38, 28, 36));
-        draw_rectangle(0, 480, _gw, _bot_y, false);
+        for (var _edi = 0; _edi < 22; _edi++) {
+            var _edx = ((_edi * 211 + floor(current_time * 0.025 * (1 + (_edi % 3)))) % _gw) + _shake_x;
+            var _edy = _top_y + 30 + ((_edi * 97) % max(40, _bot_y - _top_y - 60)) + sin(current_time * 0.0018 + _edi) * 6.0;
+            var _eda = 0.14 + 0.16 * abs(sin(current_time * 0.002 + _edi * 0.9));
+            draw_set_alpha(_eda);
+            draw_set_color((_edi % 3 == 0) ? make_color_rgb(215, 190, 150) : make_color_rgb(165, 150, 135));
+            draw_line_width(_edx, _edy, _edx + 10 + (_edi % 3) * 6, _edy, 1.2);
+        }
+        draw_set_alpha(1.0);
     }
 
     // CRT Scanline Authenticity Pass
@@ -8579,6 +8674,8 @@ draw_battle_cinematic_stage = function() {
     var _atk = battle_cinematic.attacker;
     var _def = battle_cinematic.defender;
     var _base_ground_y = 480;
+    var _sh_col = make_color_rgb(6, 10, 16);
+    var _sh_base_a = (_d_th == "DEEP_SPACE") ? 0.25 : 0.45;
 
     // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT)
     var _ax = 340 + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x;
@@ -8587,6 +8684,20 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_water) _ay += 12;
 
     var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
+
+    // Grounded Contact Shadow beneath Attacker Lead
+    var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_ay + 2);
+    var _ash_rx = battle_cinematic.is_air_atk ? 44 : 56;
+    var _ash_ry = battle_cinematic.is_air_atk ? 10 : 13;
+    draw_set_color(_sh_col);
+    draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+    draw_ellipse(_ax - _ash_rx, _ash_y - _ash_ry, _ax + _ash_rx, _ash_y + _ash_ry, false);
+    if (_d_th == "COASTAL_WATER" && !battle_cinematic.is_air_atk) {
+        draw_set_color(make_color_rgb(110, 200, 245));
+        draw_set_alpha(0.28);
+        draw_ellipse(_ax - _ash_rx - 4, _ash_y - _ash_ry - 1, _ax + _ash_rx + 4, _ash_y + _ash_ry + 1, true);
+    }
+    draw_set_alpha(1.0);
 
     // GBA-SRW Melee Dash Vernier Afterimages + Thruster Plume
     if (battle_cinematic.atk_dash_x > 18) {
@@ -8615,8 +8726,13 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
         var _tw_u = battle_cinematic.twin_wingman;
         var _tw_x = 215 + battle_cinematic.twin_recoil_x + _shake_x + battle_cinematic.twin_dash_x;
-        var _tw_y = (_base_ground_y - 48) + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -65 : 0);
+        var _tw_y = (_base_ground_y - 48) + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
         var _tw_sub = (battle_cinematic.twin_anim_state == "idle") ? -1 : floor(battle_cinematic.twin_anim_timer / 8);
+        var _tw_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 48 + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_tw_y + 2);
+        draw_set_color(_sh_col);
+        draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+        draw_ellipse(_tw_x - 48, _tw_sh_y - 11, _tw_x + 48, _tw_sh_y + 11, false);
+        draw_set_alpha(1.0);
         scr_draw_animated_mobile_suit(_tw_u, _tw_x, _tw_y, 1.18, 1, battle_cinematic.twin_anim_state, _tw_sub, _tw_u.image_blend, "front");
         if (battle_cinematic.twin_muzzle_flash_timer > 0) {
             var _tmf_t = battle_cinematic.twin_muzzle_flash_timer / 7.0;
@@ -8638,12 +8754,22 @@ draw_battle_cinematic_stage = function() {
     if (_atk.squad_type == "PLATOON_3") {
         if (_atk.squad_members_count >= 2) {
             var _w1x = 210 + battle_cinematic.atk_wing1_recoil_x + _shake_x;
-            var _w1y = _base_ground_y - 60 + (battle_cinematic.is_air_atk ? -60 : 0);
+            var _w1y = _base_ground_y - 60 + (battle_cinematic.is_air_atk ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
+            var _w1_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 60 + (battle_cinematic.is_water ? 10 : 0)) : (_w1y + 2);
+            draw_set_color(_sh_col);
+            draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_ellipse(_w1x - 44, _w1_sh_y - 10, _w1x + 44, _w1_sh_y + 10, false);
+            draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_atk, _w1x, _w1y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
         }
         if (_atk.squad_members_count >= 3) {
             var _w2x = 170 + battle_cinematic.atk_wing2_recoil_x + _shake_x;
-            var _w2y = _base_ground_y + 45 + (battle_cinematic.is_air_atk ? -60 : 0);
+            var _w2y = _base_ground_y + 45 + (battle_cinematic.is_air_atk ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
+            var _w2_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y + 45 + (battle_cinematic.is_water ? 10 : 0)) : (_w2y + 2);
+            draw_set_color(_sh_col);
+            draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_ellipse(_w2x - 44, _w2_sh_y - 10, _w2x + 44, _w2_sh_y + 10, false);
+            draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_atk, _w2x, _w2y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
         }
     }
@@ -8655,6 +8781,20 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_water) _dy += 12;
 
     var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
+
+    // Grounded Contact Shadow beneath Defender Lead
+    var _dsh_y = battle_cinematic.is_air_def ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_dy + 2);
+    var _dsh_rx = battle_cinematic.is_air_def ? 44 : 56;
+    var _dsh_ry = battle_cinematic.is_air_def ? 10 : 13;
+    draw_set_color(_sh_col);
+    draw_set_alpha(battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a);
+    draw_ellipse(_dx - _dsh_rx, _dsh_y - _dsh_ry, _dx + _dsh_rx, _dsh_y + _dsh_ry, false);
+    if (_d_th == "COASTAL_WATER" && !battle_cinematic.is_air_def) {
+        draw_set_color(make_color_rgb(110, 200, 245));
+        draw_set_alpha(0.28);
+        draw_ellipse(_dx - _dsh_rx - 4, _dsh_y - _dsh_ry - 1, _dx + _dsh_rx + 4, _dsh_y + _dsh_ry + 1, true);
+    }
+    draw_set_alpha(1.0);
 
     // GBA-SRW Defender Vernier Evade Afterimage Ghost
     if (battle_cinematic.evade_ghost_timer > 0) {
@@ -8676,12 +8816,22 @@ draw_battle_cinematic_stage = function() {
     if (_def.squad_type == "PLATOON_3") {
         if (_def.squad_members_count >= 2) {
             var _dw1x = 1156 + battle_cinematic.def_wing1_recoil_x + _shake_x;
-            var _dw1y = _base_ground_y - 60 + (battle_cinematic.is_air_def ? -60 : 0);
+            var _dw1y = _base_ground_y - 60 + (battle_cinematic.is_air_def ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
+            var _dw1_sh_y = battle_cinematic.is_air_def ? (_base_ground_y - 60 + (battle_cinematic.is_water ? 10 : 0)) : (_dw1y + 2);
+            draw_set_color(_sh_col);
+            draw_set_alpha(battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_ellipse(_dw1x - 44, _dw1_sh_y - 10, _dw1x + 44, _dw1_sh_y + 10, false);
+            draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_def, _dw1x, _dw1y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
         }
         if (_def.squad_members_count >= 3) {
             var _dw2x = 1196 + battle_cinematic.def_wing2_recoil_x + _shake_x;
-            var _dw2y = _base_ground_y + 45 + (battle_cinematic.is_air_def ? -60 : 0);
+            var _dw2y = _base_ground_y + 45 + (battle_cinematic.is_air_def ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
+            var _dw2_sh_y = battle_cinematic.is_air_def ? (_base_ground_y + 45 + (battle_cinematic.is_water ? 10 : 0)) : (_dw2y + 2);
+            draw_set_color(_sh_col);
+            draw_set_alpha(battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_ellipse(_dw2x - 44, _dw2_sh_y - 10, _dw2x + 44, _dw2_sh_y + 10, false);
+            draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_def, _dw2x, _dw2y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
         }
     }

@@ -1526,13 +1526,20 @@ function scr_territory_get_battle_map_id(_tid) {
         
         // --- 3. Mars & Asteroids Sphere (8 Redoubts) ---
         case "mars_olympus_caldera":    return 2;  // Volcanic Caldera Ridge (Olympus Mons)
-        case "mars_valles_marineris":   return 9;  // Irradiated Salt Flats / Grand Canyon
-        case "mars_hellas_basin":       return 0;  // Sector 4 Mining Outpost (Hellas Planitia)
-        case "mars_tharsis_foundry":    return 7;  // Subterranean Magma Vault (Tharsis Smelters)
-        case "mars_cydonia_spire":      return 8;  // Abandoned Spaceport Terminal (Cydonia)
-        case "mars_elysium_depot":      return 0;  // Mining Outpost (Elysium Planitia)
-        case "mars_phobos_battery":     return 11; // Asteroid Fortress (Phobos Orbital Gun)
-        case "mars_deimos_relay":       return 18; // Deep Void Comms Relay (Deimos Sensor Apex)
+        case "mars_marineris_rift":     return 9;  // Irradiated Salt Flats / Grand Canyon (Valles Marineris)
+        case "mars_hellas_basin":       return 0;  // Sector 4 Mining Outpost (Hellas Impact Sink)
+        case "mars_tharsis_foundry":    return 7;  // Subterranean Magma Vault (Tharsis Volcanic Crucible)
+        case "mars_elysium_spire":      return 8;  // Abandoned Spaceport Terminal (Elysium Space Tether)
+        case "mars_phobos_citadel":     return 11; // Asteroid Fortress (Phobos Orbital Battery)
+        case "mars_deimos_sensor":      return 18; // Deep Void Comms Relay (Deimos Stealth Listening Post)
+        case "mars_ceres_gateway":      return 16; // Comet Core Ice Quarry (Ceres Belt Terminal)
+
+        // Legacy Mars IDs retained for save/script backwards compatibility
+        case "mars_valles_marineris":   return 9;
+        case "mars_cydonia_spire":      return 8;
+        case "mars_elysium_depot":      return 0;
+        case "mars_phobos_battery":     return 11;
+        case "mars_deimos_relay":       return 18;
         
         default: return 0;
     }
