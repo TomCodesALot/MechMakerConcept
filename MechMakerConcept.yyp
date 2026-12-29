@@ -681,6 +681,18 @@
     },
     {
       "id": {
+        "name": "spr_alloy_accents",
+        "path": "sprites/spr_alloy_accents/spr_alloy_accents.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_alloy_tier_crests",
+        "path": "sprites/spr_alloy_tier_crests/spr_alloy_tier_crests.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_bg_arena_coastal_water",
         "path": "sprites/spr_bg_arena_coastal_water/spr_bg_arena_coastal_water.yy"
       }
