@@ -1,0 +1,1362 @@
+{
+  "schema_version": "1.0.0",
+  "ticket_id": "A-060",
+  "starter_parts": {
+    "heads": [
+      {
+        "id": "hd_vanguard_01",
+        "name": "HD-01 Vanguard Target-Lock",
+        "slot": "heads",
+        "armor": 120,
+        "mass": 4,
+        "power_draw": 2,
+        "bonus": "+15% Accuracy",
+        "cost_cr": 6000
+      }
+    ],
+    "torsos": [
+      {
+        "id": "tr_aegis_03",
+        "name": "TR-03 Aegis Balanced Core",
+        "slot": "torsos",
+        "armor": 420,
+        "mass": 22,
+        "power_output": 34,
+        "bonus": "Multi-Role Core",
+        "cost_cr": 16000
+      }
+    ],
+    "arms": [
+      {
+        "id": "am_colossus_01",
+        "name": "AM-01 Colossus Dual Arms",
+        "slot": "arms",
+        "armor": 260,
+        "mass": 16,
+        "power_draw": 4,
+        "bonus": "+25% Recoil Control",
+        "cost_cr": 8000
+      }
+    ],
+    "legs": [
+      {
+        "id": "lg_vanguard_01",
+        "name": "LG-01 Vanguard Walkers",
+        "slot": "legs",
+        "armor": 340,
+        "mass": 24,
+        "power_draw": 5,
+        "base_speed": 48,
+        "bonus": "+30% Stability",
+        "cost_cr": 10000
+      }
+    ],
+    "backpacks": [
+      {
+        "id": "bp_heavy_01",
+        "name": "BP-01 Heavy Booster",
+        "slot": "backpacks",
+        "armor": 140,
+        "mass": 12,
+        "power_draw": 3,
+        "boost_bonus": 35,
+        "bonus": "High Thrust",
+        "cost_cr": 7000
+      }
+    ],
+    "weapons": [
+      {
+        "id": "wp_starter_mg_90",
+        "name": "90mm Machine Gun",
+        "slot": "weapons",
+        "armor": 60,
+        "mass": 8,
+        "power_draw": 2,
+        "damage": 110,
+        "bonus": "Reliable Kinetic",
+        "cost_cr": 4000
+      }
+    ]
+  },
+  "machining_minigame": {
+    "stage_name": "SINGLE-STAGE CNC PRECISION MACHINING",
+    "duration_frames": 300,
+    "cursor_range": [0.0, 1.0],
+    "base_speed": 0.024,
+    "speed_per_tier": 0.004,
+    "scarcity_surcharge_slots": ["Silica", "Flux"],
+    "pre_entry_gates": {
+      "disallowed_active_modals": [
+        "weld_active",
+        "quench_active",
+        "part_machining_active"
+      ],
+      "requires_tech_or_unlocked": true,
+      "requires_crucible_tier": true,
+      "requires_credits_expr": "round(recipe.cost_cr * max(get_scarcity_surcharge_mult(\"Silica\"), get_scarcity_surcharge_mult(\"Flux\")))",
+      "requires_alloy_expr": "get_alloy(recipe.req_alloy) >= recipe.req_alloy_qty",
+      "requires_salvage_all": true
+    },
+    "abort_policy": {
+      "abort_inputs": ["vk_escape", "ABORT_BUTTON"],
+      "consume_credits": false,
+      "consume_alloy": false,
+      "consume_salvage": false,
+      "award_slag": 0,
+      "modal_guard_var": "part_machining_active"
+    },
+    "assembly_cost_cr_formula": {
+      "expression": "clamp(floor(recipe.cost_cr * 0.25), 2000, 15000)",
+      "min_cr": 2000,
+      "max_cr": 15000,
+      "multiplier": 0.25,
+      "purpose": "Prevents double-charging full recipe.cost_cr during chassis assembly."
+    },
+    "grade_naming": {
+      "B": "base.name",
+      "A": "base.name + \" [A]\"",
+      "S": "base.name + \" [S]\""
+    },
+    "stat_scaling_by_slot": {
+      "heads": {
+        "primary_stat_targets": ["armor"],
+        "primary_rounding": "round",
+        "mass_rounding": "floor",
+        "mass_min": 1,
+        "power_draw_min": 1
+      },
+      "torsos": {
+        "primary_stat_targets": ["armor", "power_output"],
+        "apply_power_output_delta": true,
+        "primary_rounding": "round",
+        "mass_rounding": "floor",
+        "mass_min": 1
+      },
+      "arms": {
+        "primary_stat_targets": ["armor"],
+        "primary_rounding": "round",
+        "mass_rounding": "floor",
+        "mass_min": 1,
+        "power_draw_min": 1
+      },
+      "legs": {
+        "primary_stat_targets": ["armor", "base_speed"],
+        "primary_rounding": "round",
+        "mass_rounding": "floor",
+        "mass_min": 1,
+        "power_draw_min": 1
+      },
+      "backpacks": {
+        "primary_stat_targets": ["armor", "boost_bonus"],
+        "primary_rounding": "round",
+        "mass_rounding": "floor",
+        "mass_min": 1,
+        "power_draw_min": 1
+      },
+      "weapons": {
+        "primary_stat_targets": ["damage", "armor"],
+        "primary_rounding": "round",
+        "mass_rounding": "floor",
+        "mass_min": 1,
+        "power_draw_min": 1
+      }
+    },
+    "zones": {
+      "FAIL_LOW": {
+        "intervals": [
+          { "min": 0.0, "max": 0.20, "min_inclusive": true, "max_inclusive": false }
+        ],
+        "passed": false,
+        "grade": "F",
+        "refund_alloy_pct": 1.0,
+        "refund_salvage_pct": 1.0,
+        "setup_fee_pct": 0.25,
+        "award_slag": 1
+      },
+      "PASS_STANDARD": {
+        "intervals": [
+          { "min": 0.20, "max": 0.34, "min_inclusive": true, "max_inclusive": false },
+          { "min": 0.66, "max": 0.80, "min_inclusive": false, "max_inclusive": true }
+        ],
+        "passed": true,
+        "grade": "B",
+        "primary_stat_mult": 1.00,
+        "mass_mult": 1.00,
+        "power_draw_delta": 0,
+        "power_output_delta": 0
+      },
+      "BONUS_PRECISION": {
+        "intervals": [
+          { "min": 0.34, "max": 0.44, "min_inclusive": true, "max_inclusive": false },
+          { "min": 0.56, "max": 0.66, "min_inclusive": false, "max_inclusive": true }
+        ],
+        "passed": true,
+        "grade": "A",
+        "primary_stat_mult": 1.08,
+        "mass_mult": 0.95,
+        "power_draw_delta": 0,
+        "power_output_delta": 1
+      },
+      "BONUS_MASTERWORK": {
+        "intervals": [
+          { "min": 0.44, "max": 0.56, "min_inclusive": true, "max_inclusive": true }
+        ],
+        "passed": true,
+        "grade": "S",
+        "primary_stat_mult": 1.15,
+        "mass_mult": 0.90,
+        "power_draw_delta": -1,
+        "power_output_delta": 2
+      },
+      "FAIL_HIGH": {
+        "intervals": [
+          { "min": 0.80, "max": 1.0, "min_inclusive": false, "max_inclusive": true }
+        ],
+        "passed": false,
+        "grade": "F",
+        "refund_alloy_pct": 1.0,
+        "refund_salvage_pct": 1.0,
+        "setup_fee_pct": 0.25,
+        "award_slag": 1
+      }
+    }
+  },
+  "fabrication_catalog": {
+    "heads": [
+      {
+        "id": "hd_vanguard_01",
+        "name": "HD-01 Vanguard Target-Lock",
+        "slot": "heads",
+        "armor": 120,
+        "mass": 4,
+        "power_draw": 2,
+        "bonus": "+15% Accuracy",
+        "assembly_cost_cr": 3750,
+        "is_starter_equivalent": true,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 1,
+          "cost_cr": 15000,
+          "req_tech_ids": ["tech_upg_analog_hydraulics"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 15 }
+          ]
+        }
+      },
+      {
+        "id": "hd_aether_02",
+        "name": "HD-02 Aether EW-Dome",
+        "slot": "heads",
+        "armor": 90,
+        "mass": 2,
+        "power_draw": 4,
+        "bonus": "+18% Evasion",
+        "assembly_cost_cr": 6250,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_aerosteel_flux",
+          "req_alloy_qty": 1,
+          "cost_cr": 25000,
+          "req_tech_ids": ["tech_upg_vernier_gimbals"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 10 }
+          ]
+        }
+      },
+      {
+        "id": "hd_sniper_03",
+        "name": "HD-03 Long-Range Optics",
+        "slot": "heads",
+        "armor": 100,
+        "mass": 3,
+        "power_draw": 5,
+        "bonus": "+22% Acc / +1 Rng",
+        "assembly_cost_cr": 8000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_hyperion_matrix",
+          "req_alloy_qty": 1,
+          "cost_cr": 32000,
+          "req_tech_ids": ["tech_upg_multi_sensor_radome"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 18 }
+          ]
+        }
+      },
+      {
+        "id": "hd_cyclops_03",
+        "name": "HD-03 Cyclops Siege Optic",
+        "slot": "heads",
+        "armor": 160,
+        "mass": 6,
+        "power_draw": 3,
+        "bonus": "+20% Critical Hit",
+        "assembly_cost_cr": 8750,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_adamantine_carbide",
+          "req_alloy_qty": 1,
+          "cost_cr": 35000,
+          "req_tech_ids": ["tech_wpn_hyper_velocity_rifle"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 25 },
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 12 }
+          ]
+        }
+      },
+      {
+        "id": "hd_damascus_04",
+        "name": "HD-04 Damascus Reactive Visor",
+        "slot": "heads",
+        "armor": 195,
+        "mass": 5,
+        "power_draw": 3,
+        "bonus": "+25% Kinetic Res & Target Lock",
+        "assembly_cost_cr": 12000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_reactive_damascus",
+          "req_alloy_qty": 1,
+          "cost_cr": 48000,
+          "req_tech_ids": ["tech_sld_composite_reactive"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 22 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 8 }
+          ]
+        }
+      },
+      {
+        "id": "hd_tachyon_05",
+        "name": "HD-05 Tachyon Spectral Dome",
+        "slot": "heads",
+        "armor": 110,
+        "mass": 3,
+        "power_draw": 5,
+        "bonus": "+30% Beam Crit & Deep Radar",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_tachyon_superalloy",
+          "req_alloy_qty": 1,
+          "cost_cr": 62000,
+          "req_tech_ids": ["tech_sld_i_field_emitter"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 28 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 12 }
+          ]
+        }
+      }
+    ],
+    "torsos": [
+      {
+        "id": "tr_colossus_01",
+        "name": "TR-01 Colossus Heavy Torso",
+        "slot": "torsos",
+        "armor": 480,
+        "mass": 26,
+        "power_output": 28,
+        "bonus": "Reinforced Reactor Core",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 3,
+          "cost_cr": 65000,
+          "req_tech_ids": ["tech_rea_gas_cooled_fission"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 45 }
+          ]
+        }
+      },
+      {
+        "id": "tr_hyperion_02",
+        "name": "TR-02 Hyperion Tokamak Torso",
+        "slot": "torsos",
+        "armor": 360,
+        "mass": 20,
+        "power_output": 42,
+        "bonus": "High-Spec Fusion Core",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_hyperion_matrix",
+          "req_alloy_qty": 2,
+          "cost_cr": 95000,
+          "req_tech_ids": ["tech_rea_compact_fusion"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 40 },
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 15 }
+          ]
+        }
+      },
+      {
+        "id": "tr_phantom_03",
+        "name": "TR-03 Phantom Striker Torso",
+        "slot": "torsos",
+        "armor": 300,
+        "mass": 14,
+        "power_output": 32,
+        "bonus": "Lightweight Agility Core",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_aerosteel_flux",
+          "req_alloy_qty": 2,
+          "cost_cr": 75000,
+          "req_tech_ids": ["tech_upg_vernier_gimbals"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 30 },
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 12 }
+          ]
+        }
+      },
+      {
+        "id": "tr_damascus_04",
+        "name": "TR-04 Damascus Reactive Citadel",
+        "slot": "torsos",
+        "armor": 560,
+        "mass": 28,
+        "power_output": 36,
+        "bonus": "Ablative Blast Deflection Core",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_reactive_damascus",
+          "req_alloy_qty": 2,
+          "cost_cr": 115000,
+          "req_tech_ids": ["tech_rea_catalytic_prometheus"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 55 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 12 }
+          ]
+        }
+      },
+      {
+        "id": "tr_sol_05",
+        "name": "TR-05 Sol Ferrite Super-Tokamak",
+        "slot": "torsos",
+        "armor": 440,
+        "mass": 22,
+        "power_output": 54,
+        "bonus": "Apex Tokamak Core (+54 MW Output)",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_sol_ferrite",
+          "req_alloy_qty": 2,
+          "cost_cr": 135000,
+          "req_tech_ids": ["tech_rea_antimatter_pinch", "tech_rea_tachyon_cyclotron"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 50 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 20 }
+          ]
+        }
+      }
+    ],
+    "arms": [
+      {
+        "id": "am_colossus_01",
+        "name": "AM-01 Colossus Dual Arms",
+        "slot": "arms",
+        "armor": 260,
+        "mass": 16,
+        "power_draw": 4,
+        "bonus": "+25% Recoil Control",
+        "assembly_cost_cr": 10000,
+        "is_starter_equivalent": true,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 2,
+          "cost_cr": 40000,
+          "req_tech_ids": ["tech_upg_analog_hydraulics"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 25 }
+          ]
+        }
+      },
+      {
+        "id": "am_vernier_02",
+        "name": "AM-02 Vernier Fast-Actuators",
+        "slot": "arms",
+        "armor": 190,
+        "mass": 10,
+        "power_draw": 5,
+        "bonus": "+20% Weapon Handling",
+        "assembly_cost_cr": 12500,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_aerosteel_flux",
+          "req_alloy_qty": 2,
+          "cost_cr": 50000,
+          "req_tech_ids": ["tech_upg_vernier_gimbals"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 20 },
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 10 }
+          ]
+        }
+      },
+      {
+        "id": "am_brawler_03",
+        "name": "AM-03 Hydraulic Crushers",
+        "slot": "arms",
+        "armor": 310,
+        "mass": 19,
+        "power_draw": 4,
+        "bonus": "+25% Melee Power",
+        "assembly_cost_cr": 11250,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 2,
+          "cost_cr": 45000,
+          "req_tech_ids": ["tech_wpn_plasma_heat_blade"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 32 }
+          ]
+        }
+      },
+      {
+        "id": "am_adamant_03",
+        "name": "AM-03 Adamantine Heavy Brackets",
+        "slot": "arms",
+        "armor": 320,
+        "mass": 22,
+        "power_draw": 6,
+        "bonus": "+20% Ballistic Damage",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_adamantine_carbide",
+          "req_alloy_qty": 2,
+          "cost_cr": 60000,
+          "req_tech_ids": ["tech_wpn_hyper_velocity_rifle"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 38 }
+          ]
+        }
+      },
+      {
+        "id": "am_aerogel_04",
+        "name": "AM-04 Lunar Aerogel Manipulators",
+        "slot": "arms",
+        "armor": 210,
+        "mass": 7,
+        "power_draw": 3,
+        "bonus": "-55% Arm Mass & +25% Melee Speed",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_lunar_aerogel",
+          "req_alloy_qty": 2,
+          "cost_cr": 72000,
+          "req_tech_ids": ["tech_upg_nanite_cooling", "tech_upg_overboost_rig"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 16 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 10 }
+          ]
+        }
+      },
+      {
+        "id": "am_tachyon_05",
+        "name": "AM-05 Tachyon Conduit Arms",
+        "slot": "arms",
+        "armor": 240,
+        "mass": 12,
+        "power_draw": 7,
+        "bonus": "+35% Energy Weapon Output",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_tachyon_superalloy",
+          "req_alloy_qty": 2,
+          "cost_cr": 88000,
+          "req_tech_ids": ["tech_wpn_beam_carbine"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 20 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 14 }
+          ]
+        }
+      }
+    ],
+    "legs": [
+      {
+        "id": "lg_vanguard_01",
+        "name": "LG-01 Vanguard Heavy Walkers",
+        "slot": "legs",
+        "armor": 340,
+        "mass": 24,
+        "power_draw": 5,
+        "base_speed": 44,
+        "bonus": "+30% Stability",
+        "assembly_cost_cr": 13750,
+        "is_starter_equivalent": true,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 3,
+          "cost_cr": 55000,
+          "req_tech_ids": ["tech_upg_analog_hydraulics"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 35 }
+          ]
+        }
+      },
+      {
+        "id": "lg_stratos_02",
+        "name": "LG-02 Stratos Vernier Skaters",
+        "slot": "legs",
+        "armor": 220,
+        "mass": 15,
+        "power_draw": 7,
+        "base_speed": 86,
+        "bonus": "+25% Agility",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_aerosteel_flux",
+          "req_alloy_qty": 2,
+          "cost_cr": 70000,
+          "req_tech_ids": ["tech_upg_vernier_gimbals"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 25 },
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 12 }
+          ]
+        }
+      },
+      {
+        "id": "lg_fortress_03",
+        "name": "LG-03 Siege Treads",
+        "slot": "legs",
+        "armor": 460,
+        "mass": 32,
+        "power_draw": 5,
+        "base_speed": 36,
+        "bonus": "+45% Brace Def",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_adamantine_carbide",
+          "req_alloy_qty": 2,
+          "cost_cr": 68000,
+          "req_tech_ids": ["tech_sld_anti_beam_coating"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 45 }
+          ]
+        }
+      },
+      {
+        "id": "lg_titan_03",
+        "name": "LG-03 Titan Quad-Leg Platform",
+        "slot": "legs",
+        "armor": 440,
+        "mass": 34,
+        "power_draw": 8,
+        "base_speed": 34,
+        "bonus": "+50% Recoil Absorb",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_adamantine_carbide",
+          "req_alloy_qty": 3,
+          "cost_cr": 80000,
+          "req_tech_ids": ["tech_sld_composite_reactive"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 50 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 8 }
+          ]
+        }
+      },
+      {
+        "id": "lg_aerogel_04",
+        "name": "LG-04 Lunar Aerogel Hover Struts",
+        "slot": "legs",
+        "armor": 260,
+        "mass": 11,
+        "power_draw": 6,
+        "base_speed": 105,
+        "bonus": "High-G Hover Dash & Terrain Master",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_lunar_aerogel",
+          "req_alloy_qty": 2,
+          "cost_cr": 92000,
+          "req_tech_ids": ["tech_upg_nanite_cooling", "tech_upg_overboost_rig"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 22 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 14 }
+          ]
+        }
+      },
+      {
+        "id": "lg_damascus_05",
+        "name": "LG-05 Damascus Armored Treads",
+        "slot": "legs",
+        "armor": 520,
+        "mass": 32,
+        "power_draw": 7,
+        "base_speed": 48,
+        "bonus": "Impenetrable Trench Fortress",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_reactive_damascus",
+          "req_alloy_qty": 3,
+          "cost_cr": 105000,
+          "req_tech_ids": ["tech_sld_magnetic_barrier", "tech_sld_damascus_citadel"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 60 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 16 }
+          ]
+        }
+      }
+    ],
+    "backpacks": [
+      {
+        "id": "bp_heavy_01",
+        "name": "BP-01 Heavy Booster Pack",
+        "slot": "backpacks",
+        "armor": 140,
+        "mass": 12,
+        "power_draw": 3,
+        "boost_bonus": 35,
+        "bonus": "High Thrust",
+        "assembly_cost_cr": 6250,
+        "is_starter_equivalent": true,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 1,
+          "cost_cr": 25000,
+          "req_tech_ids": ["tech_upg_analog_hydraulics"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 20 }
+          ]
+        }
+      },
+      {
+        "id": "bp_vernier_02",
+        "name": "BP-02 Dual-Vector Vernier Rig",
+        "slot": "backpacks",
+        "armor": 100,
+        "mass": 8,
+        "power_draw": 6,
+        "boost_bonus": 65,
+        "bonus": "+15% Evade",
+        "assembly_cost_cr": 11250,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_aerosteel_flux",
+          "req_alloy_qty": 2,
+          "cost_cr": 45000,
+          "req_tech_ids": ["tech_upg_vernier_gimbals"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 14 }
+          ]
+        }
+      },
+      {
+        "id": "bp_coolant_03",
+        "name": "BP-03 Cryo-Vent Pack",
+        "slot": "backpacks",
+        "armor": 130,
+        "mass": 10,
+        "power_draw": 4,
+        "boost_bonus": 42,
+        "bonus": "+25% Heat Vent",
+        "assembly_cost_cr": 9500,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_aerosteel_flux",
+          "req_alloy_qty": 2,
+          "cost_cr": 38000,
+          "req_tech_ids": ["tech_rea_compact_fusion"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 22 },
+            { "pool": "inventory.raw_materials", "id": "mat_syn_flux", "qty": 2 }
+          ]
+        }
+      },
+      {
+        "id": "bp_plasma_03",
+        "name": "BP-03 Plasma Overcharge Booster",
+        "slot": "backpacks",
+        "armor": 120,
+        "mass": 10,
+        "power_draw": 9,
+        "boost_bonus": 80,
+        "bonus": "+1 Dash AP",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_hyperion_matrix",
+          "req_alloy_qty": 2,
+          "cost_cr": 65000,
+          "req_tech_ids": ["tech_rea_catalytic_prometheus"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 18 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 8 }
+          ]
+        }
+      },
+      {
+        "id": "bp_aerogel_04",
+        "name": "BP-04 Lunar Aerogel Siphon Rig",
+        "slot": "backpacks",
+        "armor": 95,
+        "mass": 4,
+        "power_draw": 4,
+        "boost_bonus": 55,
+        "bonus": "+60% Heat Venting & Featherweight",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_lunar_aerogel",
+          "req_alloy_qty": 2,
+          "cost_cr": 78000,
+          "req_tech_ids": ["tech_upg_nanite_cooling", "tech_upg_overboost_rig"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 20 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 12 }
+          ]
+        }
+      },
+      {
+        "id": "bp_tachyon_05",
+        "name": "BP-05 Tachyon Fold Warp Booster",
+        "slot": "backpacks",
+        "armor": 130,
+        "mass": 11,
+        "power_draw": 12,
+        "boost_bonus": 115,
+        "bonus": "+2 Sortie AP & Micro-Warp Dash",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_tachyon_superalloy",
+          "req_alloy_qty": 2,
+          "cost_cr": 110000,
+          "req_tech_ids": ["tech_rea_antimatter_pinch", "tech_rea_tachyon_cyclotron"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 25 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 18 }
+          ]
+        }
+      }
+    ],
+    "weapons": [
+      {
+        "id": "wp_kinetic_rifle",
+        "name": "120mm Battle Rifle",
+        "slot": "weapons",
+        "armor": 80,
+        "mass": 10,
+        "power_draw": 3,
+        "damage": 150,
+        "bonus": "Precision Kinetic",
+        "assembly_cost_cr": 5500,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 1,
+          "cost_cr": 22000,
+          "req_tech_ids": ["tech_wpn_heavy_autocannon"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 18 }
+          ]
+        }
+      },
+      {
+        "id": "wp_heavy_autocannon",
+        "name": "Heavy Autocannon",
+        "slot": "weapons",
+        "armor": 100,
+        "mass": 14,
+        "power_draw": 4,
+        "damage": 195,
+        "bonus": "Sustained Fire",
+        "assembly_cost_cr": 9000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_vanguard_comp",
+          "req_alloy_qty": 2,
+          "cost_cr": 36000,
+          "req_tech_ids": ["tech_wpn_hyper_velocity_rifle"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 1,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 30 }
+          ]
+        }
+      },
+      {
+        "id": "wp_beam_carbine",
+        "name": "Particle Beam Carbine",
+        "slot": "weapons",
+        "armor": 80,
+        "mass": 9,
+        "power_draw": 10,
+        "damage": 245,
+        "bonus": "Armor Piercing",
+        "assembly_cost_cr": 13500,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_hyperion_matrix",
+          "req_alloy_qty": 1,
+          "cost_cr": 54000,
+          "req_tech_ids": ["tech_wpn_plasma_capacitor"],
+          "req_tech_tier": 1,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 16 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 6 }
+          ]
+        }
+      },
+      {
+        "id": "wp_vulcan_01",
+        "name": "WP-01 Rotary Vulcan (120mm)",
+        "slot": "weapons",
+        "armor": 100,
+        "mass": 12,
+        "power_draw": 3,
+        "damage": 180,
+        "bonus": "Sustained Fire",
+        "assembly_cost_cr": 11250,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_adamantine_carbide",
+          "req_alloy_qty": 2,
+          "cost_cr": 45000,
+          "req_tech_ids": ["tech_wpn_heavy_autocannon"],
+          "req_tech_tier": 0,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 35 }
+          ]
+        }
+      },
+      {
+        "id": "wp_beam_02",
+        "name": "WP-02 Particle Beam Pulse Rifle",
+        "slot": "weapons",
+        "armor": 80,
+        "mass": 8,
+        "power_draw": 10,
+        "damage": 240,
+        "bonus": "Armor Piercing",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_hyperion_matrix",
+          "req_alloy_qty": 2,
+          "cost_cr": 60000,
+          "req_tech_ids": ["tech_wpn_beam_carbine"],
+          "req_tech_tier": 2,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 20 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 10 }
+          ]
+        }
+      },
+      {
+        "id": "wp_rail_03",
+        "name": "WP-03 Heavy Siege Rail Cannon",
+        "slot": "weapons",
+        "armor": 130,
+        "mass": 20,
+        "power_draw": 8,
+        "damage": 380,
+        "bonus": "Long Range Siege",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_adamantine_carbide",
+          "req_alloy_qty": 2,
+          "cost_cr": 85000,
+          "req_tech_ids": ["tech_wpn_electromagnetic_railgun"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 2,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 45 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 12 }
+          ]
+        }
+      },
+      {
+        "id": "wp_sol_04",
+        "name": "WP-04 Sol Ferrite Hyper-Railgun",
+        "slot": "weapons",
+        "armor": 150,
+        "mass": 22,
+        "power_draw": 11,
+        "damage": 460,
+        "bonus": "+45% Shield Pierce & Line Punch",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_sol_ferrite",
+          "req_alloy_qty": 2,
+          "cost_cr": 125000,
+          "req_tech_ids": ["tech_wpn_electromagnetic_railgun"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "structural_alloys", "qty": 55 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 20 }
+          ]
+        }
+      },
+      {
+        "id": "wp_tachyon_05",
+        "name": "WP-05 Tachyon Beam Lance",
+        "slot": "weapons",
+        "armor": 90,
+        "mass": 9,
+        "power_draw": 14,
+        "damage": 420,
+        "bonus": "+40% Energy Armor Melt & Overheat Arc",
+        "assembly_cost_cr": 15000,
+        "is_starter_equivalent": false,
+        "recipe": {
+          "req_alloy": "alloy_tachyon_superalloy",
+          "req_alloy_qty": 2,
+          "cost_cr": 140000,
+          "req_tech_ids": ["tech_wpn_tachyon_lance"],
+          "req_tech_tier": 3,
+          "req_crucible_tier": 3,
+          "salvage_inputs": [
+            { "pool": "inventory.alloys", "id": "avionics_components", "qty": 28 },
+            { "pool": "inventory.alloys", "id": "rare_composites", "qty": 24 }
+          ]
+        }
+      }
+    ]
+  },
+  "stat_based_faction_roles": {
+    "engineered_stat_inputs": {
+      "Armor": {
+        "gml_fields": ["armor_rating", "armor"],
+        "formula": "head.armor + torso.armor + arms.armor + legs.armor + backpack.armor + weapon.armor",
+        "baseline_ref": 1340,
+        "note": "final_hull in obj_HQTerminal/Create_0.gml:1239 is 0.55x combat HP and must NOT be passed directly as armor_rating."
+      },
+      "Speed": {
+        "gml_fields": ["boost_speed", "speed", "final_spd"],
+        "formula": "max(20, floor(legs.base_speed * (1.0 - (total_mass / 220.0)))) + backpack.boost_bonus",
+        "baseline_ref": 70
+      },
+      "Power": {
+        "gml_fields": ["net_power", "power_output", "final_ap"],
+        "formula": "torso.power_output - (head.power_draw + arms.power_draw + legs.power_draw + backpack.power_draw + weapon.power_draw)",
+        "baseline_ref": 18
+      },
+      "Mass": {
+        "gml_fields": ["total_mass", "weight_tonnes"],
+        "formula": "head.mass + torso.mass + arms.mass + legs.mass + backpack.mass + weapon.mass",
+        "baseline_ref": 80
+      },
+      "Weaponry": {
+        "gml_fields": ["weapon.damage", "combat_rating", "final_dmg"],
+        "formula": "weapon.damage (and combat_rating = floor((total_armor / 5) + weapon.damage + (boost_speed / 2) + (net_power * 3)))",
+        "baseline_ref_weapon_damage": 180,
+        "baseline_ref_combat_rating": 500
+      }
+    },
+    "weight_classes": [
+      {
+        "id": "LIGHT_SKIRMISHER",
+        "label": "LIGHT SKIRMISHER",
+        "min_mass_inclusive": 0,
+        "max_mass_exclusive": 55
+      },
+      {
+        "id": "MEDIUM_MAINSTAY",
+        "label": "MEDIUM MAINSTAY",
+        "min_mass_inclusive": 55,
+        "max_mass_exclusive": 85
+      },
+      {
+        "id": "HEAVY_ASSAULT",
+        "label": "HEAVY ASSAULT",
+        "min_mass_inclusive": 85,
+        "max_mass_exclusive": 110
+      },
+      {
+        "id": "SUPERHEAVY_SIEGEBREAKER",
+        "label": "SUPERHEAVY SIEGEBREAKER",
+        "min_mass_inclusive": 110,
+        "max_mass_exclusive": 9999
+      }
+    ],
+    "chassis_roles": [
+      {
+        "id": "HEAVY_SIEGE_WALL",
+        "label": "HEAVY SIEGE WALL",
+        "priority": 1,
+        "condition_expr": "(armor_rating >= 1480 && total_mass >= 95) || armor_rating >= 1620",
+        "rules": {
+          "any_of": [
+            { "min_armor_rating": 1480, "min_total_mass": 95 },
+            { "min_armor_rating": 1620 }
+          ]
+        }
+      },
+      {
+        "id": "INTERCEPTOR_SKIRMISHER",
+        "label": "INTERCEPTOR SKIRMISHER",
+        "priority": 2,
+        "condition_expr": "boost_speed >= 100 && total_mass <= 68 && armor_rating < 1180",
+        "rules": {
+          "all_of": [
+            { "min_boost_speed": 100, "max_total_mass": 68, "max_armor_rating_exclusive": 1180 }
+          ]
+        }
+      },
+      {
+        "id": "DEEP_VOID_VANGUARD",
+        "label": "DEEP VOID VANGUARD",
+        "priority": 3,
+        "condition_expr": "net_power >= 20 && boost_speed >= 90 && armor_rating >= 1100",
+        "rules": {
+          "all_of": [
+            { "min_net_power": 20, "min_boost_speed": 90, "min_armor_rating": 1100 }
+          ]
+        }
+      },
+      {
+        "id": "PRECISION_STRIKER",
+        "label": "PRECISION STRIKER",
+        "priority": 4,
+        "condition_expr": "weapon_damage >= 240 && net_power >= 12",
+        "rules": {
+          "all_of": [
+            { "min_weapon_damage": 240, "min_net_power": 12 }
+          ]
+        }
+      },
+      {
+        "id": "RAIDER_BRAWLER",
+        "label": "RAIDER BRAWLER",
+        "priority": 5,
+        "condition_expr": "(weapon_damage >= 150 && boost_speed >= 70 && armor_rating >= 1150) || (armor_rating >= 1360 && weapon_damage >= 150)",
+        "rules": {
+          "any_of": [
+            { "min_weapon_damage": 150, "min_boost_speed": 70, "min_armor_rating": 1150 },
+            { "min_armor_rating": 1360, "min_weapon_damage": 150 }
+          ]
+        }
+      },
+      {
+        "id": "MULTI_ROLE_MAINSTAY",
+        "label": "MULTI-ROLE MAINSTAY",
+        "priority": 6,
+        "condition_expr": "default",
+        "rules": {
+          "default": true
+        }
+      }
+    ],
+    "mass_efficiency_formulas": {
+      "LIGHT": "clamp(round(100.0 * (75.0 / max(40.0, total_mass))), 40.0, 150.0)",
+      "HEAVY": "clamp(round(100.0 * (total_mass / 95.0)), 60.0, 130.0)",
+      "NEUTRAL": "clamp(round(100.0 * (85.0 / max(45.0, total_mass))), 60.0, 125.0)",
+      "delta_clamp": [-8.0, 8.0]
+    },
+    "role_synergy_bonuses": {
+      "preferred_role_pts": 6.0,
+      "secondary_role_pts": 3.0,
+      "other_role_pts": 0.0
+    },
+    "faction_procurement_profiles": {
+      "faction_a": {
+        "faction_name": "The Terran Coalition",
+        "mass_mode": "HEAVY",
+        "weights_5stat": {
+          "armor": 0.36,
+          "speed": 0.08,
+          "power": 0.14,
+          "mass_efficiency": 0.12,
+          "weaponry": 0.30
+        },
+        "legacy_4stat_weights": [0.40, 0.15, 0.10, 0.35],
+        "preferred_roles": ["HEAVY_SIEGE_WALL", "RAIDER_BRAWLER"],
+        "secondary_roles": ["MULTI_ROLE_MAINSTAY"],
+        "hard_gates": {
+          "min_net_power": 0,
+          "req_armor_base": 180,
+          "req_armor_mult": 4.5,
+          "min_armor_rating": 810
+        }
+      },
+      "faction_b": {
+        "faction_name": "The Outer Colonies",
+        "mass_mode": "LIGHT",
+        "weights_5stat": {
+          "armor": 0.10,
+          "speed": 0.36,
+          "power": 0.24,
+          "mass_efficiency": 0.12,
+          "weaponry": 0.18
+        },
+        "legacy_4stat_weights": [0.10, 0.30, 0.40, 0.20],
+        "preferred_roles": ["INTERCEPTOR_SKIRMISHER", "DEEP_VOID_VANGUARD"],
+        "secondary_roles": ["PRECISION_STRIKER"],
+        "hard_gates": {
+          "min_net_power": 0,
+          "req_armor_base": 120,
+          "req_armor_mult": 4.5,
+          "min_armor_rating": 540
+        }
+      },
+      "faction_c": {
+        "faction_name": "Rogue Mercenary Syndicates",
+        "mass_mode": "NEUTRAL",
+        "weights_5stat": {
+          "armor": 0.22,
+          "speed": 0.22,
+          "power": 0.14,
+          "mass_efficiency": 0.10,
+          "weaponry": 0.32
+        },
+        "legacy_4stat_weights": [0.25, 0.15, 0.25, 0.35],
+        "preferred_roles": ["RAIDER_BRAWLER", "MULTI_ROLE_MAINSTAY"],
+        "secondary_roles": ["INTERCEPTOR_SKIRMISHER", "PRECISION_STRIKER"],
+        "hard_gates": {
+          "min_net_power": 0,
+          "req_armor_base": 130,
+          "req_armor_mult": 4.5,
+          "min_armor_rating": 585
+        }
+      },
+      "faction_d": {
+        "faction_name": "Apex Bio-Cybernetics Zaibatsu",
+        "mass_mode": "NEUTRAL",
+        "weights_5stat": {
+          "armor": 0.18,
+          "speed": 0.22,
+          "power": 0.22,
+          "mass_efficiency": 0.10,
+          "weaponry": 0.28
+        },
+        "legacy_4stat_weights": [0.20, 0.25, 0.25, 0.30],
+        "preferred_roles": ["PRECISION_STRIKER", "DEEP_VOID_VANGUARD"],
+        "secondary_roles": ["MULTI_ROLE_MAINSTAY"],
+        "hard_gates": {
+          "min_net_power": 0,
+          "req_armor_base": 135,
+          "req_armor_mult": 4.5,
+          "min_armor_rating": 608
+        }
+      },
+      "faction_e": {
+        "faction_name": "The Sidereal Sovereign League",
+        "mass_mode": "LIGHT",
+        "weights_5stat": {
+          "armor": 0.12,
+          "speed": 0.34,
+          "power": 0.24,
+          "mass_efficiency": 0.12,
+          "weaponry": 0.18
+        },
+        "legacy_4stat_weights": [0.12, 0.30, 0.38, 0.20],
+        "preferred_roles": ["DEEP_VOID_VANGUARD", "INTERCEPTOR_SKIRMISHER"],
+        "secondary_roles": ["PRECISION_STRIKER"],
+        "hard_gates": {
+          "min_net_power": 0,
+          "req_armor_base": 125,
+          "req_armor_mult": 4.5,
+          "min_armor_rating": 562
+        }
+      },
+      "faction_f": {
+        "faction_name": "The Tharsis Machine Consensus",
+        "mass_mode": "HEAVY",
+        "weights_5stat": {
+          "armor": 0.28,
+          "speed": 0.10,
+          "power": 0.26,
+          "mass_efficiency": 0.10,
+          "weaponry": 0.26
+        },
+        "legacy_4stat_weights": [0.32, 0.28, 0.12, 0.28],
+        "preferred_roles": ["HEAVY_SIEGE_WALL", "PRECISION_STRIKER"],
+        "secondary_roles": ["DEEP_VOID_VANGUARD"],
+        "hard_gates": {
+          "min_net_power": 0,
+          "req_armor_base": 160,
+          "req_armor_mult": 4.5,
+          "min_armor_rating": 720
+        }
+      }
+    },
+    "ui_preset_removal": {
+      "remove_manual_presets": true,
+      "target_file": "objects/obj_HQTerminal/Draw_64.gml",
+      "target_lines": "6725-6744",
+      "removed_labels": ["BALANCED", "HEAVY", "INTERCEPTOR"],
+      "preserve_squad_slot_roles": true,
+      "preserve_squad_slot_roles_note": "Preserve squad_slot_roles in factory_subtab == 0 (combat sortie slot tags, not Mech Builder presets).",
+      "save_foundry_variant_compat": "objects/obj_GameManager/Create_0.gml:5068,5089: make _role_intent optional (_role_intent = \"\") and derive role_intent via scr_classify_mech_role(_st)."
+    }
+  }
+}
