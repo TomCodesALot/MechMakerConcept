@@ -600,6 +600,30 @@
       "headline": "SYNDICATE WIRE // Syndicate brokers dub the unseen Hephaestus boss 'The Ghost in Bay Zero' after three failed raids.",
       "topic": "shadow_mythos",
       "faction_scope": "faction_c"
+    },
+    {
+      "id": "wire_pilot_academy_doctrines",
+      "headline": "MERCENARY WIRE // Iron Ridge Annex Academy graduates certified Breacher and Sniper cadres; fleet cohesion climbs.",
+      "topic": "pilot_academy",
+      "faction_scope": "independent"
+    },
+    {
+      "id": "wire_wingman_duo_sync",
+      "headline": "TACTICAL INTEL // Coalition radar flags lethal Iron Ridge Wingman Duos executing zero-lag Twin Attack cleaves.",
+      "topic": "wingman_duo",
+      "faction_scope": "all"
+    },
+    {
+      "id": "wire_pmc_banner_livery",
+      "headline": "ORBITAL HERALDRY // Custom Iron Ridge banner crests sighted across three theaters; rival corps report morale drops.",
+      "topic": "pmc_banner",
+      "faction_scope": "all"
+    },
+    {
+      "id": "wire_singular_ace_commissions",
+      "headline": "PROCUREMENT WIRE // Allied admiralties bypass bulk tenders to commission bespoke Singular Ace frames from Hephaestus.",
+      "topic": "singular_ace_order",
+      "faction_scope": "all"
     }
   ]
 }

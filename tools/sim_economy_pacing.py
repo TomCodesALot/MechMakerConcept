@@ -760,6 +760,7 @@ def simulate_faction_treasury_and_trial_cooldown(turns=30):
         {"faction": "faction_c", "nodes": 4, "node_cr": 38000, "upkeep": 68000, "bounty": 1400000, "start_cr": 310000},
         {"faction": "faction_d", "nodes": 5, "node_cr": 48000, "upkeep": 102000, "bounty": 2400000, "start_cr": 520000},
         {"faction": "faction_e", "nodes": 4, "node_cr": 46000, "upkeep": 86000, "bounty": 2200000, "start_cr": 390000},
+        {"faction": "faction_f", "nodes": 4, "node_cr": 50000, "upkeep": 92000, "bounty": 2600000, "start_cr": 440000},
     ]
     out = []
     for f in factions:
@@ -798,5 +799,24 @@ def simulate_faction_treasury_and_trial_cooldown(turns=30):
     return out
 
 
+def audit_a037_gml_readiness():
+    """Non-failing diagnostic checking A-037 Faction Treasury & Cooldown fields in GML."""
+    fm_path = os.path.join(ROOT, "objects", "obj_FactionManager", "Create_0.gml")
+    save_path = os.path.join(ROOT, "scripts", "scr_save_system", "scr_save_system.gml")
+    fm_txt = open(fm_path, encoding="utf-8", errors="replace").read() if os.path.exists(fm_path) else ""
+    save_txt = open(save_path, encoding="utf-8", errors="replace").read() if os.path.exists(save_path) else ""
+    checks = {
+        "fm_treasury_cr": "treasury_cr" in fm_txt,
+        "fm_adoption_cooldown_turns": "adoption_cooldown_turns" in fm_txt,
+        "fm_singular_ace_cooldown_turns": "singular_ace_cooldown_turns" in fm_txt,
+        "save_treasury_persisted": "treasury_cr" in save_txt and "adoption_cooldown_turns" in save_txt,
+    }
+    print("\n=== A-037 GML IMPLEMENTATION READINESS (DIAGNOSTIC) ===")
+    for k, v in checks.items():
+        print(f"  [A-037 AUDIT] {k}: {v}")
+    return checks
+
+
 if __name__ == "__main__":
     run_economy_audit(verbose=True)
+    audit_a037_gml_readiness()

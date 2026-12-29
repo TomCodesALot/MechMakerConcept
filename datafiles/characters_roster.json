@@ -16247,6 +16247,33 @@
       "line_a_to_b": "Locked in an Outer-Ring Brig cell, taking pardon orders from a static speaker box. Wild.",
       "line_b_to_a": "That speaker box just outmaneuvered three superpower admiralties, Jackal. Watch your flanks.",
       "context": "combat_clash"
+    },
+    {
+      "pair_id": "banter_cole_nadia_academy_drills",
+      "char_id_a": "pilot_terran_cole",
+      "char_id_b": "pilot_syndicate_nadia",
+      "relationship_tag": "ACADEMY_DOCTRINE_SYNC",
+      "line_a_to_b": "Breacher drills in Annex Sim Bay 2 shaved two tenths off my shield-bash window.",
+      "line_b_to_a": "Good--Pair up on my wing next sortie and our Duo Twin Attack will punch straight through ERA.",
+      "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_vance_kestrel_banner_pride",
+      "char_id_a": "pilot_iron_ridge_vance",
+      "char_id_b": "pilot_zaibatsu_maya",
+      "relationship_tag": "PMC_BANNER_HERALDRY",
+      "line_a_to_b": "Fresh Iron Ridge crest stenciled on both pauldrons. Let the Coalition see whose callsign took Sector 4.",
+      "line_b_to_a": "Custom paint won't stop a railgun, Vance--stay inside my EW aura and keep the Duo link hot.",
+      "context": "allied_sortie"
+    },
+    {
+      "pair_id": "banter_cruz_sorren_singular_ace",
+      "char_id_a": "pilot_terran_cruz",
+      "char_id_b": "pilot_colony_sorren",
+      "relationship_tag": "SINGULAR_ACE_COMMISSION",
+      "line_a_to_b": "Word on the gantry is Terran Command wired 200k Cr for a one-off Ace frame instead of a bulk tender.",
+      "line_b_to_a": "Smart money buys a bespoke Ace rig when the frontlines stall. Wait until our rivals see it drop.",
+      "context": "hangar_banter"
     }
   ]
 }

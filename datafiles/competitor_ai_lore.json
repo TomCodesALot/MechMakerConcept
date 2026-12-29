@@ -300,5 +300,17 @@
     "corp_aod": "Astraea telemetry analysts track zero-latency frame orders emerging from Drift Object 07 without any known human commander on file.",
     "corp_rust": "Garvin's brokers call the Hephaestus boss 'The Ghost in Bay Zero'--nobody in the Belt has ever seen a face behind the escrow.",
     "corp_hats": "Director Takahashi's SIGINT probes hit 1.2-meter Core bulkheads and 50-year-old Ares-V checksums every time they attempt a wetware trace."
+  },
+  "pmc_banner_reactions": {
+    "corp_vhi": "Iron Ridge's custom battle standard is showing up on Coalition gun-camera feeds--our board wants those colors scrubbed from Luna.",
+    "corp_aod": "Astraea optics logged that new Hephaestus crest over L-5; spacers are calling it a lucky talisman.",
+    "corp_rust": "Garvin's raiders know that painted callsign means no quarter and stripped reactors.",
+    "corp_hats": "Takahashi's PR desk flagged Iron Ridge's bespoke emblem as a tier-one brand threat across Martian hubs."
+  },
+  "singular_ace_order_barks": {
+    "corp_vhi": "Coalition generals just wired 200,000 Cr to Hephaestus for a single custom Ace frame--our bulk lines cannot match that margin.",
+    "corp_aod": "Colony squadrons are bypassing standard tenders to order one-off Ace prototypes straight from the Ghost.",
+    "corp_rust": "Even Syndicate warlords are paying premium escrow for custom-tuned single Ace rigs instead of surplus scrap.",
+    "corp_hats": "Hyperion's custom shop lost another VIP Ace commission to Hephaestus's Crucible bench."
   }
 }

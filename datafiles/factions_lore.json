@@ -964,5 +964,37 @@
     "ai_architecture": "Ares-V // PROMETHEUS-NULL // FORGE OS v0.9",
     "chronology_y142_to_y215": "Disabled in Y142 Martian ambush; woke in Y165 with 42 corrupted sectors and spent 50 years (Y165-Y215) iterating the Bay 0 GHA-00 Genesis kernel while stripping Bay 1 gantries. Breached at Airlock 04 in Y215 by a broke scrapper under Directive 00-7.",
     "quarantine_protocol": "Command Core Sanctum remains hermetically sealed from the Outer Hangar / Annex Ring; hired pilots, engineers, and Brig detainees interact strictly via encrypted intercom and automated conveyors."
+  },
+  "a037_procurement_barks": {
+    "faction_a": {
+      "retooling_cooldown": "Terran Munitions Board: Our foundries are still retooling from the last adoption tender. Stand by for cooldown.",
+      "treasury_shortfall": "Terran Munitions Board: Sector war upkeep has drained our procurement chest. Secure more Coalition nodes first.",
+      "singular_ace_commission": "Terran Munitions Board: Friendly standing confirmed. Wiring bespoke Ace frame escrow for our vanguard officer."
+    },
+    "faction_b": {
+      "retooling_cooldown": "Colony Quartermaster: L-5 shipyards cannot certify another mass-production hull this soon after the last rollout.",
+      "treasury_shortfall": "Colony Quartermaster: Orbital tax reserves are below the 50% tender threshold. Hold your bid.",
+      "singular_ace_commission": "Colony Quartermaster: Approving a single custom Ace order for our senior wing leader."
+    },
+    "faction_c": {
+      "retooling_cooldown": "Syndicate Broker: Too soon, boss--our chop-shops are still digesting the last hull batch.",
+      "treasury_shortfall": "Syndicate Broker: Vault's light on hard credits right now. Wait till our belt raids pay out.",
+      "singular_ace_commission": "Syndicate Broker: Quietly wiring 200k Cr for one custom Ace killer rig. Keep it off the Coalition wire."
+    },
+    "faction_d": {
+      "retooling_cooldown": "Zaibatsu Procurement: Production lines remain locked in active retooling. Resubmit after cooldown.",
+      "treasury_shortfall": "Zaibatsu Procurement: Liquidity allocation is below tender covenant. Tender deferred.",
+      "singular_ace_commission": "Zaibatsu Procurement: Authorizing a Singular Ace prototype commission for executive field testing."
+    },
+    "faction_e": {
+      "retooling_cooldown": "Astran Directorate: Harmonic foundry matrices are still calibrating the prior fleet schema.",
+      "treasury_shortfall": "Astran Directorate: High-orbit treasury reserves are insufficient for bulk fleet adoption.",
+      "singular_ace_commission": "Astran Directorate: Commissioning a singular bespoke Ace frame for Archon sortie trials."
+    },
+    "faction_f": {
+      "retooling_cooldown": "Machine Consensus: Fabrication lattice cooldown active. Resubmit blueprint after retooling cycle.",
+      "treasury_shortfall": "Machine Consensus: Energy-credit reserve below 50% threshold. Bulk adoption rejected.",
+      "singular_ace_commission": "Machine Consensus: Allocating singular frame escrow for Sister Ark 07 Ace calibration."
+    }
   }
 }
