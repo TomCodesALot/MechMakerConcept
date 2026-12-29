@@ -1,6 +1,6 @@
 # Document 69: Master Progress Scale & Scheduled Automation Run Log (`MechMakerConcept`)
 
-This file is the **single executive dashboard & run ledger** updated automatically by all 10 daily background automations. Every morning at **6:30 AM ET**, the Handover Digest recalculates the Progress Scale below based on completed sprites, QA sweeps, UI polish, and feature commits.
+This file is the **single executive dashboard & run ledger** updated automatically by all scheduled background automations across `[Machine-A]`, `[Machine-B]`, and `[Machine-C]`. For the **auto-generated live 3-Machine Daily Commit Counter, Ticket Burn-Down, 12-Pillar & Milestone Progress Bars, and Total Game Completion %**, see [`docs/76_daily_3machine_progress_dashboard.md`](./76_daily_3machine_progress_dashboard.md) (regenerated automatically every morning at `6:30 AM ET` via `python3 tools/update_daily_progress_dashboard.py`).
 
 > **Multi-Machine Registry & Concurrency Spec (`docs/71`):**
 > For all **23 `.agents/rules/*.md` personas**, exact **10 Antigravity `sidecar.json` definitions**, and the **`[Machine-A]` (Primary Linux) vs. `[Machine-B]` (Secondary) concurrent sync & `git pull --rebase origin master` protocol**, see **`docs/71_multi_machine_agents_and_automations_registry.md`** (and **`docs/65_session_refresher_active_work_and_migration_handover.md`** for the Priority 1–4 handover checklist).
