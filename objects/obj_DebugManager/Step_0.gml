@@ -7,7 +7,6 @@ if (debug_toast_timer > 0) debug_toast_timer--;
 // 1. Universal Hotkey Trigger (F7 or backtick ` / ~)
 var _toggle = keyboard_check_pressed(vk_f7)
            || keyboard_check_pressed(vk_f6)
-           || keyboard_check_pressed(vk_f8)
            || keyboard_check_pressed(vk_f12)
            || keyboard_check_pressed(192)
            || keyboard_check_pressed(222)
@@ -35,7 +34,7 @@ if (keyboard_check_pressed(vk_escape) && !builder_editing_callsign) {
     keyboard_clear(vk_escape);
 }
 
-// Global Tab Switching Hotkeys (1-4 & Tab) — skip while typing callsign
+// Global Tab Switching Hotkeys (1-4 & Tab) -- skip while typing callsign
 if (!clash_cinematic.active && is_open && !builder_editing_callsign) {
     if (keyboard_check_pressed(ord("1"))) { active_debug_tab = 0; scr_audio_play_ui("tab"); }
     else if (keyboard_check_pressed(ord("2"))) { active_debug_tab = 1; scr_audio_play_ui("tab"); }

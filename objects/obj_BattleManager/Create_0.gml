@@ -225,7 +225,7 @@ if (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManag
 combat_log = [
     "GRAND-SCALE ISOMETRIC COMBAT INITIALIZED // SECTOR 4 MINING CLAIM",
     ">> THEATER ESCALATION: " + (instance_exists(obj_GameManager) ? obj_GameManager.timeline_era_name : "Early War") + " (Era " + (instance_exists(obj_GameManager) ? string(obj_GameManager.timeline_era) : "1") + ")",
-    ">> TACTICAL COMMAND: WASD/Drag to Pan, Wheel to Zoom, TAB to cycle units, [F] to rotate perspective!"
+    ">> TACTICAL COMMAND: Arrow Keys/Drag to Pan, Wheel to Zoom, TAB to cycle units, [F] to rotate perspective!"
 ];
 
 add_log = function(_msg) {
@@ -921,6 +921,71 @@ siege_wave = 1;
 siege_max_waves = 3;
 siege_attacker_faction = "faction_a";
 siege_retreat_toast_timer = 0;
+art_bug_toast_timer = 0;
+art_bug_toast_text = "";
+
+trigger_art_bug_report = function(_note = "F8 hotkey from rm_combat") {
+    var _target_u = undefined;
+    if (hover_c >= 0 && hover_r >= 0 && hover_c < grid_cols && hover_r < grid_rows) {
+        for (var _hi = 0; _hi < array_length(units); _hi++) {
+            var _hu = units[_hi];
+            if (is_struct(_hu) && !_hu.is_destroyed && _hu.grid_c == hover_c && _hu.grid_r == hover_r) {
+                _target_u = _hu;
+                break;
+            }
+        }
+    }
+    if (is_undefined(_target_u) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+        _target_u = units[selected_unit_idx];
+    }
+    if (is_undefined(_target_u) && target_unit_idx >= 0 && target_unit_idx < array_length(units)) {
+        _target_u = units[target_unit_idx];
+    }
+
+    var _u_callsign = "NONE";
+    var _spr_idle_name = "none";
+    var _spr_act_name = "none";
+    var _port_name = "none";
+
+    if (is_struct(_target_u)) {
+        _u_callsign = string(variable_struct_get(_target_u, "callsign") ?? (variable_struct_get(_target_u, "pilot_name") ?? (variable_struct_get(_target_u, "id") ?? "UNKNOWN")));
+        var _si = -1;
+        if (variable_struct_exists(_target_u, "sprite_idle") && is_numeric(_target_u.sprite_idle) && sprite_exists(_target_u.sprite_idle)) {
+            _si = _target_u.sprite_idle;
+        } else if (variable_struct_exists(_target_u, "sprite_asset") && is_numeric(_target_u.sprite_asset) && sprite_exists(_target_u.sprite_asset)) {
+            _si = _target_u.sprite_asset;
+        }
+        if (_si != -1 && sprite_exists(_si)) {
+            _spr_idle_name = sprite_get_name(_si);
+        }
+        var _sa = variable_instance_exists(id, "get_unit_sprite") ? get_unit_sprite(_target_u) : _si;
+        if (is_numeric(_sa) && _sa != -1 && sprite_exists(_sa)) {
+            _spr_act_name = sprite_get_name(_sa);
+            if (_spr_idle_name == "none") _spr_idle_name = _spr_act_name;
+        }
+        var _pa = -1;
+        if (variable_struct_exists(_target_u, "portrait_asset") && is_numeric(_target_u.portrait_asset) && sprite_exists(_target_u.portrait_asset)) {
+            _pa = _target_u.portrait_asset;
+        } else if (variable_struct_exists(_target_u, "portrait") && is_numeric(_target_u.portrait) && sprite_exists(_target_u.portrait)) {
+            _pa = _target_u.portrait;
+        }
+        if (_pa != -1 && sprite_exists(_pa)) {
+            _port_name = sprite_get_name(_pa);
+        }
+    }
+
+    var _room_name = room_get_name(room);
+    var _theater_name = variable_instance_exists(id, "resolve_arena_theater") ? string(resolve_arena_theater(-1)) : "UNKNOWN";
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "report_art_bug")) {
+        obj_GameManager.report_art_bug(_room_name, _theater_name, _u_callsign, _spr_idle_name, _spr_act_name, _port_name, _note);
+    }
+    if (variable_instance_exists(id, "add_log")) {
+        add_log("[ART BUG REPORT] Logged " + _u_callsign + " (" + _spr_act_name + ") in " + _theater_name + " -> art_bug_reports.json");
+    }
+    art_bug_toast_timer = 150;
+    art_bug_toast_text = "ART BUG LOGGED -> art_bug_reports.json [" + _u_callsign + "]";
+    scr_audio_play_ui("confirm");
+};
 
 grid_cols = 20;
 grid_rows = 20;
@@ -3706,11 +3771,8 @@ add_floating_text = function(_x, _y, _txt, _col) {
 get_unit_sprite = function(_u) {
     var _is_back = iso_is_back_facing(_u.facing);
     var _type = _u.mech_type;
+    var _type_l = string_lower(string(_type));
     var _act = _u.anim_state;
-
-    if (_u.is_destroyed) {
-        return spr_ms_ironclad_destroyed;
-    }
 
     var _resolve_action_spr = function(_base_spr, _act_name) {
         if (!sprite_exists(_base_spr) || _act_name == "idle") return _base_spr;
@@ -3752,6 +3814,65 @@ get_unit_sprite = function(_u) {
         }
         return _base_spr;
     };
+
+    if (_u.is_destroyed) {
+        if (string_copy(_type_l, 1, 4) == "veh_") {
+            var _is_air_veh = (
+                string_pos("sabre", _type_l) > 0 || string_pos("skyhammer", _type_l) > 0 ||
+                string_pos("stiletto", _type_l) > 0 || string_pos("dart", _type_l) > 0 ||
+                string_pos("gunship", _type_l) > 0 || string_pos("chopper", _type_l) > 0 ||
+                string_pos("bomber", _type_l) > 0 || string_pos("rotor", _type_l) > 0 ||
+                string_pos("drone_jet", _type_l) > 0
+            );
+            if (_is_air_veh) {
+                if (sprite_exists(spr_veh_wreckage_plane)) return spr_veh_wreckage_plane;
+            } else {
+                var _is_ground_veh = (
+                    string_pos("tank", _type_l) > 0 || string_pos("mammoth", _type_l) > 0 ||
+                    string_pos("hovertank", _type_l) > 0 || string_pos("technical", _type_l) > 0 ||
+                    string_pos("kurogane", _type_l) > 0
+                );
+                if (_is_ground_veh && sprite_exists(spr_veh_wreckage_tank)) return spr_veh_wreckage_tank;
+                if (sprite_exists(spr_veh_wreckage_tank)) return spr_veh_wreckage_tank;
+            }
+        } else {
+            if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && sprite_exists(_u.sprite_asset)) {
+                var _sa_dest = _resolve_action_spr(_u.sprite_asset, "destroyed");
+                if (sprite_exists(_sa_dest)) {
+                    var _sa_n = sprite_get_name(_sa_dest);
+                    if (string_pos("_destroyed", _sa_n) > 0 || string_pos("_defeat", _sa_n) > 0) {
+                        return _sa_dest;
+                    }
+                }
+            }
+            var _db_dest = scr_ms_db_get_unit_sprite(_u, "destroyed", "front");
+            if (_db_dest == -1) _db_dest = scr_ms_db_get_unit_sprite(_type_l, "destroyed", "front");
+            if (_db_dest != -1 && sprite_exists(_db_dest)) {
+                var _db_n = sprite_get_name(_db_dest);
+                if (string_pos("_destroyed", _db_n) > 0 || string_pos("_defeat", _db_n) > 0) {
+                    return _db_dest;
+                }
+                var _db_res = _resolve_action_spr(_db_dest, "destroyed");
+                if (sprite_exists(_db_res)) {
+                    var _db_rn = sprite_get_name(_db_res);
+                    if (string_pos("_destroyed", _db_rn) > 0 || string_pos("_defeat", _db_rn) > 0) {
+                        return _db_res;
+                    }
+                }
+            }
+            var _ms_cand = asset_get_index("spr_ms_" + _type_l + "_idle");
+            if (_ms_cand != -1 && sprite_exists(_ms_cand)) {
+                var _ms_dest = _resolve_action_spr(_ms_cand, "destroyed");
+                if (sprite_exists(_ms_dest)) {
+                    var _ms_dn = sprite_get_name(_ms_dest);
+                    if (string_pos("_destroyed", _ms_dn) > 0 || string_pos("_defeat", _ms_dn) > 0) {
+                        return _ms_dest;
+                    }
+                }
+            }
+        }
+        return spr_ms_ironclad_destroyed;
+    }
 
     // 1. Direct sprite asset override if defined on unit (preserves Era 0 spr_veh_* AND bespoke PMC sprites!)
     if (variable_struct_exists(_u, "sprite_asset") && sprite_exists(_u.sprite_asset)) {

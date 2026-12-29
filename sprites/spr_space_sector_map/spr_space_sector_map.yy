@@ -2,9 +2,9 @@
   "$GMSprite": "v2",
   "%Name": "spr_space_sector_map",
   "bboxMode": 0,
-  "bbox_bottom": 575,
+  "bbox_bottom": 767,
   "bbox_left": 0,
-  "bbox_right": 1023,
+  "bbox_right": 1375,
   "bbox_top": 0,
   "collisionKind": 1,
   "collisionTolerance": 0,
@@ -22,7 +22,7 @@
   ],
   "gridX": 0,
   "gridY": 0,
-  "height": 576,
+  "height": 768,
   "HTile": false,
   "layers": [
     {
@@ -143,5 +143,5 @@
   },
   "type": 0,
   "VTile": false,
-  "width": 1024
+  "width": 1376
 }

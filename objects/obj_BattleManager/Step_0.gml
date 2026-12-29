@@ -46,6 +46,14 @@ if (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) {
 if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_toast_timer > 0) {
     siege_retreat_toast_timer--;
 }
+if (variable_instance_exists(id, "art_bug_toast_timer") && art_bug_toast_timer > 0) {
+    art_bug_toast_timer--;
+}
+if (keyboard_check_pressed(vk_f8)) {
+    if (variable_instance_exists(id, "trigger_art_bug_report")) {
+        trigger_art_bug_report("F8 hotkey from rm_combat");
+    }
+}
 if (variable_instance_exists(id, "orbital_fx") && orbital_fx.active) {
     orbital_fx.timer--;
     if (orbital_fx.timer <= 0) orbital_fx.active = false;

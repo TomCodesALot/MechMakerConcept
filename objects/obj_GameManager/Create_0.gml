@@ -2995,7 +2995,7 @@ facilities = {
         { id: "plt_colony_01", character_id: "pilot_colony_sorren", name: "Sorren 'Ghost' Lin", callsign: "GHOST", faction: "faction_colony", portrait: spr_portrait_sorren, accuracy: 85, reflexes: 92, combat_stat: 9, tactics_stat: 9, morale: 85, salary_daily: 280, bonus_hire: 52000, signing_bonus: 52000, background: "Quiet Jovian interceptor ace obsessed with zero-G speed.", traits: "Vernier Ace (+25% Evasion)", bio: "Quiet Jovian interceptor ace obsessed with zero-G speed." },
         { id: "plt_colony_02", character_id: "pilot_colony_kira", name: "Kira Dahl", callsign: "SPECTER", faction: "faction_colony", portrait: spr_portrait_sorren, accuracy: 70, reflexes: 80, combat_stat: 7, tactics_stat: 8, morale: 90, salary_daily: 190, bonus_hire: 34000, signing_bonus: 34000, background: "Electronic warfare specialist and sensor jammer prodigy.", traits: "ECM Pulse (-20% Enemy Hit)", bio: "Electronic warfare specialist and sensor jammer prodigy." },
         { id: "plt_syndicate_01", character_id: "pilot_syndicate_nadia", name: "Nadia 'Spark' Ortiz", callsign: "SPARK", faction: "faction_syndicate", portrait: spr_portrait_nadia, accuracy: 72, reflexes: 65, combat_stat: 7, tactics_stat: 7, morale: 95, salary_daily: 170, bonus_hire: 31000, signing_bonus: 31000, background: "Asteroid belt mechanic who can patch hulls under direct mortar fire.", traits: "Field Rig (+25% Scrap Salvage)", bio: "Asteroid belt mechanic who can patch hulls under direct mortar fire." },
-        { id: "plt_syndicate_02", character_id: "pilot_syndicate_jackal", name: "'Jackal' Jax Vance", callsign: "JACKAL", faction: "faction_syndicate", portrait: spr_portrait_cruz, accuracy: 80, reflexes: 78, combat_stat: 8, tactics_stat: 8, morale: 65, salary_daily: 230, bonus_hire: 41000, signing_bonus: 41000, background: "Mercenary skirmisher fighting purely for cold credits.", traits: "Harpoon Tether (Pins Mechs)", bio: "Mercenary skirmisher fighting purely for cold credits." },
+        { id: "plt_syndicate_02", character_id: "pilot_syndicate_jackal", name: "'Jackal' Jax Vance", callsign: "JACKAL", faction: "faction_syndicate", portrait: spr_portrait_jackal, accuracy: 80, reflexes: 78, combat_stat: 8, tactics_stat: 8, morale: 65, salary_daily: 230, bonus_hire: 41000, signing_bonus: 41000, background: "Mercenary skirmisher fighting purely for cold credits.", traits: "Harpoon Tether (Pins Mechs)", bio: "Mercenary skirmisher fighting purely for cold credits." },
         { id: "plt_zaibatsu_01", character_id: "pilot_zaibatsu_null07", name: "Null-07 (Ren)", callsign: "NULL", faction: "faction_zaibatsu", portrait: spr_portrait_null07, accuracy: 96, reflexes: 88, combat_stat: 10, tactics_stat: 9, morale: 50, salary_daily: 320, bonus_hire: 65000, signing_bonus: 65000, background: "Escaped Zaibatsu test subject with spinal neural-jack implants.", traits: "Neural Link (+2 Action in 1st Turn)", bio: "Escaped Zaibatsu test subject with spinal neural-jack implants." },
         { id: "plt_zaibatsu_02", character_id: "pilot_zaibatsu_maya", name: "Maya 'Kestrel' Zhao", callsign: "KESTREL", faction: "faction_zaibatsu", portrait: spr_portrait_renzo, accuracy: 84, reflexes: 75, combat_stat: 8, tactics_stat: 8, morale: 85, salary_daily: 240, bonus_hire: 46000, signing_bonus: 46000, background: "Former corporate security ace who bought out her debt contract.", traits: "Sub-Drone Swarm Support", bio: "Former corporate security ace who bought out her debt contract." }
     ]
@@ -8769,6 +8769,53 @@ reset_campaign_state = function() {
             }
         }
     }
+};
+
+report_art_bug = function(_room_name, _theater_name, _unit_callsign, _sprite_idle, _sprite_action, _portrait, _note) {
+    var _path = "art_bug_reports.json";
+    var _arr = [];
+    if (file_exists(_path)) {
+        try {
+            var _fr = file_text_open_read(_path);
+            if (_fr != -1) {
+                var _raw = "";
+                while (!file_text_eof(_fr)) {
+                    _raw += file_text_readln(_fr);
+                }
+                file_text_close(_fr);
+                if (string_trim(_raw) != "") {
+                    var _parsed = json_parse(_raw);
+                    if (is_array(_parsed)) {
+                        _arr = _parsed;
+                    }
+                }
+            }
+        } catch (_e_read) {
+            _arr = [];
+        }
+    }
+    var _entry = {
+        timestamp: date_datetime_string(date_current_datetime()),
+        room: string(_room_name),
+        theater: string(_theater_name),
+        unit_callsign: string(_unit_callsign),
+        sprite_idle: string(_sprite_idle),
+        sprite_action: string(_sprite_action),
+        portrait: string(_portrait),
+        note: string(_note)
+    };
+    array_push(_arr, _entry);
+    try {
+        var _fw = file_text_open_write(_path);
+        if (_fw != -1) {
+            file_text_write_string(_fw, json_stringify(_arr, true));
+            file_text_close(_fw);
+            return true;
+        }
+    } catch (_e_write) {
+        show_debug_message("[ART BUG REPORT] Write error: " + string(_e_write));
+    }
+    return false;
 };
 
 ensure_wave2_state();

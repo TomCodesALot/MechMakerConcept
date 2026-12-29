@@ -168,6 +168,71 @@ if (variable_instance_exists(id, "mech_name_edit_active") && mech_name_edit_acti
     exit;
 }
 
+if (!variable_instance_exists(id, "trigger_hq_art_bug_report")) {
+    trigger_hq_art_bug_report = function(_note = "F8 hotkey from rm_hq_terminal") {
+        var _tab_names = ["R&D_LAB", "FACTORY_HANGAR", "CONTRACTS", "WAR_MAP", "FLAGSHIP", "PILOT_ROSTER"];
+        var _tab_lbl = (active_tab >= 0 && active_tab < array_length(_tab_names)) ? _tab_names[active_tab] : ("TAB_" + string(active_tab));
+        if (variable_instance_exists(id, "title_screen_active") && title_screen_active) _tab_lbl = "TITLE_SCREEN";
+        else if (variable_instance_exists(id, "show_settings_modal") && show_settings_modal) _tab_lbl = "SETTINGS_MODAL";
+        else if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") _tab_lbl = "AUDIENCE_" + string_upper(string(audience_faction_id));
+
+        var _theater_name = "HQ:" + _tab_lbl;
+        var _unit_callsign = _tab_lbl;
+        var _spr_idle = "none";
+        var _spr_act = "none";
+        var _port_name = "none";
+
+        if (active_tab == 3 && variable_instance_exists(id, "selected_territory_id") && selected_territory_id != "") {
+            var _sel_t = scr_territory_get(selected_territory_id);
+            if (is_struct(_sel_t)) {
+                _unit_callsign = string(variable_struct_get(_sel_t, "name") ?? selected_territory_id);
+                if (variable_struct_exists(_sel_t, "loc_sprite_name")) {
+                    _spr_idle = string(_sel_t.loc_sprite_name);
+                    _spr_act = _spr_idle;
+                }
+            }
+        } else if (active_tab == 1 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "inventory") && is_struct(obj_GameManager.inventory) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs") && is_array(obj_GameManager.inventory.deployable_mechs)) {
+            var _dmechs = obj_GameManager.inventory.deployable_mechs;
+            if (array_length(_dmechs) > 0) {
+                var _mi = variable_instance_exists(id, "hangar_fleet_selected_idx") ? clamp(hangar_fleet_selected_idx, 0, array_length(_dmechs) - 1) : 0;
+                var _sel_m = _dmechs[_mi];
+                if (is_struct(_sel_m)) {
+                    _unit_callsign = string(variable_struct_get(_sel_m, "callsign") ?? (variable_struct_get(_sel_m, "name") ?? "MECH"));
+                    var _mspr = variable_struct_get(_sel_m, "sprite_asset");
+                    if (is_numeric(_mspr) && sprite_exists(_mspr)) {
+                        _spr_idle = sprite_get_name(_mspr);
+                        _spr_act = _spr_idle;
+                    }
+                }
+            }
+        } else if (active_tab == 5 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "facilities") && is_struct(obj_GameManager.facilities) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots") && is_array(obj_GameManager.facilities.roster_pilots)) {
+            var _pilots = obj_GameManager.facilities.roster_pilots;
+            if (array_length(_pilots) > 0) {
+                var _pi = variable_instance_exists(id, "selected_roster_pilot_idx") ? clamp(selected_roster_pilot_idx, 0, array_length(_pilots) - 1) : 0;
+                var _sel_p = _pilots[_pi];
+                if (is_struct(_sel_p)) {
+                    _unit_callsign = string(variable_struct_get(_sel_p, "callsign") ?? (variable_struct_get(_sel_p, "name") ?? "PILOT"));
+                    var _pspr = variable_struct_get(_sel_p, "portrait");
+                    if (is_undefined(_pspr)) _pspr = variable_struct_get(_sel_p, "portrait_asset");
+                    if (is_numeric(_pspr) && sprite_exists(_pspr)) {
+                        _port_name = sprite_get_name(_pspr);
+                    }
+                }
+            }
+        }
+
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "report_art_bug")) {
+            obj_GameManager.report_art_bug(room_get_name(room), _theater_name, _unit_callsign, _spr_idle, _spr_act, _port_name, _note);
+        }
+        show_toast("ART BUG LOGGED -> art_bug_reports.json", c_aqua);
+        scr_audio_play_ui("confirm");
+    };
+}
+
+if (keyboard_check_pressed(vk_f8) && !(variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active)) {
+    trigger_hq_art_bug_report("F8 hotkey from rm_hq_terminal");
+}
+
 // Thermal Quench / Drill / Centrifuge Timing Minigame Tick
 if (quench_active) {
     var _q_spd = (quench_mode == "DRILL") ? 0.022 : ((quench_mode == "CENTRIFUGE") ? 0.030 : (crucible_overclock_enabled ? 0.038 : 0.026));

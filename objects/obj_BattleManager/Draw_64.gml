@@ -1038,6 +1038,26 @@ if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_t
     draw_set_alpha(1.0);
 }
 
+if (variable_instance_exists(id, "art_bug_toast_timer") && art_bug_toast_timer > 0) {
+    var _ab_x = clamp(floor(_gw * 0.5) - 250, 472, max(472, stack_drawer_x - 516));
+    var _ab_y = (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) ? 282 : (_has_top_ribbon ? 134 : 112);
+    if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_toast_timer > 0) {
+        _ab_y += 38;
+    }
+    draw_set_alpha(min(1.0, art_bug_toast_timer / 20.0));
+    draw_set_color(make_color_rgb(10, 28, 38));
+    draw_rectangle(_ab_x, _ab_y, _ab_x + 500, _ab_y + 32, false);
+    draw_set_color(c_aqua);
+    draw_rectangle(_ab_x, _ab_y, _ab_x + 500, _ab_y + 32, true);
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(190, 250, 255));
+    var _ab_txt = (variable_instance_exists(id, "art_bug_toast_text") && art_bug_toast_text != "") ? art_bug_toast_text : "ART BUG LOGGED -> art_bug_reports.json";
+    var _ab_sc = min(0.84, 480 / max(1, string_width(_ab_txt)));
+    draw_text_transformed(_ab_x + 250, _ab_y + 8, _ab_txt, _ab_sc, _ab_sc, 0);
+    draw_set_halign(fa_left);
+    draw_set_alpha(1.0);
+}
+
 // =========================================================================
 // 7. AFTER-ACTION REPORT (AAR) MODAL (VICTORY OR DEFEAT)
 // =========================================================================
@@ -2449,8 +2469,20 @@ if (show_settings_modal) {
     }
 
     // =====================================================================
-    // BOTTOM CLOSE / CONFIRM BUTTON
+    // BOTTOM CLOSE / CONFIRM & ART BUG BUTTONS
     // =====================================================================
+    var _btn_art_w = 220;
+    var _btn_art_h = 38;
+    var _btn_art_x = _mx0 + 24;
+    var _btn_art_y = _my0 + _mh - 52;
+    var _ba_hov = (_mx >= _btn_art_x && _mx <= _btn_art_x + _btn_art_w && _my >= _btn_art_y && _my <= _btn_art_y + _btn_art_h);
+    if (_ba_hov && _click) {
+        if (variable_instance_exists(id, "trigger_art_bug_report")) {
+            trigger_art_bug_report("Settings modal button from rm_combat");
+        }
+    }
+    scr_draw_snes_button(_btn_art_x, _btn_art_y, _btn_art_w, _btn_art_h, "[F8: REPORT ART BUG]", _ba_hov, false, make_color_rgb(255, 190, 75));
+
     var _btn_close_w = 260;
     var _btn_close_h = 38;
     var _btn_close_x = _mx0 + floor((_mw - _btn_close_w) / 2);
@@ -2546,6 +2578,18 @@ if (show_help_modal && !show_settings_modal) {
     draw_text_transformed(_hm_x + 36, _sg_box_y + 10, "FLAGSHIP SIEGE PROTOCOL (MAP 24 - OPERATION FORGE BREACH):", 0.84, 0.84, 0);
     draw_set_color(make_color_rgb(220, 230, 245));
     draw_text_ext_transformed(_hm_x + 36, _sg_box_y + 34, "* Repel all 3 boarding waves on USN-X Hephaestus Exterior Hull. Retreat is LOCKED during siege.\n* Dorsal PD Flak turrets automatically strike 1-2 hostiles each turn (scales with Ship Defense Tier).\n* Wave 2 escalates when Wave 1 clears (or <=1 foe at Turn 3 / Turn 5); Wave 3 at Turn 6 / Turn 8.\n* Use [+ TACTICS] -> [OVERWATCH CIWS] & [O] ORBITAL STRIKE plus high-ground spine cover (E+2)!", 22, floor((_hm_w - 72) / 0.76), 0.76, 0.76, 0);
+
+    var _hab_w = 220;
+    var _hab_h = 36;
+    var _hab_x = _hm_x + 24;
+    var _hab_y = _hm_y + _hm_h - 52;
+    var _hab_hov = (_mx >= _hab_x && _mx <= _hab_x + _hab_w && _my >= _hab_y && _my <= _hab_y + _hab_h);
+    if (_hab_hov && _click) {
+        if (variable_instance_exists(id, "trigger_art_bug_report")) {
+            trigger_art_bug_report("Help modal button from rm_combat");
+        }
+    }
+    scr_draw_snes_button(_hab_x, _hab_y, _hab_w, _hab_h, "[F8: REPORT ART BUG]", _hab_hov, false, make_color_rgb(255, 190, 75));
 
     var _hcb_w = 240;
     var _hcb_h = 36;

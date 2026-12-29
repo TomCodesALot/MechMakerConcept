@@ -148,11 +148,11 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("hyena", _sid) > 0 || string_pos("slag_lobber", _sid) > 0) {
         _mx_off = 49; _my_off = -56; _ex_off = 22; _ey_off = -62;
     } else if (string_pos("aegis", _sid) > 0 || string_pos("custom_biped", _sid) > 0 || string_pos("vanguard_heavy", _sid) > 0 || string_pos("pmc_01", _sid) > 0 || string_pos("hephaestus", _sid) > 0) {
-        _mx_off = 47; _my_off = -80; _ex_off = 18; _ey_off = -82;
+        _mx_off = 50; _my_off = -72; _ex_off = 18; _ey_off = -76;
     } else if (string_pos("siegebreaker", _sid) > 0 || string_pos("behemoth", _sid) > 0) {
         _mx_off = 60; _my_off = -116; _ex_off = 22; _ey_off = -108;
     } else if (string_pos("stratos", _sid) > 0 || string_pos("custom_aero", _sid) > 0 || string_pos("pmc_03", _sid) > 0) {
-        _mx_off = 47; _my_off = -50; _ex_off = 14; _ey_off = -54;
+        _mx_off = 36; _my_off = -90; _ex_off = 18; _ey_off = -91;
     } else if (string_pos("zephyr", _sid) > 0 || string_pos("sylph", _sid) > 0) {
         _mx_off = 41; _my_off = -87; _ex_off = 8; _ey_off = -78;
     } else if (string_pos("aether", _sid) > 0 || string_pos("pmc_04", _sid) > 0) {

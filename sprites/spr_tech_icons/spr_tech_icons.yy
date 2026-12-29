@@ -117,7 +117,7 @@
   ],
   "name": "spr_tech_icons",
   "nineSlice": null,
-  "origin": 9,
+  "origin": 0,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"

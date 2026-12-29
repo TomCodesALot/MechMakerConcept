@@ -2458,7 +2458,23 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         if (sprite_exists(_loc_spr)) {
             draw_set_color(make_color_rgb(10, 16, 24));
             draw_rectangle(_thumb_x, _thumb_y, _thumb_x + _thumb_w, _thumb_y + _thumb_h, false);
-            draw_sprite_stretched(_loc_spr, 0, _thumb_x, _thumb_y, _thumb_w, _thumb_h);
+            var _sw = sprite_get_width(_loc_spr);
+            var _sh = sprite_get_height(_loc_spr);
+            var _crop_x = 0;
+            var _crop_y = 0;
+            var _crop_w = _sw;
+            var _crop_h = _sh;
+            var _usc = 1.0;
+            if ((_sw / max(1, _sh)) <= (_thumb_w / max(1, _thumb_h))) {
+                _crop_h = min(_sh, max(1, floor(_sw * (_thumb_h / max(1, _thumb_w)))));
+                _crop_y = floor((_sh - _crop_h) * 0.5);
+                _usc = _thumb_w / max(1, _crop_w);
+            } else {
+                _crop_w = min(_sw, max(1, floor(_sh * (_thumb_w / max(1, _thumb_h)))));
+                _crop_x = floor((_sw - _crop_w) * 0.5);
+                _usc = _thumb_h / max(1, _crop_h);
+            }
+            draw_sprite_part_ext(_loc_spr, 0, _crop_x, _crop_y, _crop_w, _crop_h, _thumb_x, _thumb_y, _usc, _usc, c_white, 1.0);
 
             // Frame and Corner Brackets
             draw_set_color(make_color_rgb(255, 215, 60));
@@ -2802,7 +2818,23 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         if (sprite_exists(_loc_spr)) {
             draw_set_color(make_color_rgb(10, 16, 24));
             draw_rectangle(_thumb_x, _thumb_y, _thumb_x + _thumb_w, _thumb_y + _thumb_h, false);
-            draw_sprite_stretched(_loc_spr, 0, _thumb_x, _thumb_y, _thumb_w, _thumb_h);
+            var _sw = sprite_get_width(_loc_spr);
+            var _sh = sprite_get_height(_loc_spr);
+            var _crop_x = 0;
+            var _crop_y = 0;
+            var _crop_w = _sw;
+            var _crop_h = _sh;
+            var _usc = 1.0;
+            if ((_sw / max(1, _sh)) <= (_thumb_w / max(1, _thumb_h))) {
+                _crop_h = min(_sh, max(1, floor(_sw * (_thumb_h / max(1, _thumb_w)))));
+                _crop_y = floor((_sh - _crop_h) * 0.5);
+                _usc = _thumb_w / max(1, _crop_w);
+            } else {
+                _crop_w = min(_sw, max(1, floor(_sh * (_thumb_w / max(1, _thumb_h)))));
+                _crop_x = floor((_sw - _crop_w) * 0.5);
+                _usc = _thumb_h / max(1, _crop_h);
+            }
+            draw_sprite_part_ext(_loc_spr, 0, _crop_x, _crop_y, _crop_w, _crop_h, _thumb_x, _thumb_y, _usc, _usc, c_white, 1.0);
 
             // Frame and Corner Brackets
             draw_set_color(make_color_rgb(0, 220, 255));
@@ -12908,7 +12940,24 @@ if (intro_active || show_commander_modal) {
 
         // Visual Backdrop Vignette (War Room / Tactical Bridge)
         if (sprite_exists(spr_loc_war_room)) {
-            draw_sprite_ext(spr_loc_war_room, 0, _bx, _by, _bw / 1024.0, 160.0 / 576.0, 0, c_white, 0.65);
+            var _vr_sw = sprite_get_width(spr_loc_war_room);
+            var _vr_sh = sprite_get_height(spr_loc_war_room);
+            var _vr_dst_h = 160;
+            var _vr_cx = 0;
+            var _vr_cy = 0;
+            var _vr_cw = _vr_sw;
+            var _vr_ch = _vr_sh;
+            var _vr_sc = 1.0;
+            if ((_vr_sw / max(1, _vr_sh)) <= (_bw / max(1, _vr_dst_h))) {
+                _vr_ch = min(_vr_sh, max(1, floor(_vr_sw * (_vr_dst_h / max(1, _bw)))));
+                _vr_cy = floor((_vr_sh - _vr_ch) * 0.5);
+                _vr_sc = _bw / max(1, _vr_cw);
+            } else {
+                _vr_cw = min(_vr_sw, max(1, floor(_vr_sh * (_bw / max(1, _vr_dst_h)))));
+                _vr_cx = floor((_vr_sw - _vr_cw) * 0.5);
+                _vr_sc = _vr_dst_h / max(1, _vr_ch);
+            }
+            draw_sprite_part_ext(spr_loc_war_room, 0, _vr_cx, _vr_cy, _vr_cw, _vr_ch, _bx, _by, _vr_sc, _vr_sc, c_white, 0.65);
             draw_set_color(make_color_rgb(80, 180, 255));
             draw_rectangle(_bx, _by, _bx + _bw, _by + 160, true);
         }
@@ -14348,8 +14397,26 @@ if (show_settings_modal) {
     }
 
     // =====================================================================
-    // BOTTOM CLOSE / CONFIRM BUTTON
+    // BOTTOM CLOSE / CONFIRM & ART BUG BUTTONS
     // =====================================================================
+    var _btn_art_w = 220;
+    var _btn_art_h = 38;
+    var _btn_art_x = _mx0 + 24;
+    var _btn_art_y = _my0 + _mh - 52;
+    var _ba_hov = (_mx >= _btn_art_x && _mx <= _btn_art_x + _btn_art_w && _my >= _btn_art_y && _my <= _btn_art_y + _btn_art_h);
+    if (_ba_hov && _click) {
+        if (variable_instance_exists(id, "trigger_hq_art_bug_report")) {
+            trigger_hq_art_bug_report("Settings modal button from rm_hq_terminal");
+        } else {
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "report_art_bug")) {
+                obj_GameManager.report_art_bug(room_get_name(room), "HQ:SETTINGS_MODAL", "SETTINGS_MODAL", "none", "none", "none", "Settings modal button from rm_hq_terminal");
+            }
+            show_toast("ART BUG LOGGED -> art_bug_reports.json", c_aqua);
+            scr_audio_play_ui("confirm");
+        }
+    }
+    scr_draw_snes_button(_btn_art_x, _btn_art_y, _btn_art_w, _btn_art_h, "[F8: REPORT ART BUG]", _ba_hov, false, make_color_rgb(255, 190, 75));
+
     var _btn_close_w = 260;
     var _btn_close_h = 38;
     var _btn_close_x = _mx0 + floor((_mw - _btn_close_w) / 2);

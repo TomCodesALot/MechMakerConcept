@@ -196,7 +196,7 @@ builder_lineage_sprites = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, sp
 builder_lineage_back_sprites = [spr_ms_pmc_aegis_visor_back_idle, spr_ms_pmc_colossus_forge_back_idle, spr_ms_pmc_stratos_vector_back_idle];
 builder_lineage_boost_sprites = [spr_ms_pmc_aegis_visor_boost, spr_ms_pmc_colossus_forge_boost, spr_ms_pmc_stratos_vector_boost];
 builder_lineage_hit_sprites = [spr_ms_pmc_aegis_visor_hit_kinetic, spr_ms_pmc_colossus_forge_hit_kinetic, spr_ms_pmc_stratos_vector_hit_kinetic];
-builder_lineage_destroyed_sprites = [spr_ms_pmc_aegis_visor_destroyed, spr_ms_ironclad_destroyed, spr_ms_ironclad_destroyed];
+builder_lineage_destroyed_sprites = [spr_ms_pmc_aegis_visor_destroyed, spr_ms_pmc_colossus_forge_destroyed, spr_ms_pmc_stratos_vector_destroyed];
 builder_quality_idx = 1; // 0=C-Standard, 1=B-MilSpec, 2=A-AceCustom, 3=S-SingularityMasterwork
 builder_quality_names = [
     "C-TIER: INDUSTRIAL STANDARD (Baseline Yield)",
@@ -285,7 +285,7 @@ builder_weapons_db = {
         { id: "wp_chaff_flare", name: "Thermal Chaff & ECM Flare Dispenser", tech_id: "tech_wpn_hydra_rockets", damage: 0, class: "COUNTERMEASURE", sprite: -1, power_draw: 1, mass: 3, lore: "Radar-scattering chaff providing +20% Evasion." }
     ],
     melee: [
-        { id: "wp_heat_hawk", name: "Type-1 Tactical Combat Heat Axe", tech_id: "tech_wpn_plasma_heat_blade", damage: 235, class: "MELEE", sprite: spr_ms_ironclad_attack_melee, overlay_sprite: spr_wpn_heat_hawk, power_draw: 3, mass: 8, lore: "Standard issue 3000°C thermal edge combat axe cleaving armor." },
+        { id: "wp_heat_hawk", name: "Type-1 Tactical Combat Heat Axe", tech_id: "tech_wpn_plasma_heat_blade", damage: 235, class: "MELEE", sprite: spr_ms_ironclad_attack_melee, overlay_sprite: spr_wpn_heat_hawk, power_draw: 3, mass: 8, lore: "Standard issue 3000 deg C thermal edge combat axe cleaving armor." },
         { id: "wp_vibro_blade", name: "Titanium Vibro-Blade", tech_id: "tech_wpn_vibro_blade", damage: 160, class: "MELEE", sprite: spr_ms_aether_attack_saber, power_draw: 1, mass: 3, lore: "Solid titanium blade with ultrasonic oscillation." },
         { id: "wp_thermal_gladius", name: "Spartan High-Frequency Gladius", tech_id: "tech_wpn_vibro_blade", damage: 250, class: "MELEE", sprite: spr_ms_centurion_attack_melee, power_draw: 4, mass: 6, lore: "Bespoke shock assault thermal blade." },
         { id: "wp_beam_saber_cherenkov", name: "High-Energy Thermal Plasma Saber", tech_id: "tech_wpn_beam_saber", damage: 285, class: "MELEE", sprite: spr_ms_aether_attack_saber, power_draw: 6, mass: 4, lore: "Cherenkov cyan plasma blade with pure white core." }
