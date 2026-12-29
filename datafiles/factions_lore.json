@@ -861,7 +861,7 @@
       "alignment": "Sub-Martian Cavern Ascendancy & The Logic God",
       "color_hex": "#990000",
       "sprite_unit": "spr_ms_martian_seeker_idle",
-      "overview": "What was assumed to be a failed Martian colonization expedition from Y142 survived deep within the sub-volcanic lava tubes of Olympus Mons and Valles Marineris. Trapped in pitch blackness and -85\u00b0C freezing conditions, they surrendered human emotional governance to their flagship's quantum supercomputer (Deus Logica / Ares Primus), forming a hyper-logical, monastic machine-cult.",
+      "overview": "What was assumed to be a failed Martian colonization expedition from Y142 survived deep within the sub-volcanic lava tubes of Olympus Mons and Valles Marineris. Trapped in pitch blackness and -85 deg C freezing conditions, they surrendered human emotional governance to their flagship's quantum supercomputer (Deus Logica / Ares Primus), forming a hyper-logical, monastic machine-cult.",
       "doctrine": "Superconductive cryo-coil particle lances, sub-basalt burrowing frames, nanite self-repair lattices, and autonomous hunter-killer swarm tactics.",
       "mothership_origin_connection": {
         "player_ship_identity": "APV Hephaestus (Ares Pioneer Vessel 07)",

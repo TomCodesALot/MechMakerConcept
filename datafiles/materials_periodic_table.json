@@ -461,7 +461,7 @@
         "Martian Regolith"
       ],
       "industrial_role": "NaK Eutectic Liquid Metal Reactor Coolant",
-      "lore_description": "Remains liquid down to -12\u00b0C, preventing cooling lines from freezing in deep vacuum."
+      "lore_description": "Remains liquid down to -12 deg C, preventing cooling lines from freezing in deep vacuum."
     },
     {
       "atomic_number": 20,
@@ -1477,7 +1477,7 @@
         "Monazite Heavy Mineral Sands"
       ],
       "industrial_role": "SmCo Magnets for Cryogenic and High-Heat Joint Actuators",
-      "lore_description": "Maintains magnetic coherence up to 350\u00b0C, where neodymium magnets completely demagnetize."
+      "lore_description": "Maintains magnetic coherence up to 350 deg C, where neodymium magnets completely demagnetize."
     },
     {
       "atomic_number": 63,
@@ -1708,7 +1708,7 @@
         "M-Type Asteroid Sills"
       ],
       "industrial_role": "Extreme-Temperature Rocket Plasma Nozzles & Nuclear Control Rods",
-      "lore_description": "Forms hafnium carbide, withstanding scorching 3,900\u00b0C plasma torch blasts without erosion."
+      "lore_description": "Forms hafnium carbide, withstanding scorching 3,900 deg C plasma torch blasts without erosion."
     },
     {
       "atomic_number": 73,
@@ -1827,7 +1827,7 @@
         "Psyche 16 Core Material"
       ],
       "industrial_role": "High-Temperature Crucible Liners & Plasma Discharge Electrodes",
-      "lore_description": "Most corrosion-resistant metal known; survives inside raging 3,000\u00b0C molten alloy crucibles."
+      "lore_description": "Most corrosion-resistant metal known; survives inside raging 3,000 deg C molten alloy crucibles."
     },
     {
       "atomic_number": 78,
@@ -1967,7 +1967,7 @@
         "Bismuthinite Ores"
       ],
       "industrial_role": "Low-Melting Safety Release Plugs & Non-Toxic Shotgun Pellets",
-      "lore_description": "Expands on solidifying; melts rapidly at 271\u00b0C to vent overpressurized reactor coolant tanks."
+      "lore_description": "Expands on solidifying; melts rapidly at 271 deg C to vent overpressurized reactor coolant tanks."
     },
     {
       "atomic_number": 84,
@@ -2544,7 +2544,7 @@
         "Heavy Ion Crucible Reactors"
       ],
       "industrial_role": "The Heaviest Group 8 Transition Metal Known",
-      "lore_description": "Theoretical density exceeds 40 g/cm\u00b3, offering unprecedented stopping power against railguns."
+      "lore_description": "Theoretical density exceeds 40 g/cm^3, offering unprecedented stopping power against railguns."
     },
     {
       "atomic_number": 109,

@@ -1873,7 +1873,7 @@
       "combat_weight_tonnes": 68.0,
       "reactor_type": "Madame Cruz's 'Scrap-Fire' Fusion Shunt with High-Thermal Tap",
       "metal_type": "Heat-Resistant Slag Mantlets with Ceramic Asbestos Insulation Wraps",
-      "general_purpose": "Pressurized Starship Bulkhead Melting & 3,500\u00b0C Thermite Lance Airlock Breaching",
+      "general_purpose": "Pressurized Starship Bulkhead Melting & 3,500 deg C Thermite Lance Airlock Breaching",
       "variants": [
         "SCR-12D Demolition Type",
         "SCR-12D/TH Heavy Thermite Rig"
@@ -2893,7 +2893,7 @@
       "combat_weight_tonnes": 39.0,
       "reactor_type": "Takahashi Vector-Tuned High-Discharge Fusion Generator (1880 MW)",
       "metal_type": "Obsidian Carbon Composite with Four-Point Vector Collar Thruster Shrouds",
-      "general_purpose": "Maya Zhao's High-Mobility 180\u00b0 Snap-Turn Command Frame & Drone Coordination Hub",
+      "general_purpose": "Maya Zhao's High-Mobility 180 deg Snap-Turn Command Frame & Drone Coordination Hub",
       "variants": [
         "ZM-11K 'Kestrel Prime' (Unique Custom)"
       ],

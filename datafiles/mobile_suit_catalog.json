@@ -20,7 +20,7 @@
     "hp": 820,
     "alloy_type": "alloy_vanguard_comp",
     "sprite_asset": "spr_ms_ironclad_idle",
-    "manufacturing_lore": "Forged in the subterranean automated foundries of Lake Baikal. The Ironclad was Earth's direct answer to colonial mobility\u2014a thick slab of cast tungsten-carbide built around an unyielding hydraulic skeleton. While lacking the vernier agility of Spacenoid machines, its drum-fed 120mm cannon can crack asteroid armor at range, and its heavy telescoping demolition mace crushes mobile suit cockpits in trench melees.",
+    "manufacturing_lore": "Forged in the subterranean automated foundries of Lake Baikal. The Ironclad was Earth's direct answer to colonial mobility--a thick slab of cast tungsten-carbide built around an unyielding hydraulic skeleton. While lacking the vernier agility of Spacenoid machines, its drum-fed 120mm cannon can crack asteroid armor at range, and its heavy telescoping demolition mace crushes mobile suit cockpits in trench melees.",
     "battlefield_reputation": "Mercenaries call it 'The Cast-Iron Stove' because the unbuffered reactor radiates brutal cockpit heat during prolonged engagements. Terran grunts swear by it: 'It won't win a dance contest, but it will walk through an artillery strike and cave in an enemy's chest.'",
     "entry_choreography": "EARLY_GROUND",
     "paired_weapon_ids": {
@@ -51,7 +51,7 @@
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_centurion_idle",
     "manufacturing_lore": "Engineered for rapid urban breaches and pressurized dome suppression. Vanguard Heavy Industries stripped all extraneous ballistic racks in favor of an arm-braced 35mm rotary chain vulcan and an oversized adamantine scutum shield. Housed along the inner edge of the shield is a superheated thermal gladius that draws directly from the suit's primary reactor core.",
-    "battlefield_reputation": "Feared by colonial militia garrisons. The sight of a Centurion sprinting through defensive barricades behind its tower shield\u2014vulcan screaming at 3,000 rounds per minute before driving a glowing thermal gladius through a reactor hatch\u2014has broken the morale of entire defensive platoons.",
+    "battlefield_reputation": "Feared by colonial militia garrisons. The sight of a Centurion sprinting through defensive barricades behind its tower shield--vulcan screaming at 3,000 rounds per minute before driving a glowing thermal gladius through a reactor hatch--has broken the morale of entire defensive platoons.",
     "entry_choreography": "EARLY_GROUND",
     "paired_weapon_ids": {
       "primary": "wp_vulcan_01",
@@ -231,7 +231,7 @@
     "alloy_type": "alloy_titanium_aluminide",
     "sprite_asset": "spr_ms_kepler_idle",
     "manufacturing_lore": "Engineered for perimeter patrol around orbital solar arrays and deep-space listening posts. The Kepler combines high-efficiency hover thrusters with an extreme-range particle sniper rifle equipped with multi-spectral telemetry sensors. It can power down non-essential systems to drift undetected among asteroid clusters.",
-    "battlefield_reputation": "Known as 'The Ghost of Jovian Orbit.' Terran convoy commanders have lost escort frigates without ever seeing the attacker\u2014just a flash of coherent blue light cutting across twenty kilometers of vacuum.",
+    "battlefield_reputation": "Known as 'The Ghost of Jovian Orbit.' Terran convoy commanders have lost escort frigates without ever seeing the attacker--just a flash of coherent blue light cutting across twenty kilometers of vacuum.",
     "entry_choreography": "ADVANCED_FLIGHT",
     "paired_weapon_ids": {
       "primary": "wp_starter_mg_90",
@@ -291,7 +291,7 @@
     "alloy_type": "alloy_aerosteel_flux",
     "sprite_asset": "spr_ms_cassian_custom_idle",
     "manufacturing_lore": "The personal war machine of Colonial Squadron Commander Cassian Vance. Finished in porcelain white with hand-beaten gold trim, this custom Aether has had its reactor governor completely removed. It mounts a custom long-beam carbine tuned for rapid semi-automatic fire, and twin hip-mounted plasma sabers tuned to crimson intensity.",
-    "battlefield_reputation": "A legendary symbol of Spacenoid independence. Enemy pilots claim that when Cassian's suit enters a sector, the sky lights up with afterimages. His signature tactic\u2014feinting past defensive fire before bifurcating an enemy suit with twin plasma sabers\u2014is taught in colonial flight academies.",
+    "battlefield_reputation": "A legendary symbol of Spacenoid independence. Enemy pilots claim that when Cassian's suit enters a sector, the sky lights up with afterimages. His signature tactic--feinting past defensive fire before bifurcating an enemy suit with twin plasma sabers--is taught in colonial flight academies.",
     "entry_choreography": "ADVANCED_FLIGHT",
     "paired_weapon_ids": {
       "primary": "wp_beam_carbine",
@@ -500,7 +500,7 @@
     "hp": 1050,
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_gorgon_idle",
-    "manufacturing_lore": "Constructed from the armored bows of destroyed mineral freighters, the Gorgon has no visible external joints\u2014all hydraulic lines are sealed within a massive domed carapace. It is built to latch onto enemy starships, fire pneumatic tungsten spikes to anchor itself, and crush pressurized hulls with industrial hydraulic vices.",
+    "manufacturing_lore": "Constructed from the armored bows of destroyed mineral freighters, the Gorgon has no visible external joints--all hydraulic lines are sealed within a massive domed carapace. It is built to latch onto enemy starships, fire pneumatic tungsten spikes to anchor itself, and crush pressurized hulls with industrial hydraulic vices.",
     "battlefield_reputation": "Colonial captains consider the Gorgon an omen of doom. Once a Gorgon attaches itself to a vessel's hull, point-defense cannons cannot depress enough to target it, leaving the crew listening in terror to the sound of hull steel groaning under its crush vices.",
     "entry_choreography": "EARLY_GROUND",
     "paired_weapon_ids": {

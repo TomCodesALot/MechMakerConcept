@@ -18,6 +18,8 @@ Audits:
   4. Era 0 -> Era 4 Progression, Flagship Upgrade Sink & NG+ Legacy Vault Transition
 """
 
+import glob
+import json
 import os
 import re
 import sys
@@ -880,7 +882,124 @@ def audit_extended_economy_integrity():
     }
 
 
+def audit_crucible_and_catalog_data_integrity(verbose=True):
+    """Verify C-004 JSON mirror parity, pure-ASCII law, C-015 Crucible matrix, and C-011 catalog/alloy parity."""
+    mirrored_names = (
+        "characters_roster.json",
+        "narrative_events.json",
+        "materials_periodic_table.json",
+        "solar_mining_nodes.json",
+    )
+    mirror_status = {}
+    for name in mirrored_names:
+        df_bytes = open(os.path.join(ROOT, "datafiles", name), "rb").read()
+        root_bytes = open(os.path.join(ROOT, name), "rb").read()
+        assert df_bytes == root_bytes, f"JSON mirror mismatch between datafiles/{name} and root {name}"
+        mirror_status[name] = True
+
+    json_paths = sorted(
+        glob.glob(os.path.join(ROOT, "datafiles", "*.json"))
+        + glob.glob(os.path.join(ROOT, "*.json"))
+    )
+    assert len(json_paths) > 0, "Expected JSON files in datafiles/ and root"
+    unicode_escape_re = re.compile(r"\\u[0-9a-fA-F]{4}")
+    for jp in json_paths:
+        raw = open(jp, "r", encoding="utf-8").read()
+        non_ascii_raw = [c for c in raw if ord(c) > 127]
+        assert not non_ascii_raw, f"Non-ASCII raw bytes in {os.path.relpath(jp, ROOT)}: {non_ascii_raw[:5]}"
+        assert unicode_escape_re.search(raw) is None, f"Literal \\uXXXX escape in {os.path.relpath(jp, ROOT)}"
+        parsed = json.loads(raw)
+        serialized = json.dumps(parsed, ensure_ascii=False)
+        non_ascii_post = [c for c in serialized if ord(c) > 127]
+        assert not non_ascii_post, f"Non-ASCII post-json.load() char in {os.path.relpath(jp, ROOT)}: {non_ascii_post[:5]}"
+
+    mat_data = json.load(open(os.path.join(ROOT, "datafiles", "materials_periodic_table.json"), "r", encoding="utf-8"))
+    mat_by_id = {m["id"]: m for m in mat_data.get("materials", [])}
+    alloy_traits = mat_data.get("alloy_visual_traits", {})
+    csm = mat_data.get("crucible_smelting_matrix", {})
+    base_metals = csm.get("base_metals", [])
+    recipes = csm.get("multi_metal_recipes", [])
+
+    assert len(base_metals) == 18, f"Expected 18 base_metals in crucible_smelting_matrix, got {len(base_metals)}"
+    for bm in base_metals:
+        mid = bm.get("material_id")
+        assert mid in mat_by_id, f"crucible_smelting_matrix base_metal missing from materials[]: {mid}"
+        assert mat_by_id[mid].get("symbol") == bm.get("symbol"), f"Symbol mismatch for {mid}"
+        assert 0 <= bm["temp_min"] < bm["temp_max"] <= 5000, f"Invalid temp bounds for {mid}"
+        assert 0 <= bm["psi_min"] < bm["psi_max"] <= 10000, f"Invalid psi bounds for {mid}"
+
+    assert len(recipes) == 10, f"Expected 10 multi_metal_recipes in crucible_smelting_matrix, got {len(recipes)}"
+    for rec in recipes:
+        aid = rec.get("alloy_id")
+        assert aid in alloy_traits, f"multi_metal_recipes alloy_id missing from alloy_visual_traits: {aid}"
+        inputs = rec.get("inputs", [])
+        assert len(inputs) >= 2, f"Expected >=2 inputs for recipe {aid}"
+        for inp in inputs:
+            assert isinstance(inp, str) and inp.startswith("mat_") and inp in mat_by_id, (
+                f"Invalid recipe input {inp} in {aid}"
+            )
+        assert 0 <= rec["temp_min"] < rec["temp_max"] <= 5000, f"Invalid recipe temp bounds for {aid}"
+        assert 0 <= rec["psi_min"] < rec["psi_max"] <= 10000, f"Invalid recipe psi bounds for {aid}"
+
+    assert len(alloy_traits) == 13, f"Expected 13 alloys in alloy_visual_traits, got {len(alloy_traits)}"
+    cat_data = json.load(open(os.path.join(ROOT, "datafiles", "mobile_suit_catalog.json"), "r", encoding="utf-8"))
+    assert len(cat_data) == 24, f"Expected 24 canonical suits in mobile_suit_catalog.json, got {len(cat_data)}"
+
+    weapon_ids = set()
+    for aid, trait in alloy_traits.items():
+        pw = trait.get("paired_weapon_ids")
+        assert isinstance(pw, dict) and set(pw.keys()) == {"primary", "melee", "defense"}, (
+            f"alloy_visual_traits[{aid}] missing valid paired_weapon_ids"
+        )
+        weapon_ids.update(pw.values())
+
+    for sid, suit in cat_data.items():
+        ec = suit.get("entry_choreography")
+        assert ec in ("EARLY_GROUND", "ADVANCED_FLIGHT"), (
+            f"mobile_suit_catalog[{sid}] invalid entry_choreography: {ec}"
+        )
+        pw = suit.get("paired_weapon_ids")
+        assert isinstance(pw, dict) and set(pw.keys()) == {"primary", "melee", "defense"}, (
+            f"mobile_suit_catalog[{sid}] missing valid paired_weapon_ids"
+        )
+        weapon_ids.update(pw.values())
+
+    gml_paths = (
+        glob.glob(os.path.join(ROOT, "objects", "**", "*.gml"), recursive=True)
+        + glob.glob(os.path.join(ROOT, "scripts", "**", "*.gml"), recursive=True)
+    )
+    all_gml = "\n".join(open(p, "r", encoding="utf-8", errors="ignore").read() for p in gml_paths)
+    missing_alloys = [aid for aid in alloy_traits if aid not in all_gml]
+    missing_weapons = [wid for wid in sorted(weapon_ids) if wid not in all_gml]
+    assert not missing_alloys, f"alloy_visual_traits keys missing in GML: {missing_alloys}"
+    assert not missing_weapons, f"paired_weapon_ids missing in GML: {missing_weapons}"
+
+    if verbose:
+        print("\n=== CRUCIBLE & CATALOG DATA-INTEGRITY AUDIT (C-004 / C-011 / C-015) ===")
+        print(f"  [DATA CHECK] 4/4 JSON Mirrors Byte-Identical: {all(mirror_status.values())}")
+        print(f"  [DATA CHECK] Pure-ASCII JSONs Checked: {len(json_paths)}/{len(json_paths)} PASS")
+        print(
+            f"  [DATA CHECK] C-015 Crucible Matrix: {len(base_metals)} base_metals, "
+            f"{len(recipes)} multi_metal_recipes PASS"
+        )
+        print(
+            f"  [DATA CHECK] C-011 Parity: {len(alloy_traits)} alloy_visual_traits, "
+            f"{len(cat_data)} suits, {len(weapon_ids)} GML-verified weapon_ids PASS"
+        )
+
+    return {
+        "mirrors_ok": True,
+        "ascii_json_count": len(json_paths),
+        "base_metals": len(base_metals),
+        "multi_metal_recipes": len(recipes),
+        "alloy_visual_traits": len(alloy_traits),
+        "catalog_suits": len(cat_data),
+        "verified_weapon_ids": len(weapon_ids),
+    }
+
+
 if __name__ == "__main__":
     run_economy_audit(verbose=True)
     audit_a037_gml_readiness()
     audit_extended_economy_integrity()
+    audit_crucible_and_catalog_data_integrity(verbose=True)

@@ -4,6 +4,7 @@ Headless Turn 1 -> Era 4 Ouroboros Prime Boss -> NG+ Difficulty Balance Simulati
 for MechMakerConcept across STORY, STANDARD, and IRONMAN presets.
 """
 
+import json
 import os
 import re
 import sys
@@ -1304,5 +1305,59 @@ def run_simulation(verify_gml=True, verbose=True):
     return results
 
 
+def verify_pilot_comms_and_ace_choreography_parity(verbose=True):
+    """Verify pilot_comms_vn.json (C-014 + 7bfecc0) and characters_roster.json 207-figure / 16-Ace parity."""
+    vn_path = os.path.join(ROOT, "datafiles", "pilot_comms_vn.json")
+    raw_vn = open(vn_path, "r", encoding="utf-8").read()
+    assert all(ord(c) <= 127 for c in raw_vn), "pilot_comms_vn.json contains non-ASCII raw bytes"
+    assert re.search(r"\\u[0-9a-fA-F]{4}", raw_vn) is None, "pilot_comms_vn.json contains \\uXXXX escapes"
+    vn_data = json.loads(raw_vn)
+    serialized_vn = json.dumps(vn_data, ensure_ascii=False)
+    assert all(ord(c) <= 127 for c in serialized_vn), "pilot_comms_vn.json contains non-ASCII post-parse characters"
+
+    for req_key in ("bond_rank_scenes", "ace_intercom_packs", "doctrine_fallbacks", "living_world_ace_banter"):
+        assert req_key in vn_data and len(vn_data[req_key]) > 0, f"pilot_comms_vn.json missing or empty key: {req_key}"
+
+    roster_path = os.path.join(ROOT, "datafiles", "characters_roster.json")
+    roster = json.load(open(roster_path, "r", encoding="utf-8"))
+    chars = roster.get("characters", [])
+    assert roster.get("total_figures") == 207, f"Expected total_figures == 207, got {roster.get('total_figures')}"
+    assert len(chars) == 207, f"Expected 207 characters entries, got {len(chars)}"
+
+    aces = [c for c in chars if "ace_active_skill" in c]
+    assert len(aces) == 16, f"Expected 16 Aces with ace_active_skill, got {len(aces)}"
+    for ace in aces:
+        aid = ace.get("id", "<unknown>")
+        ec = ace.get("entry_choreography")
+        pose = ace.get("cutin_pose_tag")
+        bark = ace.get("entry_bark")
+        assert ec in ("EARLY_GROUND", "ADVANCED_FLIGHT"), f"Ace {aid} invalid entry_choreography: {ec}"
+        assert isinstance(pose, str) and len(pose.strip()) > 0, f"Ace {aid} missing cutin_pose_tag"
+        assert isinstance(bark, str) and len(bark.strip()) > 0, f"Ace {aid} missing entry_bark"
+
+    if verbose:
+        print("\n=== PILOT COMMS & ACE CHOREOGRAPHY PARITY (C-013 / C-014 / R1) ===")
+        print(
+            f"  [DATA CHECK] pilot_comms_vn.json Pure-ASCII PASS | "
+            f"bond_ranks={len(vn_data['bond_rank_scenes'])} | ace_packs={len(vn_data['ace_intercom_packs'])} | "
+            f"doctrines={len(vn_data['doctrine_fallbacks'])} | ace_banter={len(vn_data['living_world_ace_banter'])}"
+        )
+        print(
+            f"  [DATA CHECK] characters_roster.json total_figures={roster['total_figures']} (R1 C-012 paused) | "
+            f"Aces={len(aces)}/16 (entry_choreography, cutin_pose_tag, entry_bark) PASS"
+        )
+
+    return {
+        "vn_pure_ascii": True,
+        "bond_rank_scenes": len(vn_data["bond_rank_scenes"]),
+        "ace_intercom_packs": len(vn_data["ace_intercom_packs"]),
+        "doctrine_fallbacks": len(vn_data["doctrine_fallbacks"]),
+        "living_world_ace_banter": len(vn_data["living_world_ace_banter"]),
+        "total_figures": roster["total_figures"],
+        "aces_verified": len(aces),
+    }
+
+
 if __name__ == "__main__":
     run_simulation(verify_gml=True, verbose=True)
+    verify_pilot_comms_and_ace_choreography_parity(verbose=True)
