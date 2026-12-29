@@ -61,7 +61,7 @@
   ],
   "name": "spr_ms_ballista_attack_melee",
   "nineSlice": null,
-  "origin": 9,
+  "origin":9,
   "parent": {
     "name": "MechMakerConcept",
     "path": "MechMakerConcept.yyp"
@@ -219,8 +219,8 @@
     ],
     "visibleRange": null,
     "volume": 1.0,
-    "xorigin": 80,
-    "yorigin": 145,
+    "xorigin":80,
+    "yorigin":145,
     "seqWidth": 160.0,
     "seqHeight": 160.0
   },
