@@ -2776,5 +2776,553 @@
       "industrial_role": "Super-Heavy Polarizable Noble Solid & Void-Shield Emitter Core",
       "lore_description": "The apex of the periodic table; a relativistic noble semiconductor powering experimental void barrier shielding."
     }
-  ]
+  ],
+  "alloy_visual_traits": {
+    "alloy_vanguard_comp": {
+      "visual_trait_tag": "BOLTED_ERA_SLATE",
+      "silhouette_accent": "Chamfered bolted ERA torso blocks, square modular hardpoints, dual tow-shackles",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_starter_mg_90",
+        "melee": "wp_heat_hawk",
+        "defense": "sld_ballistic_buckler"
+      }
+    },
+    "alloy_scrapper_slag": {
+      "visual_trait_tag": "WELDED_ROLLCAGE_RUST",
+      "silhouette_accent": "Asymmetric welded roll-cage bars, exposed hydraulic hoses, bolted scrap-iron shoulder rams",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_hydra_rockets",
+        "melee": "wp_vibro_blade",
+        "defense": "sld_ballistic_buckler"
+      }
+    },
+    "alloy_aerosteel_flux": {
+      "visual_trait_tag": "SWEPT_COWL_SILVER",
+      "silhouette_accent": "Swept aerodynamic shoulder cowls, recessed intake louvers, twin micro-vernier knee fins",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_beam_carbine",
+        "melee": "wp_vibro_blade",
+        "defense": "sld_em_deflector"
+      }
+    },
+    "alloy_hyperion_matrix": {
+      "visual_trait_tag": "TOKAMAK_CAPACITOR_BLUE",
+      "silhouette_accent": "Dorsal plasma cooling fins, dual shoulder capacitor drums, recessed cyan sensor visor",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_beam_02",
+        "melee": "wp_beam_saber_cherenkov",
+        "defense": "sld_em_deflector"
+      }
+    },
+    "alloy_adamantine_carbide": {
+      "visual_trait_tag": "FLANGED_GLACIS_CHARCOAL",
+      "silhouette_accent": "Thick sloped glacis collar, flanged hexagonal pauldrons, reinforced ankle ground-spades",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_vulcan_01",
+        "melee": "wp_thermal_gladius",
+        "defense": "sld_composite_tower"
+      }
+    },
+    "alloy_chobham_reactive": {
+      "visual_trait_tag": "STEPPED_ERA_KHAKI",
+      "silhouette_accent": "Layered stepped ERA explosive-reactive brick tiles on chest, skirts, and forearm shield",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_kinetic_rifle",
+        "melee": "wp_heat_hawk",
+        "defense": "sld_composite_tower"
+      }
+    },
+    "alloy_carbon_nanoweave": {
+      "visual_trait_tag": "FACETED_STEALTH_GRAPHITE",
+      "silhouette_accent": "Faceted radar-absorbent angular shoulder fairings, low-profile chinless visor cowl, shrouded joints",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_chaff_flare",
+        "melee": "wp_vibro_blade",
+        "defense": "sld_em_deflector"
+      }
+    },
+    "alloy_solar_crimson": {
+      "visual_trait_tag": "FLARED_EXHAUST_CRIMSON",
+      "silhouette_accent": "Flared dorsal heat-exhaust stacks, spiked breach-ram pauldrons, heavy recoil brace clamps",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_rail_03",
+        "melee": "wp_thermal_gladius",
+        "defense": "sld_fortress_barrier"
+      }
+    },
+    "alloy_depleted_actinide": {
+      "visual_trait_tag": "ACTINIDE_BLAST_OLIVE",
+      "silhouette_accent": "Massive double-thick chest blast shield, bulky counterweighted forearm mounts, armored cowl",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_antiship_torpedo",
+        "melee": "wp_heat_hawk",
+        "defense": "sld_fortress_barrier"
+      }
+    },
+    "alloy_tachyon_superalloy": {
+      "visual_trait_tag": "PRISMATIC_PYLON_VIOLET",
+      "silhouette_accent": "Multi-vane swept wing/shoulder emitter pylons, glowing phase slits, crisp white cel streaks",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_tachyon_05",
+        "melee": "wp_beam_saber_cherenkov",
+        "defense": "sld_fortress_barrier"
+      }
+    },
+    "alloy_reactive_damascus": {
+      "visual_trait_tag": "RIPPLED_DAMASCUS_CRIMSON",
+      "silhouette_accent": "Rippled laminated breastplate and scalloped reactive flank skirts",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_micro_missile_swarm",
+        "melee": "wp_thermal_gladius",
+        "defense": "sld_composite_tower"
+      }
+    },
+    "alloy_lunar_aerogel": {
+      "visual_trait_tag": "SKELETON_FROST_SILVER",
+      "silhouette_accent": "Skeletonized weight-saved pauldrons, perforated cooling struts, ultra-slim thruster pods",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_beam_carbine",
+        "melee": "wp_vibro_blade",
+        "defense": "sld_em_deflector"
+      }
+    },
+    "alloy_sol_ferrite": {
+      "visual_trait_tag": "RAIL_SPINE_AMBER",
+      "silhouette_accent": "Magnetic accelerator rails along forearms and dorsal capacitor spine",
+      "tier_trim_rule": {
+        "C": "raw_matte_primer",
+        "B": "two_tone_stencil",
+        "A": "commander_stripe_visor_flare",
+        "S": "gold_cyan_specular_fin"
+      },
+      "paired_weapon_ids": {
+        "primary": "wp_sol_04",
+        "melee": "wp_beam_saber_cherenkov",
+        "defense": "sld_fortress_barrier"
+      }
+    }
+  },
+  "crucible_smelting_matrix": {
+    "version": "1.0.0",
+    "rack_categories": [
+      "BASE_STRUCTURAL",
+      "REFRACTORY_ARMOR",
+      "RARE_DOPANT",
+      "EXOTIC_CORE"
+    ],
+    "base_metals": [
+      {
+        "material_id": "mat_026_fe",
+        "symbol": "Fe",
+        "name": "Iron / Cast Steel",
+        "rack_category": "BASE_STRUCTURAL",
+        "temp_min": 1800,
+        "temp_max": 2300,
+        "psi_min": 600,
+        "psi_max": 1200,
+        "trait_synergy": "High structural weldability and cheap baseline armor mass"
+      },
+      {
+        "material_id": "mat_013_al",
+        "symbol": "Al",
+        "name": "Aluminum",
+        "rack_category": "BASE_STRUCTURAL",
+        "temp_min": 1400,
+        "temp_max": 1950,
+        "psi_min": 500,
+        "psi_max": 1000,
+        "trait_synergy": "Lowers chassis tonnage for vernier agility"
+      },
+      {
+        "material_id": "mat_012_mg",
+        "symbol": "Mg",
+        "name": "Magnesium",
+        "rack_category": "BASE_STRUCTURAL",
+        "temp_min": 1300,
+        "temp_max": 1850,
+        "psi_min": 450,
+        "psi_max": 950,
+        "trait_synergy": "Ultra-lightweight thruster cowling matrix"
+      },
+      {
+        "material_id": "mat_006_c",
+        "symbol": "C",
+        "name": "Carbon / Graphene",
+        "rack_category": "BASE_STRUCTURAL",
+        "temp_min": 2100,
+        "temp_max": 2700,
+        "psi_min": 800,
+        "psi_max": 1600,
+        "trait_synergy": "Carbide hardening and radar-absorbent nanoweave"
+      },
+      {
+        "material_id": "mat_014_si",
+        "symbol": "Si",
+        "name": "Silicon",
+        "rack_category": "BASE_STRUCTURAL",
+        "temp_min": 1900,
+        "temp_max": 2450,
+        "psi_min": 700,
+        "psi_max": 1400,
+        "trait_synergy": "Silica-ceramic thermal shock tiles"
+      },
+      {
+        "material_id": "mat_022_ti",
+        "symbol": "Ti",
+        "name": "Titanium",
+        "rack_category": "REFRACTORY_ARMOR",
+        "temp_min": 2200,
+        "temp_max": 2750,
+        "psi_min": 900,
+        "psi_max": 1800,
+        "trait_synergy": "Aerospace strength-to-weight framing"
+      },
+      {
+        "material_id": "mat_074_w",
+        "symbol": "W",
+        "name": "Tungsten",
+        "rack_category": "REFRACTORY_ARMOR",
+        "temp_min": 2500,
+        "temp_max": 3300,
+        "psi_min": 1100,
+        "psi_max": 2400,
+        "trait_synergy": "Kinetic ricochet density and heavy glacis plating"
+      },
+      {
+        "material_id": "mat_024_cr",
+        "symbol": "Cr",
+        "name": "Chromium",
+        "rack_category": "REFRACTORY_ARMOR",
+        "temp_min": 2150,
+        "temp_max": 2700,
+        "psi_min": 850,
+        "psi_max": 1600,
+        "trait_synergy": "Corrosion-resistant outer barrel and shield face"
+      },
+      {
+        "material_id": "mat_028_ni",
+        "symbol": "Ni",
+        "name": "Nickel",
+        "rack_category": "REFRACTORY_ARMOR",
+        "temp_min": 2000,
+        "temp_max": 2550,
+        "psi_min": 800,
+        "psi_max": 1500,
+        "trait_synergy": "Superalloy heat dispersion around reactor vents"
+      },
+      {
+        "material_id": "mat_027_co",
+        "symbol": "Co",
+        "name": "Cobalt",
+        "rack_category": "REFRACTORY_ARMOR",
+        "temp_min": 2100,
+        "temp_max": 2650,
+        "psi_min": 900,
+        "psi_max": 1700,
+        "trait_synergy": "Magnetic containment and high-temp turbine blades"
+      },
+      {
+        "material_id": "mat_042_mo",
+        "symbol": "Mo",
+        "name": "Molybdenum",
+        "rack_category": "REFRACTORY_ARMOR",
+        "temp_min": 2400,
+        "temp_max": 3100,
+        "psi_min": 1000,
+        "psi_max": 2100,
+        "trait_synergy": "Artillery breech and recoil-anchor reinforcement"
+      },
+      {
+        "material_id": "mat_004_be",
+        "symbol": "Be",
+        "name": "Beryllium",
+        "rack_category": "RARE_DOPANT",
+        "temp_min": 1950,
+        "temp_max": 2500,
+        "psi_min": 750,
+        "psi_max": 1450,
+        "trait_synergy": "Neutron-reflector liner for compact reactor shielding"
+      },
+      {
+        "material_id": "mat_023_v",
+        "symbol": "V",
+        "name": "Vanadium",
+        "rack_category": "RARE_DOPANT",
+        "temp_min": 2250,
+        "temp_max": 2850,
+        "psi_min": 950,
+        "psi_max": 1850,
+        "trait_synergy": "Fatigue-proof hydraulic piston sleeves"
+      },
+      {
+        "material_id": "mat_040_zr",
+        "symbol": "Zr",
+        "name": "Zirconium",
+        "rack_category": "RARE_DOPANT",
+        "temp_min": 2300,
+        "temp_max": 2950,
+        "psi_min": 1000,
+        "psi_max": 1950,
+        "trait_synergy": "Zircaloy fuel cladding and plasma-arc tolerance"
+      },
+      {
+        "material_id": "mat_041_nb",
+        "symbol": "Nb",
+        "name": "Niobium",
+        "rack_category": "RARE_DOPANT",
+        "temp_min": 2450,
+        "temp_max": 3150,
+        "psi_min": 1150,
+        "psi_max": 2200,
+        "trait_synergy": "Superconducting railgun and beam-capacitor coils"
+      },
+      {
+        "material_id": "mat_073_ta",
+        "symbol": "Ta",
+        "name": "Tantalum",
+        "rack_category": "RARE_DOPANT",
+        "temp_min": 2650,
+        "temp_max": 3450,
+        "psi_min": 1300,
+        "psi_max": 2600,
+        "trait_synergy": "Ultra-high-melting plasma nozzle and breech liner"
+      },
+      {
+        "material_id": "mat_077_ir",
+        "symbol": "Ir",
+        "name": "Iridium",
+        "rack_category": "EXOTIC_CORE",
+        "temp_min": 2800,
+        "temp_max": 3700,
+        "psi_min": 1600,
+        "psi_max": 3200,
+        "trait_synergy": "Extreme-impact armor face and exotic lattice seed"
+      },
+      {
+        "material_id": "mat_076_os",
+        "symbol": "Os",
+        "name": "Osmium",
+        "rack_category": "EXOTIC_CORE",
+        "temp_min": 2950,
+        "temp_max": 3900,
+        "psi_min": 1800,
+        "psi_max": 3600,
+        "trait_synergy": "Maximum kinetic density and phase-slit ballast"
+      }
+    ],
+    "multi_metal_recipes": [
+      {
+        "alloy_id": "alloy_vanguard_comp",
+        "inputs": [
+          "mat_074_w",
+          "mat_074_w",
+          "mat_006_c"
+        ],
+        "temp_min": 2200,
+        "temp_max": 2500,
+        "psi_min": 700,
+        "psi_max": 1200,
+        "recommended_quench": "OIL_QUENCH",
+        "alloy_trait_summary": "Balanced ERA composite with reliable kinetic deflection"
+      },
+      {
+        "alloy_id": "alloy_scrapper_slag",
+        "inputs": [
+          "mat_026_fe",
+          "mat_014_si",
+          "mat_024_cr"
+        ],
+        "temp_min": 1750,
+        "temp_max": 2150,
+        "psi_min": 550,
+        "psi_max": 1050,
+        "recommended_quench": "OIL_QUENCH",
+        "alloy_trait_summary": "Low-cost welded roll-cage armor for field-expedient brawlers"
+      },
+      {
+        "alloy_id": "alloy_aerosteel_flux",
+        "inputs": [
+          "mat_022_ti",
+          "mat_013_al",
+          "mat_004_be"
+        ],
+        "temp_min": 2150,
+        "temp_max": 2550,
+        "psi_min": 800,
+        "psi_max": 1350,
+        "recommended_quench": "CRYO_LN2",
+        "alloy_trait_summary": "Featherweight aerospace plating boosting thruster speed"
+      },
+      {
+        "alloy_id": "alloy_hyperion_matrix",
+        "inputs": [
+          "mat_028_ni",
+          "mat_041_nb",
+          "mat_027_co"
+        ],
+        "temp_min": 2550,
+        "temp_max": 3000,
+        "psi_min": 1200,
+        "psi_max": 1900,
+        "recommended_quench": "MAGNETIC_PULSE",
+        "alloy_trait_summary": "Capacitor-laced alloy amplifying beam weapon output"
+      },
+      {
+        "alloy_id": "alloy_adamantine_carbide",
+        "inputs": [
+          "mat_074_w",
+          "mat_042_mo",
+          "mat_006_c"
+        ],
+        "temp_min": 2700,
+        "temp_max": 3250,
+        "psi_min": 1400,
+        "psi_max": 2300,
+        "recommended_quench": "OIL_QUENCH",
+        "alloy_trait_summary": "Heavy siege-grade tungsten carbide for frontline dreadnoughts"
+      },
+      {
+        "alloy_id": "alloy_chobham_reactive",
+        "inputs": [
+          "mat_014_si",
+          "mat_022_ti",
+          "mat_023_v"
+        ],
+        "temp_min": 2300,
+        "temp_max": 2750,
+        "psi_min": 1050,
+        "psi_max": 1750,
+        "recommended_quench": "OIL_QUENCH",
+        "alloy_trait_summary": "Stepped explosive-reactive tiles absorbing incoming salvos"
+      },
+      {
+        "alloy_id": "alloy_carbon_nanoweave",
+        "inputs": [
+          "mat_006_c",
+          "mat_006_c",
+          "mat_040_zr"
+        ],
+        "temp_min": 2400,
+        "temp_max": 2900,
+        "psi_min": 1100,
+        "psi_max": 1800,
+        "recommended_quench": "CRYO_LN2",
+        "alloy_trait_summary": "Radar-absorbent stealth weave enhancing evasion"
+      },
+      {
+        "alloy_id": "alloy_solar_crimson",
+        "inputs": [
+          "mat_073_ta",
+          "mat_027_co",
+          "mat_024_cr"
+        ],
+        "temp_min": 2850,
+        "temp_max": 3400,
+        "psi_min": 1500,
+        "psi_max": 2500,
+        "recommended_quench": "PLASMA_ANNEAL",
+        "alloy_trait_summary": "High-thermal exhaust alloy sustaining railgun overcharges"
+      },
+      {
+        "alloy_id": "alloy_depleted_actinide",
+        "inputs": [
+          "mat_074_w",
+          "mat_076_os",
+          "mat_004_be"
+        ],
+        "temp_min": 3000,
+        "temp_max": 3650,
+        "psi_min": 1800,
+        "psi_max": 2900,
+        "recommended_quench": "MAGNETIC_PULSE",
+        "alloy_trait_summary": "Ultra-dense radiation-shielded bulkhead plating"
+      },
+      {
+        "alloy_id": "alloy_tachyon_superalloy",
+        "inputs": [
+          "mat_077_ir",
+          "mat_041_nb",
+          "mat_076_os"
+        ],
+        "temp_min": 3250,
+        "temp_max": 3950,
+        "psi_min": 2100,
+        "psi_max": 3400,
+        "recommended_quench": "PLASMA_ANNEAL",
+        "alloy_trait_summary": "Prismatic phase-slit superalloy for Era-4 Ace flagships"
+      }
+    ]
+  }
 }

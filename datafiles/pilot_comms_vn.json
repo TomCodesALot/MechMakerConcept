@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "framing": {
+    "channel_header": "OUTER-RING ANNEX // ENCRYPTED INTERCOM",
+    "quarantine_note": "Command Core frosted-glass bulkhead sealed. Pilot transmits from Annex Ready Room.",
+    "close_label": "[ESC] CLOSE INTERCOM LINK"
+  },
+  "bond_rank_scenes": {
+    "1": {
+      "rank_label": "RANK 1 // CONTRACT ACQUAINTANCE",
+      "prompt": "Intercom chime clears. Audio-only link active from Bay 1 Annex.",
+      "choices": [
+        {
+          "label": "Confirm frame readiness and ammo telemetry.",
+          "reply": "Copy, Commander. Magazines are seated flush and gyros are zeroed. Point us at the sector.",
+          "bond_delta": 1,
+          "morale_delta": 3
+        },
+        {
+          "label": "Ask how the Annex quarters are holding up.",
+          "reply": "Cramped, noisy, and the coffee tastes like coolant--just how mercenaries like it. Appreciated.",
+          "bond_delta": 2,
+          "morale_delta": 5
+        }
+      ]
+    },
+    "2": {
+      "rank_label": "RANK 2 // FIELD RELIABILITY",
+      "prompt": "The pilot taps the frosted intercom housing before reporting in.",
+      "choices": [
+        {
+          "label": "Review their last sortie kill-box positioning.",
+          "reply": "Saw your telemetry pings on my HUD mid-clash. Knowing you watch the flanks keeps me sharp.",
+          "bond_delta": 2,
+          "morale_delta": 4
+        },
+        {
+          "label": "Authorize extra Crucible alloy tuning for their rig.",
+          "reply": "Now you're talking! Give my actuators ten percent more torque and I'll crack their vanguard.",
+          "bond_delta": 2,
+          "morale_delta": 6
+        },
+        {
+          "label": "Keep the channel strictly tactical.",
+          "reply": "Understood, Boss. Strict radio discipline. Ready on standby.",
+          "bond_delta": 1,
+          "morale_delta": 2
+        }
+      ]
+    },
+    "3": {
+      "rank_label": "RANK 3 // TRUSTED WINGMATE",
+      "prompt": "Static hums softly as the pilot leans close to the Annex mic.",
+      "choices": [
+        {
+          "label": "Praise their Wingman Duo synchronization.",
+          "reply": "When that Twin Attack lock lights up, nobody in Sol can outrun our crossfire. You built a real squad.",
+          "bond_delta": 2,
+          "morale_delta": 7
+        },
+        {
+          "label": "Ask if the Core Quarantine bothers the roster.",
+          "reply": "Half the rookies bet on what you look like behind that steel door. Me? Your orders keep us alive. Enough said.",
+          "bond_delta": 3,
+          "morale_delta": 5
+        }
+      ]
+    },
+    "4": {
+      "rank_label": "RANK 4 // VANGUARD CONFIDANT",
+      "prompt": "Encrypted priority line opens without delay.",
+      "choices": [
+        {
+          "label": "Share the next Theater offensive objective.",
+          "reply": "Say the word and I'll lead the breach myself. Iron Ridge flies under one banner.",
+          "bond_delta": 3,
+          "morale_delta": 8
+        },
+        {
+          "label": "Check on pilot fatigue and trauma recovery.",
+          "reply": "Doc cleared my vitals an hour ago. Thanks for checking in instead of treating us like expendable hulls.",
+          "bond_delta": 3,
+          "morale_delta": 9
+        }
+      ]
+    },
+    "5": {
+      "rank_label": "RANK 5 // SWORN ACE PARTNER",
+      "prompt": "Direct Core-to-Cockpit umbilical channel locked. Zero latency.",
+      "choices": [
+        {
+          "label": "Initiate Ace Resonance sync check.",
+          "reply": "Neural telemetry is green across the board, Boss. Behind the glass or in the trench, we finish this war together.",
+          "bond_delta": 3,
+          "morale_delta": 10
+        },
+        {
+          "label": "Grant full tactical autonomy on the next sortie.",
+          "reply": "You trust me with the point slot? Watch me turn their Ace squadron into scrap.",
+          "bond_delta": 2,
+          "morale_delta": 10
+        }
+      ]
+    }
+  },
+  "ace_intercom_packs": {
+    "pilot_terran_cole": {
+      "callsign": "Breaker",
+      "greeting": "Lt. Cole on Annex Channel 2. Reactor's warm and my armor plates are bolted tight.",
+      "sortie_debrief": "Last engagement proved our heavy line holds. Keep feeding me fresh ERA bricks and I'll break any wall.",
+      "alloy_reaction": "That new Crucible melt feels denser in the pauldrons--took a 120mm graze without flinching.",
+      "mech_reaction": "This chassis handles like a proper Coalition trench-buster. Good call assigning me here."
+    },
+    "pilot_syndicate_nadia": {
+      "callsign": "Spark",
+      "greeting": "Spark here! Did you wire the intercom from the Core again, Boss? Voice sounds crisp today.",
+      "sortie_debrief": "Dodged three missiles by a vernier's hair last sortie. Give me a fast wingman and we'll dance circles around them.",
+      "alloy_reaction": "Whoa, this new alloy shaves real tonnage off my thrusters! Feels like flying in zero-G.",
+      "mech_reaction": "Tight response curve on this frame's servos--I can snap-turn before their radar locks."
+    },
+    "pilot_colony_sorren": {
+      "callsign": "Ghost",
+      "greeting": "Ghost checking in from Annex Bay 4. Zero radar emissions, intercom masked.",
+      "sortie_debrief": "Clean long-range picks on the last drop. They never spotted the firing line until their cores vented.",
+      "alloy_reaction": "Low-sheen matte finish on this batch cuts sensor glint by half. Perfect for ambush work.",
+      "mech_reaction": "Good stabilizer balance on this chassis. Long-barrel optics hold dead steady."
+    },
+    "pilot_zaibatsu_null07": {
+      "callsign": "Null-07",
+      "greeting": "Unit Null-07 online. Acoustic link verified through 1.2 meters of Core bulkhead.",
+      "sortie_debrief": "Combat telemetry archived. Enemy reaction latency lagged 180ms behind our Twin Attack sync.",
+      "alloy_reaction": "Crucible lattice purity is within 0.4% of Zaibatsu masterwork tolerances. Acceptable.",
+      "mech_reaction": "Actuator bus aligns cleanly with my neural cadence. Zero phantom feedback."
+    },
+    "pilot_syndicate_jackal": {
+      "callsign": "Jackal",
+      "greeting": "Heh--from a Brig speaker box to a priority comms line. You've got nerve, Boss.",
+      "sortie_debrief": "Left nothing but scorched hulls behind us. Next time let me off the leash a turn sooner.",
+      "alloy_reaction": "Tougher than Syndicate surplus, I'll give your Forge that. Sparks right off the knuckles.",
+      "mech_reaction": "Mean frame. Built for up-close wreckage, just my style."
+    },
+    "pilot_colony_elysium_zero": {
+      "callsign": "Elysium",
+      "greeting": "Ace-01 Elysium reporting. L-5 flight telemetry synced to your command cradle.",
+      "sortie_debrief": "Precision strikes cleared the orbital corridor ahead of schedule. Ready for the next vector.",
+      "alloy_reaction": "The specular sheen on this alloy holds clean even under particle fire. Exemplary smithing.",
+      "mech_reaction": "High-output vernier response matches my Colony interceptor doctrine."
+    },
+    "pilot_syndicate_apex_chimera_dread": {
+      "callsign": "Wreckage",
+      "greeting": "Torval on the horn. If the Core glass ever cracks, Boss, I'm buying you a real drink.",
+      "sortie_debrief": "Crushed their point armor like tin cans. Salvage crew's gonna need two barges.",
+      "alloy_reaction": "Heavy, mean, and ugly--just how good armor ought to be.",
+      "mech_reaction": "This rig's got enough hydraulic punch to tear a turret ring off."
+    },
+    "pilot_indep_transhuman_nomad_jin": {
+      "callsign": "Nomad",
+      "greeting": "Jin here. Strange feeling, taking orders from a ghost behind frosted steel.",
+      "sortie_debrief": "Flowed right through their sensor net. Our Duo link felt almost telepathic out there.",
+      "alloy_reaction": "Harmonic resonance in this Crucible blend is unusually calm. Like pre-war Ares-V stock.",
+      "mech_reaction": "Agile, balanced, no wasted mass. A true duelist's frame."
+    }
+  },
+  "doctrine_fallbacks": {
+    "BREACHER": {
+      "greeting": "Breacher unit on Annex line. Shield servos primed and ready to lead the push.",
+      "sortie_debrief": "Took the brunt of their salvo so the backline could line up clean shots.",
+      "alloy_reaction": "Extra plate density from the Crucible makes a real difference when taking point.",
+      "mech_reaction": "Solid, grounded chassis--built to eat flak and keep advancing."
+    },
+    "SNIPER": {
+      "greeting": "Overwatch sniper reporting via Annex intercom. Optics calibrated.",
+      "sortie_debrief": "Picked off their support rigs before they ever closed to rifle range.",
+      "alloy_reaction": "Thermal stability on this alloy keeps barrel warp near zero.",
+      "mech_reaction": "Steady firing stance on this frame. Every shot lands on mark."
+    },
+    "INTERCEPTOR": {
+      "greeting": "Interceptor wing online. Thruster nozzles cleared and fueled.",
+      "sortie_debrief": "Flanked their rear arc and forced two squadrons to break formation.",
+      "alloy_reaction": "Lighter frame weight lets us squeeze an extra burst out of every turn.",
+      "mech_reaction": "Responsive verniers--turns on a dime in tight corridors."
+    },
+    "EW_SPECIALIST": {
+      "greeting": "EW Specialist on encrypted channel. Jamming pods and sensor pings green.",
+      "sortie_debrief": "Blinded their targeting arrays right before our main strike landed.",
+      "alloy_reaction": "Low-signature coating helps mask our forward radar emitters.",
+      "mech_reaction": "Plenty of reactor headroom for continuous EW sweeps."
+    },
+    "COMMANDER": {
+      "greeting": "Squadron Officer reporting in. Telemetry links across all friendly frames are stable.",
+      "sortie_debrief": "Squad discipline held firm under heavy fire. Ready to coordinate the next drop.",
+      "alloy_reaction": "Standardizing this alloy across the lance will pay dividends in endurance.",
+      "mech_reaction": "Command-grade comms array on this chassis keeps the whole wing synchronized."
+    }
+  }
+}

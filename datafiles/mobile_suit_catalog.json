@@ -21,7 +21,13 @@
     "alloy_type": "alloy_vanguard_comp",
     "sprite_asset": "spr_ms_ironclad_idle",
     "manufacturing_lore": "Forged in the subterranean automated foundries of Lake Baikal. The Ironclad was Earth's direct answer to colonial mobility\u2014a thick slab of cast tungsten-carbide built around an unyielding hydraulic skeleton. While lacking the vernier agility of Spacenoid machines, its drum-fed 120mm cannon can crack asteroid armor at range, and its heavy telescoping demolition mace crushes mobile suit cockpits in trench melees.",
-    "battlefield_reputation": "Mercenaries call it 'The Cast-Iron Stove' because the unbuffered reactor radiates brutal cockpit heat during prolonged engagements. Terran grunts swear by it: 'It won't win a dance contest, but it will walk through an artillery strike and cave in an enemy's chest.'"
+    "battlefield_reputation": "Mercenaries call it 'The Cast-Iron Stove' because the unbuffered reactor radiates brutal cockpit heat during prolonged engagements. Terran grunts swear by it: 'It won't win a dance contest, but it will walk through an artillery strike and cave in an enemy's chest.'",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_terran_centurion_02": {
     "id": "ms_terran_centurion_02",
@@ -45,7 +51,13 @@
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_centurion_idle",
     "manufacturing_lore": "Engineered for rapid urban breaches and pressurized dome suppression. Vanguard Heavy Industries stripped all extraneous ballistic racks in favor of an arm-braced 35mm rotary chain vulcan and an oversized adamantine scutum shield. Housed along the inner edge of the shield is a superheated thermal gladius that draws directly from the suit's primary reactor core.",
-    "battlefield_reputation": "Feared by colonial militia garrisons. The sight of a Centurion sprinting through defensive barricades behind its tower shield\u2014vulcan screaming at 3,000 rounds per minute before driving a glowing thermal gladius through a reactor hatch\u2014has broken the morale of entire defensive platoons."
+    "battlefield_reputation": "Feared by colonial militia garrisons. The sight of a Centurion sprinting through defensive barricades behind its tower shield\u2014vulcan screaming at 3,000 rounds per minute before driving a glowing thermal gladius through a reactor hatch\u2014has broken the morale of entire defensive platoons.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_vulcan_01",
+      "melee": "wp_thermal_gladius",
+      "defense": "sld_composite_tower"
+    }
   },
   "ms_terran_ballista_04": {
     "id": "ms_terran_ballista_04",
@@ -69,7 +81,13 @@
     "alloy_type": "alloy_tungsten_carbide",
     "sprite_asset": "spr_ms_ballista_idle",
     "manufacturing_lore": "A brutal tracked platform derived from pre-war self-propelled heavy artillery. Rather than waste credits on delicate bipedal leg actuators, Terran Heavy Industries placed a reinforced armored turret onto heavy caterpillar tracks, mounting twin 180mm rifled howitzers capable of lobbing high-explosive ordnance over five kilometers.",
-    "battlefield_reputation": "Veteran artillery crews boast that a Ballista battery doesn't need to see the enemy to bury them. The twin 180mm recoil shocks are so violent that pilot crews must wear pneumatic blast harnesses to prevent spinal trauma."
+    "battlefield_reputation": "Veteran artillery crews boast that a Ballista battery doesn't need to see the enemy to bury them. The twin 180mm recoil shocks are so violent that pilot crews must wear pneumatic blast harnesses to prevent spinal trauma.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_terran_trenchcoat_09": {
     "id": "ms_terran_trenchcoat_09",
@@ -93,7 +111,13 @@
     "alloy_type": "alloy_vanguard_comp",
     "sprite_asset": "spr_ms_trenchcoat_idle",
     "manufacturing_lore": "Designed specifically for subterranean trench fighting across lunar mining redoubts. The suit features distinctive layered armor skirts that protect its hydraulic hip joints from shrapnel. Armed with a heavy drum-fed combat shotgun firing solid tungsten sabot slugs, it clears fortified corridors in seconds.",
-    "battlefield_reputation": "Known among trench infantry as 'The Sledge.' Mercenaries consider the Trenchcoat an ugly, slow beast, but in tight mining tunnels where radar is jammed and ranges drop to ten meters, its shotgun and pneumatic mattock are lethal."
+    "battlefield_reputation": "Known among trench infantry as 'The Sledge.' Mercenaries consider the Trenchcoat an ugly, slow beast, but in tight mining tunnels where radar is jammed and ranges drop to ten meters, its shotgun and pneumatic mattock are lethal.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_terran_siegebreaker_01": {
     "id": "ms_terran_siegebreaker_01",
@@ -117,7 +141,13 @@
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_siegebreaker_anchor",
     "manufacturing_lore": "The absolute pinnacle of Terran brute-force doctrine. The Siegebreaker is an armored fortress on quad tracks, mounting twin naval-caliber 280mm smoothbore cannons. When its hydraulic anchor spades bite into bedrock, it can fire seismic bunker-penetrating shells capable of collapsing subterranean military complexes.",
-    "battlefield_reputation": "Pilots joke that the Siegebreaker doesn't maneuver; the planet simply rotates underneath it. When its twin 280mm cannons fire in tandem, the seismic shockwave can be registered on seismographs fifty kilometers away."
+    "battlefield_reputation": "Pilots joke that the Siegebreaker doesn't maneuver; the planet simply rotates underneath it. When its twin 280mm cannons fire in tandem, the seismic shockwave can be registered on seismographs fifty kilometers away.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_vulcan_01",
+      "melee": "wp_thermal_gladius",
+      "defense": "sld_composite_tower"
+    }
   },
   "ms_terran_titan_04": {
     "id": "ms_terran_titan_04",
@@ -141,7 +171,13 @@
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_titan_proto",
     "manufacturing_lore": "A gargantuan dreadnought prototype produced in absolute secrecy at the Lake Baikal High-Tech Foundry. The Titan Prime integrates an experimental magnetic linear accelerator capable of firing 320mm hyper-dense tungsten flechettes at Mach 9. Its massive frame requires dual interconnected fusion reactors to power its motive systems and magnetic barrier.",
-    "battlefield_reputation": "The undisputed king of the Terran battle line. Witnessing a Titan Prime march onto the battlefield is like watching an armored mountain advance. Enemy pilots report that even glancing hits from its thermal breaker maul can shear a mobile suit's torso entirely off its hip ring."
+    "battlefield_reputation": "The undisputed king of the Terran battle line. Witnessing a Titan Prime march onto the battlefield is like watching an armored mountain advance. Enemy pilots report that even glancing hits from its thermal breaker maul can shear a mobile suit's torso entirely off its hip ring.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_vulcan_01",
+      "melee": "wp_thermal_gladius",
+      "defense": "sld_composite_tower"
+    }
   },
   "ms_colony_aether_01": {
     "id": "ms_colony_aether_01",
@@ -165,7 +201,13 @@
     "alloy_type": "alloy_aerosteel_flux",
     "sprite_asset": "spr_ms_aether_idle",
     "manufacturing_lore": "The revolutionary machine that proved Spacenoid engineering superiority. Designed by Astraea Orbital Dynamics and powered by Jovian magnetic-confinement reactors, the Aether pioneered mass-produced particle beam weaponry. Its signature Cherenkov blue thruster pack gives it unmatched three-dimensional acceleration in zero-G.",
-    "battlefield_reputation": "Terran pilots dread the sight of the Aether's glowing blue thruster plumes. In open vacuum, its high-output beam rifle can burn through the heaviest cast-iron armor before Terran kinetic cannons can even achieve fire-control lock."
+    "battlefield_reputation": "Terran pilots dread the sight of the Aether's glowing blue thruster plumes. In open vacuum, its high-output beam rifle can burn through the heaviest cast-iron armor before Terran kinetic cannons can even achieve fire-control lock.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_beam_carbine",
+      "melee": "wp_vibro_blade",
+      "defense": "sld_em_deflector"
+    }
   },
   "ms_colony_kepler_02": {
     "id": "ms_colony_kepler_02",
@@ -189,7 +231,13 @@
     "alloy_type": "alloy_titanium_aluminide",
     "sprite_asset": "spr_ms_kepler_idle",
     "manufacturing_lore": "Engineered for perimeter patrol around orbital solar arrays and deep-space listening posts. The Kepler combines high-efficiency hover thrusters with an extreme-range particle sniper rifle equipped with multi-spectral telemetry sensors. It can power down non-essential systems to drift undetected among asteroid clusters.",
-    "battlefield_reputation": "Known as 'The Ghost of Jovian Orbit.' Terran convoy commanders have lost escort frigates without ever seeing the attacker\u2014just a flash of coherent blue light cutting across twenty kilometers of vacuum."
+    "battlefield_reputation": "Known as 'The Ghost of Jovian Orbit.' Terran convoy commanders have lost escort frigates without ever seeing the attacker\u2014just a flash of coherent blue light cutting across twenty kilometers of vacuum.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_colony_sylph_01": {
     "id": "ms_colony_sylph_01",
@@ -213,7 +261,13 @@
     "alloy_type": "alloy_titanium_aluminide",
     "sprite_asset": "spr_ms_zephyr_idle",
     "manufacturing_lore": "A lightweight interceptor designed to scramble from orbital colony bays on short notice. To achieve extreme thrust-to-weight ratios, Astraea Orbital Dynamics pared armor down to the absolute minimum, equipping the Sylph with a high-cadence pulse beam spray gun that blankets incoming missile swarms and enemy strike craft in coherent energy.",
-    "battlefield_reputation": "Colonial rookie pilots call it 'The Mosquito.' Fast, buzzing, and lethal in swarms. While a single direct hit from a 120mm solid cannon will shatter its titanium-aluminide frame, hitting a Sylph in full evasive burn is nearly impossible for conventional gunners."
+    "battlefield_reputation": "Colonial rookie pilots call it 'The Mosquito.' Fast, buzzing, and lethal in swarms. While a single direct hit from a 120mm solid cannon will shatter its titanium-aluminide frame, hitting a Sylph in full evasive burn is nearly impossible for conventional gunners.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_colony_cassian_custom": {
     "id": "ms_colony_cassian_custom",
@@ -237,7 +291,13 @@
     "alloy_type": "alloy_aerosteel_flux",
     "sprite_asset": "spr_ms_cassian_custom_idle",
     "manufacturing_lore": "The personal war machine of Colonial Squadron Commander Cassian Vance. Finished in porcelain white with hand-beaten gold trim, this custom Aether has had its reactor governor completely removed. It mounts a custom long-beam carbine tuned for rapid semi-automatic fire, and twin hip-mounted plasma sabers tuned to crimson intensity.",
-    "battlefield_reputation": "A legendary symbol of Spacenoid independence. Enemy pilots claim that when Cassian's suit enters a sector, the sky lights up with afterimages. His signature tactic\u2014feinting past defensive fire before bifurcating an enemy suit with twin plasma sabers\u2014is taught in colonial flight academies."
+    "battlefield_reputation": "A legendary symbol of Spacenoid independence. Enemy pilots claim that when Cassian's suit enters a sector, the sky lights up with afterimages. His signature tactic\u2014feinting past defensive fire before bifurcating an enemy suit with twin plasma sabers\u2014is taught in colonial flight academies.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_beam_carbine",
+      "melee": "wp_vibro_blade",
+      "defense": "sld_em_deflector"
+    }
   },
   "ms_colony_oberon_08": {
     "id": "ms_colony_oberon_08",
@@ -261,7 +321,13 @@
     "alloy_type": "alloy_aerosteel_flux",
     "sprite_asset": "spr_ms_oberon_idle",
     "manufacturing_lore": "Unlike the lightweight skirmishers of the early colony wars, the Oberon was built for disciplined line combat and capital ship defense. Equipped with a heavy hexagonal tower shield housing an active magnetic deflection generator, it can advance through full warship salvos while charging its devastating dual-phase beam lance.",
-    "battlefield_reputation": "Referred to by Terran tacticians as 'The Spacenoid Knight.' An Oberon anchored at a jump-gate or carrier dock acts as an immovable bastion. Its thermal estoc can pierce straight through armored cruiser bridges in boarding skirmishes."
+    "battlefield_reputation": "Referred to by Terran tacticians as 'The Spacenoid Knight.' An Oberon anchored at a jump-gate or carrier dock acts as an immovable bastion. Its thermal estoc can pierce straight through armored cruiser bridges in boarding skirmishes.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_beam_carbine",
+      "melee": "wp_vibro_blade",
+      "defense": "sld_em_deflector"
+    }
   },
   "ms_colony_chronos_01": {
     "id": "ms_colony_chronos_01",
@@ -285,7 +351,13 @@
     "alloy_type": "alloy_hyperion_matrix",
     "sprite_asset": "spr_ms_chronos_idle",
     "manufacturing_lore": "Constructed inside the classified research docks of the Jovian Trojans. The Chronos Sovereign utilizes an experimental tachyon-resonance reactor that bends localized spatial tensors. It deploys floating tachyon halo funnels that unleash coordinated all-range particle strikes while the main chassis wields twin heavy beam claymores.",
-    "battlefield_reputation": "Regarded as a god-machine among Spacenoids and a nightmare among Terran generals. Surviving sensor logs describe the Chronos flickering out of existence and reappearing behind defensive squadrons, annihilating entire lances before point-defense guns can acquire lock."
+    "battlefield_reputation": "Regarded as a god-machine among Spacenoids and a nightmare among Terran generals. Surviving sensor logs describe the Chronos flickering out of existence and reappearing behind defensive squadrons, annihilating entire lances before point-defense guns can acquire lock.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_beam_02",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_em_deflector"
+    }
   },
   "ms_syndicate_scrapper_01": {
     "id": "ms_syndicate_scrapper_01",
@@ -309,7 +381,13 @@
     "alloy_type": "alloy_scraptitanium",
     "sprite_asset": "spr_ms_vandal_idle",
     "manufacturing_lore": "Cobbled together from decommissioned mining rigs, cargo skiffs, and battle wreckage in the lawless asteroid belt. The Scrapper carries a crude 105mm smoothbore gun firing canisters packed with metal shrapnel and industrial bolts. Its right arm mounts a high-torque rotary diamond saw originally built to cut iron asteroids.",
-    "battlefield_reputation": "Scorned by regular military officers until they have to fight one in an asteroid maze. Scrapper pilots hide behind floating ore piles with cold engines, cutting magnetic clamps into passing cargo transports and tearing open bulkheads with their rock saws."
+    "battlefield_reputation": "Scorned by regular military officers until they have to fight one in an asteroid maze. Scrapper pilots hide behind floating ore piles with cold engines, cutting magnetic clamps into passing cargo transports and tearing open bulkheads with their rock saws.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_syndicate_bloodhound_06": {
     "id": "ms_syndicate_bloodhound_06",
@@ -333,7 +411,13 @@
     "alloy_type": "alloy_scraptitanium",
     "sprite_asset": "spr_ms_bloodhound_idle",
     "manufacturing_lore": "Fitted with over-tuned wheeled roller servos in its feet, the Bloodhound skates across asteroid surfaces at surprising speeds. Its signature weapon is a high-tensile magnetic harpoon cannon. Once the barbed spear embeds in an enemy's hull, an industrial winch drags the struggling victim directly into the path of its manganese claw.",
-    "battlefield_reputation": "A terrifying pack hunter. Piratical clans operate Bloodhounds in trios: one anchors the target with harpoon cables, while the other two converge from the flanks to dismantle the captured suit with crushing claws."
+    "battlefield_reputation": "A terrifying pack hunter. Piratical clans operate Bloodhounds in trios: one anchors the target with harpoon cables, while the other two converge from the flanks to dismantle the captured suit with crushing claws.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_syndicate_hyena_12": {
     "id": "ms_syndicate_hyena_12",
@@ -357,7 +441,13 @@
     "alloy_type": "alloy_scraptitanium",
     "sprite_asset": "spr_ms_hyena_idle",
     "manufacturing_lore": "The most widely produced combat suit across the Rust Syndicate. Built upon salvaged Terran and Colonial frames, the Hyena mounts dual welded armor mantlets and a salvaged 90mm machine gun. In close combat, it ignites an induction-heated manganese cleaver capable of shearing through hardened alloy seams.",
-    "battlefield_reputation": "Ruthless and relentless. Mercenaries describe fighting Hyenas as surviving a pack of rabid wolves. If a pilot hesitates for even a second, the Hyena will charge straight through defensive fire to hack off limbs with its superheated chopper."
+    "battlefield_reputation": "Ruthless and relentless. Mercenaries describe fighting Hyenas as surviving a pack of rabid wolves. If a pilot hesitates for even a second, the Hyena will charge straight through defensive fire to hack off limbs with its superheated chopper.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_syndicate_marauder_02": {
     "id": "ms_syndicate_marauder_02",
@@ -381,7 +471,13 @@
     "alloy_type": "alloy_scraptitanium",
     "sprite_asset": "spr_ms_marauder_idle",
     "manufacturing_lore": "An armored behemoth designed for head-on assaults against fortified orbital stations. Wrapped in salvaged rebar and roll-cage armor, the Marauder carries a torso-mounted slag mortar that hurls pressurized canisters of molten industrial waste, melting defensive viewports and blinding optical sensors before closing in with dual demolition pincers.",
-    "battlefield_reputation": "Terran garrison commanders hate the Marauder. The suit emits thick black smoke from crude diesel-fusion burners, soaking up machine gun fire like a sponge while lobbing incendiary slag into fortified firing slits."
+    "battlefield_reputation": "Terran garrison commanders hate the Marauder. The suit emits thick black smoke from crude diesel-fusion burners, soaking up machine gun fire like a sponge while lobbing incendiary slag into fortified firing slits.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_starter_mg_90",
+      "melee": "wp_heat_hawk",
+      "defense": "sld_ballistic_buckler"
+    }
   },
   "ms_syndicate_gorgon_04": {
     "id": "ms_syndicate_gorgon_04",
@@ -405,7 +501,13 @@
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_gorgon_idle",
     "manufacturing_lore": "Constructed from the armored bows of destroyed mineral freighters, the Gorgon has no visible external joints\u2014all hydraulic lines are sealed within a massive domed carapace. It is built to latch onto enemy starships, fire pneumatic tungsten spikes to anchor itself, and crush pressurized hulls with industrial hydraulic vices.",
-    "battlefield_reputation": "Colonial captains consider the Gorgon an omen of doom. Once a Gorgon attaches itself to a vessel's hull, point-defense cannons cannot depress enough to target it, leaving the crew listening in terror to the sound of hull steel groaning under its crush vices."
+    "battlefield_reputation": "Colonial captains consider the Gorgon an omen of doom. Once a Gorgon attaches itself to a vessel's hull, point-defense cannons cannot depress enough to target it, leaving the crew listening in terror to the sound of hull steel groaning under its crush vices.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_vulcan_01",
+      "melee": "wp_thermal_gladius",
+      "defense": "sld_composite_tower"
+    }
   },
   "ms_syndicate_iron_reaver_09": {
     "id": "ms_syndicate_iron_reaver_09",
@@ -429,7 +531,13 @@
     "alloy_type": "alloy_adamantine_carbide",
     "sprite_asset": "spr_ms_iron_reaver_idle",
     "manufacturing_lore": "The flagship war machine of the Syndicate Warlord Council. Assembled by welding multiple warship armor belts around an overpowered naval reactor, the Iron Reaver carries a 210mm naval broadside cannon salvaged from a sunken cruiser. Four industrial smelting furnaces vent glowing cinders and smoke from its back.",
-    "battlefield_reputation": "A walking apocalypse in the asteroid belt. The Iron Reaver's single naval cannon shot can tear an Ironclad in half, while its massive spiked battering shield can flatten defensive emplacements and vehicles under pure kinetic mass."
+    "battlefield_reputation": "A walking apocalypse in the asteroid belt. The Iron Reaver's single naval cannon shot can tear an Ironclad in half, while its massive spiked battering shield can flatten defensive emplacements and vehicles under pure kinetic mass.",
+    "entry_choreography": "EARLY_GROUND",
+    "paired_weapon_ids": {
+      "primary": "wp_vulcan_01",
+      "melee": "wp_thermal_gladius",
+      "defense": "sld_composite_tower"
+    }
   },
   "ms_zaibatsu_kage_07": {
     "id": "ms_zaibatsu_kage_07",
@@ -453,7 +561,13 @@
     "alloy_type": "alloy_tachyon_superalloy",
     "sprite_asset": "spr_ms_kage_idle",
     "manufacturing_lore": "Created for Zaibatsu corporate wet-work and clandestine sabotage behind enemy battle lines. Coated in light-bending meta-material ceramics, the Kage operates with near-zero radar and thermal signatures. Its pneumatic needle pistol fires solid sabot darts silently, eliminating sentries before security klaxons sound.",
-    "battlefield_reputation": "Known in corporate intelligence files as 'The Shadow.' Mercenary guards fear the quiet click of a Kage slipping through an airlock. By the time its vibro-tanto severs a mobile suit's central power conduit, the Kage is already cloaked and vanishing into the darkness."
+    "battlefield_reputation": "Known in corporate intelligence files as 'The Shadow.' Mercenary guards fear the quiet click of a Kage slipping through an airlock. By the time its vibro-tanto severs a mobile suit's central power conduit, the Kage is already cloaked and vanishing into the darkness.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_tachyon_05",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_fortress_barrier"
+    }
   },
   "ms_zaibatsu_tessen_09": {
     "id": "ms_zaibatsu_tessen_09",
@@ -477,7 +591,13 @@
     "alloy_type": "alloy_tachyon_superalloy",
     "sprite_asset": "spr_ms_tessen_idle",
     "manufacturing_lore": "An exotic electronic warfare unit inspired by classical Japanese war-fans. The Tessen carries twin deployable monofilament fans that can open into microwave-reflecting shields or slice through hydraulic armor joints in close quarters. Its arm emitter projects focused EMP pulses that reboot enemy targeting computers.",
-    "battlefield_reputation": "Frustrating and disorienting to fight. Gunner crews firing on a Tessen find their fire-control HUDs scrambled with false ghost signals, only for the Tessen to glide into melee range and sever weapon power cables with a flick of its monofilament fan."
+    "battlefield_reputation": "Frustrating and disorienting to fight. Gunner crews firing on a Tessen find their fire-control HUDs scrambled with false ghost signals, only for the Tessen to glide into melee range and sever weapon power cables with a flick of its monofilament fan.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_tachyon_05",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_fortress_barrier"
+    }
   },
   "ms_zaibatsu_muramasa_03": {
     "id": "ms_zaibatsu_muramasa_03",
@@ -501,7 +621,13 @@
     "alloy_type": "alloy_tachyon_superalloy",
     "sprite_asset": "spr_ms_muramasa_idle",
     "manufacturing_lore": "The supreme dueling machine of the Zaibatsu security forces. Driven by direct pilot neural-shunts, the Muramasa can execute complex sword katas with blinding hydraulic speed. Its primary blade is a monomolecular tachyon katana forged with a microscopic cutting edge vibrating at gigahertz frequencies.",
-    "battlefield_reputation": "Piloted exclusively by cybernetically enhanced samurai aces. A Muramasa duel is over in seconds: a burst of acceleration, a flashing silver crescent in the dark, and an opposing mobile suit sheared cleanly in two from shoulder to hip."
+    "battlefield_reputation": "Piloted exclusively by cybernetically enhanced samurai aces. A Muramasa duel is over in seconds: a burst of acceleration, a flashing silver crescent in the dark, and an opposing mobile suit sheared cleanly in two from shoulder to hip.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_tachyon_05",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_fortress_barrier"
+    }
   },
   "ms_zaibatsu_takahashi_custom": {
     "id": "ms_zaibatsu_takahashi_custom",
@@ -525,7 +651,13 @@
     "alloy_type": "alloy_tachyon_superalloy",
     "sprite_asset": "spr_ms_takahashi_custom_idle",
     "manufacturing_lore": "Crafted exclusively for CEO Lord Takahashi. Embellished with an imperial gold kabuto crescent crest and winged sashimono blade sensor antennae, this suit is equipped with twin masterwork tachyon swords (katana and wakizashi). Its reactor is hand-balanced for instant torque response.",
-    "battlefield_reputation": "Regarded with awe and dread across Sol. When Lord Takahashi takes the field personally, corporate stock values shift on the galactic exchange. His twin-blade combat choreography is so precise it has never suffered a single blade-parry deflection."
+    "battlefield_reputation": "Regarded with awe and dread across Sol. When Lord Takahashi takes the field personally, corporate stock values shift on the galactic exchange. His twin-blade combat choreography is so precise it has never suffered a single blade-parry deflection.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_tachyon_05",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_fortress_barrier"
+    }
   },
   "ms_zaibatsu_kamaitachi_03": {
     "id": "ms_zaibatsu_kamaitachi_03",
@@ -549,7 +681,13 @@
     "alloy_type": "alloy_tachyon_superalloy",
     "sprite_asset": "spr_ms_kamaitachi_idle",
     "manufacturing_lore": "A radical reverse-joint aerodynamic frame named after the mythical wind-scythe beast. Designed for high-speed atmospheric dives and low-orbit strafing runs, the Kamaitachi carries dual forearm plasma lances and wings lined with curved scythe blades that slash passing targets during supersonic flybys.",
-    "battlefield_reputation": "A terrifying predator in planetary skies. Ground forces only hear a screeching sonic boom before mobile suits are decapitated by its scythe wing passes. Anti-air batteries struggle to track its radical erratic jinks."
+    "battlefield_reputation": "A terrifying predator in planetary skies. Ground forces only hear a screeching sonic boom before mobile suits are decapitated by its scythe wing passes. Anti-air batteries struggle to track its radical erratic jinks.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_tachyon_05",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_fortress_barrier"
+    }
   },
   "ms_zaibatsu_ronin_04": {
     "id": "ms_zaibatsu_ronin_04",
@@ -573,6 +711,12 @@
     "alloy_type": "alloy_tachyon_superalloy",
     "sprite_asset": "spr_ms_ronin_idle",
     "manufacturing_lore": "The absolute pinnacle of Zaibatsu cybernetic military engineering. Built for high-priority corporate liquidations, the Ronin Master wields two massive monomolecular executioner nodachi swords capable of slicing through heavy warship bulkheads. Nanomachine skin coatings constantly repair superficial surface damage during combat.",
-    "battlefield_reputation": "When a Ronin Master is sighted on the battlefield, surrender is the only logical choice. Corporate rumors whisper that these units are piloted by the preserved neural patterns of legendary duelists directly hardwired into the machine's central processing core."
+    "battlefield_reputation": "When a Ronin Master is sighted on the battlefield, surrender is the only logical choice. Corporate rumors whisper that these units are piloted by the preserved neural patterns of legendary duelists directly hardwired into the machine's central processing core.",
+    "entry_choreography": "ADVANCED_FLIGHT",
+    "paired_weapon_ids": {
+      "primary": "wp_tachyon_05",
+      "melee": "wp_beam_saber_cherenkov",
+      "defense": "sld_fortress_barrier"
+    }
   }
 }

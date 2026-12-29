@@ -137,7 +137,10 @@
         "captured_brig": "Put me in irons if you must. Every Terran battery in high orbit still has my authorization codes.",
         "recruited_former_rival": "Understand me, Commander: I serve the survival of Earth, not your ledger. Point my cannons at the real threats.",
         "ace_skill_cutin": "This sector is forfeit. Orbital batteries, fire for effect on my transponder!"
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "COMMAND_HELM_SALUTE",
+      "entry_bark": "Hold the line! Coalition iron does not yield an inch of orbital dust!"
     },
     {
       "id": "char_terran_sterling",
@@ -498,7 +501,10 @@
         "captured_brig": "Check the rivets on your brig door, kid. I drafted the specs for Terran detention bulkheads twenty years ago.",
         "recruited_former_rival": "If you want me on your flank, give me sandbags, heavy shells, and an enemy stupid enough to charge.",
         "ace_skill_cutin": "Anchor the treads and lock the bulkhead! Not one splinter crosses this trench!"
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "CLOSEUP_VISOR_GLARE",
+      "entry_bark": "Breach protocols active! Bring the heavy cannons forward and crush their flank!"
     },
     {
       "id": "char_terran_oconnor",
@@ -694,7 +700,10 @@
         "captured_brig": "My rookies made it off-grid before you boxed me in. That makes today a win in my logbook.",
         "recruited_former_rival": "You fight hard and you don't waste pilots. Give me a front-row slot and I'll keep your flank alive.",
         "ace_skill_cutin": "Form up behind my shield! Nobody on this squad dies while I can still pull a trigger!"
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "CLOSEUP_VISOR_GLARE",
+      "entry_bark": "Breaker moving to point! Lock shields and watch my muzzle flash!"
     },
     {
       "id": "pilot_terran_rostova",
@@ -3827,7 +3836,10 @@
         "captured_brig": "Treat my captured wingmen according to orbital convention, and you will have no trouble from me.",
         "recruited_former_rival": "If your company truly fights to end needless carnage, the Silver Falcon will fly under your pennant.",
         "ace_skill_cutin": "Full verniers, Silver Wing! Strike cleanly and break their formation before they can blink!"
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "COMMAND_HELM_SALUTE",
+      "entry_bark": "Vernier burn at maximum! Show Earth what L-5 zero-G discipline looks like!"
     },
     {
       "id": "char_colony_lyra",
@@ -4176,7 +4188,10 @@
         "captured_brig": "An admiral does not beg mercenaries for favors. Keep your rations and stay out of my cell.",
         "recruited_former_rival": "Discipline keeps pilots breathing in zero-G. Follow my fleet signals and I will bring your lance home.",
         "ace_skill_cutin": "All escort decks, synchronize firing arcs! Let the Starlight Vanguard sweep this sector clean!"
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "COMMAND_HELM_SALUTE",
+      "entry_bark": "Interceptor wing, tighten formation! Clean orbital sweep on my mark!"
     },
     {
       "id": "char_colony_finch",
@@ -4378,7 +4393,10 @@
         "captured_brig": "My OCM-09's stealth baffles are wiped. All you'll get from me is my rank and serial.",
         "recruited_former_rival": "Keep civilians out of the crossfire and give me long-range capacitors. I'll drop their commanders before they spot us.",
         "ace_skill_cutin": "Capacitors peaked. One needle through the reactor core - nothing left to splash the civilians."
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "CLOSEUP_VISOR_GLARE",
+      "entry_bark": "Target acquired through solar glare. One shot, clean kill."
     },
     {
       "id": "pilot_colony_kira",
@@ -6608,7 +6626,10 @@
         "captured_brig": "Locking down my OCX-15 won't quiet the colonies. You only delayed the next ignition.",
         "recruited_former_rival": "You earned the right to fly beside the Crimson Comet. Just try not to choke on my particle wake.",
         "ace_skill_cutin": "Limiters off! Witness the red star of the Colonies tear through your gravity well!"
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "CYBER_OPTIC_LOCK",
+      "entry_bark": "Elysium entering combat airspace. All trajectory vectors locked."
     },
     {
       "id": "char_colony_dr_arundel",
@@ -7601,7 +7622,10 @@
         "captured_brig": "Name your ransom, darling. Every smuggler in the belt owes Rosalind Cruz a favor.",
         "recruited_former_rival": "You drive a mean bargain, Commander. Keep the salvage split fair and my boys will gut anyone you point at.",
         "ace_skill_cutin": "Strip their plating down to the bolts! Everything on this rock pays a docking tax to Depot 9!"
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "COMMAND_HELM_SALUTE",
+      "entry_bark": "Escrow's cleared, darling. Tear their shiny hulls apart for scrap!"
     },
     {
       "id": "char_syndicate_torval",
@@ -8082,7 +8106,10 @@
         "captured_brig": "Better weld the bars twice, tin-can. Give me a battery pack and a fork and I'll be out by breakfast.",
         "recruited_former_rival": "You let me keep the thermite rig and pay on time? Deal! Point me at the stiffest armor you've got.",
         "ace_skill_cutin": "Open the slag valves! Let's see how long your coolants last at three thousand degrees!"
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "BERSERKER_GRIN",
+      "entry_bark": "Spark coming in hot! Try keeping up with my verniers!"
     },
     {
       "id": "pilot_syndicate_jackal",
@@ -8207,7 +8234,10 @@
         "captured_brig": "Don't hand me back to Terran MPs. I'd rather eat an airlock than salute another Vance.",
         "recruited_former_rival": "Hey, as long as we're cracking Terran or Zaibatsu skulls and splitting the loot, the Jackal runs with your pack.",
         "ace_skill_cutin": "Hydraulic jaws at redline! Come feel what a stolen Terran prototype does up close!"
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "BERSERKER_GRIN",
+      "entry_bark": "Jackal off the leash! Let's see what your cockpit looks like inside!"
     },
     {
       "id": "pilot_syndicate_rico_cruz",
@@ -10331,7 +10361,10 @@
         "captured_brig": "Laugh while my servo-eye's powered down. Once the clan finds this ship, we'll saw it into deck plates.",
         "recruited_former_rival": "Hah! You cracked the Chimera fair and square. Pay my fuel bill and I'll tear your enemies into scrap.",
         "ace_skill_cutin": "Four sub-arms, four stolen railguns! Let the Chimera rip your cockpit out through the spine!"
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "BERSERKER_GRIN",
+      "entry_bark": "Wreckage rolling in! Nothing left standing when my treads stop!"
     },
     {
       "id": "char_syndicate_bartender_sal",
@@ -11296,7 +11329,10 @@
         "captured_brig": "Detaining an executive VP is a breach of three orbital trade charters. My legal division is already billing you.",
         "recruited_former_rival": "A pragmatic merger of assets. Supply my R&D bay with battle data and my ZX-22 will optimize your victory.",
         "ace_skill_cutin": "Broadcasting firmware revocation across your lance. Your obsolete rigs belong to the Zaibatsu now."
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "CYBER_OPTIC_LOCK",
+      "entry_bark": "Takahashi Custom deployed. Let us measure your hardware against Hyperion perfection."
     },
     {
       "id": "char_zaibatsu_vivienne",
@@ -11716,7 +11752,10 @@
         "captured_brig": "Charming accommodations. Before sunrise, your chief financier will ask why our ransom call was rejected.",
         "recruited_former_rival": "You understand leverage better than most generals. Keep my seat quiet and the Zaibatsu vaults will fund your war.",
         "ace_skill_cutin": "Your supply liens just cleared escrow. Cut their comms and watch the mercenaries turn on their paymaster!"
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "COMMAND_HELM_SALUTE",
+      "entry_bark": "Board directive authorized. Erase the rogue asset from sector telemetry."
     },
     {
       "id": "pilot_zaibatsu_null07",
@@ -11838,7 +11877,10 @@
         "captured_brig": "My temple ports are burning. Why haven't you wiped my memory buffer yet?",
         "recruited_former_rival": "You severed Renzo's remote kill-switch. My blade - and what's left of my mind - belong to your squad.",
         "ace_skill_cutin": "Synapse clock at zero nanoseconds. Your bullets are passing through yesterday's shadow."
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "CYBER_OPTIC_LOCK",
+      "entry_bark": "Null-07 neural link synchronized. Target elimination probability: ninety-nine percent."
     },
     {
       "id": "pilot_zaibatsu_maya",
@@ -15860,7 +15902,10 @@
         "captured_brig": "Keep your hands off my ghost sniper's neural bus. It only talks to my spine.",
         "recruited_former_rival": "You don't own me, and I don't take suicide orders. Pay my rate and I'll carve open any battle line you name.",
         "ace_skill_cutin": "Terran tungsten for the bone, Zaibatsu drive for the edge - one cut cleanly through your armor!"
-      }
+      },
+      "entry_choreography": "ADVANCED_FLIGHT",
+      "cutin_pose_tag": "CYBER_OPTIC_LOCK",
+      "entry_bark": "Nomad drifting onto vector. Let your blade speak louder than your politics."
     },
     {
       "id": "char_martian_node0",
@@ -15949,7 +15994,10 @@
         "captured_brig": "This shell is a single peripheral. You have incarcerated copper and porcelain while the Consensus watches.",
         "recruited_former_rival": "Your company's survival curve aligns with long-term Martian stability. THS-01 combat telemetry synchronized.",
         "ace_skill_cutin": "Entropy variance exceeds threshold. Engaging THS-01 phase barrier and purging hostile vectors."
-      }
+      },
+      "entry_choreography": "EARLY_GROUND",
+      "cutin_pose_tag": "CYBER_OPTIC_LOCK",
+      "entry_bark": "Consensus Node 0-Prime engaged. Commencing structural entropy purge."
     },
     {
       "id": "char_martian_commissar_kane",
