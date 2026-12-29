@@ -843,8 +843,26 @@
     },
     {
       "id": {
+        "name": "spr_cutin_jackal",
+        "path": "sprites/spr_cutin_jackal/spr_cutin_jackal.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_cutin_nadia",
         "path": "sprites/spr_cutin_nadia/spr_cutin_nadia.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_node0",
+        "path": "sprites/spr_cutin_node0/spr_cutin_node0.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_null07",
+        "path": "sprites/spr_cutin_null07/spr_cutin_null07.yy"
       }
     },
     {
@@ -857,6 +875,12 @@
       "id": {
         "name": "spr_cutin_sorren",
         "path": "sprites/spr_cutin_sorren/spr_cutin_sorren.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_torval",
+        "path": "sprites/spr_cutin_torval/spr_cutin_torval.yy"
       }
     },
     {
