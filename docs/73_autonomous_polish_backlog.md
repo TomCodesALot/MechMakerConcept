@@ -1,13 +1,13 @@
 # Document 73: Autonomous 3-Machine Polish Backlog & Ticket Queue
-**Version:** 1.0.0 (Created 2026-12-27 — Branch: `master` @ `ae4f587`)  
+**Version:** 1.1.0 (Updated 2026-12-29 — Branch: `milestone/active` | Confirmed Baseline: `master` @ `e0d6bb82`)  
 **Purpose:** Shared, conflict-free task board connecting **`[Machine-A]`** (GML/UI/Combat/QA), **`[Machine-B]`** (Visual Art/Sprites/Showcases), and **`[Machine-C]`** (Blind-Tester Audits, Balance Sims, & Living Lore).  
-**Protocol Reference:** [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) (v2.0 — 3-Machine Concurrent Ownership & Rebase Sync).
+**Protocol Reference:** [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) (v2.1 — 3-Machine `milestone/active` Concurrent Ownership, Rebase Sync & `master` Promotion).
 
 ---
 
 ## Ticket Lifecycle Rules (MANDATORY FOR ALL 3 MACHINES)
 
-1. **Pull Before Claiming:** Always run `git fetch origin && git pull --rebase origin master` before reading or editing this file.
+1. **Pull Before Claiming:** Always ensure you are on `milestone/active` (`git rev-parse --abbrev-ref HEAD`) and run `git fetch origin && git pull --rebase origin milestone/active` before reading or editing this file. (`master` holds QA-confirmed milestone states only.)
 2. **Strict Lane Ownership:**
    - **`[LANE-A]` (`[Machine-A]` ONLY):** GML gameplay, UI layout (`Draw_64.gml`), combat logic, save/load, live Proton QA harnesses, and Nightly QA/Zip.
    - **`[LANE-B]` (`[Machine-B]` ONLY):** `sprites/` (`160x160` GBA-SRW strips, `48x48` tokens, `200x200` portraits, backdrops), `docs/art_showcase/`, `docs/67`, and sprite `.yyp` registrations.
@@ -15,7 +15,7 @@
 3. **Ticket Status Tokens:**
    - `OPEN` — Ready for the owning machine to pick up.
    - `CLAIMED:[Machine-X]` — Currently being worked on (optional pre-commit claim if a sprint spans >15 min).
-   - `DONE:<commit_hash>` — Completed, QA-verified, and pushed to `origin/master`.
+   - `DONE:<commit_hash>` — Completed, QA-verified, and pushed to `origin/milestone/active` (promoted to `master` only after full milestone QA confirmation).
 4. **Rebase Conflict Rule:** If two machines append or mark tickets concurrently, keep **all** new tickets and preserve every `DONE:<hash>` status, then `git add docs/73_autonomous_polish_backlog.md && git rebase --continue`.
 
 ---

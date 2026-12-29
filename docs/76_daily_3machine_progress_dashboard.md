@@ -1,5 +1,5 @@
 # Document 76: Daily 3-Machine Progress Dashboard & Planned Feature Checklist %
-**Last Generated:** `2026-12-28 23:10 ET` | **Branch:** `master` @ `7c834f29` | **Total Commits:** `276`
+**Last Generated:** `2026-12-28 23:42 ET` | **Branch:** `milestone/active` @ `e0d6bb82` | **Total Commits:** `277`
 **Generator:** `python3 tools/update_daily_progress_dashboard.py` *(runs automatically every morning at `6:30 AM ET` via `morning-handover-digest`, or on demand on any machine!)*
 
 ---
@@ -9,7 +9,7 @@
 ### **PLANNED FEATURE CHECKLIST %:** `[███████████████████░]  97%`
 > **Verification Note:** This **Planned Feature Checklist %** reflects implemented checklist items and automated QA/static checks only; **overall 1.0 Gold Master readiness is unverified by manual playtest.**
 - **Shared 3-Machine Backlog (`docs/73`):** `[█████████████░░]  88%` (`44/50` tickets `DONE`, `6` `OPEN`)
-- **Live Assets & QA:** `378` audited sprites (`0` issues) | `5/6` Core SNES BGM `.ogg` | `25/25` 16-bit SFX | `22/22` Python QA Suites PASS
+- **Live Assets & QA:** `378` audited sprites (`0` issues) | `5/6` Core SNES BGM `.ogg` | `25/25` 16-bit SFX | `23/23` Python QA Suites PASS
 
 ---
 
@@ -17,7 +17,7 @@
 
 | Machine | Role / Lane | Commits Today (`2026-12-28`) | Commits (Last 7d) | Total Tagged | Lane Ticket Progress (`docs/73`) | Latest Commit |
 |---|---|---:|---:|---:|---|---|
-| **`[Machine-A]`** | GML / UI / Combat / Proton QA (`[LANE-A]`) | **5** | 13 | 13 | `[██████████]  97%` (`33/34`) | `7c834f29` [Machine-A] feat(docs): Add automated Daily 3-Machine Progress Dashboard... |
+| **`[Machine-A]`** | GML / UI / Combat / Proton QA (`[LANE-A]`) | **6** | 14 | 14 | `[██████████]  97%` (`33/34`) | `e0d6bb82` [Machine-A] feat(pilots): Pilot Academy 5x3 Doctrine Perks, Explicit Win... |
 | **`[Machine-B]`** | Visual Art / Sprites / Backdrops (`[LANE-B]`) | **4** | 19 | 19 | `[█████░░░░░]  55%` (`6/11`) | `0a91d150` [Machine-B] docs(tycoon): mark A-029..A-033, C-004, C-005 DONE:acf5db7 a... |
 | **`[Machine-C]`** | Audits / Balance Sims / Lore (`[LANE-C]`) | **5** | 5 | 5 | `[██████████] 100%` (`5/5`) | `4bf93fe8` [Machine-C] spec & sim: RC2 spec/hardening + Railroad Tycoon Competitor ... |
 
@@ -30,7 +30,7 @@
 
 | Date | `[Machine-A]` | `[Machine-B]` | `[Machine-C]` | Daily Total |
 |---|---:|---:|---:|---:|
-| `2026-12-28` | 5 | 4 | 5 | **14** |
+| `2026-12-28` | 6 | 4 | 5 | **15** |
 | `2026-12-27` | 6 | 15 | 0 | **21** |
 | `2026-12-26` | 2 | 0 | 0 | **2** |
 
@@ -50,7 +50,7 @@
 | **8. Competitor AI Antagonist Tycoon** | `[██████████]  98%` | `DONE (UX+)` | 5-stance Rival AI, zero-sum Sol stock market, espionage/HQ strikes, live trend & 51% markers. |
 | **9. GBA-SRW Visual Art & Backgrounds** | `[██████████]  96%` | `IN PROGRESS` | 378 audited sprites (0 issues), 16 upgraded backgrounds; 5 open [LANE-B] IP/anim tickets. |
 | **10. Iwatsuki SNES Soundtrack & Foley** | `[█████████░]  92%` | `NEAR DONE` | 5/6 streamed SNES BGM .ogg + 25/25 16-bit SFX live (awaiting bgm_defeat_somber.ogg). |
-| **11. Multi-Machine QA & Proton Stability** | `[██████████]  99%` | `LOCKED` | 22/22 Python QA suites (56 test_*.py), Igor IGOR_EXIT=0, live non-autoresolved DISPLAY=:0 PASS. |
+| **11. Multi-Machine QA & Proton Stability** | `[██████████]  99%` | `LOCKED` | 23/23 Python QA suites (57 test_*.py), Igor IGOR_EXIT=0, live non-autoresolved DISPLAY=:0 PASS. |
 | **12. 1.0 Release Packaging & NG+ Replayability** | `[█████████░]  92%` | `NEAR DONE` | Power-Fantasy NG+ Legacy Vault, 4 Mutators, Ironman 1.5x, Co-Dev zip; final IronVanguard.exe smoke test. |
 
 ---

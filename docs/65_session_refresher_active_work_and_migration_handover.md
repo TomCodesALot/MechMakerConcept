@@ -1,25 +1,25 @@
 # Document 65: Master Session Refresher, Cross-PC Migration Handover, & Active State
-**Document Version:** 4.7.0 (Updated 2026-12-29 — Branch: `master` @ `0a91d150` + War Map & 5-Theater Background Polish Pass + M2/M3 Hardening)  
+**Document Version:** 4.8.0 (Updated 2026-12-29 — Active Branch: `milestone/active` | Confirmed Baseline: `master` @ `e0d6bb82`)  
 **Role:** Lead Game Developer, Game Master & Technical Systems Architect  
 **Target Engine:** GameMaker Studio 2 (Modern GML — LTS 2026)  
 **System Integrations:** `obj_GameManager`, `obj_HQTerminal`, `obj_BattleManager`, `obj_FactionManager`, `obj_NemesisManager`, `obj_BlueprintManager`, `obj_AudioManager`  
-**Purpose:** Single source of truth so ANY AI instance or developer on ANY machine pulling `origin/master` immediately knows what was just shipped, what design decisions are locked, and the exact Priority 1–4 checklist to execute next.
+**Purpose:** Single source of truth so ANY AI instance or developer on ANY machine pulling `origin/milestone/active` immediately knows what was just shipped, what design decisions are locked, and the exact Priority 1–4 checklist to execute next. (`master` / `origin/master` is reserved exclusively for QA-confirmed milestone baselines.)
 
 ---
 
 ## 0. LIVE STATUS & NEXT PRIORITIZED ROADMAP (READ THIS FIRST!)
 
 > [!IMPORTANT]
-> **3-Machine Autonomous Polish Setup (`docs/71` v2.0 + `docs/73` Backlog — Active Now):**
-> Because chat history does NOT transfer across PCs, **every AI session on Machine A, B, or C MUST proactively message the user on first sync** confirming this machine's role and listing the exact automations (both `sidecar-id` and Dashboard `display_name`) to enable or leave disabled (enforced via `always_on` rule `.agents/rules/session-context-refresher.md`):
+> **3-Machine Autonomous Polish Setup (`docs/71` v2.1 `milestone/active` + `docs/73` Backlog — Cutover Active):**
+> Because chat history does NOT transfer across PCs, **every AI session on Machine A, B, or C MUST proactively check the local branch (`milestone/active`) and `~/.gemini/config/sidecars/` on first sync** and message the user confirming this machine's role and `milestone/active` cutover status (enforced via `always_on` rule `.agents/rules/session-context-refresher.md`):
 >
 > | Machine | Status | Automations to **ENABLE** (Notify User With Exact Display Name & `<automation-card>`) | Leave **DISABLED** |
 > |---|---|---|---|
-> | **`[Machine-A]`** (`/home/tom/Documents/MechMakerConcept`, `:00/:30 ET`, `[LANE-A]` GML/UI/QA) | ✅ **Aligned v2.0** (`evening` pending toggle) | 1) `overnight-ui-layout-polisher` (`3:00 AM ET`, updated)<br>2) `morning-handover-digest` (`6:30 AM ET`, updated)<br>3) `evening-ticket-fixer-qa` (`9:00 PM ET`, created `"enabled": false` pending user toggle)<br>4) `nightly-qa-codev-zip` (`11:00 PM ET`, updated) | **7 foreign sidecars removed** (`overnight-gba-art-sprint`, `early-morning-gba-art-sprint`, `wave-a-gba-art-retool`, `midday-combat-balance-audit`, `daily-economy-pacing-audit`, `daily-lore-dialogue-expansion`, `daily-blind-tester-sweep`) |
-> | **`[Machine-B]`** (`/home/tom/GameMakerProjects/MechMakerConcept`, `:20 ET`, `[LANE-B]` Visual Art/Sprites) | ✅ **ALL 3 ENABLED** | 1) `overnight-gba-art-sprint` — **Overnight GBA-SRW Art Sprint #1 [Machine-B Lane] (1:20 AM ET)**<br>2) `early-morning-gba-art-sprint` — **Early-Morning GBA-SRW Art Sprint #2 [Machine-B Lane] (5:20 AM ET)**<br>3) `wave-a-gba-art-retool` — **Morning GBA-SRW Art Sprint #3 [Machine-B Lane] (9:20 AM ET)** | All other 7 sidecars |
-> | **`[Machine-C]`** (Third PC, `:40 ET`, `[LANE-C]` Audits/Sims/Lore — NEVER edits `.gml`/`sprites/`) | ⏳ Pending user setup/enable | 1) `midday-combat-balance-audit` (`11:40 AM ET`)<br>2) `daily-economy-pacing-audit` (`1:40 PM ET`)<br>3) `daily-lore-dialogue-expansion` (`4:40 PM ET`)<br>4) `daily-blind-tester-sweep` (`7:40 PM ET`) | All 3 Art Sprints + all 4 Machine-A GML/UI/Zip jobs |
+> | **`[Machine-A]`** (`/home/tom/Documents/MechMakerConcept`, `:00/:30 ET`, `[LANE-A]` GML/UI/QA) | ✅ **Aligned v2.1 (`milestone/active`)** (`evening` pending toggle) | 1) `overnight-ui-layout-polisher` (`3:00 AM ET`, updated)<br>2) `morning-handover-digest` (`6:30 AM ET`, updated)<br>3) `evening-ticket-fixer-qa` (`9:00 PM ET`, created `"enabled": false` pending user toggle)<br>4) `nightly-qa-codev-zip` (`11:00 PM ET`, updated) | **7 foreign sidecars removed** (`overnight-gba-art-sprint`, `early-morning-gba-art-sprint`, `wave-a-gba-art-retool`, `midday-combat-balance-audit`, `daily-economy-pacing-audit`, `daily-lore-dialogue-expansion`, `daily-blind-tester-sweep`) |
+> | **`[Machine-B]`** (`/home/tom/GameMakerProjects/MechMakerConcept`, `:20 ET`, `[LANE-B]` Visual Art/Sprites) | ⏳ **Needs `milestone/active` (`v2.1`) sidecar cutover** *(3/3 Art jobs enabled on `v2.0`)* | 1) `overnight-gba-art-sprint` — **Overnight GBA-SRW Art Sprint #1 [Machine-B Lane] (1:20 AM ET)**<br>2) `early-morning-gba-art-sprint` — **Early-Morning GBA-SRW Art Sprint #2 [Machine-B Lane] (5:20 AM ET)**<br>3) `wave-a-gba-art-retool` — **Morning GBA-SRW Art Sprint #3 [Machine-B Lane] (9:20 AM ET)** | All other 7 sidecars |
+> | **`[Machine-C]`** (Third PC, `:40 ET`, `[LANE-C]` Audits/Sims/Lore — NEVER edits `.gml`/`sprites/`) | ⏳ **Needs `milestone/active` (`v2.1`) setup & cutover** | 1) `midday-combat-balance-audit` (`11:40 AM ET`)<br>2) `daily-economy-pacing-audit` (`1:40 PM ET`)<br>3) `daily-lore-dialogue-expansion` (`4:40 PM ET`)<br>4) `daily-blind-tester-sweep` (`7:40 PM ET`) | All 3 Art Sprints + all 4 Machine-A GML/UI/Zip jobs |
 >
-> See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 for full sidecar specs and [`docs/73_autonomous_polish_backlog.md`](./73_autonomous_polish_backlog.md) for the live ticket queue!
+> See [`docs/71_multi_machine_agents_and_automations_registry.md`](./71_multi_machine_agents_and_automations_registry.md) Section 3.3 & Section 4 for full `milestone/active` sidecar specs, promotion/rollback steps, and [`docs/73_autonomous_polish_backlog.md`](./73_autonomous_polish_backlog.md) for the live ticket queue!
 
 ### ✅ Just Shipped & Verified (`d534a15` .. `0a91d150` + `[Machine-A]` Background Polish & M2/M3 Hardening)
 1. **`d534a15` — Wave B GBA-SRW Art Started (`ZX-M03 Muramasa`):**
@@ -120,7 +120,7 @@
 * **Brig Rule:** *Dragon Force*-style (`RECRUIT` with refusal/persuasion conditions, `RELEASE`, `EXECUTE`, plus Escape risk).
 * **Character & Mecha Art Style:** **GBA Super Robot Taisen (`SRW: OG / OG2 / J`)** + **100% Original Hard-Sci-Fi IP** (zero Gundam V-fins / Zaku domes/snouts/hoses) — crisp 1px dark outlines (`#141822`), punchy 16–32 color palettes, and clean 2–3 tone flat anime cel-shading. **Full catalog, Gate 5 IP rules & hex palettes locked in `docs/67_master_visual_godprint_mechs_and_characters.md`.**
 * **Music Direction:** **Hiroyuki Iwatsuki & Haruo Ohashi (Natsume SNES SPC700: *Wild Guns* / *Gundam Wing: Endless Duel*)** locked in `docs/68_iwatsuki_snes_soundtrack_direction.md` (`compression: 3`, `preload: false`).
-* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all **22** mandatory `/usr/bin/python3` QA suites before pushing to `master`.
+* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all **23** mandatory `/usr/bin/python3` QA suites before pushing to `milestone/active` or promoting to `master`.
 
 ### 🎯 NEXT PRIORITIZED CHECKLIST (POST-WAVE-2 STATUS)
 - [x] **Wave 2 Swarm Sprint (Passes H, J, K, L, M, N):** Shipped & verified at `4244c66` (`8/8` Python QA suites, 0 errors).
@@ -141,12 +141,12 @@
 
 > [!NOTE]
 > **Standing User Commitments (Preserve Across All Sessions):**
-> - **Quota Check:** After completing each module/component, commit & push cleanly to `origin/master`, update `docs/65` & `docs/69`, and include a brief **Quota Check** prompt so the user can check their credit meter before starting the next chunk.
+> - **Quota Check:** After completing each module/component, commit & push cleanly to `origin/milestone/active` (promoting to `master` only after full milestone QA confirmation), update `docs/65` & `docs/69`, and include a brief **Quota Check** prompt so the user can check their credit meter before starting the next chunk.
 > - **Auto-Fix Runtime/QA Errors:** Fix any compile, runtime, or QA errors immediately without asking for confirmation.
 > - **NEVER Commit Playtest Archives:** NEVER `git add` or commit `MechMakerConcept_1.0_CoDev_Playtest.zip`, `MechMakerConcept_1.0_CoDev_Playtest/`, or any compiled build artifacts.
 > - **Live Playtest Battle Fixes Already Locked (`d879ad4`..`a4c76a8`):** Player sprites face 3/4 FRONT-RIGHT, Era 0 enemies use conventional vehicles (`veh_*`) until reverse-engineered (`>=100%`) or Era 2+, Prologue is in Space theater (`load_map(10)`), Battle hex grid flushes `pr_trianglelist`/`pr_linelist` **per column** (prevents GM ~1,000-vertex cutoff), and `obj_BattleManager` locks GUI to `1366×768` with responsive `_gw`/`_gh` anchoring.
 
-### 🛠️ Mandatory 22-Suite QA Command (Run Before Every Push to `master`)
+### 🛠️ Mandatory 23-Suite QA Command (Run Before Every Push to `milestone/active` or Promotion to `master`)
 ```bash
 /usr/bin/python3 tools/validate_project.py && \
 /usr/bin/python3 tools/test_phase4_validation.py && \
@@ -169,9 +169,10 @@
 /usr/bin/python3 tools/sim_competitor_ai.py && \
 /usr/bin/python3 tools/test_competitor_ai_antagonist.py && \
 /usr/bin/python3 tools/test_goal_e_exhaustive.py && \
-/usr/bin/python3 tools/test_background_upgrades.py
+/usr/bin/python3 tools/test_background_upgrades.py && \
+/usr/bin/python3 tools/test_pilot_academy_wingman_and_pmc.py
 ```
-*(22/22 suites: 15 baseline suites + 6 RC2/Competitor AI suites including `test_competitor_ai_antagonist.py` and `test_goal_e_exhaustive.py` + `test_background_upgrades.py`. For repeatable live Proton `DISPLAY=:0` verification of Map 24 Flagship Siege, Campaign Horizon, War-Map Rollouts, and Unified Victory save/load, run `/usr/bin/python3 tools/qa_live_proton_flagship_siege_and_horizon.py` against the compiled `MechMakerConcept.win`.)*
+*(23/23 suites: 15 baseline suites + 6 RC2/Competitor AI suites including `test_competitor_ai_antagonist.py` and `test_goal_e_exhaustive.py` + `test_background_upgrades.py` + `test_pilot_academy_wingman_and_pmc.py`. For repeatable live Proton `DISPLAY=:0` verification of Map 24 Flagship Siege, Campaign Horizon, War-Map Rollouts, and Unified Victory save/load, run `/usr/bin/python3 tools/qa_live_proton_flagship_siege_and_horizon.py` against the compiled `MechMakerConcept.win`.)*
 
 ---
 
@@ -179,20 +180,19 @@
 
 > [!IMPORTANT]
 > **Why Chat History Doesn't Transfer Across Machines:**
-> Antigravity conversation threads and scratchpad brains are stored locally on each physical machine (`~/.gemini/antigravity/brain/...`). When you pull `origin/master` on another PC, all code, sprites, sounds, and docs transfer via git, while chat history starts fresh.
+> Antigravity conversation threads and scratchpad brains are stored locally on each physical machine (`~/.gemini/antigravity/brain/...`). When you pull `origin/milestone/active` on another PC, all code, sprites, sounds, and docs transfer via git, while chat history starts fresh.
 
-### Step 1 — Pull Latest `master` & Check Clean Working Tree
+### Step 1 — Pull Latest `milestone/active` & Check Clean Working Tree
 ```bash
-git pull origin master
+git fetch origin
+git checkout -B milestone/active origin/milestone/active
+git pull --rebase origin milestone/active
 git status
 ```
-*Confirm `HEAD` is at `c8e0418` (or newer) and `MechMakerConcept_1.0_CoDev_Playtest.zip` / `MechMakerConcept_1.0_CoDev_Playtest/` are NOT tracked or staged. If setting up or syncing scheduled automations on your secondary PC (`[Machine-B]`), consult **`docs/71_multi_machine_agents_and_automations_registry.md`** for exact sidecar specs and `git pull --rebase origin master` concurrency rules.*
+*Confirm `HEAD` is on `milestone/active` at `e0d6bb82` (or newer) and `MechMakerConcept_1.0_CoDev_Playtest.zip` / `MechMakerConcept_1.0_CoDev_Playtest/` are NOT tracked or staged (`master` holds the confirmed milestone baseline only). If setting up or cutting over scheduled automations on `[Machine-B]` or `[Machine-C]`, consult **`docs/71_multi_machine_agents_and_automations_registry.md`** (v2.1) for exact sidecar specs, `milestone/active` branch-guard grants, and `git pull --rebase origin milestone/active` concurrency rules.*
 
-### Step 2 — Run the Mandatory 8-Suite QA Baseline
-```bash
-python3 tools/validate_project.py && python3 tools/test_phase4_validation.py && python3 tools/test_debug_mech_builder_and_mining.py && python3 tools/test_sortie_flow.py && python3 tools/test_onboarding_tutorial_pipeline.py && python3 tools/test_refined_combat_system.py && python3 tools/test_main_gameplay_loop.py && python3 tools/test_release_readiness.py
-```
-All 8 suites should print `0` errors before making any new changes.
+### Step 2 — Run the Mandatory 23-Suite QA Baseline
+Run the full **23-suite `/usr/bin/python3` QA command** in Section 0 above. All 23 suites should print `0` errors before making any new changes.
 
 ### Step 3 — Pick Up Priority 1–4 (or Paste the 1-Step AI Resume Prompt)
 1. **Priority 1:** Wave B & C 100% Original-IP GBA-SRW Art Sprint (`TH-C02 Centurion`, `OC-A01 Aether Striker`, `RS-H12 Hyena`, `Martian Seeker`, Era 1–4 rivals, Stage 2B portrait audit/polish for `spr_portrait_briggs`/`zhao`/`jackal`/`jin` & remaining Tier-3/4 portraits) + Gate 5 audit + `docs/art_showcase/<faction>/` 2× GIF/PNG exports.

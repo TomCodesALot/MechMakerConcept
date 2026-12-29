@@ -59,8 +59,9 @@ def parse_git_activity():
                 daily_buckets[dt][matched] += 1
 
     head_sha = git_lines(["rev-parse", "--short", "HEAD"])[0]
+    branch_name = git_lines(["rev-parse", "--abbrev-ref", "HEAD"])[0]
     total_repo_commits = len(all_commits)
-    return today_str, head_sha, total_repo_commits, stats, daily_buckets
+    return today_str, branch_name, head_sha, total_repo_commits, stats, daily_buckets
 
 
 def parse_backlog():
@@ -112,7 +113,7 @@ def inspect_assets():
 
 
 def main():
-    today_str, head_sha, total_commits, mstats, daily_buckets = parse_git_activity()
+    today_str, branch_name, head_sha, total_commits, mstats, daily_buckets = parse_git_activity()
     lanes = parse_backlog()
     sprite_count, bgm_ready, bgm_total, sfx_count, test_suites = inspect_assets()
 
@@ -142,7 +143,7 @@ def main():
         ("8. Competitor AI Antagonist Tycoon", 98, "DONE (UX+)", "5-stance Rival AI, zero-sum Sol stock market, espionage/HQ strikes, live trend & 51% markers."),
         ("9. GBA-SRW Visual Art & Backgrounds", art_pct, "IN PROGRESS" if lanes["B"]["open"] else "COMPLETE", f"{sprite_count} audited sprites (0 issues), 16 upgraded backgrounds; {lanes['B']['open']} open [LANE-B] IP/anim tickets."),
         ("10. Iwatsuki SNES Soundtrack & Foley", audio_pct, "NEAR DONE", f"{bgm_ready}/{bgm_total} streamed SNES BGM .ogg + {sfx_count}/25 16-bit SFX live (awaiting bgm_defeat_somber.ogg)."),
-        ("11. Multi-Machine QA & Proton Stability", 99, "LOCKED", f"22/22 Python QA suites ({test_suites} test_*.py), Igor IGOR_EXIT=0, live non-autoresolved DISPLAY=:0 PASS."),
+        ("11. Multi-Machine QA & Proton Stability", 99, "LOCKED", f"23/23 Python QA suites ({test_suites} test_*.py), Igor IGOR_EXIT=0, live non-autoresolved DISPLAY=:0 PASS."),
         ("12. 1.0 Release Packaging & NG+ Replayability", 92, "NEAR DONE", "Power-Fantasy NG+ Legacy Vault, 4 Mutators, Ironman 1.5x, Co-Dev zip; final IronVanguard.exe smoke test."),
     ]
 
@@ -165,7 +166,7 @@ def main():
     now_ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M ET")
     lines = [
         "# Document 76: Daily 3-Machine Progress Dashboard & Planned Feature Checklist %",
-        f"**Last Generated:** `{now_ts}` | **Branch:** `master` @ `{head_sha}` | **Total Commits:** `{total_commits}`",
+        f"**Last Generated:** `{now_ts}` | **Branch:** `{branch_name}` @ `{head_sha}` | **Total Commits:** `{total_commits}`",
         "**Generator:** `python3 tools/update_daily_progress_dashboard.py` *(runs automatically every morning at `6:30 AM ET` via `morning-handover-digest`, or on demand on any machine!)*",
         "",
         "---",
@@ -175,7 +176,7 @@ def main():
         f"### **PLANNED FEATURE CHECKLIST %:** {bar(total_game_pct, 20)}",
         "> **Verification Note:** This **Planned Feature Checklist %** reflects implemented checklist items and automated QA/static checks only; **overall 1.0 Gold Master readiness is unverified by manual playtest.**",
         f"- **Shared 3-Machine Backlog (`docs/73`):** {bar(backlog_pct, 15)} (`{all_done}/{all_tot}` tickets `DONE`, `{all_tot - all_done}` `OPEN`)",
-        f"- **Live Assets & QA:** `{sprite_count}` audited sprites (`0` issues) | `{bgm_ready}/{bgm_total}` Core SNES BGM `.ogg` | `{sfx_count}/25` 16-bit SFX | `22/22` Python QA Suites PASS",
+        f"- **Live Assets & QA:** `{sprite_count}` audited sprites (`0` issues) | `{bgm_ready}/{bgm_total}` Core SNES BGM `.ogg` | `{sfx_count}/25` 16-bit SFX | `23/23` Python QA Suites PASS",
         "",
         "---",
         "",

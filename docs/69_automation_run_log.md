@@ -2,9 +2,9 @@
 
 This file is the **single executive dashboard & run ledger** updated automatically by all scheduled background automations across `[Machine-A]`, `[Machine-B]`, and `[Machine-C]`. For the **auto-generated live 3-Machine Daily Commit Counter, Ticket Burn-Down, 12-Pillar & Milestone Progress Bars, and Total Game Completion %**, see [`docs/76_daily_3machine_progress_dashboard.md`](./76_daily_3machine_progress_dashboard.md) (regenerated automatically every morning at `6:30 AM ET` via `python3 tools/update_daily_progress_dashboard.py`).
 
-> **Multi-Machine Registry & Concurrency Spec (`docs/71`):**
-> For all **23 `.agents/rules/*.md` personas**, exact **10 Antigravity `sidecar.json` definitions**, and the **`[Machine-A]` (Primary Linux) vs. `[Machine-B]` (Secondary) concurrent sync & `git pull --rebase origin master` protocol**, see **`docs/71_multi_machine_agents_and_automations_registry.md`** (and **`docs/65_session_refresher_active_work_and_migration_handover.md`** for the Priority 1–4 handover checklist).
-> **Machine-Tag Convention:** Every unattended automation run MUST tag its ledger entry (and commit subject/body when applicable) with **`[Machine-A]`** or **`[Machine-B]`** so both machines can audit ownership and prevent duplicate work.
+> **Multi-Machine Registry & Concurrency Spec (`docs/71` v2.1):**
+> For all **23 `.agents/rules/*.md` personas**, exact **10+ Antigravity `sidecar.json` definitions**, the **`[Machine-A]` / `[Machine-B]` / `[Machine-C]` concurrent sync & `git pull --rebase origin milestone/active` protocol**, and `milestone/active -> master` promotion/rollback procedures, see **`docs/71_multi_machine_agents_and_automations_registry.md`** (and **`docs/65_session_refresher_active_work_and_migration_handover.md`** for the Priority 1–4 handover checklist).
+> **Machine-Tag Convention:** Every unattended automation run MUST tag its ledger entry (and commit subject/body when applicable) with **`[Machine-A]`**, **`[Machine-B]`**, or **`[Machine-C]`** so all machines can audit ownership and prevent duplicate work. (`master` holds QA-confirmed milestone baselines only.)
 
 ---
 
@@ -41,7 +41,7 @@ This file is the **single executive dashboard & run ledger** updated automatical
 
 ## Active Automation Schedule (`America/New_York`)
 
-> **Multi-Machine Sidecar Sync:** See **`docs/71_multi_machine_agents_and_automations_registry.md`** for exact `sidecar.json` templates, model/cron configs, and how **`[Machine-A]`** vs. **`[Machine-B]`** split or stagger these 10 slots with `git pull --rebase origin master` before running and before pushing.
+> **Multi-Machine Sidecar Sync:** See **`docs/71_multi_machine_agents_and_automations_registry.md`** (v2.1) for exact `sidecar.json` templates, model/cron configs, and how **`[Machine-A]`**, **`[Machine-B]`**, and **`[Machine-C]`** split or stagger these slots on **`milestone/active`** with `git pull --rebase origin milestone/active` before running and before pushing (`master` is updated only on QA-confirmed milestone promotions).
 
 | Time | Automation | Sidecar ID | Model | Purpose |
 |---|---|---|---|---|

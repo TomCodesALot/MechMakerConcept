@@ -67,3 +67,7 @@ __pycache__/
 # Scratch & temporary test images
 scratch/
 
+# Co-Dev Playtest exports (must remain untracked)
+MechMakerConcept_1.0_CoDev_Playtest.zip
+MechMakerConcept_1.0_CoDev_Playtest/
+
