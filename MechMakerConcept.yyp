@@ -813,8 +813,32 @@
     },
     {
       "id": {
+        "name": "spr_cutin_cassian",
+        "path": "sprites/spr_cutin_cassian/spr_cutin_cassian.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_cutin_cole",
         "path": "sprites/spr_cutin_cole/spr_cutin_cole.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_cruz",
+        "path": "sprites/spr_cutin_cruz/spr_cutin_cruz.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_nadia",
+        "path": "sprites/spr_cutin_nadia/spr_cutin_nadia.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_sorren",
+        "path": "sprites/spr_cutin_sorren/spr_cutin_sorren.yy"
       }
     },
     {
