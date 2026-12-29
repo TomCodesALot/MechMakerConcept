@@ -76,6 +76,9 @@ Composed in the aesthetic of 1990s and early 2000s tactical mecha RPGs (*Front M
 
 ## 4. Visual Asset Overhaul & Cleanup
 
+> **[HISTORICAL ARCHIVE — Visual standards superseded by `docs/67` v2.1.0]**  
+> This section records the historical v1.0 8-portrait and initial sprite cleanup. All current visual proportions, 1980s Anime + GBA *SRW OG1/OG2* cel shading, portraits, Ace cut-ins, backgrounds, alloy traits, and Gate 5 IP originality standards are governed exclusively by [`docs/67_master_visual_godprint_mechs_and_characters.md`](./67_master_visual_godprint_mechs_and_characters.md) (v2.1.0) and [`docs/art_manifests/raster_generation_manifest.md`](./art_manifests/raster_generation_manifest.md). Audio Sections 1–3 and 5 remain authoritative.
+
 ### A. Eradicated Placeholder Assets
 1. **Old Character Profiles**: Eradicated `spr_faction_portraits` (1024x576 static sheet) and all raw 64x64/128x128 test pixel sketches from `docs/assets/`.
 2. **Obsolete Static Mecha Sprites**: Completely deleted obsolete single-frame 256x384 sprites (`spr_mech_terran_ironclad`, `spr_mech_colony_aether`, `spr_mech_syndicate_hyena`, `spr_mech_zaibatsu_muramasa`) and `spr_faction_lineup` from disk and `MechMakerConcept.yyp`.

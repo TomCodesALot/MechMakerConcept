@@ -1,5 +1,8 @@
 # Art Team Asset Delivery Report: Replacement of Placeholder Mecha Sprites
 
+> **[HISTORICAL ARCHIVE — Superseded by `docs/67` v2.1.0 & `docs/art_manifests/raster_generation_manifest.md`]**  
+> This report archives the pre-v2.0 13-chassis placeholder replacement wave. Current unified 1980s Anime + GBA *SRW OG1/OG2* standards, Gate 5 compliance status, and pending `B-012..B-018` raster prompts live in [`docs/67_master_visual_godprint_mechs_and_characters.md`](./67_master_visual_godprint_mechs_and_characters.md) (v2.1.0) and [`docs/art_manifests/raster_generation_manifest.md`](./art_manifests/raster_generation_manifest.md).
+
 **Status:** Completed & Engine-Ready  
 **Engine:** GameMaker Studio 2 (v2026.0.0.23)  
 **Standard Canvas & Origin:** 160 x 160 px | Origin: (80, 145) (Grounded Center-Foot Socket)  

@@ -1,5 +1,8 @@
 # Lore-Locked Concept & Frame-by-Frame Animation Briefs
 
+> **[VISUAL STANDARD POINTER — See `docs/67` v2.1.0 & `docs/art_manifests/raster_generation_manifest.md`]**  
+> All visual styling, proportions, `#1C181A` ink, GBA *SRW OG1/OG2* shading, and full per-sprite raster prompts are governed by [`docs/67_master_visual_godprint_mechs_and_characters.md`](./67_master_visual_godprint_mechs_and_characters.md) (v2.1.0) and [`docs/art_manifests/raster_generation_manifest.md`](./art_manifests/raster_generation_manifest.md).
+
 > **Pipeline Gate (Lead Narrative Designer + Concept Artist + Art Asset Analyst):**  
 > No mobile suit sprite or 4-frame animation strip may be generated until its silhouette, metallurgy, and weapon suite are locked directly against `docs/10_factions_and_mecha_lineage.md`, `docs/61_mobile_suit_tripartite_armament_and_msv_evolutionary_architecture.md`, and `scripts/scr_mobile_suit_database/scr_mobile_suit_database.gml`.
 

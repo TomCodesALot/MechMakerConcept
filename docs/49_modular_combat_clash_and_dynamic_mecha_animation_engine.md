@@ -1,5 +1,8 @@
 # 49. Modular Combat Clash & Dynamic Mecha Animation Engine
 
+> **[VISUAL STYLE SUPERSEDED BY `docs/67` v2.1.0]**  
+> All visual styling, cel-shading, alloy silhouette traits/weapon pairings, Ace cut-in framing, and era-tiered battle entry choreography are now governed by [`docs/67_master_visual_godprint_mechs_and_characters.md`](./67_master_visual_godprint_mechs_and_characters.md) (v2.1.0). The GML socket coordinates (`scr_get_chassis_sockets`), 4-class choreography pipeline, limb-detachment mechanics, and `obj_BattleManager` engineering references below remain intact.
+
 **Prepared by:** Lead Developer, Lead Concept Artist & Technical Game Animator  
 **For:** Executive Studio Review & Production Deployment  
 **Target Engine:** GameMaker Studio 2 (Modern GML)  

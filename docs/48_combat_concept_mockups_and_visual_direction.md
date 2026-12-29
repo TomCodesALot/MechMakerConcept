@@ -1,5 +1,8 @@
 # 48. Tactical Combat Visual Concepts & In-Game Mockups
 
+> **[SUPERSEDED VISUAL DIRECTION — See `docs/67` v2.1.0]**  
+> The legacy SNES / *Front Mission* / *Armored Core* visual style notes in this early concept doc are superseded by the unified **1980s Anime + GBA *Super Robot Taisen OG1/OG2*** Visual Law in [`docs/67_master_visual_godprint_mechs_and_characters.md`](./67_master_visual_godprint_mechs_and_characters.md) (v2.1.0) and [`docs/66_master_animation_bible.md`](./66_master_animation_bible.md). The Dual-Layer Tactical Architecture (Hex Map + 2D Clash Stage) engineering cross-references remain active.
+
 **Prepared by:** Lead Developer & Studio Department Leads  
 **For:** Co-Dev Review & System Alignment  
 **Target Engine:** GameMaker Studio 2 (Modern GML)  

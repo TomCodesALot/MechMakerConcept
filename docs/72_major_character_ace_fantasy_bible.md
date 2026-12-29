@@ -4,7 +4,8 @@
 **Single Source of Truth:** `datafiles/characters_roster.json` (mirrored byte-identically to `characters_roster.json`)  
 **GML Accessor Layer:** `scripts/scr_nemesis_system/scr_nemesis_system.gml`  
 **Soundtrack Leitmotif Companion:** `docs/68_iwatsuki_snes_soundtrack_direction.md` (Part E — `bgm_char_<slug>`)  
-**Visual Godprint Companion:** `docs/67_master_visual_godprint_mechs_and_characters.md`
+**Visual Godprint Companion:** `docs/67_master_visual_godprint_mechs_and_characters.md` (v2.1.0 — 1980s Anime + GBA *SRW OG1/OG2* Portraits, `spr_cutin_<ace_slug>`, & `_attack_ace` Poses)  
+**External Raster Prompts:** [`docs/art_manifests/raster_generation_manifest.md`](./art_manifests/raster_generation_manifest.md) (Section 4: 16 `spr_cutin_<ace_slug>` `384x128` Zoom-In Cut-Ins & Ace Signature Attack Poses)
 
 ---
 
@@ -23,6 +24,8 @@
 4. **Pure-ASCII GML Parity:** Every JSON addition (`ace_livery`, `ace_active_skill`, `ace_passive_aura`, `rivalry_dialogue`, `cross_character_banter`) and every GML helper in `scripts/scr_nemesis_system/scr_nemesis_system.gml` uses pure ASCII (`ord <= 127`) for 100% GML2 parser and QA compliance.
 5. **10 Canonical `ace_active_skill.effect_type` Archetypes:**
    - `DOUBLE_TURN_OVERDRIVE` | `PERFECT_DODGE_PHASE` | `MAP_AOE_BOMBARDMENT` | `ENEMY_OVERHEAT_KILLSWITCH` | `ARMOR_SHRED_CLEAVE` | `BARRIER_REGEN_BEAM_SWEEP` | `FORTRESS_BASTION_AEGIS` | `ZERO_RANGE_PIERCE_SNIPE` | `PLUNDER_SALVAGE_BREACH` | `MORALE_EMP_DOMINATION`
+6. **GBA *SRW OG1/OG2* Ace Zoom-In Cut-In & Heroic Pose Visual Cross-Link (`docs/67` v2.1.0 Section 5.1):**
+   - Each of the 16 Aces maps 1:1 to a dedicated `384x128` (`origin=0`, pure RGBA, zero baked text) zoom-in cut-in strip **`spr_cutin_<ace_slug>`** (`vance`, `briggs`, `cole`, `cassian`, `sorren`, `elysium`, `zhao`, `cruz`, `nadia`, `torval`, `jackal`, `renzo`, `null07`, `kuroda`, `jin`, `node0`) rendered inside `obj_BattleManager.draw_srw_cutin_banner()` with diagonal speed-lines tinted by `ace_livery.visor_hex` / `primary_hex` and a `+12%` duel zoom pulse, paired with bespoke `640x160` 4-frame **`_attack_ace`** heroic signature attack poses (`docs/art_manifests/raster_generation_manifest.md`).
 
 ### 1.1 `[GILDED CAGE CANON NOTE]` — Outer-Ring Quarantine & Ares Sister-AI Lineage (`docs/77`)
 Per `docs/77_gilded_cage_story_and_atmosphere_design_bible.md`:
