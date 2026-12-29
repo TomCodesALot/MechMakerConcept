@@ -1380,8 +1380,126 @@ evaluate_corporate_random_events = function() {
 pmc_profile = {
     name: "Iron Ridge Tactical Operations",
     callsign: "IRON_RIDGE",
+    banner_color: make_color_rgb(0, 220, 255),
+    banner_color_hex: "#00DCFF",
+    banner_color_id: "COBALT_CYAN",
     license_tier: 2,
     tier_label: "Tier-2 Mercenary Guild Standard"
+};
+
+get_pmc_banner_palettes = function() {
+    return [
+        { id: "COBALT_CYAN",      label: "COBALT CYAN",      hex: "#00DCFF", color: make_color_rgb(0, 220, 255) },
+        { id: "CRIMSON_VANGUARD", label: "CRIMSON VANGUARD", hex: "#EB4646", color: make_color_rgb(235, 70, 70) },
+        { id: "SOLAR_GOLD",       label: "SOLAR GOLD",       hex: "#FFCD3C", color: make_color_rgb(255, 205, 60) },
+        { id: "EMERALD_AEGIS",    label: "EMERALD AEGIS",    hex: "#46DC8C", color: make_color_rgb(70, 220, 140) },
+        { id: "OBSIDIAN_VIOLET",  label: "OBSIDIAN VIOLET",  hex: "#AF6EFF", color: make_color_rgb(175, 110, 255) },
+        { id: "RUST_AMBER",       label: "RUST AMBER",       hex: "#F58C32", color: make_color_rgb(245, 140, 50) },
+        { id: "TUNGSTEN_STEEL",   label: "TUNGSTEN STEEL",   hex: "#96AFCA", color: make_color_rgb(150, 175, 202) },
+        { id: "ARCTIC_FROST",     label: "ARCTIC FROST",     hex: "#DCEBFF", color: make_color_rgb(220, 235, 255) }
+    ];
+};
+
+ensure_pmc_profile = function() {
+    if (!is_struct(pmc_profile)) {
+        pmc_profile = {
+            name: "Iron Ridge Tactical Operations",
+            callsign: "IRON_RIDGE",
+            banner_color: make_color_rgb(0, 220, 255),
+            banner_color_hex: "#00DCFF",
+            banner_color_id: "COBALT_CYAN",
+            license_tier: 2,
+            tier_label: "Tier-2 Mercenary Guild Standard"
+        };
+        return pmc_profile;
+    }
+    if (!variable_struct_exists(pmc_profile, "name") || !is_string(pmc_profile.name) || pmc_profile.name == "") {
+        pmc_profile.name = "Iron Ridge Tactical Operations";
+    }
+    if (!variable_struct_exists(pmc_profile, "license_tier") || !is_numeric(pmc_profile.license_tier)) {
+        pmc_profile.license_tier = 2;
+    }
+    if (!variable_struct_exists(pmc_profile, "tier_label") || !is_string(pmc_profile.tier_label) || pmc_profile.tier_label == "") {
+        pmc_profile.tier_label = "Tier-2 Mercenary Guild Standard";
+    }
+    if (!variable_struct_exists(pmc_profile, "callsign") || !is_string(pmc_profile.callsign)) {
+        pmc_profile.callsign = "IRON_RIDGE";
+    } else {
+        var _cs_chk = string_trim(pmc_profile.callsign);
+        if (string_length(_cs_chk) < 2) pmc_profile.callsign = "IRON_RIDGE";
+    }
+    var _palettes = get_pmc_banner_palettes();
+    var _matched = undefined;
+    var _cur_bid = variable_struct_exists(pmc_profile, "banner_color_id") ? string(pmc_profile.banner_color_id) : "";
+    var _cur_bhex = variable_struct_exists(pmc_profile, "banner_color_hex") ? string_upper(string(pmc_profile.banner_color_hex)) : "";
+    for (var _pi = 0; _pi < array_length(_palettes); _pi++) {
+        if (_cur_bid != "" && _palettes[_pi].id == _cur_bid) {
+            _matched = _palettes[_pi];
+            break;
+        }
+    }
+    if (is_undefined(_matched) && _cur_bhex != "") {
+        for (var _pj = 0; _pj < array_length(_palettes); _pj++) {
+            if (_palettes[_pj].hex == _cur_bhex) {
+                _matched = _palettes[_pj];
+                break;
+            }
+        }
+    }
+    if (is_undefined(_matched)) _matched = _palettes[0];
+    pmc_profile.banner_color_id = _matched.id;
+    pmc_profile.banner_color_hex = _matched.hex;
+    pmc_profile.banner_color = scr_ace_parse_hex_color(_matched.hex);
+    return pmc_profile;
+};
+
+set_pmc_banner_color = function(_palette_id) {
+    ensure_pmc_profile();
+    var _palettes = get_pmc_banner_palettes();
+    for (var _pi = 0; _pi < array_length(_palettes); _pi++) {
+        if (_palettes[_pi].id == _palette_id) {
+            pmc_profile.banner_color_id = _palettes[_pi].id;
+            pmc_profile.banner_color_hex = _palettes[_pi].hex;
+            pmc_profile.banner_color = scr_ace_parse_hex_color(_palettes[_pi].hex);
+            return true;
+        }
+    }
+    return false;
+};
+
+set_pmc_callsign = function(_raw_str) {
+    ensure_pmc_profile();
+    var _s = is_string(_raw_str) ? _raw_str : string(_raw_str ?? "");
+    var _ascii = "";
+    var _slen = string_length(_s);
+    for (var _ci = 1; _ci <= _slen; _ci++) {
+        var _ch = string_char_at(_s, _ci);
+        var _ord = ord(_ch);
+        if (_ord >= 32 && _ord <= 126) _ascii += _ch;
+    }
+    var _slash2 = "/" + "/";
+    while (string_pos(_slash2, _ascii) > 0) {
+        _ascii = string_replace_all(_ascii, _slash2, "");
+    }
+    while (string_length(_ascii) > 0 && string_char_at(_ascii, 1) == " ") {
+        _ascii = string_delete(_ascii, 1, 1);
+    }
+    while (string_length(_ascii) > 0 && string_char_at(_ascii, string_length(_ascii)) == " ") {
+        _ascii = string_delete(_ascii, string_length(_ascii), 1);
+    }
+    _ascii = string_upper(_ascii);
+    if (string_length(_ascii) > 16) {
+        _ascii = string_copy(_ascii, 1, 16);
+    }
+    while (string_length(_ascii) > 0 && string_char_at(_ascii, string_length(_ascii)) == " ") {
+        _ascii = string_delete(_ascii, string_length(_ascii), 1);
+    }
+    if (string_length(_ascii) < 2) {
+        pmc_profile.callsign = "IRON_RIDGE";
+        return { ok: false, callsign: "IRON_RIDGE" };
+    }
+    pmc_profile.callsign = _ascii;
+    return { ok: true, callsign: _ascii };
 };
 
 // 4b. Pre-War Experimental Flagship: USN-X Hephaestus (Doc 23)
@@ -2883,6 +3001,10 @@ facilities = {
     ]
 };
 
+for (var _init_pi = 0; _init_pi < array_length(facilities.roster_pilots); _init_pi++) {
+    scr_pilot_ensure_stats(facilities.roster_pilots[_init_pi]);
+}
+
 // Milestone 55: Squadron Perks & PMC Karma Alignment Engine
 squadron_perks = [];
 pmc_karma_noble = 50;
@@ -4122,6 +4244,7 @@ hire_cantina_pilot = function(_idx) {
         affinity: _p.affinity,
         bio: _p.bio
     };
+    scr_pilot_ensure_stats(_new_pilot);
     array_push(facilities.roster_pilots, _new_pilot);
     array_delete(cantina_recruits, _idx, 1);
     return true;
@@ -4155,6 +4278,43 @@ unlock_pilot_perk = function(_pilot_idx, _perk_name, _xp_cost) {
     _p.xp -= _xp_cost;
     array_push(_p.rank_perks, _perk_name);
     return true;
+};
+
+unlock_pilot_doctrine_perk = function(_pilot_idx, _perk_id) {
+    return scr_pilot_unlock_doctrine_perk(id, _pilot_idx, _perk_id);
+};
+
+set_pilot_doctrine = function(_pilot_idx, _doctrine_id) {
+    if (!variable_struct_exists(facilities, "roster_pilots")) return false;
+    if (_pilot_idx < 0 || _pilot_idx >= array_length(facilities.roster_pilots)) return false;
+    var _p = facilities.roster_pilots[_pilot_idx];
+    if (!is_struct(_p)) return false;
+    scr_pilot_ensure_stats(_p);
+    var _valid = ["", "BREACHER", "SNIPER", "INTERCEPTOR", "EW_SPECIALIST", "COMMANDER"];
+    if (array_get_index(_valid, _doctrine_id) == -1) return false;
+    _p.doctrine = _doctrine_id;
+    var _uid = scr_pilot_get_uid(_p);
+    if (_uid != "" && instance_exists(obj_NemesisManager)) {
+        var _nc = obj_NemesisManager.get_character(_uid);
+        if (is_struct(_nc) && _nc != _p) {
+            scr_pilot_ensure_stats(_nc);
+            _nc.doctrine = _doctrine_id;
+        }
+    }
+    return true;
+};
+
+get_squadron_doctrine_payout_bonus = function() {
+    if (!variable_struct_exists(facilities, "roster_pilots") || !is_array(facilities.roster_pilots)) return 0.0;
+    var _cnt = 0;
+    for (var _pi = 0; _pi < array_length(facilities.roster_pilots); _pi++) {
+        var _rp = facilities.roster_pilots[_pi];
+        if (!is_struct(_rp)) continue;
+        if ((variable_struct_get(_rp, "is_alive") ?? true) && (variable_struct_get(_rp, "status") ?? "ACTIVE") != "KIA") {
+            if (scr_pilot_has_doctrine_perk(_rp, "doc_commander_t2")) _cnt++;
+        }
+    }
+    return min(0.20, _cnt * 0.10);
 };
 
 allocate_pilot_stat = function(_pilot_idx, _stat_name) {
@@ -4296,6 +4456,8 @@ resolve_poaching_offer = function(_action) {
             if (instance_exists(obj_HQTerminal)) {
                 obj_HQTerminal.show_toast("DEFECTION! " + _po.callsign + " deserted to " + _po.corp_name + "!", c_red);
             }
+            var _def_uid = scr_pilot_get_uid(_plt);
+            if (_def_uid != "") scr_pilot_unpair_wingman_duo(id, _def_uid);
             array_delete(facilities.roster_pilots, _po.pilot_index, 1);
         } else {
             array_push(last_turn_events, "* PILOT REMAINED: " + _po.pilot_name + " (" + _po.callsign + ") refused rival offer out of mercenary honor.");
@@ -8382,6 +8544,11 @@ reset_campaign_state = function() {
     pmc_karma_noble = 50;
     pmc_karma_pragmatist = 50;
     pmc_karma_profiteer = 20;
+    ensure_pmc_profile();
+    pmc_profile.callsign = "IRON_RIDGE";
+    pmc_profile.banner_color_id = "COBALT_CYAN";
+    pmc_profile.banner_color_hex = "#00DCFF";
+    pmc_profile.banner_color = make_color_rgb(0, 220, 255);
 
     if (is_struct(alloy_catalog)) {
         var _ac_keys = variable_struct_get_names(alloy_catalog);

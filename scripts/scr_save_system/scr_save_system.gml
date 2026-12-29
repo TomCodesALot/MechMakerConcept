@@ -18,6 +18,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
 
         // 1. Pack obj_GameManager state
         if (instance_exists(obj_GameManager)) {
+            if (variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) obj_GameManager.ensure_pmc_profile();
             _save_data.game_state = {
                 funds: obj_GameManager.funds,
                 escrow_funds: obj_GameManager.escrow_funds,
@@ -184,7 +185,13 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                         trauma_rehab_turns: variable_struct_get(_ch, "trauma_rehab_turns") ?? 0,
                         has_cyber_splice: variable_struct_get(_ch, "has_cyber_splice") ?? false,
                         rank_perks: variable_struct_get(_ch, "rank_perks") ?? [],
-                        mutated_traits: variable_struct_get(_ch, "mutated_traits") ?? []
+                        mutated_traits: variable_struct_get(_ch, "mutated_traits") ?? [],
+                        doctrine: variable_struct_get(_ch, "doctrine") ?? "",
+                        doctrine_perks: variable_struct_get(_ch, "doctrine_perks") ?? [],
+                        wingman_id: variable_struct_get(_ch, "wingman_id") ?? "",
+                        twin_bonds: variable_struct_get(_ch, "twin_bonds") ?? {},
+                        support_def_bonds: variable_struct_get(_ch, "support_def_bonds") ?? {},
+                        commander_salary_reduced: variable_struct_get(_ch, "commander_salary_reduced") ?? false
                     });
                 }
                 _save_data.nemesis_pilot_states = _pilot_deltas;
@@ -275,7 +282,18 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "total_sorties_won")) obj_GameManager.total_sorties_won = _gs.total_sorties_won;
             if (variable_struct_exists(_gs, "supply_starvation")) obj_GameManager.supply_starvation = _gs.supply_starvation;
             if (variable_struct_exists(_gs, "time_speed")) obj_GameManager.time_speed = _gs.time_speed;
-            if (variable_struct_exists(_gs, "pmc_profile")) obj_GameManager.pmc_profile = _gs.pmc_profile;
+            if (variable_struct_exists(_gs, "pmc_profile") && is_struct(_gs.pmc_profile)) {
+                obj_GameManager.pmc_profile = _gs.pmc_profile;
+                if (variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) obj_GameManager.ensure_pmc_profile();
+            } else {
+                if (is_struct(obj_GameManager.pmc_profile)) {
+                    obj_GameManager.pmc_profile.callsign = "IRON_RIDGE";
+                    obj_GameManager.pmc_profile.banner_color_id = "COBALT_CYAN";
+                    obj_GameManager.pmc_profile.banner_color_hex = "#00DCFF";
+                    obj_GameManager.pmc_profile.banner_color = make_color_rgb(0, 220, 255);
+                }
+                if (variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) obj_GameManager.ensure_pmc_profile();
+            }
             if (variable_struct_exists(_gs, "inventory")) obj_GameManager.inventory = _gs.inventory;
             if (variable_struct_exists(_gs, "facilities")) obj_GameManager.facilities = _gs.facilities;
             if (variable_struct_exists(_gs, "nodes") && is_array(_gs.nodes)) obj_GameManager.nodes = _gs.nodes;
@@ -642,6 +660,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 for (var rpi = 0; rpi < array_length(obj_GameManager.facilities.roster_pilots); rpi++) {
                     scr_pilot_ensure_stats(obj_GameManager.facilities.roster_pilots[rpi]);
                 }
+                scr_pilot_reconcile_wingmen(obj_GameManager.facilities.roster_pilots);
                 obj_GameManager.player_pilots = obj_GameManager.facilities.roster_pilots;
             }
         }
@@ -692,6 +711,18 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                         else _ch.has_cyber_splice = false;
                         if (variable_struct_exists(_st, "rank_perks") && is_array(_st.rank_perks)) _ch.rank_perks = _st.rank_perks;
                         if (variable_struct_exists(_st, "mutated_traits") && is_array(_st.mutated_traits)) _ch.mutated_traits = _st.mutated_traits;
+                        if (variable_struct_exists(_st, "doctrine") && is_string(_st.doctrine)) _ch.doctrine = _st.doctrine;
+                        else _ch.doctrine = "";
+                        if (variable_struct_exists(_st, "doctrine_perks") && is_array(_st.doctrine_perks)) _ch.doctrine_perks = _st.doctrine_perks;
+                        else _ch.doctrine_perks = [];
+                        if (variable_struct_exists(_st, "wingman_id") && is_string(_st.wingman_id)) _ch.wingman_id = _st.wingman_id;
+                        else _ch.wingman_id = "";
+                        if (variable_struct_exists(_st, "twin_bonds") && is_struct(_st.twin_bonds)) _ch.twin_bonds = _st.twin_bonds;
+                        else _ch.twin_bonds = {};
+                        if (variable_struct_exists(_st, "support_def_bonds") && is_struct(_st.support_def_bonds)) _ch.support_def_bonds = _st.support_def_bonds;
+                        else _ch.support_def_bonds = {};
+                        if (variable_struct_exists(_st, "commander_salary_reduced")) _ch.commander_salary_reduced = bool(_st.commander_salary_reduced);
+                        else _ch.commander_salary_reduced = false;
                     }
                 }
             }

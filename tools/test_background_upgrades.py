@@ -437,7 +437,7 @@ def verify_m2_live_regressions():
     )
 
     bm_draw64 = read_text(rel_path("objects", "obj_BattleManager", "Draw_64.gml"))
-    hdr_blk = slice_between(bm_draw64, "var _hdr_ath = resolve_arena_theater(-1);", "draw_text_transformed(16, 6, _hdr_line")
+    hdr_blk = slice_between(bm_draw64, "var _hdr_ath = resolve_arena_theater(-1);", "draw_text_transformed(_hdr_x, 6, _hdr_line")
     assert 'if (_hdr_ath == "MARS_SLAG") _hdr_th = "MARS";' in hdr_blk, (
         'obj_BattleManager/Draw_64.gml header must map MARS_SLAG to "MARS"'
     )

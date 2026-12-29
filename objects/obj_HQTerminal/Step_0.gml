@@ -55,6 +55,57 @@ if (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active) 
     exit;
 }
 
+// Pilot Academy Live PMC Callsign Editor
+if (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) {
+    if (active_tab != 5 || pilot_deck_subtab != 4) {
+        pmc_callsign_edit_active = false;
+    } else {
+        if (keyboard_check_pressed(vk_enter)) {
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "set_pmc_callsign")) {
+                var _cs_res = obj_GameManager.set_pmc_callsign(pmc_callsign_edit_buf);
+                pmc_callsign_edit_buf = _cs_res.callsign;
+                if (_cs_res.ok) {
+                    show_toast("PMC CALLSIGN UPDATED: " + _cs_res.callsign, c_aqua);
+                } else {
+                    show_toast("CALLSIGN TOO SHORT -- RESET TO " + _cs_res.callsign, c_orange);
+                }
+            }
+            pmc_callsign_edit_active = false;
+            keyboard_lastchar = "";
+            keyboard_string = "";
+            if (audio_exists(snd_ui_confirm)) scr_audio_play_ui("confirm");
+            exit;
+        } else if (pmc_callsign_edit_active && keyboard_check_pressed(vk_escape)) {
+            pmc_callsign_edit_active = false;
+            keyboard_lastchar = "";
+            keyboard_string = "";
+            if (audio_exists(snd_ui_cancel)) scr_audio_play_ui("cancel");
+            exit;
+        } else if (keyboard_check_pressed(vk_backspace)) {
+            if (string_length(pmc_callsign_edit_buf) > 0) {
+                pmc_callsign_edit_buf = string_delete(pmc_callsign_edit_buf, string_length(pmc_callsign_edit_buf), 1);
+            }
+            keyboard_lastchar = "";
+            keyboard_string = "";
+            exit;
+        } else {
+            var _cs_in = keyboard_lastchar;
+            if (_cs_in == "" && keyboard_string != "") {
+                _cs_in = string_char_at(keyboard_string, string_length(keyboard_string));
+            }
+            if (_cs_in != "") {
+                var _cs_ord = ord(_cs_in);
+                if (_cs_ord >= 32 && _cs_ord <= 126 && string_length(pmc_callsign_edit_buf) < 16) {
+                    pmc_callsign_edit_buf += string_upper(_cs_in);
+                }
+            }
+            keyboard_lastchar = "";
+            keyboard_string = "";
+            exit;
+        }
+    }
+}
+
 // 3. Update Spark Particles
 for (var i = array_length(spark_particles) - 1; i >= 0; i--) {
     var _sp = spark_particles[i];
@@ -585,6 +636,7 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
     || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
     || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active)
+    || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active)
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
     || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
@@ -614,7 +666,7 @@ if (!_hq_modal_blocked) {
         else if (active_tab == 0) { rd_subtab = (rd_subtab - 1 + 3) % 3; research_subtab = (research_subtab - 1 + 4) % 4; }
         else if (active_tab == 2) contracts_subtab = (contracts_subtab - 1 + 3) % 3;
         else if (active_tab == 4) flagship_subtab = (flagship_subtab - 1 + 3) % 3;
-        else if (active_tab == 5) pilot_deck_subtab = (pilot_deck_subtab - 1 + 3) % 3;
+        else if (active_tab == 5) { pilot_deck_subtab = (pilot_deck_subtab - 1 + 5) % 5; pmc_callsign_edit_active = false; }
         scr_audio_play_ui("tab");
     }
     if (keyboard_check_pressed(ord("E")) && !(active_tab == 3 && earth_view_mode == "STRONGHOLD")) {
@@ -623,7 +675,7 @@ if (!_hq_modal_blocked) {
         else if (active_tab == 0) { rd_subtab = (rd_subtab + 1) % 3; research_subtab = (research_subtab + 1) % 4; }
         else if (active_tab == 2) contracts_subtab = (contracts_subtab + 1) % 3;
         else if (active_tab == 4) flagship_subtab = (flagship_subtab + 1) % 3;
-        else if (active_tab == 5) pilot_deck_subtab = (pilot_deck_subtab + 1) % 3;
+        else if (active_tab == 5) { pilot_deck_subtab = (pilot_deck_subtab + 1) % 5; pmc_callsign_edit_active = false; }
         scr_audio_play_ui("tab");
     }
 

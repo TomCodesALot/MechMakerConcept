@@ -358,7 +358,7 @@ if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PH
             }
             state = COMBAT_STATE.TARGET_MODE;
             scr_audio_play_ui("confirm");
-            add_log("[TWIN ATTACK ARMED] Synced w/ " + _tw_res.partner.callsign + " (-35 SP) - click an enemy in range!");
+            add_log("[TWIN ATTACK ARMED] Synced w/ " + _tw_res.partner.callsign + " (-" + string(_tw_res.sp_cost) + " SP) - click an enemy in range!");
         } else {
             scr_audio_play_ui("cancel");
             add_log("[TWIN ATTACK] Disarmed.");
@@ -763,7 +763,9 @@ switch (state) {
                             if (_un.team == "ALLIED" && !_un.is_destroyed) {
                                 if (variable_struct_exists(_un, "pilot_struct") && is_struct(_un.pilot_struct)) {
                                     var _mxp = scr_pilot_award_xp(_un.pilot_struct, 55, 0, "PMC");
-                                    _un.pilot_struct.fatigue = min(100, (variable_struct_get(_un.pilot_struct, "fatigue") ?? 0) + 15);
+                                    var _fat_red = _un[$ "doc_fatigue_reduction"] ?? 0;
+                                    if (_fat_red == 0 && scr_pilot_has_doctrine_perk(_un.pilot_struct, "doc_interceptor_t3")) _fat_red = 5;
+                                    _un.pilot_struct.fatigue = min(100, max(0, (variable_struct_get(_un.pilot_struct, "fatigue") ?? 0) + max(0, 15 - _fat_red)));
                                     if (_mxp.promoted) add_log("[MISSION PROMOTION] " + _un.pilot_name + " promoted to " + string_upper(_mxp.new_rank) + "!");
                                 }
                                 if (variable_struct_exists(_un, "fatigue") && _un.fatigue >= 50) {

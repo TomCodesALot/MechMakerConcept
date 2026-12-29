@@ -50,7 +50,25 @@ show_commander_modal = false;
 intro_page = 0; // 0 = Situation Briefing, 1 = Commander Selection Dossier
 selected_commander_bg = "bg_terran_officer"; // "bg_terran_officer", "bg_colony_guerrilla", "bg_zaibatsu_defector", "bg_scavenger_veteran"
 selected_commander_choice = "bg_terran_officer";
-pilot_deck_subtab = 0; // 0 = Roster & Perks, 1 = Mercenary Cantina, 2 = Medical Bay
+pilot_deck_subtab = 0; // 0 = Roster & Perks, 1 = Mercenary Cantina, 2 = Medical Bay, 3 = Aces & Memorial, 4 = Pilot Academy
+academy_doctrine_idx = 0;
+academy_pair_target_idx = 0;
+academy_pilot_page = 0;
+pmc_callsign_edit_active = false;
+pmc_callsign_edit_buf = "";
+pmc_callsign_presets = ["IRON_RIDGE", "VANGUARD", "AEGIS_CORPS", "HEPHAESTUS", "VALKYRIE", "BLACK_LANCE", "RED_COMET", "TITAN_FORGE"];
+pmc_banner_presets = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_banner_palettes"))
+    ? obj_GameManager.get_pmc_banner_palettes()
+    : [
+        { id: "COBALT_CYAN",      label: "COBALT CYAN",      hex: "#00DCFF", color: make_color_rgb(0, 220, 255) },
+        { id: "CRIMSON_VANGUARD", label: "CRIMSON VANGUARD", hex: "#EB4646", color: make_color_rgb(235, 70, 70) },
+        { id: "SOLAR_GOLD",       label: "SOLAR GOLD",       hex: "#FFCD3C", color: make_color_rgb(255, 205, 60) },
+        { id: "EMERALD_AEGIS",    label: "EMERALD AEGIS",    hex: "#46DC8C", color: make_color_rgb(70, 220, 140) },
+        { id: "OBSIDIAN_VIOLET",  label: "OBSIDIAN VIOLET",  hex: "#AF6EFF", color: make_color_rgb(175, 110, 255) },
+        { id: "RUST_AMBER",       label: "RUST AMBER",       hex: "#F58C32", color: make_color_rgb(245, 140, 50) },
+        { id: "TUNGSTEN_STEEL",   label: "TUNGSTEN STEEL",   hex: "#96AFCA", color: make_color_rgb(150, 175, 202) },
+        { id: "ARCTIC_FROST",     label: "ARCTIC FROST",     hex: "#DCEBFF", color: make_color_rgb(220, 235, 255) }
+    ];
 // Space Salvager Origin Questionnaire State (Doc 51)
 q_step = 0; // 0: Scrapper Past, 1: Scavenged Rig, 2: Combat Instinct, 3: Beacon Discovery, 4: Profile Review
 q_choice_past = 3; // Default: Born to the Rust
@@ -696,20 +714,20 @@ crucible_execute_synthesis = function() {
     var _q_yield = 1 + max(0, quench_bonus_yield) + ((_fmode == "PLASMA_SINTERING" && _q_grd == "S") ? 1 : 0);
 
     // Recipe 1: Vanguard Composite Plating (only when no Rare Element Dopant is injected!)
-    // 2 Tungsten, 1 Silica-Carbon | Temp 2200°C - 2500°C | Pressure < 1200 PSI
+    // 2 Tungsten, 1 Silica-Carbon | Temp 2200C - 2500C | Pressure < 1200 PSI
     if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 &&
         crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
 
         if (crucible_temp_c < 2200.0) {
-            crucible_record_result(false, "", "UNDERHEATED", 0, "F", "Vanguard Composite needs 2200-2500°C.");
-            show_toast("SYNTHESIS FAILED: Underheated! Requires at least 2200°C.", c_red);
+            crucible_record_result(false, "", "UNDERHEATED", 0, "F", "Vanguard Composite needs 2200-2500C.");
+            show_toast("SYNTHESIS FAILED: Underheated! Requires at least 2200C.", c_red);
             return;
         }
         if (crucible_temp_c > 2550.0) {
             crucible_batch.mat_tungsten = 0;
             crucible_batch.mat_silica_carb = 0;
             obj_GameManager.add_raw_material("item_slag", 1);
-            crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550°C -- carbon burned off!");
+            crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550C -- carbon burned off!");
             show_toast("OVERHEAT FAILURE: Carbon burned off -> Contaminated into Slag!", c_red);
             return;
         }
@@ -768,8 +786,8 @@ crucible_execute_synthesis = function() {
         var _cd = _canon_defs[_ci];
         if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == _cd.w && crucible_batch.mat_silica_carb == _cd.c && crucible_batch.mat_tritium == _cd.tr && crucible_batch.mat_syn_flux == _cd.fx) {
             if (crucible_temp_c < _cd.t0 || crucible_temp_c > _cd.t1) {
-                crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.t0) + "-" + string(_cd.t1) + "°C.");
-                show_toast("TEMP MISALIGNED: " + _cd.name + " needs " + string(_cd.t0) + "-" + string(_cd.t1) + "°C!", c_red);
+                crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.t0) + "-" + string(_cd.t1) + "C.");
+                show_toast("TEMP MISALIGNED: " + _cd.name + " needs " + string(_cd.t0) + "-" + string(_cd.t1) + "C!", c_red);
                 return;
             }
             if (crucible_pressure_psi < _cd.p0 || crucible_pressure_psi > _cd.p1) {
@@ -2277,7 +2295,7 @@ comp_specs_data = [
         sprite: spr_comp_reactor,
         power_output: "1,200 MW (+160 MW Surplus)",
         dry_mass: "18.5 Tonnes",
-        heat_dissipation: "35 °C / sec",
+        heat_dissipation: "35 C / sec",
         alloys: "2x Vanguard Composite, 8x Refined Tungsten",
         desc: "High-density magnetic plasma containment chamber with cryogenic tritium injection. Powers high-drain solid kinetic and energy loadouts."
     },
@@ -2297,7 +2315,7 @@ comp_specs_data = [
         sprite: spr_comp_weapon,
         power_output: "Drain: 120 MW / AP Cost: 3",
         dry_mass: "14.2 Tonnes",
-        heat_dissipation: "Heat Per Shot: 15°C",
+        heat_dissipation: "Heat Per Shot: 15C",
         alloys: "2x Vanguard Composite, 12x Tungsten",
         desc: "Heavy drum-fed kinetic rotary cannon firing depleted-uranium/tungsten AP shells. Devastating kinetic punch against enemy torso plating."
     },

@@ -1,12 +1,13 @@
-# Document 76: Daily 3-Machine Progress Dashboard & Total Game Completion
-**Last Generated:** `2026-12-28 22:30 ET` | **Branch:** `master` @ `20b5566b` | **Total Commits:** `275`
+# Document 76: Daily 3-Machine Progress Dashboard & Planned Feature Checklist %
+**Last Generated:** `2026-12-28 23:10 ET` | **Branch:** `master` @ `7c834f29` | **Total Commits:** `276`
 **Generator:** `python3 tools/update_daily_progress_dashboard.py` *(runs automatically every morning at `6:30 AM ET` via `morning-handover-digest`, or on demand on any machine!)*
 
 ---
 
-## TOTAL GAME COMPLETION STATUS (1.0 Gold Master Target)
+## PLANNED FEATURE CHECKLIST STATUS (1.0 Gold Master Target)
 
-### **OVERALL COMPLETION:** `[███████████████████░]  97%`
+### **PLANNED FEATURE CHECKLIST %:** `[███████████████████░]  97%`
+> **Verification Note:** This **Planned Feature Checklist %** reflects implemented checklist items and automated QA/static checks only; **overall 1.0 Gold Master readiness is unverified by manual playtest.**
 - **Shared 3-Machine Backlog (`docs/73`):** `[█████████████░░]  88%` (`44/50` tickets `DONE`, `6` `OPEN`)
 - **Live Assets & QA:** `378` audited sprites (`0` issues) | `5/6` Core SNES BGM `.ogg` | `25/25` 16-bit SFX | `22/22` Python QA Suites PASS
 
@@ -16,7 +17,7 @@
 
 | Machine | Role / Lane | Commits Today (`2026-12-28`) | Commits (Last 7d) | Total Tagged | Lane Ticket Progress (`docs/73`) | Latest Commit |
 |---|---|---:|---:|---:|---|---|
-| **`[Machine-A]`** | GML / UI / Combat / Proton QA (`[LANE-A]`) | **4** | 12 | 12 | `[██████████]  97%` (`33/34`) | `20b5566b` [Machine-A] feat(polish): Sidecar v2.0 alignment, A-034 Part 2 & Crucibl... |
+| **`[Machine-A]`** | GML / UI / Combat / Proton QA (`[LANE-A]`) | **5** | 13 | 13 | `[██████████]  97%` (`33/34`) | `7c834f29` [Machine-A] feat(docs): Add automated Daily 3-Machine Progress Dashboard... |
 | **`[Machine-B]`** | Visual Art / Sprites / Backdrops (`[LANE-B]`) | **4** | 19 | 19 | `[█████░░░░░]  55%` (`6/11`) | `0a91d150` [Machine-B] docs(tycoon): mark A-029..A-033, C-004, C-005 DONE:acf5db7 a... |
 | **`[Machine-C]`** | Audits / Balance Sims / Lore (`[LANE-C]`) | **5** | 5 | 5 | `[██████████] 100%` (`5/5`) | `4bf93fe8` [Machine-C] spec & sim: RC2 spec/hardening + Railroad Tycoon Competitor ... |
 
@@ -29,7 +30,7 @@
 
 | Date | `[Machine-A]` | `[Machine-B]` | `[Machine-C]` | Daily Total |
 |---|---:|---:|---:|---:|
-| `2026-12-28` | 4 | 4 | 5 | **13** |
+| `2026-12-28` | 5 | 4 | 5 | **14** |
 | `2026-12-27` | 6 | 15 | 0 | **21** |
 | `2026-12-26` | 2 | 0 | 0 | **2** |
 
@@ -37,7 +38,7 @@
 
 ## 2. Major Game Feature Pillars (12 Core Systems)
 
-| Feature Pillar | Progress | Status | Live Notes |
+| Feature Pillar | Planned Feature Checklist % | Status | Live Notes |
 |---|---|---|---|
 | **1. Onboarding & Salvager Opening Arc** | `[██████████]  98%` | `DONE (RC2)` | 5-Beat Salvager Arc, cold boot Title, skip_tutorial() parity, VN suppression guards. |
 | **2. Alloy Crucible & Metallurgy Foundry** | `[██████████]  98%` | `DONE (UX+)` | Discovery puzzle, 118 dopants, 4 quench baths, Lv.0-5 Forge, ember glow & optimal-band FX. |
@@ -56,7 +57,7 @@
 
 ## 3. Major Milestone Tracker (Wave 1 -> 1.0 Gold Master)
 
-| Milestone | Completion | Status |
+| Milestone | Checklist % | Status |
 |---|---|---|
 | **Wave 1 — Core PMC Loop (Crucible, Builder, Trials, War Map, Combat)** | `[██████████] 100%` | `SHIPPED` |
 | **Wave 2 — Passes H, J, K, L, M, N (Bonds, Smuggling, Formations, EW, Endless, NG+)** | `[██████████] 100%` | `SHIPPED` |

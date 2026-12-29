@@ -2258,7 +2258,8 @@ fulfill_contract = function(_contract_id) {
                 _b_mult = variable_struct_get(variable_struct_get(factions, _cnt.faction), "contract_bounty_multiplier") ?? 1.0;
             }
             var _diff_payout_mult = variable_instance_exists(obj_GameManager, "get_difficulty_profile") ? obj_GameManager.get_difficulty_profile().payout_mult : 1.0;
-            var _final_payout = round(_cnt.payout_credits * _b_mult * _diff_payout_mult);
+            var _doc_payout_bon = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_squadron_doctrine_payout_bonus")) ? obj_GameManager.get_squadron_doctrine_payout_bonus() : 0.0;
+            var _final_payout = round(_cnt.payout_credits * _b_mult * _diff_payout_mult * (1.0 + _doc_payout_bon));
 
             // A. Mass Production Order Fulfillment
             if (_cnt.type == "MASS_PRODUCTION") {

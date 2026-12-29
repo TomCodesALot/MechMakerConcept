@@ -15,6 +15,10 @@ draw_set_valign(fa_top);
 draw_set_alpha(1.0);
 
 var _cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+var _pmc_prof = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) ? obj_GameManager.ensure_pmc_profile() : undefined;
+var _pmc_banner_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "banner_color")) ? _pmc_prof.banner_color : make_color_rgb(0, 220, 255);
+var _pmc_callsign = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "callsign") && _pmc_prof.callsign != "") ? string_upper(_pmc_prof.callsign) : "IRON_RIDGE";
+var _pmc_pill_txt = "[PMC: " + _pmc_callsign + "]";
 
 // -------------------------------------------------------------------------
 // GIHREN'S GREED + FRONT MISSION 2-TIER CINEMATIC BATTLE CLASH OVERLAY
@@ -37,6 +41,18 @@ if (battle_cinematic.active) {
 // 1. TOP SECTOR TELEMETRY RIBBON (y: 0 to 48) - 16-Bit Front Mission Steel
 // =========================================================================
 scr_draw_snes_panel(0, 0, _gw, 48, "", -1, false, 0.04);
+var _top_pmc_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "banner_color")) ? _pmc_prof.banner_color : _pmc_banner_col;
+draw_set_color(_top_pmc_col);
+draw_rectangle(0, 0, 6, 48, false);
+
+var _center_x = floor(_gw * 0.34);
+var _pmc_pill_w = min(132, floor(string_width(_pmc_pill_txt) * 0.72) + 14);
+draw_set_color(make_color_rgb(12, 18, 28));
+draw_rectangle(12, 6, 12 + _pmc_pill_w, 24, false);
+draw_set_color(_top_pmc_col);
+draw_rectangle(12, 6, 12 + _pmc_pill_w, 24, true);
+var _pmc_pill_sc = min(0.72, (_pmc_pill_w - 8) / max(1, string_width(_pmc_pill_txt)));
+draw_text_transformed(17, 9, _pmc_pill_txt, _pmc_pill_sc, _pmc_pill_sc, 0);
 
 // Left: Sector Classification & Phase Badge (Dynamic Live Sector Name)
 draw_set_color(make_color_rgb(100, 220, 255));
@@ -55,8 +71,10 @@ var _hdr_th = string_upper(map_definitions[current_map_id].theater);
 if (_hdr_ath == "MARS_SLAG") _hdr_th = "MARS";
 else if (_hdr_ath == "DEEP_SPACE" || _hdr_ath == "HEPHAESTUS_HULL") _hdr_th = "SPACE";
 var _hdr_line = _hdr_sec_name + " // THEATER: " + _hdr_th;
-var _hdr_sc = min(0.92, (_gw * 0.31) / max(1, string_width(_hdr_line)));
-draw_text_transformed(16, 6, _hdr_line, _hdr_sc, _hdr_sc, 0);
+var _hdr_x = 12 + _pmc_pill_w + 8;
+var _hdr_max_w = max(80, (_center_x - 16) - _hdr_x);
+var _hdr_sc = min(0.92, _hdr_max_w / max(1, string_width(_hdr_line)));
+draw_text_transformed(_hdr_x, 6, _hdr_line, _hdr_sc, _hdr_sc, 0);
 
 var _phase_str = "YOUR TURN - PICK AN ACTION";
 var _phase_col = make_color_rgb(60, 240, 100);
@@ -92,7 +110,6 @@ for (var u = 0; u < array_length(units); u++) {
 var _cd_x = _gw - 545;
 var _hlp_bx = _cd_x - 84;
 var _hlp_bw = 76;
-var _center_x = floor(_gw * 0.34);
 var _obj_max_w = max(180, _hlp_bx - _center_x - 12);
 
 var _sq_txt = "ALLIES: " + string(_allied_alive);
@@ -929,11 +946,12 @@ if (_cur_u != undefined && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBA
     var _tw_btn_h = 28;
     var _tw_btn_w = _has_twin_btn ? min(460, _act_w) : 0;
     if (_has_twin_btn) {
+        var _tw_sp_hud = _twin_hud.sp_cost;
         var _tw_btn_x = _act_x;
         var _tw_hov = (!_hud_modal_open && _mx >= _tw_btn_x && _mx <= _tw_btn_x + _tw_btn_w && _my >= _tw_btn_y && _my <= _tw_btn_y + _tw_btn_h);
         if (_tw_hov) {
             twin_ui_hovered = true;
-            _help_txt = "TWIN ATTACK [T] (-35 SP): Synchronized 1.65x combined strike w/ " + _twin_hud.partner.callsign + " (Ignores 35% Armor)!";
+            _help_txt = "TWIN ATTACK [T] (-" + string(_tw_sp_hud) + " SP): Synchronized 1.65x combined strike w/ " + _twin_hud.partner.callsign + " (Ignores 35% Armor)!";
             _any_btn_hov = true;
         }
         if (_tw_hov && _hud_click) {
@@ -956,13 +974,13 @@ if (_cur_u != undefined && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBA
                 }
                 state = COMBAT_STATE.TARGET_MODE;
                 scr_audio_play_ui("confirm");
-                add_log("[TWIN ATTACK ARMED] Synced w/ " + _twin_hud.partner.callsign + " (-35 SP) - click an enemy in range!");
+                add_log("[TWIN ATTACK ARMED] Synced w/ " + _twin_hud.partner.callsign + " (-" + string(_tw_sp_hud) + " SP) - click an enemy in range!");
             } else {
                 scr_audio_play_ui("cancel");
                 add_log("[TWIN ATTACK] Disarmed.");
             }
         }
-        var _tw_lbl = "[T] TWIN ATTACK (-35 SP) // " + _twin_hud.partner.callsign + (twin_attack_armed ? " [ARMED]" : "");
+        var _tw_lbl = "[T] TWIN ATTACK (-" + string(_tw_sp_hud) + " SP) // " + _twin_hud.partner.callsign + (twin_attack_armed ? " [ARMED]" : "");
         scr_draw_snes_button(_tw_btn_x, _tw_btn_y, _tw_btn_w, _tw_btn_h, _tw_lbl, _tw_hov || twin_attack_armed, twin_attack_armed, twin_attack_armed ? make_color_rgb(255, 225, 80) : make_color_rgb(90, 235, 255));
     }
     if (_cur_u.team == "ALLIED" && is_ace_overdrive_ready(_cur_u)) {
@@ -1079,6 +1097,20 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_rectangle(_mw_x, _mw_y, _mw_x + _mw_w, _mw_y + _mw_h, false);
     draw_set_color(_is_win ? c_lime : c_red);
     draw_rectangle(_mw_x, _mw_y, _mw_x + _mw_w, _mw_y + _mw_h, true);
+    var _aar_pmc_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "banner_color")) ? _pmc_prof.banner_color : _pmc_banner_col;
+    draw_set_color(_aar_pmc_col);
+    draw_rectangle(_mw_x, _mw_y, _mw_x + 6, _mw_y + _mw_h, false);
+
+    var _aar_pmc_x = _mw_x + _mw_w - 180;
+    var _aar_pmc_y = _mw_y + 20;
+    var _aar_pmc_w = 152;
+    var _aar_pmc_h = 22;
+    draw_set_color(make_color_rgb(14, 22, 34));
+    draw_rectangle(_aar_pmc_x, _aar_pmc_y, _aar_pmc_x + _aar_pmc_w, _aar_pmc_y + _aar_pmc_h, false);
+    draw_set_color(_aar_pmc_col);
+    draw_rectangle(_aar_pmc_x, _aar_pmc_y, _aar_pmc_x + _aar_pmc_w, _aar_pmc_y + _aar_pmc_h, true);
+    var _aar_pmc_sc = min(0.76, (_aar_pmc_w - 10) / max(1, string_width(_pmc_pill_txt)));
+    draw_text_transformed(_aar_pmc_x + 6, _aar_pmc_y + 4, _pmc_pill_txt, _aar_pmc_sc, _aar_pmc_sc, 0);
 
     draw_set_color(_is_win ? make_color_rgb(80, 255, 120) : make_color_rgb(255, 80, 80));
     var _aar_hdr = _is_trial_aar
@@ -1088,7 +1120,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
             : (_is_prologue_aar
                 ? (_is_win ? "== PROLOGUE VICTORY // DOCKING BAY SECURED ==" : "== AMBUSH OVERWHELMED // PROTOTYPE CRITICAL ==")
                 : (_is_win ? "== MISSION ACCOMPLISHED // SECTOR SECURED ==" : "== DEFEAT // SQUADRON DESTROYED ==")));
-    var _aar_sc = min(1.0, (_mw_w - 60) / max(1, string_width(_aar_hdr)));
+    var _aar_sc = min(1.0, (_mw_w - 216) / max(1, string_width(_aar_hdr)));
     draw_text_transformed(_mw_x + 30, _mw_y + 24, _aar_hdr, _aar_sc, _aar_sc, 0);
 
     // LIVE MILITARY ADOPTION VERDICT & COMPETING BIDS (When winning a Proving Grounds Trial!)
@@ -1193,7 +1225,8 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     }
     var _salv_mult = ((_scarcity_on ? 1.40 : 1.00) + (_ace_salvage_pct / 100.0)) * _diff_aar.salvage_mult;
     if (_liq_double) _salv_mult *= 2.0;
-    var _era_pay_cr   = floor(((_aar_era == 1) ? 120000 : ((_aar_era == 2) ? 180000 : ((_aar_era == 3) ? 260000 : 360000))) * _diff_aar.payout_mult);
+    var _doc_pay_bon = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_squadron_doctrine_payout_bonus")) ? obj_GameManager.get_squadron_doctrine_payout_bonus() : 0.0;
+    var _era_pay_cr   = floor(((_aar_era == 1) ? 120000 : ((_aar_era == 2) ? 180000 : ((_aar_era == 3) ? 260000 : 360000))) * _diff_aar.payout_mult * (1.0 + _doc_pay_bon));
     var _era_pay_al   = floor(((_aar_era == 1) ? 3 : ((_aar_era == 2) ? 4 : ((_aar_era == 3) ? 5 : 6))) * _salv_mult);
     var _era_pay_tung = floor(((_aar_era == 1) ? 20 : ((_aar_era == 2) ? 30 : ((_aar_era == 3) ? 40 : 55))) * _salv_mult);
 
@@ -1295,7 +1328,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         for (var ci = array_length(obj_FactionManager.active_contracts) - 1; ci >= 0; ci--) {
                             var _cc = obj_FactionManager.active_contracts[ci];
                             if (_cc.id == _ctx.contract_id) {
-                                _contract_bonus_cr = variable_struct_get(_cc, "payout_credits") ?? 80000;
+                                _contract_bonus_cr = floor((variable_struct_get(_cc, "payout_credits") ?? 80000) * (1.0 + _doc_pay_bon));
                                 obj_GameManager.add_funds(_contract_bonus_cr);
                                 obj_FactionManager.modify_standing(_cc.faction, variable_struct_get(_cc, "reputation_gain") ?? 15);
                                 var _rmat = variable_struct_get(_cc, "reward_material_id") ?? "";
@@ -1413,7 +1446,8 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         if (_plt.status == "ACTIVE" && _dep_applied < 4) {
                             _dep_applied++;
                             _plt.sorties = (variable_struct_exists(_plt, "sorties") ? _plt.sorties : 0) + 1;
-                            _plt.fatigue = min(100, (variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0) + 25);
+                            var _plt_fat_inc = scr_pilot_has_doctrine_perk(_plt, "doc_interceptor_t3") ? 20 : 25;
+                            _plt.fatigue = min(100, (variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0) + _plt_fat_inc);
                             if (!_is_win) {
                                 _plt.morale = max(0, (variable_struct_exists(_plt, "morale") ? _plt.morale : 80) - 20);
                                 if (!_icu_applied) {
@@ -1617,12 +1651,25 @@ if (deployment_deck_active) {
     draw_rectangle(_dk_th_x, _dk_th_y, _dk_th_x + _dk_th_w, _dk_th_y + _dk_th_h, false);
     draw_set_color(make_color_rgb(45, 62, 82));
     draw_rectangle(_dk_th_x, _dk_th_y, _dk_th_x + _dk_th_w, _dk_th_y + _dk_th_h, true);
-    draw_set_color(make_color_rgb(100, 220, 255));
-    draw_rectangle(_dk_th_x + 2, _dk_th_y + 2, _dk_th_x + 6, _dk_th_y + _dk_th_h - 2, false);
-    draw_circle(_dk_th_x + 16, _dk_th_y + 12, 3, false);
+    var _dk_pmc_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "banner_color")) ? _pmc_prof.banner_color : _pmc_banner_col;
+    draw_set_color(_dk_pmc_col);
+    draw_rectangle(_dk_th_x + 2, _dk_th_y + 2, _dk_th_x + 8, _dk_th_y + _dk_th_h - 2, false);
+    draw_circle(_dk_th_x + 18, _dk_th_y + 12, 3, false);
     draw_set_color(c_white);
-    draw_circle(_dk_th_x + 16, _dk_th_y + 12, 1, false);
-    draw_text(_dk_th_x + 26, _dk_th_y + 4, "PRE-BATTLE DEPLOYMENT DECK // HANGAR CHASSIS STAGING & THEATER SELECTOR");
+    draw_circle(_dk_th_x + 18, _dk_th_y + 12, 1, false);
+    var _dk_pmc_x = _deck_x + _deck_w - 536;
+    var _dk_pmc_y = _dk_th_y + 2;
+    var _dk_pmc_w = 144;
+    var _dk_pmc_h = 20;
+    var _dk_ttl = "PRE-BATTLE DEPLOYMENT DECK // HANGAR CHASSIS STAGING & THEATER SELECTOR";
+    var _dk_ttl_sc = min(1.0, max(120, _dk_pmc_x - (_dk_th_x + 36)) / max(1, string_width(_dk_ttl)));
+    draw_text_transformed(_dk_th_x + 28, _dk_th_y + 4, _dk_ttl, _dk_ttl_sc, _dk_ttl_sc, 0);
+    draw_set_color(make_color_rgb(16, 24, 36));
+    draw_rectangle(_dk_pmc_x, _dk_pmc_y, _dk_pmc_x + _dk_pmc_w, _dk_pmc_y + _dk_pmc_h, false);
+    draw_set_color(_dk_pmc_col);
+    draw_rectangle(_dk_pmc_x, _dk_pmc_y, _dk_pmc_x + _dk_pmc_w, _dk_pmc_y + _dk_pmc_h, true);
+    var _dk_pmc_sc = min(0.74, (_dk_pmc_w - 10) / max(1, string_width(_pmc_pill_txt)));
+    draw_text_transformed(_dk_pmc_x + 5, _dk_pmc_y + 3, _pmc_pill_txt, _dk_pmc_sc, _dk_pmc_sc, 0);
     draw_set_color(make_color_rgb(85, 120, 155));
     draw_text(_deck_x + _deck_w - 384, _dk_th_y + 4, "TAC-COM // OK");
 
@@ -2005,7 +2052,8 @@ if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(c
         { id: "RETREAT", lbl: "[4] ABORT / RETREAT", desc: "Cancel engagement and retain full AP", col: make_color_rgb(180, 180, 195) }
     ];
     if (_cp_twin.eligible && !is_undefined(_cp_twin.partner)) {
-        array_push(_stances, { id: "TWIN", lbl: "[T] TWIN ATTACK (-35 SP)", desc: "Sync w/ " + _cp_twin.partner.callsign + " (1.65x DMG, Ignore 35% Armor)", col: make_color_rgb(255, 215, 70) });
+        var _cp_tw_sp = _cp_twin.sp_cost;
+        array_push(_stances, { id: "TWIN", lbl: "[T] TWIN ATTACK (-" + string(_cp_tw_sp) + " SP)", desc: "Sync w/ " + _cp_twin.partner.callsign + " (1.65x DMG, Ignore 35% Armor)", col: make_color_rgb(255, 215, 70) });
     }
 
     var _cp_skip = (variable_struct_exists(clash_prompt, "just_opened") && clash_prompt.just_opened);

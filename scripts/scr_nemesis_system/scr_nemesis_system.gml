@@ -828,6 +828,250 @@ function scr_pilot_pick_ace_perk(_p) {
     return "Iron Will (+20% Survival/+10% Armor)";
 }
 
+/// @function scr_pilot_get_uid(_p)
+/// @description Returns canonical string UID for a pilot struct (character_id preferred, falling back to id).
+function scr_pilot_get_uid(_p) {
+    if (!is_struct(_p)) return "";
+    var _uid = variable_struct_get(_p, "character_id");
+    if (is_string(_uid) && _uid != "") return string(_uid);
+    _uid = variable_struct_get(_p, "id");
+    if (is_string(_uid) && _uid != "") return string(_uid);
+    return "";
+}
+
+/// @function scr_pilot_get_doctrine_catalog()
+/// @description Returns the canonical 5-doctrine, 3-tier Pilot Academy perk catalog.
+function scr_pilot_get_doctrine_catalog() {
+    return [
+        // 1. BREACHER
+        {
+            doctrine_id: "BREACHER",
+            doctrine: "BREACHER",
+            label: "BREACHER",
+            tier: 1,
+            perk_id: "doc_breacher_t1",
+            id: "doc_breacher_t1",
+            name: "Shock Entry",
+            xp_cost: 60,
+            credit_cost: 8000,
+            prereq_id: "",
+            effect_short: "+10% Melee/CQB DMG, +5 Armor",
+            effect_desc: "+10% Melee & close-range (dist <= 2) DMG; +5 Torso Armor"
+        },
+        {
+            doctrine_id: "BREACHER",
+            doctrine: "BREACHER",
+            label: "BREACHER",
+            tier: 2,
+            perk_id: "doc_breacher_t2",
+            id: "doc_breacher_t2",
+            name: "Siege Shatter",
+            xp_cost: 120,
+            credit_cost: 16000,
+            prereq_id: "doc_breacher_t1",
+            effect_short: "Ignore 20% Armor, +15% vs Heavy",
+            effect_desc: "Ignore 20% target armor (0.80x); +15% DMG vs braced/depot/heavy targets"
+        },
+        {
+            doctrine_id: "BREACHER",
+            doctrine: "BREACHER",
+            label: "BREACHER",
+            tier: 3,
+            perk_id: "doc_breacher_t3",
+            id: "doc_breacher_t3",
+            name: "Juggernaut Protocol",
+            xp_cost: 200,
+            credit_cost: 30000,
+            prereq_id: "doc_breacher_t2",
+            effect_short: "-15% Hull DMG, 1 HP Endure",
+            effect_desc: "-15% incoming hull DMG; once per sortie survive lethal torso hit at 1 HP"
+        },
+        // 2. SNIPER
+        {
+            doctrine_id: "SNIPER",
+            doctrine: "SNIPER",
+            label: "SNIPER",
+            tier: 1,
+            perk_id: "doc_sniper_t1",
+            id: "doc_sniper_t1",
+            name: "Ballistic Computer",
+            xp_cost: 60,
+            credit_cost: 8000,
+            prereq_id: "",
+            effect_short: "+10% Acc (dist>=3), +10% Crit",
+            effect_desc: "+10% Accuracy at range dist >= 3; +10% Crit Chance"
+        },
+        {
+            doctrine_id: "SNIPER",
+            doctrine: "SNIPER",
+            label: "SNIPER",
+            tier: 2,
+            perk_id: "doc_sniper_t2",
+            id: "doc_sniper_t2",
+            name: "Long-Barrel Calibration",
+            xp_cost: 120,
+            credit_cost: 16000,
+            prereq_id: "doc_sniper_t1",
+            effect_short: "+1 Ranged Max, -50% Cover",
+            effect_desc: "+1 Max Range on ranged weapons (range_max >= 2); ignores 50% Cover evasion"
+        },
+        {
+            doctrine_id: "SNIPER",
+            doctrine: "SNIPER",
+            label: "SNIPER",
+            tier: 3,
+            perk_id: "doc_sniper_t3",
+            id: "doc_sniper_t3",
+            name: "Headhunter Killshot",
+            xp_cost: 200,
+            credit_cost: 30000,
+            prereq_id: "doc_sniper_t2",
+            effect_short: "+15% DMG dist>=4, 1.65x Crit",
+            effect_desc: "+15% DMG at dist >= 4; 1.65x Crit Mult; +10% High Ground Hit/DMG"
+        },
+        // 3. INTERCEPTOR
+        {
+            doctrine_id: "INTERCEPTOR",
+            doctrine: "INTERCEPTOR",
+            label: "INTERCEPTOR",
+            tier: 1,
+            perk_id: "doc_interceptor_t1",
+            id: "doc_interceptor_t1",
+            name: "Vernier Thruster Tune",
+            xp_cost: 60,
+            credit_cost: 8000,
+            prereq_id: "",
+            effect_short: "+1 Move Range, +10% Evasion",
+            effect_desc: "+1 Move Range; +10% Evasion"
+        },
+        {
+            doctrine_id: "INTERCEPTOR",
+            doctrine: "INTERCEPTOR",
+            label: "INTERCEPTOR",
+            tier: 2,
+            perk_id: "doc_interceptor_t2",
+            id: "doc_interceptor_t2",
+            name: "Apex Counter-Reflex",
+            xp_cost: 120,
+            credit_cost: 16000,
+            prereq_id: "doc_interceptor_t1",
+            effect_short: "+15% Counter Hit/DMG, AP>=1",
+            effect_desc: "+15% Counter Hit & +15% Counter DMG; Counter threshold relaxed to AP >= 1"
+        },
+        {
+            doctrine_id: "INTERCEPTOR",
+            doctrine: "INTERCEPTOR",
+            label: "INTERCEPTOR",
+            tier: 3,
+            perk_id: "doc_interceptor_t3",
+            id: "doc_interceptor_t3",
+            name: "Phantom Skirmisher",
+            xp_cost: 200,
+            credit_cost: 30000,
+            prereq_id: "doc_interceptor_t2",
+            effect_short: "+1 Max AP, +12% Flank, -5 Fat",
+            effect_desc: "+1 Max AP (Turn 1 AP); +12% Flanking/Rear DMG; -5 Sortie Fatigue"
+        },
+        // 4. EW_SPECIALIST
+        {
+            doctrine_id: "EW_SPECIALIST",
+            doctrine: "EW_SPECIALIST",
+            label: "EW SPECIALIST",
+            tier: 1,
+            perk_id: "doc_ew_t1",
+            id: "doc_ew_t1",
+            name: "Signal Intrusion Suite",
+            xp_cost: 60,
+            credit_cost: 8000,
+            prereq_id: "",
+            effect_short: "EW PING Any, +1 Rng, +10 Heat",
+            effect_desc: "Unlocks [EW PING] on ANY chassis; +1 EW Ping range; +10 Max Heat"
+        },
+        {
+            doctrine_id: "EW_SPECIALIST",
+            doctrine: "EW_SPECIALIST",
+            label: "EW SPECIALIST",
+            tier: 2,
+            perk_id: "doc_ew_t2",
+            id: "doc_ew_t2",
+            name: "ECM Ghost Lattice",
+            xp_cost: 120,
+            credit_cost: 16000,
+            prereq_id: "doc_ew_t1",
+            effect_short: "-12% Enemy Hit, 2x Lock/3T",
+            effect_desc: "-12% Enemy Hit vs unit; [EW PING] applies 2 Lock stacks or 3T ECM Chaff"
+        },
+        {
+            doctrine_id: "EW_SPECIALIST",
+            doctrine: "EW_SPECIALIST",
+            label: "EW SPECIALIST",
+            tier: 3,
+            perk_id: "doc_ew_t3",
+            id: "doc_ew_t3",
+            name: "Synaptic Jammer Overdrive",
+            xp_cost: 200,
+            credit_cost: 30000,
+            prereq_id: "doc_ew_t2",
+            effect_short: "+15 SP, -5 Spirit, +15% Lock",
+            effect_desc: "+15 Max SP & -5 SP Spirit cost; +15% DMG vs EW-locked targets"
+        },
+        // 5. COMMANDER
+        {
+            doctrine_id: "COMMANDER",
+            doctrine: "COMMANDER",
+            label: "COMMANDER",
+            tier: 1,
+            perk_id: "doc_commander_t1",
+            id: "doc_commander_t1",
+            name: "Tactical Uplink",
+            xp_cost: 60,
+            credit_cost: 8000,
+            prereq_id: "",
+            effect_short: "2-Hex Aura: +8% Acc, +10 Will",
+            effect_desc: "Allies within 2 hexes gain +8% Accuracy & +10 Starting Will"
+        },
+        {
+            doctrine_id: "COMMANDER",
+            doctrine: "COMMANDER",
+            label: "COMMANDER",
+            tier: 2,
+            perk_id: "doc_commander_t2",
+            id: "doc_commander_t2",
+            name: "Logistics Cadre",
+            xp_cost: 120,
+            credit_cost: 16000,
+            prereq_id: "doc_commander_t1",
+            effect_short: "HQ: -15% Salary, +10% Payout",
+            effect_desc: "HQ: -15% daily salary on this pilot & +10% Credit payout (cap +20%)"
+        },
+        {
+            doctrine_id: "COMMANDER",
+            doctrine: "COMMANDER",
+            label: "COMMANDER",
+            tier: 3,
+            perk_id: "doc_commander_t3",
+            id: "doc_commander_t3",
+            name: "Supreme Field Marshal",
+            xp_cost: 200,
+            credit_cost: 30000,
+            prereq_id: "doc_commander_t2",
+            effect_short: "2-Hex +10% DMG/+8% Eva, -10 Twin",
+            effect_desc: "Allies within 2 hexes gain +10% DMG & +8% Evasion; Twin Attack -10 SP"
+        }
+    ];
+}
+
+/// @function scr_pilot_find_doctrine_perk(_perk_id)
+/// @description Looks up a doctrine perk definition from scr_pilot_get_doctrine_catalog().
+function scr_pilot_find_doctrine_perk(_perk_id) {
+    if (!is_string(_perk_id) || _perk_id == "") return undefined;
+    var _cat = scr_pilot_get_doctrine_catalog();
+    for (var _ci = 0; _ci < array_length(_cat); _ci++) {
+        if (_cat[_ci].perk_id == _perk_id) return _cat[_ci];
+    }
+    return undefined;
+}
+
 /// @function scr_pilot_ensure_stats(_p)
 /// @description Normalizes any pilot/character struct with 3 core stats (Gunnery, Reflex, Resolve), Rank, XP, Kills & Brig fields.
 function scr_pilot_ensure_stats(_p) {
@@ -938,6 +1182,18 @@ function scr_pilot_ensure_stats(_p) {
     if (!variable_struct_exists(_p, "combat_trauma_mode")) _p.combat_trauma_mode = "";
     if (!variable_struct_exists(_p, "trauma_rehab_turns")) _p.trauma_rehab_turns = 0;
     if (!variable_struct_exists(_p, "has_cyber_splice"))   _p.has_cyber_splice = false;
+
+    // Pilot Academy Doctrine & Wingman Duo fields
+    if (!variable_struct_exists(_p, "doctrine") || !is_string(_p.doctrine)) _p.doctrine = "";
+    if (!variable_struct_exists(_p, "doctrine_perks") || !is_array(_p.doctrine_perks)) _p.doctrine_perks = [];
+    if (_p.doctrine == "" && array_length(_p.doctrine_perks) > 0) {
+        var _first_dp = scr_pilot_find_doctrine_perk(string(_p.doctrine_perks[0]));
+        if (is_struct(_first_dp)) _p.doctrine = _first_dp.doctrine_id;
+    }
+    if (!variable_struct_exists(_p, "wingman_id") || !is_string(_p.wingman_id)) _p.wingman_id = "";
+    if (!variable_struct_exists(_p, "twin_bonds") || !is_struct(_p.twin_bonds)) _p.twin_bonds = {};
+    if (!variable_struct_exists(_p, "support_def_bonds") || !is_struct(_p.support_def_bonds)) _p.support_def_bonds = {};
+    if (!variable_struct_exists(_p, "commander_salary_reduced")) _p.commander_salary_reduced = false;
 
     return _p;
 }
@@ -1148,6 +1404,7 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
                     }
                     array_push(_gm.last_turn_events, "[KIA] KIA (MEMORIAL WALL): PMC " + _p.rank + " " + _p.name + " killed at " + _context_label + " - \"" + _last_words + "\"");
                     scr_pilot_roll_witness_trauma(_p);
+                    if (_cid != "") scr_pilot_unpair_wingman_duo(_gm, _cid);
                 } else {
                     array_push(_gm.last_turn_events, "[KIA] KIA: " + _p.rank + " " + _p.name + " [" + (variable_struct_get(_p, "callsign") ?? "OPFOR") + "] killed in action (" + _context_label + ")!");
                 }
@@ -1773,8 +2030,8 @@ function scr_pilot_record_mech_bond(_p, _mech_struct) {
 /// @description Returns integer shared sortie count between two pilot structs (0 if missing or invalid).
 function scr_pilot_get_shared_sorties(_p1, _p2) {
     if (!is_struct(_p1) || !is_struct(_p2)) return 0;
-    var _id1 = string(variable_struct_get(_p1, "character_id") ?? (variable_struct_get(_p1, "id") ?? ""));
-    var _id2 = string(variable_struct_get(_p2, "character_id") ?? (variable_struct_get(_p2, "id") ?? ""));
+    var _id1 = scr_pilot_get_uid(_p1);
+    var _id2 = scr_pilot_get_uid(_p2);
     if (_id1 == "" || _id2 == "" || _id1 == _id2) return 0;
 
     var _cnt1 = 0;
@@ -1788,8 +2045,201 @@ function scr_pilot_get_shared_sorties(_p1, _p2) {
     return max(_cnt1, _cnt2);
 }
 
+/// @function scr_pilot_are_wingman_duo(_p1, _p2)
+/// @description Returns true iff _p1 and _p2 are mutually linked as an explicit Wingman Duo.
+function scr_pilot_are_wingman_duo(_p1, _p2) {
+    if (!is_struct(_p1) || !is_struct(_p2)) return false;
+    var _uid1 = scr_pilot_get_uid(_p1);
+    var _uid2 = scr_pilot_get_uid(_p2);
+    if (_uid1 == "" || _uid2 == "" || _uid1 == _uid2) return false;
+    var _w1 = string(variable_struct_get(_p1, "wingman_id") ?? "");
+    var _w2 = string(variable_struct_get(_p2, "wingman_id") ?? "");
+    return (_w1 == _uid2 && _w2 == _uid1);
+}
+
+/// @function scr_pilot_unpair_wingman_duo(_gm, _pilot_id)
+/// @description Clears bidirectional wingman_id links for _pilot_id and any linked partner across roster and NemesisManager.
+function scr_pilot_unpair_wingman_duo(_gm, _pilot_id) {
+    var _pid = string(_pilot_id ?? "");
+    if (_pid == "") return false;
+    var _cleared_ids = [];
+    var _partner_id = "";
+    var _roster = undefined;
+    if (is_struct(_gm) && variable_struct_exists(_gm, "facilities") && is_struct(_gm.facilities) && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+        _roster = _gm.facilities.roster_pilots;
+    } else if (!is_struct(_gm) && instance_exists(_gm) && variable_instance_exists(_gm, "facilities") && is_struct(_gm.facilities) && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+        _roster = _gm.facilities.roster_pilots;
+    }
+
+    if (is_array(_roster)) {
+        for (var _ri = 0; _ri < array_length(_roster); _ri++) {
+            var _rp = _roster[_ri];
+            if (!is_struct(_rp)) continue;
+            var _ruid = scr_pilot_get_uid(_rp);
+            var _rraw_id = string(variable_struct_get(_rp, "id") ?? "");
+            var _rwm = string(variable_struct_get(_rp, "wingman_id") ?? "");
+            if (_ruid == _pid || _rraw_id == _pid) {
+                if (_rwm != "") _partner_id = _rwm;
+                _rp.wingman_id = "";
+                if (_ruid != "") array_push(_cleared_ids, _ruid);
+            } else if (_rwm == _pid) {
+                _rp.wingman_id = "";
+                if (_ruid != "") array_push(_cleared_ids, _ruid);
+            }
+        }
+        if (_partner_id != "") {
+            for (var _rj = 0; _rj < array_length(_roster); _rj++) {
+                var _rp2 = _roster[_rj];
+                if (!is_struct(_rp2)) continue;
+                var _ruid2 = scr_pilot_get_uid(_rp2);
+                var _rraw2 = string(variable_struct_get(_rp2, "id") ?? "");
+                if (_ruid2 == _partner_id || _rraw2 == _partner_id) {
+                    _rp2.wingman_id = "";
+                    if (_ruid2 != "") array_push(_cleared_ids, _ruid2);
+                }
+            }
+        }
+    }
+
+    if (instance_exists(obj_NemesisManager)) {
+        var _nc = obj_NemesisManager.get_character(_pid);
+        if (is_struct(_nc)) {
+            if (_partner_id == "" && (variable_struct_get(_nc, "wingman_id") ?? "") != "") _partner_id = string(_nc.wingman_id);
+            _nc.wingman_id = "";
+        }
+        if (_partner_id != "") {
+            var _npc = obj_NemesisManager.get_character(_partner_id);
+            if (is_struct(_npc)) _npc.wingman_id = "";
+        }
+        for (var _ci = 0; _ci < array_length(_cleared_ids); _ci++) {
+            var _ncc = obj_NemesisManager.get_character(_cleared_ids[_ci]);
+            if (is_struct(_ncc)) _ncc.wingman_id = "";
+        }
+    }
+    return (array_length(_cleared_ids) > 0 || _partner_id != "");
+}
+
+/// @function scr_pilot_pair_wingman_duo(_gm, _id_a, _id_b)
+/// @description Pairs two living roster pilots into a mutual Wingman Duo (2x bond growth).
+function scr_pilot_pair_wingman_duo(_gm, _id_a, _id_b) {
+    var _ua = string(_id_a ?? "");
+    var _ub = string(_id_b ?? "");
+    if (_ua == "" || _ub == "" || _ua == _ub) {
+        return { ok: false, msg: "Select two distinct pilots to pair." };
+    }
+    var _roster = undefined;
+    if (is_struct(_gm) && variable_struct_exists(_gm, "facilities") && is_struct(_gm.facilities) && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+        _roster = _gm.facilities.roster_pilots;
+    } else if (!is_struct(_gm) && instance_exists(_gm) && variable_instance_exists(_gm, "facilities") && is_struct(_gm.facilities) && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+        _roster = _gm.facilities.roster_pilots;
+    }
+    if (!is_array(_roster)) return { ok: false, msg: "Pilot roster unavailable." };
+
+    var _pa = undefined;
+    var _pb = undefined;
+    for (var _ri = 0; _ri < array_length(_roster); _ri++) {
+        var _rp = _roster[_ri];
+        if (!is_struct(_rp)) continue;
+        var _ruid = scr_pilot_get_uid(_rp);
+        if (_ruid == _ua) _pa = _rp;
+        else if (_ruid == _ub) _pb = _rp;
+    }
+    if (!is_struct(_pa) || !is_struct(_pb)) {
+        return { ok: false, msg: "Both pilots must be on the active PMC roster." };
+    }
+    scr_pilot_ensure_stats(_pa);
+    scr_pilot_ensure_stats(_pb);
+    if (!_pa.is_alive || _pa.status == "KIA" || !_pb.is_alive || _pb.status == "KIA") {
+        return { ok: false, msg: "Cannot pair KIA pilots." };
+    }
+
+    scr_pilot_unpair_wingman_duo(_gm, _ua);
+    scr_pilot_unpair_wingman_duo(_gm, _ub);
+
+    _pa.wingman_id = _ub;
+    _pb.wingman_id = _ua;
+
+    if (instance_exists(obj_NemesisManager)) {
+        var _nca = obj_NemesisManager.get_character(_ua);
+        if (is_struct(_nca)) { scr_pilot_ensure_stats(_nca); _nca.wingman_id = _ub; }
+        var _ncb = obj_NemesisManager.get_character(_ub);
+        if (is_struct(_ncb)) { scr_pilot_ensure_stats(_ncb); _ncb.wingman_id = _ua; }
+    }
+
+    var _csa = string(variable_struct_get(_pa, "callsign") ?? "PILOT");
+    var _csb = string(variable_struct_get(_pb, "callsign") ?? "PILOT");
+    var _msg = "WINGMAN DUO PAIRED: " + _csa + " & " + _csb + " (2x Bond Growth)!";
+    if (is_struct(_gm) && variable_struct_exists(_gm, "last_turn_events") && is_array(_gm.last_turn_events)) {
+        array_push(_gm.last_turn_events, "* " + _msg);
+    } else if (!is_struct(_gm) && instance_exists(_gm) && variable_instance_exists(_gm, "last_turn_events") && is_array(_gm.last_turn_events)) {
+        array_push(_gm.last_turn_events, "* " + _msg);
+    }
+    return { ok: true, msg: _msg };
+}
+
+/// @function scr_pilot_reconcile_wingmen(_roster)
+/// @description Normalizes wingman_id links to canonical UIDs and clears broken, self, dead, or one-way links.
+function scr_pilot_reconcile_wingmen(_roster) {
+    if (!is_array(_roster)) return 0;
+    var _cleaned = 0;
+    var _by_uid = {};
+    var _n = array_length(_roster);
+    for (var _i = 0; _i < _n; _i++) {
+        var _p = _roster[_i];
+        if (!is_struct(_p)) continue;
+        scr_pilot_ensure_stats(_p);
+        var _uid = scr_pilot_get_uid(_p);
+        if (_uid != "" && _p.is_alive && _p.status != "KIA") {
+            variable_struct_set(_by_uid, _uid, _p);
+        }
+    }
+
+    for (var _j = 0; _j < _n; _j++) {
+        var _pj = _roster[_j];
+        if (!is_struct(_pj)) continue;
+        var _uidj = scr_pilot_get_uid(_pj);
+        var _widj = string(variable_struct_get(_pj, "wingman_id") ?? "");
+        if (_widj == "") continue;
+        if (!_pj.is_alive || _pj.status == "KIA" || _uidj == "" || _widj == _uidj) {
+            _pj.wingman_id = "";
+            _cleaned++;
+            continue;
+        }
+        var _partner = variable_struct_exists(_by_uid, _widj) ? variable_struct_get(_by_uid, _widj) : undefined;
+        if (!is_struct(_partner)) {
+            // Fallback lookup if wingman_id used legacy .id
+            for (var _k = 0; _k < _n; _k++) {
+                var _pk = _roster[_k];
+                if (is_struct(_pk) && _pk.is_alive && _pk.status != "KIA" && string(variable_struct_get(_pk, "id") ?? "") == _widj) {
+                    _partner = _pk;
+                    var _puid = scr_pilot_get_uid(_partner);
+                    if (_puid != "" && _puid != _uidj) {
+                        _pj.wingman_id = _puid;
+                        _widj = _puid;
+                    }
+                    break;
+                }
+            }
+        }
+        if (!is_struct(_partner) || !_partner.is_alive || _partner.status == "KIA") {
+            _pj.wingman_id = "";
+            _cleaned++;
+            continue;
+        }
+        var _pw = string(variable_struct_get(_partner, "wingman_id") ?? "");
+        var _pj_raw_id = string(variable_struct_get(_pj, "id") ?? "");
+        if (_pw != _uidj && (_pj_raw_id == "" || _pw != _pj_raw_id)) {
+            _pj.wingman_id = "";
+            _cleaned++;
+        } else if (_pw != _uidj && _pj_raw_id != "" && _pw == _pj_raw_id) {
+            _partner.wingman_id = _uidj;
+        }
+    }
+    return _cleaned;
+}
+
 /// @function scr_pilot_record_shared_sorties(_deployed_pilots_array)
-/// @description Increments shared_sorties symmetrically between every distinct pair of surviving deployed allied pilots.
+/// @description Increments shared_sorties symmetrically between surviving deployed pilots (+2 for Wingman Duo, +1 unpaired).
 function scr_pilot_record_shared_sorties(_deployed_pilots_array) {
     if (!is_array(_deployed_pilots_array)) return 0;
     var _surviving = [];
@@ -1806,14 +2256,15 @@ function scr_pilot_record_shared_sorties(_deployed_pilots_array) {
     var _n = array_length(_surviving);
     for (var _ia = 0; _ia < _n; _ia++) {
         var _pa = _surviving[_ia];
-        var _ida = string(variable_struct_get(_pa, "character_id") ?? (variable_struct_get(_pa, "id") ?? ""));
+        var _ida = scr_pilot_get_uid(_pa);
         if (_ida == "") continue;
         for (var _ib = _ia + 1; _ib < _n; _ib++) {
             var _pb = _surviving[_ib];
-            var _idb = string(variable_struct_get(_pb, "character_id") ?? (variable_struct_get(_pb, "id") ?? ""));
+            var _idb = scr_pilot_get_uid(_pb);
             if (_idb == "" || _ida == _idb) continue;
 
-            var _next_cnt = scr_pilot_get_shared_sorties(_pa, _pb) + 1;
+            var _inc = scr_pilot_are_wingman_duo(_pa, _pb) ? 2 : 1;
+            var _next_cnt = scr_pilot_get_shared_sorties(_pa, _pb) + _inc;
             if (!variable_struct_exists(_pa, "shared_sorties") || !is_struct(_pa.shared_sorties)) _pa.shared_sorties = {};
             if (!variable_struct_exists(_pb, "shared_sorties") || !is_struct(_pb.shared_sorties)) _pb.shared_sorties = {};
             variable_struct_set(_pa.shared_sorties, _idb, _next_cnt);
@@ -1835,6 +2286,318 @@ function scr_pilot_record_shared_sorties(_deployed_pilots_array) {
         }
     }
     return _pairs;
+}
+
+/// @function scr_pilot_record_wingman_bond_action(_p1, _p2, _action_type)
+/// @description Records in-combat Twin Attack or Support Defense bond progress (+2 Wingman Duo, +1 unpaired).
+function scr_pilot_record_wingman_bond_action(_p1, _p2, _action_type) {
+    if (!is_struct(_p1) || !is_struct(_p2)) return 0;
+    scr_pilot_ensure_stats(_p1);
+    scr_pilot_ensure_stats(_p2);
+    var _id1 = scr_pilot_get_uid(_p1);
+    var _id2 = scr_pilot_get_uid(_p2);
+    if (_id1 == "" || _id2 == "" || _id1 == _id2) return 0;
+
+    var _field = "";
+    if (_action_type == "TWIN_ATTACK") _field = "twin_bonds";
+    else if (_action_type == "SUPPORT_DEFENSE") _field = "support_def_bonds";
+    else return 0;
+
+    var _gain = scr_pilot_are_wingman_duo(_p1, _p2) ? 2 : 1;
+    var _m1 = variable_struct_get(_p1, _field);
+    var _m2 = variable_struct_get(_p2, _field);
+    if (!is_struct(_m1)) { _m1 = {}; variable_struct_set(_p1, _field, _m1); }
+    if (!is_struct(_m2)) { _m2 = {}; variable_struct_set(_p2, _field, _m2); }
+
+    var _v1 = variable_struct_exists(_m1, _id2) ? (variable_struct_get(_m1, _id2) ?? 0) : 0;
+    var _v2 = variable_struct_exists(_m2, _id1) ? (variable_struct_get(_m2, _id1) ?? 0) : 0;
+    var _next_v = max(_v1, _v2) + _gain;
+    variable_struct_set(_m1, _id2, _next_v);
+    variable_struct_set(_m2, _id1, _next_v);
+
+    if (instance_exists(obj_NemesisManager)) {
+        var _nc1 = obj_NemesisManager.get_character(_id1);
+        if (is_struct(_nc1) && _nc1 != _p1) {
+            scr_pilot_ensure_stats(_nc1);
+            var _nm1 = variable_struct_get(_nc1, _field);
+            if (!is_struct(_nm1)) { _nm1 = {}; variable_struct_set(_nc1, _field, _nm1); }
+            variable_struct_set(_nm1, _id2, _next_v);
+        }
+        var _nc2 = obj_NemesisManager.get_character(_id2);
+        if (is_struct(_nc2) && _nc2 != _p2) {
+            scr_pilot_ensure_stats(_nc2);
+            var _nm2 = variable_struct_get(_nc2, _field);
+            if (!is_struct(_nm2)) { _nm2 = {}; variable_struct_set(_nc2, _field, _nm2); }
+            variable_struct_set(_nm2, _id1, _next_v);
+        }
+    }
+    return _next_v;
+}
+
+/// @function scr_pilot_get_wingman_bond_tier(_p1, _p2)
+/// @description Computes Wingman Bond Tier (0..3) and synergy multipliers from shared_sorties + twin_bonds + support_def_bonds.
+function scr_pilot_get_wingman_bond_tier(_p1, _p2) {
+    var _res = {
+        tier: 0,
+        score: 0,
+        shared_sorties: 0,
+        twin_bonds: 0,
+        support_def_bonds: 0,
+        twin_dmg_pct: 0.0,
+        twin_hit_pct: 0,
+        guard_dmg_red_pct: 0.0
+    };
+    if (!is_struct(_p1) || !is_struct(_p2)) return _res;
+    var _id1 = scr_pilot_get_uid(_p1);
+    var _id2 = scr_pilot_get_uid(_p2);
+    if (_id1 == "" || _id2 == "" || _id1 == _id2) return _res;
+
+    var _shared = scr_pilot_get_shared_sorties(_p1, _p2);
+    var _tb1 = (variable_struct_exists(_p1, "twin_bonds") && is_struct(_p1.twin_bonds) && variable_struct_exists(_p1.twin_bonds, _id2)) ? (variable_struct_get(_p1.twin_bonds, _id2) ?? 0) : 0;
+    var _tb2 = (variable_struct_exists(_p2, "twin_bonds") && is_struct(_p2.twin_bonds) && variable_struct_exists(_p2.twin_bonds, _id1)) ? (variable_struct_get(_p2.twin_bonds, _id1) ?? 0) : 0;
+    var _sd1 = (variable_struct_exists(_p1, "support_def_bonds") && is_struct(_p1.support_def_bonds) && variable_struct_exists(_p1.support_def_bonds, _id2)) ? (variable_struct_get(_p1.support_def_bonds, _id2) ?? 0) : 0;
+    var _sd2 = (variable_struct_exists(_p2, "support_def_bonds") && is_struct(_p2.support_def_bonds) && variable_struct_exists(_p2.support_def_bonds, _id1)) ? (variable_struct_get(_p2.support_def_bonds, _id1) ?? 0) : 0;
+
+    var _tw = max(_tb1, _tb2);
+    var _sd = max(_sd1, _sd2);
+    var _score = _shared + _tw + _sd;
+    _res.shared_sorties = _shared;
+    _res.twin_bonds = _tw;
+    _res.support_def_bonds = _sd;
+    _res.score = _score;
+
+    if (_score >= 7) {
+        _res.tier = 3;
+        _res.twin_dmg_pct = 0.15;
+        _res.twin_hit_pct = 10;
+        _res.guard_dmg_red_pct = 0.15;
+    } else if (_score >= 4) {
+        _res.tier = 2;
+        _res.twin_dmg_pct = 0.10;
+        _res.twin_hit_pct = 5;
+        _res.guard_dmg_red_pct = 0.10;
+    } else if (_score >= 2) {
+        _res.tier = 1;
+        _res.twin_dmg_pct = 0.05;
+        _res.twin_hit_pct = 0;
+        _res.guard_dmg_red_pct = 0.05;
+    }
+    return _res;
+}
+
+/// @function scr_pilot_has_doctrine_perk(_p, _perk_id)
+/// @description Returns true if _p has unlocked _perk_id in doctrine_perks.
+function scr_pilot_has_doctrine_perk(_p, _perk_id) {
+    if (!is_struct(_p) || !is_string(_perk_id) || _perk_id == "") return false;
+    var _dp = variable_struct_get(_p, "doctrine_perks");
+    if (!is_array(_dp)) return false;
+    return (array_get_index(_dp, _perk_id) != -1);
+}
+
+/// @function scr_pilot_get_doctrine_bonuses(_p)
+/// @description Pure read-only aggregate struct computed from _p.doctrine_perks.
+function scr_pilot_get_doctrine_bonuses(_p) {
+    var _b = {
+        cqb_dmg_pct: 0.0,
+        torso_armor_flat: 0,
+        armor_ignore_mult: 1.0,
+        vs_braced_heavy_dmg_pct: 0.0,
+        incoming_hull_dmg_mult: 1.0,
+        breacher_endure: false,
+        long_range_acc_pct: 0,
+        crit_chance_pct: 0,
+        ranged_max_range_bonus: 0,
+        cover_ignore_pct: 0.0,
+        sniper_t3_dmg_pct: 0.0,
+        crit_mult_bonus: 0.0,
+        high_ground_hit_pct: 0,
+        high_ground_dmg_pct: 0.0,
+        move_range_bonus: 0,
+        evasion_pct: 0,
+        counter_hit_pct: 0,
+        counter_dmg_pct: 0.0,
+        counter_ap_min: 2,
+        max_ap_bonus: 0,
+        flank_dmg_pct: 0.0,
+        sortie_fatigue_reduction: 0,
+        unlock_ew_ping: false,
+        ew_ping_range_bonus: 0,
+        max_heat_bonus: 0,
+        enemy_hit_penalty_pct: 0,
+        ew_ping_lock_stacks: 1,
+        ew_chaff_turns: 2,
+        max_sp_bonus: 0,
+        spirit_sp_discount: 0,
+        vs_ew_locked_dmg_pct: 0.0,
+        aura_acc_pct: 0,
+        aura_start_will: 0,
+        salary_mult: 1.0,
+        payout_bonus_pct: 0.0,
+        aura_dmg_pct: 0.0,
+        aura_eva_pct: 0,
+        twin_sp_discount: 0
+    };
+    if (!is_struct(_p)) return _b;
+
+    if (scr_pilot_has_doctrine_perk(_p, "doc_breacher_t1")) {
+        _b.cqb_dmg_pct += 0.10;
+        _b.torso_armor_flat += 5;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_breacher_t2")) {
+        _b.armor_ignore_mult = 0.80;
+        _b.vs_braced_heavy_dmg_pct += 0.15;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_breacher_t3")) {
+        _b.incoming_hull_dmg_mult = 0.85;
+        _b.breacher_endure = true;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_sniper_t1")) {
+        _b.long_range_acc_pct += 10;
+        _b.crit_chance_pct += 10;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_sniper_t2")) {
+        _b.ranged_max_range_bonus += 1;
+        _b.cover_ignore_pct = 0.50;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_sniper_t3")) {
+        _b.sniper_t3_dmg_pct += 0.15;
+        _b.crit_mult_bonus += 0.15;
+        _b.high_ground_hit_pct += 10;
+        _b.high_ground_dmg_pct += 0.10;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_interceptor_t1")) {
+        _b.move_range_bonus += 1;
+        _b.evasion_pct += 10;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_interceptor_t2")) {
+        _b.counter_hit_pct += 15;
+        _b.counter_dmg_pct += 0.15;
+        _b.counter_ap_min = 1;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_interceptor_t3")) {
+        _b.max_ap_bonus += 1;
+        _b.flank_dmg_pct += 0.12;
+        _b.sortie_fatigue_reduction += 5;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_ew_t1")) {
+        _b.unlock_ew_ping = true;
+        _b.ew_ping_range_bonus += 1;
+        _b.max_heat_bonus += 10;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_ew_t2")) {
+        _b.enemy_hit_penalty_pct += 12;
+        _b.ew_ping_lock_stacks = 2;
+        _b.ew_chaff_turns = 3;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_ew_t3")) {
+        _b.max_sp_bonus += 15;
+        _b.spirit_sp_discount += 5;
+        _b.vs_ew_locked_dmg_pct += 0.15;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_commander_t1")) {
+        _b.aura_acc_pct += 8;
+        _b.aura_start_will += 10;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_commander_t2")) {
+        _b.salary_mult = 0.85;
+        _b.payout_bonus_pct += 0.10;
+    }
+    if (scr_pilot_has_doctrine_perk(_p, "doc_commander_t3")) {
+        _b.aura_dmg_pct += 0.10;
+        _b.aura_eva_pct += 8;
+        _b.twin_sp_discount += 10;
+    }
+    return _b;
+}
+
+/// @function scr_pilot_unlock_doctrine_perk(_gm, _pilot_idx_or_id, _perk_id)
+/// @description Unlocks a Pilot Academy doctrine perk, deducting XP & Credits, enforcing prereqs, and syncing NemesisManager.
+function scr_pilot_unlock_doctrine_perk(_gm, _pilot_idx_or_id, _perk_id) {
+    var _roster = undefined;
+    var _is_gm_struct = is_struct(_gm);
+    if (_is_gm_struct && variable_struct_exists(_gm, "facilities") && is_struct(_gm.facilities) && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+        _roster = _gm.facilities.roster_pilots;
+    } else if (!_is_gm_struct && instance_exists(_gm) && variable_instance_exists(_gm, "facilities") && is_struct(_gm.facilities) && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+        _roster = _gm.facilities.roster_pilots;
+    }
+    if (!is_array(_roster)) return { ok: false, msg: "Roster unavailable." };
+
+    var _p = undefined;
+    if (is_numeric(_pilot_idx_or_id)) {
+        var _pidx = floor(_pilot_idx_or_id);
+        if (_pidx >= 0 && _pidx < array_length(_roster)) _p = _roster[_pidx];
+    } else if (is_string(_pilot_idx_or_id) && _pilot_idx_or_id != "") {
+        for (var _ri = 0; _ri < array_length(_roster); _ri++) {
+            if (is_struct(_roster[_ri]) && scr_pilot_get_uid(_roster[_ri]) == _pilot_idx_or_id) {
+                _p = _roster[_ri];
+                break;
+            }
+        }
+    }
+    if (!is_struct(_p)) return { ok: false, msg: "Pilot not found." };
+    scr_pilot_ensure_stats(_p);
+
+    if (!_p.is_alive || _p.status == "KIA") return { ok: false, msg: "Pilot is KIA." };
+
+    var _perk = scr_pilot_find_doctrine_perk(_perk_id);
+    if (!is_struct(_perk)) return { ok: false, msg: "Unknown doctrine perk." };
+
+    if (scr_pilot_has_doctrine_perk(_p, _perk_id)) {
+        return { ok: false, msg: _perk.name + " already unlocked." };
+    }
+    if (_perk.prereq_id != "" && !scr_pilot_has_doctrine_perk(_p, _perk.prereq_id)) {
+        var _pre = scr_pilot_find_doctrine_perk(_perk.prereq_id);
+        var _pre_name = is_struct(_pre) ? _pre.name : _perk.prereq_id;
+        return { ok: false, msg: "Requires " + _pre_name + " first." };
+    }
+    if (_p.xp < _perk.xp_cost) {
+        return { ok: false, msg: "Need " + string(_perk.xp_cost) + " XP (have " + string(_p.xp) + ")." };
+    }
+    if (_gm.funds < _perk.credit_cost) {
+        return { ok: false, msg: "Need " + string(_perk.credit_cost) + " Cr." };
+    }
+
+    _p.xp -= _perk.xp_cost;
+    if (_is_gm_struct && variable_struct_exists(_gm, "spend_funds")) {
+        _gm.spend_funds(_perk.credit_cost);
+    } else if (!_is_gm_struct && variable_instance_exists(_gm, "spend_funds")) {
+        _gm.spend_funds(_perk.credit_cost);
+    } else {
+        _gm.funds -= _perk.credit_cost;
+    }
+
+    array_push(_p.doctrine_perks, _perk_id);
+    if (_p.doctrine == "") _p.doctrine = _perk.doctrine_id;
+
+    if (_perk_id == "doc_commander_t2" && !_p.commander_salary_reduced) {
+        _p.salary_daily = max(90, floor(_p.salary_daily * 0.85));
+        _p.commander_salary_reduced = true;
+    }
+
+    var _uid = scr_pilot_get_uid(_p);
+    if (_uid != "" && instance_exists(obj_NemesisManager)) {
+        var _nc = obj_NemesisManager.get_character(_uid);
+        if (is_struct(_nc) && _nc != _p) {
+            scr_pilot_ensure_stats(_nc);
+            _nc.xp = _p.xp;
+            _nc.doctrine = _p.doctrine;
+            _nc.salary_daily = _p.salary_daily;
+            _nc.commander_salary_reduced = _p.commander_salary_reduced;
+            if (!scr_pilot_has_doctrine_perk(_nc, _perk_id)) {
+                array_push(_nc.doctrine_perks, _perk_id);
+            }
+        }
+    }
+
+    var _pname = string(variable_struct_get(_p, "name") ?? "Pilot");
+    var _pcall = string(variable_struct_get(_p, "callsign") ?? "PILOT");
+    var _ev = "* ACADEMY TRAINING: " + _pname + " [" + _pcall + "] unlocked " + _perk.name + " (" + _perk.label + " T" + string(_perk.tier) + ")!";
+    if (_is_gm_struct && variable_struct_exists(_gm, "last_turn_events") && is_array(_gm.last_turn_events)) {
+        array_push(_gm.last_turn_events, _ev);
+    } else if (!_is_gm_struct && variable_instance_exists(_gm, "last_turn_events") && is_array(_gm.last_turn_events)) {
+        array_push(_gm.last_turn_events, _ev);
+    }
+    return { ok: true, msg: "Unlocked " + _perk.name + "!" };
 }
 
 // =============================================================================

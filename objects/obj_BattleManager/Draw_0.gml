@@ -327,7 +327,7 @@ if (state == COMBAT_STATE.MOVE_MODE) {
     }
 } else if (state == COMBAT_STATE.EW_PING_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
-    var _ew_max = 6 + ((variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SKIRMISH_ECW") ? 1 : 0);
+    var _ew_max = 6 + ((variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SKIRMISH_ECW") ? 1 : 0) + (_cur_u[$ "doc_ew_range_bonus"] ?? 0);
     var _ew_fill = make_color_rgb(60, 230, 240);
     var _ew_rad = _hex_rad * 0.92;
     var _ec0 = max(_c_min, _cur_u.grid_c - _ew_max);
@@ -428,7 +428,7 @@ if (state == COMBAT_STATE.MOVE_MODE) {
     }
 } else if (state == COMBAT_STATE.EW_PING_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
-    var _ew_max = 6 + ((variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SKIRMISH_ECW") ? 1 : 0);
+    var _ew_max = 6 + ((variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SKIRMISH_ECW") ? 1 : 0) + (_cur_u[$ "doc_ew_range_bonus"] ?? 0);
     var _ew_bd = make_color_rgb(90, 245, 255);
     var _ew_rad = _hex_rad * 0.92;
     var _ec0 = max(_c_min, _cur_u.grid_c - _ew_max);
@@ -848,8 +848,10 @@ if (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
             draw_line_width(_tx1, _ty1 - 30 * zoom - _star_r, _tx1, _ty1 - 30 * zoom + _star_r, 2.0 * zoom);
             draw_line_width(_tx2 - _star_r, _ty2 - 30 * zoom, _tx2 + _star_r, _ty2 - 30 * zoom, 2.0 * zoom);
             draw_line_width(_tx2, _ty2 - 30 * zoom - _star_r, _tx2, _ty2 - 30 * zoom + _star_r, 2.0 * zoom);
+            var _is_wm_duo = (is_struct(_tw_u0[$ "pilot_struct"]) && is_struct(_tw_p[$ "pilot_struct"]) && scr_pilot_are_wingman_duo(_tw_u0.pilot_struct, _tw_p.pilot_struct));
+            var _tw_lbl_txt = _is_wm_duo ? "WINGMAN DUO // TWIN LINK" : "TWIN LINK";
             draw_set_halign(fa_center);
-            draw_text_transformed((_tx1 + _tx2) * 0.5, (_ty1 + _ty2) * 0.5 - 12 * zoom, "TWIN LINK", 0.58 * zoom, 0.58 * zoom, 0);
+            draw_text_transformed((_tx1 + _tx2) * 0.5, (_ty1 + _ty2) * 0.5 - 12 * zoom, _tw_lbl_txt, 0.58 * zoom, 0.58 * zoom, 0);
             draw_set_halign(fa_left);
             draw_set_alpha(1.0);
         }

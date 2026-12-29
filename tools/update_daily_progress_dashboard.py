@@ -164,15 +164,16 @@ def main():
 
     now_ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M ET")
     lines = [
-        "# Document 76: Daily 3-Machine Progress Dashboard & Total Game Completion",
+        "# Document 76: Daily 3-Machine Progress Dashboard & Planned Feature Checklist %",
         f"**Last Generated:** `{now_ts}` | **Branch:** `master` @ `{head_sha}` | **Total Commits:** `{total_commits}`",
         "**Generator:** `python3 tools/update_daily_progress_dashboard.py` *(runs automatically every morning at `6:30 AM ET` via `morning-handover-digest`, or on demand on any machine!)*",
         "",
         "---",
         "",
-        "## TOTAL GAME COMPLETION STATUS (1.0 Gold Master Target)",
+        "## PLANNED FEATURE CHECKLIST STATUS (1.0 Gold Master Target)",
         "",
-        f"### **OVERALL COMPLETION:** {bar(total_game_pct, 20)}",
+        f"### **PLANNED FEATURE CHECKLIST %:** {bar(total_game_pct, 20)}",
+        "> **Verification Note:** This **Planned Feature Checklist %** reflects implemented checklist items and automated QA/static checks only; **overall 1.0 Gold Master readiness is unverified by manual playtest.**",
         f"- **Shared 3-Machine Backlog (`docs/73`):** {bar(backlog_pct, 15)} (`{all_done}/{all_tot}` tickets `DONE`, `{all_tot - all_done}` `OPEN`)",
         f"- **Live Assets & QA:** `{sprite_count}` audited sprites (`0` issues) | `{bgm_ready}/{bgm_total}` Core SNES BGM `.ogg` | `{sfx_count}/25` 16-bit SFX | `22/22` Python QA Suites PASS",
         "",
@@ -208,7 +209,7 @@ def main():
         "",
         "## 2. Major Game Feature Pillars (12 Core Systems)",
         "",
-        "| Feature Pillar | Progress | Status | Live Notes |",
+        "| Feature Pillar | Planned Feature Checklist % | Status | Live Notes |",
         "|---|---|---|---|",
     ]
     for name, pct, status, notes in pillars:
@@ -220,7 +221,7 @@ def main():
         "",
         "## 3. Major Milestone Tracker (Wave 1 -> 1.0 Gold Master)",
         "",
-        "| Milestone | Completion | Status |",
+        "| Milestone | Checklist % | Status |",
         "|---|---|---|",
     ]
     for mname, mpct, mstatus in milestones:
