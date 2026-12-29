@@ -1,6 +1,91 @@
 # Document 71: Multi-Machine Agent Personas, Scheduled Automations & 3-Machine Concurrent Sync Registry
-**Document Version:** 2.0.0 (Updated 2026-12-27 — Branch: `master` @ `ae4f587`)  
-**Scope:** Complete inventory of all **23** `.agents/rules/*.md` personas, all Antigravity scheduled sidecars (`~/.gemini/config/sidecars/*/sidecar.json`), sanitized recreation templates, and the **3-Machine Concurrent Autonomous Polish Architecture** (`[Machine-A]` Gameplay/UI/QA vs. `[Machine-B]` Visual Art/Sprites vs. `[Machine-C]` Blind-Tester Audits, Balance Sims & Living Lore) coordinated via **`docs/73_autonomous_polish_backlog.md`**.  
+**Document Version:** 3.0.0 (Updated 2026-12-29 — Branch: `master` @ `0e0b789` — **Hourly 3-Machine Staggered Cadence**)  
+**Scope:** Complete inventory of all **23** `.agents/rules/*.md` personas, the **v3.0 Hourly 3-Machine Staggered Sprint Architecture** (`[Machine-A]` `:00` GML/QA vs. `[Machine-B]` `:20` Art/Sprites vs. `[Machine-C]` `:40` Lore/Sims/Audits), sanitized `sidecar.json` templates, and rebase-sync coordination via **`docs/73_autonomous_polish_backlog.md`**.
+
+---
+
+## 0. v3.0 Hourly 3-Machine Staggered Automation Standard (ACTIVE — Supersedes Legacy Daily Splits)
+
+To ramp up bug fixes, feature wiring, art production, and balance/lore audits without collisions on `master`, each machine runs **ONE clean hourly automation staggered 20 minutes apart** (`CRON_TZ=America/New_York`):
+
+| Machine | Minute Offset | Sidecar ID | Display Name | Lane & Old Sidecars to Remove |
+|---|---|---|---|---|
+| **`[Machine-A]`** (GML/UI/Combat/QA) | **`:00` every hour** (`0 * * * *`) | `hourly-gml-ticket-fixer-qa` | `Hourly GML Ticket Fixer & QA Sprint [Machine-A] (:00 Past Every Hour ET)` | Owns `objects/*.gml`, `scripts/*.gml`, `tools/test_*.py`, `docs/65`. Remove `overnight-ui-layout-polisher`, `evening-ticket-fixer-qa`, & any Machine-B/C sidecars. *(Keep `morning-handover-digest` @ `6:30 AM` & `nightly-qa-codev-zip` @ `11:00 PM` optional.)* |
+| **`[Machine-B]`** (1980s/SRW Art) | **`:20` every hour** (`20 * * * *`) | `hourly-1980s-srw-art-sprint` | `Hourly 1980s Anime & SRW Art Asset Sprint [Machine-B] (:20 Past Every Hour ET)` | **ALREADY LIVE & VERIFIED (`61c1491`)!** Owns `sprites/`, `docs/art_showcase/`, `docs/67`, `docs/art_manifests/`, sprite `.yyp` additions. All 10 legacy sidecars removed. |
+| **`[Machine-C]`** (Lore/Sims/Audit) | **`:40` every hour** (`40 * * * *`) | `hourly-lore-balance-audit-sprint` | `Hourly Lore, Balance & Blind-Tester Sprint [Machine-C] (:40 Past Every Hour ET)` | Owns `datafiles/`, `tools/sim_*.py`, & filing `[LANE-A]`/`[LANE-B]` tickets in `docs/73` (NEVER edits `.gml` or `sprites/`). Remove `midday-combat-balance-audit`, `daily-economy-pacing-audit`, `daily-lore-dialogue-expansion`, `daily-blind-tester-sweep`, & any Machine-A/B sidecars. |
+
+### 0.1 `[Machine-A]` Sidecar Template (`~/.gemini/config/sidecars/hourly-gml-ticket-fixer-qa/sidecar.json`)
+```json
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=America/New_York 0 * * * *",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "[Machine-A] [LANE-A] Hourly GML Ticket Fixer & QA Sprint: Work in /home/tom/Documents/MechMakerConcept. 1) Run 'git fetch origin && git pull --rebase origin master' (NEVER edit sprites/* or datafiles/*; NEVER commit MechMakerConcept_1.0_CoDev_Playtest.zip). 2) Inspect docs/73_autonomous_polish_backlog.md and pick the top 1-2 highest-priority OPEN [LANE-A] tickets (P0 crashes/softlocks/playtest bugs first: e.g. A-050..A-057, then P1 SRW Duel Choreography A-043..A-046 & remaining A-xxx). 3) Implement clean, surgical GML fixes in objects/*.gml and scripts/*.gml strictly preserving pure ASCII/Latin-1 (ord <= 255) and zero memory leaks. 4) Run all relevant Python QA suites ('python3 tools/validate_project.py && python3 tools/test_main_gameplay_loop.py && python3 tools/test_release_readiness.py && python3 tools/test_art_integrity_and_wiring.py && python3 tools/test_background_upgrades.py') — all must exit 0. 5) Mark completed tickets DONE:<short_hash> in docs/73_autonomous_polish_backlog.md, append a [Machine-A] row to docs/69_automation_run_log.md, stage ONLY your modified .gml/test/docs files, commit with '[Machine-A] fix(hourly-gml): ...', and run 'git fetch origin && git pull --rebase origin master && git push origin master'."
+  ],
+  "restart_policy": "always",
+  "display_name": "Hourly GML Ticket Fixer & QA Sprint [Machine-A] (:00 Past Every Hour ET)",
+  "description": "Every hour at :00 past the hour (America/New_York), fixes the top 1-2 OPEN [LANE-A] GML tickets (P0 bugs first) from docs/73, verifies all QA suites, and rebase-pushes as [Machine-A].",
+  "workspace_uris": [
+    "file:///home/tom/Documents/MechMakerConcept"
+  ],
+  "agent_permissions": {
+    "access_grants": [
+      "command(git fetch)",
+      "command(git pull)",
+      "command(git status)",
+      "command(git add)",
+      "command(git commit)",
+      "command(git push)",
+      "command(git rebase)",
+      "command(python3 tools/validate_project.py)",
+      "command(python3 tools/test_main_gameplay_loop.py)",
+      "command(python3 tools/test_release_readiness.py)",
+      "command(python3 tools/test_art_integrity_and_wiring.py)",
+      "command(python3 tools/test_background_upgrades.py)",
+      "command(python3 tools/test_debug_mech_builder_and_mining.py)"
+    ]
+  }
+}
+```
+
+### 0.2 `[Machine-C]` Sidecar Template (`~/.gemini/config/sidecars/hourly-lore-balance-audit-sprint/sidecar.json`)
+```json
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=America/New_York 40 * * * *",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "[Machine-C] [LANE-C] Hourly Lore, Balance & Blind-Tester Sprint: Work in your local MechMakerConcept repo root. 1) Run 'git fetch origin && git pull --rebase origin master' (NEVER edit objects/*.gml, scripts/*.gml, sprites/*, or MechMakerConcept_1.0_CoDev_Playtest.zip). 2) Inspect docs/73_autonomous_polish_backlog.md: if any [LANE-C] ticket (C-xxx) is OPEN, complete the top 1-2 (keeping datafiles/*.json and root *.json mirrors byte-identical and pure ASCII). If no C-xxx is OPEN, run a Blind-Tester UX/Regression audit + headless balance/economy sims (tools/sim_economy_pacing.py, tools/sim_difficulty_balance.py, tools/sim_competitor_ai.py) against the latest [Machine-A]/[Machine-B] commits and file concrete [LANE-A]/[LANE-B] tickets with exact file paths & line numbers in docs/73_autonomous_polish_backlog.md. 3) Verify 'python3 tools/validate_project.py && python3 tools/test_release_readiness.py' exit 0. 4) Update docs/73 and append a [Machine-C] row to docs/69_automation_run_log.md, commit with '[Machine-C] audit/lore(hourly): ...', and run 'git fetch origin && git pull --rebase origin master && git push origin master'."
+  ],
+  "restart_policy": "always",
+  "display_name": "Hourly Lore, Balance & Blind-Tester Sprint [Machine-C] (:40 Past Every Hour ET)",
+  "description": "Every hour at :40 past the hour (America/New_York), executes OPEN [LANE-C] lore/data/sim tickets or audits latest Machine-A/B commits, verifies QA, and rebase-pushes as [Machine-C].",
+  "agent_permissions": {
+    "access_grants": [
+      "command(git fetch)",
+      "command(git pull)",
+      "command(git status)",
+      "command(git add)",
+      "command(git commit)",
+      "command(git push)",
+      "command(git rebase)",
+      "command(python3 tools/validate_project.py)",
+      "command(python3 tools/test_release_readiness.py)",
+      "command(python3 tools/sim_economy_pacing.py)",
+      "command(python3 tools/sim_difficulty_balance.py)",
+      "command(python3 tools/sim_competitor_ai.py)"
+    ]
+  }
+}
+```
+*(Note: `[Machine-C]` sets `"workspace_uris"` to its own local MechMakerConcept absolute path when creating the sidecar!)*
+
+---  
 **Cross-References:**  
 - Shared 3-Machine Ticket Queue: [`docs/73_autonomous_polish_backlog.md`](./72_autonomous_polish_backlog.md)  
 - Handover & Priority Checklist: [`docs/65_session_refresher_active_work_and_migration_handover.md`](./65_session_refresher_active_work_and_migration_handover.md)  
