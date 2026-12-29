@@ -740,7 +740,62 @@ def run_economy_audit(verbose=True):
         for k, v in rc2_audit.items():
             print(f"  [RC2 AUDIT] {k}: {v}")
 
+        treasury_rows = simulate_faction_treasury_and_trial_cooldown()
+        print("\n=== FACTION TREASURY, MASS-PROD COOLDOWN & SINGULAR ACE ORDERS (A-037) ===")
+        for tr_f in treasury_rows:
+            print(
+                f"  {tr_f['faction']:<10} | Nodes={tr_f['nodes']} | Net/T=+{tr_f['net_per_turn']:,} Cr | "
+                f"T10_Treas={tr_f['t10_treasury']:,} Cr | MP_Ready_T={tr_f['mp_first_affordable_turn']} | "
+                f"Singular_Ace_Orders_30T={tr_f['singular_ace_orders_30t']}"
+            )
+
     return {"sim": sim_rows, "alloy": alloy_check, "audits": audit_rows, "trials": trial_rows, "ng": ng_check, "anomalies": consts["anomalies"], "rc2_audit": rc2_audit}
+
+
+def simulate_faction_treasury_and_trial_cooldown(turns=30):
+    """Models Total War-style per-faction node treasury, 8-turn MP retool cooldown, and 3-turn Singular Ace Orders."""
+    factions = [
+        {"faction": "faction_a", "nodes": 6, "node_cr": 42000, "upkeep": 95000, "bounty": 1800000, "start_cr": 450000},
+        {"faction": "faction_b", "nodes": 5, "node_cr": 44000, "upkeep": 88000, "bounty": 2100000, "start_cr": 420000},
+        {"faction": "faction_c", "nodes": 4, "node_cr": 38000, "upkeep": 68000, "bounty": 1400000, "start_cr": 310000},
+        {"faction": "faction_d", "nodes": 5, "node_cr": 48000, "upkeep": 102000, "bounty": 2400000, "start_cr": 520000},
+        {"faction": "faction_e", "nodes": 4, "node_cr": 46000, "upkeep": 86000, "bounty": 2200000, "start_cr": 390000},
+    ]
+    out = []
+    for f in factions:
+        treas = f["start_cr"]
+        net_t = f["nodes"] * f["node_cr"] - f["upkeep"]
+        mp_req = int(f["bounty"] * 0.50)
+        mp_cd = 0
+        ace_cd = 0
+        mp_first_t = None
+        t10_cr = treas
+        ace_orders = 0
+        for t in range(1, turns + 1):
+            treas = max(0, treas + net_t)
+            if mp_cd > 0:
+                mp_cd -= 1
+            if ace_cd > 0:
+                ace_cd -= 1
+            if t == 10:
+                t10_cr = treas
+            if mp_first_t is None and treas >= mp_req and mp_cd == 0:
+                mp_first_t = t
+                treas -= mp_req
+                mp_cd = 8
+            elif treas >= 180000 and ace_cd == 0 and t >= 3:
+                treas -= 180000
+                ace_cd = 3
+                ace_orders += 1
+        out.append({
+            "faction": f["faction"],
+            "nodes": f["nodes"],
+            "net_per_turn": net_t,
+            "t10_treasury": t10_cr,
+            "mp_first_affordable_turn": mp_first_t or 99,
+            "singular_ace_orders_30t": ace_orders,
+        })
+    return out
 
 
 if __name__ == "__main__":
