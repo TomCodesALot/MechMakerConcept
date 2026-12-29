@@ -134,7 +134,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 counter_hegemony_bloc: (variable_instance_exists(obj_FactionManager, "counter_hegemony_bloc") ? obj_FactionManager.counter_hegemony_bloc : { active: false, cohesion: 0, member_factions: [], peace_truce_turns_left: 0, summit_resolved: false }),
                 pending_sol_peace_conference: (variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") ? obj_FactionManager.pending_sol_peace_conference : false),
                 peace_annex_only: (variable_instance_exists(obj_FactionManager, "peace_annex_only") ? obj_FactionManager.peace_annex_only : false),
-                salvage_double_active: (variable_instance_exists(obj_FactionManager, "salvage_double_active") ? obj_FactionManager.salvage_double_active : false)
+                salvage_double_active: (variable_instance_exists(obj_FactionManager, "salvage_double_active") ? obj_FactionManager.salvage_double_active : false),
+                mars_unlocked: (variable_instance_exists(obj_FactionManager, "mars_unlocked") ? obj_FactionManager.mars_unlocked : false)
             };
         }
 
@@ -608,6 +609,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             else obj_FactionManager.peace_annex_only = false;
             if (variable_struct_exists(_fs, "salvage_double_active")) obj_FactionManager.salvage_double_active = _fs.salvage_double_active;
             else obj_FactionManager.salvage_double_active = false;
+            if (variable_struct_exists(_fs, "mars_unlocked")) obj_FactionManager.mars_unlocked = _fs.mars_unlocked;
+            else obj_FactionManager.mars_unlocked = false;
         }
 
         // 2b. Unpack Living Galaxy Pilots, Nemeses & Dragon Force Brig (with backward compatibility)

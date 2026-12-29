@@ -1572,9 +1572,15 @@ if (_is_hq_strike_ctx) {
     map_definitions[current_map_id].desc = "Corporate HQ Citadel Assault // " + (variable_struct_get(_combat_ctx, "subregion") ?? "Orbital Citadel");
     map_definitions[current_map_id].ambient_tag = "[CORPORATE HQ STRIKE // DEFENSE: " + string(variable_struct_get(_combat_ctx, "defense_rating") ?? 60) + " // GARRISON: " + string_upper(variable_struct_get(_combat_ctx, "garrison_unit") ?? "HQ GUARD") + "]";
 } else if (!is_undefined(_combat_ctx) && !_is_siege_ctx) {
+    var _ctx_reg = string_upper(string(variable_struct_get(_combat_ctx, "region") ?? ""));
+    if (_ctx_reg == "SPACE") {
+        map_definitions[current_map_id].theater = "SPACE";
+    } else if (_ctx_reg == "MARS" && string_upper(string(map_definitions[current_map_id].theater)) != "SPACE") {
+        map_definitions[current_map_id].theater = "MARS";
+    }
     map_definitions[current_map_id].name = string_upper(_combat_ctx.sector_name) + " FRONT";
     map_definitions[current_map_id].desc = "Tactical Engagement Zone // " + _combat_ctx.subregion;
-    map_definitions[current_map_id].ambient_tag = "[" + string_upper(_combat_ctx.region) + " THEATER // " + (_combat_ctx.is_invasion ? "OFFENSIVE INVASION VECTOR" : "SOVEREIGN DEFENSE PERIMETER") + " // GARRISON: " + string_upper(_combat_ctx.garrison_unit) + "]";
+    map_definitions[current_map_id].ambient_tag = "[" + _ctx_reg + " THEATER // " + (_combat_ctx.is_invasion ? "OFFENSIVE INVASION VECTOR" : "SOVEREIGN DEFENSE PERIMETER") + " // GARRISON: " + string_upper(_combat_ctx.garrison_unit) + "]";
 }
 
 // 3b. Pre-Battle Deployment Deck & Chassis Swapping Test Chamber
@@ -2924,6 +2930,20 @@ if (instance_exists(obj_GameManager)) {
                         _au.mech_type = "pmc_colossus_forge";
                     } else if (string_pos("aegis", string_lower(sprite_get_name(_dm.sprite_asset))) > 0) {
                         _au.mech_type = "pmc_aegis_visor";
+                    }
+                } else {
+                    var _mt_l = string_lower(string(_au.mech_type));
+                    var _rs_spr = -1;
+                    if (_mt_l == "pmc_aegis_visor" || _mt_l == "aegis_visor") _rs_spr = spr_ms_pmc_aegis_visor;
+                    else if (_mt_l == "pmc_colossus_forge" || _mt_l == "colossus_forge") _rs_spr = spr_ms_pmc_colossus_forge;
+                    else if (_mt_l == "pmc_stratos_vector" || _mt_l == "stratos_vector") _rs_spr = spr_ms_pmc_stratos_vector;
+                    else {
+                        _rs_spr = asset_get_index("spr_ms_" + _mt_l + "_idle");
+                        if (_rs_spr == -1 || !sprite_exists(_rs_spr)) _rs_spr = asset_get_index("spr_ms_" + _mt_l);
+                    }
+                    if (_rs_spr != -1 && sprite_exists(_rs_spr)) {
+                        _au.sprite_idle = _rs_spr;
+                        _au.sprite_asset = _rs_spr;
                     }
                 }
                 if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1) {
@@ -6407,6 +6427,9 @@ battle_cinematic = {
     hit_flash_def: 0,
     hit_flash_atk: 0,
     melee_cleave_timer: 0,
+    melee_cleave_x: 1026,
+    melee_cleave_y: 435,
+    melee_cleave_target: 1,
     shutter_y: 0,
     screen_shake: 0,
     flash_alpha: 0,
@@ -7045,7 +7068,11 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     // Environmental Theater and Terrain Resolution
     var _terr = grid_terrain[_def.grid_c][_def.grid_r];
     var _cur_map = map_definitions[current_map_id];
-    var _theater = variable_struct_get(_cur_map, "theater") ?? "EARTH_SURFACE";
+    var _duel_th_hud = resolve_arena_theater(_terr);
+    var _theater = string_upper(string(variable_struct_get(_cur_map, "theater") ?? "EARTH"));
+    if (_duel_th_hud == "MARS_SLAG") _theater = "MARS";
+    else if (_duel_th_hud == "DEEP_SPACE" || _duel_th_hud == "HEPHAESTUS_HULL") _theater = "SPACE";
+    else if (_theater == "EARTH_SURFACE") _theater = "EARTH";
     var _is_space = (_theater == "SPACE" || _terr == 4);
     var _is_water = (_terr == 3);
     var _is_slag = (_terr == 5);
@@ -7102,6 +7129,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.atk_dash_x = 0.0;
     battle_cinematic.def_dash_x = 0.0;
     battle_cinematic.melee_cleave_timer = 0;
+    battle_cinematic.melee_cleave_x = 1026;
+    battle_cinematic.melee_cleave_y = 435;
+    battle_cinematic.melee_cleave_target = 1;
     battle_cinematic.counter_weapon = _counter_w;
     var _c_wpn_cls = "BALLISTIC";
     if (!is_undefined(_counter_w)) {
@@ -7418,6 +7448,9 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.twin_dash_x = lerp(battle_cinematic.twin_dash_x, 680.0, 0.22);
             } else if (_t == 39) {
                 battle_cinematic.melee_cleave_timer = 24;
+                battle_cinematic.melee_cleave_target = 1;
+                battle_cinematic.melee_cleave_x = 1026;
+                battle_cinematic.melee_cleave_y = 435;
                 array_push(battle_cinematic.impact_rings, {
                     x: 1026, y: 420, radius: 12, grow: 7.0, life: 16, max_life: 16,
                     alpha: 1.0, col: make_color_rgb(255, 220, 75), width: 4.0
@@ -7437,6 +7470,9 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.speedlines_alpha = 0.85;
             } else if (_t == 39) {
                 battle_cinematic.melee_cleave_timer = 24;
+                battle_cinematic.melee_cleave_target = 1;
+                battle_cinematic.melee_cleave_x = 1026;
+                battle_cinematic.melee_cleave_y = 435;
                 battle_cinematic.screen_shake = 22.0;
                 battle_cinematic.flash_alpha = 0.50;
                 battle_cinematic.hitstop_frames = 4;
@@ -7558,6 +7594,14 @@ step_battle_cinematic_tick = function() {
     }
 
     // --- PHASE 2: Projectile Transit & Defender Reaction (Frames 65 to 85) ---
+    if (_t > 65) {
+        if (abs(battle_cinematic.atk_dash_x) > 0.5) {
+            battle_cinematic.atk_dash_x = (abs(battle_cinematic.atk_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.atk_dash_x, 0.0, 0.28);
+        }
+        if (abs(battle_cinematic.twin_dash_x) > 0.5) {
+            battle_cinematic.twin_dash_x = (abs(battle_cinematic.twin_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.twin_dash_x, 0.0, 0.28);
+        }
+    }
     if (_t > 65 && _t <= 85) {
         battle_cinematic.phase = 2;
 
@@ -7657,7 +7701,7 @@ step_battle_cinematic_tick = function() {
                 var _b_note = (variable_struct_exists(_def, "braced") && _def.braced) ? " [BRACED -40%]" : "";
                 array_push(battle_cinematic.popups, {
                     text: "-" + string(_dmg) + " DMG [" + _wcls + "]" + _b_note,
-                    x: 1026, y: 425, color: _dtag_col,
+                    x: 1026, y: 422, color: _dtag_col,
                     scale: 1.15, alpha: 1.0, timer: 55
                 });
                 if (battle_cinematic.is_twin_attack) {
@@ -7667,7 +7711,7 @@ step_battle_cinematic_tick = function() {
                     });
                     array_push(battle_cinematic.popups, {
                         text: "TWIN COMBO! 1.65x",
-                        x: 1026, y: 392, color: make_color_rgb(255, 220, 75),
+                        x: 1026, y: 366, color: make_color_rgb(255, 220, 75),
                         scale: 1.25, alpha: 1.0, timer: 62
                     });
                 }
@@ -7682,7 +7726,7 @@ step_battle_cinematic_tick = function() {
                     battle_cinematic.mitigated_dmg = _dmg;
                     array_push(battle_cinematic.popups, {
                         text: "[PHASE BARRIER -" + string(_absorbed) + "]",
-                        x: 1026, y: 405, color: make_color_rgb(80, 220, 255),
+                        x: 1026, y: 368, color: make_color_rgb(80, 220, 255),
                         scale: 1.15, alpha: 1.0, timer: 60
                     });
                     add_log("[BARRIER ABSORB] Ouroboros Prime Phase Barrier absorbed " + string(_absorbed) + " damage! (" + string(_def.barrier_cur) + " remaining)");
@@ -7718,7 +7762,7 @@ step_battle_cinematic_tick = function() {
                     add_log("[STACK SPLASH] Salvo splashed " + string(_spl_hits) + " stacked unit(s) for -" + string(_spl_dmg) + " HULL each" + (_spl_kills > 0 ? (" (" + string(_spl_kills) + " DESTROYED!)") : "!") );
                     array_push(battle_cinematic.popups, {
                         text: "SPLASH x" + string(_spl_hits) + " (-" + string(_spl_dmg) + ")",
-                        x: 1026, y: 392, color: make_color_rgb(255, 200, 75),
+                        x: 1026, y: 394, color: make_color_rgb(255, 200, 75),
                         scale: 1.05, alpha: 1.0, timer: 55
                     });
                 }
@@ -7753,7 +7797,7 @@ step_battle_cinematic_tick = function() {
 
                     array_push(battle_cinematic.popups, {
                         text: "[HULL DESTROYED!]",
-                        x: 1026, y: 380, color: make_color_rgb(255, 60, 60),
+                        x: 1026, y: 338, color: make_color_rgb(255, 60, 60),
                         scale: 1.25, alpha: 1.0, timer: 70
                     });
 
@@ -7928,7 +7972,7 @@ step_battle_cinematic_tick = function() {
                 // Damage Popup
                 array_push(battle_cinematic.popups, {
                     text: "-" + string(_dmg) + (battle_cinematic.is_crushing ? " CRIT!" : " HULL"),
-                    x: 1026, y: 435, color: battle_cinematic.is_crushing ? make_color_rgb(255, 220, 50) : make_color_rgb(255, 120, 80),
+                    x: 1026, y: 452, color: battle_cinematic.is_crushing ? make_color_rgb(255, 220, 50) : make_color_rgb(255, 120, 80),
                     scale: battle_cinematic.is_crushing ? 1.35 : 1.15, alpha: 1.0, timer: 65
                 });
             }
@@ -7972,6 +8016,9 @@ step_battle_cinematic_tick = function() {
         if (battle_cinematic.has_counter && (battle_cinematic.counter_weapon_class == "MELEE" || battle_cinematic.weapon_class == "MELEE")) {
             if (_t == 169) {
                 battle_cinematic.melee_cleave_timer = 24;
+                battle_cinematic.melee_cleave_target = 0;
+                battle_cinematic.melee_cleave_x = 340 + battle_cinematic.atk_dash_x;
+                battle_cinematic.melee_cleave_y = 435;
                 battle_cinematic.screen_shake = 18.0;
                 scr_audio_play_impact("kinetic", true);
             }
@@ -8699,8 +8746,8 @@ draw_battle_cinematic_stage = function() {
     }
     draw_set_alpha(1.0);
 
-    // GBA-SRW Melee Dash Vernier Afterimages + Thruster Plume
-    if (battle_cinematic.atk_dash_x > 18) {
+    // GBA-SRW Melee Dash Vernier Afterimages + Thruster Plume (active forward lunge only)
+    if (battle_cinematic.atk_dash_x > 18 && battle_cinematic.timer <= 48) {
         gpu_set_blendmode(bm_add);
         for (var _gi = 3; _gi >= 1; _gi--) {
             var _gx = _ax - (_gi * 38);
@@ -8858,8 +8905,8 @@ draw_battle_cinematic_stage = function() {
     // Dynamic GBA-SRW Twin-Arc Cross-Cleave Plasma Slash
     if (battle_cinematic.melee_cleave_timer > 0) {
         var _cleave_a = battle_cinematic.melee_cleave_timer / 24.0;
-        var _cx = 1026 + _shake_x;
-        var _cy = 435 + _shake_y;
+        var _cx = (((battle_cinematic[$ "melee_cleave_target"] ?? 1) == 0) ? (340 + battle_cinematic.atk_dash_x) : (battle_cinematic[$ "melee_cleave_x"] ?? 1026)) + _shake_x;
+        var _cy = (battle_cinematic[$ "melee_cleave_y"] ?? 435) + _shake_y;
         var _span = 58 + (1.0 - _cleave_a) * 28;
         gpu_set_blendmode(bm_add);
         draw_set_alpha(_cleave_a);
@@ -8994,7 +9041,7 @@ draw_battle_cinematic_stage = function() {
     draw_line_width(0, _bot_y, _gw, _bot_y, 2.0);
 
     // Render Cockpit Telemetry Decks (Left: Attacker, Right: Defender, Center: Combat Feed)
-    if (_shut >= 60) {
+    if (_shut >= 106) {
         var _hud_h = 100;
         var _hud_y = _bot_y + 8;
         var _cursor = ((current_time / 250) % 2 >= 1) ? "_" : " ";

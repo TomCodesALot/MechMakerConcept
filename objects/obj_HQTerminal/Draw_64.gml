@@ -552,16 +552,16 @@ if (order_dispatch_mode) {
     draw_text_transformed(_rad_x + 12, _ob_y + 5, _od_msg, _od_sc, _od_sc, 0);
 }
 
-var _panel_title = _region_str + " THEATER TACTICAL RADAR";
+var _panel_title = _region_str + " THEATER // RADAR";
 if (war_map_mode == 1) {
-    _panel_title = "SOLAR MINING CONCESSIONS (20 NODES)";
+    _panel_title = "SOLAR MINING (20 NODES)";
 } else if (_region_str == "EARTH" && earth_view_mode == "GLOBAL") {
-    _panel_title = "EARTH SPHERE // GLOBAL STRATEGIC WORLD MAP";
+    _panel_title = "EARTH SPHERE // GLOBAL MAP";
 } else if (earth_view_mode == "GLOBAL") {
-    _panel_title = _region_str + " THEATER // GLOBAL STRATEGIC OVERVIEW";
+    _panel_title = _region_str + " THEATER // GLOBAL MAP";
 } else {
     var _active_sh = scr_stronghold_get_layout(active_stronghold_id);
-    _panel_title = "STRATEGIC STRONGHOLD // " + string_upper(_active_sh.stronghold_name);
+    _panel_title = "STRONGHOLD // " + string_copy(string_upper(_active_sh.stronghold_name), 1, 20);
 }
 scr_draw_snes_panel(_rad_x, _rad_y, _rad_w, _rad_h, _panel_title, make_color_rgb(60, 180, 240), true);
 
@@ -823,7 +823,7 @@ if (war_map_mode == 1) {
 if (_mars_locked) {
     // Red Crypt Encrypted Tactical Blackout Raster
     var _mb_x1 = _rad_x + 12;
-    var _mb_y1 = _rad_y + 26;
+    var _mb_y1 = _rad_y + 34;
     var _mb_x2 = _rad_x + _rad_w - 12;
     var _mb_y2 = _rad_y + _rad_h - 12;
     var _mb_w = _mb_x2 - _mb_x1;
@@ -2502,7 +2502,9 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         draw_rectangle(_dos_x + 16, _box_y, _dos_x + 20, _box_y + 38, false);
 
         draw_set_color(_f_col);
-        draw_text_transformed(_dos_x + 24, _box_y + 5, "CONTROLLER: " + _owner_name, 0.74, 0.74, 0);
+        var _ctrl_lbl = "CONTROLLER: " + _owner_name;
+        var _ctrl_sc = min(0.74, (_dos_w - 48) / max(1, string_width(_ctrl_lbl)));
+        draw_text_transformed(_dos_x + 24, _box_y + 5, _ctrl_lbl, _ctrl_sc, _ctrl_sc, 0);
         draw_set_color(make_color_rgb(80, 255, 140));
         draw_text_transformed(_dos_x + 24, _box_y + 20, "BASE SECTOR FORTIFICATION BONUS: +" + string(_cur_sn.defense_rating) + " DEF", 0.72, 0.72, 0);
 
@@ -2870,7 +2872,9 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         draw_rectangle(_dos_x + 16, _box_y, _dos_x + 20, _box_y + 38, false);
 
         draw_set_color(_f_col);
-        draw_text_transformed(_dos_x + 24, _box_y + 5, "CONTROLLER: " + _owner_name, 0.74, 0.74, 0);
+        var _ctrl_lbl = "CONTROLLER: " + _owner_name;
+        var _ctrl_sc = min(0.74, (_dos_w - 48) / max(1, string_width(_ctrl_lbl)));
+        draw_text_transformed(_dos_x + 24, _box_y + 5, _ctrl_lbl, _ctrl_sc, _ctrl_sc, 0);
         var _sup_bon = scr_territory_get_supply_bonus_pct(_cur_t);
         var _ext_lvl = variable_struct_exists(_cur_t, "extractor_level") ? _cur_t.extractor_level : 0;
         var _ext_bon = _ext_lvl * 25;
@@ -2917,13 +2921,15 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 16, _cur_t.lore_brief, 14, _lore_wrap_w, 0.70, 0.70, 0);
         var _lore_h = ceil(string_height_ext(_cur_t.lore_brief, 14, _lore_wrap_w) * 0.70);
 
+        var _strat_txt = "Strategic Asset: " + _cur_t.strategic_value;
         draw_set_color(make_color_rgb(255, 215, 80));
-        draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 22 + _lore_h, "Strategic Asset: " + _cur_t.strategic_value, 14, _lore_wrap_w, 0.70, 0.70, 0);
+        draw_text_ext_transformed(_dos_x + 16, _f_alert_y + 22 + _lore_h, _strat_txt, 14, _lore_wrap_w, 0.70, 0.70, 0);
+        var _strat_h = ceil(string_height_ext(_strat_txt, 14, _lore_wrap_w) * 0.70);
 
         // Sector Holder Manpower & Conscription Law Readout
         if (!is_undefined(_fm) && variable_instance_exists(_fm, "war_demographics") && variable_struct_exists(_fm.war_demographics, _cur_t.controlling_faction)) {
             var _swd = variable_struct_get(_fm.war_demographics, _cur_t.controlling_faction);
-            var _law_y = _f_alert_y + 40 + _lore_h;
+            var _law_y = _f_alert_y + 26 + _lore_h + _strat_h;
             draw_set_color(_swd.conscription_lvl >= 3 ? make_color_rgb(255, 95, 85) : make_color_rgb(130, 220, 255));
             draw_text_transformed(_dos_x + 16, _law_y, "MANPOWER: " + _fm.format_pop_m(_swd.mp_m) + " | " + _fm.get_conscription_label(_swd.conscription_lvl), 0.66, 0.66, 0);
         }
@@ -9871,7 +9877,7 @@ else if (active_tab == 4) {
             } else {
 
             // Timeline Tech Era Progression Banner (docs/27)
-            var _era_y = _ry + 20;
+            var _era_y = _ry + 30;
             draw_set_color(make_color_rgb(14, 22, 32));
             draw_rectangle(_rx, _era_y, _rx + _rw, _era_y + 26, false);
             draw_set_color(make_color_rgb(45, 75, 110));
@@ -9947,7 +9953,7 @@ else if (active_tab == 4) {
 
             // 4 Corporate Dossiers & Stock Exchange Trading Desks (docs/23, docs/28, A-032/A-033)
             var _corp_keys = ["corp_vhi", "corp_aod", "corp_rust", "corp_hats"];
-            var _cd_y_start = _mbar_y + _mbar_h + 10;
+            var _cd_y_start = _mbar_y + _mbar_h + 8;
             var _cd_w = (_rw - 16) / 2;
             var _cd_h = 248;
 

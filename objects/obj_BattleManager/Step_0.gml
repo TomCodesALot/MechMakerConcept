@@ -200,12 +200,12 @@ stack_drawer_w = clamp(floor(_cur_gw * 0.24), 260, 310);
 stack_drawer_target_x = stack_drawer_open ? (_cur_gw - stack_drawer_w) : (_cur_gw - 8);
 stack_drawer_x = lerp(stack_drawer_x, stack_drawer_target_x, 0.28);
 
-// 5. Camera Navigation (WASD / Drag / Wheel Zoom)
+// 5. Camera Navigation (Arrow Keys / Drag / Wheel Zoom -- WASD reserved for tactical hotkeys [A]/[S]/[D])
 var _pan_spd = 14.0 / max(0.5, zoom);
-if (keyboard_check(ord("W")) || keyboard_check(vk_up)) cam_target_y += _pan_spd;
-if (keyboard_check(ord("S")) || keyboard_check(vk_down)) cam_target_y -= _pan_spd;
-if (keyboard_check(ord("A")) || keyboard_check(vk_left)) cam_target_x += _pan_spd;
-if (keyboard_check(ord("D")) || keyboard_check(vk_right)) cam_target_x -= _pan_spd;
+if (keyboard_check(vk_up)) cam_target_y += _pan_spd;
+if (keyboard_check(vk_down)) cam_target_y -= _pan_spd;
+if (keyboard_check(vk_left)) cam_target_x += _pan_spd;
+if (keyboard_check(vk_right)) cam_target_x -= _pan_spd;
 
 // Mouse Drag Navigation
 var _raw_mx = mouse_x;

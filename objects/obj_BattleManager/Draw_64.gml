@@ -50,7 +50,11 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
         _hdr_sec_name = string_upper(obj_GameManager.active_combat_context.sector_name);
     }
 }
-var _hdr_line = _hdr_sec_name + " // THEATER: " + string_upper(map_definitions[current_map_id].theater);
+var _hdr_ath = resolve_arena_theater(-1);
+var _hdr_th = string_upper(map_definitions[current_map_id].theater);
+if (_hdr_ath == "MARS_SLAG") _hdr_th = "MARS";
+else if (_hdr_ath == "DEEP_SPACE" || _hdr_ath == "HEPHAESTUS_HULL") _hdr_th = "SPACE";
+var _hdr_line = _hdr_sec_name + " // THEATER: " + _hdr_th;
 var _hdr_sc = min(0.92, (_gw * 0.31) / max(1, string_width(_hdr_line)));
 draw_text_transformed(16, 6, _hdr_line, _hdr_sc, _hdr_sc, 0);
 

@@ -275,6 +275,37 @@ def verify_battle_manager_and_safety():
     for th in ["HEPHAESTUS_HULL", "DEEP_SPACE", "COASTAL_WATER", "MARS_SLAG", "EARTH_BADLANDS"]:
         assert f'"{th}"' in res_fn, f"resolve_arena_theater missing theater return '{th}'"
 
+    # 1b. Cross-milestone Space combat context fix (active_combat_context["region"] == "SPACE")
+    # Orbital HQ Strikes (launch_hq_strike_battle) and CORPORATE_SHADOW_RAID set sector_id == ""
+    # (which maps to current_map_id = 0, an EARTH map) with region == "SPACE".
+    res_code = "\n".join(strip_gml_line_comment(ln) for ln in res_fn.splitlines())
+    assert "active_combat_context" in res_code, "resolve_arena_theater must inspect obj_GameManager.active_combat_context"
+    assert re.search(r'active_combat_context\[\$\s*"region"\s*\]', res_code) or re.search(
+        r'variable_struct_get\([^)]*active_combat_context\s*,\s*"region"\s*\)', res_code
+    ), "resolve_arena_theater must read active_combat_context 'region'"
+    assert re.search(r'_is_space_ctx\s*=\s*\(\s*_ctx_region\s*==\s*"SPACE"\s*\)', res_code), (
+        'resolve_arena_theater must set _is_space_ctx = (_ctx_region == "SPACE")'
+    )
+    m_space_ret = re.search(r'if\s*\([^)]*_is_space_ctx[^)]*\)\s*return\s+"DEEP_SPACE"\s*;', res_code)
+    assert m_space_ret is not None, 'resolve_arena_theater must return "DEEP_SPACE" when _is_space_ctx is true'
+    for lower_th in ("COASTAL_WATER", "MARS_SLAG", "EARTH_BADLANDS"):
+        pos_lower = res_code.find(f'return "{lower_th}"')
+        assert pos_lower != -1 and m_space_ret.start() < pos_lower, (
+            f'resolve_arena_theater must return "DEEP_SPACE" for _is_space_ctx before "{lower_th}"'
+        )
+
+    gm_create = read_text(rel_path("objects", "obj_GameManager", "Create_0.gml"))
+    hq_strike_fn = slice_between(gm_create, "launch_hq_strike_battle = function(", "execute_corporate_hq_strike = function(")
+    assert re.search(r'sector_id:\s*""', hq_strike_fn) and re.search(r'region:\s*"SPACE"', hq_strike_fn), (
+        'launch_hq_strike_battle() expected to set sector_id: "" and region: "SPACE" in active_combat_context'
+    )
+
+    hq_draw = read_text(rel_path("objects", "obj_HQTerminal", "Draw_64.gml"))
+    shadow_raid_blk = slice_between(hq_draw, "if (_is_shadow_raid) {", "obj_GameManager.pending_raid = undefined;")
+    assert re.search(r'sector_id:\s*""', shadow_raid_blk) and re.search(r'region:\s*"SPACE"', shadow_raid_blk), (
+        'CORPORATE_SHADOW_RAID defense expected to set sector_id: "" and region: "SPACE" in active_combat_context'
+    )
+
     # 2. battle_cinematic init & start_battle_cinematic
     bc_init = slice_between(bm_create, "battle_cinematic = {", "};")
     for field in ["is_slag:", "map_id:", "duel_theater:"]:
@@ -331,6 +362,174 @@ def verify_battle_manager_and_safety():
             )
 
     print("  [OK] obj_BattleManager Arena/Duel wiring, 48px overscan, Latin-1 & obj_[$ safety verified")
+
+
+def verify_m2_live_regressions():
+    # 1. scr_save_system.gml serializes & restores mars_unlocked inside faction_state (default false)
+    save_src = read_text(rel_path("scripts", "scr_save_system", "scr_save_system.gml"))
+    save_fn = slice_between(save_src, "function scr_save_game(", "function scr_load_game(")
+    fs_pack = slice_between(save_fn, "faction_state = {", "};")
+    assert re.search(
+        r'mars_unlocked:\s*\(\s*variable_instance_exists\(\s*obj_FactionManager\s*,\s*"mars_unlocked"\s*\)\s*\?\s*obj_FactionManager\.mars_unlocked\s*:\s*false\s*\)',
+        fs_pack,
+    ), "scr_save_game faction_state must serialize mars_unlocked with default false"
+
+    load_fn = slice_between(save_src, "function scr_load_game(", "function scr_save_get_slot_meta(")
+    assert re.search(
+        r'if\s*\(\s*variable_struct_exists\(\s*_fs\s*,\s*"mars_unlocked"\s*\)\s*\)\s*obj_FactionManager\.mars_unlocked\s*=\s*_fs\.mars_unlocked\s*;\s*else\s+obj_FactionManager\.mars_unlocked\s*=\s*false\s*;',
+        load_fn,
+    ), "scr_load_game must restore _fs.mars_unlocked with safe default false"
+
+    # 2. obj_BattleManager/Step_0.gml camera panning must NOT intercept W/A/S/D combat hotkeys
+    bm_step = read_text(rel_path("objects", "obj_BattleManager", "Step_0.gml"))
+    cam_blk = slice_between(bm_step, "// 5. Camera Navigation", "// Mouse Drag Navigation")
+    cam_code = "\n".join(strip_gml_line_comment(ln) for ln in cam_blk.splitlines())
+    for vk in ("vk_up", "vk_down", "vk_left", "vk_right"):
+        assert f"keyboard_check({vk})" in cam_code, f"Camera navigation missing {vk} check"
+    for blocked_key in ("W", "A", "S", "D"):
+        assert f'ord("{blocked_key}")' not in cam_code, (
+            f'Camera navigation in Step_0.gml must not intercept ord("{blocked_key}")'
+        )
+
+    # 3a. obj_BattleManager/Create_0.gml resolves sprite_asset from mech_type fallback
+    bm_create = read_text(rel_path("objects", "obj_BattleManager", "Create_0.gml"))
+    dm_sync = slice_between(
+        bm_create,
+        "// Sync Allied Units with Player Commissioned Deployable Mechs & Pedigree",
+        'if (variable_struct_exists(_dm, "custom_paint_color")',
+    )
+    assert "else {" in dm_sync and "_au.mech_type" in dm_sync, (
+        "deployable_mechs sync must include else fallback resolving sprite from _au.mech_type"
+    )
+    for req in (
+        "spr_ms_pmc_aegis_visor",
+        "spr_ms_pmc_colossus_forge",
+        "spr_ms_pmc_stratos_vector",
+        'asset_get_index("spr_ms_" + _mt_l + "_idle")',
+        "_au.sprite_idle = _rs_spr;",
+        "_au.sprite_asset = _rs_spr;",
+    ):
+        assert req in dm_sync, f"deployable_mechs sprite fallback missing: {req}"
+
+    # 3b. obj_BattleManager/Create_0.gml decays atk_dash_x & twin_dash_x after _t > 65
+    tick_fn = slice_between(bm_create, "step_battle_cinematic_tick = function()", "skip_battle_cinematic = function()")
+    post65 = slice_between(tick_fn, "if (_t > 65) {", "if (_t > 65 && _t <= 85)")
+    assert "battle_cinematic.atk_dash_x" in post65 and "lerp(battle_cinematic.atk_dash_x, 0.0" in post65, (
+        "step_battle_cinematic_tick must decay atk_dash_x toward 0.0 when _t > 65"
+    )
+    assert "battle_cinematic.twin_dash_x" in post65 and "lerp(battle_cinematic.twin_dash_x, 0.0" in post65, (
+        "step_battle_cinematic_tick must decay twin_dash_x toward 0.0 when _t > 65"
+    )
+
+    # 3c. obj_BattleManager/Create_0.gml & Draw_64.gml sync battle_cinematic.theater & HUD header from resolve_arena_theater()
+    start_bc = slice_between(bm_create, "start_battle_cinematic = function(", "update_battle_cinematic = function(")
+    assert "_duel_th_hud = resolve_arena_theater(_terr);" in start_bc, (
+        "start_battle_cinematic must compute _duel_th_hud = resolve_arena_theater(_terr)"
+    )
+    assert 'if (_duel_th_hud == "MARS_SLAG") _theater = "MARS";' in start_bc, (
+        'start_battle_cinematic must map MARS_SLAG to _theater = "MARS"'
+    )
+    assert 'else if (_duel_th_hud == "DEEP_SPACE" || _duel_th_hud == "HEPHAESTUS_HULL") _theater = "SPACE";' in start_bc, (
+        'start_battle_cinematic must map DEEP_SPACE/HEPHAESTUS_HULL to _theater = "SPACE"'
+    )
+    assert "battle_cinematic.theater = _theater;" in start_bc, (
+        "start_battle_cinematic must assign battle_cinematic.theater = _theater"
+    )
+
+    bm_draw64 = read_text(rel_path("objects", "obj_BattleManager", "Draw_64.gml"))
+    hdr_blk = slice_between(bm_draw64, "var _hdr_ath = resolve_arena_theater(-1);", "draw_text_transformed(16, 6, _hdr_line")
+    assert 'if (_hdr_ath == "MARS_SLAG") _hdr_th = "MARS";' in hdr_blk, (
+        'obj_BattleManager/Draw_64.gml header must map MARS_SLAG to "MARS"'
+    )
+    assert 'else if (_hdr_ath == "DEEP_SPACE" || _hdr_ath == "HEPHAESTUS_HULL") _hdr_th = "SPACE";' in hdr_blk, (
+        'obj_BattleManager/Draw_64.gml header must map DEEP_SPACE/HEPHAESTUS_HULL to "SPACE"'
+    )
+
+    # 3d. obj_HQTerminal/Draw_64.gml War Map dossier text clamping & layout stacking
+    hq_draw = read_text(rel_path("objects", "obj_HQTerminal", "Draw_64.gml"))
+    assert "_ctrl_sc = min(0.74, (_dos_w - 48) / max(1, string_width(_ctrl_lbl)));" in hq_draw, (
+        "obj_HQTerminal/Draw_64.gml missing width-clamped CONTROLLER dossier readout"
+    )
+    assert "var _law_y = _f_alert_y + 26 + _lore_h + _strat_h;" in hq_draw, (
+        "obj_HQTerminal/Draw_64.gml missing dynamic _strat_h offset for MANPOWER dossier line"
+    )
+
+    print("  [OK] M2 live-caught GML regressions (mars_unlocked save/load, arrow cam, mech_type sprite fallback, dash decay, theater sync) verified")
+
+
+def verify_gate2_challenger_regressions():
+    bm_create = read_text(rel_path("objects", "obj_BattleManager", "Create_0.gml"))
+
+    # 1. Melee cleave target/coords in battle_cinematic, Phase 4 counter (_t == 169), and draw_battle_cinematic_stage
+    bc_init = slice_between(bm_create, "battle_cinematic = {", "};")
+    for field in ("melee_cleave_x:", "melee_cleave_y:", "melee_cleave_target:"):
+        assert field in bc_init, f"battle_cinematic struct init missing '{field}'"
+
+    tick_fn = slice_between(bm_create, "step_battle_cinematic_tick = function()", "skip_battle_cinematic = function()")
+    p4_blk = slice_between(tick_fn, "// --- PHASE 4: Counter-Attack Salvo", "// Counter Impact at frame 175")
+    assert "_t == 169" in p4_blk, "Phase 4 melee counter missing _t == 169 cleave block"
+    assert "battle_cinematic.melee_cleave_target = 0;" in p4_blk, (
+        "Phase 4 counter (_t == 169) must set battle_cinematic.melee_cleave_target = 0;"
+    )
+    assert "battle_cinematic.melee_cleave_x = 340 + battle_cinematic.atk_dash_x;" in p4_blk, (
+        "Phase 4 counter (_t == 169) must anchor melee_cleave_x to attacker (340 + atk_dash_x)"
+    )
+
+    duel_fn = slice_between(bm_create, "draw_battle_cinematic_stage = function()", "apply_formation_modifiers = function(")
+    cleave_draw = slice_between(duel_fn, "if (battle_cinematic.melee_cleave_timer > 0) {", "gpu_set_blendmode(bm_normal);")
+    assert 'melee_cleave_target' in cleave_draw and "== 0" in cleave_draw and 'melee_cleave_x' in cleave_draw, (
+        "draw_battle_cinematic_stage() must resolve _cx via melee_cleave_target == 0 / melee_cleave_x instead of hardcoding 1026"
+    )
+    assert not re.search(r'var\s+_cx\s*=\s*1026\s*\+\s*_shake_x', cleave_draw), (
+        "draw_battle_cinematic_stage() must NOT hardcode _cx = 1026 + _shake_x"
+    )
+
+    # 2. Phase 3 primary damage popups vertical separation (>= 26px) without collision
+    p3_blk = slice_between(tick_fn, "// --- PHASE 3:", "// --- PHASE 4:")
+    m_dmg_y = re.search(r'text:\s*"-"\s*\+\s*string\(_dmg\)\s*\+\s*" DMG[^"]*"[^}]*?y:\s*(\d+)', p3_blk, re.S)
+    m_hull_y = re.search(r'text:\s*"-"\s*\+\s*string\(_dmg\)\s*\+\s*\(battle_cinematic\.is_crushing\s*\?\s*" CRIT!"\s*:\s*" HULL"\)[^}]*?y:\s*(\d+)', p3_blk, re.S)
+    m_spl_y = re.search(r'text:\s*"SPLASH x"\s*\+[^}]*?y:\s*(\d+)', p3_blk, re.S)
+    m_twin_y = re.search(r'text:\s*"TWIN COMBO! 1\.65x"[^}]*?y:\s*(\d+)', p3_blk, re.S)
+    assert m_dmg_y and m_hull_y and m_spl_y and m_twin_y, (
+        "Phase 3 missing one or more expected damage/splash/twin popups"
+    )
+    y_dmg = int(m_dmg_y.group(1))
+    y_hull = int(m_hull_y.group(1))
+    y_spl = int(m_spl_y.group(1))
+    y_twin = int(m_twin_y.group(1))
+    assert abs(y_hull - y_dmg) >= 26, (
+        f"Phase 3 DMG ({y_dmg}) and HULL/CRIT ({y_hull}) popups must be >= 26px apart vertically"
+    )
+    ys = sorted([y_twin, y_spl, y_dmg, y_hull])
+    for idx in range(len(ys) - 1):
+        assert ys[idx + 1] - ys[idx] >= 26, (
+            f"Phase 3 popup Y stack {ys} has collision (< 26px spacing)"
+        )
+
+    # 3. Shutter retraction bottom telemetry deck check uses _shut >= 106 (not >= 60)
+    assert "if (_shut >= 106) {" in duel_fn, (
+        "draw_battle_cinematic_stage() bottom telemetry deck must guard on if (_shut >= 106)"
+    )
+    assert "if (_shut >= 60)" not in duel_fn, (
+        "draw_battle_cinematic_stage() must NOT use legacy if (_shut >= 60) telemetry guard"
+    )
+
+    # 4. obj_HQTerminal/Draw_64.gml Mars Blackout & Stock Exchange vertical spacing
+    hq_draw = read_text(rel_path("objects", "obj_HQTerminal", "Draw_64.gml"))
+    mb_blk = slice_between(hq_draw, "if (_mars_locked) {", "var _mb_w = _mb_x2 - _mb_x1;")
+    assert "var _mb_y1 = _rad_y + 34;" in mb_blk, (
+        "Mars Blackout panel must set var _mb_y1 = _rad_y + 34; to clear War Map header controls"
+    )
+
+    se_blk = slice_between(hq_draw, "// Timeline Tech Era Progression Banner (docs/27)", "var _cd_w = (_rw - 16) / 2;")
+    assert "var _era_y = _ry + 30;" in se_blk, (
+        "Stock Exchange must set var _era_y = _ry + 30;"
+    )
+    assert "var _cd_y_start = _mbar_y + _mbar_h + 8;" in se_blk, (
+        "Stock Exchange must set var _cd_y_start = _mbar_y + _mbar_h + 8;"
+    )
+
+    print("  [OK] Gate 2 Challenger GML regressions (melee cleave target, popup Y-spacing, _shut>=106, Mars/Stock spacing) verified")
 
 
 # =========================================================================
@@ -698,6 +897,8 @@ def main():
     verify_luminance_budgets()
     verify_hq_warmap_and_mars_routing()
     verify_battle_manager_and_safety()
+    verify_m2_live_regressions()
+    verify_gate2_challenger_regressions()
 
     if args.render_previews is not None:
         render_previews(args.render_previews)
