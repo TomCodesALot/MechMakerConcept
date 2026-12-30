@@ -5,11 +5,11 @@
 
 ---
 
-## 1. Design Goal & Cosmetic Rule
-1. **Solve Animation Drift & Baked-Weapon Overlap:** Full-body AI pose strips (`_idle`, `_evade`, `_guard`) drift in proportions and bake a fixed rifle into the hands, preventing equipped weapons (`90mm MG` vs `120mm Battle Rifle` vs `Autocannon` vs `Beam Carbine`) from visually swapping.
-2. **Cosmetic Parts + Alloy Finish:**
+## 1. Design Goal & Scope (`/grill-me` Approved)
+1. **Player PMC Mobile Suits ONLY (1:1 Linked to `A-060`):** Modular paper-doll assembly applies strictly to **Player PMC Mobile Suits** (keeping all existing 1980s faction suits and Era-0 vehicles intact). Crafting or researching a Head, Torso, Arm, Leg, Booster, or Weapon in `A-060` unlocks **both** its stats and its visual paper-doll piece (`1:1` linked).
+2. **Solve Animation Drift & Baked-Weapon Overlap:** Full-body AI pose strips (`_idle`, `_evade`, `_guard`) drift in proportions and bake a fixed rifle into the hands, preventing equipped weapons (`90mm MG` vs `120mm Battle Rifle` vs `Autocannon` vs `Beam Carbine`) from visually swapping.
+3. **Cosmetic Lineage + Alloy Finish:**
    - The player's chosen **Cosmetic Lineage** (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) sets the starting visual style.
-   - Researched/fabricated **Heads, Torsos, Arms, Legs, Boosters**, and **Equipped Weapons/Shields** swap **visually** on the mech's paper-doll sockets (purely cosmetic part skins for variety; stats continue to come from Alloy + Parts per `A-060`).
    - All armor layers (`Booster`, `Back Arm`, `Legs`, `Torso`, `Head`, `Front Arm`) take the mech's **Alloy color tint** (`image_blend`), while weapons/visors retain crisp gunmetal & glowing visor accents.
 
 ---
