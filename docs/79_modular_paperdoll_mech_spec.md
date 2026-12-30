@@ -1,0 +1,59 @@
+# Document 79: Modular Paper-Doll Mech Assembly Spec (1979-1985 Okawara Cel + GBA SRW Socket Architecture)
+**Version:** 1.0.0 (2026-12-30)  
+**Owners:** `[Machine-B]` (Isolated Part Sprites & Visual Review) + `[Machine-A]` (GML 6-Layer Socket Renderer & Procedural Pose Animator)  
+**Backlog Tickets:** `[LANE-B]` **`B-024`** | `[LANE-A]` **`A-126`**
+
+---
+
+## 1. Design Goal & Cosmetic Rule
+1. **Solve Animation Drift & Baked-Weapon Overlap:** Full-body AI pose strips (`_idle`, `_evade`, `_guard`) drift in proportions and bake a fixed rifle into the hands, preventing equipped weapons (`90mm MG` vs `120mm Battle Rifle` vs `Autocannon` vs `Beam Carbine`) from visually swapping.
+2. **Cosmetic Parts + Alloy Finish:**
+   - The player's chosen **Cosmetic Lineage** (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) sets the starting visual style.
+   - Researched/fabricated **Heads, Torsos, Arms, Legs, Boosters**, and **Equipped Weapons/Shields** swap **visually** on the mech's paper-doll sockets (purely cosmetic part skins for variety; stats continue to come from Alloy + Parts per `A-060`).
+   - All armor layers (`Booster`, `Back Arm`, `Legs`, `Torso`, `Head`, `Front Arm`) take the mech's **Alloy color tint** (`image_blend`), while weapons/visors retain crisp gunmetal & glowing visor accents.
+
+---
+
+## 2. Standard `160x160` Canvas & Socket Coordinate Law (`3/4 FRONT-RIGHT`, `xscale = 1`)
+Every isolated part sprite is authored on a **`160x160` pure transparent RGBA canvas** (`origin = 0 (0,0)` or `origin = 9 (80,145)` — **MUST be uniform across all parts**; standard **`origin=9 (80, 145)`** so every part shares the exact same ground-foot reference `(80, 145)` as existing mechs!).
+
+### 2.1 Render Z-Order (Back-to-Front, 6+2 Layers)
+1. **`Layer 1 — Booster / Backpack`** (`spr_part_bp_<id>`): Anchored at torso back socket `(-14, -76)` relative to `(80, 145)`.
+2. **`Layer 2 — Back Arm (Left Arm)`** (`spr_part_am_back_<id>`): Anchored at far shoulder `(+14, -78)`.
+3. **`Layer 3 — Shield (if equipped on Back/Left Arm)`** (`spr_part_sld_<id>`): Anchored at back-arm forearm `(+24, -64)`.
+4. **`Layer 4 — Legs & Pelvis`** (`spr_part_lg_<id>`): Grounded at `(80, 145)`, hip joint at `(0, -48)`.
+5. **`Layer 5 — Torso / Core`** (`spr_part_tr_<id>`): Sits cleanly on waist `(0, -56)` with neck collar at `(0, -90)`.
+6. **`Layer 6 — Head`** (`spr_part_hd_<id>`): Sits cleanly in neck collar `(0, -92)`.
+7. **`Layer 7 — Equipped Primary Weapon`** (`spr_part_wpn_<id>`): Held horizontally/3-4 front-right at hand grip `(+16, -54)` with **NO** extra mech arm baked onto the gun (or held cleanly between Front & Back Arm).
+8. **`Layer 8 — Front Arm (Right Shoulder + Forearm)`** (`spr_part_am_front_<id>`): Anchored at near shoulder `(-16, -78)`, overlapping the weapon grip cleanly.
+
+### 2.2 Art Rules for `[Machine-B]` (1979-1985 Okawara Cel + Gate 5)
+- **Strict Isolation:** Each part PNG contains **ONLY that single part** on pure transparent RGBA (`0` magenta `#FF00FF`, `0` halos, `0` floating debris).
+- **Neutral Tintable Armor:** Paint armor plates in **clean light-to-mid neutral grey/olive-neutral cel tones** (`#8A929A` / `#626A72` / `#3E444C`) with `#1C181A` charcoal ink outlines and crisp white specular streaks so `draw_sprite_ext(..., _alloy_tint)` recolors any alloy cleanly!
+- **Gate 5 IP Originality:** Zero Gundam V-fins/chest vents, zero Zaku domes/snouts/spiked pauldrons/power hoses.
+
+### 2.3 Anti-"Rayman" Joint Overlap & Assembled Proof-Sheet Gate (MANDATORY)
+To guarantee limbs **never** detach or float like Rayman:
+1. **6-10px Overlap Tabs:** Every child part (`Head` neck post, `Arms` shoulder ball-joint, `Legs` pelvis/waist ring) **must extend 6-10px inside** its parent socket so `±25 deg` procedural rotations never expose an air gap.
+2. **Mechanical Joint Collars (`A-126`):** GML renders `#1C181A`/`#2A3038` hydraulic servo/ball-joint collars under shoulder, neck, and waist pivots.
+3. **Assembled Proof-Sheet QA (`B-024`):** Before approving any part kit, `[Machine-B]` must composite a test PNG of the assembled `8-layer` mech in `idle`, `evade`, and `guard` angles and visually inspect it under `art-asset-analyst.md` Gate 3 (**zero floating limbs / Rayman gaps**).
+
+---
+
+## 3. Procedural Pose Animation (`A-126` Socket Kinematics)
+Instead of regenerating full-body pose sheets, GML animates the 6-layer paper-doll in `scr_draw_modular_paperdoll_mech()` via crisp **keyframe socket offsets & rotations**:
+- **`idle`:** Subtle 2px torso/head breathing bob (`sin(t)`) + slight front-arm sway.
+- **`boost` / `evade`:** Torso/head lean (`-12 deg` / `+14 deg`), legs tucked, vernier plume behind `Layer 1 Booster`, and cyan afterimage ghosts on `evade`.
+- **`guard`:** `Layer 2 Back Arm + Layer 3 Shield` swing forward (`x - 18, y - 6, rot +12 deg`) in front of Torso; Front Arm tucks back.
+- **`fire_rifle` / `fire_*`:** `Layer 7 Weapon + Layer 8 Front Arm` recoil back (`-6px, +4 deg`), `1979 cel starburst` muzzle flash at barrel tip, and spent brass ejection.
+- **`melee`:** Forward dash lunge, Front Arm + melee weapon (`Heat Axe` / `Plasma Saber`) arc (`+35 deg -> -45 deg`) with slash arc VFX.
+- **`hit_kinetic`:** `4f` white flash + backward stagger (`-10 deg` tilt).
+
+---
+
+## 4. Rollout Plan (Fastest Path to In-Game Proof of Concept)
+- **Milestone 1 (`B-024` Wave 1 -> `A-126`):**
+  - `[Machine-B]` reviews this spec (recording technical feedback/feasibility in `docs/69_automation_run_log.md`) and generates **1 complete starter kit** for **Aegis Visor** (`hd_vanguard_01`, `tr_aegis_03`, `lg_vanguard_01`, `am_vanguard_front`, `am_vanguard_back`, `bp_std_01`) + **3 swappable weapons/shield** (`wp_starter_mg_90`, `wp_kinetic_rifle` 120mm, `sld_ballistic_buckler`).
+  - `[Machine-A]` wires `scr_draw_modular_paperdoll_mech()` behind a clean check (`has_modular_paperdoll_parts()`), falling back to legacy full-body sprites for any frame not yet converted.
+- **Milestone 2 (`B-024` Wave 2+):**
+  - Expand to **Colossus Forge**, **Stratos Vector**, and researched/fabricated cosmetic Head, Torso, Arm, Leg, Booster, and Weapon variants!
