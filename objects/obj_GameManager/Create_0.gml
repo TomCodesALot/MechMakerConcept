@@ -6206,6 +6206,7 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     var _new_mech = {
         id: "mech_uni_" + string(current_turn) + "_" + string(irandom(99999)),
         blueprint_id: "bp_cert_" + string(array_length(certified_blueprints) + 1),
+        built_turn: current_turn,
         callsign: _sname,
         name: _sname,
         class: _spec.weight_class,
@@ -6262,6 +6263,7 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     var _bp_entry = {
         id: _new_mech.blueprint_id,
         source_mech_id: _new_mech.id,
+        built_turn: current_turn,
         name: _sname,
         grade: _grade,
         is_masterwork: _is_masterwork,
@@ -6325,9 +6327,16 @@ mass_produce_certified_blueprint = function(_bp_idx) {
     var _copy_lin = variable_struct_exists(_bp, "lineage_idx") ? _bp.lineage_idx : 0;
     var _copy_chid = variable_struct_exists(_bp, "chassis_id") ? _bp.chassis_id : "";
     var _copy_spr = (variable_struct_exists(_bp, "sprite_asset") && !is_undefined(_bp.sprite_asset) && _bp.sprite_asset != -1 && sprite_exists(_bp.sprite_asset)) ? _bp.sprite_asset : spr_ms_pmc_aegis_visor;
+    var _copy_grade = apply_fab_quality_floor(_bp.grade);
+    var _copy_parts = variable_struct_get(_bp, "part_composition") ?? {};
+    var _copy_vis = resolve_alloy_visual_spec(_bp.alloy_id, _copy_grade, _bp.primary_wpn_id, _bp.melee_wpn_id, _copy_parts);
+    var _copy_acc_raw = variable_struct_get(_bp, "alloy_accent_idx");
+    var _copy_ov_prim = ((variable_struct_get(_bp, "weapon_overlay_primary") ?? "") != "") ? _bp.weapon_overlay_primary : _copy_vis.weapon_overlay_primary;
+    var _copy_ov_sec  = ((variable_struct_get(_bp, "weapon_overlay_secondary") ?? "") != "") ? _bp.weapon_overlay_secondary : _copy_vis.weapon_overlay_secondary;
     var _copy_mech = {
         id: "mech_mp_" + string(current_turn) + "_" + string(irandom(99999)),
         blueprint_id: _bp.id,
+        built_turn: current_turn,
         callsign: _copy_name,
         name: _copy_name,
         class: _bp.weight_class,
@@ -6336,9 +6345,15 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         chassis_id: _copy_chid,
         sprite_asset: _copy_spr,
         alloy_id: _bp.alloy_id,
+        alloy_color: variable_struct_get(_bp, "alloy_color") ?? _copy_vis.alloy_color,
+        alloy_accent_idx: is_numeric(_copy_acc_raw) ? _copy_acc_raw : _copy_vis.alloy_accent_idx,
+        tier_crest_idx: scr_resolve_quality_crest_index(_copy_grade),
+        weapon_overlay_primary: _copy_ov_prim,
+        weapon_overlay_secondary: _copy_ov_sec,
+        is_player_custom: true,
         paint_id: _bp.paint_id,
         custom_paint_color: _bp.custom_paint_color,
-        quality_grade: apply_fab_quality_floor(_bp.grade),
+        quality_grade: _copy_grade,
         is_masterwork: _bp.is_masterwork,
         is_starter_frame: false,
         exclusive_faction_id: variable_struct_get(_bp, "exclusive_faction_id") ?? "",
@@ -6358,9 +6373,10 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         sensor_acc_bonus: variable_struct_get(_b, "acc_bonus") ?? 0,
         reactor_ap_bonus: variable_struct_get(_b, "ap_bonus") ?? 0,
         wpn_dmg_bonus: (variable_struct_get(_b, "dmg_pct") ?? 0) / 100.0,
-        part_composition: _bp.part_composition,
+        part_composition: _copy_parts,
         combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "MASS-PROD", telemetry_bonus: 0.0 }
     };
+    ensure_suit_visual_fields(_copy_mech, false);
     array_push(inventory.deployable_mechs, _copy_mech);
     if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
     sync_sortie_ids();
@@ -8890,6 +8906,8 @@ save_legacy_vault = function() {
                 alloy_id: variable_struct_get(_dm0, "alloy_id") ?? "alloy_vanguard_comp",
                 alloy_req: 3,
                 weight_class: variable_struct_get(_dm0, "weight_class") ?? "MEDIUM MAINSTAY",
+                lineage_idx: variable_struct_get(_dm0, "lineage_idx") ?? 0,
+                chassis_id: variable_struct_get(_dm0, "chassis_id") ?? "",
                 sprite_asset: variable_struct_get(_dm0, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
                 paint_id: variable_struct_get(_dm0, "paint_id") ?? "paint_alloy",
                 custom_paint_color: variable_struct_get(_dm0, "custom_paint_color") ?? -1,
@@ -8912,8 +8930,15 @@ save_legacy_vault = function() {
                 is_masterwork: variable_struct_get(_best_bp, "is_masterwork") ?? false,
                 cost_cr: variable_struct_get(_best_bp, "cost_cr") ?? 65000,
                 alloy_id: variable_struct_get(_best_bp, "alloy_id") ?? "alloy_vanguard_comp",
+                alloy_color: variable_struct_get(_best_bp, "alloy_color"),
+                alloy_accent_idx: variable_struct_get(_best_bp, "alloy_accent_idx"),
+                tier_crest_idx: variable_struct_get(_best_bp, "tier_crest_idx"),
+                weapon_overlay_primary: variable_struct_get(_best_bp, "weapon_overlay_primary") ?? "",
+                weapon_overlay_secondary: variable_struct_get(_best_bp, "weapon_overlay_secondary") ?? "",
                 alloy_req: variable_struct_get(_best_bp, "alloy_req") ?? 3,
                 weight_class: variable_struct_get(_best_bp, "weight_class") ?? "MEDIUM MAINSTAY",
+                lineage_idx: variable_struct_get(_best_bp, "lineage_idx") ?? 0,
+                chassis_id: variable_struct_get(_best_bp, "chassis_id") ?? "",
                 sprite_asset: variable_struct_get(_best_bp, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
                 paint_id: variable_struct_get(_best_bp, "paint_id") ?? "paint_alloy",
                 custom_paint_color: variable_struct_get(_best_bp, "custom_paint_color") ?? -1,
@@ -9056,17 +9081,22 @@ apply_ng_plus_legacy = function() {
         var _anc_prim_wpn = variable_struct_get(_hbp, "primary_wpn_id") ?? "wp_kinetic_rifle";
         var _anc_mel_wpn = variable_struct_get(_hbp, "melee_wpn_id") ?? "wp_heat_hawk";
         var _anc_parts = variable_struct_get(_hbp, "part_composition") ?? {};
+        var _anc_bon = variable_struct_get(_hbp, "bonuses") ?? {};
+        var _anc_lineage = variable_struct_get(_hbp, "lineage_idx") ?? 0;
+        var _anc_chassis = variable_struct_get(_hbp, "chassis_id") ?? "";
         var _anc_vis_grade = variable_struct_get(_hbp, "grade") ?? (_anc_is_mw ? "S" : "A");
         var _anc_vis = resolve_alloy_visual_spec(_anc_alloy_id, _anc_vis_grade, _anc_prim_wpn, _anc_mel_wpn, _anc_parts);
+        var _anc_alloy_col = variable_struct_get(_hbp, "alloy_color") ?? _anc_vis.alloy_color;
         var _anc_acc_raw = variable_struct_get(_hbp, "alloy_accent_idx");
         var _anc_crest_raw = variable_struct_get(_hbp, "tier_crest_idx");
         var _anc_acc_idx = is_numeric(_anc_acc_raw) ? _anc_acc_raw : _anc_vis.alloy_accent_idx;
-        var _anc_crest_idx = is_numeric(_anc_crest_raw) ? _anc_crest_raw : _anc_vis.tier_crest_idx;
+        var _anc_crest_idx = is_numeric(_anc_crest_raw) ? _anc_crest_raw : scr_resolve_quality_crest_index("ANCESTRAL");
         var _anc_ov_prim = (variable_struct_get(_hbp, "weapon_overlay_primary") ?? "") != "" ? _hbp.weapon_overlay_primary : _anc_vis.weapon_overlay_primary;
         var _anc_ov_sec = (variable_struct_get(_hbp, "weapon_overlay_secondary") ?? "") != "" ? _hbp.weapon_overlay_secondary : _anc_vis.weapon_overlay_secondary;
 
         var _anc_bp = {
             id: _anc_bp_id,
+            built_turn: current_turn,
             name: _anc_name,
             grade: "ANCESTRAL",
             is_masterwork: _anc_is_mw,
@@ -9077,12 +9107,18 @@ apply_ng_plus_legacy = function() {
             ancestral_base_combat: _full_cr,
             cost_cr: variable_struct_get(_hbp, "cost_cr") ?? 65000,
             alloy_id: _anc_alloy_id,
+            alloy_color: _anc_alloy_col,
             alloy_accent_idx: _anc_acc_idx,
             tier_crest_idx: _anc_crest_idx,
             weapon_overlay_primary: _anc_ov_prim,
             weapon_overlay_secondary: _anc_ov_sec,
+            is_player_custom: true,
+            exclusive_faction_id: "",
+            exclusivity_turns_left: 0,
             alloy_req: variable_struct_get(_hbp, "alloy_req") ?? 3,
             weight_class: variable_struct_get(_hbp, "weight_class") ?? "MEDIUM MAINSTAY",
+            lineage_idx: _anc_lineage,
+            chassis_id: _anc_chassis,
             sprite_asset: variable_struct_get(_hbp, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
             paint_id: variable_struct_get(_hbp, "paint_id") ?? "paint_alloy",
             custom_paint_color: variable_struct_get(_hbp, "custom_paint_color") ?? -1,
@@ -9093,25 +9129,34 @@ apply_ng_plus_legacy = function() {
             combat_rating: floor(_full_cr * _scale),
             primary_wpn_id: _anc_prim_wpn,
             melee_wpn_id: _anc_mel_wpn,
-            bonuses: variable_struct_get(_hbp, "bonuses") ?? {},
+            bonuses: _anc_bon,
             part_composition: _anc_parts,
             heat_dispersion: variable_struct_get(_hbp, "heat_dispersion") ?? 30.0
         };
+        ensure_suit_visual_fields(_anc_bp, true);
         array_push(certified_blueprints, _anc_bp);
 
         var _anc_mech = {
             id: "mech_ancestral_" + string(ng_plus_generation) + "_" + string(irandom(9999)),
             blueprint_id: _anc_bp_id,
+            built_turn: current_turn,
             callsign: _anc_name,
             name: _anc_name,
             class: _anc_bp.weight_class,
             weight_class: _anc_bp.weight_class,
+            lineage_idx: _anc_lineage,
+            chassis_id: _anc_chassis,
             sprite_asset: _anc_bp.sprite_asset,
             alloy_id: _anc_bp.alloy_id,
+            alloy_color: _anc_alloy_col,
             alloy_accent_idx: _anc_acc_idx,
             tier_crest_idx: _anc_crest_idx,
             weapon_overlay_primary: _anc_ov_prim,
             weapon_overlay_secondary: _anc_ov_sec,
+            is_player_custom: true,
+            is_starter_frame: false,
+            exclusive_faction_id: "",
+            exclusivity_turns_left: 0,
             paint_id: _anc_bp.paint_id,
             custom_paint_color: _anc_bp.custom_paint_color,
             quality_grade: "ANCESTRAL",
@@ -9133,8 +9178,14 @@ apply_ng_plus_legacy = function() {
             weight_tonnes: _anc_bp.total_mass,
             combat_rating: _anc_bp.combat_rating,
             weapons: [_anc_bp.primary_wpn_id, _anc_bp.melee_wpn_id],
+            move_bonus: variable_struct_get(_anc_bon, "move_bonus") ?? 0,
+            sensor_acc_bonus: variable_struct_get(_anc_bon, "acc_bonus") ?? 0,
+            reactor_ap_bonus: variable_struct_get(_anc_bon, "ap_bonus") ?? 0,
+            wpn_dmg_bonus: (variable_struct_get(_anc_bon, "dmg_pct") ?? 0) / 100.0,
+            part_composition: _anc_parts,
             combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "ANCESTRAL", telemetry_bonus: 5.0 }
         };
+        ensure_suit_visual_fields(_anc_mech, false);
         array_push(inventory.deployable_mechs, _anc_mech);
         sync_sortie_ids();
     }

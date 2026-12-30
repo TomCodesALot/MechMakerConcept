@@ -267,13 +267,13 @@ function scr_resolve_alloy_accent_index(_alloy_id) {
 }
 
 /// @function scr_resolve_quality_crest_index(_grade)
-/// @description Maps C/B/A/S quality grade string to frames 0..3 of spr_alloy_tier_crests (-1 if none).
+/// @description Maps C/B/A/S/X/ANCESTRAL quality grade string to frames 0..3 of spr_alloy_tier_crests (-1 if none).
 function scr_resolve_quality_crest_index(_grade) {
     var _g = string_upper(string(_grade));
     if (_g == "C") return 0;
     if (_g == "B") return 1;
     if (_g == "A") return 2;
-    if (_g == "S" || _g == "S_GRADE_MASTERWORK" || _g == "X" || _g == "X-TIER" || _g == "X_TIER") return 3;
+    if (_g == "S" || _g == "S_GRADE_MASTERWORK" || _g == "X" || _g == "X-TIER" || _g == "X_TIER" || _g == "ANCESTRAL") return 3;
     return -1;
 }
 

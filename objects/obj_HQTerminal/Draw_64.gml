@@ -4940,10 +4940,10 @@ if (active_tab == 0) {
                             scr_audio_play_ui("cancel");
                         } else {
                             crucible_purge_hopper();
-                            repeat (_al.w)  crucible_load_mat("mat_tungsten");
-                            repeat (_al.c)  crucible_load_mat("mat_silica_carb");
-                            repeat (_al.tr) crucible_load_mat("mat_tritium");
-                            repeat (_al.fx) crucible_load_mat("mat_syn_flux");
+                            repeat (_al.w)  crucible_load_mat("mat_tungsten", true);
+                            repeat (_al.c)  crucible_load_mat("mat_silica_carb", true);
+                            repeat (_al.tr) crucible_load_mat("mat_tritium", true);
+                            repeat (_al.fx) crucible_load_mat("mat_syn_flux", true);
                             crucible_temp_c = _al.t_set;
                             crucible_pressure_psi = _al.p_set;
                             volatility_meter = 0.0;
@@ -7293,18 +7293,19 @@ else if (active_tab == 1) {
                     }
 
                     draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 225, 90) : c_white);
-                    var _bt1 = _cb.name + " [" + _cb.grade + "] [DAY " + string(_cb_day) + "]" + ((_cb_ex_t > 0 && _cb_ex_f != "") ? (" [LOCKED: " + string_upper(_gm.get_faction_label(_cb_ex_f)) + " " + string(_cb_ex_t) + "T]") : "");
+                    var _bt1 = _cb.name + " [" + _cb.grade + "] [DAY " + string(_cb_day) + "]";
                     var _bt1_sc = min(0.74, (_vp_w - 220) / max(1, string_width(_bt1)));
-                    draw_text_transformed(_vp_x + 8, _by + 3, _bt1, _bt1_sc, _bt1_sc, 0);
+                    draw_text_transformed(_vp_x + 8, _by + 2, _bt1, _bt1_sc, _bt1_sc, 0);
 
-                    draw_set_color(make_color_rgb(155, 215, 245));
-                    var _bt2 = "[" + _cb_chs + " / " + _cb_al_nm + "]";
-                    var _bt2_sc = min(0.64, (_vp_w - 220) / max(1, string_width(_bt2)));
-                    draw_text_transformed(_vp_x + 8, _by + 18, _bt2, _bt2_sc, _bt2_sc, 0);
+                    draw_set_color((_cb_ex_t > 0 && _cb_ex_f != "") ? make_color_rgb(255, 165, 110) : make_color_rgb(155, 215, 245));
+                    var _bt2_lock = (_cb_ex_t > 0 && _cb_ex_f != "") ? (" | LOCK:" + string(_cb_ex_t) + "T") : "";
+                    var _bt2 = "[" + _cb_chs + " / " + _cb_al_nm + "]" + _bt2_lock;
+                    var _bt2_sc = min(0.72, (_vp_w - 220) / max(1, string_width(_bt2)));
+                    draw_text_transformed(_vp_x + 8, _by + 17, _bt2, _bt2_sc, _bt2_sc, 0);
 
                     draw_set_color((_cb_ex_t > 0) ? make_color_rgb(255, 165, 110) : make_color_rgb(130, 240, 175));
                     var _bt3 = "HP:" + string(variable_struct_get(_cb, "armor_rating") ?? 0) + " SPD:" + string(variable_struct_get(_cb, "boost_speed") ?? 0) + " DMG:" + string(_cb_dmg) + " | " + string(_cb.cost_cr div 1000) + "k+" + string(_cb.alloy_req) + "Al";
-                    var _bt3_sc = min(0.64, (_vp_w - 220) / max(1, string_width(_bt3)));
+                    var _bt3_sc = min(0.72, (_vp_w - 220) / max(1, string_width(_bt3)));
                     draw_text_transformed(_vp_x + 8, _by + 32, _bt3, _bt3_sc, _bt3_sc, 0);
 
                     var _out_x = _vp_x + _vp_w - 208;

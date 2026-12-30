@@ -767,7 +767,62 @@ crucible_vent = function() {
     show_toast("VENT VALVES OPENED: -800 PSI / -45% VOLATILITY (Cause: " + crucible_volatility_cause + ")", c_aqua);
 };
 
-crucible_load_mat = function(_mat_id) {
+crucible_is_known_codex_batch = function() {
+    var _w  = crucible_batch.mat_tungsten;
+    var _c  = crucible_batch.mat_silica_carb;
+    var _tr = crucible_batch.mat_tritium;
+    var _fx = crucible_batch.mat_syn_flux;
+    var _tot = _w + _c + _tr + _fx;
+    if (_tot <= 0) return false;
+
+    var _dop_cur = "";
+    if (crucible_dopant_id != "" && instance_exists(obj_GameManager)) {
+        _dop_cur = obj_GameManager.normalize_raw_material_key(crucible_dopant_id);
+    }
+
+    if (_dop_cur == "" && variable_instance_exists(id, "discovered_master_alloys") && is_struct(discovered_master_alloys)) {
+        var _masters = [
+            { id: "alloy_vanguard_comp",    w: 2, c: 1, tr: 0, fx: 0 },
+            { id: "alloy_hephaestus_apex",  w: 3, c: 2, tr: 1, fx: 1 },
+            { id: "alloy_hyperion_matrix",  w: 1, c: 0, tr: 2, fx: 1 },
+            { id: "alloy_aerosteel_flux",   w: 0, c: 1, tr: 0, fx: 2 },
+            { id: "alloy_adamantine_carbide", w: 3, c: 1, tr: 0, fx: 1 },
+            { id: "alloy_reactive_damascus", w: 3, c: 0, tr: 1, fx: 2 },
+            { id: "alloy_tachyon_superalloy", w: 1, c: 0, tr: 2, fx: 2 },
+            { id: "alloy_lunar_aerogel",    w: 0, c: 3, tr: 0, fx: 2 },
+            { id: "alloy_sol_ferrite",      w: 3, c: 1, tr: 2, fx: 0 }
+        ];
+        for (var _mi = 0; _mi < array_length(_masters); _mi++) {
+            var _md = _masters[_mi];
+            if (variable_struct_exists(discovered_master_alloys, _md.id) &&
+                _w == _md.w && _c == _md.c && _tr == _md.tr && _fx == _md.fx) {
+                return true;
+            }
+        }
+    }
+
+    var _codex = scr_alloy_codex_get_all();
+    for (var _ci = 0; _ci < array_length(_codex); _ci++) {
+        var _ce = _codex[_ci];
+        if (!is_struct(_ce) || (variable_struct_get(_ce, "is_failure") ?? false)) continue;
+        var _ri = variable_struct_get(_ce, "raw_inputs");
+        if (!is_struct(_ri)) continue;
+        var _rw = variable_struct_get(_ri, "mat_tungsten") ?? 0;
+        var _rc = variable_struct_get(_ri, "mat_silica_carb") ?? 0;
+        var _rtr = variable_struct_get(_ri, "mat_tritium") ?? 0;
+        var _rfx = variable_struct_get(_ri, "mat_syn_flux") ?? 0;
+        if (_w == _rw && _c == _rc && _tr == _rtr && _fx == _rfx) {
+            var _cdop = string(variable_struct_get(_ce, "dopant_key") ?? (variable_struct_get(_ce, "dopant_id") ?? ""));
+            if (_cdop != "" && instance_exists(obj_GameManager)) {
+                _cdop = obj_GameManager.normalize_raw_material_key(_cdop);
+            }
+            if (_cdop == _dop_cur) return true;
+        }
+    }
+    return false;
+};
+
+crucible_load_mat = function(_mat_id, _from_codex = false) {
     if (!instance_exists(obj_GameManager)) return;
     var _cur_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
     if (_cur_tot >= 8) {
@@ -781,20 +836,27 @@ crucible_load_mat = function(_mat_id) {
         variable_struct_set(crucible_batch, _mat_id, (variable_struct_get(crucible_batch, _mat_id) ?? 0) + 1);
         var _new_tot = _cur_tot + 1;
         scr_audio_play_ui("click");
-        if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-            volatility_meter = min(85.0, volatility_meter + 6.0);
-        }
-        if (_new_tot == 7) {
-            volatility_meter = min(82.0, volatility_meter + 12.0);
-        } else if (_new_tot >= 8) {
-            volatility_meter = max(volatility_meter, 84.0);
+        var _known_safe = _from_codex || crucible_is_known_codex_batch();
+        if (!_known_safe) {
+            if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
+                volatility_meter = min(85.0, volatility_meter + 6.0);
+            }
+            if (_new_tot == 7) {
+                volatility_meter = max(volatility_meter, min(85.0, volatility_meter + 12.0));
+            } else if (_new_tot >= 8) {
+                volatility_meter = max(volatility_meter, 84.0);
+            }
         }
         crucible_recompute_volatility_cause();
         var _mat_disp = format_display_label(_mat_id);
-        if (_new_tot >= 8) {
-            show_toast("CRITICALITY WARNING (8/8 MAX): Extreme breach risk -- all items at risk!", c_red);
-        } else {
-            show_toast("HOPPER LOADED (" + string(_new_tot) + "/8): +1 " + _mat_disp, c_lime);
+        if (!_from_codex) {
+            if (_new_tot >= 8 && !_known_safe) {
+                show_toast("CRITICALITY WARNING (8/8 MAX): Vent instability before cooking!", c_red);
+            } else if (_new_tot >= 8 && _known_safe) {
+                show_toast("HOPPER LOADED (" + string(_new_tot) + "/8): +1 " + _mat_disp + " [CODEX SAFE]", c_lime);
+            } else {
+                show_toast("HOPPER LOADED (" + string(_new_tot) + "/8): +1 " + _mat_disp, c_lime);
+            }
         }
     } else {
         var _mat_disp_miss = format_display_label(_mat_id);
@@ -865,7 +927,7 @@ crucible_load_codex_recipe = function(_entry) {
         var _lkey = _rkeys[_lk_i];
         var _lreq = variable_struct_exists(_ri, _lkey) ? (variable_struct_get(_ri, _lkey) ?? 0) : 0;
         for (var _lj = 0; _lj < _lreq; _lj++) {
-            crucible_load_mat(_lkey);
+            crucible_load_mat(_lkey, true);
         }
     }
     if (_dkey != "") {
@@ -874,6 +936,7 @@ crucible_load_codex_recipe = function(_entry) {
     }
     crucible_temp_c = clamp(_tgt.target_temp, 25.0, 5000.0);
     crucible_pressure_psi = clamp(_tgt.target_pressure, 14.7, 10000.0);
+    volatility_meter = 0.0;
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
     var _pm_cdx = string(_tgt.process_method ?? "OIL_QUENCH");
     if (_pm_cdx == "ARC_SMELT" || _pm_cdx == "VACUUM_INDUCTION" || _pm_cdx == "PLASMA_SINTERING" || _pm_cdx == "CRYO_QUENCH") {
@@ -891,9 +954,10 @@ crucible_load_codex_recipe = function(_entry) {
 crucible_execute_synthesis = function() {
     if (!instance_exists(obj_GameManager)) return;
 
-    // Check Volatility / Max-Capacity Criticality Failure (8/8 max load = 85% criticality breach!)
+    // Check Volatility / Max-Capacity Criticality Failure (known Codex recipes exempt; unvented 8/8 experimental risk)
     var _synth_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
-    var _max_crit_breach = (_synth_tot >= 8 && random(1.0) < 0.85);
+    var _is_known_safe = crucible_is_known_codex_batch();
+    var _max_crit_breach = (!_is_known_safe && _synth_tot >= 8 && volatility_meter >= 65.0 && random(1.0) < 0.75);
     if (volatility_meter >= 90.0 || _max_crit_breach) {
         var _br_cause = _max_crit_breach ? "8/8 MAX-LOAD CRITICALITY" : crucible_volatility_cause;
         crucible_shake = 26.0;
@@ -1339,6 +1403,7 @@ crucible_resolve_quench = function() {
         mat_tritium: crucible_batch.mat_tritium,
         mat_syn_flux: crucible_batch.mat_syn_flux
     };
+    var _repeat_known = crucible_is_known_codex_batch();
     crucible_execute_synthesis();
     if (crucible_repeat_queue > 0 && instance_exists(obj_GameManager)) {
         var _can_next = true;
@@ -1350,7 +1415,7 @@ crucible_resolve_quench = function() {
         if (_can_next) {
             for (var rk2 = 0; rk2 < 4; rk2++) {
                 var _rn2 = variable_struct_get(_prev_batch, _rkeys[rk2]);
-                for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2]);
+                for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2], _repeat_known);
             }
             crucible_repeat_queue--;
             crucible_start_quench_cook();
