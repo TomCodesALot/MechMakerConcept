@@ -731,17 +731,33 @@ crucible_vent = function() {
 
 crucible_load_mat = function(_mat_id) {
     if (!instance_exists(obj_GameManager)) return;
+    var _cur_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+    if (_cur_tot >= 8) {
+        scr_audio_play_ui("cancel");
+        show_toast("HOPPER FULL (8/8 MAX): Cook or Purge before adding more ore!", c_orange);
+        return;
+    }
     var _available = obj_GameManager.get_raw_material(_mat_id);
     if (_available > 0) {
         obj_GameManager.spend_raw_material(_mat_id, 1);
         variable_struct_set(crucible_batch, _mat_id, (variable_struct_get(crucible_batch, _mat_id) ?? 0) + 1);
+        var _new_tot = _cur_tot + 1;
         scr_audio_play_ui("click");
         if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-            volatility_meter = min(75.0, volatility_meter + 6.0);
+            volatility_meter = min(85.0, volatility_meter + 6.0);
+        }
+        if (_new_tot == 7) {
+            volatility_meter = min(95.0, volatility_meter + 22.0);
+        } else if (_new_tot >= 8) {
+            volatility_meter = max(volatility_meter, 84.0);
         }
         crucible_recompute_volatility_cause();
         var _mat_disp = format_display_label(_mat_id);
-        show_toast("HOPPER LOADED: +1 " + _mat_disp, c_lime);
+        if (_new_tot >= 8) {
+            show_toast("CRITICALITY WARNING (8/8 MAX): Extreme breach risk -- all items at risk!", c_red);
+        } else {
+            show_toast("HOPPER LOADED (" + string(_new_tot) + "/8): +1 " + _mat_disp, c_lime);
+        }
     } else {
         var _mat_disp_miss = format_display_label(_mat_id);
         show_toast("INVENTORY DEPLETED: No " + _mat_disp_miss + " in warehouse!", c_red);
@@ -837,9 +853,11 @@ crucible_load_codex_recipe = function(_entry) {
 crucible_execute_synthesis = function() {
     if (!instance_exists(obj_GameManager)) return;
 
-    // Check Volatility Failure
-    if (volatility_meter >= 90.0) {
-        var _br_cause = crucible_volatility_cause;
+    // Check Volatility / Max-Capacity Criticality Failure (8/8 max load = 85% criticality breach!)
+    var _synth_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+    var _max_crit_breach = (_synth_tot >= 8 && random(1.0) < 0.85);
+    if (volatility_meter >= 90.0 || _max_crit_breach) {
+        var _br_cause = _max_crit_breach ? "8/8 MAX-LOAD CRITICALITY" : crucible_volatility_cause;
         crucible_shake = 26.0;
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
@@ -849,9 +867,9 @@ crucible_execute_synthesis = function() {
         crucible_dopant_label = "";
         volatility_meter = 0.0;
         crucible_recompute_volatility_cause();
-        obj_GameManager.add_raw_material("item_slag", 2);
-        crucible_record_result(false, "", "VOLATILITY BREACH", 0, "F", "Breach at 90%+ (" + _br_cause + ")! Cool/Vent before cooking.");
-        show_toast("CATASTROPHIC BREACH (" + _br_cause + ")! Batch destroyed to Slag!", c_red);
+        obj_GameManager.add_raw_material("item_slag", 1);
+        crucible_record_result(false, "", "CRITICALITY BREACH", 0, "F", "Criticality at " + _br_cause + "! All hopper items lost.");
+        show_toast("CRITICALITY BREACH (" + _br_cause + ")! All hopper items lost!", c_red);
         scr_audio_play_sfx(snd_explosion_large, 1.0, 0.05);
         return;
     }
@@ -1643,6 +1661,7 @@ trial_showcase = {
     mech_fire_spr: spr_ms_pmc_aegis_visor,
     mech_hit_spr: spr_ms_pmc_aegis_visor,
     mech_col: c_white,
+    rival_col: c_white,
     alloy_name: "Vanguard Composite",
     final_hull: 850,
     final_spd: 62,
@@ -1847,6 +1866,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     // Block II / Block III Modernization Scaling only in Era 1+ (Era 0 keeps conventional incumbents!)
     var _is_blk_upg = false;
     var _blk_bump = 0;
+    var _riv_col = c_white;
     if (_cur_era >= 1 && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
         var _cur_mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac_id);
         if (_cur_mpc.replaced) {
@@ -1854,10 +1874,11 @@ start_military_trial_showcase = function(_fac_id, _sm) {
             var _cur_blk = variable_struct_get(_cur_mpc, "block_level") ?? 1;
             _blk_bump = 5 * _cur_blk;
             _riv_name = string(_cur_mpc.replacement_name) + " (BLK-" + string(_cur_blk) + ")";
-            _riv_corp = "Incumbent PMC Line";
+            _riv_corp = string(_fn) + " Arsenal Line";
             _riv_conv = false;
-            var _inc_spr = variable_struct_get(_cur_mpc, "sprite_asset") ?? -1;
+            var _inc_spr = variable_struct_get(_cur_mpc, "exported_sprite_asset") ?? (variable_struct_get(_cur_mpc, "sprite_asset") ?? -1);
             if (_inc_spr != -1 && sprite_exists(_inc_spr)) _riv_spr = _inc_spr;
+            _riv_col = variable_struct_get(_cur_mpc, "exported_livery_col") ?? scr_faction_get_livery_color(_fac_id);
             _riv_trash = "\"Show us this Block-" + string(_cur_blk + 1) + " upgrade actually beats our current " + string(_cur_mpc.replacement_name) + "!\"";
         }
     }
@@ -1946,6 +1967,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.rival_name = _riv_name;
     trial_showcase.rival_corp = _riv_corp;
     trial_showcase.rival_spr = _riv_spr;
+    trial_showcase.rival_col = _riv_col;
     trial_showcase.rival_is_conv = _riv_conv;
     trial_showcase.rival_trash_talk = _riv_trash;
     trial_showcase.rival_score = _riv_tot;
@@ -2795,6 +2817,47 @@ hangar_advanced_open = false;
 // Phase H2: Hangar Fleet Quick-Sort Filter & Selection
 hangar_fleet_filter = "ALL"; // "ALL", "READY", "DAMAGED", "SORTIE"
 hangar_fleet_selected_idx = 0;
+trial_picker_mech_idx = -1;
+
+build_trial_showcase_payload = function(_sel_m) {
+    if (!is_struct(_sel_m)) return undefined;
+    var _m_ped_s = variable_struct_get(_sel_m, "combat_pedigree");
+    var _m_kills = is_struct(_m_ped_s) ? (variable_struct_get(_m_ped_s, "confirmed_kills") ?? 0) : (variable_struct_get(_sel_m, "kills") ?? 0);
+    var _m_sorties = is_struct(_m_ped_s) ? (variable_struct_get(_m_ped_s, "sorties_survived") ?? 0) : (variable_struct_get(_sel_m, "sorties_survived") ?? 0);
+    var _m_ped = clamp(_m_kills * 2 + _m_sorties, 0, 10);
+    var _aid = string(variable_struct_get(_sel_m, "alloy_id") ?? "alloy_vanguard_comp");
+    var _al_name = string(variable_struct_get(_sel_m, "alloy_name") ?? "");
+    if (_al_name == "" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _aid)) {
+        _al_name = string(variable_struct_get(variable_struct_get(obj_GameManager.alloy_catalog, _aid), "name") ?? "Foundry Composite");
+    }
+    if (_al_name == "") _al_name = "Foundry Composite";
+    var _pcomp = variable_struct_get(_sel_m, "part_composition");
+    var _wpn_dmg = (is_struct(_pcomp) && variable_struct_exists(_pcomp, "weapon") && is_struct(_pcomp.weapon))
+        ? (variable_struct_get(_pcomp.weapon, "damage") ?? 120)
+        : (variable_struct_get(_sel_m, "weapon_damage") ?? 120);
+    var _ap_bon = variable_struct_get(_sel_m, "reactor_ap_bonus") ?? 0;
+    return {
+        source_mech_id: string(variable_struct_get(_sel_m, "id") ?? ""),
+        source_blueprint_id: string(variable_struct_get(_sel_m, "blueprint_id") ?? ""),
+        alloy_id: _aid,
+        is_starter_frame: (variable_struct_get(_sel_m, "is_starter_frame") == true),
+        exclusive_faction_id: string(variable_struct_get(_sel_m, "exclusive_faction_id") ?? ""),
+        exclusivity_turns_left: variable_struct_get(_sel_m, "exclusivity_turns_left") ?? 0,
+        mech_name: string(variable_struct_get(_sel_m, "name") ?? "Prototype MS"),
+        grade: string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B")),
+        mech_spr: variable_struct_get(_sel_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
+        mech_col: variable_struct_get(_sel_m, "custom_paint_color") ?? c_white,
+        alloy_name: _al_name,
+        final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),
+        final_spd: variable_struct_get(_sel_m, "speed_rating") ?? (variable_struct_get(_sel_m, "speed") ?? 60),
+        final_dmg: _wpn_dmg,
+        final_ap: variable_struct_get(_sel_m, "max_ap") ?? (8 + _ap_bon),
+        final_acc: 88,
+        power_output: variable_struct_get(_sel_m, "power_output") ?? 14,
+        cost_cr: variable_struct_get(_sel_m, "cost_cr") ?? 160000,
+        pedigree_bonus: _m_ped
+    };
+};
 
 // Phase I1-I3: Crucible Batch Auto-Repeat, Contract Filter & Fatigue Warning Helper
 crucible_repeat_queue = 0;

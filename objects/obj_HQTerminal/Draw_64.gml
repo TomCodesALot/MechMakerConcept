@@ -4062,13 +4062,6 @@ if (active_tab == 0) {
         }
 
         var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
-        if (!_is_known_tgt && _batch_tot == 0 && _starter_undisc) {
-            _tgt_name = "VANGUARD COMPOSITE (STARTER)"; _tgt_tier = "TIER 1";
-            _tgt_t_min = 2200; _tgt_t_max = 2500; _tgt_p_min = 0; _tgt_p_max = 1200;
-            _tgt_bonus = "+30% Kinetic Defense Plating"; _tgt_purity = 99;
-            _is_known_tgt = true;
-            _is_starter_preview = true;
-        }
         var _pw_tgt = scr_alloy_get_target_window(crucible_batch);
         if (!_is_known_tgt) {
             _tgt_t_min = _pw_tgt.t_min;
@@ -4076,11 +4069,11 @@ if (active_tab == 0) {
             _tgt_p_min = _pw_tgt.p_min;
             _tgt_p_max = _pw_tgt.p_max;
         }
-        var _temp_ok = (crucible_temp_c >= _tgt_t_min && crucible_temp_c <= _tgt_t_max);
-        var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
+        var _temp_ok = (_batch_tot > 0 && crucible_temp_c >= _tgt_t_min && crucible_temp_c <= _tgt_t_max);
+        var _psi_ok = (_batch_tot > 0 && crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
         var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
         var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
-        var _show_tgt_brackets = (_is_known_tgt || _batch_tot > 0);
+        var _show_tgt_brackets = (_batch_tot > 0);
 
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;
@@ -4375,7 +4368,9 @@ if (active_tab == 0) {
         // Raw Material Hopper Section + Drill Resonance Extraction Button
         var _hop_y = _act_y + _abh + 10;
         draw_set_color(make_color_rgb(240, 210, 100));
-        draw_text(_win_x, _hop_y, "BATCH INGREDIENT HOPPER & WAREHOUSE LOADING:");
+        draw_set_color((_batch_tot >= 8) ? c_red : ((_batch_tot >= 7) ? c_yellow : c_white));
+        draw_text(_win_x, _hop_y, "BATCH INGREDIENT HOPPER (" + string(_batch_tot) + "/8 MAX):");
+        draw_set_color(c_white);
         var _dr_x = _win_x + 444;
         var _dr_hov = (_mx >= _dr_x && _mx <= _dr_x + 150 && _my >= _hop_y - 4 && _my <= _hop_y + 18);
         if (_dr_hov && _click && !quench_active) drill_start_extraction();
