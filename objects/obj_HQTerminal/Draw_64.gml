@@ -6602,7 +6602,10 @@ else if (active_tab == 1) {
                 var _rf1_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf1_hov && _click) {
                     if (_rf1_cost == 0 || _gm.spend_funds(_rf1_cost)) {
+                        var _prev_w0_p = _sel_m.weapons[0];
+                        var _prev_w1_p = _sel_m.weapons[1];
                         _sel_m.weapons[0] = _rf_prim_ids[_rf1_nxt];
+                        scr_sync_mech_refit_fields(_sel_m, _prev_w0_p, _prev_w1_p);
                         show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + (_rf1_cost > 0 ? " (-5,000 Cr)" : " (Reset Free)"), c_aqua);
                         scr_audio_play_sfx(snd_hydraulic_press, 0.75, 0.08);
                         for (var _ws = 0; _ws < 8; _ws++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
@@ -6622,7 +6625,10 @@ else if (active_tab == 1) {
                 var _rf2_hov = (_mx >= _rf2_x && _mx <= _rf2_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf2_hov && _click) {
                     if (_rf2_cost == 0 || _gm.spend_funds(_rf2_cost)) {
+                        var _prev_w0_m = _sel_m.weapons[0];
+                        var _prev_w1_m = _sel_m.weapons[1];
                         _sel_m.weapons[1] = _rf_mel_ids[_rf2_nxt];
+                        scr_sync_mech_refit_fields(_sel_m, _prev_w0_m, _prev_w1_m);
                         show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + (_rf2_cost > 0 ? " (-4,000 Cr)" : " (Reset Free)"), c_aqua);
                         scr_audio_play_sfx(snd_impact_armor, 0.72, 0.08);
                         for (var _ws2 = 0; _ws2 < 8; _ws2++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });

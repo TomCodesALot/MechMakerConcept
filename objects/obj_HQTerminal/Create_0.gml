@@ -2020,6 +2020,8 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.quality_grade = _gr;
     trial_showcase.weapons = variable_struct_get(_sm, "weapons") ?? [];
     trial_showcase.part_composition = variable_struct_get(_sm, "part_composition");
+    trial_showcase.weapon_overlay_primary = string(variable_struct_get(_sm, "weapon_overlay_primary") ?? "");
+    trial_showcase.weapon_overlay_secondary = string(variable_struct_get(_sm, "weapon_overlay_secondary") ?? "");
     trial_showcase.is_player_custom = true;
     trial_showcase.power_output = variable_struct_get(_sm, "power_output") ?? 14;
     trial_showcase.alloy_name = string(variable_struct_get(_sm, "alloy_name") ?? "Custom Alloy");
@@ -2906,9 +2908,16 @@ build_trial_showcase_payload = function(_sel_m) {
     }
     if (_al_name == "") _al_name = "Foundry Composite";
     var _pcomp = variable_struct_get(_sel_m, "part_composition");
-    var _wpn_dmg = (is_struct(_pcomp) && variable_struct_exists(_pcomp, "weapon") && is_struct(_pcomp.weapon))
-        ? (variable_struct_get(_pcomp.weapon, "damage") ?? 120)
-        : (variable_struct_get(_sel_m, "weapon_damage") ?? 120);
+    var _wpns_arr = variable_struct_get(_sel_m, "weapons");
+    var _w0_id = (is_array(_wpns_arr) && array_length(_wpns_arr) > 0 && is_string(_wpns_arr[0])) ? _wpns_arr[0] : "";
+    var _w1_id = (is_array(_wpns_arr) && array_length(_wpns_arr) > 1 && is_string(_wpns_arr[1])) ? _wpns_arr[1] : "";
+    var _refit_wp = (_w0_id != "") ? scr_resolve_refit_weapon_part(_w0_id) : undefined;
+    var _wpn_dmg = is_struct(_refit_wp)
+        ? _refit_wp.damage
+        : ((is_struct(_pcomp) && variable_struct_exists(_pcomp, "weapon") && is_struct(_pcomp.weapon))
+            ? (variable_struct_get(_pcomp.weapon, "damage") ?? 120)
+            : (variable_struct_get(_sel_m, "weapon_damage") ?? 120));
+    _wpn_dmg += scr_resolve_refit_melee_trial_bonus(_w1_id);
     var _ap_bon = variable_struct_get(_sel_m, "reactor_ap_bonus") ?? 0;
     var _sel_pcol = variable_struct_get(_sel_m, "custom_paint_color") ?? -1;
     if (_sel_pcol == -1 || (_sel_pcol == c_white && !(variable_struct_get(_sel_m, "is_starter_frame") == true))) {
@@ -2928,6 +2937,8 @@ build_trial_showcase_payload = function(_sel_m) {
         mech_col: _sel_pcol,
         weapons: variable_struct_get(_sel_m, "weapons") ?? [],
         part_composition: _pcomp,
+        weapon_overlay_primary: string(variable_struct_get(_sel_m, "weapon_overlay_primary") ?? ""),
+        weapon_overlay_secondary: string(variable_struct_get(_sel_m, "weapon_overlay_secondary") ?? ""),
         is_player_custom: true,
         alloy_name: _al_name,
         final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),

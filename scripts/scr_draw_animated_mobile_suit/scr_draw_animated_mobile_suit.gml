@@ -336,7 +336,7 @@ function scr_resolve_equipped_weapon_overlays(_suit_data, _state = "idle") {
         else if (string_pos("cyber_mace", _ml) > 0 || string_pos("mace", _ml) > 0 || string_pos("harpoon", _ml) > 0) _m_spr = spr_wpn_rsc_harpoon_winch;
         else _m_spr = spr_wpn_rsc_rock_saw;
         if (sprite_exists(_m_spr)) _res.primary_spr = _m_spr;
-    } else if (_res.primary_spr == -1 && _prim_id != "") {
+    } else if (_prim_id != "") {
         var _pl = string_lower(_prim_id);
         var _r_spr = -1;
         if (string_pos("beam", _pl) > 0 || string_pos("plasma", _pl) > 0 || string_pos("tachyon", _pl) > 0) _r_spr = spr_wpn_ocl_beam_spray;
@@ -363,6 +363,121 @@ function scr_resolve_equipped_weapon_overlays(_suit_data, _state = "idle") {
         if (sprite_exists(_sec_pick)) _res.secondary_spr = _sec_pick;
     }
     return _res;
+}
+
+/// @function scr_resolve_refit_weapon_part(_wid)
+/// @description Returns part_composition.weapon struct for Hangar refit primary weapon IDs.
+function scr_resolve_refit_weapon_part(_wid) {
+    var _w = string(_wid);
+    if (_w == "") return undefined;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "inventory")
+        && is_struct(obj_GameManager.inventory) && variable_struct_exists(obj_GameManager.inventory, "parts")
+        && is_struct(obj_GameManager.inventory.parts) && variable_struct_exists(obj_GameManager.inventory.parts, "weapons")
+        && is_array(obj_GameManager.inventory.parts.weapons)) {
+        var _wlist = obj_GameManager.inventory.parts.weapons;
+        for (var _i = 0; _i < array_length(_wlist); _i++) {
+            var _pe = _wlist[_i];
+            if (is_struct(_pe) && string(variable_struct_get(_pe, "id") ?? "") == _w) {
+                return {
+                    id: _pe.id,
+                    name: string(variable_struct_get(_pe, "name") ?? _w),
+                    slot: "weapons",
+                    armor: variable_struct_get(_pe, "armor") ?? 60,
+                    mass: variable_struct_get(_pe, "mass") ?? 8,
+                    power_draw: variable_struct_get(_pe, "power_draw") ?? 2,
+                    damage: variable_struct_get(_pe, "damage") ?? 110,
+                    bonus: string(variable_struct_get(_pe, "bonus") ?? "Standard"),
+                    cost_cr: variable_struct_get(_pe, "cost_cr") ?? 4000
+                };
+            }
+        }
+    }
+    if (_w == "wp_starter_mg_90")    return { id: "wp_starter_mg_90",    name: "90mm Machine Gun",      slot: "weapons", armor: 60,  mass: 8,  power_draw: 2,  damage: 110, bonus: "Reliable Kinetic",  cost_cr: 4000 };
+    if (_w == "wp_kinetic_rifle")    return { id: "wp_kinetic_rifle",    name: "120mm Battle Rifle",    slot: "weapons", armor: 80,  mass: 10, power_draw: 3,  damage: 150, bonus: "Precision Kinetic", cost_cr: 8000 };
+    if (_w == "wp_heavy_autocannon") return { id: "wp_heavy_autocannon", name: "Heavy Autocannon",      slot: "weapons", armor: 100, mass: 14, power_draw: 4,  damage: 195, bonus: "Sustained Fire",    cost_cr: 14000 };
+    if (_w == "wp_beam_carbine")     return { id: "wp_beam_carbine",     name: "Particle Beam Carbine", slot: "weapons", armor: 80,  mass: 9,  power_draw: 10, damage: 245, bonus: "Armor Piercing",    cost_cr: 22000 };
+    return undefined;
+}
+
+/// @function scr_resolve_refit_melee_trial_bonus(_mel_id)
+/// @description Returns the trial firepower bonus contributed by the equipped melee refit tier.
+function scr_resolve_refit_melee_trial_bonus(_mel_id) {
+    var _ml = string_lower(string(_mel_id));
+    if (_ml == "wp_beam_saber")      return 30;
+    if (_ml == "wp_thermal_gladius") return 20;
+    if (_ml == "wp_cyber_mace")      return 10;
+    return 0;
+}
+
+/// @function scr_resolve_combat_weapon_entry(_wid, _cw_fallback)
+/// @description Maps weapon ID (or fallback part_composition.weapon struct) to a live combat weapon struct.
+function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined) {
+    var _w = string(_wid);
+    if (_w == "wp_starter_mg_90")    return { name: "90mm Machine Gun",   short_name: "90mm MG",      proj_type: "ROTARY_VULCAN",  dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 84 };
+    if (_w == "wp_kinetic_rifle")    return { name: "120mm Battle Rifle", short_name: "120mm Rifle",  proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 86 };
+    if (_w == "wp_heavy_autocannon") return { name: "Heavy Autocannon",   short_name: "Autocannon",   proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 98,  range_min: 1, range_max: 4, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 86 };
+    if (_w == "wp_beam_carbine")     return { name: "Beam Carbine",       short_name: "Beam Carbine", proj_type: "BEAM_PULSE",     dmg_type: "ENERGY",       type: "ENERGY",  anim_state: "fire_beam",  damage: 125, range_min: 1, range_max: 5, ap_cost: 2, heat: 15, heat_cost: 15, accuracy: 90 };
+    if (_w == "wp_heat_hawk")        return { name: "Heat Axe",           short_name: "Heat Axe",     proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  heat_cost: 8,  accuracy: 90 };
+    if (_w == "wp_cyber_mace")       return { name: "Cybernetic Mace",    short_name: "Cyber Mace",   proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 90 };
+    if (_w == "wp_thermal_gladius")  return { name: "Thermal Gladius",    short_name: "Gladius",      proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
+    if (_w == "wp_beam_saber")       return { name: "Beam Saber",         short_name: "Beam Saber",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 94 };
+    if (string_copy(string_lower(_w), 1, 4) == "sld_") return undefined;
+    if (is_struct(_cw_fallback)) {
+        var _cw_name = string(variable_struct_get(_cw_fallback, "name") ?? "Custom Ace Cannon");
+        var _cw_dmg = max(75, floor((variable_struct_get(_cw_fallback, "damage") ?? 120) * 0.72));
+        var _cw_is_beam = (string_pos("Beam", _cw_name) > 0 || string_pos("Plasma", _cw_name) > 0 || string_pos("Laser", _cw_name) > 0);
+        var _cw_short = string_length(_cw_name) > 14 ? string_copy(_cw_name, 1, 14) : _cw_name;
+        return { name: _cw_name, short_name: _cw_short, proj_type: _cw_is_beam ? "BEAM_PULSE" : "KINETIC_CANNON", dmg_type: _cw_is_beam ? "ENERGY" : "KINETIC", type: _cw_is_beam ? "ENERGY" : "KINETIC", anim_state: _cw_is_beam ? "fire_beam" : "fire_rifle", damage: _cw_dmg, range_min: 1, range_max: _cw_is_beam ? 5 : 4, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 86 };
+    }
+    return undefined;
+}
+
+/// @function scr_sync_mech_refit_fields(_mech, _prev_prim_id, _prev_mel_id)
+/// @description Syncs part_composition.weapon, weapon_damage, combat_rating, and weapon_overlay_* after Hangar refit.
+function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = "") {
+    if (!is_struct(_mech)) return;
+    if (!variable_struct_exists(_mech, "weapons") || !is_array(_mech.weapons) || array_length(_mech.weapons) < 2) return;
+    var _w0 = string(_mech.weapons[0]);
+    var _w1 = string(_mech.weapons[1]);
+
+    var _old_prim_part = (_prev_prim_id != "") ? scr_resolve_refit_weapon_part(_prev_prim_id) : undefined;
+    var _old_prim_dmg = is_struct(_old_prim_part)
+        ? _old_prim_part.damage
+        : ((variable_struct_exists(_mech, "part_composition") && is_struct(_mech.part_composition) && variable_struct_exists(_mech.part_composition, "weapon") && is_struct(_mech.part_composition.weapon))
+            ? (variable_struct_get(_mech.part_composition.weapon, "damage") ?? (variable_struct_get(_mech, "weapon_damage") ?? 110))
+            : (variable_struct_get(_mech, "weapon_damage") ?? 110));
+    var _old_mel_entry = (_prev_mel_id != "") ? scr_resolve_combat_weapon_entry(_prev_mel_id) : undefined;
+    var _old_mel_dmg = is_struct(_old_mel_entry) ? _old_mel_entry.damage : 65;
+
+    var _new_prim_part = scr_resolve_refit_weapon_part(_w0);
+    var _new_mel_entry = scr_resolve_combat_weapon_entry(_w1);
+    var _new_prim_dmg = is_struct(_new_prim_part) ? _new_prim_part.damage : _old_prim_dmg;
+    var _new_mel_dmg = is_struct(_new_mel_entry) ? _new_mel_entry.damage : _old_mel_dmg;
+
+    if (is_struct(_new_prim_part)) {
+        if (variable_struct_exists(_mech, "part_composition") && is_struct(_mech.part_composition)) {
+            _mech.part_composition.weapon = _new_prim_part;
+        }
+        _mech.weapon_damage = _new_prim_part.damage;
+    }
+    if (variable_struct_exists(_mech, "primary_wpn_id")) _mech.primary_wpn_id = _w0;
+    if (variable_struct_exists(_mech, "melee_wpn_id")) _mech.melee_wpn_id = _w1;
+
+    var _cur_cr = variable_struct_get(_mech, "combat_rating") ?? 300;
+    var _cr_delta = (_new_prim_dmg - _old_prim_dmg) + floor((_new_mel_dmg - _old_mel_dmg) * 0.5);
+    _mech.combat_rating = max(50, _cur_cr + _cr_delta);
+
+    _mech.is_player_custom = true;
+    _mech.weapon_overlay_primary = "";
+    var _ov = scr_resolve_equipped_weapon_overlays(_mech, "idle");
+    if (_ov.primary_spr != -1 && sprite_exists(_ov.primary_spr)) {
+        _mech.weapon_overlay_primary = sprite_get_name(_ov.primary_spr);
+    }
+    if (!variable_struct_exists(_mech, "weapon_overlay_secondary") || _mech.weapon_overlay_secondary == "") {
+        if (_ov.secondary_spr != -1 && sprite_exists(_ov.secondary_spr)) {
+            _mech.weapon_overlay_secondary = sprite_get_name(_ov.secondary_spr);
+        }
+    }
 }
 
 /// @function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, _is_back)
