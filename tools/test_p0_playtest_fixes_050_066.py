@@ -28,7 +28,9 @@ TOUCHED_GML_FILES = [
     "objects/obj_BattleManager/Create_0.gml",
     "objects/obj_BattleManager/Step_0.gml",
     "objects/obj_BattleManager/Draw_0.gml",
+    "objects/obj_BattleManager/Draw_64.gml",
     "scripts/scr_draw_animated_mobile_suit/scr_draw_animated_mobile_suit.gml",
+    "scripts/scr_nemesis_system/scr_nemesis_system.gml",
 ]
 
 
@@ -470,6 +472,14 @@ def check_a055_and_a056(errors):
         if "_hit_kinetic" not in dest_anim_body:
             errors.append("[A-056] scr_draw_animated_mobile_suit.gml destroyed/defeat branch missing _hit_kinetic fallback")
 
+    # R1 / A-056: Never spawn miniature mobile suits (spr_ms_ironclad_hit_*_arm_off) into battle_cinematic.particles
+    for bad_debris in ("spr_ms_ironclad_hit_right_arm_off", "spr_ms_ironclad_hit_left_arm_off"):
+        if bad_debris in bm_create or bad_debris in read_text("objects/obj_BattleManager/Draw_64.gml"):
+            errors.append(f"[R1/A-056] Forbidden full-body debris sprite `{bad_debris}` still referenced in obj_BattleManager")
+    if "PLATOON_3" in dbcs:
+        if "atk_death_alpha" not in dbcs or "def_death_alpha" not in dbcs:
+            errors.append("[R1/A-056] draw_battle_cinematic_stage() must fade PLATOON_3 wingman contact shadows with atk_death_alpha / def_death_alpha")
+
     # A-055: check_combat_resolution failsafe & all 7 lethal damage sites
     ccr = extract_fn_body(bm_create, "check_combat_resolution")
     if not ccr:
@@ -654,6 +664,38 @@ def check_a057(errors):
     if not re.search(r"_ua_port[^\n]*pilot_is_player[^\n]*spr_portrait_commander_silhouette", bm_create) and "pilot_is_player" not in bm_create[bm_create.find("_ua_port") : bm_create.find("_ua_port") + 400]:
         errors.append("[A-057] _ua_port spirit cut-in portrait check must honor pilot_is_player -> spr_portrait_commander_silhouette")
 
+    # 5. R2: Tactical HUD portrait draw in obj_BattleManager/Draw_64.gml + scr_draw_composite_portrait player guard
+    bm_draw64 = strip_gml(read_text("objects/obj_BattleManager/Draw_64.gml"), keep_strings=True)
+    m_hud2 = re.search(r"var\s+_stat_x\s*=\s*20;(.*?)if\s*\(\s*state\s*==\s*COMBAT_STATE\.TARGET_MODE", bm_draw64, re.S)
+    if not m_hud2:
+        errors.append("[R2/A-057] Could not locate Section 2 ACTIVE UNIT STATUS & AP/HEAT HUD in obj_BattleManager/Draw_64.gml")
+    else:
+        hud2 = m_hud2.group(1)
+        for req_tok in ("scr_draw_composite_portrait", "pilot_is_player", "spr_portrait_commander_silhouette"):
+            if req_tok not in hud2:
+                errors.append(f"[R2/A-057] Tactical HUD portrait box missing `{req_tok}` in obj_BattleManager/Draw_64.gml")
+        if "draw_sprite_stretched(_pspr, 0, _port_x, _port_y, _port_sz, _port_sz)" not in hud2:
+            errors.append("[R2/A-057] Tactical HUD fallback must call `draw_sprite_stretched(_pspr, 0, _port_x, _port_y, _port_sz, _port_sz)` without origin offset")
+        if re.search(r"\b(?:_ox|_oy)\b", hud2):
+            errors.append("[R2/A-057] Tactical HUD draw_sprite_stretched must not apply `_ox`/`_oy` offset")
+
+    nem_src = strip_gml(read_text("scripts/scr_nemesis_system/scr_nemesis_system.gml"), keep_strings=True)
+    dcp = extract_fn_body(nem_src, "scr_draw_composite_portrait")
+    if not dcp:
+        errors.append("[R2/A-057] scr_draw_composite_portrait() not found in scr_nemesis_system.gml")
+    else:
+        for req_tok in ("is_player_commander", "pilot_is_player", "player_commander", "spr_portrait_commander_silhouette"):
+            if req_tok not in dcp:
+                errors.append(f"[R2/A-057] scr_draw_composite_portrait() missing player guard `{req_tok}`")
+        if 'variable_struct_get(_c, "morale") < 30' in dcp:
+            errors.append("[R2/A-057] scr_draw_composite_portrait() contains unguarded `variable_struct_get(_c, \"morale\") < 30`")
+        if '(variable_struct_get(_c, "morale") ?? ' not in dcp:
+            errors.append("[R2/A-057] scr_draw_composite_portrait() must null-coalesce `(variable_struct_get(_c, \"morale\") ?? ...)`")
+
+    prd = extract_fn_body(nem_src, "scr_pilot_resolve_destruction")
+    if not prd or "is_player_commander" not in prd:
+        errors.append("[R2/R3] scr_pilot_resolve_destruction() must guard `is_player_commander` against permanent KIA")
+
 
 def check_a058(errors):
     gm_create = strip_gml(read_text("objects/obj_GameManager/Create_0.gml"), keep_strings=True)
@@ -733,6 +775,107 @@ def check_a066(errors):
             errors.append("[A-066] call_flagship_orbital_strike() must call check_combat_resolution()")
 
 
+def check_r3_commander_only_roster(errors):
+    gm_create = strip_gml(read_text("objects/obj_GameManager/Create_0.gml"), keep_strings=True)
+    bm_create = strip_gml(read_text("objects/obj_BattleManager/Create_0.gml"), keep_strings=True)
+    bm_draw64 = strip_gml(read_text("objects/obj_BattleManager/Draw_64.gml"), keep_strings=True)
+
+    # 1. GameManager starting roster_pilots = strictly 1 pilot (Player Commander)
+    if not extract_fn_body(gm_create, "build_player_commander_roster_entry"):
+        errors.append("[R3] obj_GameManager/Create_0.gml missing build_player_commander_roster_entry()")
+    m_init_rp = re.search(r"roster_pilots\s*:\s*\[(.*?)\]", gm_create, re.S)
+    if not m_init_rp:
+        errors.append("[R3] Could not locate facilities.roster_pilots initializer in obj_GameManager/Create_0.gml")
+    else:
+        irp = m_init_rp.group(1)
+        if "build_player_commander_roster_entry()" not in irp:
+            errors.append("[R3] Initial facilities.roster_pilots must contain build_player_commander_roster_entry()")
+        for forbidden in ("Lt. Marcus Vance", "Sgt. Sarah Cole", "pilot_terran_vance_starter", "pilot_terran_cole"):
+            if forbidden in irp:
+                errors.append(f"[R3] Starting facilities.roster_pilots still pre-populates `{forbidden}`")
+
+    rcs = extract_fn_body(gm_create, "reset_campaign_state")
+    if not rcs:
+        errors.append("[R3] reset_campaign_state() not found in obj_GameManager/Create_0.gml")
+    else:
+        m_rcs_rp = re.search(r"facilities\.roster_pilots\s*=\s*\[(.*?)\];", rcs, re.S)
+        if not m_rcs_rp:
+            errors.append("[R3] reset_campaign_state() facilities.roster_pilots assignment not found")
+        else:
+            rrp = m_rcs_rp.group(1)
+            if "build_player_commander_roster_entry()" not in rrp:
+                errors.append("[R3] reset_campaign_state() roster_pilots must initialize strictly with build_player_commander_roster_entry()")
+            for forbidden in ("Lt. Marcus Vance", "Sgt. Sarah Cole", "pilot_terran_vance_starter", "pilot_terran_cole"):
+                if forbidden in rrp:
+                    errors.append(f"[R3] reset_campaign_state() roster_pilots still pre-populates `{forbidden}`")
+
+    # 2. Prologue initial pirate battle spawns ONLY ALLIED_0 (no ALLIED_1)
+    m_prol = re.search(r"if\s*\([^\n]*variable_struct_exists\s*\(\s*_combat_ctx\s*,\s*\"is_prologue\"\s*\)\s*&&\s*_combat_ctx\.is_prologue\s*\)\s*\{", bm_create)
+    if not m_prol:
+        errors.append("[R3] Could not locate is_prologue override block in obj_BattleManager/Create_0.gml")
+    else:
+        prol_body = extract_braced_from(bm_create, m_prol.end() - 1)
+        if '"ALLIED_0"' not in prol_body:
+            errors.append("[R3] Prologue override missing ALLIED_0")
+        if '"ALLIED_1"' in prol_body or "DEFENSE-01" in prol_body:
+            errors.append("[R3] Prologue override must spawn ONLY ALLIED_0 (remove ALLIED_1 / DEFENSE-01)")
+
+    if '"VANGUARD-1"' in bm_draw64:
+        errors.append("[R3] obj_BattleManager/Draw_64.gml still contains hardcoded VANGUARD-1 fallback")
+
+    # 3. Poaching protection for is_player_commander in NemesisManager & GameManager
+    nem_mgr_create = strip_gml(read_text("objects/obj_NemesisManager/Create_0.gml"), keep_strings=True)
+    m_poach = re.search(r"if\s*\([^\n]*pending_poaching_offer[^\n]*\)\s*\{", nem_mgr_create)
+    if not m_poach:
+        errors.append("[R3] Could not locate pilot poaching selection block in obj_NemesisManager/Create_0.gml")
+    else:
+        poach_body = extract_braced_from(nem_mgr_create, m_poach.end() - 1)
+        if "is_player_commander" not in poach_body:
+            errors.append("[R3] obj_NemesisManager/Create_0.gml poaching selection must skip/protect `is_player_commander`")
+
+    rpo = extract_fn_body(gm_create, "resolve_poaching_offer")
+    if not rpo:
+        errors.append("[R3] resolve_poaching_offer() not found in obj_GameManager/Create_0.gml")
+    elif "is_player_commander" not in rpo:
+        errors.append("[R3] obj_GameManager/Create_0.gml resolve_poaching_offer() must protect `is_player_commander` from defection")
+
+    # 4. Market Vance insertion/exclusion, nodes[0]/deployable_mechs clean, scr_pilot_ensure_stats rank preservation
+    pmfn = extract_fn_body(gm_create, "populate_market_from_nemesis")
+    if not pmfn:
+        errors.append("[R3] populate_market_from_nemesis() not found in obj_GameManager/Create_0.gml")
+    else:
+        if "_vance_in_roster" not in pmfn or "pilot_terran_vance_starter" not in pmfn:
+            errors.append("[R3] populate_market_from_nemesis() must insert/exclude `pilot_terran_vance_starter` via `_vance_in_roster`")
+
+    m_node0 = re.search(r'id\s*:\s*"node_asteroid_c14"(.*?)\}', gm_create, re.S)
+    if not m_node0 or "Lt. Marcus Vance" in m_node0.group(1):
+        errors.append("[R3] nodes[0] (node_asteroid_c14) must not pre-assign Lt. Marcus Vance")
+    m_dep_init = re.search(r"deployable_mechs\s*:\s*\[(.*?)\]", gm_create, re.S)
+    if not m_dep_init or "Lt. Marcus Vance" in m_dep_init.group(1):
+        errors.append("[R3] Initial inventory.deployable_mechs must not pre-assign Lt. Marcus Vance")
+
+    nem_src = strip_gml(read_text("scripts/scr_nemesis_system/scr_nemesis_system.gml"), keep_strings=True)
+    spes = extract_fn_body(nem_src, "scr_pilot_ensure_stats")
+    if not spes:
+        errors.append("[R3] scr_pilot_ensure_stats() not found in scr_nemesis_system.gml")
+    else:
+        if "is_player_commander" not in spes or '"Commander"' not in spes:
+            errors.append("[R3] scr_pilot_ensure_stats() must preserve \"Commander\" rank for `is_player_commander`")
+
+
+def check_r6_unified_hp_bar(errors):
+    bm_create = strip_gml(read_text("objects/obj_BattleManager/Create_0.gml"), keep_strings=True)
+    dbcs = extract_fn_body(bm_create, "draw_battle_cinematic_stage")
+    if not dbcs:
+        errors.append("[R6] draw_battle_cinematic_stage() not found in obj_BattleManager/Create_0.gml")
+        return
+    for old_tok in ('"HD"', '"TR"', '"LA"', '"RA"', '"LG"'):
+        if old_tok in dbcs:
+            errors.append(f"[R6] draw_battle_cinematic_stage() still contains 5-limb HP bar token {old_tok}")
+    if dbcs.count('"HP: "') < 2:
+        errors.append("[R6] draw_battle_cinematic_stage() must draw unified `HP: cur / max` bars for both Attacker and Defender")
+
+
 def main():
     errors = []
     checks = [
@@ -745,6 +888,8 @@ def main():
         ("A-057 Commander Silhouette Portrait", check_a057),
         ("A-058 Phantom ALLIED Prune & SD Gate/Scale", check_a058),
         ("A-066 Single Modal-Gated [O] Orbital Strike", check_a066),
+        ("R3 Commander-Only Starting Roster & Prologue", check_r3_commander_only_roster),
+        ("R6 Unified Single Hull HP Bar", check_r6_unified_hp_bar),
     ]
 
     for label, fn in checks:

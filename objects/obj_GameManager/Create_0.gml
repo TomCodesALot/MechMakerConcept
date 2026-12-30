@@ -775,6 +775,95 @@ player_commander = {
     morale: 100
 };
 
+build_player_commander_roster_entry = function() {
+    var _pc = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? player_commander : {};
+    var _cname = variable_struct_get(_pc, "name") ?? "Cmdr. Alexei Kane";
+    var _ccall = variable_struct_get(_pc, "callsign") ?? "COMMANDER";
+    var _cport = variable_struct_get(_pc, "portrait_asset") ?? spr_portrait_commander_silhouette;
+    if (!is_numeric(_cport) || !sprite_exists(_cport)) _cport = spr_portrait_commander_silhouette;
+    var _cstats = variable_struct_get(_pc, "stats");
+    var _acc = 88;
+    var _ref = 75;
+    var _mor = 100;
+    if (is_struct(_cstats)) {
+        _acc = max(78, variable_struct_get(_cstats, "gunnery") ?? 88);
+        _ref = max(72, variable_struct_get(_cstats, "evasion") ?? 75);
+    }
+    return {
+        id: "player_commander",
+        character_id: "player_commander",
+        is_player_commander: true,
+        name: _cname,
+        callsign: _ccall,
+        portrait: _cport,
+        rank: "Commander",
+        rank_idx: 2,
+        level: 1,
+        unspent_stat_points: 0,
+        combat_stat: 9,
+        tactics_stat: 9,
+        accuracy: _acc,
+        reflexes: _ref,
+        morale: _mor,
+        gunnery: _acc,
+        reflex: _ref,
+        resolve: _mor,
+        salary_daily: 0,
+        is_deployed: false,
+        is_alive: true,
+        status: "ACTIVE",
+        recovery_days: 0,
+        recovery_days_left: 0,
+        kills: 0,
+        sorties: 0,
+        fatigue: 0,
+        xp: 0,
+        rank_perks: [],
+        mutated_traits: []
+    };
+};
+
+sync_commander_roster_entry = function() {
+    if (!variable_instance_exists(id, "facilities") || !is_struct(facilities)) return;
+    if (!variable_struct_exists(facilities, "roster_pilots") || !is_array(facilities.roster_pilots)) {
+        facilities.roster_pilots = [];
+    }
+    var _fresh = build_player_commander_roster_entry();
+    var _found_idx = -1;
+    for (var _ci = 0; _ci < array_length(facilities.roster_pilots); _ci++) {
+        var _rp = facilities.roster_pilots[_ci];
+        if (!is_struct(_rp)) continue;
+        if ((variable_struct_get(_rp, "is_player_commander") ?? false) || (variable_struct_get(_rp, "id") ?? "") == "player_commander") {
+            _found_idx = _ci;
+            break;
+        }
+    }
+    if (_found_idx >= 0) {
+        var _cur = facilities.roster_pilots[_found_idx];
+        variable_struct_set(_cur, "id", "player_commander");
+        _cur.character_id = "player_commander";
+        _cur.is_player_commander = true;
+        _cur.name = _fresh.name;
+        _cur.callsign = _fresh.callsign;
+        _cur.portrait = _fresh.portrait;
+        _cur.rank = "Commander";
+        _cur.rank_idx = 2;
+        _cur.combat_stat = _fresh.combat_stat;
+        _cur.tactics_stat = _fresh.tactics_stat;
+        _cur.accuracy = _fresh.accuracy;
+        _cur.reflexes = _fresh.reflexes;
+        _cur.morale = _fresh.morale;
+        _cur.gunnery = _fresh.gunnery;
+        _cur.reflex = _fresh.reflex;
+        _cur.resolve = _fresh.resolve;
+        _cur.salary_daily = 0;
+        _cur.is_alive = true;
+    } else {
+        array_insert(facilities.roster_pilots, 0, _fresh);
+    }
+    player_pilots = facilities.roster_pilots;
+};
+
 apply_commander_background = function(_bg_id, _custom_name, _custom_callsign, _custom_portrait) {
     if (!variable_struct_exists(commander_backgrounds, _bg_id)) _bg_id = "bg_terran_officer";
     var _bg = variable_struct_get(commander_backgrounds, _bg_id);
@@ -833,6 +922,7 @@ apply_commander_background = function(_bg_id, _custom_name, _custom_callsign, _c
         commander_mech_name: _bg.starter_mech_name,
         commander_mech_sprite: _bg.starter_mech_sprite
     };
+    sync_commander_roster_entry();
 };
 
 apply_salvager_origin = function(_past_idx, _rig_idx, _code_idx, _beacon_idx, _portrait_asset, _callsign) {
@@ -934,6 +1024,7 @@ apply_salvager_origin = function(_past_idx, _rig_idx, _code_idx, _beacon_idx, _p
         commander_mech_name: "GHA-00 Genesis Prototype",
         commander_mech_sprite: spr_ms_custom_biped_heavy_idle
     };
+    sync_commander_roster_entry();
 };
 
 select_commander = function(_gender_type) {
@@ -999,6 +1090,7 @@ skip_tutorial = function() {
     has_calibrated_foundry = true;
     has_completed_tutorial = true;
     tutorial_active = false;
+    sync_commander_roster_entry();
     // Guarantee at least 1 starter Mobile Suit if player skipped during True Zero-to-Hero!
     if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
         array_push(inventory.deployable_mechs, {
@@ -2765,32 +2857,7 @@ inventory = {
         ]
     },
     components: [],        // Spare weapons & masterworks
-    deployable_mechs: [
-        {
-            id: "unit_ironclad_01",
-            blueprint_id: "bp_ms_ironclad_07",
-            callsign: "IRON-01 'WARHAMMER'",
-            name: "GHA-07 Ironclad",
-            class: "Heavy Assault",
-            assigned_pilot: "Lt. Marcus Vance",
-            status: "DEPLOYED_MINING", // Locked at Asteroid Belt
-            current_condition_pct: 1.0,
-            armor_rating: 850,
-            power_output: 12,
-            speed: 45,
-            combat_rating: 480,
-            spec_type: "COMMANDER_CUSTOM",
-            combat_pedigree: {
-                sorties_deployed: 2,
-                sorties_survived: 2,
-                confirmed_kills: 4,
-                ace_kills: 1,
-                damage_mitigated: 980,
-                pedigree_rating: "COMBAT_PROVEN",
-                telemetry_bonus: 8.0
-            }
-        },
-    ]
+    deployable_mechs: []
 };
 
 // 5b. Battlefield Salvage & Foreign Chassis Reverse-Engineering
@@ -2981,8 +3048,7 @@ facilities = {
         }
     ],
     roster_pilots: [
-        { id: "pilot_terran_vance_starter", character_id: "pilot_terran_vance_starter", name: "Lt. Marcus Vance", callsign: "VANGUARD-1", level: 1, unspent_stat_points: 0, combat_stat: 9, tactics_stat: 8, accuracy: 88, reflexes: 75, morale: 95, salary_daily: 220, is_deployed: true, status: "ACTIVE", recovery_days: 0, recovery_days_left: 0, kills: 3, sorties: 5, fatigue: 0, xp: 120, rank_perks: ["Quick Draw"], mutated_traits: [] },
-        { id: "pilot_terran_cole", character_id: "pilot_terran_cole", name: "Sgt. Sarah Cole", callsign: "DEATHBLOW", level: 1, unspent_stat_points: 0, combat_stat: 8, tactics_stat: 7, accuracy: 82, reflexes: 79, morale: 88, salary_daily: 190, is_deployed: false, status: "ACTIVE", recovery_days: 0, recovery_days_left: 0, kills: 1, sorties: 2, fatigue: 0, xp: 45, rank_perks: [], mutated_traits: [] }
+        build_player_commander_roster_entry()
     ],
     pmc_memorial_wall: [],
     roster_engineers: [
@@ -2990,6 +3056,7 @@ facilities = {
         { name: "Master Chief Travis", role: "Hydraulics Specialist", metallurgy: 70, precision: 86, salary_daily: 160 }
     ],
     available_hire_pilots: [
+        { id: "pilot_terran_vance_starter", character_id: "pilot_terran_vance_starter", name: "Lt. Marcus Vance", callsign: "VANGUARD-1", faction: "faction_terran", portrait: spr_portrait_vance, rank: "Lieutenant", rank_idx: 2, is_alive: true, status: "ACTIVE", accuracy: 88, reflexes: 75, gunnery: 88, reflex: 75, resolve: 95, morale: 95, combat_stat: 9, tactics_stat: 8, salary_daily: 220, signing_bonus: 35000, bonus_hire: 35000, kills: 3, sorties: 5, xp: 120, rank_perks: ["Quick Draw"], mutated_traits: [], background: "Veteran Terran armor lieutenant seeking an independent command after leaving Coalition service." },
         { id: "plt_terran_cole", character_id: "pilot_terran_cole", name: "Lt. Marcus 'Breaker' Cole", callsign: "BREAKER", faction: "faction_terran", portrait: spr_portrait_cole, accuracy: 78, reflexes: 42, combat_stat: 8, tactics_stat: 4, morale: 70, salary_daily: 250, bonus_hire: 45000, signing_bonus: 45000, background: "Trench warfare veteran who refused to shell civilian domes.", traits: "Heavy Ordnance (+20% Kinetic DMG)", bio: "Trench warfare veteran who refused to shell civilian domes." },
         { id: "plt_terran_02", character_id: "pilot_terran_rostova", name: "Ensign Elena Rostova", callsign: "DEAD-EYE", faction: "faction_terran", portrait: spr_portrait_vance, accuracy: 92, reflexes: 55, combat_stat: 9, tactics_stat: 6, morale: 80, salary_daily: 220, bonus_hire: 38000, signing_bonus: 38000, background: "Elite sniper with cybernetic targeting implants.", traits: "Retinal Implants (+15% Critical Chance)", bio: "Elite sniper with cybernetic targeting implants." },
         { id: "plt_colony_01", character_id: "pilot_colony_sorren", name: "Sorren 'Ghost' Lin", callsign: "GHOST", faction: "faction_colony", portrait: spr_portrait_sorren, accuracy: 85, reflexes: 92, combat_stat: 9, tactics_stat: 9, morale: 85, salary_daily: 280, bonus_hire: 52000, signing_bonus: 52000, background: "Quiet Jovian interceptor ace obsessed with zero-G speed.", traits: "Vernier Ace (+25% Evasion)", bio: "Quiet Jovian interceptor ace obsessed with zero-G speed." },
@@ -3003,6 +3070,10 @@ facilities = {
 
 for (var _init_pi = 0; _init_pi < array_length(facilities.roster_pilots); _init_pi++) {
     scr_pilot_ensure_stats(facilities.roster_pilots[_init_pi]);
+    if (variable_struct_get(facilities.roster_pilots[_init_pi], "is_player_commander") ?? false) {
+        facilities.roster_pilots[_init_pi].rank = "Commander";
+        facilities.roster_pilots[_init_pi].rank_idx = 2;
+    }
 }
 
 // Milestone 55: Squadron Perks & PMC Karma Alignment Engine
@@ -3041,8 +3112,8 @@ nodes = [
         disrupted_turns: 0,
         contested_turns: 0,
         current_storage: { mat_tungsten: 18, mat_silica_carb: 12 },
-        assigned_mech_id: "unit_ironclad_01",
-        assigned_pilot_name: "Lt. Marcus Vance",
+        assigned_mech_id: "Unassigned",
+        assigned_pilot_name: "Unassigned",
         status: "ACTIVE_MINING"
     },
     {
@@ -4450,8 +4521,9 @@ resolve_poaching_offer = function(_action) {
         pending_poaching_offer = undefined;
         return true;
     } else if (_action == "refuse") {
+        var _is_cmdr_poach = (is_struct(_plt) && ((variable_struct_get(_plt, "is_player_commander") ?? false) || (variable_struct_get(_plt, "id") ?? "") == "player_commander"));
         var _defect_roll = random(100);
-        if (_defect_roll < 50 && !is_undefined(_plt)) {
+        if (_defect_roll < 50 && !is_undefined(_plt) && !_is_cmdr_poach) {
             array_push(last_turn_events, "! PILOT DEFECTION: " + _po.pilot_name + " (" + _po.callsign + ") accepted " + _po.corp_name + " contract and deserted the PMC!");
             if (instance_exists(obj_HQTerminal)) {
                 obj_HQTerminal.show_toast("DEFECTION! " + _po.callsign + " deserted to " + _po.corp_name + "!", c_red);
@@ -7119,6 +7191,10 @@ get_mining_nodes_by_sphere = function(_sphere) {
 player_pilots = facilities.roster_pilots;
 for (var sp_i = 0; sp_i < array_length(facilities.roster_pilots); sp_i++) {
     scr_pilot_ensure_stats(facilities.roster_pilots[sp_i]);
+    if (variable_struct_get(facilities.roster_pilots[sp_i], "is_player_commander") ?? false) {
+        facilities.roster_pilots[sp_i].rank = "Commander";
+        facilities.roster_pilots[sp_i].rank_idx = 2;
+    }
 }
 
 populate_market_from_nemesis = function() {
@@ -7190,7 +7266,75 @@ populate_market_from_nemesis = function() {
 
     if (array_length(_hire_candidates) > 0) {
         facilities.available_hire_pilots = _hire_candidates;
-        show_debug_message("[obj_GameManager] Populated hiring market with " + string(array_length(_hire_candidates)) + " varied-ability pilots from obj_NemesisManager.");
+        var _vance_in_roster = (array_get_index(_hired_ids, "pilot_terran_vance_starter") != -1);
+        if (!_vance_in_roster) {
+            for (var _vr = 0; _vr < array_length(facilities.roster_pilots); _vr++) {
+                var _vrp = facilities.roster_pilots[_vr];
+                if (is_struct(_vrp) && ((variable_struct_get(_vrp, "name") ?? "") == "Lt. Marcus Vance" || (variable_struct_get(_vrp, "id") ?? "") == "pilot_terran_vance_starter" || (variable_struct_get(_vrp, "character_id") ?? "") == "pilot_terran_vance_starter")) {
+                    _vance_in_roster = true;
+                    break;
+                }
+            }
+        }
+        var _vance_dead_or_ret = false;
+        if (variable_struct_exists(facilities, "pmc_memorial_wall") && is_array(facilities.pmc_memorial_wall)) {
+            for (var _vm = 0; _vm < array_length(facilities.pmc_memorial_wall); _vm++) {
+                var _vme = facilities.pmc_memorial_wall[_vm];
+                if (is_struct(_vme) && ((variable_struct_get(_vme, "id") ?? "") == "pilot_terran_vance_starter" || (variable_struct_get(_vme, "character_id") ?? "") == "pilot_terran_vance_starter" || (variable_struct_get(_vme, "name") ?? "") == "Lt. Marcus Vance")) {
+                    _vance_dead_or_ret = true;
+                    break;
+                }
+            }
+        }
+        if (!_vance_dead_or_ret && variable_instance_exists(_nem, "executed_list") && is_array(_nem.executed_list)) {
+            if (array_get_index(_nem.executed_list, "pilot_terran_vance_starter") != -1) _vance_dead_or_ret = true;
+        }
+        if (!_vance_dead_or_ret && is_struct(_nem.characters_map) && variable_struct_exists(_nem.characters_map, "pilot_terran_vance_starter")) {
+            var _vch = variable_struct_get(_nem.characters_map, "pilot_terran_vance_starter");
+            if (is_struct(_vch) && (!(variable_struct_get(_vch, "is_alive") ?? true) || (variable_struct_get(_vch, "is_imprisoned") ?? false) || (variable_struct_get(_vch, "status") ?? "ACTIVE") == "KIA" || (variable_struct_get(_vch, "status") ?? "ACTIVE") == "RETIRED")) {
+                _vance_dead_or_ret = true;
+            }
+        }
+        var _vance_already_listed = false;
+        for (var _va = 0; _va < array_length(facilities.available_hire_pilots); _va++) {
+            var _vac = facilities.available_hire_pilots[_va];
+            if (is_struct(_vac) && ((variable_struct_get(_vac, "id") ?? "") == "pilot_terran_vance_starter" || (variable_struct_get(_vac, "character_id") ?? "") == "pilot_terran_vance_starter")) {
+                _vance_already_listed = true;
+                break;
+            }
+        }
+        if (!_vance_in_roster && !_vance_dead_or_ret && !_vance_already_listed) {
+            array_insert(facilities.available_hire_pilots, 0, {
+                id: "pilot_terran_vance_starter",
+                character_id: "pilot_terran_vance_starter",
+                name: "Lt. Marcus Vance",
+                callsign: "VANGUARD-1",
+                faction: "faction_terran",
+                portrait: spr_portrait_vance,
+                rank: "Lieutenant",
+                rank_idx: 2,
+                is_alive: true,
+                status: "ACTIVE",
+                accuracy: 88,
+                reflexes: 75,
+                gunnery: 88,
+                reflex: 75,
+                resolve: 95,
+                morale: 95,
+                combat_stat: 9,
+                tactics_stat: 8,
+                salary_daily: 220,
+                signing_bonus: 35000,
+                bonus_hire: 35000,
+                kills: 3,
+                sorties: 5,
+                xp: 120,
+                rank_perks: ["Quick Draw"],
+                mutated_traits: [],
+                background: "Veteran Terran armor lieutenant seeking an independent command after leaving Coalition service."
+            });
+        }
+        show_debug_message("[obj_GameManager] Populated hiring market with " + string(array_length(facilities.available_hire_pilots)) + " varied-ability pilots from obj_NemesisManager.");
     }
 };
 
@@ -8185,9 +8329,9 @@ save_legacy_vault = function() {
             if (is_struct(_best_p)) {
                 scr_pilot_ensure_stats(_best_p);
                 _vault.veteran_mentor_pilot = {
-                    id: variable_struct_get(_best_p, "id") ?? "mentor_vance",
+                    id: variable_struct_get(_best_p, "id") ?? "mentor_cmdr",
                     name: variable_struct_get(_best_p, "name") ?? "Commander",
-                    callsign: variable_struct_get(_best_p, "callsign") ?? "VANGUARD-1",
+                    callsign: variable_struct_get(_best_p, "callsign") ?? "COMMANDER",
                     gunnery: _best_p.gunnery ?? 78,
                     reflex: _best_p.reflex ?? 76,
                     resolve: _best_p.resolve ?? 82,
@@ -8365,7 +8509,7 @@ apply_ng_plus_legacy = function() {
         id: "pilot_ng_mentor_" + string(ng_plus_generation),
         character_id: is_struct(_vp) ? (variable_struct_get(_vp, "id") ?? "pilot_ng_mentor") : "pilot_ng_mentor",
         name: is_struct(_vp) ? ((variable_struct_get(_vp, "name") ?? "Commander") + " [MENTOR]") : "Commander [MENTOR]",
-        callsign: is_struct(_vp) ? (variable_struct_get(_vp, "callsign") ?? "VANGUARD-1") : "VANGUARD-1",
+        callsign: is_struct(_vp) ? (variable_struct_get(_vp, "callsign") ?? "COMMANDER") : "COMMANDER",
         level: 2,
         unspent_stat_points: 0,
         gunnery: _m_gun,
@@ -8693,11 +8837,14 @@ reset_campaign_state = function() {
     facilities.active_fabrications = [];
     facilities.pmc_memorial_wall = [];
     facilities.roster_pilots = [
-        { id: "pilot_terran_vance_starter", character_id: "pilot_terran_vance_starter", name: "Lt. Marcus Vance", callsign: "VANGUARD-1", level: 1, unspent_stat_points: 0, combat_stat: 9, tactics_stat: 8, accuracy: 88, reflexes: 75, morale: 95, salary_daily: 220, is_deployed: false, status: "ACTIVE", recovery_days: 0, recovery_days_left: 0, kills: 3, sorties: 5, fatigue: 0, xp: 120, rank_perks: ["Quick Draw"], mutated_traits: [] },
-        { id: "pilot_terran_cole", character_id: "pilot_terran_cole", name: "Sgt. Sarah Cole", callsign: "DEATHBLOW", level: 1, unspent_stat_points: 0, combat_stat: 8, tactics_stat: 7, accuracy: 82, reflexes: 79, morale: 88, salary_daily: 190, is_deployed: false, status: "ACTIVE", recovery_days: 0, recovery_days_left: 0, kills: 1, sorties: 2, fatigue: 0, xp: 45, rank_perks: [], mutated_traits: [] }
+        build_player_commander_roster_entry()
     ];
     for (var _rpi = 0; _rpi < array_length(facilities.roster_pilots); _rpi++) {
         scr_pilot_ensure_stats(facilities.roster_pilots[_rpi]);
+        if (variable_struct_get(facilities.roster_pilots[_rpi], "is_player_commander") ?? false) {
+            facilities.roster_pilots[_rpi].rank = "Commander";
+            facilities.roster_pilots[_rpi].rank_idx = 2;
+        }
     }
     player_pilots = facilities.roster_pilots;
     facilities.roster_engineers = [

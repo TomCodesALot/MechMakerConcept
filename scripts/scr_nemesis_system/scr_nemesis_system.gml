@@ -573,7 +573,21 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
     // -------------------------------------------------------------------------
     // LAYER 1: Base Character Canvas
     // -------------------------------------------------------------------------
-    var _base_spr = spr_portrait_cole;
+    var _ref_str_low = is_string(_char_ref) ? string_lower(_char_ref) : "";
+    var _gm_cmdr_name_low = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander)) ? string_lower(string(obj_GameManager.player_commander.name)) : "";
+    var _gm_cmdr_port = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cname_low = string_lower(string(variable_struct_get(_c, "name") ?? ""));
+    var _cid_low   = string_lower(string(_cid));
+    var _is_player_cmdr = (variable_struct_get(_c, "is_player_commander") ?? false)
+        || (variable_struct_get(_c, "pilot_is_player") ?? false)
+        || (_cid_low == "player_commander")
+        || (_ref_str_low == "player_commander" || _ref_str_low == "commander" || _ref_str_low == "acting pilot" || string_pos("scrapper", _ref_str_low) > 0 || (_gm_cmdr_name_low != "" && _ref_str_low == _gm_cmdr_name_low))
+        || (_cname_low == "commander" || _cname_low == "acting pilot" || string_pos("scrapper", _cname_low) > 0 || (_gm_cmdr_name_low != "" && _cname_low == _gm_cmdr_name_low));
+    if (_is_player_cmdr && _cid == "pilot_unknown") {
+        _spec = {};
+    }
+
+    var _base_spr = _is_player_cmdr ? _gm_cmdr_port : spr_portrait_cole;
     var _has_explicit_port = false;
     if (variable_struct_exists(_c, "portrait") && sprite_exists(_c.portrait)) {
         _base_spr = _c.portrait;
@@ -591,9 +605,9 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         }
     }
     if (!_has_explicit_port) {
-        var _cname_low = string_lower(string(variable_struct_get(_c, "name") ?? ""));
-        var _cid_low   = string_lower(string(_cid));
-        if (string_pos("torval", _cid_low) > 0 || string_pos("torval", _cname_low) > 0) {
+        if (_is_player_cmdr) {
+            _base_spr = _gm_cmdr_port;
+        } else if (string_pos("torval", _cid_low) > 0 || string_pos("torval", _cname_low) > 0) {
             _base_spr = spr_portrait_torval;
         } else if (string_pos("kuroda", _cid_low) > 0 || string_pos("kuroda", _cname_low) > 0) {
             _base_spr = spr_portrait_kuroda;
@@ -654,8 +668,8 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
     // -------------------------------------------------------------------------
     var _expr = _expr_override;
     if (_expr == "") {
-        if (variable_struct_get(_c, "combat_trauma_mode") == "berserker_rage" || (variable_struct_get(_c, "grudge") ?? 0) >= 70 || _is_nem) _expr = "enraged";
-        else if (variable_struct_get(_c, "morale") < 30) _expr = "defeated";
+        if ((variable_struct_get(_c, "combat_trauma_mode") ?? "") == "berserker_rage" || (variable_struct_get(_c, "grudge") ?? 0) >= 70 || _is_nem) _expr = "enraged";
+        else if ((variable_struct_get(_c, "morale") ?? 80) < 30) _expr = "defeated";
         else _expr = "stoic";
     }
 
@@ -1132,10 +1146,17 @@ function scr_pilot_ensure_stats(_p) {
     }
     if (!variable_struct_exists(_p, "sorties")) _p.sorties = max(_p.kills, _tier);
 
+    var _is_cmdr_rank = (variable_struct_get(_p, "is_player_commander") ?? false) || ((variable_struct_get(_p, "id") ?? "") == "player_commander") || ((variable_struct_get(_p, "character_id") ?? "") == "player_commander");
     var _rinfo = scr_pilot_get_rank_info(_p.xp, _p.kills);
-    _p.rank = _rinfo.rank;
-    _p.rank_idx = _rinfo.rank_idx;
-    _p.is_ace = _rinfo.is_ace;
+    if (_is_cmdr_rank) {
+        _p.rank = "Commander";
+        _p.rank_idx = 2;
+        _p.is_ace = _rinfo.is_ace;
+    } else {
+        _p.rank = _rinfo.rank;
+        _p.rank_idx = _rinfo.rank_idx;
+        _p.is_ace = _rinfo.is_ace;
+    }
     if (_p.is_ace && ((variable_struct_get(_p, "ace_perk") ?? "") == "")) {
         _p.ace_perk = scr_pilot_pick_ace_perk(_p);
     } else if (!variable_struct_exists(_p, "ace_perk")) {
@@ -1314,7 +1335,8 @@ function scr_pilot_resolve_destruction(_p, _is_player, _overkill_ratio, _killer_
     var _is_massive_overkill = (_overkill_ratio >= _overkill_thresh);
     var _diff_cur = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "campaign_difficulty")) ? obj_GameManager.campaign_difficulty : "STANDARD";
     var _story_safe = (_is_player && _diff_cur == "STORY" && !_mut_lethal);
-    var _can_die = (_is_already_worn || _is_massive_overkill) && !_story_safe;
+    var _is_cmdr_immortal = (variable_struct_get(_p, "is_player_commander") ?? false) || (variable_struct_get(_p, "id") ?? "") == "player_commander" || (variable_struct_get(_p, "character_id") ?? "") == "player_commander";
+    var _can_die = (_is_already_worn || _is_massive_overkill) && !_story_safe && !_is_cmdr_immortal;
 
     if (_can_die) {
         var _perk_bon = (string_pos("Iron Will", _p.ace_perk) > 0) ? 20 : 0;

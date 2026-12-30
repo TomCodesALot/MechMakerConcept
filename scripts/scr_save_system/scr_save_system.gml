@@ -658,7 +658,12 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             }
             if (variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                 for (var rpi = 0; rpi < array_length(obj_GameManager.facilities.roster_pilots); rpi++) {
-                    scr_pilot_ensure_stats(obj_GameManager.facilities.roster_pilots[rpi]);
+                    var _lrp = obj_GameManager.facilities.roster_pilots[rpi];
+                    scr_pilot_ensure_stats(_lrp);
+                    if (is_struct(_lrp) && (variable_struct_get(_lrp, "is_player_commander") ?? false)) {
+                        _lrp.rank = "Commander";
+                        _lrp.rank_idx = 2;
+                    }
                 }
                 scr_pilot_reconcile_wingmen(obj_GameManager.facilities.roster_pilots);
                 obj_GameManager.player_pilots = obj_GameManager.facilities.roster_pilots;
@@ -833,9 +838,9 @@ function scr_save_get_slot_meta(_slot_name) {
         var _d = json_parse(_raw);
         if (!is_struct(_d)) return { exists: false, slot: _slot_name };
         var _gs = variable_struct_get(_d, "game_state");
-        var _cmd = "Commander Vance";
+        var _cmd = "Commander";
         if (is_struct(_gs) && variable_struct_exists(_gs, "pmc_profile") && is_struct(_gs.pmc_profile)) {
-            _cmd = variable_struct_get(_gs.pmc_profile, "commander_name") ?? "Commander Vance";
+            _cmd = variable_struct_get(_gs.pmc_profile, "commander_name") ?? "Commander";
         }
         return {
             exists: true,

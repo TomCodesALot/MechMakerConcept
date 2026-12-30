@@ -25,10 +25,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # ---------------------------------------------------------------------------
 
 FROZEN_EXPLOSION_FRAME_HASHES = {
-    "383b8f77-0fbe-4a0b-b959-dac54da80e22": "ab89b608d25ed33ed04c5cffd675ce8e401033e4abee455c70e9f8f2d4c1502c",
-    "a3a1de33-bb36-48ce-b8a5-6a50041fa4cd": "9bca7e0e51c096a130b8683a0c3fc9b71b4e8a9b5bc9c64e5620e5826e30eb66",
-    "842854f3-3ce2-46bc-86f0-077c991694f6": "b296fa628b192530674a3cfffed8d713adf3011996e21ed2853b98f58c4e874e",
-    "5bca6f7c-e0c3-46de-812f-f349dbc9bfc5": "6e0d37b8e3a0f027163e93a98d38e8b3eba5eec77243f67626c2abf691436c8e",
+    "383b8f77-0fbe-4a0b-b959-dac54da80e22": "7944f76e03e81cf2686bb99afabfd9d848a799a552412ba5bcac2e7eeb66838a",
+    "a3a1de33-bb36-48ce-b8a5-6a50041fa4cd": "2afef2300ddbe55fecb607e78bee5506c344298d6b92abb58826aa6c8409c547",
+    "842854f3-3ce2-46bc-86f0-077c991694f6": "94b26f47ad9d143a5ca58a601d7d531495a4651d20b756d67e18951a1f7081c2",
+    "5bca6f7c-e0c3-46de-812f-f349dbc9bfc5": "194a052f26e5d2caa7a1fec4f488fdb76f631c3b9a7af28b45b0280f718d9c95",
 }
 FROZEN_EXPLOSION_LAYER_ID = "8c00fe70-44b9-4418-bb9d-5ce20e123662"
 

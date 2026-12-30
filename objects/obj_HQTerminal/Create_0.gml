@@ -1470,7 +1470,7 @@ trial_showcase = {
     is_block_upgrade: false,
     pedigree_bonus: 0,
     test_pilot_idx: 0,
-    test_pilot_name: "Lt. Marcus Vance",
+    test_pilot_name: "Commander",
     test_pilot_rank: "REGULAR",
     test_pilot_bonus: 2,
     test_pilot_callsign: "IRON-01",

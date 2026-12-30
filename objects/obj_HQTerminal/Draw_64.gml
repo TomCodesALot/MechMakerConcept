@@ -787,7 +787,7 @@ if (war_map_mode == 1) {
                     var _dep_ok = false;
                     for (var _dmi = 0; _dmi < array_length(_gm_mn.inventory.deployable_mechs); _dmi++) {
                         if ((_gm_mn.inventory.deployable_mechs[_dmi][$ "status"] ?? "READY") == "READY") {
-                            var _plt_m = (array_length(_gm_mn.facilities.roster_pilots) > 0) ? _gm_mn.facilities.roster_pilots[0].name : "Marcus Vance";
+                            var _plt_m = (array_length(_gm_mn.facilities.roster_pilots) > 0) ? _gm_mn.facilities.roster_pilots[0].name : (variable_struct_exists(_gm_mn, "player_commander") ? _gm_mn.player_commander.name : "Commander");
                             _dep_ok = _gm_mn.deploy_to_node(_master_idx, _gm_mn.inventory.deployable_mechs[_dmi].id, _plt_m);
                             if (_dep_ok) {
                                 show_toast("ESCORT DEPLOYED TO " + _nd_m.name + "!", c_lime);
@@ -7616,6 +7616,10 @@ else if (active_tab == 1) {
                 var _plt = _rplist[p];
                 if (!is_struct(_plt)) continue;
                 scr_pilot_ensure_stats(_plt);
+                if (variable_struct_get(_plt, "is_player_commander") ?? false) {
+                    _plt.rank = "Commander";
+                    _plt.rank_idx = 2;
+                }
                 var _py = _ph_y + 38 + p * 72;
                 var _p_stat = variable_struct_get(_plt, "status") ?? "ACTIVE";
                 draw_set_color(_plt.is_ace ? make_color_rgb(28, 26, 16) : make_color_rgb(14, 20, 30));
@@ -7623,7 +7627,7 @@ else if (active_tab == 1) {
                 draw_set_color(_plt.is_ace ? make_color_rgb(255, 215, 70) : (_p_stat == "HOSPITALIZED" ? make_color_rgb(255, 140, 70) : make_color_rgb(45, 80, 115)));
                 draw_rectangle(_ph_x + 14, _py, _ph_x + _ph_lw - 14, _py + 64, true);
 
-                var _plt_ref = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? _plt);
+                var _plt_ref = ((variable_struct_get(_plt, "is_player_commander") ?? false) || variable_struct_exists(_plt, "portrait")) ? _plt : (variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? _plt));
                 var _hr_cid = variable_struct_get(_plt, "character_id") ?? (variable_struct_get(_plt, "id") ?? "");
                 var _hr_prof = (_hr_cid != "") ? scr_ace_get_profile(_hr_cid) : undefined;
                 var _hr_sk = (_hr_cid != "") ? scr_ace_get_active_skill(_hr_cid) : undefined;
@@ -7682,6 +7686,10 @@ else if (active_tab == 1) {
                 var _lh3_sc = min(0.72, (_ph_lw - 100) / max(1, string_width(_lh3)));
                 draw_text_transformed(_ph_x + 82, _py + 45, _lh3, _lh3_sc, _lh3_sc, 0);
             }
+            if (_tot_rp <= 1) {
+                draw_set_color(make_color_rgb(130, 185, 225));
+                draw_text_transformed(_ph_x + 18, _ph_y + 534, "HIRE ADDITIONAL PILOTS FROM MERCENARY BOARD ->", 0.78, 0.78, 0);
+            }
 
             // Right: Rotating Mercenary Board (4 candidates per page)
             var _tot_cands = array_length(_gm.facilities.available_hire_pilots);
@@ -7706,7 +7714,8 @@ else if (active_tab == 1) {
                 draw_set_color(_cand.is_ace ? make_color_rgb(255, 215, 70) : make_color_rgb(45, 75, 110));
                 draw_rectangle(_ph_rx + 14, _cy, _ph_rx + _ph_rw - 14, _cy + 78, true);
 
-                var _cand_ref = variable_struct_get(_cand, "character_id") ?? (variable_struct_get(_cand, "id") ?? _cand);
+                var _cand_cid = variable_struct_get(_cand, "character_id") ?? (variable_struct_get(_cand, "id") ?? "");
+                var _cand_ref = (variable_struct_exists(_cand, "portrait") || _cand_cid == "") ? _cand : _cand_cid;
                 scr_draw_composite_portrait(_cand_ref, _ph_rx + 20, _cy + 10, 56, true, "");
 
                 var _c_bonus = variable_struct_get(_cand, "signing_bonus") ?? (variable_struct_get(_cand, "bonus_hire") ?? 35000);
@@ -10643,6 +10652,11 @@ else if (active_tab == 5) {
         draw_set_color(make_color_rgb(45, 80, 120));
         draw_rectangle(_tree_x, _p_by, _tree_x + _tree_w, _p_by + _p_bh, true);
 
+        if (array_length(_pilots) > 0) {
+            selected_roster_pilot_idx = clamp(selected_roster_pilot_idx, 0, array_length(_pilots) - 1);
+        } else {
+            selected_roster_pilot_idx = 0;
+        }
         if (selected_roster_pilot_idx >= 0 && selected_roster_pilot_idx < array_length(_pilots)) {
             var _cur_p = _pilots[selected_roster_pilot_idx];
             var _cur_xp = variable_struct_exists(_cur_p, "xp") ? _cur_p.xp : 0;
@@ -11428,6 +11442,10 @@ else if (active_tab == 5) {
             var _pa_rp = _pa_pilots[_pa_i];
             if (!is_struct(_pa_rp)) continue;
             scr_pilot_ensure_stats(_pa_rp);
+            if (variable_struct_get(_pa_rp, "is_player_commander") ?? false) {
+                _pa_rp.rank = "Commander";
+                _pa_rp.rank_idx = 2;
+            }
             var _pa_row = _pa_i - _pa_start_i;
             var _pa_cy = _p_by + 34 + _pa_row * 58;
             var _pa_ch = 52;
@@ -14586,7 +14604,9 @@ if (debrief_modal_open && !is_undefined(debrief_report) && !title_screen_active 
     var _dtng = variable_struct_get(_dr, "tungsten_gained") ?? (_dwin ? 25 : 0);
     var _dxp  = variable_struct_get(_dr, "xp_gained") ?? (_dwin ? 40 : 15);
     var _dkills = variable_struct_get(_dr, "enemy_kills") ?? 0;
-    var _dmvp = string(variable_struct_get(_dr, "mvp_callsign") ?? "VANGUARD-1");
+    var _def_mvp_cs = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "player_commander") && is_struct(obj_GameManager.player_commander)) ? (variable_struct_get(obj_GameManager.player_commander, "callsign") ?? "COMMANDER") : "COMMANDER";
+    var _dmvp = string(variable_struct_get(_dr, "mvp_callsign") ?? _def_mvp_cs);
+    if (_dmvp == "") _dmvp = _def_mvp_cs;
     var _dmvp_k = variable_struct_get(_dr, "mvp_kills") ?? 0;
     var _dlost = variable_struct_get(_dr, "lost_count") ?? 0;
 

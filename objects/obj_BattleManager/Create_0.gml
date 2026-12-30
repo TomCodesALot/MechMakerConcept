@@ -49,7 +49,11 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "", _ap
     var _pname = variable_struct_get(_unit, "pilot_name") ?? "Ace Pilot";
     var _csign = variable_struct_get(_unit, "callsign") ?? "VANGUARD";
     var _perk  = variable_struct_get(_unit, "pilot_ace_perk") ?? "";
-    var _cref  = variable_struct_get(_unit, "pilot_struct") ?? (variable_struct_get(_unit, "character_id") ?? _pname);
+    var _is_plr = (variable_struct_get(_unit, "pilot_is_player") ?? false);
+    var _cmdr_port = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cref  = _is_plr
+        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_unit, "portrait") && sprite_exists(_unit.portrait)) ? _unit.portrait : _cmdr_port), name: _pname }
+        : (variable_struct_get(_unit, "pilot_struct") ?? (variable_struct_get(_unit, "character_id") ?? _pname));
 
     if (_shout == "") {
         if (_is_al) {
@@ -81,10 +85,15 @@ trigger_dual_srw_cutin = function(_atk, _wing, _reason_tag = "", _shout_a = "", 
     if (_reason_tag == "") _reason_tag = "TWIN COMBO // SYNCHRONIZED STRIKE";
     var _pname_a = variable_struct_get(_atk, "pilot_name") ?? "Lead Pilot";
     var _csign_a = variable_struct_get(_atk, "callsign") ?? "VANGUARD";
-    var _cref_a  = variable_struct_get(_atk, "pilot_struct") ?? (variable_struct_get(_atk, "character_id") ?? _pname_a);
+    var _cmdr_port_d = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cref_a  = (variable_struct_get(_atk, "pilot_is_player") ?? false)
+        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_atk, "portrait") && sprite_exists(_atk.portrait)) ? _atk.portrait : _cmdr_port_d), name: _pname_a }
+        : (variable_struct_get(_atk, "pilot_struct") ?? (variable_struct_get(_atk, "character_id") ?? _pname_a));
     var _pname_b = variable_struct_get(_wing, "pilot_name") ?? "Wingman";
     var _csign_b = variable_struct_get(_wing, "callsign") ?? "WINGMAN";
-    var _cref_b  = variable_struct_get(_wing, "pilot_struct") ?? (variable_struct_get(_wing, "character_id") ?? _pname_b);
+    var _cref_b  = (variable_struct_get(_wing, "pilot_is_player") ?? false)
+        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_wing, "portrait") && sprite_exists(_wing.portrait)) ? _wing.portrait : _cmdr_port_d), name: _pname_b }
+        : (variable_struct_get(_wing, "pilot_struct") ?? (variable_struct_get(_wing, "character_id") ?? _pname_b));
 
     if (_shout_a == "") _shout_a = "Synchronized firing solution locked - firing together!";
     if (_shout_b == "") _shout_b = "Right on your wing - full output!";
@@ -1768,7 +1777,7 @@ array_push(units, {
     callsign: "Alpha-01 'WARHAMMER'",
     pilot_name: "Commander",
     pilot_is_player: true,
-    portrait: spr_portrait_commander_silhouette,
+    portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
     team: "ALLIED",
     mech_type: "ironclad",
     grid_c: 3, grid_r: 4, elev: 0,
@@ -2299,7 +2308,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         callsign: _cmdr_callsign,
         pilot_name: _cmdr_name,
         pilot_is_player: true,
-        portrait: spr_portrait_commander_silhouette,
+        portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
         team: "ALLIED",
         mech_type: "pmc_aegis_visor",
         sprite_asset: _cmdr_spr,
@@ -2319,31 +2328,6 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
         image_blend: c_white,
-        is_destroyed: false
-    });
-
-    // Unit 1: Hephaestus Point-Defense Automated Sentry Frame (Bespoke Player PMC Colossus Forge -- faces 3/4 FRONT-RIGHT!)
-    array_push(units, {
-        id: "ALLIED_1",
-        callsign: "DEFENSE-01 'SEC-GUARD'",
-        pilot_name: "Hephaestus Defense AI",
-        team: "ALLIED",
-        mech_type: "pmc_colossus_forge",
-        sprite_asset: spr_ms_pmc_colossus_forge,
-        grid_c: 3, grid_r: 5, elev: 0,
-        visual_x: 0, visual_y: 0,
-        facing: 0,
-        max_ap: 6, current_ap: 6,
-        current_heat: 0.0, max_heat: 90.0, heat_dissipation: 35.0,
-        accuracy: 82, evasion: 40, braced: false,
-        components: _create_components(450, 280, 360, 150, 180, 20),
-        weapons: [
-            { name: "Flak Intercept Gun", short_name: "FLAK GUN", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 5, damage: 95, anim_state: "fire_rifle", desc: "Automated perimeter flak curtain." },
-            { name: "EMP Shock Burst", short_name: "EMP BURST", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 4, damage: 80, anim_state: "fire_rifle", desc: "Electromagnetic systems disruptor." }
-        ],
-        anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
-        recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(195, 235, 255),
         is_destroyed: false
     });
 
@@ -2595,56 +2579,75 @@ if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.f
     var _r_pilots = obj_GameManager.facilities.roster_pilots;
     var _is_prol_5a = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prologue") && _combat_ctx.is_prologue);
     var _has_dep_mechs_5a = (variable_struct_exists(obj_GameManager, "inventory") && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs") && is_array(obj_GameManager.inventory.deployable_mechs) && array_length(obj_GameManager.inventory.deployable_mechs) > 0);
-    var _allied_idx = 0;
-    for (var u = 0; u < array_length(units); u++) {
-        var _un = units[u];
-        if (_un.team == "ALLIED" && (_un[$ "pilot_is_player"] ?? false)) continue;
-        if (_un.team == "ALLIED" && _allied_idx < array_length(_r_pilots)) {
-            var _pilot = _r_pilots[_allied_idx];
-            if (_pilot.status == "ACTIVE") {
-                scr_pilot_ensure_stats(_pilot);
-                _un.pilot_struct = _pilot;
-                _un.character_id = scr_pilot_get_uid(_pilot);
-                _un.pilot_id = _un.character_id;
-                _un.wingman_id = string(variable_struct_get(_pilot, "wingman_id") ?? "");
-                _un.doctrine = string(variable_struct_get(_pilot, "doctrine") ?? "");
-                _un.doctrine_perks = (variable_struct_exists(_pilot, "doctrine_perks") && is_array(_pilot.doctrine_perks)) ? _pilot.doctrine_perks : [];
-                _un.twin_bonds = (variable_struct_exists(_pilot, "twin_bonds") && is_struct(_pilot.twin_bonds)) ? _pilot.twin_bonds : {};
-                _un.support_def_bonds = (variable_struct_exists(_pilot, "support_def_bonds") && is_struct(_pilot.support_def_bonds)) ? _pilot.support_def_bonds : {};
-                _un.pilot_name = _pilot.name;
-                _un.callsign = _pilot.callsign + " [" + string_upper(_un.mech_type) + "]";
-                _un.accuracy = max(55, _pilot.accuracy);
-                _un.evasion = max(35, _pilot.reflexes);
-                _un.pilot_reflexes = _pilot.reflexes;
-                _un.combat_stat = variable_struct_exists(_pilot, "combat_stat") ? _pilot.combat_stat : 8;
-                _un.tactics_stat = variable_struct_exists(_pilot, "tactics_stat") ? _pilot.tactics_stat : 8;
-                _un.rank_perks = (variable_struct_exists(_pilot, "rank_perks") && is_array(_pilot.rank_perks)) ? _pilot.rank_perks : [];
-                _un.pilot_affinity = (variable_struct_exists(_pilot, "affinity") ? _pilot.affinity : "ironclad");
-                _un.mutated_traits = (variable_struct_exists(_pilot, "mutated_traits") && is_array(_pilot.mutated_traits)) ? _pilot.mutated_traits : [];
-                _un.kills = 0;
-
-                // Milestone 56: Combat Sortie increases pilot fatigue (+25)
-                _pilot.fatigue = min(100, (variable_struct_exists(_pilot, "fatigue") ? _pilot.fatigue : 0) + 25);
-                _un.fatigue = _pilot.fatigue;
-
-                // Frame Affinity Resonance Check
-                var _p_aff = string_lower(_un.pilot_affinity);
-                var _m_type = string_lower(_un.mech_type);
-                if (_p_aff == _m_type ||
-                    (_p_aff == "ironclad" && (_m_type == "ironclad" || _m_type == "biped")) ||
-                    (_p_aff == "aether" && (_m_type == "aether" || _m_type == "aero")) ||
-                    (_p_aff == "muramasa" && (_m_type == "muramasa" || _m_type == "hover")) ||
-                    (_p_aff == "treads" && (_m_type == "titan" || _m_type == "treads"))) {
-                    _un.has_affinity_match = true;
-                    _un.accuracy += 8;
-                    _un.evasion += 8;
-                    _un.max_ap += 1;
-                    _un.current_ap = _un.max_ap;
+    var _has_player_unit_5a = false;
+    for (var _pu5a = 0; _pu5a < array_length(units); _pu5a++) {
+        if (units[_pu5a].team == "ALLIED" && (units[_pu5a][$ "pilot_is_player"] ?? false)) {
+            _has_player_unit_5a = true;
+            break;
+        }
+    }
+    if (!_is_prol_5a) {
+        var _allied_idx = 0;
+        for (var u = 0; u < array_length(units); u++) {
+            var _un = units[u];
+            if (_un.team == "ALLIED" && (_un[$ "pilot_is_player"] ?? false)) continue;
+            if (_un.team == "ALLIED") {
+                while (_allied_idx < array_length(_r_pilots)) {
+                    var _cand_p = _r_pilots[_allied_idx];
+                    var _cand_is_cmdr = is_struct(_cand_p) && ((_cand_p[$ "is_player_commander"] ?? false) || ((_cand_p[$ "id"] ?? "") == "player_commander"));
+                    if (_has_player_unit_5a && _cand_is_cmdr) {
+                        _allied_idx++;
+                        continue;
+                    }
+                    break;
                 }
-                if (_is_prol_5a || !_has_dep_mechs_5a || _allied_idx >= 4) {
-                    apply_pilot_combat_perks_and_doctrines(_un, _pilot);
+                if (_allied_idx >= array_length(_r_pilots)) break;
+                var _pilot = _r_pilots[_allied_idx];
+                if (_pilot.status == "ACTIVE") {
+                    scr_pilot_ensure_stats(_pilot);
+                    _un.pilot_struct = _pilot;
+                    _un.character_id = scr_pilot_get_uid(_pilot);
+                    _un.pilot_id = _un.character_id;
+                    _un.wingman_id = string(variable_struct_get(_pilot, "wingman_id") ?? "");
+                    _un.doctrine = string(variable_struct_get(_pilot, "doctrine") ?? "");
+                    _un.doctrine_perks = (variable_struct_exists(_pilot, "doctrine_perks") && is_array(_pilot.doctrine_perks)) ? _pilot.doctrine_perks : [];
+                    _un.twin_bonds = (variable_struct_exists(_pilot, "twin_bonds") && is_struct(_pilot.twin_bonds)) ? _pilot.twin_bonds : {};
+                    _un.support_def_bonds = (variable_struct_exists(_pilot, "support_def_bonds") && is_struct(_pilot.support_def_bonds)) ? _pilot.support_def_bonds : {};
+                    _un.pilot_name = _pilot.name;
+                    _un.callsign = _pilot.callsign + " [" + string_upper(_un.mech_type) + "]";
+                    _un.accuracy = max(55, _pilot.accuracy);
+                    _un.evasion = max(35, _pilot.reflexes);
+                    _un.pilot_reflexes = _pilot.reflexes;
+                    _un.combat_stat = variable_struct_exists(_pilot, "combat_stat") ? _pilot.combat_stat : 8;
+                    _un.tactics_stat = variable_struct_exists(_pilot, "tactics_stat") ? _pilot.tactics_stat : 8;
+                    _un.rank_perks = (variable_struct_exists(_pilot, "rank_perks") && is_array(_pilot.rank_perks)) ? _pilot.rank_perks : [];
+                    _un.pilot_affinity = (variable_struct_exists(_pilot, "affinity") ? _pilot.affinity : "ironclad");
+                    _un.mutated_traits = (variable_struct_exists(_pilot, "mutated_traits") && is_array(_pilot.mutated_traits)) ? _pilot.mutated_traits : [];
+                    _un.kills = 0;
+
+                    // Milestone 56: Combat Sortie increases pilot fatigue (+25)
+                    _pilot.fatigue = min(100, (variable_struct_exists(_pilot, "fatigue") ? _pilot.fatigue : 0) + 25);
+                    _un.fatigue = _pilot.fatigue;
+
+                    // Frame Affinity Resonance Check
+                    var _p_aff = string_lower(_un.pilot_affinity);
+                    var _m_type = string_lower(_un.mech_type);
+                    if (_p_aff == _m_type ||
+                        (_p_aff == "ironclad" && (_m_type == "ironclad" || _m_type == "biped")) ||
+                        (_p_aff == "aether" && (_m_type == "aether" || _m_type == "aero")) ||
+                        (_p_aff == "muramasa" && (_m_type == "muramasa" || _m_type == "hover")) ||
+                        (_p_aff == "treads" && (_m_type == "titan" || _m_type == "treads"))) {
+                        _un.has_affinity_match = true;
+                        _un.accuracy += 8;
+                        _un.evasion += 8;
+                        _un.max_ap += 1;
+                        _un.current_ap = _un.max_ap;
+                    }
+                    if (!_has_dep_mechs_5a || _allied_idx >= 4) {
+                        apply_pilot_combat_perks_and_doctrines(_un, _pilot);
+                    }
+                    _allied_idx++;
                 }
-                _allied_idx++;
             }
         }
     }
@@ -3286,12 +3289,17 @@ if (instance_exists(obj_GameManager)) {
                 var _ap_name = variable_struct_get(_dm, "assigned_pilot") ?? "Unassigned";
                 var _ap_id   = variable_struct_get(_dm, "assigned_pilot_id") ?? "";
                 var _cmdr_nm = (variable_struct_exists(_gm, "player_commander") && is_struct(_gm.player_commander)) ? (variable_struct_get(_gm.player_commander, "name") ?? "") : "";
+                var _cmdr_port_5b = (variable_struct_exists(_gm, "player_commander") && is_struct(_gm.player_commander) && sprite_exists(_gm.player_commander.portrait_asset)) ? _gm.player_commander.portrait_asset : spr_portrait_commander_silhouette;
                 var _is_cmdr_assigned = (_ap_name == "Commander" || _ap_id == "player_commander" || (_cmdr_nm != "" && _ap_name == _cmdr_nm));
                 if (_is_cmdr_assigned) {
                     _au.pilot_is_player = true;
                     _au.pilot_name = (_cmdr_nm != "") ? _cmdr_nm : "Commander";
-                    _au.portrait = spr_portrait_commander_silhouette;
-                } else if (variable_struct_exists(_gm, "facilities") && variable_struct_exists(_gm.facilities, "roster_pilots")) {
+                    _au.portrait = _cmdr_port_5b;
+                    if (array_get_index(_used_allied_pilot_ids, "player_commander") == -1) {
+                        array_push(_used_allied_pilot_ids, "player_commander");
+                    }
+                }
+                if (variable_struct_exists(_gm, "facilities") && variable_struct_exists(_gm.facilities, "roster_pilots")) {
                     var _rplist = _gm.facilities.roster_pilots;
                     for (var _pi = 0; _pi < array_length(_rplist); _pi++) {
                         var _rp_c = _rplist[_pi];
@@ -3299,18 +3307,21 @@ if (instance_exists(obj_GameManager)) {
                         scr_pilot_ensure_stats(_rp_c);
                         if (!_rp_c.is_alive || _rp_c.status != "ACTIVE") continue;
                         var _rcid = variable_struct_get(_rp_c, "character_id") ?? (variable_struct_get(_rp_c, "id") ?? "");
-                        if ((_ap_id != "" && _rcid == _ap_id) || (_ap_name != "Unassigned" && _rp_c.name == _ap_name)) {
+                        var _r_is_cmdr = (variable_struct_get(_rp_c, "is_player_commander") ?? false) || (_rcid == "player_commander");
+                        if ((_is_cmdr_assigned && _r_is_cmdr) || (_ap_id != "" && _rcid == _ap_id) || (_ap_name != "Unassigned" && _rp_c.name == _ap_name)) {
                             _matched_plt = _rp_c;
                             break;
                         }
                     }
                     // Fallback: if unassigned, seat the first unused healthy roster pilot
-                    if (is_undefined(_matched_plt)) {
+                    if (!_is_cmdr_assigned && is_undefined(_matched_plt)) {
                         for (var _fbi = 0; _fbi < array_length(_rplist); _fbi++) {
                             var _fb_p = _rplist[_fbi];
                             if (!is_struct(_fb_p)) continue;
                             scr_pilot_ensure_stats(_fb_p);
                             var _fb_id = variable_struct_get(_fb_p, "character_id") ?? (variable_struct_get(_fb_p, "id") ?? _fb_p.name);
+                            var _fb_is_cmdr = (variable_struct_get(_fb_p, "is_player_commander") ?? false) || (_fb_id == "player_commander");
+                            if (_fb_is_cmdr && array_get_index(_used_allied_pilot_ids, "player_commander") != -1) continue;
                             if (_fb_p.is_alive && _fb_p.status == "ACTIVE" && array_get_index(_used_allied_pilot_ids, _fb_id) == -1) {
                                 _matched_plt = _fb_p;
                                 break;
@@ -3320,9 +3331,13 @@ if (instance_exists(obj_GameManager)) {
                 }
                 if (!is_undefined(_matched_plt)) {
                     var _mp_uid = variable_struct_get(_matched_plt, "character_id") ?? (variable_struct_get(_matched_plt, "id") ?? _matched_plt.name);
+                    var _mp_is_cmdr = (variable_struct_get(_matched_plt, "is_player_commander") ?? false) || (_mp_uid == "player_commander");
                     array_push(_used_allied_pilot_ids, _mp_uid);
-                    _au.pilot_is_player = false;
-                    _au.portrait = undefined;
+                    if (_mp_is_cmdr && array_get_index(_used_allied_pilot_ids, "player_commander") == -1) {
+                        array_push(_used_allied_pilot_ids, "player_commander");
+                    }
+                    _au.pilot_is_player = (_is_cmdr_assigned || _mp_is_cmdr);
+                    _au.portrait = _au.pilot_is_player ? _cmdr_port_5b : undefined;
                     _au.pilot_struct   = _matched_plt;
                     _au.pilot_name     = _matched_plt.name;
                     _au.character_id   = variable_struct_get(_matched_plt, "character_id") ?? (variable_struct_get(_matched_plt, "id") ?? _au.id);
@@ -3412,7 +3427,10 @@ if (instance_exists(obj_GameManager)) {
                     }
                 } else if (_au.pilot_name == "Commander" || _au.id == "ALLIED_0") {
                     _au.pilot_is_player = true;
-                    _au.portrait = spr_portrait_commander_silhouette;
+                    _au.portrait = _cmdr_port_5b;
+                    if (array_get_index(_used_allied_pilot_ids, "player_commander") == -1) {
+                        array_push(_used_allied_pilot_ids, "player_commander");
+                    }
                 }
                 // Ghosts of the Hangar: Legacy Chassis Succession Bonus (+10 Will / +5 Resolve)
                 var _leg_name = variable_struct_get(_dm, "legacy_pilot_name") ?? "";
@@ -5037,7 +5055,7 @@ try_trigger_cross_character_banter = function(_ua, _ub, _force_override = false)
     var _ub_name = string(_ub[$ "pilot_name"] ?? _ub.callsign);
     var _combined = _line_1 + ((_line_2 != "") ? ("  //  " + _ub_name + ": " + _line_2) : "");
 
-    var _ua_port = (_ua[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : spr_portrait_commander_male;
+    var _ua_port = (_ua[$ "pilot_is_player"] ?? false) ? ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette) : spr_portrait_commander_male;
     if (!(_ua[$ "pilot_is_player"] ?? false)) {
         var _p_cand = _ua[$ "portrait"];
         if (!is_undefined(_p_cand) && is_numeric(_p_cand) && sprite_exists(_p_cand)) {
@@ -7623,9 +7641,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
 
     var _resolve_pilot_portrait = function(_pname, _u = undefined) {
-        if (is_struct(_u) && (variable_struct_get(_u, "pilot_is_player") ?? false)) return spr_portrait_commander_silhouette;
-        if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && _pname == obj_GameManager.player_commander.name) return spr_portrait_commander_silhouette;
-        if (string_pos("Commander", _pname) > 0 || string_pos("Captain", _pname) > 0 || string_pos("Operator", _pname) > 0 || string_pos("Shadow", _pname) > 0 || string_pos("Player", _pname) > 0 || string_pos("Acting Pilot", _pname) > 0 || string_pos("Scrapper", _pname) > 0) return spr_portrait_commander_silhouette;
+        var _cmdr_port_res = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+        if (is_struct(_u) && (variable_struct_get(_u, "pilot_is_player") ?? false)) return ((variable_struct_exists(_u, "portrait") && sprite_exists(_u.portrait)) ? _u.portrait : _cmdr_port_res);
+        if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && _pname == obj_GameManager.player_commander.name) return _cmdr_port_res;
+        if (string_pos("Commander", _pname) > 0 || string_pos("Captain", _pname) > 0 || string_pos("Operator", _pname) > 0 || string_pos("Shadow", _pname) > 0 || string_pos("Player", _pname) > 0 || string_pos("Acting Pilot", _pname) > 0 || string_pos("Scrapper", _pname) > 0) return _cmdr_port_res;
         if (string_pos("Torval", _pname) > 0) return spr_portrait_torval;
         if (string_pos("Kuroda", _pname) > 0) return spr_portrait_kuroda;
         if (string_pos("Elysium", _pname) > 0) return spr_portrait_elysium;
@@ -8351,11 +8370,14 @@ step_battle_cinematic_tick = function() {
                     battle_cinematic.def_expr = "CRIPPLED";
                     battle_cinematic.def_radio_bark = "Warning! " + string_upper(_limb.name) + " destroyed!";
                     
-                    // Spawn flying severed limb debris
+                    // Burst of socket explosions & sparks (clean VFX; never spawn spr_ms_* chassis sprites as debris!)
                     array_push(battle_cinematic.particles, {
-                        sprite: (_part == "arm_right" ? spr_ms_ironclad_hit_right_arm_off : spr_ms_ironclad_hit_left_arm_off),
-                        x: 1026, y: 440, vx: random_range(5.0, 8.0), vy: random_range(-8.0, -4.0),
-                        frame: 0.0, speed: 0.0, scale: 1.15, alpha: 1.0
+                        sprite: spr_fx_explosion, x: 1026 + irandom_range(-12, 12), y: 448 + irandom_range(-14, 14),
+                        frame: 0.0, speed: 0.32, scale: 1.45, alpha: 1.0
+                    });
+                    array_push(battle_cinematic.particles, {
+                        sprite: spr_fx_explosion, x: 1026 + irandom_range(-24, 24), y: 432 + irandom_range(-18, 12),
+                        frame: -1.0, speed: 0.30, scale: 1.25, alpha: 1.0
                     });
 
                     // Burst of socket sparks
@@ -9395,7 +9417,7 @@ draw_battle_cinematic_stage = function() {
             var _w1y = _base_ground_y - 60 + (battle_cinematic.is_air_atk ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
             var _w1_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 60 + (battle_cinematic.is_water ? 10 : 0)) : (_w1y + 2);
             draw_set_color(_sh_col);
-            draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
             draw_ellipse(_w1x - 44, _w1_sh_y - 10, _w1x + 44, _w1_sh_y + 10, false);
             draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_atk, _w1x, _w1y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
@@ -9405,7 +9427,7 @@ draw_battle_cinematic_stage = function() {
             var _w2y = _base_ground_y + 45 + (battle_cinematic.is_air_atk ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
             var _w2_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y + 45 + (battle_cinematic.is_water ? 10 : 0)) : (_w2y + 2);
             draw_set_color(_sh_col);
-            draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
             draw_ellipse(_w2x - 44, _w2_sh_y - 10, _w2x + 44, _w2_sh_y + 10, false);
             draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_atk, _w2x, _w2y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
@@ -9459,7 +9481,7 @@ draw_battle_cinematic_stage = function() {
             var _dw1y = _base_ground_y - 60 + (battle_cinematic.is_air_def ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
             var _dw1_sh_y = battle_cinematic.is_air_def ? (_base_ground_y - 60 + (battle_cinematic.is_water ? 10 : 0)) : (_dw1y + 2);
             draw_set_color(_sh_col);
-            draw_set_alpha(battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
             draw_ellipse(_dw1x - 44, _dw1_sh_y - 10, _dw1x + 44, _dw1_sh_y + 10, false);
             draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_def, _dw1x, _dw1y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
@@ -9469,7 +9491,7 @@ draw_battle_cinematic_stage = function() {
             var _dw2y = _base_ground_y + 45 + (battle_cinematic.is_air_def ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
             var _dw2_sh_y = battle_cinematic.is_air_def ? (_base_ground_y + 45 + (battle_cinematic.is_water ? 10 : 0)) : (_dw2y + 2);
             draw_set_color(_sh_col);
-            draw_set_alpha(battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
             draw_ellipse(_dw2x - 44, _dw2_sh_y - 10, _dw2x + 44, _dw2_sh_y + 10, false);
             draw_set_alpha(1.0);
             scr_draw_animated_mobile_suit(_def, _dw2x, _dw2y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
@@ -9705,26 +9727,24 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(60, 240, 120));
         draw_text_ext_transformed(_atk_txt_x, _hud_y + 37, _atk_bark_txt, 14, floor(_atk_txt_max_w / _atk_bark_sc), _atk_bark_sc, _atk_bark_sc, 0);
 
-        // 5 Front Mission Limb Bars (Attacker)
-        var _parts = ["head", "torso", "arm_left", "arm_right", "legs"];
-        var _pnames = ["HD", "TR", "LA", "RA", "LG"];
-        for (var p = 0; p < 5; p++) {
-            var _l = variable_struct_get(_atk.components, _parts[p]);
-            var _ratio = clamp(_l.cur / max(1, _l.max), 0.0, 1.0);
-            var _bx = 112 + p * 68;
-            var _by = _hud_y + 64;
-            var _bcol = (_ratio > 0.6) ? make_color_rgb(60, 240, 100) : ((_ratio > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
-            if (!_l.intact || _l.cur <= 0) _bcol = make_color_rgb(80, 80, 80);
+        // Unified Single Hull HP Bar (Attacker)
+        var _atk_hp_c = max(0, floor(_atk.components.torso.cur));
+        var _atk_hp_m = max(1, floor(_atk.components.torso.max));
+        var _atk_ratio = clamp(_atk_hp_c / _atk_hp_m, 0.0, 1.0);
+        var _atk_bx = 112;
+        var _atk_by = _hud_y + 66;
+        var _atk_bw = 332;
+        var _atk_bcol = (_atk_ratio > 0.6) ? make_color_rgb(60, 240, 100) : ((_atk_ratio > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
+        if (_atk_hp_c <= 0) _atk_bcol = make_color_rgb(80, 80, 80);
 
-            draw_set_color(make_color_rgb(150, 170, 200));
-            draw_text(_bx, _by, _pnames[p]);
-            draw_set_color(make_color_rgb(20, 28, 40));
-            draw_rectangle(_bx, _by + 16, _bx + 60, _by + 24, false);
-            draw_set_color(_bcol);
-            draw_rectangle(_bx, _by + 16, _bx + (60 * _ratio), _by + 24, false);
-            draw_set_color(make_color_rgb(60, 80, 110));
-            draw_rectangle(_bx, _by + 16, _bx + 60, _by + 24, true);
-        }
+        draw_set_color(make_color_rgb(185, 215, 245));
+        draw_text_transformed(_atk_bx, _atk_by, "HP: " + string(_atk_hp_c) + " / " + string(_atk_hp_m), 0.78, 0.78, 0);
+        draw_set_color(make_color_rgb(20, 28, 40));
+        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + _atk_bw, _atk_by + 25, false);
+        draw_set_color(_atk_bcol);
+        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + (_atk_bw * _atk_ratio), _atk_by + 25, false);
+        draw_set_color(make_color_rgb(60, 80, 110));
+        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + _atk_bw, _atk_by + 25, true);
 
         // 2. RIGHT COCKPIT (DEFENDER)
         var _def_panel_w = 460;
@@ -9761,28 +9781,27 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(255, 180, 60));
         draw_text_ext_transformed(_def_txt_x, _hud_y + 37, _def_bark_txt, 14, floor(_def_txt_max_w / _def_bark_sc), _def_bark_sc, _def_bark_sc, 0);
 
-        // 5 Front Mission Limb Bars (Defender)
-        for (var p = 0; p < 5; p++) {
-            var _l = variable_struct_get(_def.components, _parts[p]);
-            var _ratio = clamp(_l.cur / max(1, _l.max), 0.0, 1.0);
-            var _bx = _def_px + 14 + p * 68;
-            var _by = _hud_y + 64;
-            var _bcol = (_ratio > 0.6) ? make_color_rgb(60, 240, 100) : ((_ratio > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
-            if (!_l.intact || _l.cur <= 0) _bcol = make_color_rgb(80, 80, 80);
-
-            if (battle_cinematic.limb_flash_timer > 0 && battle_cinematic.limb_flash_part == _parts[p]) {
-                if ((battle_cinematic.limb_flash_timer % 4) < 2) _bcol = c_white;
-            }
-
-            draw_set_color(make_color_rgb(150, 170, 200));
-            draw_text(_bx, _by, _pnames[p]);
-            draw_set_color(make_color_rgb(20, 28, 40));
-            draw_rectangle(_bx, _by + 16, _bx + 60, _by + 24, false);
-            draw_set_color(_bcol);
-            draw_rectangle(_bx, _by + 16, _bx + (60 * _ratio), _by + 24, false);
-            draw_set_color(make_color_rgb(60, 80, 110));
-            draw_rectangle(_bx, _by + 16, _bx + 60, _by + 24, true);
+        // Unified Single Hull HP Bar (Defender)
+        var _def_hp_c = max(0, floor(_def.components.torso.cur));
+        var _def_hp_m = max(1, floor(_def.components.torso.max));
+        var _def_ratio = clamp(_def_hp_c / _def_hp_m, 0.0, 1.0);
+        var _def_bx = _def_px + 14;
+        var _def_by = _hud_y + 66;
+        var _def_bw = 332;
+        var _def_bcol = (_def_ratio > 0.6) ? make_color_rgb(60, 240, 100) : ((_def_ratio > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
+        if (_def_hp_c <= 0) _def_bcol = make_color_rgb(80, 80, 80);
+        if (battle_cinematic.limb_flash_timer > 0) {
+            if ((battle_cinematic.limb_flash_timer % 4) < 2) _def_bcol = c_white;
         }
+
+        draw_set_color(make_color_rgb(185, 215, 245));
+        draw_text_transformed(_def_bx, _def_by, "HP: " + string(_def_hp_c) + " / " + string(_def_hp_m), 0.78, 0.78, 0);
+        draw_set_color(make_color_rgb(20, 28, 40));
+        draw_rectangle(_def_bx, _def_by + 15, _def_bx + _def_bw, _def_by + 25, false);
+        draw_set_color(_def_bcol);
+        draw_rectangle(_def_bx, _def_by + 15, _def_bx + (_def_bw * _def_ratio), _def_by + 25, false);
+        draw_set_color(make_color_rgb(60, 80, 110));
+        draw_rectangle(_def_bx, _def_by + 15, _def_bx + _def_bw, _def_by + 25, true);
 
         // 3. CENTER COMBAT COMPUTER TERMINAL
         var _cen_x = 484;

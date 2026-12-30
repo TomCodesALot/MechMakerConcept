@@ -313,19 +313,25 @@ evaluate_corporate_espionage_turn = function() {
         if (_tension >= 35 && (_gm.current_turn % 3 == ci % 3)) {
             var _roll = random(100);
 
-            // Operation 1: Pilot Poaching Offer (30% chance if no pending offer and pilots exist)
-            if (_roll < 30 && is_undefined(_gm.pending_poaching_offer) && array_length(_gm.facilities.roster_pilots) > 0) {
-                var _p_idx = 0;
-                var _best_fatigue = -1;
+            var _poach_idx = -1;
+            var _best_fatigue = -1;
+            if (is_undefined(_gm.pending_poaching_offer) && array_length(_gm.facilities.roster_pilots) > 0) {
                 for (var p = 0; p < array_length(_gm.facilities.roster_pilots); p++) {
                     var _plt = _gm.facilities.roster_pilots[p];
+                    if (!is_struct(_plt)) continue;
+                    if ((variable_struct_get(_plt, "is_player_commander") ?? false) || (variable_struct_get(_plt, "id") ?? "") == "player_commander") continue;
                     var _fat = variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0;
-                    if (_plt.status == "HOSPITALIZED") _fat += 3;
+                    if ((variable_struct_get(_plt, "status") ?? "ACTIVE") == "HOSPITALIZED") _fat += 3;
                     if (_fat > _best_fatigue) {
                         _best_fatigue = _fat;
-                        _p_idx = p;
+                        _poach_idx = p;
                     }
                 }
+            }
+
+            // Operation 1: Pilot Poaching Offer (30% chance if no pending offer and non-commander pilots exist)
+            if (_roll < 30 && is_undefined(_gm.pending_poaching_offer) && _poach_idx != -1) {
+                var _p_idx = _poach_idx;
                 var _target_pilot = _gm.facilities.roster_pilots[_p_idx];
                 _gm.pending_poaching_offer = {
                     pilot_id: variable_struct_exists(_target_pilot, "id") ? _target_pilot.id : ("pilot_" + string(_p_idx)),

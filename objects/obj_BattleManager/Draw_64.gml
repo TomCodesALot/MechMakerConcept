@@ -280,20 +280,55 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
 if (_cur_u != undefined) {
     var _stat_x = 20;
     var _stat_y = _has_top_ribbon ? 78 : 54;
-    var _stat_w = min(820, stack_drawer_x - 36);
+    var _stat_w = min(880, stack_drawer_x - 36);
     scr_draw_snes_panel(_stat_x, _stat_y, _stat_w, 50, "", -1, false, 0.03);
 
-    var _ap_x = _stat_x + 250;
-    var _max_hud_name_w = max(120, _ap_x - (_stat_x + 12) - 10);
+    // 44x44 Framed Unit/Pilot Portrait Box
+    var _port_x = _stat_x + 6;
+    var _port_y = _stat_y + 3;
+    var _port_sz = 44;
+    draw_set_color(make_color_rgb(12, 16, 24));
+    draw_rectangle(_port_x, _port_y, _port_x + _port_sz, _port_y + _port_sz, false);
+
+    var _cmdr_port_hud = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _hud_port_ref = undefined;
+    var _use_non_port_spr = false;
+    if (_cur_u[$ "pilot_is_player"] ?? false) {
+        var _p_u_port = (variable_struct_exists(_cur_u, "portrait") && sprite_exists(_cur_u.portrait)) ? _cur_u.portrait : _cmdr_port_hud;
+        _hud_port_ref = { pilot_is_player: true, portrait: _p_u_port, name: (_cur_u[$ "pilot_name"] ?? "Commander") };
+    } else if (!is_undefined(_cur_u[$ "pilot_struct"]) && is_struct(_cur_u.pilot_struct)) {
+        _hud_port_ref = _cur_u.pilot_struct;
+    } else if ((_cur_u[$ "character_id"] ?? "") != "") {
+        _hud_port_ref = _cur_u.character_id;
+    } else if (variable_struct_exists(_cur_u, "portrait") && sprite_exists(_cur_u.portrait)) {
+        _hud_port_ref = { portrait: _cur_u.portrait, name: (_cur_u[$ "pilot_name"] ?? _cur_u.callsign) };
+    } else if (variable_struct_exists(_cur_u, "sprite_asset") && sprite_exists(_cur_u.sprite_asset)) {
+        _use_non_port_spr = true;
+    } else {
+        _hud_port_ref = (_cur_u[$ "pilot_name"] ?? _cur_u.callsign);
+    }
+
+    if (!_use_non_port_spr && !is_undefined(_hud_port_ref)) {
+        scr_draw_composite_portrait(_hud_port_ref, _port_x, _port_y, _port_sz, false, "");
+    } else if (_use_non_port_spr) {
+        var _pspr = _cur_u.sprite_asset;
+        draw_sprite_stretched(_pspr, 0, _port_x, _port_y, _port_sz, _port_sz);
+    }
+    draw_set_color((_cur_u.team == "ALLIED") ? make_color_rgb(80, 220, 255) : make_color_rgb(255, 95, 85));
+    draw_rectangle(_port_x, _port_y, _port_x + _port_sz, _port_y + _port_sz, true);
+
+    var _txt_x = _stat_x + 58;
+    var _ap_x = _stat_x + 300;
+    var _max_hud_name_w = max(120, _ap_x - _txt_x - 10);
     var _cs_upper = string_upper(_cur_u.callsign);
     var _cs_sc = min(1.0, _max_hud_name_w / max(1, string_width(_cs_upper)));
     draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text_transformed(_stat_x + 12, _stat_y + 8, _cs_upper, _cs_sc, _cs_sc, 0);
+    draw_text_transformed(_txt_x, _stat_y + 8, _cs_upper, _cs_sc, _cs_sc, 0);
 
     var _sub_upper = "PILOT: " + _cur_u.pilot_name + " | " + string_upper(_cur_u.mech_type);
     var _sub_sc = min(0.88, _max_hud_name_w / max(1, string_width(_sub_upper)));
     draw_set_color(make_color_rgb(160, 190, 220));
-    draw_text_transformed(_stat_x + 12, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
+    draw_text_transformed(_txt_x, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
     // AP Battery Pips (compact stride; bonus AP over max_ap shown cleanly as +N & gold pips)
     var _ap_y = _stat_y + 8;
@@ -1395,7 +1430,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         }
                     }
                     var _enemy_kills = 0;
-                    var _mvp_name = "VANGUARD-1";
+                    var _mvp_name = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "player_commander")) ? obj_GameManager.player_commander.callsign : "COMMANDER";
                     var _mvp_kills = -1;
                     for (var ku = 0; ku < array_length(units); ku++) {
                         var _ku = units[ku];
@@ -1405,7 +1440,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             var _uk = variable_struct_exists(_ku, "kills") ? _ku.kills : 0;
                             if (_uk > _mvp_kills) {
                                 _mvp_kills = _uk;
-                                _mvp_name = variable_struct_exists(_ku, "pilot_name") ? _ku.pilot_name : _ku.name;
+                                _mvp_name = variable_struct_exists(_ku, "pilot_name") ? _ku.pilot_name : (variable_struct_exists(_ku, "name") ? _ku.name : _ku.callsign);
                             }
                         }
                     }
