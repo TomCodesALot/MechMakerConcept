@@ -639,7 +639,8 @@ var _draw_list = [];
 // A. Mobile Suits
 for (var u = 0; u < array_length(units); u++) {
     var _u = units[u];
-    if (_u.is_destroyed) continue;
+    var _dying_fx = (_u.is_destroyed && (variable_struct_get(_u, "death_fx_timer") ?? 0) > 0);
+    if (_u.is_destroyed && !_dying_fx) continue;
     array_push(_draw_list, {
         type: "UNIT",
         unit: _u,
@@ -690,14 +691,23 @@ for (var i = 0; i < _len; i++) {
     // --- Render Gihren's Greed Top-Down Hex Tactical Unit Stack Counter ---
     if (_item.type == "UNIT") {
         var _u = _item.unit;
-        if (_u.is_destroyed) continue;
+        var _dying_fx = (_u.is_destroyed && (variable_struct_get(_u, "death_fx_timer") ?? 0) > 0);
+        if (_u.is_destroyed && !_dying_fx) continue;
 
         // Only draw 1 crisp stack counter per occupied hex (lead unit represents the hex stack)
         var _stk = get_stack_at_tile(_u.grid_c, _u.grid_r, _u.team);
-        if (array_length(_stk) > 1 && _stk[0] != _u) continue;
+        if (!_dying_fx && array_length(_stk) > 1 && _stk[0] != _u) continue;
 
-        var _vx = _u.visual_x + (_u.recoil_x * zoom) + _sx;
-        var _vy = _u.visual_y + (_u.recoil_y * zoom) + _sy;
+        var _d_alpha = 1.0;
+        var _d_sx = 0.0;
+        var _d_sy = 0.0;
+        if (_dying_fx) {
+            _d_alpha = clamp(variable_struct_get(_u, "death_alpha") ?? (_u.death_fx_timer / 40.0), 0.0, 1.0);
+            _d_sx = random_range(-3, 3) * zoom;
+            _d_sy = random_range(-3, 3) * zoom;
+        }
+        var _vx = _u.visual_x + (_u.recoil_x * zoom) + _sx + _d_sx;
+        var _vy = _u.visual_y + (_u.recoil_y * zoom) + _sy + _d_sy;
         var _is_sel = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units) && units[selected_unit_idx].grid_c == _u.grid_c && units[selected_unit_idx].grid_r == _u.grid_r && units[selected_unit_idx].team == _u.team);
 
         var _is_allied = (_u.team == "ALLIED");
@@ -706,7 +716,7 @@ for (var i = 0; i < _len; i++) {
         var _tok_rad = 26.0 * zoom;
 
         // Pulsing Selection Halo
-        if (_is_sel) {
+        if (_is_sel && !_dying_fx) {
             var _spulse = 1.0 + 0.08 * sin(current_time * 0.01);
             draw_hex_polygon(_vx, _vy, (_tok_rad + 5 * zoom) * _spulse, make_color_rgb(255, 235, 90), 0.85, true);
         }
@@ -716,11 +726,17 @@ for (var i = 0; i < _len; i++) {
         var _plate_bg = _is_exhausted ? merge_color(_tok_bg, c_black, 0.55) : _tok_bg;
         var _plate_bd = _is_exhausted ? merge_color(_tok_bd, c_dkgray, 0.60) : _tok_bd;
         var _spr_tint = _is_exhausted ? merge_color(_u.image_blend, make_color_rgb(70, 75, 85), 0.65) : _u.image_blend;
+        if (_dying_fx) {
+            var _df_col = ((_u.death_fx_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40);
+            _plate_bg = merge_color(_plate_bg, _df_col, 0.55);
+            _plate_bd = merge_color(_plate_bd, _df_col, 0.70);
+            _spr_tint = merge_color(_spr_tint, _df_col, 0.75);
+        }
 
         // Hexagonal Military Counter Plate
-        draw_hex_polygon(_vx, _vy, _tok_rad, _plate_bg, _is_exhausted ? 0.80 : 0.94, false);
-        draw_hex_polygon(_vx, _vy, _tok_rad, _plate_bd, 1.0, true);
-        draw_hex_polygon(_vx, _vy, _tok_rad * 0.86, _plate_bd, 0.35, true);
+        draw_hex_polygon(_vx, _vy, _tok_rad, _plate_bg, (_is_exhausted ? 0.80 : 0.94) * _d_alpha, false);
+        draw_hex_polygon(_vx, _vy, _tok_rad, _plate_bd, _d_alpha, true);
+        draw_hex_polygon(_vx, _vy, _tok_rad * 0.86, _plate_bd, 0.35 * _d_alpha, true);
 
         // J2: Dedicated Top-Down Tactical Bust Icon inside Counter (Full 160x160 animations play in Battle Clash Cut-In!)
         var _spr = variable_instance_exists(id, "get_unit_token_sprite") ? get_unit_token_sprite(_u) : get_unit_sprite(_u);
@@ -732,10 +748,11 @@ for (var i = 0; i < _len; i++) {
             var _ox_off = (sprite_get_xoffset(_spr) - _sw * 0.5) * _icon_sc * _f_sign;
             var _oy_off = (sprite_get_yoffset(_spr) - _sh * 0.5) * _icon_sc;
             var _sub_img = (sprite_get_number(_spr) > 1) ? floor(_u.anim_frame) : 0;
-            draw_sprite_ext(_spr, _sub_img, _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _spr_tint, _is_exhausted ? 0.78 : 1.0);
+            draw_sprite_ext(_spr, _sub_img, _vx + _ox_off, _vy - (2 * zoom) + _oy_off, _icon_sc * _f_sign, _icon_sc, 0, _spr_tint, (_is_exhausted ? 0.78 : 1.0) * _d_alpha);
         }
 
         // Unified HP Bar inside bottom of Hex Counter
+        draw_set_alpha(_d_alpha);
         var _bar_w = 34.0 * zoom;
         var _bar_h = 4.0 * zoom;
         var _by = _vy + (13.0 * zoom);
@@ -802,6 +819,7 @@ for (var i = 0; i < _len; i++) {
             }
         }
         draw_set_halign(fa_left);
+        draw_set_alpha(1.0);
     }
 
     // --- Render In-Flight Projectiles ---
@@ -815,7 +833,7 @@ for (var i = 0; i < _len; i++) {
     // --- Render Combat Explosions & Sparks ---
     else if (_item.type == "FX") {
         var _fx = _item.fx;
-        if (sprite_exists(_fx.sprite)) {
+        if (_fx.frame >= 0 && sprite_exists(_fx.sprite)) {
             draw_sprite_ext(_fx.sprite, floor(_fx.frame), _fx.x + _sx, _fx.y + _sy, _fx.scale, _fx.scale, 0, c_white, 1.0);
         }
     }

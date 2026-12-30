@@ -723,6 +723,12 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                         }
                     }
                 }
+                // If mobile suit lacks a bespoke destroyed sprite, resolve its own _hit_kinetic / _hit before _idle
+                if (_dest_cand == -1 || !sprite_exists(_dest_cand)) {
+                    var _hk_cand = asset_get_index(_prefix + "_hit_kinetic");
+                    if (_hk_cand == -1 || !sprite_exists(_hk_cand)) _hk_cand = asset_get_index(_prefix + "_hit");
+                    if (_hk_cand != -1 && sprite_exists(_hk_cand)) _dest_cand = _hk_cand;
+                }
                 if (_dest_cand != -1 && sprite_exists(_dest_cand)) _action_spr = _dest_cand;
             }
 
@@ -731,11 +737,13 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             }
         }
 
+    var _u_alpha = (is_struct(_suit_id) && (_suit_id[$ "is_destroyed"] ?? false) && variable_struct_exists(_suit_id, "death_alpha")) ? clamp(_suit_id.death_alpha, 0.0, 1.0) : 1.0;
+
     // 6. Ground Ellipse Contact Shadow
     var _shadow_w = 55 * _scale;
     var _shadow_h = 10 * _scale;
     draw_set_color(c_black);
-    draw_set_alpha(0.40);
+    draw_set_alpha(0.40 * _u_alpha);
     draw_ellipse(_x - _shadow_w, _y - (_shadow_h * 0.8), _x + _shadow_w, _y + (_shadow_h * 1.2), false);
     draw_set_alpha(1.0);
 
@@ -838,15 +846,15 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             _sh_oy = _suit_id.overlay_shield_offset.y;
         }
         if (sprite_get_yoffset(_wpn_sec_spr) == 80) {
-            draw_sprite_ext(_wpn_sec_spr, _sec_sub, _draw_x + (_sh_ox * _facing * _scale), _draw_y + (_sh_oy * _scale), 0.50 * _scale * _facing, 0.50 * _scale, _draw_angle, _tint, 1.0);
+            draw_sprite_ext(_wpn_sec_spr, _sec_sub, _draw_x + (_sh_ox * _facing * _scale), _draw_y + (_sh_oy * _scale), 0.50 * _scale * _facing, 0.50 * _scale, _draw_angle, _tint, _u_alpha);
         } else {
-            draw_sprite_ext(_wpn_sec_spr, _sec_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, 1.0);
+            draw_sprite_ext(_wpn_sec_spr, _sec_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, _u_alpha);
         }
     }
 
     // 9. Render Main 2D Base Chassis Frame
     if (sprite_exists(_spr)) {
-        draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _tint, 1.0);
+        draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _tint, _u_alpha);
     }
 
     // Fallback Muzzle Flash Flare at exact barrel socket ONLY when unit lacks a bespoke firing sprite
@@ -857,7 +865,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         var _bsock = scr_get_mech_barrel_socket(_suit_id, _draw_x, _draw_y, _scale, _facing);
         var _fl_pulse = 0.5 + 0.5 * sin(current_time * 0.045);
         var _fl_col = (_state == "fire_beam") ? make_color_rgb(0, 240, 255) : make_color_rgb(255, 190, 60);
-        draw_set_alpha(0.75 * _fl_pulse + 0.2);
+        draw_set_alpha((0.75 * _fl_pulse + 0.2) * _u_alpha);
         draw_set_color(_fl_col);
         draw_circle(_bsock.muzzle_x, _bsock.muzzle_y, (7 + 4 * _fl_pulse) * _scale, false);
         draw_triangle(_bsock.muzzle_x, _bsock.muzzle_y - 5 * _scale, _bsock.muzzle_x, _bsock.muzzle_y + 5 * _scale, _bsock.muzzle_x + (22 * _facing * _scale), _bsock.muzzle_y, false);
@@ -906,9 +914,9 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             _pr_oy = _suit_id.overlay_primary_offset.y;
         }
         if (sprite_get_yoffset(_wpn_prim_spr) == 80) {
-            draw_sprite_ext(_wpn_prim_spr, _prim_sub, _draw_x + (_pr_ox * _facing * _scale), _draw_y + (_pr_oy * _scale), 0.52 * _scale * _facing, 0.52 * _scale, _draw_angle, c_white, 1.0);
+            draw_sprite_ext(_wpn_prim_spr, _prim_sub, _draw_x + (_pr_ox * _facing * _scale), _draw_y + (_pr_oy * _scale), 0.52 * _scale * _facing, 0.52 * _scale, _draw_angle, c_white, _u_alpha);
         } else {
-            draw_sprite_ext(_wpn_prim_spr, _prim_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, 1.0);
+            draw_sprite_ext(_wpn_prim_spr, _prim_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, _u_alpha);
         }
     }
 
@@ -938,16 +946,16 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 var _smk_x = _draw_x + (sin(_wreck_t * 1.5 + k) * 10 * _scale);
                 var _smk_r = (6 + k * 3.5) * _scale;
                 draw_set_color(make_color_rgb(25, 25, 30));
-                draw_set_alpha(0.65 - (_smk_prog / 65));
+                draw_set_alpha(max(0.0, (0.65 - (_smk_prog / 65)) * _u_alpha));
                 draw_circle(_smk_x, _smk_y, _smk_r, false);
             }
             // Burning reactor flame core
             var _flame_pulse = 0.6 + 0.4 * sin(current_time * 0.02);
             draw_set_color(make_color_rgb(255, 120, 20));
-            draw_set_alpha(_flame_pulse * 0.85);
+            draw_set_alpha(_flame_pulse * 0.85 * _u_alpha);
             draw_circle(_draw_x, _top_y + (75 * _scale), 9 * _scale, false);
             draw_set_color(make_color_rgb(255, 230, 80));
-            draw_set_alpha(_flame_pulse * 0.65);
+            draw_set_alpha(_flame_pulse * 0.65 * _u_alpha);
             draw_circle(_draw_x, _top_y + (75 * _scale), 4 * _scale, false);
             draw_set_alpha(1.0);
         } else if (_state == "damaged" || _state == "hit") {

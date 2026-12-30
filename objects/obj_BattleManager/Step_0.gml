@@ -68,17 +68,6 @@ if (variable_instance_exists(id, "ciws_flak_fx") && is_array(ciws_flak_fx)) {
         if (ciws_flak_fx[_fi].timer <= 0) array_delete(ciws_flak_fx, _fi, 1);
     }
 }
-// Direct [O] Orbital Fire Support Hotkey (fires on hovered hostile hex or targeted enemy!)
-if (keyboard_check_pressed(ord("O")) && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
-    if (hover_c >= 0 && hover_r >= 0 && array_length(get_stack_at_tile(hover_c, hover_r, "HOSTILE")) > 0) {
-        call_flagship_orbital_strike(hover_c, hover_r);
-    } else if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
-        call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
-    } else {
-        scr_audio_play_ui("cancel");
-        add_log("[ORBITAL] Hover an enemy hex and press [O] to call USN-X Hephaestus 600mm Mass-Driver!");
-    }
-}
 
 // 2. Update Floating Combat Texts
 for (var i = array_length(floating_texts) - 1; i >= 0; i--) {
@@ -91,13 +80,15 @@ for (var i = array_length(floating_texts) - 1; i >= 0; i--) {
     }
 }
 
-// 3. Update Combat Particle Explosions & Sparks
-for (var i = array_length(combat_fx) - 1; i >= 0; i--) {
-    var _fx = combat_fx[i];
-    _fx.frame += _fx.speed;
-    var _max_f = sprite_get_number(_fx.sprite);
-    if (_fx.frame >= _max_f) {
-        array_delete(combat_fx, i, 1);
+// 3. Update Combat Particle Explosions & Sparks (paused during 2D duel cutscene)
+if (!variable_instance_exists(id, "battle_cinematic") || !is_struct(battle_cinematic) || !battle_cinematic.active) {
+    for (var i = array_length(combat_fx) - 1; i >= 0; i--) {
+        var _fx = combat_fx[i];
+        _fx.frame += _fx.speed;
+        var _max_f = sprite_get_number(_fx.sprite);
+        if (_fx.frame >= _max_f) {
+            array_delete(combat_fx, i, 1);
+        }
     }
 }
 
@@ -291,6 +282,13 @@ for (var i = 0; i < array_length(units); i++) {
             }
         }
     }
+    // Hex-grid death explosion/fade timer (paused while 2D duel stage is active)
+    if (variable_instance_exists(id, "battle_cinematic") && is_struct(battle_cinematic)) {
+        if (!battle_cinematic.active && _u.is_destroyed && variable_struct_exists(_u, "death_fx_timer") && _u.death_fx_timer > 0) {
+            _u.death_fx_timer--;
+            _u.death_alpha = clamp(_u.death_fx_timer / 40.0, 0.0, 1.0);
+        }
+    }
 }
 
 // 7. Mouse Coordinates & Grid Unprojection
@@ -332,6 +330,19 @@ if (!_step_modal_open && _step_cur_u != undefined && (state == COMBAT_STATE.PLAY
 }
 var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 156 : 88;
 var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24) || twin_ui_hovered;
+
+// Direct [O] Orbital Fire Support Hotkey (Single modal-gated handler after hover_c/hover_r computation)
+if (keyboard_check_pressed(ord("O")) && !show_settings_modal && !show_help_modal && !deployment_deck_active && !(instance_exists(obj_DebugManager) && obj_DebugManager.is_open) && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+    if (hover_c >= 0 && hover_r >= 0 && array_length(get_stack_at_tile(hover_c, hover_r, "HOSTILE")) > 0) {
+        call_flagship_orbital_strike(hover_c, hover_r);
+    } else if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
+        call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
+    } else {
+        scr_audio_play_ui("cancel");
+        add_log("[ORBITAL] Hover an enemy hex and press [O] to call USN-X Hephaestus 600mm Mass-Driver!");
+    }
+    exit;
+}
 
 // Snappy 1-Click Combat Stance Hotkey [X] (cycles VOLLEY -> CHARGE -> DEFEND)
 if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("X"))) {
@@ -528,15 +539,6 @@ switch (state) {
             }
             scr_audio_play_ui("confirm");
             add_log("[AUTO-COMBAT] Autonomous Battle Simulation: " + (auto_combat_enabled ? "ENGAGED" : "DISENGAGED"));
-        }
-        // Goal G: Flagship Orbital Strike Hotkey [O] (Requires locked target)
-        if (keyboard_check_pressed(ord("O"))) {
-            if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
-                call_flagship_orbital_strike(units[target_unit_idx].grid_c, units[target_unit_idx].grid_r);
-            } else {
-                scr_audio_play_ui("cancel");
-                add_log("[ORBITAL] Hover or target an enemy first before calling an Orbital Strike!");
-            }
         }
         break;
 

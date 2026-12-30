@@ -580,7 +580,7 @@ save_hall_of_fame_entry = function(_vdata) {
             for (var _mi = 0; _mi < array_length(active_mutators); _mi++) array_push(_mut_copy, active_mutators[_mi]);
         }
         var _entry = {
-            commander: (variable_struct_exists(pmc_profile, "commander_name") ? pmc_profile.commander_name : "Commander Vance"),
+            commander: (variable_struct_exists(pmc_profile, "commander_name") ? pmc_profile.commander_name : "Commander"),
             victory_path: is_struct(_vdata) ? (variable_struct_get(_vdata, "path") ?? (variable_struct_get(_vdata, "victory_path") ?? "WARLORD")) : "WARLORD",
             victory_title: is_struct(_vdata) ? (variable_struct_get(_vdata, "title") ?? "GALACTIC DOMINATION") : "GALACTIC DOMINATION",
             turns: current_turn,
@@ -704,7 +704,7 @@ commander_backgrounds = {
     bg_colony_guerrilla: {
         id: "bg_colony_guerrilla",
         title: "Spacenoid Guerrilla Fighter",
-        default_name: "Cmdr. Morgan Vance",
+        default_name: "Cmdr. Morgan Kestrel",
         default_callsign: "VALKYRIE",
         portrait_asset: spr_portrait_commander_female,
         faction_standings: { faction_b: 15, faction_a: -15, faction_c: 5 },
@@ -760,7 +760,7 @@ player_commander = {
     background_title: "Ex-Terran Coalition Officer",
     callsign: "VANGUARD",
     name: "Cmdr. Alexei Kane",
-    portrait_asset: spr_portrait_commander_male,
+    portrait_asset: spr_portrait_commander_silhouette,
     rank: "Commander",
     pmc_name: "Iron Ridge Dynamics",
     flagship_name: "Pre-War Dreadnought Hephaestus",
@@ -873,9 +873,9 @@ apply_salvager_origin = function(_past_idx, _rig_idx, _code_idx, _beacon_idx, _p
     
     player_commander.background_id = "salvager_custom";
     player_commander.background_title = _past_titles[_past_idx];
-    player_commander.name = (_callsign != "") ? ("Scrapper " + _callsign) : "Scrapper Vance";
+    player_commander.name = (_callsign != "") ? ("Scrapper " + _callsign) : "Scrapper Shadow";
     player_commander.callsign = (_callsign != "") ? _callsign : "RUST-1";
-    player_commander.portrait_asset = (_portrait_asset != -1 && sprite_exists(_portrait_asset)) ? _portrait_asset : spr_portrait_commander_male;
+    player_commander.portrait_asset = (_portrait_asset != -1 && sprite_exists(_portrait_asset)) ? _portrait_asset : spr_portrait_commander_silhouette;
     
     // Assign stats & signature perk
     player_commander.stats = {
@@ -3950,7 +3950,7 @@ end_turn = function() {
         }
 
         // D1: Enemy Frontline Counter-Offensive Staging (Fixed region keys: EARTH / SPACE / MARS)
-        if (is_undefined(pending_sector_defense) && has_completed_prologue && current_turn >= 2 && random(100) < 25) {
+        if (is_undefined(pending_sector_defense) && has_completed_prologue && current_turn >= 4 && array_length(inventory.deployable_mechs) >= 2 && random(100) < 25) {
             var _regs = ["EARTH", "SPACE", "MARS"];
             var _candidates = [];
             for (var ri = 0; ri < 3; ri++) {
@@ -5549,6 +5549,9 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     var _hp_mult = 1.0 + ((variable_struct_get(_bonuses, "hp_pct") ?? 0) / 100.0);
     var _final_armor = floor((_spec.armor_rating ?? 900) * _hp_mult);
     var _sname = (_spec.name != "") ? _spec.name : ("PMC Prototype-" + string(array_length(inventory.deployable_mechs) + 1));
+    var _lineage_idx = variable_struct_exists(_spec, "lineage_idx") ? _spec.lineage_idx : foundry_lineage;
+    var _chassis_id = variable_struct_exists(_spec, "chassis_id") ? _spec.chassis_id : "";
+    var _proto_spr = (variable_struct_exists(_spec, "sprite_asset") && !is_undefined(_spec.sprite_asset) && _spec.sprite_asset != -1 && sprite_exists(_spec.sprite_asset)) ? _spec.sprite_asset : spr_ms_pmc_aegis_visor;
 
     var _new_mech = {
         id: "mech_uni_" + string(current_turn) + "_" + string(irandom(99999)),
@@ -5557,7 +5560,9 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         name: _sname,
         class: _spec.weight_class,
         weight_class: _spec.weight_class,
-        sprite_asset: _spec.sprite_asset,
+        lineage_idx: _lineage_idx,
+        chassis_id: _chassis_id,
+        sprite_asset: _proto_spr,
         alloy_id: _alloy_id,
         paint_id: _spec.paint_id,
         custom_paint_color: _spec.custom_paint_color,
@@ -5596,7 +5601,9 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         alloy_id: _alloy_id,
         alloy_req: _alloy_req,
         weight_class: _spec.weight_class,
-        sprite_asset: _spec.sprite_asset,
+        lineage_idx: _lineage_idx,
+        chassis_id: _chassis_id,
+        sprite_asset: _proto_spr,
         paint_id: _spec.paint_id,
         custom_paint_color: _spec.custom_paint_color,
         armor_rating: _final_armor,
@@ -5638,6 +5645,9 @@ mass_produce_certified_blueprint = function(_bp_idx) {
     var _copy_num = array_length(inventory.deployable_mechs) + 1;
     var _copy_name = _bp.name + " #" + string(_copy_num);
     var _b = _bp.bonuses;
+    var _copy_lin = variable_struct_exists(_bp, "lineage_idx") ? _bp.lineage_idx : 0;
+    var _copy_chid = variable_struct_exists(_bp, "chassis_id") ? _bp.chassis_id : "";
+    var _copy_spr = (variable_struct_exists(_bp, "sprite_asset") && !is_undefined(_bp.sprite_asset) && _bp.sprite_asset != -1 && sprite_exists(_bp.sprite_asset)) ? _bp.sprite_asset : spr_ms_pmc_aegis_visor;
     var _copy_mech = {
         id: "mech_mp_" + string(current_turn) + "_" + string(irandom(99999)),
         blueprint_id: _bp.id,
@@ -5645,7 +5655,9 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         name: _copy_name,
         class: _bp.weight_class,
         weight_class: _bp.weight_class,
-        sprite_asset: _bp.sprite_asset,
+        lineage_idx: _copy_lin,
+        chassis_id: _copy_chid,
+        sprite_asset: _copy_spr,
         alloy_id: _bp.alloy_id,
         paint_id: _bp.paint_id,
         custom_paint_color: _bp.custom_paint_color,
@@ -8174,7 +8186,7 @@ save_legacy_vault = function() {
                 scr_pilot_ensure_stats(_best_p);
                 _vault.veteran_mentor_pilot = {
                     id: variable_struct_get(_best_p, "id") ?? "mentor_vance",
-                    name: variable_struct_get(_best_p, "name") ?? "Commander Vance",
+                    name: variable_struct_get(_best_p, "name") ?? "Commander",
                     callsign: variable_struct_get(_best_p, "callsign") ?? "VANGUARD-1",
                     gunnery: _best_p.gunnery ?? 78,
                     reflex: _best_p.reflex ?? 76,
@@ -8352,7 +8364,7 @@ apply_ng_plus_legacy = function() {
     var _mentor = {
         id: "pilot_ng_mentor_" + string(ng_plus_generation),
         character_id: is_struct(_vp) ? (variable_struct_get(_vp, "id") ?? "pilot_ng_mentor") : "pilot_ng_mentor",
-        name: is_struct(_vp) ? ((variable_struct_get(_vp, "name") ?? "Commander Vance") + " [MENTOR]") : "Commander Vance [MENTOR]",
+        name: is_struct(_vp) ? ((variable_struct_get(_vp, "name") ?? "Commander") + " [MENTOR]") : "Commander [MENTOR]",
         callsign: is_struct(_vp) ? (variable_struct_get(_vp, "callsign") ?? "VANGUARD-1") : "VANGUARD-1",
         level: 2,
         unspent_stat_points: 0,

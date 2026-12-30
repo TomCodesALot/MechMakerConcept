@@ -259,7 +259,7 @@ function scr_research_get_tech_db() {
         unlocked_parts: [],
         bonus_stat: "melee_pen", bonus_val: 0.30,
         summary: "+30% Melee strike damage; ignores 50% of the target's physical armor.",
-        lore: "Superheated thermal edge reaching 3,000°C, melting through enemy armor plate like warm butter."
+        lore: "Superheated thermal edge reaching 3,000C, melting through enemy armor plate like warm butter."
     };
 
     _db[$ "tech_wpn_beam_saber"] = {
@@ -887,7 +887,7 @@ function scr_research_start(_tech_id, _slot_idx) {
 
     if (!scr_research_can_research(_tech_id)) {
         scr_audio_play_ui("cancel");
-        show_toast("CANNOT RESEARCH: Prerequisites not met or doctrine abandoned!", c_orange);
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("CANNOT RESEARCH: Prerequisites not met or doctrine abandoned!", c_orange);
         return false;
     }
 
@@ -897,7 +897,7 @@ function scr_research_start(_tech_id, _slot_idx) {
     // Check Credits
     if (obj_GameManager.funds < _tech.cost_cr) {
         scr_audio_play_ui("cancel");
-        show_toast("INSUFFICIENT FUNDS: Requires " + string(_tech.cost_cr) + " Cr!", c_red);
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS: Requires " + string(_tech.cost_cr) + " Cr!", c_red);
         return false;
     }
 
@@ -910,7 +910,7 @@ function scr_research_start(_tech_id, _slot_idx) {
         }
         if (!_has_alloy) {
             scr_audio_play_ui("cancel");
-            show_toast("MISSING MATERIAL: Requires " + string(_tech.alloy_amt) + "x " + _tech.alloy_id + "!", c_red);
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("MISSING MATERIAL: Requires " + string(_tech.alloy_amt) + "x " + _tech.alloy_id + "!", c_red);
             return false;
         }
         // Deduct alloy
@@ -956,7 +956,7 @@ function scr_research_start(_tech_id, _slot_idx) {
     scr_audio_play_ui("confirm");
     var _msg = "[R&D COMMENCED] Slot #" + string(_slot_idx + 1) + ": " + _tech.name;
     if (_boost > 0) _msg += " (* EUREKA -50% DURATION)";
-    show_toast(_msg, c_lime);
+    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_msg, c_lime);
     return true;
 }
 
@@ -982,7 +982,7 @@ function scr_research_cancel(_slot_idx) {
     _slot.total_turns = 0;
 
     scr_audio_play_ui("click");
-    show_toast("[R&D CANCELLED] Project halted. 50% funds refunded (" + string(_refund) + " Cr).", c_yellow);
+    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("[R&D CANCELLED] Project halted. 50% funds refunded (" + string(_refund) + " Cr).", c_yellow);
     return true;
 }
 
@@ -1029,12 +1029,12 @@ function scr_research_advance_turn() {
                         });
                     }
                     _sys.max_slots = _new_max;
-                    show_toast("* [EXPANSION] " + string(_new_max) + "th Research Slot Activated!", c_yellow);
+                    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* [EXPANSION] " + string(_new_max) + "th Research Slot Activated!", c_yellow);
                 }
 
                 // Audio & Notification
                 scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.0);
-                show_toast("* [TECH RESEARCHED] " + _t.name + " (" + _t.category + ") UNLOCKED!", c_lime);
+                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* [TECH RESEARCHED] " + _t.name + " (" + _t.category + ") UNLOCKED!", c_lime);
                 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_turn_events")) {
                     array_push(obj_GameManager.last_turn_events, "* [R&D MILESTONE] Completed breakthrough: " + _t.name + " (" + _t.summary + ")");
                 }

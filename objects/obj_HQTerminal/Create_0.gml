@@ -555,6 +555,7 @@ build_mg_weld_idx = 0;
 build_mg_weld_ring_r = 44.0;
 build_mg_weld_score = 0;
 build_mg_weld_flash = 0;
+build_mg_weld_cooldown = 0;
 build_mg_leg_charge = 0.0;
 build_mg_last_leg = -1;
 build_mg_gyro_hold = 0;
@@ -1070,6 +1071,7 @@ weld_start_calibration = function(_vidx) {
     build_mg_weld_ring_r = 44.0;
     build_mg_weld_score = 0;
     build_mg_weld_flash = 0;
+    build_mg_weld_cooldown = 0;
     // Stage 2: Hydraulic Gyro Balance
     build_mg_leg_charge = 25.0;
     build_mg_last_leg = -1;
@@ -1113,6 +1115,7 @@ weld_advance_stage = function(_rating) {
     if (build_mg_stage < 4) {
         build_mg_stage++;
         weld_timer = (build_mg_stage == 2) ? 540 : ((build_mg_stage == 1) ? 480 : 420);
+        build_mg_weld_cooldown = 0;
         build_mg_leg_charge = 25.0;
         build_mg_last_leg = -1;
         build_mg_gyro_hold = 0;
@@ -1149,14 +1152,22 @@ weld_complete_calibration = function(_perfect) {
     var _grade = (_tot_sc >= 8) ? "S" : ((_tot_sc >= 5) ? "A" : ((_tot_sc >= 3) ? "B" : "C"));
     var _built_name = "Prototype MS";
 
+    var _pending_spr = -1;
+    var _pending_col = -1;
+    var _commissioned_ok = false;
+
     if (!is_undefined(pending_unified_prototype)) {
+        _pending_spr = variable_struct_get(pending_unified_prototype, "sprite_asset") ?? -1;
+        _pending_col = variable_struct_get(pending_unified_prototype, "custom_paint_color") ?? -1;
         // Unified Mech Builder: First-Time Prototype Minigame locks Grade (C/B/A/S) & saves Certified Blueprint!
         var _bon_struct = { hp_pct: _hp_pct, move_bonus: _mv_b, acc_bonus: _acc_b, ap_bonus: _ap_b, dmg_pct: _dmg_pct };
-        if (obj_GameManager.commission_unified_prototype(pending_unified_prototype, _grade, (_grade == "S"), _bon_struct)) {
+        _commissioned_ok = obj_GameManager.commission_unified_prototype(pending_unified_prototype, _grade, (_grade == "S"), _bon_struct);
+        if (_commissioned_ok) {
             _built_name = pending_unified_prototype.name + " [" + _grade + "]";
         }
         pending_unified_prototype = undefined;
     } else if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
+        _commissioned_ok = true;
         if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
             var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
             if (is_struct(_last_m)) {
@@ -1185,9 +1196,9 @@ weld_complete_calibration = function(_perfect) {
     var _final_acc  = 84 + _acc_b;
     var _al_name    = "Vanguard Composite";
     var _al_trait   = "Standard Alloy";
-    var _m_spr      = spr_ms_pmc_aegis_visor;
-    var _m_col      = c_white;
-    if (array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+    var _m_spr      = (_pending_spr != -1 && sprite_exists(_pending_spr)) ? _pending_spr : spr_ms_pmc_aegis_visor;
+    var _m_col      = (_pending_col != -1) ? _pending_col : c_white;
+    if (_commissioned_ok && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
         var _fm_last = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
         if (is_struct(_fm_last)) {
             _final_hull = max(450, floor((variable_struct_get(_fm_last, "armor_rating") ?? 1000) * 0.55 * (1.0 + _hp_pct / 100.0)));
@@ -1204,7 +1215,7 @@ weld_complete_calibration = function(_perfect) {
                 var _acat = variable_struct_get(obj_GameManager.alloy_catalog, _faid);
                 _al_name = variable_struct_get(_acat, "name") ?? _faid;
                 _al_trait = variable_struct_get(_acat, "trait_name") ?? "Custom Sintered";
-                if (_cand_c == -1 && variable_struct_exists(_acat, "color")) _m_col = _acat.color;
+                if (_cand_c == -1 && _pending_col == -1 && variable_struct_exists(_acat, "color")) _m_col = _acat.color;
             }
         }
     }

@@ -235,6 +235,14 @@ if (keyboard_check_pressed(vk_f8) && !(variable_instance_exists(id, "pmc_callsig
 
 // Thermal Quench / Drill / Centrifuge Timing Minigame Tick
 if (quench_active) {
+    var _q_esc = keyboard_check_pressed(vk_escape);
+    if (_q_esc) {
+        quench_active = false;
+        crucible_repeat_queue = 0;
+        show_toast("CRUCIBLE QUENCH CANCELLED", c_orange);
+        scr_audio_play_ui("cancel");
+        exit;
+    }
     var _q_spd = (quench_mode == "DRILL") ? 0.022 : ((quench_mode == "CENTRIFUGE") ? 0.030 : (crucible_overclock_enabled ? 0.038 : 0.026));
     quench_cursor += quench_dir * _q_spd;
     if (quench_cursor >= 1.0) { quench_cursor = 1.0; quench_dir = -1; }
@@ -249,48 +257,75 @@ if (quench_active) {
 if (weld_active) {
     if (build_mg_fb_timer > 0) build_mg_fb_timer--;
     if (build_mg_pop_scale > 0.0) build_mg_pop_scale = max(0.0, build_mg_pop_scale - 0.10);
+    var _w_esc = keyboard_check_pressed(vk_escape);
+    if (_w_esc) {
+        if (build_mg_stage < 5) {
+            weld_active = false;
+            pending_unified_prototype = undefined;
+            build_mg_react_charging = false;
+            show_toast("PROTOTYPE CALIBRATION ABORTED (NO RESOURCES SPENT)", c_orange);
+            scr_audio_play_ui("cancel");
+            exit;
+        } else {
+            weld_active = false;
+            pending_unified_prototype = undefined;
+            scr_audio_play_ui("confirm");
+            exit;
+        }
+    }
 }
 if (weld_active && build_mg_stage < 5) {
     weld_timer--;
     if (build_mg_stage == 0) {
-        // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams ([SPACE] or Click in Gold Ring!)
+        // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams ([SPACE] or Click in Card!)
         if (build_mg_weld_flash > 0) build_mg_weld_flash--;
         var _wpx_arr = [600, 640, 680, 640];
         var _wpy_arr = [335, 355, 335, 395];
         var _w_ci = clamp(build_mg_weld_idx, 0, 3);
         var _wpx = _wpx_arr[_w_ci];
         var _wpy = _wpy_arr[_w_ci];
-        var _ring_spd = 0.72 + build_mg_weld_idx * 0.14;
-        build_mg_weld_ring_r -= _ring_spd;
-        if (build_mg_weld_ring_r < 6.0) {
-            // Missed timing window -> resets ring with penalty
+        if (build_mg_weld_cooldown > 0) {
+            build_mg_weld_cooldown--;
             build_mg_weld_ring_r = 44.0;
-            build_mg_trigger_feedback("TIMING MISSED!", c_red, _wpx, _wpy, 0.8);
-            scr_audio_play_ui("cancel");
-            if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.55, 0.05);
-        }
-        if (keyboard_check_pressed(vk_space)) {
-            if (build_mg_weld_ring_r >= 12.0 && build_mg_weld_ring_r <= 22.0) {
-                build_mg_weld_score += 2;
-                build_mg_weld_flash = 12;
-                build_mg_trigger_feedback("PERFECT WELD! +2", make_color_rgb(255, 215, 65), _wpx, _wpy, 1.0);
-                scr_audio_play_sfx(snd_plasma_weld, 0.90, 0.06, 1.15);
-                if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.72, 0.04);
-            } else if (build_mg_weld_ring_r >= 8.0 && build_mg_weld_ring_r <= 28.0) {
-                build_mg_weld_score += 1;
-                build_mg_weld_flash = 6;
-                build_mg_trigger_feedback("GOOD WELD +1", c_aqua, _wpx, _wpy, 0.65);
-                scr_audio_play_sfx(snd_plasma_weld, 0.70, 0.08, 0.92);
-            } else {
-                build_mg_trigger_feedback("MISSED WELD!", c_red, _wpx, _wpy, 0.85);
+        } else {
+            var _ring_spd = 0.72 + build_mg_weld_idx * 0.14;
+            build_mg_weld_ring_r -= _ring_spd;
+            if (build_mg_weld_ring_r < 6.0) {
+                // Missed timing window -> resets ring with penalty
+                build_mg_weld_ring_r = 44.0;
+                build_mg_trigger_feedback("TIMING MISSED!", c_red, _wpx, _wpy, 0.8);
                 scr_audio_play_ui("cancel");
-                if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05);
+                if (audio_exists(snd_alarm_critical)) scr_audio_play_sfx(snd_alarm_critical, 0.55, 0.05);
             }
-            weld_points[build_mg_weld_idx] = true;
-            build_mg_weld_idx++;
-            build_mg_weld_ring_r = 44.0;
-            if (build_mg_weld_idx >= 4) {
-                weld_advance_stage((build_mg_weld_score >= 7) ? 2 : ((build_mg_weld_score >= 4) ? 1 : 0));
+            var _w1_mx = device_mouse_x_to_gui(0);
+            var _w1_my = device_mouse_y_to_gui(0);
+            var _w1_click = (mouse_check_button_pressed(mb_left)
+                && point_in_rectangle(_w1_mx, _w1_my, 316, 228, 964, 514)
+                && !point_in_rectangle(_w1_mx, _w1_my, 870, 144, 968, 168));
+            if ((keyboard_check_pressed(vk_space) || _w1_click) && build_mg_weld_cooldown <= 0 && build_mg_weld_idx < 4) {
+                if (build_mg_weld_ring_r >= 12.0 && build_mg_weld_ring_r <= 22.0) {
+                    build_mg_weld_score += 2;
+                    build_mg_weld_flash = 12;
+                    build_mg_trigger_feedback("PERFECT WELD! +2", make_color_rgb(255, 215, 65), _wpx, _wpy, 1.0);
+                    scr_audio_play_sfx(snd_plasma_weld, 0.90, 0.06, 1.15);
+                    if (audio_exists(snd_ui_confirm)) scr_audio_play_sfx(snd_ui_confirm, 0.72, 0.04);
+                } else if (build_mg_weld_ring_r >= 8.0 && build_mg_weld_ring_r <= 28.0) {
+                    build_mg_weld_score += 1;
+                    build_mg_weld_flash = 6;
+                    build_mg_trigger_feedback("GOOD WELD +1", c_aqua, _wpx, _wpy, 0.65);
+                    scr_audio_play_sfx(snd_plasma_weld, 0.70, 0.08, 0.92);
+                } else {
+                    build_mg_trigger_feedback("MISSED WELD!", c_red, _wpx, _wpy, 0.85);
+                    scr_audio_play_ui("cancel");
+                    if (audio_exists(snd_impact_armor)) scr_audio_play_sfx(snd_impact_armor, 0.65, 0.05);
+                }
+                weld_points[build_mg_weld_idx] = true;
+                build_mg_weld_idx++;
+                build_mg_weld_ring_r = 44.0;
+                build_mg_weld_cooldown = 10;
+                if (build_mg_weld_idx >= 4) {
+                    weld_advance_stage((build_mg_weld_score >= 7) ? 2 : ((build_mg_weld_score >= 4) ? 1 : 0));
+                }
             }
         }
     } else if (build_mg_stage == 1) {
@@ -500,6 +535,8 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || _game_over_open
     || showing_victory_modal
     || showing_retire_modal
+    || weld_active
+    || quench_active
     || (!title_screen_active && (show_commander_modal || intro_active)));
 
 if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
@@ -670,6 +707,26 @@ if (keyboard_check_pressed(vk_escape)) {
         rival_dossier_wire_active = false;
         scr_audio_play_ui("cancel");
         _esc_handled = true;
+    } else if (weld_active || quench_active) {
+        if (quench_active) {
+            quench_active = false;
+            crucible_repeat_queue = 0;
+            show_toast("CRUCIBLE QUENCH CANCELLED", c_orange);
+            scr_audio_play_ui("cancel");
+        } else if (weld_active) {
+            if (build_mg_stage < 5) {
+                weld_active = false;
+                pending_unified_prototype = undefined;
+                build_mg_react_charging = false;
+                show_toast("PROTOTYPE CALIBRATION ABORTED (NO RESOURCES SPENT)", c_orange);
+                scr_audio_play_ui("cancel");
+            } else {
+                weld_active = false;
+                pending_unified_prototype = undefined;
+                scr_audio_play_ui("confirm");
+            }
+        }
+        _esc_handled = true;
     } else {
         active_tutorial_modal = "";
         show_turn_briefing_modal = false;
@@ -714,6 +771,8 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || _game_over_open
     || showing_victory_modal
     || showing_retire_modal
+    || weld_active
+    || quench_active
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)));
 if (!_hq_modal_blocked) {

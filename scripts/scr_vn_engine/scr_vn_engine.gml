@@ -1028,7 +1028,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Solar War Crisis",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[THEATER WAR]",
                 emotion: "NORMAL",
@@ -1126,7 +1126,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Cybernetic Schism",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[THARSIS CRYPT]",
                 emotion: "NORMAL",
@@ -1223,7 +1223,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Asteroid Corridor War",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[JOVIAN CORRIDOR]",
                 emotion: "NORMAL",
@@ -1334,7 +1334,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Armistice Protocol",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[GENEVA ACCORD]",
                 emotion: "NORMAL",
@@ -1425,7 +1425,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Data Armistice",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[FIBER ACCORD]",
                 emotion: "NORMAL",
@@ -1488,7 +1488,7 @@ function scr_vn_init() {
                 title: "Flagship Procurement Deck",
                 faction: "Strategic Exchange",
                 faction_badge: "[CONTRACT PROPOSAL]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 emotion: "NORMAL",
                 text: "The Coalition offers 150,000 Credits and heavy ballistic armor licensing for 35 units of Refined Tungsten. How do you respond?",
                 choices: [
@@ -1646,7 +1646,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Corporate Counter-Strike",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[TENDER DUEL]",
                 emotion: "NORMAL",
@@ -1737,7 +1737,7 @@ function scr_vn_init() {
                 title: "PMC Vanguard Command",
                 faction: "Hyperion Interception",
                 faction_badge: "[DECISION POINT]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[BLACK OPS]",
                 emotion: "NORMAL",
@@ -1830,7 +1830,7 @@ function scr_vn_init() {
                 title: "Detention Command",
                 faction: "POW Triage Protocol",
                 faction_badge: "[TRIAGE DECISION]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[PRISONER CELL]",
                 emotion: "NORMAL",
@@ -1935,7 +1935,7 @@ function scr_vn_init() {
                 title: "Commander's Counsel",
                 faction: "Crew Bond Decision",
                 faction_badge: "[BOND COUNSEL]",
-                portrait: spr_portrait_commander_male,
+                portrait: spr_portrait_commander_silhouette,
                 emotion: "NORMAL",
                 text: "Your guidance will shape Lt. Vance's combat philosophy and unlock a unique Squadron Synergy Perk.",
                 choices: [
@@ -2759,7 +2759,7 @@ function scr_vn_start_dynamic_audience(_faction_id) {
     var _standing = 0;
     var _ai_state = "PEACE";
     var _f_name = "Faction Command";
-    var _speaker = "Diplomatic Attaché";
+    var _speaker = "Diplomatic Attache";
     var _title = "Liaison Officer";
     var _portrait = spr_portrait_commander_male;
     var _badge = "[DIPLOMACY]";
