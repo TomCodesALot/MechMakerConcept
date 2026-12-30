@@ -1281,6 +1281,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_aether_entry_flight",
+        "path": "sprites/spr_ms_aether_entry_flight/spr_ms_aether_entry_flight.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_aether_fire_beam",
         "path": "sprites/spr_ms_aether_fire_beam/spr_ms_aether_fire_beam.yy"
       }
@@ -1703,6 +1709,12 @@
       "id": {
         "name": "spr_ms_ironclad_destroyed",
         "path": "sprites/spr_ms_ironclad_destroyed/spr_ms_ironclad_destroyed.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ironclad_entry_charge",
+        "path": "sprites/spr_ms_ironclad_entry_charge/spr_ms_ironclad_entry_charge.yy"
       }
     },
     {
