@@ -20,7 +20,7 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
             target_pressure: _opt_pressure,
             traits: [],
             primary_trait: "UNSTABLE SLAG",
-            field_verdict: "Unusable foundry slag.",
+            field_verdict: "Unusable foundry slag (0% Combat Rating -- re-smelt required).",
             crystal_type: "BCC",
             dopant_id: "",
             dopant_key: "",
@@ -128,8 +128,26 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         _sum_conduct += _cond * _fraction;
     }
 
-    // Thermal & Compaction Multipliers
-    var _press_factor = clamp(_opt_pressure / 8000.0, 0.0, 1.4);
+    // Thermal, Compaction & Recipe Pressure-Band Targets
+    var _tgt_win = scr_alloy_get_target_window(_input_struct);
+    var _tgt_p_opt = _tgt_win.p_opt;
+    var _tgt_band = (_tgt_p_opt < 1000) ? "VAC" : ((_tgt_p_opt <= 2600) ? "MID" : "HIGH");
+    var _p_band = (_opt_pressure < 800) ? "VAC" : ((_opt_pressure <= 2400) ? "MID" : ((_opt_pressure > 3200) ? "HIGH" : "TRANSITION"));
+    var _overpressured = ((_opt_pressure > 4000 && (_tgt_band == "VAC" || _tgt_band == "MID")) || (_opt_pressure > _tgt_win.p_max + 400));
+
+    // Classify Dominant Metal Archetype
+    var _dom_low = string_lower(_dominant_key);
+    var _dom_class = "STANDARD";
+    if (string_pos("tungsten", _dom_low) > 0 || string_pos("_w", _dom_low) > 0 || string_pos("os", _dom_low) > 0 || string_pos("ir", _dom_low) > 0) {
+        _dom_class = "HEAVY";
+    } else if (string_pos("ti", _dom_low) > 0 || string_pos("titanium", _dom_low) > 0 || string_pos("carbon", _dom_low) > 0 || string_pos("silica", _dom_low) > 0 || string_pos("graphene", _dom_low) > 0 || string_pos("_c", _dom_low) > 0) {
+        _dom_class = "LIGHT_STEALTH";
+    } else if (string_pos("tritium", _dom_low) > 0 || string_pos("deuterium", _dom_low) > 0 || string_pos("flux", _dom_low) > 0 || string_pos("_y", _dom_low) > 0 || string_pos("_nd", _dom_low) > 0 || string_pos("_th", _dom_low) > 0 || string_pos("_u", _dom_low) > 0) {
+        _dom_class = "ENERGY_FLUX";
+    }
+
+    // Pressure factor rewards matching target band rather than blind >4000 PSI
+    var _press_factor = clamp(_opt_pressure / 4500.0, 0.0, 1.15);
     var _heat_factor = clamp((_opt_temp - 1200) / 3500.0, 0.0, 1.5);
 
     // Failure Boundary Checks
@@ -147,38 +165,100 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         _failure_reason = "SLAG BURNOUT: Superheated core boiled off structural crystalline matrices.";
     }
 
-    // Final Derived Properties
-    var _armor_rating = floor((_sum_tensile * (1.0 + _press_factor * 0.35)) * (_is_failure ? 0.25 : 1.0));
+    // Final Derived Properties (Baseline before Pressure-Band + Metal + Quench specialization)
+    var _armor_rating = floor((_sum_tensile * (1.0 + _press_factor * 0.25)) * (_is_failure ? 0.25 : 1.0));
     var _thermal_dissip = clamp(_sum_conduct * 0.32 * (_is_failure ? 0.3 : 1.0), 10.0, 95.0);
     var _density_mod = _sum_density;
-    var _supercon = clamp((_volatile_ratio * 1.5 + _flux_ratio * 2.0) * (_opt_pressure / 6000.0), 0.0, 2.5);
+    var _supercon = clamp((_volatile_ratio * 1.4 + _flux_ratio * 1.9) * clamp(_opt_pressure / 3200.0, 0.35, 1.15), 0.0, 2.5);
     var _radar_stealth = clamp(_carbon_ratio * 0.45, 0.0, 0.50);
+
+    // Pressure-Band + Dominant Metal Specialization (VAC <800 vs MID 1200-2400 vs HIGH >3200)
+    if (_p_band == "VAC") {
+        // Vacuum sintering preserves porous nanomesh: ultra-low density & stealth, lower raw armor HP
+        _density_mod = max(1.1, _density_mod * 0.76);
+        _radar_stealth = clamp(_radar_stealth + 0.16, 0.0, 0.55);
+        if (_dom_class == "LIGHT_STEALTH") {
+            _density_mod = max(1.1, _density_mod * 0.82);
+            _radar_stealth = clamp(_radar_stealth + 0.12, 0.0, 0.55);
+            _armor_rating = floor(_armor_rating * 0.82);
+        } else if (_dom_class == "ENERGY_FLUX") {
+            _thermal_dissip = _thermal_dissip * 1.10;
+            _supercon = clamp(_supercon + 0.15, 0.0, 2.5);
+        } else if (_dom_class == "HEAVY") {
+            _armor_rating = floor(_armor_rating * 0.90);
+        }
+    } else if (_p_band == "MID") {
+        // Mid-pressure grain alignment: sharp Thermal/Beam Superconductor vs Tempered Composite split
+        if (_dom_class == "ENERGY_FLUX") {
+            _thermal_dissip = _thermal_dissip * 1.24;
+            _supercon = clamp(_supercon + 0.30, 0.0, 2.5);
+            _armor_rating = floor(_armor_rating * 0.92);
+        } else if (_dom_class == "HEAVY") {
+            _armor_rating = floor(_armor_rating * 1.12);
+            _thermal_dissip = _thermal_dissip * 1.08;
+            _density_mod = _density_mod * 0.96;
+        } else if (_dom_class == "LIGHT_STEALTH") {
+            _density_mod = max(1.2, _density_mod * 0.90);
+            _radar_stealth = clamp(_radar_stealth + 0.08, 0.0, 0.55);
+            _thermal_dissip = _thermal_dissip * 1.12;
+        }
+    } else if (_p_band == "HIGH") {
+        // High-pressure compaction (>3200 PSI): Heavy Bastion Armor or High-Field Superconductor; crushes stealth
+        _radar_stealth = clamp(_radar_stealth * 0.45, 0.0, 0.25);
+        if (_dom_class == "HEAVY") {
+            _armor_rating = floor(_armor_rating * 1.28);
+            _density_mod = _density_mod * 1.22;
+            _supercon = _supercon * 0.80;
+        } else if (_dom_class == "ENERGY_FLUX") {
+            _supercon = clamp(_supercon + 0.55, 0.0, 2.5);
+            _thermal_dissip = _thermal_dissip * 1.22;
+            _armor_rating = floor(_armor_rating * 0.88);
+        } else if (_dom_class == "LIGHT_STEALTH") {
+            _armor_rating = floor(_armor_rating * 1.15);
+            _density_mod = _density_mod * 1.30;
+        }
+    }
+
+    // Penalize Overpressure Lattice Collapse (prevents >4000 PSI exploit on VAC/MID recipes)
+    if (_overpressured) {
+        if (_tgt_band == "VAC") {
+            _armor_rating = floor(_armor_rating * 0.72);
+            _density_mod = _density_mod * 1.45;
+            _radar_stealth = clamp(_radar_stealth * 0.35, 0.0, 0.20);
+        } else {
+            _armor_rating = floor(_armor_rating * 0.80);
+            _thermal_dissip = _thermal_dissip * 0.82;
+            _supercon = _supercon * 0.70;
+        }
+    }
 
     // Apply 4 Primary Quench Bath Modifiers (Oil / Cryo-LN2 / Plasma-Anneal / Magnetic-Pulse)
     var _trait_name = "Kinetic Hardened";
     var _m_tag = "OIL";
     if (_method_id == "MAGNETIC_PULSE" || _method_id == "VACUUM_INDUCTION") {
-        _armor_rating = floor(_armor_rating * 1.18);
-        _thermal_dissip = _thermal_dissip * 1.12;
-        _supercon = clamp(_supercon + 0.25, 0.0, 2.5);
-        _radar_stealth = clamp(_radar_stealth + 0.18, 0.0, 0.55);
+        _armor_rating = floor(_armor_rating * 1.12);
+        _thermal_dissip = _thermal_dissip * 1.10;
+        _supercon = clamp(_supercon + 0.22, 0.0, 2.5);
+        _radar_stealth = clamp(_radar_stealth + ((_p_band == "VAC") ? 0.14 : 0.08), 0.0, 0.55);
         _trait_name = "Magnetic Aligned";
         _m_tag = "MAG";
     } else if (_method_id == "PLASMA_ANNEAL" || _method_id == "PLASMA_SINTERING") {
-        _thermal_dissip = _thermal_dissip * 1.32;
-        _supercon = clamp(_supercon + 0.22, 0.0, 2.5);
+        _thermal_dissip = _thermal_dissip * 1.34;
+        _supercon = clamp(_supercon + 0.32, 0.0, 2.5);
+        _armor_rating = floor(_armor_rating * 0.94);
         _trait_name = "Plasma Annealed";
         _m_tag = "PLS";
     } else if (_method_id == "CRYO_LN2" || _method_id == "CRYO_QUENCH") {
-        _density_mod = max(1.2, _density_mod * 0.80);
-        _supercon = clamp(_supercon + 0.35, 0.0, 2.5);
-        _radar_stealth = clamp(_radar_stealth + 0.08, 0.0, 0.55);
+        _density_mod = max(1.1, _density_mod * 0.78);
+        _supercon = clamp(_supercon + 0.36, 0.0, 2.5);
+        _radar_stealth = clamp(_radar_stealth + ((_p_band == "VAC") ? 0.10 : 0.06), 0.0, 0.55);
         _trait_name = "Cryo-Crystalline";
         _m_tag = "CRY";
     } else {
         // OIL_QUENCH / ARC_SMELT
-        _armor_rating = floor(_armor_rating * 1.20);
-        _density_mod += 0.6;
+        _armor_rating = floor(_armor_rating * 1.24);
+        _density_mod += 0.8;
+        if (_p_band == "VAC") _radar_stealth = clamp(_radar_stealth * 0.75, 0.0, 0.55);
         _trait_name = "Oil-Hardened";
         _m_tag = "OIL";
     }
@@ -246,12 +326,13 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     if (array_length(_traits) == 0 && !_is_failure) array_push(_traits, "KINETIC_HARDENED");
 
     var _prim_trait = (array_length(_traits) > 0) ? _traits[0] : "UNSTABLE_SLAG";
-    var _f_verdict = "Balanced composite armor plating.";
-    if (_prim_trait == "KINETIC_RICOCHET") _f_verdict = "Deflects 120mm tank shells (+25% Ricochet)!";
-    else if (_prim_trait == "FEATHERWEIGHT_VERNIER") _f_verdict = "+1 Move & +12% Evade - outpaces assault gunships!";
-    else if (_prim_trait == "BEAM_AMPLIFIER") _f_verdict = "+20% Beam/Energy DMG & Live-Fire punch!";
-    else if (_prim_trait == "THERMAL_SINK") _f_verdict = "+25 Max Heat & rapid venting under siege!";
-    else if (_prim_trait == "STEALTH_RAM") _f_verdict = "-15% Enemy Lock-On Hit Chance!";
+    var _f_verdict = "+10% Kinetic Armor HP & +5% Structural Durability in Combat";
+    if (_is_failure) _f_verdict = "Unusable foundry slag (0% Combat Rating -- re-smelt required).";
+    else if (_prim_trait == "KINETIC_RICOCHET") _f_verdict = "+25% Ballistic Ricochet Chance & +15% Kinetic Armor HP in Combat";
+    else if (_prim_trait == "FEATHERWEIGHT_VERNIER") _f_verdict = "+1 Move Range & +12% Evasion in Combat";
+    else if (_prim_trait == "BEAM_AMPLIFIER") _f_verdict = "+20% Beam/Energy Weapon DMG in Combat & +15 Trial Firepower";
+    else if (_prim_trait == "THERMAL_SINK") _f_verdict = "+25 Max Heat Cap & +20% Faster Cooling per Turn";
+    else if (_prim_trait == "STEALTH_RAM") _f_verdict = "-15% Enemy Hit Chance & +10% Ambush Evasion in Combat";
 
     // Crystal Lattice Geometry Type for Live Isometric Preview
     var _cryst = "BCC";
@@ -299,10 +380,18 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     }
     if (_dop_clean != "") _form_str += "+ 1x " + string_upper(_dop_clean);
 
+    // Specialization-based Tiering (rewards Heavy Armor, Featherweight/Stealth, or Beam/Thermal equally; blocks >4000 PSI exploit on VAC/MID recipes)
+    var _armor_score = _armor_rating / 360.0;
+    var _stealth_score = (_radar_stealth / 0.10) + max(0.0, (5.5 - _density_mod) * 0.85);
+    var _energy_score = (_supercon / 0.42) + (_thermal_dissip / 22.0);
+    var _best_score = max(_armor_score, _stealth_score, _energy_score);
+    var _calc_tier = _is_failure ? 1 : clamp(floor(_best_score) + 1, 1, 5);
+    if (_overpressured) _calc_tier = min(_calc_tier, 3);
+
     return {
         name: _alloy_name,
         code: _code,
-        tier: clamp(floor(_armor_rating / 350) + 1, 1, 5),
+        tier: _calc_tier,
         armor_hp: _armor_rating,
         thermal_rate: _thermal_dissip,
         density_g_cm3: _density_mod,

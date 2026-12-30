@@ -4024,6 +4024,8 @@ if (active_tab == 0) {
         var _tgt_bonus = "Combinatorial Material Exploration";
         var _tgt_purity = 95;
         var _is_known_tgt = false;
+        var _is_starter_preview = false;
+        var _starter_undisc = !(variable_instance_exists(id, "discovered_master_alloys") && variable_struct_exists(discovered_master_alloys, "alloy_vanguard_comp"));
 
         if (crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 && crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
             _tgt_name = "VANGUARD COMPOSITE ARMOR"; _tgt_tier = "TIER 1";
@@ -4059,6 +4061,14 @@ if (active_tab == 0) {
             _tgt_bonus = "+45% Railgun Velocity & Shield Pierce"; _tgt_purity = 98; _is_known_tgt = true;
         }
 
+        var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+        if (!_is_known_tgt && _batch_tot == 0 && _starter_undisc) {
+            _tgt_name = "VANGUARD COMPOSITE (STARTER)"; _tgt_tier = "TIER 1";
+            _tgt_t_min = 2200; _tgt_t_max = 2500; _tgt_p_min = 0; _tgt_p_max = 1200;
+            _tgt_bonus = "+30% Kinetic Defense Plating"; _tgt_purity = 99;
+            _is_known_tgt = true;
+            _is_starter_preview = true;
+        }
         var _pw_tgt = scr_alloy_get_target_window(crucible_batch);
         if (!_is_known_tgt) {
             _tgt_t_min = _pw_tgt.t_min;
@@ -4070,7 +4080,7 @@ if (active_tab == 0) {
         var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
         var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
         var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
-        var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+        var _show_tgt_brackets = (_is_known_tgt || (_batch_tot > 0 && _ft_lv >= 4));
 
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;
@@ -4253,7 +4263,7 @@ if (active_tab == 0) {
         draw_set_color(_temp_col);
         draw_text(_gauge_x, _gauge_y + 18, string(floor(crucible_temp_c)) + " C  [OP RANGE: 1700 - 4950 C]");
         scr_draw_snes_gauge(_gauge_x, _gauge_y + 38, _gw_w, 16, crucible_temp_c, 5000.0, _temp_col, -1, 6);
-        if (_batch_tot > 0 && (_ft_lv >= 4 || _is_known_tgt)) {
+        if (_show_tgt_brackets) {
             var _tx0 = _gauge_x + floor(_gw_w * clamp(_tgt_t_min / 5000.0, 0.0, 1.0));
             var _tx1 = _gauge_x + floor(_gw_w * clamp(_tgt_t_max / 5000.0, 0.0, 1.0));
             draw_set_alpha(0.30);
@@ -4273,7 +4283,7 @@ if (active_tab == 0) {
         draw_set_color(_psi_col);
         draw_text(_gauge_x, _gauge_y + 82, string(floor(crucible_pressure_psi)) + " PSI  [VAC <800 | COMP >4000]");
         scr_draw_snes_gauge(_gauge_x, _gauge_y + 102, _gw_w, 16, crucible_pressure_psi, 10000.0, _psi_col, -1, 6);
-        if (_batch_tot > 0 && (_ft_lv >= 4 || _is_known_tgt)) {
+        if (_show_tgt_brackets) {
             var _px0 = _gauge_x + floor(_gw_w * clamp(_tgt_p_min / 10000.0, 0.0, 1.0));
             var _px1 = _gauge_x + floor(_gw_w * clamp(_tgt_p_max / 10000.0, 0.0, 1.0));
             draw_set_alpha(0.30);
@@ -4343,9 +4353,17 @@ if (active_tab == 0) {
         draw_text_transformed(_p1_x + 18, _act_y + 10, "+800 PSI", 0.88, 0.88, 0);
 
         // - VENT PRESSURE
+        if (!variable_instance_exists(id, "crucible_vent_count")) crucible_vent_count = 0;
         var _v1_x = _p1_x + _abw + 10;
         var _v1_hov = (_mx >= _v1_x && _mx <= _v1_x + _abw && _my >= _act_y && _my <= _act_y + _abh);
-        if (_v1_hov && _click) crucible_vent();
+        if (_v1_hov && _click) {
+            crucible_vent();
+            crucible_temp_c = max(25.0, crucible_temp_c - 300.0);
+            chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+            crucible_vent_count += 1;
+            refinery_purity_mult = max(0.50, refinery_purity_mult - 0.08);
+            show_toast("VENTED: -800 PSI, -300C, -45% VOL | -8% PURITY (" + string(round(refinery_purity_mult * 100)) + "%)", make_color_rgb(120, 225, 255));
+        }
         draw_set_color(_v1_hov ? make_color_rgb(25, 75, 70) : make_color_rgb(14, 38, 35));
         draw_rectangle(_v1_x, _act_y, _v1_x + _abw, _act_y + _abh, false);
         draw_set_color(make_color_rgb(60, 220, 200));
@@ -4398,7 +4416,6 @@ if (active_tab == 0) {
         }
 
         // Action: Purge & Execute Synthesis / Thermal Quench Minigame
-        var _starter_undisc = !(variable_instance_exists(id, "discovered_master_alloys") && variable_struct_exists(discovered_master_alloys, "alloy_vanguard_comp"));
         if (_starter_undisc) {
             draw_set_color(make_color_rgb(255, 220, 100));
             draw_text_transformed(_win_x, _hop_y + 96, "STARTER RECIPE (Vanguard Composite): 2W + 1C  |  2200-2500C, <1200 PSI", 0.72, 0.72, 0);
@@ -4723,15 +4740,23 @@ if (active_tab == 0) {
 
             var _cur_hex = scr_alloy_get_hex(crucible_batch);
 
-            // Target Alloy Header & Classification (auto-scaled so long names never overflow plaque)
+            // Target Alloy Header & Classification + [TARGET: ...] Discovery Badge
             var _tgt_hdr = _tgt_name + " [" + _tgt_tier + "]";
             draw_set_color(make_color_rgb(255, 215, 80));
-            draw_text_transformed(_met_x + 150, _bw_y + 34, _tgt_hdr, min(0.84, (_met_w - 172) / max(1, string_width(_tgt_hdr))), 0.84, 0);
+            draw_text_transformed(_met_x + 150, _bw_y + 34, _tgt_hdr, min(0.84, (_met_w - 316) / max(1, string_width(_tgt_hdr))), 0.84, 0);
+
+            var _tgt_badge = _is_starter_preview ? "[TARGET: STARTER]" : ((_batch_tot <= 0) ? "[TARGET: STANDBY]" : (_is_known_tgt ? "[TARGET: MASTER]" : "[TARGET: PROCEDURAL]"));
+            var _tgt_bcol = _is_starter_preview ? make_color_rgb(255, 210, 80) : ((_batch_tot <= 0) ? make_color_rgb(130, 155, 185) : (_is_known_tgt ? make_color_rgb(95, 235, 255) : make_color_rgb(135, 245, 175)));
+            draw_set_color(_tgt_bcol);
+            draw_text_transformed(_met_x + _met_w - 156, _bw_y + 35, _tgt_badge, min(0.68, 134 / max(1, string_width(_tgt_badge))), 0.68, 0);
 
             // Unified 5-Tier Sensor Readout: Lv.0 Blind | Lv.1-3 Directional Hints | Lv.4-5 Exact Optimal Windows!
             var _stat_t_str = "";
             var _stat_p_str = "";
-            if (_batch_tot <= 0) {
+            if (_is_starter_preview) {
+                _stat_t_str = _temp_ok ? ("[TEMP: OPTIMAL " + string(floor(crucible_temp_c)) + "C]") : ("[STARTER: " + string(_tgt_t_min) + "-" + string(_tgt_t_max) + "C]");
+                _stat_p_str = _psi_ok ? "[PRESS: OPTIMAL]" : ("[STARTER: <" + string(_tgt_p_max) + " PSI]");
+            } else if (_batch_tot <= 0) {
                 _stat_t_str = "[TEMP: LOAD ORE FIRST]";
                 _stat_p_str = "[PRESS: STANDBY]";
             } else if (_ft_lv == 0 && !_is_known_tgt) {
@@ -6960,6 +6985,12 @@ else if (active_tab == 1) {
             // -----------------------------------------------------------------
             scr_draw_snes_panel(_c2_x, _ub_y, _c2_w, _ub_h, "2. LIVE PREVIEW & CERTIFIED BLUEPRINTS", make_color_rgb(255, 210, 70), false, 0.04);
 
+            if (!variable_instance_exists(id, "selected_certified_bp_idx")) selected_certified_bp_idx = -1;
+            var _cbps = variable_instance_exists(_gm, "certified_blueprints") ? _gm.certified_blueprints : [];
+            if (selected_certified_bp_idx >= array_length(_cbps)) selected_certified_bp_idx = -1;
+            var _bp_prev_active = (selected_certified_bp_idx >= 0 && selected_certified_bp_idx < array_length(_cbps));
+            var _sel_bp = _bp_prev_active ? _cbps[selected_certified_bp_idx] : undefined;
+
             var _af_item = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
             var _ap_item = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
             var _al_col_raw = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
@@ -6971,7 +7002,7 @@ else if (active_tab == 1) {
             var _vp_h = 250;
             draw_set_color(make_color_rgb(8, 12, 18));
             draw_rectangle(_vp_x, _vp_y, _vp_x + _vp_w, _vp_y + _vp_h, false);
-            draw_set_color(make_color_rgb(40, 75, 115));
+            draw_set_color(_bp_prev_active ? make_color_rgb(95, 225, 255) : make_color_rgb(40, 75, 115));
             draw_rectangle(_vp_x, _vp_y, _vp_x + _vp_w, _vp_y + _vp_h, true);
 
             // Subtle Blueprint Grid
@@ -6979,30 +7010,65 @@ else if (active_tab == 1) {
             for (var gx = _vp_x + 24; gx < _vp_x + _vp_w; gx += 32) draw_line(gx, _vp_y, gx, _vp_y + _vp_h);
             for (var gy = _vp_y + 24; gy < _vp_y + _vp_h; gy += 32) draw_line(_vp_x, gy, _vp_x + _vp_w, gy);
 
-            draw_set_color(make_color_rgb(120, 200, 245));
-            var _vp_hdr = _wclass + " | " + _af_item.name + " | " + _ap_item.name;
-            var _vph_sc = min(0.74, (_vp_w - 20) / max(1, string_width(_vp_hdr)));
-            draw_text_transformed(_vp_x + 10, _vp_y + 6, _vp_hdr, _vph_sc, _vph_sc, 0);
-            scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
+            if (_bp_prev_active) {
+                var _bp_day = variable_struct_get(_sel_bp, "built_turn") ?? 1;
+                var _bp_spr = variable_struct_get(_sel_bp, "sprite_asset");
+                if (is_undefined(_bp_spr) || _bp_spr == -1 || !sprite_exists(_bp_spr)) _bp_spr = _af_item.spr;
+                var _bp_aid = variable_struct_get(_sel_bp, "alloy_id") ?? "alloy_vanguard_comp";
+                var _bp_pcol = variable_struct_get(_sel_bp, "custom_paint_color");
+                if (is_undefined(_bp_pcol) || _bp_pcol == -1) {
+                    _bp_pcol = variable_struct_exists(_gm.alloy_catalog, _bp_aid) ? variable_struct_get(_gm.alloy_catalog, _bp_aid).color : c_white;
+                }
+                var _bp_al_nm = variable_struct_exists(_gm.alloy_catalog, _bp_aid) ? variable_struct_get(_gm.alloy_catalog, _bp_aid).name : _bp_aid;
+                var _bp_wpid = variable_struct_get(_sel_bp, "primary_wpn_id") ?? "";
+                var _bp_dmg = 0;
+                for (var _wi = 0; _wi < array_length(_pts.weapons); _wi++) {
+                    if (_pts.weapons[_wi].id == _bp_wpid) { _bp_dmg = _pts.weapons[_wi].damage; break; }
+                }
+                draw_set_color(make_color_rgb(255, 225, 100));
+                var _vp_hdr = "BP: " + string(_sel_bp.name) + " [" + string(_sel_bp.grade) + "] | DAY " + string(_bp_day);
+                var _vph_sc = min(0.74, (_vp_w - 76) / max(1, string_width(_vp_hdr)));
+                draw_text_transformed(_vp_x + 10, _vp_y + 6, _vp_hdr, _vph_sc, _vph_sc, 0);
+
+                var _lv_bx = _vp_x + _vp_w - 62;
+                var _lv_bh = (!weld_active && _mx >= _lv_bx && _mx <= _lv_bx + 54 && _my >= _vp_y + 4 && _my <= _vp_y + 22);
+                if (_lv_bh && _click) { selected_certified_bp_idx = -1; scr_audio_play_ui("click"); }
+                scr_draw_snes_button(_lv_bx, _vp_y + 4, 54, 18, "[LIVE]", _lv_bh, false, make_color_rgb(100, 220, 255));
+
+                scr_draw_animated_mobile_suit({ sprite_asset: _bp_spr, name: _sel_bp.name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 182, 1.02, 1, "idle", -1, _bp_pcol, "front");
+
+                // Compact Full-Stats Strip inside LIVE PREVIEW above Frame/Paint row
+                draw_set_color(make_color_rgb(10, 18, 28));
+                draw_rectangle(_vp_x + 6, _vp_y + _vp_h - 56, _vp_x + _vp_w - 6, _vp_y + _vp_h - 36, false);
+                draw_set_color(make_color_rgb(140, 225, 255));
+                var _bp_st_s = "HP:" + string(variable_struct_get(_sel_bp, "armor_rating") ?? 0) + " SPD:" + string(variable_struct_get(_sel_bp, "boost_speed") ?? 0) + " DMG:" + string(_bp_dmg) + " PWR:" + string(variable_struct_get(_sel_bp, "net_power") ?? 0) + " | " + _bp_al_nm;
+                var _bp_st_sc = min(0.64, (_vp_w - 20) / max(1, string_width(_bp_st_s)));
+                draw_text_transformed(_vp_x + 10, _vp_y + _vp_h - 52, _bp_st_s, _bp_st_sc, _bp_st_sc, 0);
+            } else {
+                draw_set_color(make_color_rgb(120, 200, 245));
+                var _vp_hdr = _wclass + " | " + _af_item.name + " | " + _ap_item.name;
+                var _vph_sc = min(0.74, (_vp_w - 20) / max(1, string_width(_vp_hdr)));
+                draw_text_transformed(_vp_x + 10, _vp_y + 6, _vp_hdr, _vph_sc, _vph_sc, 0);
+                scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
+            }
 
             // Frame Silhouette & Paint Pickers
             var _fp_y = _vp_y + _vp_h - 32;
             var _fp_w = floor((_vp_w - 22) / 2);
             var _fp1_h = (!weld_active && _mx >= _vp_x + 8 && _mx <= _vp_x + 8 + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
-            if (_fp1_h && _click) { assembly_frame_idx = (assembly_frame_idx + 1) mod array_length(assembly_frame_catalog); scr_audio_play_ui("click"); }
+            if (_fp1_h && _click) { assembly_frame_idx = (assembly_frame_idx + 1) mod array_length(assembly_frame_catalog); selected_certified_bp_idx = -1; scr_audio_play_ui("click"); }
             scr_draw_snes_button(_vp_x + 8, _fp_y, _fp_w, 24, "FRAME: " + _af_item.name, _fp1_h, false, make_color_rgb(100, 220, 255));
 
             var _fp2_x = _vp_x + 14 + _fp_w;
             var _fp2_h = (!weld_active && _mx >= _fp2_x && _mx <= _fp2_x + _fp_w && _my >= _fp_y && _my <= _fp_y + 24);
-            if (_fp2_h && _click) { assembly_paint_idx = (assembly_paint_idx + 1) mod array_length(mech_paint_schemes); scr_audio_play_ui("click"); }
+            if (_fp2_h && _click) { assembly_paint_idx = (assembly_paint_idx + 1) mod array_length(mech_paint_schemes); selected_certified_bp_idx = -1; scr_audio_play_ui("click"); }
             scr_draw_snes_button(_fp2_x, _fp_y, _fp_w, 24, "PAINT: " + _ap_item.name, _fp2_h, (assembly_paint_idx > 0), (assembly_paint_idx > 0) ? _ap_item.color : make_color_rgb(180, 200, 220));
 
             // Certified Blueprints List (Instant Mass Production + Pass H Outsource Subcontracting!)
             var _bp_y = _vp_y + _vp_h + 10;
             draw_set_color(make_color_rgb(255, 220, 90));
-            draw_text_transformed(_vp_x, _bp_y, "CERTIFIED BLUEPRINTS (MASS-PROD / OUTSOURCE):", 0.78, 0.78, 0);
+            draw_text_transformed(_vp_x, _bp_y, "CERTIFIED BLUEPRINTS (CLICK CARD TO PREVIEW):", 0.76, 0.76, 0);
 
-            var _cbps = variable_instance_exists(_gm, "certified_blueprints") ? _gm.certified_blueprints : [];
             if (array_length(_cbps) == 0) {
                 draw_set_color(make_color_rgb(130, 170, 210));
                 draw_text_ext_transformed(_vp_x + 4, _bp_y + 24, "No Certified Blueprints yet.\nClick [FORGE PROTOTYPE] on the right to calibrate your first design and lock its C/B/A/S Grade for instant mass production!", 18, floor(_vp_w / 0.78), 0.78, 0.78, 0);
@@ -7010,21 +7076,41 @@ else if (active_tab == 1) {
                 for (var bi = 0; bi < min(3, array_length(_cbps)); bi++) {
                     var _cb = _cbps[bi];
                     var _by = _bp_y + 20 + bi * 54;
-                    draw_set_color(make_color_rgb(14, 22, 34));
+                    var _bp_sel = (selected_certified_bp_idx == bi);
+                    var _card_hov = (!weld_active && _mx >= _vp_x && _mx <= _vp_x + _vp_w && _my >= _by && _my <= _by + 48);
+                    draw_set_color(_bp_sel ? make_color_rgb(24, 44, 68) : (_card_hov ? make_color_rgb(18, 30, 46) : make_color_rgb(14, 22, 34)));
                     draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 48, false);
-                    draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 215, 70) : make_color_rgb(55, 95, 135));
+                    draw_set_color(_bp_sel ? make_color_rgb(100, 235, 255) : (_cb.is_masterwork ? make_color_rgb(255, 215, 70) : make_color_rgb(55, 95, 135)));
                     draw_rectangle(_vp_x, _by, _vp_x + _vp_w, _by + 48, true);
+                    if (_bp_sel) draw_rectangle(_vp_x + 1, _by + 1, _vp_x + _vp_w - 1, _by + 47, true);
 
+                    var _cb_day = variable_struct_get(_cb, "built_turn") ?? 1;
                     var _cb_ex_t = variable_struct_get(_cb, "exclusivity_turns_left") ?? 0;
                     var _cb_ex_f = variable_struct_get(_cb, "exclusive_faction_id") ?? "";
+                    var _cb_aid = variable_struct_get(_cb, "alloy_id") ?? "alloy_vanguard_comp";
+                    var _cb_al_nm = variable_struct_exists(_gm.alloy_catalog, _cb_aid) ? variable_struct_get(_gm.alloy_catalog, _cb_aid).name : _cb_aid;
+                    var _cb_chs = string(variable_struct_get(_cb, "chassis_id") ?? "");
+                    if (_cb_chs == "") _cb_chs = string(variable_struct_get(_cb, "weight_class") ?? "CHASSIS");
+                    var _cb_wpid = variable_struct_get(_cb, "primary_wpn_id") ?? "";
+                    var _cb_dmg = 0;
+                    for (var _cwi = 0; _cwi < array_length(_pts.weapons); _cwi++) {
+                        if (_pts.weapons[_cwi].id == _cb_wpid) { _cb_dmg = _pts.weapons[_cwi].damage; break; }
+                    }
+
                     draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 225, 90) : c_white);
-                    var _bt1 = _cb.name + "  [" + _cb.grade + "]" + ((_cb_ex_t > 0 && _cb_ex_f != "") ? ("  [LOCKED: " + string_upper(_gm.get_faction_label(_cb_ex_f)) + " EXCLUSIVITY (" + string(_cb_ex_t) + " TURNS LEFT)]") : "");
-                    var _bt1_sc = min(0.80, (_vp_w - 220) / max(1, string_width(_bt1)));
-                    draw_text_transformed(_vp_x + 8, _by + 5, _bt1, _bt1_sc, _bt1_sc, 0);
-                    draw_set_color((_cb_ex_t > 0) ? make_color_rgb(255, 165, 110) : make_color_rgb(150, 215, 240));
-                    var _bt2 = "RATING:" + string(_cb.combat_rating) + " | " + string(_cb.cost_cr) + " Cr + " + string(_cb.alloy_req) + " Al";
-                    var _bt2_sc = min(0.72, (_vp_w - 220) / max(1, string_width(_bt2)));
-                    draw_text_transformed(_vp_x + 8, _by + 25, _bt2, _bt2_sc, _bt2_sc, 0);
+                    var _bt1 = _cb.name + " [" + _cb.grade + "] [DAY " + string(_cb_day) + "]" + ((_cb_ex_t > 0 && _cb_ex_f != "") ? (" [LOCKED: " + string_upper(_gm.get_faction_label(_cb_ex_f)) + " " + string(_cb_ex_t) + "T]") : "");
+                    var _bt1_sc = min(0.74, (_vp_w - 220) / max(1, string_width(_bt1)));
+                    draw_text_transformed(_vp_x + 8, _by + 3, _bt1, _bt1_sc, _bt1_sc, 0);
+
+                    draw_set_color(make_color_rgb(155, 215, 245));
+                    var _bt2 = "[" + _cb_chs + " / " + _cb_al_nm + "]";
+                    var _bt2_sc = min(0.64, (_vp_w - 220) / max(1, string_width(_bt2)));
+                    draw_text_transformed(_vp_x + 8, _by + 18, _bt2, _bt2_sc, _bt2_sc, 0);
+
+                    draw_set_color((_cb_ex_t > 0) ? make_color_rgb(255, 165, 110) : make_color_rgb(130, 240, 175));
+                    var _bt3 = "HP:" + string(variable_struct_get(_cb, "armor_rating") ?? 0) + " SPD:" + string(variable_struct_get(_cb, "boost_speed") ?? 0) + " DMG:" + string(_cb_dmg) + " | " + string(_cb.cost_cr div 1000) + "k+" + string(_cb.alloy_req) + "Al";
+                    var _bt3_sc = min(0.64, (_vp_w - 220) / max(1, string_width(_bt3)));
+                    draw_text_transformed(_vp_x + 8, _by + 32, _bt3, _bt3_sc, _bt3_sc, 0);
 
                     var _out_x = _vp_x + _vp_w - 208;
                     var _out_h = (!weld_active && _mx >= _out_x && _mx <= _out_x + 86 && _my >= _by + 9 && _my <= _by + 39);
@@ -7043,6 +7129,11 @@ else if (active_tab == 1) {
                     }
                     var _mp_lbl = (_cb.grade == "S") ? "MASS PROD [A]" : ("BUILD [" + _cb.grade + "]");
                     scr_draw_snes_button(_mp_x, _by + 9, 108, 30, _mp_lbl, _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
+
+                    if (_card_hov && !_out_h && !_mp_h && _click) {
+                        selected_certified_bp_idx = _bp_sel ? -1 : bi;
+                        scr_audio_play_ui("select");
+                    }
                 }
             }
 
@@ -16437,6 +16528,21 @@ if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_mod
         }
         scr_draw_snes_button(_rx + 206, _asy + 208, _rw - 206, 32, _as.patented ? "[* PATENTED (+4k/T)]" : "[PATENT ALLOY -10k]", _pt_hov, _as.patented, _as.patented ? c_lime : make_color_rgb(255, 200, 70));
     }
+
+    // Metallurgical Factor Explanations Box (Plain-English tooltips for all 5 alloy stats)
+    var _as_rad_pct = round((variable_struct_get(_as, "radar_absorb_pct") ?? 0) * 100);
+    draw_set_color(make_color_rgb(12, 18, 28));
+    draw_rectangle(_rx, _asy + 246, _rx + _rw, _asy + 306, false);
+    draw_set_color(make_color_rgb(50, 95, 140));
+    draw_rectangle(_rx, _asy + 246, _rx + _rw, _asy + 306, true);
+    draw_set_color(make_color_rgb(160, 215, 245));
+    var _fg1 = "ARMOR HP: Hull durability  |  DENSITY: Mass/Speed vs Ricochet";
+    var _fg2 = "HEAT VENT: Thermal cooling  |  SUPERCON: Reactor & Beam DMG";
+    var _fg3 = "RADAR (" + string(_as_rad_pct) + "%): Sensor stealth & Evasion bonus";
+    draw_text_transformed(_rx + 8, _asy + 251, _fg1, min(0.62, (_rw - 16) / max(1, string_width(_fg1))), 0.62, 0);
+    draw_text_transformed(_rx + 8, _asy + 268, _fg2, min(0.62, (_rw - 16) / max(1, string_width(_fg2))), 0.62, 0);
+    draw_set_color(make_color_rgb(125, 240, 185));
+    draw_text_transformed(_rx + 8, _asy + 285, _fg3, min(0.62, (_rw - 16) / max(1, string_width(_fg3))), 0.62, 0);
 
     // Bottom Actions: Use in Mech Builder OR Close
     var _ub_hov = point_in_rectangle(_mx, _my, _asx + 28, _asy + 314, _asx + 390, _asy + 358);
