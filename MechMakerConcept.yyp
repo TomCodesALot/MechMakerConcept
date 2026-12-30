@@ -2043,6 +2043,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_aegis_visor_evade",
+        "path": "sprites/spr_ms_pmc_aegis_visor_evade/spr_ms_pmc_aegis_visor_evade.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_aegis_visor_fire_rifle",
         "path": "sprites/spr_ms_pmc_aegis_visor_fire_rifle/spr_ms_pmc_aegis_visor_fire_rifle.yy"
       }
@@ -2105,6 +2111,12 @@
       "id": {
         "name": "spr_ms_pmc_colossus_forge_entry_charge",
         "path": "sprites/spr_ms_pmc_colossus_forge_entry_charge/spr_ms_pmc_colossus_forge_entry_charge.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_colossus_forge_evade",
+        "path": "sprites/spr_ms_pmc_colossus_forge_evade/spr_ms_pmc_colossus_forge_evade.yy"
       }
     },
     {
