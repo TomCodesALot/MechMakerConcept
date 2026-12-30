@@ -3974,14 +3974,14 @@ if (instance_exists(obj_GameManager)) {
 for (var u = 0; u < array_length(units); u++) {
     var _un = units[u];
     if (!variable_struct_exists(_un, "squad_type")) {
-        if (_un.id == "ALLIED_0" || _un.id == "ALLIED_2" || _un.id == "HOSTILE_0" || _un.id == "HOSTILE_4") {
+        if (_un.id == "ALLIED_0" || _un.id == "ALLIED_2" || (!_is_prol_run && (_un.id == "HOSTILE_0" || _un.id == "HOSTILE_4"))) {
             _un.squad_type = "SUPER_ACE";
         } else {
             _un.squad_type = "PLATOON_3";
         }
     }
     if (!variable_struct_exists(_un, "squad_members_count")) {
-        _un.squad_members_count = (_un.squad_type == "PLATOON_3") ? 3 : 1;
+        _un.squad_members_count = (_un.squad_type == "PLATOON_3" && !_is_prol_run) ? 3 : 1;
     }
     if (!variable_struct_exists(_un, "squad_max_count")) {
         _un.squad_max_count = _un.squad_members_count;
