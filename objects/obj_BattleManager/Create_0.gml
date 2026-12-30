@@ -4272,6 +4272,8 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             _act_cands = ["_hit_kinetic", "_hit", "_idle_damaged"];
         } else if (_act_name == "damaged") {
             _act_cands = ["_idle_damaged", "_hit_kinetic", "_hit"];
+        } else if (_act_name == "crippled") {
+            _act_cands = ["_crippled_idle", "_idle_critical", "_idle_damaged", "_crippled", "_hit_kinetic", "_hit"];
         } else if (_act_name == "melee") {
             _act_cands = ["_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee"];
         } else if (string_pos("fire", _act_name) > 0) {
@@ -4514,11 +4516,14 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         if (_act == "fire_chaingun" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_fire_chaingun;
         if (_act == "fire_missiles" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_fire_missiles;
         if (_act == "melee" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_attack_melee;
-        if (_act == "hit" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_hit_kinetic;
+        if ((_act == "hit" || _act == "hit_kinetic") && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_hit_kinetic;
+        if (_act == "damaged" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_idle_damaged;
+        if (_act == "crippled" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_crippled_idle;
 
         // J1: Centurion Full Kinetic Combat Suite
         if (_type == "centurion") {
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_centurion_hit_kinetic;
+            if (_act == "damaged" || _act == "crippled") return spr_ms_centurion_idle_damaged;
             if (_act == "fire" || _act == "fire_chaingun" || _act == "fire_rifle") return spr_ms_centurion_fire_chaingun;
             if (_act == "melee") return spr_ms_centurion_attack_melee;
             if (_act == "boost") return spr_ms_centurion_boost;
@@ -8847,6 +8852,8 @@ step_battle_cinematic_tick = function() {
             if (battle_cinematic.weapon_class == "MELEE") {
                 battle_cinematic.atk_dash_x = -620.0;
                 battle_cinematic.twin_dash_x = -760.0;
+                battle_cinematic.atk_anim_timer = 0;
+                if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") battle_cinematic.twin_anim_timer = 0;
             } else {
                 battle_cinematic.atk_dash_x = 0.0;
                 battle_cinematic.twin_dash_x = 0.0;
@@ -8875,6 +8882,7 @@ step_battle_cinematic_tick = function() {
         if (_t == 85 && (battle_cinematic.weapon_class == "MELEE" || (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE"))) {
             battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : "melee";
             battle_cinematic.atk_anim_timer = 0;
+            if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") battle_cinematic.twin_anim_timer = 0;
             battle_cinematic.melee_cleave_timer = 24;
             battle_cinematic.melee_cleave_target = 1;
             battle_cinematic.melee_cleave_x = 936;
@@ -9385,6 +9393,7 @@ step_battle_cinematic_tick = function() {
             var _c3_atk_sy = (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
             if (_is_cnt_melee) {
                 battle_cinematic.def_dash_x = -620.0;
+                battle_cinematic.def_anim_timer = 0;
             } else {
                 battle_cinematic.def_dash_x = 0.0;
                 array_push(battle_cinematic.projectiles, {
@@ -9399,6 +9408,7 @@ step_battle_cinematic_tick = function() {
             battle_cinematic.def_dash_x = lerp(battle_cinematic.def_dash_x, 310.0, 0.32);
         }
         if (_is_cnt_melee && _t == 194) {
+            battle_cinematic.def_anim_timer = 0;
             battle_cinematic.melee_cleave_timer = 24;
             battle_cinematic.melee_cleave_target = 0;
             battle_cinematic.melee_cleave_x = 936;
@@ -10310,10 +10320,11 @@ draw_battle_cinematic_stage = function() {
         var _px_m = 430 + battle_cinematic.atk_dash_x + _shake_x;
         var _py_m = 490 + _shake_y + (battle_cinematic.is_air_atk ? -42 : 0);
         var _pan_ghost_col = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(70, 225, 255) : make_color_rgb(200, 180, 145);
+        var _pan_sub = floor((_shot_t - 45) / 4);
         gpu_set_blendmode(bm_add);
         for (var _pgi = 3; _pgi >= 1; _pgi--) {
             draw_set_alpha(0.35 - (_pgi * 0.08));
-            scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, _atk_entry_st, floor(_shot_t / 4), _pan_ghost_col, "front");
+            scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, _atk_entry_st, _pan_sub, _pan_ghost_col, "front");
         }
         if (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
             draw_set_alpha(0.85);
@@ -10324,18 +10335,19 @@ draw_battle_cinematic_stage = function() {
         }
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
-        scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, _atk_entry_st, floor(_shot_t / 4), _atk.image_blend, "front");
+        scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, _atk_entry_st, _pan_sub, _atk.image_blend, "front");
         if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
-            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, 430 + battle_cinematic.twin_dash_x + _shake_x, _py_m - 64, 1.80, 1, _tw_entry_st, floor(_shot_t / 4), battle_cinematic.twin_wingman.image_blend, "front");
+            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, 430 + battle_cinematic.twin_dash_x + _shake_x, _py_m - 64, 1.80, 1, _tw_entry_st, _pan_sub, battle_cinematic.twin_wingman.image_blend, "front");
         }
     } else if (_cut == "CUT_CTR_PAN" && _is_cnt_melee_d) {
         var _cpx_m = 430 + battle_cinematic.def_dash_x + _shake_x;
         var _cpy_m = 490 + _shake_y + (battle_cinematic.is_air_def ? -42 : 0);
         var _cpan_ghost_col = (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(255, 165, 70) : make_color_rgb(205, 175, 130);
+        var _cpan_sub = floor((_shot_t - 171) / 4);
         gpu_set_blendmode(bm_add);
         for (var _cpgi = 3; _cpgi >= 1; _cpgi--) {
             draw_set_alpha(0.35 - (_cpgi * 0.08));
-            scr_draw_animated_mobile_suit(_def, _cpx_m - (_cpgi * 58), _cpy_m, 2.05, 1, _def_entry_st, floor(_shot_t / 4), _cpan_ghost_col, "front");
+            scr_draw_animated_mobile_suit(_def, _cpx_m - (_cpgi * 58), _cpy_m, 2.05, 1, _def_entry_st, _cpan_sub, _cpan_ghost_col, "front");
         }
         if (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") {
             draw_set_alpha(0.80);
@@ -10346,7 +10358,7 @@ draw_battle_cinematic_stage = function() {
         }
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
-        scr_draw_animated_mobile_suit(_def, _cpx_m, _cpy_m, 2.05, 1, _def_entry_st, floor(_shot_t / 4), _def.image_blend, "front");
+        scr_draw_animated_mobile_suit(_def, _cpx_m, _cpy_m, 2.05, 1, _def_entry_st, _cpan_sub, _def.image_blend, "front");
     }
 
     // 3. CUT 3: SOLO DEFENDER (RIGHT 936, FACING LEFT; MELEE ATTACKER DASHES IN FROM LEFT TO SLASH)

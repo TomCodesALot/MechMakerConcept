@@ -271,7 +271,7 @@ if (quench_active) {
     if (_q_esc) {
         quench_active = false;
         crucible_repeat_queue = 0;
-        pending_alloy_spec_modal = undefined;
+        promote_pending_alloy_spec_modal();
         show_toast("CRUCIBLE QUENCH CANCELLED", c_orange);
         scr_audio_play_ui("cancel");
         exit;
@@ -758,7 +758,7 @@ if (keyboard_check_pressed(vk_escape)) {
         if (quench_active) {
             quench_active = false;
             crucible_repeat_queue = 0;
-            pending_alloy_spec_modal = undefined;
+            promote_pending_alloy_spec_modal();
             show_toast("CRUCIBLE QUENCH CANCELLED", c_orange);
             scr_audio_play_ui("cancel");
         } else if (weld_active) {

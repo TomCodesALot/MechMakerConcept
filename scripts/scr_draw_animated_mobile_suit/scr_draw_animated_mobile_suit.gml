@@ -1211,10 +1211,19 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                 if (_b_cand == -1 || !sprite_exists(_b_cand)) _b_cand = asset_get_index(_prefix + "_walk");
                 if (_b_cand != -1 && sprite_exists(_b_cand)) _action_spr = _b_cand;
             }
-            // Damaged / Hit (prioritize kinetic hit strips before static damaged idles!)
-            else if (_state == "damaged" || _state == "hit" || _state == "hit_kinetic") {
+            // Damaged / Crippled / Hit (prioritize kinetic hit strips before static damaged idles!)
+            else if (_state == "crippled" || _state == "damaged" || _state == "hit" || _state == "hit_kinetic") {
                 var _d_cand = -1;
-                if (_state == "hit" || _state == "hit_kinetic") {
+                if (_state == "crippled") {
+                    var _crip_chain = ["_crippled_idle", "_idle_critical", "_idle_damaged", "_crippled", "_hit_kinetic", "_hit", "_defeat"];
+                    for (var _cci = 0; _cci < array_length(_crip_chain); _cci++) {
+                        var _cc_try = asset_get_index(_prefix + _crip_chain[_cci]);
+                        if (_cc_try != -1 && sprite_exists(_cc_try)) {
+                            _d_cand = _cc_try;
+                            break;
+                        }
+                    }
+                } else if (_state == "hit" || _state == "hit_kinetic") {
                     var _hit_chain = ["_hit_kinetic", "_hit", "_idle_damaged", "_damage_kinetic", "_crippled_idle", "_defeat"];
                     for (var _hci = 0; _hci < array_length(_hit_chain); _hci++) {
                         var _hc_try = asset_get_index(_prefix + _hit_chain[_hci]);
@@ -1280,7 +1289,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
 
     var _seed = abs(string_byte_at(_suit_id_str, 1) * 31 + string_byte_at(_suit_id_str, max(1, string_length(_suit_id_str))) * 19);
     if (_subimg_override >= 0) {
-        if (_state == "idle" || _state == "boost" || _state == "walk") {
+        if (_state == "idle" || _state == "boost" || _state == "walk" || _state == "entry_flight" || _state == "entry_charge") {
             _sub = floor(_subimg_override) % max(1, _num_frames);
         } else {
             _sub = clamp(floor(_subimg_override), 0, max(0, _num_frames - 1));
