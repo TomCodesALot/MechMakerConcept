@@ -201,7 +201,7 @@ def parse_gml_sources():
         inventory_parts[slot] = split_top_level_structs(slot_arr_blk)
 
     # 2. skip_tutorial() starter part_composition
-    skip_blk = extract_named_block(gm_src, r'\bskip_tutorial\s*=\s*function\s*\(\)', "{")
+    skip_blk = extract_named_block(gm_src, r'\bskip_tutorial\s*=\s*function\s*\([^)]*\)', "{")
     pcomp_blk = extract_named_block(skip_blk, r'\bpart_composition\s*:\s*\{', "{")
     skip_head = parse_gml_struct_literal(extract_named_block(pcomp_blk, r'\bhead\s*:\s*\{', "{"))
     skip_core = parse_gml_struct_literal(extract_named_block(pcomp_blk, r'\bcore\s*:\s*\{', "{"))
