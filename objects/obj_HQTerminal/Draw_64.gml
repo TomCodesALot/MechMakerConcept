@@ -7764,8 +7764,15 @@ else if (active_tab == 1) {
                         var _sbx = _mw_x + 492;
                         var _sb_hov = point_in_rectangle(_mx, _my, _sbx, _ry_s, _sbx + 162, _ry_s + 19);
                         var _t_in_rng = (!instance_exists(obj_GameManager) || obj_GameManager.tutorial_step <= 4 || obj_GameManager.is_faction_trial_in_range(_sinfo.fid));
+                        var _proc_el = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "get_procurement_eligibility"))
+                            ? obj_FactionManager.get_procurement_eligibility(_sinfo.fid, "MASS_PROD")
+                            : { ok: true, reason: "ELIGIBLE", cooldown: 0 };
+                        var _can_sub = (_t_in_rng && _proc_el.ok);
                         if (_sb_hov && _w_click) {
-                            if (_t_in_rng) {
+                            if (!_proc_el.ok) {
+                                scr_audio_play_ui("cancel");
+                                show_toast(_sinfo.lbl + ": " + string(_proc_el.reason), c_orange);
+                            } else if (_t_in_rng) {
                                 var _sub_sm = _sm;
                                 if (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) > 0 && string(variable_struct_get(_sub_sm, "source_mech_id") ?? "") == "") {
                                     var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
@@ -7786,7 +7793,8 @@ else if (active_tab == 1) {
                                 show_toast("OUT OF RANGE: Fly USN-X Hephaestus within 2 hops of " + _sinfo.lbl + " territory on the War Map!", c_orange);
                             }
                         }
-                        scr_draw_snes_button(_sbx, _ry_s, 162, 19, _t_in_rng ? _sinfo.btn : "[FLY TO SECTOR]", _sb_hov, false, _t_in_rng ? _sinfo.col : make_color_rgb(140, 145, 155));
+                        var _sub_btn_lbl = !_t_in_rng ? "[FLY TO SECTOR]" : (!_proc_el.ok ? ((_proc_el.cooldown > 0) ? ("[CD: " + string(_proc_el.cooldown) + "T]") : "[NO BUDGET]") : _sinfo.btn);
+                        scr_draw_snes_button(_sbx, _ry_s, 162, 19, _sub_btn_lbl, _sb_hov, false, _can_sub ? _sinfo.col : make_color_rgb(140, 145, 155));
                     }
 
                     var _done_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 320, _mw_x + 662, _mw_y + 356);
