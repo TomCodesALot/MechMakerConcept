@@ -45,6 +45,7 @@ function scr_get_alloy_procedural_color(_alloy_data_or_key, _opt_temp = 2500, _o
             case "alloy_tachyon_superalloy": return make_color_rgb(100, 240, 255); // Supercharged Tachyon Cyan (#64F0FF)
             case "alloy_lunar_aerogel":      return make_color_rgb(220, 240, 255); // Lunar Aerogel Pale Frost (#DCF0FF)
             case "alloy_sol_ferrite":        return make_color_rgb(230, 180, 40);  // Sol Ferrite Radiant Gold (#E6B428)
+            case "alloy_hephaestus_apex":    return make_color_rgb(255, 222, 115); // Hephaestus Genesis-X Pre-War Apex Gold
             case "item_slag":                return make_color_rgb(65, 55, 50);    // Dull Carbonaceous Slag
             case "mat_tungsten":
             case "tungsten":                 return make_color_rgb(115, 135, 165);

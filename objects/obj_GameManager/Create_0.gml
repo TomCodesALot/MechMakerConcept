@@ -693,6 +693,7 @@ has_completed_prologue = false;
 prologue_active = false;
 pending_sector_defense = undefined;
 has_completed_intro = false;
+boarding_defense_pending = false;
 has_seen_ep01 = false;
 has_seen_cabin_intro = false;
 foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
@@ -970,6 +971,7 @@ apply_commander_background = function(_bg_id, _custom_name, _custom_callsign, _c
     
     has_completed_dossier = true;
     has_completed_intro = false;
+boarding_defense_pending = false;
     prologue_active = true;
     
     // Configure Prologue Combat Context
@@ -1072,6 +1074,7 @@ apply_salvager_origin = function(_past_idx, _rig_idx, _code_idx, _beacon_idx, _p
     
     has_completed_dossier = true;
     has_completed_intro = false;
+boarding_defense_pending = false;
     prologue_active = true;
     
     active_combat_context = {
@@ -1140,6 +1143,7 @@ set_foundry_lineage = function(_lineage_idx) {
 };
 
 has_completed_intro = false;
+boarding_defense_pending = false;
 
 // 3e. Operation Groundwork: 4-Step Guided Forge Onboarding Cadre
 has_completed_tutorial = false;
@@ -1164,7 +1168,7 @@ advance_tutorial_step = function(_target_step = -1) {
     }
 };
 
-skip_tutorial = function() {
+skip_tutorial = function(_grant_starter = false) {
     tutorial_step = 5;
     has_completed_intro = true;
     has_completed_dossier = true;
@@ -1172,19 +1176,20 @@ skip_tutorial = function() {
     has_calibrated_foundry = true;
     has_completed_tutorial = true;
     tutorial_active = false;
+    boarding_defense_pending = false;
     sync_commander_roster_entry();
-    if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
+    if (_grant_starter && variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
         array_push(inventory.deployable_mechs, {
             id: "ms_salvager_starter_01", blueprint_id: "bp_ms_aegis_visor_01",
-            callsign: "HEPHAESTUS-01", name: "MS-01 Hephaestus Prototype", class: "Medium Tactical",
+            callsign: "HEPHAESTUS-01", name: "MS-01 Hephaestus Reserve", class: "Medium Tactical",
             chassis_type: "pmc_aegis_visor", chassis_id: "pmc_aegis_visor", mech_type: "pmc_aegis_visor",
             lineage_idx: 0, sprite_asset: spr_ms_pmc_aegis_visor,
             alloy_id: "alloy_vanguard_comp", alloy_name: "Vanguard Composite",
-            quality_grade: "B", locked_grade: "B", spec_type: "PROTOTYPE",
-            is_starter_frame: true, exclusive_faction_id: "", exclusivity_turns_left: 0,
+            quality_grade: "C", locked_grade: "C", spec_type: "PROTOTYPE",
+            is_starter_frame: true, is_commander_flagship: true, exclusive_faction_id: "", exclusivity_turns_left: 0,
             propulsion_id: "prop_std_biped", assigned_pilot: "Unassigned", status: "READY",
-            current_condition_pct: 1.0, max_hp: 760, cur_hp: 760, armor_rating: 860,
-            power_output: 14, speed: 55, speed_rating: 55, weapon_damage: 120, max_ap: 8, combat_rating: 310,
+            current_condition_pct: 1.0, max_hp: 680, cur_hp: 680, armor_rating: 680,
+            power_output: 12, speed: 50, speed_rating: 50, weapon_damage: 110, max_ap: 7, combat_rating: 280,
             weapons: ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"],
             part_composition: {
                 head: { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock" },
@@ -1205,11 +1210,23 @@ skip_tutorial = function() {
     }
     if (instance_exists(obj_HQTerminal)) {
         obj_HQTerminal.salvager_intro_active = false;
-        obj_HQTerminal.active_tab = 3; // Open War Map Sandbox
-        obj_HQTerminal.show_toast("SALVAGER INTRO BYPASSED | FULL SANDBOX & STARTER MECH READY!", c_orange);
+        if (_grant_starter) {
+            obj_HQTerminal.active_tab = 3; // Open War Map Sandbox
+            obj_HQTerminal.show_toast("SALVAGER INTRO BYPASSED | C-GRADE RESERVE FRAME DEPLOYED!", c_orange);
+        } else {
+            obj_HQTerminal.show_toast("GUIDE HIDDEN | Forge your own alloy & frame, or exit to auto-deploy C-grade reserve.", c_orange);
+        }
     }
-    scr_audio_play_location_bgm("hq");
+    scr_audio_play_location_bgm((instance_exists(obj_HQTerminal) && obj_HQTerminal.active_tab == 0) ? "prototyping" : "hq");
     scr_audio_play_ui("cancel");
+};
+
+ensure_empty_hangar_starter = function() {
+    if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
+        skip_tutorial(true);
+        return true;
+    }
+    return false;
 };
 
 // 4c. Procedural Competitor R&D Catalog & Lineages (docs/27)
@@ -2873,22 +2890,23 @@ execute_hostile_takeover = function(_corp_id) {
 // 5. Active Inventory Struct (docs/02, 06, 07)
 inventory = {
     raw_materials: {
-        mat_tungsten: 25,       // Raw Tungsten (400 Cr/u)
-        mat_silica_carb: 40,    // Silica-Carbon (150 Cr/u)
-        mat_syn_flux: 12,       // Synthetic Flux (800 Cr/u)
-        mat_tritium: 8,         // Plasma-Charged Tritium (1,200 Cr/u)
+        mat_tungsten: 8,        // Raw Tungsten (400 Cr/u) - 2 Forge attempts
+        mat_silica_carb: 6,     // Silica-Carbon (150 Cr/u)
+        mat_syn_flux: 3,        // Synthetic Flux (800 Cr/u)
+        mat_tritium: 3,         // Plasma-Charged Tritium (1,200 Cr/u)
         item_slag: 0            // Synthesis byproduct / scrap
     },
     alloys: {
-        alloy_vanguard_comp: 12,      // Vanguard Composite Armor Plating
-        alloy_hyperion_matrix: 6,     // Hyperion Superconductor Matrix
-        alloy_aerosteel_flux: 8,      // Aerosteel Vernier Alloy
-        alloy_adamantine_carbide: 6,  // Adamantine Heavy Carbide
-        alloy_reactive_damascus: 4,   // Reactive Damascus Composite (Tier 5 Masterwork)
-        alloy_tachyon_superalloy: 2,  // Tachyon Superalloy Superconductor (Tier 5 Masterwork)
-        alloy_lunar_aerogel: 4,       // Lunar Aerogel Ultralight Composite (Tier 4 Advanced)
-        alloy_sol_ferrite: 4,         // Sol Ferrite High-Permeability Alloy (Tier 5 Masterwork)
-        alloy_chobham_reactive: 4,    // Chobham-X Reactive Composite (Tier 5 Masterwork)
+        alloy_vanguard_comp: 0,       // Smelt in Crucible first
+        alloy_hyperion_matrix: 0,
+        alloy_aerosteel_flux: 0,
+        alloy_adamantine_carbide: 0,
+        alloy_reactive_damascus: 0,
+        alloy_tachyon_superalloy: 0,
+        alloy_lunar_aerogel: 0,
+        alloy_sol_ferrite: 0,
+        alloy_chobham_reactive: 0,
+        alloy_hephaestus_apex: 0,
         structural_alloys: 850,
         avionics_components: 240,
         rare_composites: 95
@@ -3052,7 +3070,7 @@ repair_deployable_mech = function(_mech_idx) {
     return true;
 };
 
-selected_sortie_indices = [0, 1, 2, 3];
+selected_sortie_indices = [];
 active_sortie_ids = [];
 
 sync_sortie_ids = function() {
@@ -5109,10 +5127,13 @@ alloy_catalog = {
     alloy_tachyon_superalloy: { name: "Tachyon Superalloy",  color: make_color_rgb(165, 115, 245), is_custom: false },
     alloy_reactive_damascus:  { name: "Reactive Damascus",   color: make_color_rgb(185, 75, 85),   is_custom: false },
     alloy_lunar_aerogel:      { name: "Lunar Aerogel",       color: make_color_rgb(220, 235, 250), is_custom: false },
-    alloy_sol_ferrite:        { name: "Sol Ferrite",         color: make_color_rgb(235, 185, 65),  is_custom: false }
+    alloy_sol_ferrite:        { name: "Sol Ferrite",         color: make_color_rgb(235, 185, 65),  is_custom: false },
+    alloy_hephaestus_apex:    { name: "Hephaestus Genesis-X", color: make_color_rgb(255, 222, 115), is_custom: false, is_apex_x: true, armor_hp: 1650, thermal_rate: 68, density_g_cm3: 5.4, superconductivity: 1.65, radar_absorb_pct: 0.35, primary_trait: "APEX_GENESIS", trait_name: "Apex Genesis (1.50x)" }
 };
 
 is_alloy_unlocked = function(_alloy_id) {
+    // Secret X-TIER Apex Alloy: usable only when smelted stock is owned
+    if (_alloy_id == "alloy_hephaestus_apex") return ((variable_struct_get(inventory.alloys, _alloy_id) ?? 0) > 0);
     // Tier 1: Unlocked Day 1
     if (_alloy_id == "alloy_vanguard_comp" || _alloy_id == "alloy_scrapper_slag" || _alloy_id == "alloy_aerosteel_flux") return true;
     // Owning smelted stock or having a custom discovered alloy in catalog also allows fabricating with it
@@ -5182,6 +5203,7 @@ compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _t
     else if (_alloy_id == "alloy_tachyon_superalloy" || _alloy_id == "alloy_solar_crimson" || _alloy_id == "alloy_sol_ferrite") { _power += 5; _speed += 8; _armor += 90; }
     else if (_alloy_id == "alloy_depleted_actinide") { _armor += 220; _power += 3; }
     else if (_alloy_id == "alloy_reactive_damascus") { _armor += 140; _power += 2; }
+    else if (_alloy_id == "alloy_hephaestus_apex") { _armor = floor(_armor * 1.50); _power += 8; _speed += 12; }
     else if (_alloy_id == "alloy_scrapper_slag") { _armor -= 60; }
     else {
         var _custom_al = variable_struct_exists(alloy_catalog, _alloy_id) ? variable_struct_get(alloy_catalog, _alloy_id) : undefined;
@@ -5427,6 +5449,7 @@ get_fab_quality_floor_grade = function() {
 
 apply_fab_quality_floor = function(_grade_str) {
     var _g = string_upper(string(_grade_str));
+    if (_g == "X" || _g == "X-TIER" || _g == "X_TIER") return "X";
     var _floor = get_fab_quality_floor_grade();
     var _rank_g = (_g == "S" || _g == "S_GRADE_MASTERWORK") ? 3 : ((_g == "A") ? 2 : ((_g == "B") ? 1 : 0));
     var _rank_f = (_floor == "A") ? 2 : ((_floor == "B") ? 1 : 0);
@@ -6159,15 +6182,26 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     add_alloy(_alloy_id, -_alloy_req);
 
     _grade = apply_fab_quality_floor(_grade);
-    _is_masterwork = (_is_masterwork || _grade == "S");
+    var _is_x_alloy = (_alloy_id == "alloy_hephaestus_apex");
+    if (_is_x_alloy) _grade = "X";
+    _is_masterwork = (_is_masterwork || _grade == "S" || _grade == "X");
 
-    var _hp_mult = 1.0 + ((variable_struct_get(_bonuses, "hp_pct") ?? 0) / 100.0);
+    var _hp_mult = (1.0 + ((variable_struct_get(_bonuses, "hp_pct") ?? 0) / 100.0)) * (_is_x_alloy ? 1.50 : 1.0);
     var _final_armor = floor((_spec.armor_rating ?? 900) * _hp_mult);
+    var _final_cr = floor((_spec.combat_rating ?? 300) * (_is_x_alloy ? 1.50 : 1.0));
+    var _final_pwr = _spec.net_power + (_is_x_alloy ? 6 : 0);
+    var _final_spd = _spec.boost_speed + (_is_x_alloy ? 10 : 0);
+    var _ap_bon_f = (variable_struct_get(_bonuses, "ap_bonus") ?? 0) + (_is_x_alloy ? 1 : 0);
+    var _mv_bon_f = (variable_struct_get(_bonuses, "move_bonus") ?? 0) + (_is_x_alloy ? 1 : 0);
+    var _dmg_bon_f = ((variable_struct_get(_bonuses, "dmg_pct") ?? 0) / 100.0) + (_is_x_alloy ? 0.25 : 0.0);
     var _sname = (_spec.name != "") ? _spec.name : ("PMC Prototype-" + string(array_length(inventory.deployable_mechs) + 1));
     var _lineage_idx = variable_struct_exists(_spec, "lineage_idx") ? _spec.lineage_idx : foundry_lineage;
     var _chassis_id = variable_struct_exists(_spec, "chassis_id") ? _spec.chassis_id : "";
     var _proto_spr = (variable_struct_exists(_spec, "sprite_asset") && !is_undefined(_spec.sprite_asset) && _spec.sprite_asset != -1 && sprite_exists(_spec.sprite_asset)) ? _spec.sprite_asset : spr_ms_pmc_aegis_visor;
     var _vis_proto = resolve_alloy_visual_spec(_alloy_id, _grade, _spec.primary_wpn_id, _spec.melee_wpn_id, _spec.part_composition);
+    var _is_first_flagship = (!has_completed_prologue && array_length(inventory.deployable_mechs) == 0);
+    var _cmdr_nm = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? (variable_struct_get(player_commander, "name") ?? "Player") : "Player";
+    var _cmdr_id = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? (variable_struct_get(player_commander, "id") ?? "pilot_commander_01") : "pilot_commander_01";
 
     var _new_mech = {
         id: "mech_uni_" + string(current_turn) + "_" + string(irandom(99999)),
@@ -6186,43 +6220,52 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         weapon_overlay_primary: _vis_proto.weapon_overlay_primary,
         weapon_overlay_secondary: _vis_proto.weapon_overlay_secondary,
         is_player_custom: true,
+        is_apex_x: _is_x_alloy,
         paint_id: _spec.paint_id,
         custom_paint_color: _spec.custom_paint_color,
         quality_grade: _grade,
         is_masterwork: _is_masterwork,
-        is_starter_frame: false,
+        is_starter_frame: _is_first_flagship,
+        is_commander_flagship: _is_first_flagship,
         exclusive_faction_id: "",
         exclusivity_turns_left: 0,
         is_custom_ace: false, // Pilot-Earned Bond: becomes [ACE CUSTOM] when an ACE-rank pilot is assigned!
-        assigned_pilot: "Unassigned",
-        assigned_pilot_id: "",
+        assigned_pilot: _is_first_flagship ? _cmdr_nm : "Unassigned",
+        assigned_pilot_id: _is_first_flagship ? _cmdr_id : "",
+        pilot_name: _is_first_flagship ? _cmdr_nm : "",
         status: "READY",
         current_condition_pct: 1.0,
         armor_rating: _final_armor,
-        power_output: _spec.net_power,
-        speed: _spec.boost_speed,
+        power_output: _final_pwr,
+        speed: _final_spd,
         weight_tonnes: _spec.total_mass,
-        combat_rating: _spec.combat_rating,
+        combat_rating: _final_cr,
         weapons: [_spec.primary_wpn_id, _spec.melee_wpn_id],
-        move_bonus: variable_struct_get(_bonuses, "move_bonus") ?? 0,
+        move_bonus: _mv_bon_f,
         sensor_acc_bonus: variable_struct_get(_bonuses, "acc_bonus") ?? 0,
-        reactor_ap_bonus: variable_struct_get(_bonuses, "ap_bonus") ?? 0,
-        wpn_dmg_bonus: (variable_struct_get(_bonuses, "dmg_pct") ?? 0) / 100.0,
+        reactor_ap_bonus: _ap_bon_f,
+        wpn_dmg_bonus: _dmg_bon_f,
         part_composition: _spec.part_composition,
-        combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "PROTOTYPE", telemetry_bonus: 0.0 }
+        combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: _is_x_alloy ? "APEX-X" : "PROTOTYPE", telemetry_bonus: 0.0 }
     };
 
     array_push(inventory.deployable_mechs, _new_mech);
-    if (array_length(selected_sortie_indices) < 4) array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
+    if (_is_first_flagship) {
+        selected_sortie_indices = [0];
+        boarding_defense_pending = true;
+    } else if (array_length(selected_sortie_indices) < 4) {
+        array_push(selected_sortie_indices, array_length(inventory.deployable_mechs) - 1);
+    }
     sync_sortie_ids();
 
-    // Save Certified Blueprint with locked C/B/A/S Grade for future Instant Mass Production!
+    // Save Certified Blueprint with locked C/B/A/S/X Grade for future Instant Mass Production!
     var _bp_entry = {
         id: _new_mech.blueprint_id,
         source_mech_id: _new_mech.id,
         name: _sname,
         grade: _grade,
         is_masterwork: _is_masterwork,
+        is_apex_x: _is_x_alloy,
         exclusive_faction_id: "",
         exclusivity_turns_left: 0,
         cost_cr: _cost_cr,
@@ -6241,10 +6284,10 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         paint_id: _spec.paint_id,
         custom_paint_color: _spec.custom_paint_color,
         armor_rating: _final_armor,
-        net_power: _spec.net_power,
-        boost_speed: _spec.boost_speed,
+        net_power: _final_pwr,
+        boost_speed: _final_spd,
         total_mass: _spec.total_mass,
-        combat_rating: _spec.combat_rating,
+        combat_rating: _final_cr,
         primary_wpn_id: _spec.primary_wpn_id,
         melee_wpn_id: _spec.melee_wpn_id,
         bonuses: _bonuses,
@@ -9277,11 +9320,13 @@ reset_campaign_state = function() {
     has_seen_cabin_intro = false;
     has_seen_syndicate_standdown = false;
     has_completed_intro = false;
+boarding_defense_pending = false;
     has_completed_dossier = false;
     has_completed_prologue = false;
     prologue_active = false;
+    boarding_defense_pending = false;
     has_completed_tutorial = false;
-    tutorial_step = 0;
+    tutorial_step = 2;
     tutorial_active = true;
     pmc_market_share_pct = 5;
     pmc_prev_market_share_pct = 5;
@@ -9371,22 +9416,23 @@ reset_campaign_state = function() {
     }
 
     inventory.raw_materials = {
-        mat_tungsten: 25,
-        mat_silica_carb: 40,
-        mat_syn_flux: 12,
-        mat_tritium: 8,
+        mat_tungsten: 8,
+        mat_silica_carb: 6,
+        mat_syn_flux: 3,
+        mat_tritium: 3,
         item_slag: 0
     };
     inventory.alloys = {
-        alloy_vanguard_comp: 12,
-        alloy_hyperion_matrix: 6,
-        alloy_aerosteel_flux: 8,
-        alloy_adamantine_carbide: 6,
-        alloy_reactive_damascus: 4,
-        alloy_tachyon_superalloy: 2,
-        alloy_lunar_aerogel: 4,
-        alloy_sol_ferrite: 4,
-        alloy_chobham_reactive: 4,
+        alloy_vanguard_comp: 0,
+        alloy_hyperion_matrix: 0,
+        alloy_aerosteel_flux: 0,
+        alloy_adamantine_carbide: 0,
+        alloy_reactive_damascus: 0,
+        alloy_tachyon_superalloy: 0,
+        alloy_lunar_aerogel: 0,
+        alloy_sol_ferrite: 0,
+        alloy_chobham_reactive: 0,
+        alloy_hephaestus_apex: 0,
         structural_alloys: 850,
         avionics_components: 240,
         rare_composites: 95

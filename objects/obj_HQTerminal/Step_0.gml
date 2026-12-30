@@ -487,12 +487,13 @@ if (!weld_active && !quench_active) {
     var _pat_blk = (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal);
     var _deb_blk = (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || showing_victory_modal || showing_retire_modal || title_screen_active;
     var _gm_blk = (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report)) || (variable_instance_exists(obj_GameManager, "pending_victory_modal") && obj_GameManager.pending_victory_modal) || (variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over) || (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (variable_struct_get(obj_GameManager.flagship, "under_siege") ?? false))));
-    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
+    var _fl_blk = (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal);
+    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !_fl_blk && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
         scr_vn_start_episode("ep_foundry_calibration");
-    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !show_commander_modal && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
+    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !_fl_blk && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
         obj_GameManager.has_seen_syndicate_standdown = true;
         scr_vn_start_episode("ep_syndicate_standdown");
-    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !show_commander_modal && !title_screen_active && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !_fl_blk && !title_screen_active && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
         var _mw_data = obj_GameManager.pending_memorial_wake;
         obj_GameManager.pending_memorial_wake = undefined;
         scr_vn_start_memorial_wake(_mw_data);
@@ -515,6 +516,7 @@ var _ult_modal_open = (instance_exists(obj_GameManager) && variable_instance_exi
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
+    || (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal)
     || (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
     || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
@@ -541,7 +543,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || showing_retire_modal
     || weld_active
     || quench_active
-    || (!title_screen_active && (show_commander_modal || intro_active)));
+    || (!title_screen_active && intro_active));
 
 if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
     if (keyboard_check_pressed(vk_f5)) {
@@ -632,14 +634,11 @@ if (keyboard_check_pressed(vk_escape)) {
             scr_audio_play_ui("tab");
         }
         _esc_handled = true;
-    } else if (!title_screen_active && (show_commander_modal || intro_active)) {
-        if (intro_page == 1) {
-            intro_page = 0;
-            scr_audio_play_ui("click");
-        } else if (show_commander_modal && !intro_active) {
-            show_commander_modal = false;
-            scr_audio_play_ui("cancel");
-        }
+    } else if (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal) {
+        forge_lineage_intro_modal = false;
+        forge_lineage_intro_seen = true;
+        legacy_xtier_hint_seen = true;
+        scr_audio_play_ui("select");
         _esc_handled = true;
     } else if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) {
         alloy_spec_modal = undefined;
@@ -713,7 +712,6 @@ if (keyboard_check_pressed(vk_escape)) {
             obj_GameManager.career_summary = undefined;
             obj_GameManager.pending_raid = undefined;
         }
-        show_commander_modal = false;
         combat_modal_active = false;
         order_modal_active = false;
         order_dispatch_mode = false;
@@ -760,7 +758,6 @@ if (keyboard_check_pressed(vk_escape)) {
             obj_GameManager.career_summary = undefined;
             obj_GameManager.pending_raid = undefined;
         }
-        show_commander_modal = false;
         combat_modal_active = false;
         order_modal_active = false;
         order_dispatch_mode = false;
@@ -769,7 +766,8 @@ if (keyboard_check_pressed(vk_escape)) {
 }
 
 // Universal Number Keys 1-6 for Primary Tabs, Q/E for Subtabs (SPACE unbound from NEXT DAY >)
-var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_active || show_commander_modal
+var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_active
+    || (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal)
     || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
     || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open)
@@ -801,7 +799,10 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)));
 if (!_hq_modal_blocked) {
-    if (keyboard_check_pressed(ord("1"))) { active_tab = 3; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
+    if (keyboard_check_pressed(ord("1"))) {
+        if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_tutorial) obj_GameManager.ensure_empty_hangar_starter();
+        active_tab = 3; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq");
+    }
     if (keyboard_check_pressed(ord("2"))) { active_tab = 1; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
     if (keyboard_check_pressed(ord("3"))) { active_tab = 0; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("prototyping"); }
     if (keyboard_check_pressed(ord("4"))) { active_tab = 2; scr_audio_play_ui("tab"); scr_audio_play_location_bgm("hq"); }
@@ -865,23 +866,13 @@ if (!_hq_modal_blocked) {
     }
 }
 
-// Interactive Intro Modal Keyboard Controls (Space / Enter to proceed)
-if (!title_screen_active && !show_settings_modal && (intro_active || show_commander_modal)) {
-    if (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
-        if (intro_page == 0) {
-            intro_page = 1;
-            scr_audio_play_ui("click");
-        } else if (intro_page == 1) {
-            if (instance_exists(obj_GameManager)) {
-                obj_GameManager.select_commander(selected_commander_choice);
-                obj_GameManager.has_completed_intro = true;
-            }
-            intro_active = false;
-            show_commander_modal = false;
-            scr_audio_play_ui("confirm");
-            scr_audio_play_ui("boot");
-            scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
-        }
+// 50-Year AI Lineage Intro Modal Keyboard Proceed (Enter)
+if (!title_screen_active && !show_settings_modal && variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal) {
+    if (keyboard_check_pressed(vk_enter)) {
+        forge_lineage_intro_modal = false;
+        forge_lineage_intro_seen = true;
+        legacy_xtier_hint_seen = true;
+        scr_audio_play_ui("confirm");
     }
 }
 

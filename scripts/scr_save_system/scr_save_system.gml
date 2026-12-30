@@ -40,6 +40,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 research_system: obj_GameManager.research_system,
                 has_completed_intro: obj_GameManager.has_completed_intro,
                 has_completed_prologue: (variable_instance_exists(obj_GameManager, "has_completed_prologue") ? obj_GameManager.has_completed_prologue : false),
+                boarding_defense_pending: (variable_instance_exists(obj_GameManager, "boarding_defense_pending") ? obj_GameManager.boarding_defense_pending : false),
                 selected_sortie_indices: (variable_instance_exists(obj_GameManager, "selected_sortie_indices") ? obj_GameManager.selected_sortie_indices : [0, 1, 2, 3]),
                 active_sortie_ids: (variable_instance_exists(obj_GameManager, "active_sortie_ids") ? obj_GameManager.active_sortie_ids : []),
                 has_completed_tutorial: (variable_instance_exists(obj_GameManager, "has_completed_tutorial") ? obj_GameManager.has_completed_tutorial : false),
@@ -314,6 +315,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             }
             if (variable_struct_exists(_gs, "has_completed_intro")) obj_GameManager.has_completed_intro = _gs.has_completed_intro;
             if (variable_struct_exists(_gs, "has_completed_prologue")) obj_GameManager.has_completed_prologue = _gs.has_completed_prologue;
+            obj_GameManager.boarding_defense_pending = (variable_struct_exists(_gs, "boarding_defense_pending") ? _gs.boarding_defense_pending : false);
             if (variable_struct_exists(_gs, "selected_sortie_indices") && is_array(_gs.selected_sortie_indices)) obj_GameManager.selected_sortie_indices = _gs.selected_sortie_indices;
             if (variable_struct_exists(_gs, "active_sortie_ids") && is_array(_gs.active_sortie_ids)) obj_GameManager.active_sortie_ids = _gs.active_sortie_ids;
             if (variable_instance_exists(obj_GameManager, "sync_sortie_ids")) obj_GameManager.sync_sortie_ids();

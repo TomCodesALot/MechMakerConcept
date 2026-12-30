@@ -74,23 +74,20 @@ with open("objects/obj_HQTerminal/Create_0.gml") as f:
     hq_c = f.read()
 
 assert "intro_active" in hq_c
-assert "intro_page" in hq_c
-assert "selected_commander_choice" in hq_c
-assert "show_commander_modal" in hq_c
+assert "forge_lineage_intro_modal" in hq_c
+assert "legacy_xtier_hint_seen" in hq_c
+assert "show_commander_modal" not in hq_c
 
 with open("objects/obj_HQTerminal/Draw_64.gml") as f:
     hq_d = f.read()
 
+assert "show_commander_modal" not in hq_d, "Legacy show_commander_modal must stay removed (A-125)!"
 assert "spr_loc_hangar_bay" in hq_d, "Missing hangar bay backdrop rendering!"
 assert "spr_loc_war_room" in hq_d, "Missing war room backdrop rendering!"
-assert "Commander Profile Dossier Badge" in hq_d, "Missing top HUD commander profile badge!"
-assert "INTERACTIVE SITUATION BRIEFING & COMMANDER PROFILE SETUP MODAL" in hq_d
-assert "TRANSMISSION INTERCEPT // THE SOLAR SCHISM" in hq_d
-assert "APPOINT COMMANDER" in hq_d
-assert "GHA-00 GENESIS PROTOTYPE" in hq_d or "Commander [CLASSIFIED]" in hq_d
-print("  ✓ Full Situation Briefing (Phase 1) and Commander Selection Dossier (Phase 2) verified")
-print("  ✓ Atmospheric Hangar & War Room location backdrop rendering verified")
-print("  ✓ Top HUD Commander Badge with click-to-reopen profile modal verified")
+assert "HEPHAESTUS OS // 50-YEAR AUTOMATED HULL DESIGN ARCHIVE" in hq_d
+assert "Commander Profile Dossier Badge" in hq_d or "obj_GameManager.player_commander" in hq_d, "Missing commander status integration!"
+print("  [OK] A-125 legacy Commander questionnaire removed; 50-year Forge Lineage archive verified")
+print("  [OK] Atmospheric Hangar & War Room location backdrop rendering verified")
 
 # -----------------------------------------------------------------------------
 # 4. VERIFY AUDIO SYNCHRONIZATION

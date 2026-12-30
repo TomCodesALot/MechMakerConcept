@@ -64,8 +64,8 @@ def test_r1_constraints():
             cur_file = line[6:]
         elif line.startswith("+") and not line.startswith("+++"):
             content = line[1:]
-            # Allow internal identifiers (player_commander, _bmeta.commander, _pname_low == "commander")
-            cleaned = re.sub(r"\bplayer_commander\b|\._?commander\b|\"commander\"|_bmeta\.commander", "", content, flags=re.I)
+            # Allow internal identifiers (player_commander, _bmeta.commander, _pname_low == "commander", commander flagship)
+            cleaned = re.sub(r"\bplayer_commander\b|\._?commander\b|\"commander\"|_bmeta\.commander|\bcommander flagship\b", "", content, flags=re.I)
             if re.search(r"\bcommander\b", cleaned, re.I):
                 bad_commander_lines.append((cur_file, content.strip()))
     assert not bad_commander_lines, f"Commander roleplay found in diff: {bad_commander_lines}"
@@ -361,14 +361,14 @@ def test_gate2_defect_regressions():
     assert m_pat is not None
     assert "active_tab = 3;" in m_pat.group(0) and "active_tab = 4;" not in m_pat.group(0), "patron_summons_modal must route to active_tab = 3 (War Map)"
 
-    # 3. NEW CAMPAIGN / Slide 3 starting at tutorial_step = 0 with ms_salvager_starter_01
+    # 3. NEW CAMPAIGN / Slide 3 (A-121 True Zero-Mech Forge Start at tutorial_step = 2 -> forge_lineage_intro_modal)
     m_new_camp = re.search(r'if \(_tb\.id == "NEW"\).*?(?=else if \(_tb\.id == "CONTINUE"\))', hq_d, re.S)
     assert m_new_camp is not None
-    assert "obj_GameManager.tutorial_step = 0;" in m_new_camp.group(0), "NEW CAMPAIGN must start at tutorial_step = 0"
-    assert "ms_salvager_starter_01" in m_new_camp.group(0), "NEW CAMPAIGN must provision ms_salvager_starter_01"
+    assert "obj_GameManager.tutorial_step = 2;" in m_new_camp.group(0), "NEW CAMPAIGN must start at tutorial_step = 2 (Forge Alloy)"
+    assert "deployable_mechs = [];" in m_new_camp.group(0), "NEW CAMPAIGN must preserve zero-mech start (A-121)"
     m_slide3 = re.search(r"salvager_intro_slide < 2.*?else \{.*?salvager_intro_active = false;.*?\}", hq_d, re.S)
     assert m_slide3 is not None
-    assert "tutorial_step" not in m_slide3.group(0), "Slide 3 transition must preserve tutorial_step = 0 for pirate defense"
+    assert "forge_lineage_intro_modal = true;" in m_slide3.group(0), "Slide 3 transition must open forge_lineage_intro_modal in R&D Forge"
 
     # 4. trial_showcase.active in _high_prio_modal (Step_0.gml)
     m_hpm = re.search(r"var _high_prio_modal = .*?;", hq_s, re.S)

@@ -581,7 +581,9 @@ def main():
         errors.append("objects/obj_HQTerminal/Step_0.gml: Tab 4 flagship_subtab Q/E cycling must use modulo 3")
     if re.search(r'flagship_subtab\s*=\s*\([^)]*%\s*2\b', hq_step):
         errors.append("objects/obj_HQTerminal/Step_0.gml: Tab 4 flagship_subtab still uses stale '% 2' modulo")
-    if "!title_screen_active && (show_commander_modal || intro_active)" not in hq_step:
+    if "show_commander_modal" in hq_step:
+        errors.append("objects/obj_HQTerminal/Step_0.gml: legacy show_commander_modal must stay removed (A-125)")
+    if "!title_screen_active && intro_active" not in hq_step:
         errors.append("objects/obj_HQTerminal/Step_0.gml: [O] shortcut on cold-boot Title Screen must not be blocked by intro_active")
 
     hq_create = open("objects/obj_HQTerminal/Create_0.gml", encoding="utf-8").read()

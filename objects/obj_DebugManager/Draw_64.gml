@@ -1864,7 +1864,6 @@ else if (active_debug_tab == 3) {
             obj_HQTerminal.title_screen_active = false;
             obj_HQTerminal.intro_active = false;
             obj_HQTerminal.show_boot_continue_modal = false;
-            obj_HQTerminal.show_commander_modal = false;
             if (instance_exists(obj_GameManager)) {
                 obj_GameManager.has_completed_intro = true;
                 obj_GameManager.has_completed_dossier = true;

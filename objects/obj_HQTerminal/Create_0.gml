@@ -45,10 +45,12 @@ open_save_modal = function(_mode) {
     ];
     title_has_save = (save_slot_cache[0].exists || save_slot_cache[1].exists || save_slot_cache[2].exists || save_slot_cache[3].exists);
 };
-intro_active = (instance_exists(obj_GameManager) && !obj_GameManager.has_completed_intro && !obj_GameManager.has_completed_dossier);
+intro_active = false;
 title_screen_active = (instance_exists(obj_GameManager) && (!variable_instance_exists(obj_GameManager, "has_dismissed_title_screen") || !obj_GameManager.has_dismissed_title_screen));
-show_commander_modal = false;
-intro_page = 0; // 0 = Situation Briefing, 1 = Commander Selection Dossier
+forge_lineage_intro_modal = false;
+forge_lineage_intro_seen = false;
+legacy_xtier_hint_seen = false;
+intro_page = 0; // Legacy compatibility field
 selected_commander_bg = "bg_terran_officer"; // "bg_terran_officer", "bg_colony_guerrilla", "bg_zaibatsu_defector", "bg_scavenger_veteran"
 selected_commander_choice = "bg_terran_officer";
 pilot_deck_subtab = 0; // 0 = Roster & Perks, 1 = Mercenary Cantina, 2 = Medical Bay, 3 = Aces & Memorial, 4 = Pilot Academy
@@ -168,7 +170,7 @@ if (dev_fast_boot_to_war_map && instance_exists(obj_GameManager)) {
     title_screen_active = false;
     intro_active = false;
     show_boot_continue_modal = false;
-    show_commander_modal = false;
+    forge_lineage_intro_modal = false;
 }
 
 // Initialize Visual Novel Narrative Engine (Doc 51)
@@ -717,7 +719,7 @@ crucible_heat = function(_delta) {
         _step_vol += lerp(8.0, 18.0, clamp(_t_excess, 0.0, 1.0)) * _v_mult;
     }
     if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        _step_vol += clamp((_delta / 400.0) * 5.0, 4.0, 8.0) * _v_mult;
+        _step_vol += clamp((_delta / 400.0) * 2.5, 0.5, 6.0) * _v_mult;
     }
     if (_step_vol > 0.0) {
         volatility_meter = clamp(volatility_meter + _step_vol, 0.0, 100.0);
@@ -748,7 +750,7 @@ crucible_compress = function(_delta) {
         _step_vol2 += lerp(8.0, 18.0, clamp(_p_excess, 0.0, 1.0)) * _v_mult2;
     }
     if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        _step_vol2 += clamp((_delta / 800.0) * 5.0, 4.0, 8.0) * _v_mult2;
+        _step_vol2 += clamp((_delta / 800.0) * 2.5, 0.5, 6.0) * _v_mult2;
     }
     if (_step_vol2 > 0.0) {
         volatility_meter = clamp(volatility_meter + _step_vol2, 0.0, 100.0);
@@ -783,7 +785,7 @@ crucible_load_mat = function(_mat_id) {
             volatility_meter = min(85.0, volatility_meter + 6.0);
         }
         if (_new_tot == 7) {
-            volatility_meter = min(95.0, volatility_meter + 22.0);
+            volatility_meter = min(82.0, volatility_meter + 12.0);
         } else if (_new_tot >= 8) {
             volatility_meter = max(volatility_meter, 84.0);
         }
@@ -926,6 +928,49 @@ crucible_execute_synthesis = function() {
         _q_grd = "A";
     }
     var _q_yield = 1 + max(0, quench_bonus_yield) + ((_fmode == "PLASMA_SINTERING" && _q_grd == "S") ? 1 : 0);
+    var _is_tut_forge = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2);
+
+    // Secret 50-Year Apex X-TIER Formula (3W + 2C + 1Tr + 1Fx | 3800-3950 C | 4200-4450 PSI | Green Quench)
+    if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == 3 && crucible_batch.mat_silica_carb == 2 &&
+        crucible_batch.mat_tritium == 1 && crucible_batch.mat_syn_flux == 1 &&
+        crucible_temp_c >= 3800.0 && crucible_temp_c <= 3950.0 &&
+        crucible_pressure_psi >= 4200.0 && crucible_pressure_psi <= 4450.0 && _q_grd == "X") {
+        crucible_batch.mat_tungsten = 0;
+        crucible_batch.mat_silica_carb = 0;
+        crucible_batch.mat_tritium = 0;
+        crucible_batch.mat_syn_flux = 0;
+        crucible_temp_c = 25.0;
+        crucible_pressure_psi = 14.7;
+        volatility_meter = 0.0;
+        crucible_recompute_volatility_cause();
+        chamber_glow_alpha = 0.0;
+        var _was_new_x = !variable_struct_exists(discovered_master_alloys, "alloy_hephaestus_apex");
+        variable_struct_set(discovered_master_alloys, "alloy_hephaestus_apex", true);
+        quench_fx_timer = 40;
+        quench_fx_mode = crucible_process_method;
+        quench_flash_grade = "X";
+        quench_flash_col = make_color_rgb(255, 222, 115);
+        var _x_yield = max(3, _q_yield);
+        obj_GameManager.add_alloy("alloy_hephaestus_apex", _x_yield);
+        crucible_record_result(true, "alloy_hephaestus_apex", "Hephaestus Genesis-X", _x_yield, "X", "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!");
+        alloy_spec_modal = {
+            alloy_id: "alloy_hephaestus_apex", name: "Hephaestus Genesis-X", grade: "X", qty: _x_yield,
+            armor_hp: 1650, thermal_rate: 68, density_g_cm3: 5.4, superconductivity: 1.65,
+            radar_absorb_pct: 0.35,
+            primary_trait: "APEX_GENESIS", field_verdict: "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!",
+            color: make_color_rgb(255, 222, 115), is_new: _was_new_x, is_custom: false, patented: false
+        };
+        quench_bonus_yield = 0;
+        quench_bonus_mult = 1.0;
+        crucible_shake = 16.0;
+        scr_audio_play_crucible_quench(crucible_process_method, "S", true);
+        if (_is_tut_forge) {
+            obj_GameManager.has_calibrated_foundry = true;
+            obj_GameManager.advance_tutorial_step(3);
+        }
+        show_toast("* APEX X-TIER BREAKTHROUGH! +" + string(_x_yield) + "x Hephaestus Genesis-X (1.50x Grade)! *", make_color_rgb(255, 222, 115));
+        return;
+    }
 
     // Recipe 1: Vanguard Composite Plating (only when no Rare Element Dopant is injected!)
     // 2 Tungsten, 1 Silica-Carbon | Temp 2200C - 2500C | Pressure < 1200 PSI
@@ -967,7 +1012,7 @@ crucible_execute_synthesis = function() {
         quench_flash_col = (_q_grd == "S") ? make_color_rgb(255, 215, 65) : ((_q_grd == "A") ? c_aqua : ((_q_grd == "B") ? c_lime : c_orange));
         obj_GameManager.add_alloy("alloy_vanguard_comp", _q_yield);
         crucible_record_result(true, "alloy_vanguard_comp", "Vanguard Composite", _q_yield, _q_grd, "+30% Kinetic Armor Plating");
-        if (_was_new_m1 || _q_grd == "S") {
+        if (_was_new_m1 || _q_grd == "S" || _is_tut_forge) {
             alloy_spec_modal = {
                 alloy_id: "alloy_vanguard_comp", name: "Vanguard Composite", grade: _q_grd, qty: _q_yield,
                 armor_hp: 950, thermal_rate: 35, density_g_cm3: 9.2, superconductivity: 0.25,
@@ -1027,7 +1072,7 @@ crucible_execute_synthesis = function() {
             quench_flash_col = (_q_grd == "S") ? make_color_rgb(255, 215, 65) : ((_q_grd == "A") ? c_aqua : ((_q_grd == "B") ? c_lime : c_orange));
             obj_GameManager.add_alloy(_cd.id, _q_yield);
             crucible_record_result(true, _cd.id, _cd.name, _q_yield, _q_grd, _cd.msg);
-            if (_was_new_mc || _q_grd == "S") {
+            if (_was_new_mc || _q_grd == "S" || _is_tut_forge) {
                 alloy_spec_modal = {
                     alloy_id: _cd.id, name: _cd.name, grade: _q_grd, qty: _q_yield,
                     armor_hp: 1150, thermal_rate: 44, density_g_cm3: 6.4, superconductivity: 0.95,
@@ -1091,7 +1136,7 @@ crucible_execute_synthesis = function() {
             obj_GameManager.has_calibrated_foundry = true;
             obj_GameManager.advance_tutorial_step(3);
         }
-        if (_is_brand_new || _q_grd == "S") {
+        if (_is_brand_new || _q_grd == "S" || _is_tut_forge) {
             alloy_spec_modal = {
                 alloy_id: _discovery.code, name: _discovery.name, grade: _q_grd, qty: _yield_qty,
                 armor_hp: _discovery.armor_hp, thermal_rate: _discovery.thermal_rate,
@@ -1231,12 +1276,21 @@ crucible_resolve_quench = function() {
         return;
     }
 
+    var _is_x_cand = (crucible_dopant_id == "" && crucible_batch.mat_tungsten == 3 && crucible_batch.mat_silica_carb == 2 &&
+        crucible_batch.mat_tritium == 1 && crucible_batch.mat_syn_flux == 1 &&
+        crucible_temp_c >= 3800.0 && crucible_temp_c <= 3950.0 &&
+        crucible_pressure_psi >= 4200.0 && crucible_pressure_psi <= 4450.0);
     var _pw_q = scr_alloy_get_target_window(crucible_batch);
     var _q_t_ok = (crucible_temp_c >= _pw_q.t_min && crucible_temp_c <= _pw_q.t_max);
     var _q_p_ok = (crucible_pressure_psi >= _pw_q.p_min && crucible_pressure_psi <= _pw_q.p_max);
     var _q_high_vol = (volatility_meter >= 75);
 
-    if (_in_green || (crucible_overclock_enabled && (quench_mode == "ALLOY" || quench_mode == "QUENCH") && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
+    if (_is_x_cand && _in_green && !_q_high_vol) {
+        quench_last_grade = "X";
+        quench_bonus_mult = 1.50;
+        quench_bonus_yield = 2;
+        scr_audio_play_ui("confirm");
+    } else if (_in_green || (crucible_overclock_enabled && (quench_mode == "ALLOY" || quench_mode == "QUENCH") && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
         quench_last_grade = "S";
         quench_bonus_mult = crucible_overclock_enabled ? 1.35 : 1.20;
         quench_bonus_yield = (crucible_overclock_enabled ? 2 : 1) + ((_ft_q >= 3) ? 1 : 0);
@@ -1252,29 +1306,31 @@ crucible_resolve_quench = function() {
         quench_bonus_mult = crucible_overclock_enabled ? 0.90 : 1.0;
         quench_bonus_yield = 0;
     }
-    if (variable_instance_exists(id, "crucible_furnace_mode") && crucible_furnace_mode == "CRYO_QUENCH" && (quench_last_grade == "B" || quench_last_grade == "C")) {
+    if (quench_last_grade != "X" && variable_instance_exists(id, "crucible_furnace_mode") && crucible_furnace_mode == "CRYO_QUENCH" && (quench_last_grade == "B" || quench_last_grade == "C")) {
         quench_last_grade = "A";
         quench_bonus_mult = max(quench_bonus_mult, 1.10);
     }
     // Enforce Temp/PSI & Volatility gates: off-band Temp/PSI caps grade at B (or C if both off); >=75% volatility degrades 1 tier!
-    if (!_q_t_ok && !_q_p_ok) {
-        quench_last_grade = "C";
-        quench_bonus_mult = min(quench_bonus_mult, 0.92);
-        quench_bonus_yield = 0;
-    } else if (!_q_t_ok || !_q_p_ok) {
-        if (quench_last_grade == "S" || quench_last_grade == "A") {
-            quench_last_grade = "B";
-            quench_bonus_mult = min(quench_bonus_mult, 1.0);
+    if (quench_last_grade != "X") {
+        if (!_q_t_ok && !_q_p_ok) {
+            quench_last_grade = "C";
+            quench_bonus_mult = min(quench_bonus_mult, 0.92);
+            quench_bonus_yield = 0;
+        } else if (!_q_t_ok || !_q_p_ok) {
+            if (quench_last_grade == "S" || quench_last_grade == "A") {
+                quench_last_grade = "B";
+                quench_bonus_mult = min(quench_bonus_mult, 1.0);
+                quench_bonus_yield = 0;
+            }
+        }
+        if (_q_high_vol) {
+            if (quench_last_grade == "S") { quench_last_grade = "A"; quench_bonus_mult = min(quench_bonus_mult, 1.10); }
+            else if (quench_last_grade == "A") { quench_last_grade = "B"; quench_bonus_mult = min(quench_bonus_mult, 1.0); }
+            else if (quench_last_grade == "B") { quench_last_grade = "C"; quench_bonus_mult = min(quench_bonus_mult, 0.90); }
             quench_bonus_yield = 0;
         }
     }
-    if (_q_high_vol) {
-        if (quench_last_grade == "S") { quench_last_grade = "A"; quench_bonus_mult = min(quench_bonus_mult, 1.10); }
-        else if (quench_last_grade == "A") { quench_last_grade = "B"; quench_bonus_mult = min(quench_bonus_mult, 1.0); }
-        else if (quench_last_grade == "B") { quench_last_grade = "C"; quench_bonus_mult = min(quench_bonus_mult, 0.90); }
-        quench_bonus_yield = 0;
-    }
-    if ((quench_last_grade == "A" || quench_last_grade == "S") && audio_exists(snd_ui_stamp)) {
+    if ((quench_last_grade == "A" || quench_last_grade == "S" || quench_last_grade == "X") && audio_exists(snd_ui_stamp)) {
         scr_audio_play_sfx(snd_ui_stamp, 0.80, 0.04, 1.0);
     }
     var _prev_batch = {
@@ -1548,7 +1604,7 @@ weld_complete_calibration = function(_perfect) {
         col_score: _col_sc,
         zai_score: _zai_sc
     };
-    if (_commissioned_ok && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+    if (_commissioned_ok && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3 && obj_GameManager.has_completed_prologue) {
         obj_GameManager.advance_tutorial_step(4);
     }
     scr_audio_play_ui("confirm");

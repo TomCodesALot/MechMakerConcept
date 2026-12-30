@@ -60,8 +60,7 @@ function scr_vn_init() {
                         impact_label: "[OPEN QUESTIONNAIRE]",
                         action: function() {
                             if (instance_exists(obj_HQTerminal)) {
-                                obj_HQTerminal.intro_page = 1;
-                                obj_HQTerminal.q_step = 0;
+                                obj_HQTerminal.intro_active = false;
                             }
                         }
                     }
@@ -124,7 +123,6 @@ function scr_vn_init() {
                         action: function() {
                             if (instance_exists(obj_HQTerminal)) {
                                 obj_HQTerminal.intro_active = false;
-                                obj_HQTerminal.show_commander_modal = false;
                             }
                             if (instance_exists(obj_GameManager)) {
                                 obj_GameManager.prologue_active = true;
@@ -2412,7 +2410,6 @@ function scr_vn_close() {
         if (_cur_ep == "ep_00_pirate_trap") {
             if (instance_exists(obj_HQTerminal)) {
                 obj_HQTerminal.intro_active = false;
-                obj_HQTerminal.show_commander_modal = false;
             }
             if (instance_exists(obj_GameManager)) {
                 obj_GameManager.prologue_active = true;

@@ -24,7 +24,7 @@ def test_static_integration():
     # B. obj_HQTerminal
     with open("objects/obj_HQTerminal/Create_0.gml", "r") as f:
         hq_c = f.read()
-    assert "!obj_GameManager.has_completed_intro" in hq_c, "intro_active boot condition missing in obj_HQTerminal/Create_0.gml"
+    assert "forge_lineage_intro_modal" in hq_c, "forge_lineage_intro_modal boot state missing in obj_HQTerminal/Create_0.gml"
     assert "tutorial_pulse_timer" in hq_c, "tutorial_pulse_timer missing in obj_HQTerminal/Create_0.gml"
     assert "advance_tutorial_step(2)" in hq_c, "Step 1->2 Mine Ore hook missing in obj_HQTerminal/Create_0.gml"
     assert "advance_tutorial_step(3)" in hq_c, "Step 2->3 Forge Alloy hook missing in obj_HQTerminal/Create_0.gml"
@@ -55,7 +55,7 @@ def test_static_integration():
     assert "CADRE TACTICAL WIRE" in hq_d, "Cadre Tactical Wire banner missing in Draw_64"
     assert "[FORGE OS 1/4: MINE ORE]" in hq_d, "Step 1/4 Mine Ore label missing in Draw_64"
     assert "[FORGE OS 2/4: FORGE ALLOY]" in hq_d, "Step 2/4 Forge Alloy label missing in Draw_64"
-    assert "[FORGE OS 3/4: BUILD MECH IN HANGAR]" in hq_d, "Step 3/4 Build Mech label missing in Draw_64"
+    assert "[FORGE OS 3/4: BUILD FLAGSHIP]" in hq_d, "Step 3/4 Build Flagship label missing in Draw_64"
     assert "[FORGE OS 4/4: SUBMIT NEW SUIT TO FACTION TRIAL]" in hq_d, "Step 4/4 Submit Trial label missing in Draw_64"
     assert "SKIP GUIDE" in hq_d, "Skip guide button missing in Draw_64"
     assert "obj_GameManager.advance_tutorial_step(5)" in hq_d, "Trial completion hook missing in Draw_64"

@@ -548,9 +548,9 @@ def check_gameplay_loop_contracts():
     if "active_tab == 3" not in hq_step:
         issues.append("Stage 11 (A-018): HQTerminal/Step_0.gml [S]/[C] sortie hotkey must be restricted to active_tab == 3")
 
-    # A-022: skip_tutorial() full schema + sync_sortie_ids(), [4] CONTRACTS in _core_decks, Title unmute CTA
-    skip_pos = gm_create.find("skip_tutorial = function()")
-    if skip_pos == -1 or "sync_sortie_ids()" not in gm_create[skip_pos:skip_pos + 2200]:
+    # A-022 / A-121: skip_tutorial(_grant_starter) full schema + sync_sortie_ids(), [4] CONTRACTS in _core_decks, Title unmute CTA
+    skip_pos = gm_create.find("skip_tutorial = function(")
+    if skip_pos == -1 or "sync_sortie_ids()" not in gm_create[skip_pos:skip_pos + 2600]:
         issues.append("Stage 11 (A-022): skip_tutorial() must populate full starter mech schema and call sync_sortie_ids()")
     if '"[4] CONTRACTS"' not in hq_draw or "show_advanced_ops ? 74 : 102" not in hq_draw:
         issues.append("Stage 11 (A-022): _core_decks must expose [4] CONTRACTS with _d_w = show_advanced_ops ? 74 : 102")

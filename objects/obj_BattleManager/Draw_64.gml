@@ -209,12 +209,14 @@ if (_aud_hov && _hud_click) {
 var _is_aud_muted = scr_audio_is_muted();
 scr_draw_snes_button(_aud_x, _btn_y, _aud_w, _btn_h, _is_aud_muted ? "[MUTED]" : "[AUDIO]", _aud_hov, _is_aud_muted, _is_aud_muted ? make_color_rgb(255, 90, 90) : make_color_rgb(100, 220, 255));
 
-// [RETREAT HQ] Quick Retreat Button
+// [RETREAT HQ] Quick Retreat Button (Locked during Flagship Siege & Onboarding Boarding Defense)
+var _is_board_lock = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && ((obj_GameManager.active_combat_context[$ "is_boarding_defense"] ?? false) || (obj_GameManager.active_combat_context[$ "is_prologue"] ?? false)));
+var _no_retreat = (is_flagship_siege_battle || _is_board_lock);
 var _ret_x = _aud_x + _aud_w + 6;
 var _ret_w = 156;
 var _ret_hov = (!_hud_modal_open && _mx >= _ret_x && _mx <= _ret_x + _ret_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_ret_hov && _hud_click) {
-    if (is_flagship_siege_battle) {
+    if (_no_retreat) {
         siege_retreat_toast_timer = 150;
         scr_audio_play_ui("cancel");
         add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
@@ -224,7 +226,7 @@ if (_ret_hov && _hud_click) {
         room_goto(rm_hq_terminal);
     }
 }
-scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, is_flagship_siege_battle ? "[SIEGE: NO RETREAT]" : "[RETREAT TO HQ]", _ret_hov, false, make_color_rgb(220, 80, 50));
+scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, is_flagship_siege_battle ? "[SIEGE: NO RETREAT]" : (_is_board_lock ? "[SHIP: NO RETREAT]" : "[RETREAT TO HQ]"), _ret_hov, false, make_color_rgb(220, 80, 50));
 
 // 1b. PROLOGUE AMBUSH, FLAGSHIP SIEGE HULL DEFENSE, OR LIVE MILITARY ADOPTION TRIAL SCOREBOARD
 var _is_prologue_combat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);

@@ -618,9 +618,9 @@ trigger_mid_battle_tactical_incursion = function() {
 };
 
 evaluate_nemesis_incursion = function() {
-    // Hard-block Nemesis / Ace incursions during the opening tutorial battle (A-082)
+    // Hard-block Nemesis / Ace incursions during the opening tutorial / boarding battle (A-082 / A-121)
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) {
-        if (variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") == true) {
+        if ((variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") == true) || (variable_struct_get(obj_GameManager.active_combat_context, "is_boarding_defense") == true)) {
             nemesis_incursion_checked = true;
             return false;
         }
@@ -2464,32 +2464,101 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         _eva_bonus = floor((_c_stats.evasion - 40) * 0.4);
     }
 
-    // Unit 0: Player Commander in the GHA-00 Genesis Prototype (Bespoke Player PMC Aegis Visor -- faces 3/4 FRONT-RIGHT!)
+    // Unit 0: Player's newly forged Flagship Mobile Suit (fallback to GHA-00 Genesis Prototype only if Hangar empty)
+    var _pro_dm = (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs") && is_array(obj_GameManager.inventory.deployable_mechs) && array_length(obj_GameManager.inventory.deployable_mechs) > 0)
+        ? obj_GameManager.inventory.deployable_mechs[0]
+        : undefined;
+    var _pro_spr = _cmdr_spr;
+    var _pro_mtype = "pmc_aegis_visor";
+    var _pro_blend = c_white;
+    var _pro_hp = 750;
+    var _pro_ap = 8;
+    var _pro_callsign = _cmdr_callsign;
+    var _pro_aid = "alloy_vanguard_comp";
+    var _pro_qg = "B";
+    var _pro_acc_idx = 0;
+    var _pro_cr_idx = 1;
+    var _pro_wov_p = "";
+    var _pro_wov_s = "";
+    var _pro_pc = undefined;
+    var _pro_raw_wpns = undefined;
+    var _pro_wpns = [
+        { name: "120mm Proto-Rail Rifle", short_name: "RAIL RIFLE", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 5, damage: 135, anim_state: "fire_rifle", desc: "Experimental pre-war rapid magnetic slug accelerator." },
+        { name: "Hyper-Particle Beam Rifle", short_name: "BEAM RIFLE", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 18, range_min: 1, range_max: 7, damage: 220, anim_state: "fire_rifle", desc: "Devastating focused particle beam punch." },
+        { name: "Pre-War Plasma Saber", short_name: "PLASMA SABER", proj_type: "MELEE", ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 1, damage: 260, anim_state: "melee", desc: "Superheated plasma cutting blade." },
+        { name: "VLS Micro-Missile Pod", short_name: "VLS MISSILES", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 16, range_min: 2, range_max: 6, damage: 175, anim_state: "fire_rifle", desc: "Multi-target tracking swarm warheads." }
+    ];
+    if (is_struct(_pro_dm)) {
+        _pro_callsign = string(variable_struct_get(_pro_dm, "callsign") ?? (variable_struct_get(_pro_dm, "name") ?? _cmdr_callsign));
+        var _p_spr = variable_struct_get(_pro_dm, "sprite_asset");
+        if (is_numeric(_p_spr) && _p_spr != noone && _p_spr != -1 && sprite_exists(_p_spr)) {
+            _pro_spr = _p_spr;
+            var _ps_nm = string_lower(sprite_get_name(_p_spr));
+            if (string_pos("stratos", _ps_nm) > 0) _pro_mtype = "pmc_stratos_vector";
+            else if (string_pos("colossus", _ps_nm) > 0) _pro_mtype = "pmc_colossus_forge";
+            else if (string_pos("aegis", _ps_nm) > 0) _pro_mtype = "pmc_aegis_visor";
+        } else {
+            var _p_cid = string(variable_struct_get(_pro_dm, "chassis_id") ?? (variable_struct_get(_pro_dm, "mech_type") ?? ""));
+            if (_p_cid != "") _pro_mtype = _p_cid;
+        }
+        _pro_aid = string(variable_struct_get(_pro_dm, "alloy_id") ?? _pro_aid);
+        _pro_qg = string(variable_struct_get(_pro_dm, "quality_grade") ?? _pro_qg);
+        _pro_pc = variable_struct_get(_pro_dm, "part_composition");
+        _pro_raw_wpns = variable_struct_get(_pro_dm, "weapons");
+        _pro_wov_p = string(variable_struct_get(_pro_dm, "weapon_overlay_primary") ?? "");
+        _pro_wov_s = string(variable_struct_get(_pro_dm, "weapon_overlay_secondary") ?? "");
+        var _p_acci = variable_struct_get(_pro_dm, "alloy_accent_idx");
+        var _p_cri  = variable_struct_get(_pro_dm, "tier_crest_idx");
+        _pro_acc_idx = is_numeric(_p_acci) ? _p_acci : scr_resolve_alloy_accent_index(_pro_aid);
+        _pro_cr_idx  = is_numeric(_p_cri) ? _p_cri : scr_resolve_quality_crest_index(_pro_qg);
+        var _p_cp = variable_struct_get(_pro_dm, "custom_paint_color");
+        if (is_numeric(_p_cp) && _p_cp != -1 && _p_cp != c_white) {
+            _pro_blend = _p_cp;
+        } else {
+            _pro_blend = scr_get_alloy_procedural_color(_pro_aid);
+        }
+        var _p_arm = variable_struct_get(_pro_dm, "armor_rating") ?? 750;
+        _pro_hp = max(750, floor(_p_arm * 0.75));
+        _pro_ap = 8 + (variable_struct_get(_pro_dm, "reactor_ap_bonus") ?? 0);
+        var _p_cwp = (is_struct(_pro_pc) && variable_struct_exists(_pro_pc, "weapon") && is_struct(_pro_pc.weapon)) ? _pro_pc.weapon : undefined;
+        var _p_rwl = is_array(_pro_raw_wpns) ? _pro_raw_wpns : [];
+        var _p_built = scr_resolve_combat_weapons_list(_p_rwl, _p_cwp, true);
+        if (array_length(_p_built) > 0) _pro_wpns = _p_built;
+    }
+
     array_push(units, {
         id: "ALLIED_0",
-        callsign: _cmdr_callsign,
+        callsign: _pro_callsign,
+        linked_mech_id: is_struct(_pro_dm) ? (variable_struct_get(_pro_dm, "id") ?? "") : "",
+        blueprint_id: is_struct(_pro_dm) ? (variable_struct_get(_pro_dm, "blueprint_id") ?? "") : "",
         pilot_name: _cmdr_name,
         pilot_is_player: true,
         portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
         team: "ALLIED",
-        mech_type: "pmc_aegis_visor",
-        sprite_asset: _cmdr_spr,
+        mech_type: _pro_mtype,
+        sprite_asset: _pro_spr,
+        sprite_idle: _pro_spr,
+        alloy_id: _pro_aid,
+        quality_grade: _pro_qg,
+        alloy_accent_idx: _pro_acc_idx,
+        tier_crest_idx: _pro_cr_idx,
+        weapon_overlay_primary: _pro_wov_p,
+        weapon_overlay_secondary: _pro_wov_s,
+        part_composition: _pro_pc,
+        raw_weapons_ids: _pro_raw_wpns,
+        is_player_custom: true,
+        custom_paint_color: _pro_blend,
         grid_c: 4, grid_r: 4, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 0,
-        max_ap: 8, current_ap: 8,
+        max_ap: _pro_ap, current_ap: _pro_ap,
         current_heat: 0.0, max_heat: 100.0, heat_dissipation: 45.0,
         accuracy: 86 + _acc_bonus, evasion: 52 + _eva_bonus, braced: false,
-        components: _create_components(750, 420, 620, 240, 280, 32),
-        weapons: [
-            { name: "120mm Proto-Rail Rifle", short_name: "RAIL RIFLE", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 5, damage: 135, anim_state: "fire_rifle", desc: "Experimental pre-war rapid magnetic slug accelerator." },
-            { name: "Hyper-Particle Beam Rifle", short_name: "BEAM RIFLE", proj_type: "BEAM_PULSE", ap_cost: 3, heat_cost: 18, range_min: 1, range_max: 7, damage: 220, anim_state: "fire_rifle", desc: "Devastating focused particle beam punch." },
-            { name: "Pre-War Plasma Saber", short_name: "PLASMA SABER", proj_type: "MELEE", ap_cost: 2, heat_cost: 10, range_min: 1, range_max: 1, damage: 260, anim_state: "melee", desc: "Superheated plasma cutting blade." },
-            { name: "VLS Micro-Missile Pod", short_name: "VLS MISSILES", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 16, range_min: 2, range_max: 6, damage: 175, anim_state: "fire_rifle", desc: "Multi-target tracking swarm warheads." }
-        ],
+        components: _create_components(_pro_hp, floor(_pro_hp * 0.56), floor(_pro_hp * 0.82), floor(_pro_hp * 0.32), floor(_pro_hp * 0.38), 32),
+        weapons: _pro_wpns,
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.15,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: c_white,
+        image_blend: _pro_blend,
         is_destroyed: false
     });
 
@@ -6241,8 +6310,8 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
                 add_log("[BARRIER SHATTERED] Phase Barrier Emitter overloaded!");
             }
         }
-        // Tutorial Power-Fantasy Survival Floor (A-082): ALLIED units cannot be shot down during is_prologue
-        if (_def.team == "ALLIED" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && (variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") == true)) {
+        // Tutorial Power-Fantasy Survival Floor (A-082 / A-121): ALLIED units cannot be shot down during is_prologue or is_boarding_defense
+        if (_def.team == "ALLIED" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && ((variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") == true) || (variable_struct_get(obj_GameManager.active_combat_context, "is_boarding_defense") == true))) {
             var _pro_floor = max(1, floor(_def.components.torso.max * 0.25));
             if (_def.components.torso.cur - _mitigated_dmg < _pro_floor) {
                 _mitigated_dmg = max(0, _def.components.torso.cur - _pro_floor);

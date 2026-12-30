@@ -228,6 +228,7 @@ function scr_resolve_alloy_accent_index(_alloy_id) {
         case "alloy_reactive_damascus":  return 5;
         case "alloy_lunar_aerogel":      return 2;
         case "alloy_sol_ferrite":        return 4;
+        case "alloy_hephaestus_apex":    return 9;
     }
     var _al_entry = undefined;
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _aid)) {
@@ -272,7 +273,7 @@ function scr_resolve_quality_crest_index(_grade) {
     if (_g == "C") return 0;
     if (_g == "B") return 1;
     if (_g == "A") return 2;
-    if (_g == "S" || _g == "S_GRADE_MASTERWORK") return 3;
+    if (_g == "S" || _g == "S_GRADE_MASTERWORK" || _g == "X" || _g == "X-TIER" || _g == "X_TIER") return 3;
     return -1;
 }
 
