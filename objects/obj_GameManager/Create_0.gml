@@ -5591,6 +5591,40 @@ ensure_suit_exclusivity_fields = function(_item, _is_bp = false) {
     }
 };
 
+ensure_suit_visual_fields = function(_item, _is_bp = false) {
+    if (!is_struct(_item)) return;
+    var _aid = string(variable_struct_get(_item, "alloy_id") ?? "");
+    if (_aid == "") {
+        _aid = "alloy_vanguard_comp";
+        _item.alloy_id = _aid;
+    }
+    var _gr = string_upper(string(variable_struct_get(_item, "quality_grade") ?? (variable_struct_get(_item, "locked_grade") ?? (variable_struct_get(_item, "grade") ?? "B"))));
+    var _crest_grade = (_gr == "ANCESTRAL") ? ((variable_struct_get(_item, "is_masterwork") ?? false) ? "S" : "A") : _gr;
+    if (!variable_struct_exists(_item, "alloy_accent_idx") || !is_numeric(_item.alloy_accent_idx)) {
+        _item.alloy_accent_idx = scr_resolve_alloy_accent_index(_aid);
+    }
+    if (!variable_struct_exists(_item, "tier_crest_idx") || !is_numeric(_item.tier_crest_idx)) {
+        _item.tier_crest_idx = scr_resolve_quality_crest_index(_crest_grade);
+    }
+    if (!variable_struct_exists(_item, "weapon_overlay_primary") || !is_string(_item.weapon_overlay_primary)) {
+        _item.weapon_overlay_primary = "";
+    }
+    if (!variable_struct_exists(_item, "weapon_overlay_secondary") || !is_string(_item.weapon_overlay_secondary)) {
+        _item.weapon_overlay_secondary = "";
+    }
+    if (_is_bp || (variable_struct_get(_item, "is_player_custom") ?? false) || variable_struct_exists(_item, "part_composition")) {
+        if (_item.weapon_overlay_primary == "" || _item.weapon_overlay_secondary == "") {
+            var _ov = scr_resolve_equipped_weapon_overlays(_item, "idle");
+            if (_item.weapon_overlay_primary == "" && _ov.primary_spr != -1 && sprite_exists(_ov.primary_spr)) {
+                _item.weapon_overlay_primary = sprite_get_name(_ov.primary_spr);
+            }
+            if (_item.weapon_overlay_secondary == "" && _ov.secondary_spr != -1 && sprite_exists(_ov.secondary_spr)) {
+                _item.weapon_overlay_secondary = sprite_get_name(_ov.secondary_spr);
+            }
+        }
+    }
+};
+
 apply_suit_exclusivity_lock = function(_mech_id, _bp_id, _fid, _turns = 8, _deliver_physical = true) {
     var _lock_turns = max(1, _turns);
     var _bp_match_ok = (_bp_id != "" && _bp_id != "bp_player_custom");
@@ -8939,18 +8973,36 @@ apply_ng_plus_legacy = function() {
         var _anc_name = (variable_struct_get(_hbp, "name") ?? "Ancestral Frame") + " [ANCESTRAL]";
         var _anc_bp_id = "bp_ancestral_gen" + string(ng_plus_generation);
 
+        var _anc_is_mw = variable_struct_get(_hbp, "is_masterwork") ?? false;
+        var _anc_alloy_id = variable_struct_get(_hbp, "alloy_id") ?? "alloy_vanguard_comp";
+        var _anc_prim_wpn = variable_struct_get(_hbp, "primary_wpn_id") ?? "wp_kinetic_rifle";
+        var _anc_mel_wpn = variable_struct_get(_hbp, "melee_wpn_id") ?? "wp_heat_hawk";
+        var _anc_parts = variable_struct_get(_hbp, "part_composition") ?? {};
+        var _anc_vis_grade = variable_struct_get(_hbp, "grade") ?? (_anc_is_mw ? "S" : "A");
+        var _anc_vis = resolve_alloy_visual_spec(_anc_alloy_id, _anc_vis_grade, _anc_prim_wpn, _anc_mel_wpn, _anc_parts);
+        var _anc_acc_raw = variable_struct_get(_hbp, "alloy_accent_idx");
+        var _anc_crest_raw = variable_struct_get(_hbp, "tier_crest_idx");
+        var _anc_acc_idx = is_numeric(_anc_acc_raw) ? _anc_acc_raw : _anc_vis.alloy_accent_idx;
+        var _anc_crest_idx = is_numeric(_anc_crest_raw) ? _anc_crest_raw : _anc_vis.tier_crest_idx;
+        var _anc_ov_prim = (variable_struct_get(_hbp, "weapon_overlay_primary") ?? "") != "" ? _hbp.weapon_overlay_primary : _anc_vis.weapon_overlay_primary;
+        var _anc_ov_sec = (variable_struct_get(_hbp, "weapon_overlay_secondary") ?? "") != "" ? _hbp.weapon_overlay_secondary : _anc_vis.weapon_overlay_secondary;
+
         var _anc_bp = {
             id: _anc_bp_id,
             name: _anc_name,
             grade: "ANCESTRAL",
-            is_masterwork: variable_struct_get(_hbp, "is_masterwork") ?? false,
+            is_masterwork: _anc_is_mw,
             is_ancestral: true,
             ancestral_full_unlocked: _is_unsealed,
             ancestral_base_armor: _full_arm,
             ancestral_base_power: _full_pwr,
             ancestral_base_combat: _full_cr,
             cost_cr: variable_struct_get(_hbp, "cost_cr") ?? 65000,
-            alloy_id: variable_struct_get(_hbp, "alloy_id") ?? "alloy_vanguard_comp",
+            alloy_id: _anc_alloy_id,
+            alloy_accent_idx: _anc_acc_idx,
+            tier_crest_idx: _anc_crest_idx,
+            weapon_overlay_primary: _anc_ov_prim,
+            weapon_overlay_secondary: _anc_ov_sec,
             alloy_req: variable_struct_get(_hbp, "alloy_req") ?? 3,
             weight_class: variable_struct_get(_hbp, "weight_class") ?? "MEDIUM MAINSTAY",
             sprite_asset: variable_struct_get(_hbp, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
@@ -8961,10 +9013,10 @@ apply_ng_plus_legacy = function() {
             boost_speed: variable_struct_get(_hbp, "boost_speed") ?? 55,
             total_mass: variable_struct_get(_hbp, "total_mass") ?? 75,
             combat_rating: floor(_full_cr * _scale),
-            primary_wpn_id: variable_struct_get(_hbp, "primary_wpn_id") ?? "wp_kinetic_rifle",
-            melee_wpn_id: variable_struct_get(_hbp, "melee_wpn_id") ?? "wp_heat_hawk",
+            primary_wpn_id: _anc_prim_wpn,
+            melee_wpn_id: _anc_mel_wpn,
             bonuses: variable_struct_get(_hbp, "bonuses") ?? {},
-            part_composition: variable_struct_get(_hbp, "part_composition") ?? {},
+            part_composition: _anc_parts,
             heat_dispersion: variable_struct_get(_hbp, "heat_dispersion") ?? 30.0
         };
         array_push(certified_blueprints, _anc_bp);
@@ -8978,6 +9030,10 @@ apply_ng_plus_legacy = function() {
             weight_class: _anc_bp.weight_class,
             sprite_asset: _anc_bp.sprite_asset,
             alloy_id: _anc_bp.alloy_id,
+            alloy_accent_idx: _anc_acc_idx,
+            tier_crest_idx: _anc_crest_idx,
+            weapon_overlay_primary: _anc_ov_prim,
+            weapon_overlay_secondary: _anc_ov_sec,
             paint_id: _anc_bp.paint_id,
             custom_paint_color: _anc_bp.custom_paint_color,
             quality_grade: "ANCESTRAL",

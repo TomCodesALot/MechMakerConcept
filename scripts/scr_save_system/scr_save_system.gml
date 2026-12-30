@@ -360,6 +360,15 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                             if (!variable_struct_exists(_dm_l, "exclusive_faction_id")) _dm_l.exclusive_faction_id = "";
                             if (!variable_struct_exists(_dm_l, "exclusivity_turns_left")) _dm_l.exclusivity_turns_left = 0;
                         }
+                        if (variable_instance_exists(obj_GameManager, "ensure_suit_visual_fields")) {
+                            obj_GameManager.ensure_suit_visual_fields(_dm_l, false);
+                        } else {
+                            var _dm_al = string(variable_struct_get(_dm_l, "alloy_id") ?? "alloy_vanguard_comp");
+                            if (_dm_al == "") _dm_al = "alloy_vanguard_comp";
+                            var _dm_gr = string(variable_struct_get(_dm_l, "quality_grade") ?? "B");
+                            if (!variable_struct_exists(_dm_l, "alloy_accent_idx") || !is_numeric(_dm_l.alloy_accent_idx)) _dm_l.alloy_accent_idx = scr_resolve_alloy_accent_index(_dm_al);
+                            if (!variable_struct_exists(_dm_l, "tier_crest_idx") || !is_numeric(_dm_l.tier_crest_idx)) _dm_l.tier_crest_idx = scr_resolve_quality_crest_index(_dm_gr);
+                        }
                     }
                 }
             }
@@ -372,6 +381,15 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                         } else {
                             if (!variable_struct_exists(_cb_l, "exclusive_faction_id")) _cb_l.exclusive_faction_id = "";
                             if (!variable_struct_exists(_cb_l, "exclusivity_turns_left")) _cb_l.exclusivity_turns_left = 0;
+                        }
+                        if (variable_instance_exists(obj_GameManager, "ensure_suit_visual_fields")) {
+                            obj_GameManager.ensure_suit_visual_fields(_cb_l, true);
+                        } else {
+                            var _cb_al = string(variable_struct_get(_cb_l, "alloy_id") ?? "alloy_vanguard_comp");
+                            if (_cb_al == "") _cb_al = "alloy_vanguard_comp";
+                            var _cb_gr = string(variable_struct_get(_cb_l, "locked_grade") ?? (variable_struct_get(_cb_l, "grade") ?? "B"));
+                            if (!variable_struct_exists(_cb_l, "alloy_accent_idx") || !is_numeric(_cb_l.alloy_accent_idx)) _cb_l.alloy_accent_idx = scr_resolve_alloy_accent_index(_cb_al);
+                            if (!variable_struct_exists(_cb_l, "tier_crest_idx") || !is_numeric(_cb_l.tier_crest_idx)) _cb_l.tier_crest_idx = scr_resolve_quality_crest_index(_cb_gr);
                         }
                     }
                 }

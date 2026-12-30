@@ -4140,13 +4140,15 @@ get_unit_sprite = function(_u, _act_override = undefined) {
     var _type_l = string_lower(string(_type));
     var _act = !is_undefined(_act_override) ? _act_override : _u.anim_state;
 
-    var _resolve_action_spr = function(_base_spr, _act_name) {
+    var _resolve_action_spr = function(_base_spr, _act_name, _type_hint = "") {
         if (!is_numeric(_base_spr) || _base_spr == noone || !sprite_exists(_base_spr) || _act_name == "idle") return _base_spr;
         var _base_n = sprite_get_name(_base_spr);
         var _base_sufs = [
             "_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor",
+            "_attack_ace", "_fire_signature",
             "_fire_chaingun", "_fire_missiles", "_fire_rifle", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire",
             "_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee",
+            "_entry_flight", "_entry_charge",
             "_guard", "_evade", "_hit_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat"
         ];
         for (var _si = 0; _si < array_length(_base_sufs); _si++) {
@@ -4158,7 +4160,11 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             }
         }
         var _act_cands = [];
-        if (_act_name == "guard" || _act_name == "block") {
+        if (_act_name == "attack_ace" || _act_name == "_attack_ace") {
+            _act_cands = ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"];
+        } else if (_act_name == "entry_flight" || _act_name == "entry_charge") {
+            _act_cands = (_act_name == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"];
+        } else if (_act_name == "guard" || _act_name == "block") {
             _act_cands = ["_guard", "_hit_kinetic", "_hit", "_idle"];
         } else if (_act_name == "evade" || _act_name == "dodge") {
             _act_cands = ["_evade", "_boost", "_sprint", "_idle"];
@@ -4177,6 +4183,28 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             _act_cands = ["_boost", "_sprint", "_walk"];
         } else if (_act_name == "destroyed" || _act_name == "defeat") {
             _act_cands = ["_destroyed", "_defeat"];
+        }
+        var _is_pmc_pose_act = (_act_name == "attack_ace" || _act_name == "_attack_ace"
+            || _act_name == "entry_flight" || _act_name == "entry_charge"
+            || _act_name == "guard" || _act_name == "block"
+            || _act_name == "evade" || _act_name == "dodge");
+        if (_is_pmc_pose_act) {
+            var _direct_sufs = (_act_name == "attack_ace" || _act_name == "_attack_ace")
+                ? ["_attack_ace", "_fire_signature"]
+                : ((_act_name == "entry_flight") ? ["_entry_flight"]
+                : ((_act_name == "entry_charge") ? ["_entry_charge"]
+                : ((_act_name == "guard" || _act_name == "block") ? ["_guard"] : ["_evade"])));
+            for (var _di = 0; _di < array_length(_direct_sufs); _di++) {
+                var _d_idx = asset_get_index(_base_n + _direct_sufs[_di]);
+                if (_d_idx != -1 && sprite_exists(_d_idx)) return _d_idx;
+            }
+            var _pmc_b = scr_ms_resolve_pmc_sprite_base(undefined, _type_hint, _base_n);
+            if (_pmc_b != "") {
+                for (var _pi = 0; _pi < array_length(_act_cands); _pi++) {
+                    var _p_idx = asset_get_index(_pmc_b + _act_cands[_pi]);
+                    if (_p_idx != -1 && sprite_exists(_p_idx)) return _p_idx;
+                }
+            }
         }
         for (var _ai = 0; _ai < array_length(_act_cands); _ai++) {
             var _a_idx = asset_get_index(_base_n + _act_cands[_ai]);
@@ -4272,7 +4300,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                 return _back_asset;
             }
         } else if (_act != "idle") {
-            return _resolve_action_spr(_u.sprite_asset, _act);
+            return _resolve_action_spr(_u.sprite_asset, _act, _type_l);
         }
         return _u.sprite_asset;
     }
@@ -4290,7 +4318,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                     var _b_idx = asset_get_index(_b_name);
                     if (_b_idx != -1 && sprite_exists(_b_idx)) return _b_idx;
                 } else if (_act != "idle") {
-                    return _resolve_action_spr(_c_idx, _act);
+                    return _resolve_action_spr(_c_idx, _act, _type_l);
                 }
                 return _c_idx;
             }
@@ -4304,7 +4332,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             var _cand_back = asset_get_index("spr_ms_" + _type + "_back_idle");
             if (_cand_back != -1 && sprite_exists(_cand_back)) return _cand_back;
         } else if (_act != "idle") {
-            return _resolve_action_spr(_cand_idle, _act);
+            return _resolve_action_spr(_cand_idle, _act, _type_l);
         }
         return _cand_idle;
     }
@@ -4354,8 +4382,11 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         return spr_ms_ironclad_back_idle;
     } else {
         // FRONT PERSPECTIVE SPRITES (160x160, origin 80, 145)
-        if (_act == "guard" || _act == "block" || _act == "evade" || _act == "dodge") {
+        if (_act == "guard" || _act == "block" || _act == "evade" || _act == "dodge"
+            || _act == "attack_ace" || _act == "_attack_ace" || _act == "entry_flight" || _act == "entry_charge") {
             var _is_guard_act = (_act == "guard" || _act == "block");
+            var _is_evade_act = (_act == "evade" || _act == "dodge");
+            var _is_ace_act = (_act == "attack_ace" || _act == "_attack_ace");
             var _pmc_base = "";
             if (string_pos("aegis", _type_l) > 0 || _type_l == "pmc_01" || _type_l == "custom_biped" || _type_l == "vanguard_heavy" || _type_l == "bp_player_vanguard_heavy") {
                 _pmc_base = "spr_ms_pmc_aegis_visor";
@@ -4364,20 +4395,19 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             } else if (string_pos("stratos", _type_l) > 0 || _type_l == "pmc_03" || _type_l == "custom_aero" || _type_l == "stratos_interceptor" || _type_l == "bp_player_stratos_interceptor") {
                 _pmc_base = "spr_ms_pmc_stratos_vector";
             }
+            var _pose_cands = _is_guard_act ? ["_guard", "_hit_kinetic", "_hit"]
+                : (_is_evade_act ? ["_evade", "_boost", "_sprint"]
+                : (_is_ace_act ? ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"]
+                : ((_act == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"])));
             if (_pmc_base != "") {
-                var _pmc_act_spr = asset_get_index(_pmc_base + (_is_guard_act ? "_guard" : "_evade"));
-                if (_pmc_act_spr != -1 && sprite_exists(_pmc_act_spr)) return _pmc_act_spr;
+                for (var _pci = 0; _pci < array_length(_pose_cands); _pci++) {
+                    var _pmc_act_spr = asset_get_index(_pmc_base + _pose_cands[_pci]);
+                    if (_pmc_act_spr != -1 && sprite_exists(_pmc_act_spr)) return _pmc_act_spr;
+                }
             }
-            if (_is_guard_act) {
-                var _grd_cand = asset_get_index("spr_ms_" + _type_l + "_guard");
-                if (_grd_cand != -1 && sprite_exists(_grd_cand)) return _grd_cand;
-                var _grd_hk = asset_get_index("spr_ms_" + _type_l + "_hit_kinetic");
-                if (_grd_hk != -1 && sprite_exists(_grd_hk)) return _grd_hk;
-            } else {
-                var _ev_cand = asset_get_index("spr_ms_" + _type_l + "_evade");
-                if (_ev_cand != -1 && sprite_exists(_ev_cand)) return _ev_cand;
-                var _ev_bst = asset_get_index("spr_ms_" + _type_l + "_boost");
-                if (_ev_bst != -1 && sprite_exists(_ev_bst)) return _ev_bst;
+            for (var _tci = 0; _tci < array_length(_pose_cands); _tci++) {
+                var _type_act_spr = asset_get_index("spr_ms_" + _type_l + _pose_cands[_tci]);
+                if (_type_act_spr != -1 && sprite_exists(_type_act_spr)) return _type_act_spr;
             }
         }
         if (_act == "fire_rifle" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_fire_rifle;

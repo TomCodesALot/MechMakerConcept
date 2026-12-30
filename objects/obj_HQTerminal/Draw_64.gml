@@ -8573,6 +8573,11 @@ else if (active_tab == 2) {
                     var _cb = _gm.certified_blueprints[cbi];
                     if (!is_struct(_cb)) continue;
                     var _cb_g = string_upper(string(variable_struct_get(_cb, "locked_grade") ?? (variable_struct_get(_cb, "grade") ?? "B")));
+                    var _cb_alloy = variable_struct_get(_cb, "alloy_id") ?? "alloy_vanguard_comp";
+                    var _cb_acc_raw = variable_struct_get(_cb, "alloy_accent_idx");
+                    var _cb_crest_raw = variable_struct_get(_cb, "tier_crest_idx");
+                    var _cb_acc_idx = is_numeric(_cb_acc_raw) ? _cb_acc_raw : scr_resolve_alloy_accent_index(_cb_alloy);
+                    var _cb_crest_idx = is_numeric(_cb_crest_raw) ? _cb_crest_raw : scr_resolve_quality_crest_index(_cb_g);
                     var _cb_wpns = variable_struct_get(_cb, "weapons");
                     if (!is_array(_cb_wpns)) {
                         _cb_wpns = [];
@@ -8586,9 +8591,9 @@ else if (active_tab == 2) {
                         id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
                         blueprint_id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
                         source_blueprint_id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
-                        alloy_id: variable_struct_get(_cb, "alloy_id") ?? "alloy_vanguard_comp",
-                        alloy_accent_idx: variable_struct_get(_cb, "alloy_accent_idx"),
-                        tier_crest_idx: variable_struct_get(_cb, "tier_crest_idx"),
+                        alloy_id: _cb_alloy,
+                        alloy_accent_idx: _cb_acc_idx,
+                        tier_crest_idx: _cb_crest_idx,
                         weapon_overlay_primary: variable_struct_get(_cb, "weapon_overlay_primary") ?? "",
                         weapon_overlay_secondary: variable_struct_get(_cb, "weapon_overlay_secondary") ?? "",
                         chassis_id: variable_struct_get(_cb, "chassis_id") ?? "",

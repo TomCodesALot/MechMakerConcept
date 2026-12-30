@@ -376,14 +376,16 @@ function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, 
     if (!_has_alloy && !_has_grade && !_is_pc) return;
 
     if (_has_alloy && sprite_exists(spr_alloy_accents)) {
-        var _acc_idx = variable_struct_exists(_suit_data, "alloy_accent_idx") ? _suit_data.alloy_accent_idx : scr_resolve_alloy_accent_index(_suit_data.alloy_id);
+        var _acc_raw = _suit_data[$ "alloy_accent_idx"];
+        var _acc_idx = is_numeric(_acc_raw) ? _acc_raw : scr_resolve_alloy_accent_index(_suit_data.alloy_id);
         _acc_idx = clamp(_acc_idx, 0, max(0, sprite_get_number(spr_alloy_accents) - 1));
         var _acc_blend = (_tint != c_white) ? merge_color(c_white, _tint, 0.25) : c_white;
         draw_sprite_ext(spr_alloy_accents, _acc_idx, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _acc_blend, _u_alpha);
     }
     if (_has_grade && sprite_exists(spr_alloy_tier_crests)) {
-        var _cr_idx = variable_struct_exists(_suit_data, "tier_crest_idx") ? _suit_data.tier_crest_idx : scr_resolve_quality_crest_index(_suit_data.quality_grade);
-        if (_cr_idx >= 0) {
+        var _cr_raw = _suit_data[$ "tier_crest_idx"];
+        var _cr_idx = is_numeric(_cr_raw) ? _cr_raw : scr_resolve_quality_crest_index(_suit_data.quality_grade);
+        if (is_numeric(_cr_idx) && _cr_idx >= 0) {
             _cr_idx = clamp(_cr_idx, 0, max(0, sprite_get_number(spr_alloy_tier_crests) - 1));
             draw_sprite_ext(spr_alloy_tier_crests, _cr_idx, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, _u_alpha);
         }
@@ -874,14 +876,36 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             }
         }
 
-            // Heroic Ace Signature Attack (_attack_ace / _fire_signature -> melee/fire fallback)
+            // Heroic Ace Signature Attack (_attack_ace / _fire_signature -> PMC lineage alias -> melee/fire fallback)
             if (_state == "attack_ace" || _state == "_attack_ace") {
-                var _ace_chain = ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"];
-                for (var _aci = 0; _aci < array_length(_ace_chain); _aci++) {
-                    var _ac_cand = asset_get_index(_prefix + _ace_chain[_aci]);
-                    if (_ac_cand != -1 && sprite_exists(_ac_cand)) {
-                        _action_spr = _ac_cand;
+                var _ace_direct = ["_attack_ace", "_fire_signature"];
+                for (var _adi = 0; _adi < array_length(_ace_direct); _adi++) {
+                    var _ad_cand = asset_get_index(_prefix + _ace_direct[_adi]);
+                    if (_ad_cand != -1 && sprite_exists(_ad_cand)) {
+                        _action_spr = _ad_cand;
                         break;
+                    }
+                }
+                if (_action_spr == -1) {
+                    var _pmc_ace_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
+                    if (_pmc_ace_base != "") {
+                        for (var _api = 0; _api < array_length(_ace_direct); _api++) {
+                            var _pmc_ace_cand = asset_get_index(_pmc_ace_base + _ace_direct[_api]);
+                            if (_pmc_ace_cand != -1 && sprite_exists(_pmc_ace_cand)) {
+                                _action_spr = _pmc_ace_cand;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (_action_spr == -1) {
+                    var _ace_chain = ["_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"];
+                    for (var _aci = 0; _aci < array_length(_ace_chain); _aci++) {
+                        var _ac_cand = asset_get_index(_prefix + _ace_chain[_aci]);
+                        if (_ac_cand != -1 && sprite_exists(_ac_cand)) {
+                            _action_spr = _ac_cand;
+                            break;
+                        }
                     }
                 }
             }
@@ -1143,7 +1167,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     }
 
     // Pass 1: Background Secondary Weapon / Shield (CUSTOM_MECH + Player Loadouts)
-    var _has_bespoke_pose_spr = (_action_spr != -1) && (_state == "guard" || _state == "block" || _state == "evade" || _state == "dodge" || _state == "entry_flight" || _state == "entry_charge");
+    var _has_bespoke_pose_spr = (_action_spr != -1) && (_state == "guard" || _state == "block" || _state == "evade" || _state == "dodge" || _state == "entry_flight" || _state == "entry_charge" || _state == "attack_ace" || _state == "_attack_ace");
     if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && !_has_bespoke_pose_spr && _wpn_sec_spr != -1) {
         var _sec_sub = _sub % sprite_get_number(_wpn_sec_spr);
         var _sh_ox = 28;
