@@ -61,6 +61,7 @@ Instead of regenerating full-body pose sheets, GML animates the paper-doll in `s
 ---
 
 ## 5. Long-Term GBA *SRW OG1/OG2/R* Visual Flair & Model Close-Up Standard
-Modeled directly on GBA *Super Robot Wars Original Generation / OG2 / R* sprite sheets:
+Modeled directly on GBA *Super Robot Wars Original Generation / OG2 / R* sprite sheets (`https://www.spriters-resource.com/game_boy_advance/superrobotwarsoriginalgeneration/asset/47864/`, `https://www.spriters-resource.com/game_boy_advance/srworiggen2/asset/14049/`):
 1. **Modular Limb-Piece Sheets:** Rather than redrawing full-body poses from scratch, author one crisp **base body** plus **separate moving limb/thruster/weapon pieces** (arms, legs, boosters, shields, rifles/blades) so animations stay 100% proportion-locked.
 2. **Dramatic Model Close-Ups (`Cut 1` / `Cut 3` Finishers):** Long-term, high-tier Signature / Ace / X-Tier attacks should pair the modular paper-doll with **dedicated upper-body / torso-and-head close-up sprites** (dynamic 3/4 chest/shoulder/visor framing, speed-lines, energy charge glow, and dramatic recoil) — replicating the iconic GBA *SRW* close-up flair before cutting to the projectile pan and target impact.
+3. **Canvas Size vs. GBA Discipline (`160x160` Locked):** Keep the `160x160` sprite canvas (do NOT shrink down to `64x64`, which crushes AI-generated `#1C181A` linework and 6-10px joint overlap tabs on downsample); achieve the crisp GBA *SRW OG2* look through **16-24 color vintage cel palettes**, **2-tone flat shading**, and **snappy 2-4 frame timing (`8-12 FPS`)**.
