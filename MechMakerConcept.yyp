@@ -2049,6 +2049,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_aegis_visor_guard",
+        "path": "sprites/spr_ms_pmc_aegis_visor_guard/spr_ms_pmc_aegis_visor_guard.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_aegis_visor_hit",
         "path": "sprites/spr_ms_pmc_aegis_visor_hit/spr_ms_pmc_aegis_visor_hit.yy"
       }
@@ -2109,6 +2115,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_colossus_forge_guard",
+        "path": "sprites/spr_ms_pmc_colossus_forge_guard/spr_ms_pmc_colossus_forge_guard.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_colossus_forge_hit",
         "path": "sprites/spr_ms_pmc_colossus_forge_hit/spr_ms_pmc_colossus_forge_hit.yy"
       }
@@ -2165,6 +2177,12 @@
       "id": {
         "name": "spr_ms_pmc_stratos_vector_fire_rifle",
         "path": "sprites/spr_ms_pmc_stratos_vector_fire_rifle/spr_ms_pmc_stratos_vector_fire_rifle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_stratos_vector_guard",
+        "path": "sprites/spr_ms_pmc_stratos_vector_guard/spr_ms_pmc_stratos_vector_guard.yy"
       }
     },
     {
