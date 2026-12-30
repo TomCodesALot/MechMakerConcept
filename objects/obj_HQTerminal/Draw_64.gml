@@ -6474,15 +6474,28 @@ else if (active_tab == 1) {
                 var _sel_m = _dmechs[clamp(hangar_fleet_selected_idx, 0, _dm_cnt - 1)];
                 var _s_spr = (variable_struct_exists(_sel_m, "sprite_asset") && !is_undefined(_sel_m.sprite_asset) && _sel_m.sprite_asset != -1) ? _sel_m.sprite_asset : ((string_pos("Ironclad", string(_sel_m.name)) > 0) ? spr_ms_ironclad_idle : spr_ms_pmc_aegis_visor);
                 var _s_aid = variable_struct_exists(_sel_m, "alloy_id") ? _sel_m.alloy_id : "alloy_vanguard_comp";
-                var _s_alloy_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : c_white;
+                var _s_alloy_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : scr_get_alloy_procedural_color(_s_aid);
+                if (_s_alloy_col == c_white) _s_alloy_col = scr_get_alloy_procedural_color(_s_aid);
                 var _s_pcol = variable_struct_get(_sel_m, "custom_paint_color") ?? -1;
-                var _s_col = (_s_pcol != -1) ? _s_pcol : _s_alloy_col;
+                var _s_col = (_s_pcol != -1 && _s_pcol != c_white) ? _s_pcol : ((variable_struct_get(_sel_m, "is_starter_frame") == true && _s_pcol == c_white) ? c_white : _s_alloy_col);
 
                 draw_set_color(make_color_rgb(10, 16, 24));
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, false);
                 draw_set_color(make_color_rgb(45, 85, 130));
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, true);
-                scr_draw_animated_mobile_suit({ sprite_asset: _s_spr, name: _sel_m.name }, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 188, 0.85, 1, "idle", -1, _s_col, "front");
+                var _sel_vis = {
+                    sprite_asset: _s_spr,
+                    name: _sel_m.name,
+                    alloy_id: _s_aid,
+                    quality_grade: _sel_m[$ "quality_grade"] ?? "B",
+                    weapons: _sel_m[$ "weapons"] ?? [],
+                    part_composition: _sel_m[$ "part_composition"],
+                    weapon_overlay_primary: _sel_m[$ "weapon_overlay_primary"] ?? "",
+                    weapon_overlay_secondary: _sel_m[$ "weapon_overlay_secondary"] ?? "",
+                    is_player_custom: true,
+                    is_starter_frame: (_sel_m[$ "is_starter_frame"] == true)
+                };
+                scr_draw_animated_mobile_suit(_sel_vis, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 188, 0.85, 1, "idle", -1, _s_col, "front");
                 draw_set_color(make_color_rgb(255, 220, 90));
                 var _rn_editing = (mech_name_edit_active && mech_name_edit_target == "fleet");
                 var _sel_title = string_upper(_sel_m.name) + (_rn_editing ? "_" : "");
@@ -6996,8 +7009,12 @@ else if (active_tab == 1) {
 
             var _af_item = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
             var _ap_item = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
-            var _al_col_raw = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : c_white;
+            var _al_col_raw = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : scr_get_alloy_procedural_color(_cur_aid);
+            if (_al_col_raw == c_white) _al_col_raw = scr_get_alloy_procedural_color(_cur_aid);
             var _prev_col = (_ap_item.color != -1) ? _ap_item.color : _al_col_raw;
+            var _prev_grade = (variable_instance_exists(_gm, "get_fab_quality_floor_grade")) ? _gm.get_fab_quality_floor_grade() : "B";
+            if (_prev_grade == "C") _prev_grade = "B";
+            var _prev_parts = { head: _hd, torso: _tr, arms: _am, legs: _lg, backpack: _bp, weapon: _wp };
 
             var _vp_x = _c2_x + 14;
             var _vp_y = _ub_y + 34;
@@ -7019,11 +7036,13 @@ else if (active_tab == 1) {
                 if (is_undefined(_bp_spr) || _bp_spr == -1 || !sprite_exists(_bp_spr)) _bp_spr = _af_item.spr;
                 var _bp_aid = variable_struct_get(_sel_bp, "alloy_id") ?? "alloy_vanguard_comp";
                 var _bp_pcol = variable_struct_get(_sel_bp, "custom_paint_color");
-                if (is_undefined(_bp_pcol) || _bp_pcol == -1) {
-                    _bp_pcol = variable_struct_exists(_gm.alloy_catalog, _bp_aid) ? variable_struct_get(_gm.alloy_catalog, _bp_aid).color : c_white;
+                if (is_undefined(_bp_pcol) || _bp_pcol == -1 || _bp_pcol == c_white) {
+                    _bp_pcol = variable_struct_exists(_gm.alloy_catalog, _bp_aid) ? variable_struct_get(_gm.alloy_catalog, _bp_aid).color : scr_get_alloy_procedural_color(_bp_aid);
+                    if (_bp_pcol == c_white) _bp_pcol = scr_get_alloy_procedural_color(_bp_aid);
                 }
                 var _bp_al_nm = variable_struct_exists(_gm.alloy_catalog, _bp_aid) ? variable_struct_get(_gm.alloy_catalog, _bp_aid).name : _bp_aid;
                 var _bp_wpid = variable_struct_get(_sel_bp, "primary_wpn_id") ?? "";
+                var _bp_mid = variable_struct_get(_sel_bp, "melee_wpn_id") ?? "";
                 var _bp_dmg = 0;
                 for (var _wi = 0; _wi < array_length(_pts.weapons); _wi++) {
                     if (_pts.weapons[_wi].id == _bp_wpid) { _bp_dmg = _pts.weapons[_wi].damage; break; }
@@ -7038,21 +7057,43 @@ else if (active_tab == 1) {
                 if (_lv_bh && _click) { selected_certified_bp_idx = -1; scr_audio_play_ui("click"); }
                 scr_draw_snes_button(_lv_bx, _vp_y + 4, 54, 18, "[LIVE]", _lv_bh, false, make_color_rgb(100, 220, 255));
 
-                scr_draw_animated_mobile_suit({ sprite_asset: _bp_spr, name: _sel_bp.name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 182, 1.02, 1, "idle", -1, _bp_pcol, "front");
+                scr_draw_animated_mobile_suit({
+                    sprite_asset: _bp_spr,
+                    name: _sel_bp.name,
+                    alloy_id: _bp_aid,
+                    quality_grade: _sel_bp.grade,
+                    weapons: [_bp_wpid, _bp_mid],
+                    part_composition: variable_struct_get(_sel_bp, "part_composition"),
+                    weapon_overlay_primary: variable_struct_get(_sel_bp, "weapon_overlay_primary") ?? "",
+                    weapon_overlay_secondary: variable_struct_get(_sel_bp, "weapon_overlay_secondary") ?? "",
+                    is_player_custom: true
+                }, _vp_x + floor(_vp_w * 0.5), _vp_y + 182, 1.02, 1, "idle", -1, _bp_pcol, "front");
 
                 // Compact Full-Stats Strip inside LIVE PREVIEW above Frame/Paint row
                 draw_set_color(make_color_rgb(10, 18, 28));
                 draw_rectangle(_vp_x + 6, _vp_y + _vp_h - 56, _vp_x + _vp_w - 6, _vp_y + _vp_h - 36, false);
                 draw_set_color(make_color_rgb(140, 225, 255));
                 var _bp_st_s = "HP:" + string(variable_struct_get(_sel_bp, "armor_rating") ?? 0) + " SPD:" + string(variable_struct_get(_sel_bp, "boost_speed") ?? 0) + " DMG:" + string(_bp_dmg) + " PWR:" + string(variable_struct_get(_sel_bp, "net_power") ?? 0) + " | " + _bp_al_nm;
-                var _bp_st_sc = min(0.64, (_vp_w - 20) / max(1, string_width(_bp_st_s)));
+                var _bp_st_sc = min(0.72, (_vp_w - 20) / max(1, string_width(_bp_st_s)));
                 draw_text_transformed(_vp_x + 10, _vp_y + _vp_h - 52, _bp_st_s, _bp_st_sc, _bp_st_sc, 0);
             } else {
                 draw_set_color(make_color_rgb(120, 200, 245));
                 var _vp_hdr = _wclass + " | " + _af_item.name + " | " + _ap_item.name;
                 var _vph_sc = min(0.74, (_vp_w - 20) / max(1, string_width(_vp_hdr)));
                 draw_text_transformed(_vp_x + 10, _vp_y + 6, _vp_hdr, _vph_sc, _vph_sc, 0);
-                scr_draw_animated_mobile_suit({ sprite_asset: _af_item.spr, name: assembly_custom_name }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
+                draw_set_color(make_color_rgb(205, 225, 245));
+                var _vp_sub = "ALLOY: " + _cur_albl + " | WPN: " + _wp.name + " | MEL: " + _cur_mlbl;
+                var _vps_sc = min(0.72, (_vp_w - 20) / max(1, string_width(_vp_sub)));
+                draw_text_transformed(_vp_x + 10, _vp_y + 22, _vp_sub, _vps_sc, _vps_sc, 0);
+                scr_draw_animated_mobile_suit({
+                    sprite_asset: _af_item.spr,
+                    name: assembly_custom_name,
+                    alloy_id: _cur_aid,
+                    quality_grade: _prev_grade,
+                    weapons: [_wp.id, _cur_mid],
+                    part_composition: _prev_parts,
+                    is_player_custom: true
+                }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
             }
 
             // Frame Silhouette & Paint Pickers
@@ -7367,23 +7408,42 @@ else if (active_tab == 1) {
             var _ml_idx = instance_exists(obj_GameManager) ? obj_GameManager.foundry_lineage : 0;
             var _ml_spr = (_ml_idx == 1) ? spr_ms_pmc_colossus_forge : ((_ml_idx == 2) ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor);
             var _ml_col = c_white;
+            var _ml_aid = "alloy_vanguard_comp";
+            var _ml_grd = "B";
+            var _ml_wpns = [];
+            var _ml_parts = undefined;
             if (build_mg_stage == 5 && is_struct(build_mg_summary)) {
                 var _sm_spr = variable_struct_get(build_mg_summary, "mech_spr") ?? -1;
                 if (_sm_spr != -1 && sprite_exists(_sm_spr)) _ml_spr = _sm_spr;
                 var _sm_col = variable_struct_get(build_mg_summary, "mech_col") ?? -1;
                 if (_sm_col != -1) _ml_col = _sm_col;
+                _ml_aid = variable_struct_get(build_mg_summary, "alloy_id") ?? _ml_aid;
+                _ml_grd = variable_struct_get(build_mg_summary, "grade") ?? _ml_grd;
+                _ml_wpns = variable_struct_get(build_mg_summary, "weapons") ?? [];
+                _ml_parts = variable_struct_get(build_mg_summary, "part_composition");
             } else if (is_struct(pending_unified_prototype) && variable_struct_exists(pending_unified_prototype, "sprite_asset") && sprite_exists(pending_unified_prototype.sprite_asset)) {
                 _ml_spr = pending_unified_prototype.sprite_asset;
+                _ml_aid = variable_struct_get(pending_unified_prototype, "alloy_id") ?? _ml_aid;
+                _ml_wpns = [variable_struct_get(pending_unified_prototype, "primary_wpn_id") ?? "", variable_struct_get(pending_unified_prototype, "melee_wpn_id") ?? ""];
+                _ml_parts = variable_struct_get(pending_unified_prototype, "part_composition");
                 var _pu_col = variable_struct_get(pending_unified_prototype, "custom_paint_color") ?? -1;
-                if (_pu_col != -1) _ml_col = _pu_col;
+                _ml_col = (_pu_col != -1) ? _pu_col : scr_get_alloy_procedural_color(_ml_aid);
             } else if (array_length(assembly_frame_catalog) > 0) {
                 var _af_fb = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
                 if (is_struct(_af_fb) && sprite_exists(_af_fb.spr)) _ml_spr = _af_fb.spr;
             }
+            var _cal_vis_suit = {
+                sprite_asset: _ml_spr,
+                alloy_id: _ml_aid,
+                quality_grade: _ml_grd,
+                weapons: _ml_wpns,
+                part_composition: _ml_parts,
+                is_player_custom: true
+            };
 
             if (build_mg_stage == 0) {
                 // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams!
-                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _mw_x + 340, _mw_y + 295, 1.0, 1.0, 0, _ml_col, 1.0);
+                if (sprite_exists(_ml_spr)) scr_draw_animated_mobile_suit(_cal_vis_suit, _mw_x + 340, _mw_y + 295, 1.0, 1, "idle", 0, _ml_col, "front");
                 var _wpts = [[_mw_x + 300, _mw_y + 195], [_mw_x + 340, _mw_y + 215], [_mw_x + 380, _mw_y + 195], [_mw_x + 340, _mw_y + 255]];
                 for (var wi = 0; wi < 4; wi++) {
                     var _pxw = _wpts[wi][0]; var _pyw = _wpts[wi][1];
@@ -7670,7 +7730,7 @@ else if (active_tab == 1) {
                     draw_circle(_ped_x, _ped_y, 64, true);
                     draw_set_alpha(1.0);
                 }
-                if (sprite_exists(_ml_spr)) draw_sprite_ext(_ml_spr, 0, _ped_x, _mw_y + 260, 1.0, 1.0, 0, _ml_col, 1.0);
+                if (sprite_exists(_ml_spr)) scr_draw_animated_mobile_suit(_cal_vis_suit, _ped_x, _mw_y + 260, 1.0, 1, "idle", 0, _ml_col, "front");
 
                 // Left Tier Badge & Tank Benchmark
                 draw_set_color(_is_s_tier ? make_color_rgb(255, 225, 70) : (_is_a_tier ? make_color_rgb(90, 235, 255) : make_color_rgb(190, 210, 230)));
@@ -15534,7 +15594,15 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         draw_set_color(_ts_pmc_col);
         draw_text_transformed(_vx + 40, _vy + 10, _ts_pmc_name + " PMC CHALLENGER:", min(0.80, 355 / max(1, string_width(_ts_pmc_name + " PMC CHALLENGER:"))), 0.80, 0);
         if (sprite_exists(_ts.mech_spr)) {
-            draw_sprite_ext(_ts.mech_spr, 0, _vx + 205, _vy + 204, 1.18, 1.18, 0, _ts.mech_col, 1.0);
+            scr_draw_animated_mobile_suit({
+                sprite_asset: _ts.mech_spr,
+                name: _ts.mech_name,
+                alloy_id: _ts[$ "alloy_id"] ?? "alloy_vanguard_comp",
+                quality_grade: _ts.mech_grade,
+                weapons: _ts[$ "weapons"] ?? [],
+                part_composition: _ts[$ "part_composition"],
+                is_player_custom: true
+            }, _vx + 205, _vy + 204, 1.18, 1, "idle", 0, _ts.mech_col, "front");
         }
         draw_set_color(make_color_rgb(255, 225, 85));
         draw_text_transformed(_vx + 16, _vy + 220, string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "-TIER]", 0.84, 0.84, 0);
@@ -15948,6 +16016,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             var _m_img = floor(_ts.timer * 0.22) mod max(1, sprite_get_number(_draw_ms_spr));
             if (_ts.hit_flash > 5) gpu_set_fog(true, c_white, 0, 0);
             draw_sprite_ext(_draw_ms_spr, _m_img, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
+            if (_ts.hit_flash <= 5) {
+                scr_draw_alloy_and_tier_overlays(_ts, _mech_x + _m_off_x, _mech_y, 1.20, 1, "idle", _draw_ms_ang, _ts.mech_col, 1.0, false);
+            }
             if (_ts.hit_flash > 5) gpu_set_fog(false, c_white, 0, 0);
         }
         // Stage 0 Glowing Heat-Scorch Ring & Ballistic Stress Pulse on Armor Hit
@@ -16237,7 +16308,15 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
 
         // Fixed foot anchor (_vy + 206, scale 1.12 -> head sits cleanly inside card!)
         if (sprite_exists(_ts.mech_spr)) {
-            draw_sprite_ext(_ts.mech_spr, 0, _vx + 155, _vy + 206, 1.12, 1.12, 0, _ts.mech_col, 1.0);
+            scr_draw_animated_mobile_suit({
+                sprite_asset: _ts.mech_spr,
+                name: _ts.mech_name,
+                alloy_id: _ts[$ "alloy_id"] ?? "alloy_vanguard_comp",
+                quality_grade: _ts.mech_grade,
+                weapons: _ts[$ "weapons"] ?? [],
+                part_composition: _ts[$ "part_composition"],
+                is_player_custom: true
+            }, _vx + 155, _vy + 206, 1.12, 1, "idle", 0, _ts.mech_col, "front");
         }
         draw_set_color(make_color_rgb(255, 225, 85));
         var _v_title = string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "-TIER]";

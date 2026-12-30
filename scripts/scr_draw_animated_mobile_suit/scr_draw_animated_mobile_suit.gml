@@ -210,6 +210,186 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     };
 }
 
+/// @function scr_resolve_alloy_accent_index(_alloy_id)
+/// @description Maps canonical or procedural AL-* alloy IDs to frames 0..9 of spr_alloy_accents.
+function scr_resolve_alloy_accent_index(_alloy_id) {
+    var _aid = string(_alloy_id);
+    switch (_aid) {
+        case "alloy_vanguard_comp":      return 0;
+        case "alloy_scrapper_slag":      return 1;
+        case "alloy_aerosteel_flux":     return 2;
+        case "alloy_hyperion_matrix":    return 3;
+        case "alloy_adamantine_carbide": return 4;
+        case "alloy_chobham_reactive":   return 5;
+        case "alloy_carbon_nanoweave":   return 6;
+        case "alloy_solar_crimson":      return 7;
+        case "alloy_depleted_actinide":  return 8;
+        case "alloy_tachyon_superalloy": return 9;
+        case "alloy_reactive_damascus":  return 5;
+        case "alloy_lunar_aerogel":      return 2;
+        case "alloy_sol_ferrite":        return 4;
+    }
+    var _al_entry = undefined;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _aid)) {
+        _al_entry = variable_struct_get(obj_GameManager.alloy_catalog, _aid);
+    }
+    if (!is_struct(_al_entry)) {
+        var _cdx = scr_alloy_codex_get_all();
+        for (var _ci = 0; _ci < array_length(_cdx); _ci++) {
+            if (is_struct(_cdx[_ci]) && (variable_struct_get(_cdx[_ci], "code") ?? "") == _aid) {
+                _al_entry = _cdx[_ci];
+                break;
+            }
+        }
+    }
+    if (is_struct(_al_entry)) {
+        var _tr_s = string_upper(string(variable_struct_get(_al_entry, "trait_name") ?? ""));
+        var _tr_arr = variable_struct_get(_al_entry, "traits");
+        if (is_array(_tr_arr) && array_length(_tr_arr) > 0) _tr_s += " " + string_upper(string(_tr_arr[0]));
+        if (string_pos("TACHYON", _tr_s) > 0 || (variable_struct_get(_al_entry, "superconductivity") ?? 0) >= 0.85) return 9;
+        if (string_pos("BEAM", _tr_s) > 0 || string_pos("PLASMA", _tr_s) > 0 || (variable_struct_get(_al_entry, "superconductivity") ?? 0) >= 0.55) return 3;
+        if (string_pos("STEALTH", _tr_s) > 0 || (variable_struct_get(_al_entry, "radar_absorb_pct") ?? 0) >= 0.25) return 6;
+        if (string_pos("FEATHER", _tr_s) > 0 || string_pos("CRYO", _tr_s) > 0 || (variable_struct_get(_al_entry, "density_g_cm3") ?? 8.0) < 5.5) return 2;
+        if (string_pos("THERMAL", _tr_s) > 0 || (variable_struct_get(_al_entry, "thermal_rate") ?? 0) >= 1.25) return 7;
+        if (string_pos("RICOCHET", _tr_s) > 0 || string_pos("KINETIC", _tr_s) > 0) return 5;
+        if ((variable_struct_get(_al_entry, "armor_hp") ?? 0) >= 520) return 8;
+        if ((variable_struct_get(_al_entry, "density_g_cm3") ?? 0) >= 10.0) return 4;
+    }
+    if (_aid != "") {
+        var _h = 0;
+        for (var _i = 1; _i <= string_length(_aid); _i++) {
+            _h = (_h * 31 + string_byte_at(_aid, _i)) mod 10;
+        }
+        return abs(_h);
+    }
+    return 0;
+}
+
+/// @function scr_resolve_quality_crest_index(_grade)
+/// @description Maps C/B/A/S quality grade string to frames 0..3 of spr_alloy_tier_crests (-1 if none).
+function scr_resolve_quality_crest_index(_grade) {
+    var _g = string_upper(string(_grade));
+    if (_g == "C") return 0;
+    if (_g == "B") return 1;
+    if (_g == "A") return 2;
+    if (_g == "S" || _g == "S_GRADE_MASTERWORK") return 3;
+    return -1;
+}
+
+/// @function scr_resolve_equipped_weapon_overlays(_suit_data, _state)
+/// @description Resolves primary/melee and secondary spr_wpn_* overlay sprite indices from equipped parts/weapons/alloy.
+function scr_resolve_equipped_weapon_overlays(_suit_data, _state = "idle") {
+    var _res = { primary_spr: -1, secondary_spr: -1, is_player_loadout: false };
+    if (!is_struct(_suit_data)) return _res;
+
+    var _id_s = string_lower(string(variable_struct_get(_suit_data, "id") ?? ""));
+    var _has_parts = variable_struct_exists(_suit_data, "part_composition") && is_struct(_suit_data.part_composition);
+    var _has_raw_wpns = variable_struct_exists(_suit_data, "raw_weapons_ids") && is_array(_suit_data.raw_weapons_ids);
+    var _has_wpns = variable_struct_exists(_suit_data, "weapons") && is_array(_suit_data.weapons);
+    var _is_pc = (variable_struct_get(_suit_data, "is_player_custom") ?? false)
+        || (variable_struct_get(_suit_data, "team") ?? "") == "ALLIED" && (_has_parts || _has_raw_wpns || variable_struct_exists(_suit_data, "alloy_id"))
+        || string_pos("mech_uni_", _id_s) > 0
+        || string_pos("ms_salvager", _id_s) > 0
+        || (_has_parts && variable_struct_exists(_suit_data, "alloy_id"));
+    _res.is_player_loadout = _is_pc;
+
+    var _p_str = string(variable_struct_get(_suit_data, "weapon_overlay_primary") ?? "");
+    var _s_str = string(variable_struct_get(_suit_data, "weapon_overlay_secondary") ?? "");
+
+    if (_p_str != "") {
+        var _pi = asset_get_index(_p_str);
+        if (_pi != -1 && sprite_exists(_pi)) _res.primary_spr = _pi;
+    }
+    if (_s_str != "") {
+        var _si = asset_get_index(_s_str);
+        if (_si != -1 && sprite_exists(_si)) _res.secondary_spr = _si;
+    }
+
+    if (!_is_pc) return _res;
+
+    var _is_melee_st = (_state == "melee" || _state == "attack_ace" || _state == "_attack_ace");
+    var _prim_id = "";
+    var _mel_id = "";
+    if (_has_raw_wpns && array_length(_suit_data.raw_weapons_ids) > 0) {
+        _prim_id = string(_suit_data.raw_weapons_ids[0]);
+        if (array_length(_suit_data.raw_weapons_ids) > 1) _mel_id = string(_suit_data.raw_weapons_ids[1]);
+    } else if (_has_wpns && array_length(_suit_data.weapons) > 0) {
+        var _w0 = _suit_data.weapons[0];
+        if (is_string(_w0)) _prim_id = _w0;
+        else if (is_struct(_w0)) _prim_id = string(variable_struct_get(_w0, "id") ?? (variable_struct_get(_w0, "name") ?? ""));
+        if (array_length(_suit_data.weapons) > 1) {
+            var _w1 = _suit_data.weapons[1];
+            if (is_string(_w1)) _mel_id = _w1;
+            else if (is_struct(_w1)) _mel_id = string(variable_struct_get(_w1, "id") ?? (variable_struct_get(_w1, "name") ?? ""));
+        }
+    }
+    if (_prim_id == "" && _has_parts && variable_struct_exists(_suit_data.part_composition, "weapon") && is_struct(_suit_data.part_composition.weapon)) {
+        _prim_id = string(variable_struct_get(_suit_data.part_composition.weapon, "id") ?? "");
+    }
+    if (_mel_id == "") _mel_id = string(variable_struct_get(_suit_data, "melee_wpn_id") ?? "");
+
+    if (_is_melee_st && _mel_id != "") {
+        var _ml = string_lower(_mel_id);
+        var _m_spr = -1;
+        if (string_pos("beam_saber", _ml) > 0 || string_pos("katana", _ml) > 0 || string_pos("saber", _ml) > 0) _m_spr = spr_wpn_abc_tachyon_katana;
+        else if (string_pos("gladius", _ml) > 0 || string_pos("lance", _ml) > 0) _m_spr = spr_wpn_ocl_beam_lance;
+        else if (string_pos("cyber_mace", _ml) > 0 || string_pos("mace", _ml) > 0 || string_pos("harpoon", _ml) > 0) _m_spr = spr_wpn_rsc_harpoon_winch;
+        else _m_spr = spr_wpn_rsc_rock_saw;
+        if (sprite_exists(_m_spr)) _res.primary_spr = _m_spr;
+    } else if (_res.primary_spr == -1 && _prim_id != "") {
+        var _pl = string_lower(_prim_id);
+        var _r_spr = -1;
+        if (string_pos("beam", _pl) > 0 || string_pos("plasma", _pl) > 0 || string_pos("tachyon", _pl) > 0) _r_spr = spr_wpn_ocl_beam_spray;
+        else if (string_pos("autocannon", _pl) > 0 || string_pos("cannon", _pl) > 0 || string_pos("rail", _pl) > 0) _r_spr = spr_wpn_tc_cannon_150mm;
+        else if (string_pos("kinetic_rifle", _pl) > 0 || string_pos("120mm", _pl) > 0 || string_pos("flechette", _pl) > 0) _r_spr = spr_wpn_rsc_scrap_flechette;
+        else if (string_pos("needle", _pl) > 0 || string_pos("pistol", _pl) > 0) _r_spr = spr_wpn_abc_needle_pistol;
+        else _r_spr = spr_wpn_tc_carbine_90mm;
+        if (sprite_exists(_r_spr)) _res.primary_spr = _r_spr;
+    }
+
+    if (_res.secondary_spr == -1) {
+        var _arm_id = (_has_parts && variable_struct_exists(_suit_data.part_composition, "arms") && is_struct(_suit_data.part_composition.arms)) ? string(_suit_data.part_composition.arms[$ "id"] ?? "") : "";
+        var _bp_id  = (_has_parts && variable_struct_exists(_suit_data.part_composition, "backpack") && is_struct(_suit_data.part_composition.backpack)) ? string(_suit_data.part_composition.backpack[$ "id"] ?? "") : "";
+        var _leg_id = (_has_parts && variable_struct_exists(_suit_data.part_composition, "legs") && is_struct(_suit_data.part_composition.legs)) ? string(_suit_data.part_composition.legs[$ "id"] ?? "") : "";
+        var _aid_l  = string_lower(string(variable_struct_get(_suit_data, "alloy_id") ?? ""));
+        var _sec_pick = spr_wpn_tc_tower_shield;
+        if (_arm_id == "am_vernier_02" || _bp_id == "bp_vernier_02" || _leg_id == "lg_stratos_02"
+            || string_pos("aerosteel", _aid_l) > 0 || string_pos("hyperion", _aid_l) > 0 || string_pos("aerogel", _aid_l) > 0) {
+            _sec_pick = spr_wpn_ocl_deflector_wing;
+        } else if (_arm_id == "am_brawler_03" || _bp_id == "bp_coolant_03"
+            || string_pos("tachyon", _aid_l) > 0 || string_pos("solar_crimson", _aid_l) > 0 || string_pos("damascus", _aid_l) > 0) {
+            _sec_pick = spr_wpn_abc_tessen_fan;
+        }
+        if (sprite_exists(_sec_pick)) _res.secondary_spr = _sec_pick;
+    }
+    return _res;
+}
+
+/// @function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, _is_back)
+/// @description Draws spr_alloy_accents and spr_alloy_tier_crests aligned to 160x160 origin=9 (80,145).
+function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha = 1.0, _is_back = false) {
+    if (_is_back || !is_struct(_suit_data)) return;
+    if (_state == "destroyed" || _state == "defeat") return;
+    var _has_alloy = variable_struct_exists(_suit_data, "alloy_id") && is_string(_suit_data.alloy_id) && _suit_data.alloy_id != "";
+    var _has_grade = variable_struct_exists(_suit_data, "quality_grade") && is_string(_suit_data.quality_grade) && _suit_data.quality_grade != "";
+    var _is_pc = (variable_struct_get(_suit_data, "is_player_custom") ?? false) || variable_struct_exists(_suit_data, "part_composition");
+    if (!_has_alloy && !_has_grade && !_is_pc) return;
+
+    if (_has_alloy && sprite_exists(spr_alloy_accents)) {
+        var _acc_idx = variable_struct_exists(_suit_data, "alloy_accent_idx") ? _suit_data.alloy_accent_idx : scr_resolve_alloy_accent_index(_suit_data.alloy_id);
+        _acc_idx = clamp(_acc_idx, 0, max(0, sprite_get_number(spr_alloy_accents) - 1));
+        var _acc_blend = (_tint != c_white) ? merge_color(c_white, _tint, 0.25) : c_white;
+        draw_sprite_ext(spr_alloy_accents, _acc_idx, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _acc_blend, _u_alpha);
+    }
+    if (_has_grade && sprite_exists(spr_alloy_tier_crests)) {
+        var _cr_idx = variable_struct_exists(_suit_data, "tier_crest_idx") ? _suit_data.tier_crest_idx : scr_resolve_quality_crest_index(_suit_data.quality_grade);
+        if (_cr_idx >= 0) {
+            _cr_idx = clamp(_cr_idx, 0, max(0, sprite_get_number(spr_alloy_tier_crests) - 1));
+            draw_sprite_ext(spr_alloy_tier_crests, _cr_idx, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, _u_alpha);
+        }
+    }
+}
+
 /// @function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale, _facing, _state, _subimg_override, _custom_blend, _perspective)
 /// @description Multi-pass depth-sorted composite renderer for player-forged custom mobile suits with metallurgy alloy finishes.
 function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing = 1, _state = "idle", _subimg_override = -1, _custom_blend = c_white, _perspective = "front") {
@@ -223,15 +403,21 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
     var _suit_id_str = "";
     var _components = undefined;
     var _torso_alloy = "alloy_vanguard_comp";
+    var _has_explicit_alloy = false;
     var _weapon_type = "KINETIC_CANNON";
 
     if (is_struct(_suit_data)) {
         _suit_id_str = variable_struct_get(_suit_data, "id") ?? (variable_struct_get(_suit_data, "mech_type") ?? "custom_biped");
         _chassis_type = variable_struct_get(_suit_data, "move_type") ?? (variable_struct_get(_suit_data, "chassis_type") ?? "biped");
         _components = variable_struct_get(_suit_data, "components");
-        _torso_alloy = variable_struct_get(_suit_data, "alloy_id") ?? _torso_alloy;
+        var _exp_al = variable_struct_get(_suit_data, "alloy_id");
+        if (is_string(_exp_al) && _exp_al != "") {
+            _torso_alloy = _exp_al;
+            _has_explicit_alloy = true;
+        }
         if (variable_struct_exists(_suit_data, "weapons") && is_array(_suit_data.weapons) && array_length(_suit_data.weapons) > 0) {
-            _weapon_type = variable_struct_get(_suit_data.weapons[0], "proj_type") ?? _weapon_type;
+            var _w0_c = _suit_data.weapons[0];
+            if (is_struct(_w0_c)) _weapon_type = variable_struct_get(_w0_c, "proj_type") ?? _weapon_type;
         }
     } else if (is_string(_suit_data)) {
         _suit_id_str = _suit_data;
@@ -241,26 +427,28 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
         else _chassis_type = "biped";
     }
 
-    // Heuristics for player prototype blueprints
-    if (string_pos("vanguard", _suit_id_str) > 0) {
-        _chassis_type = "biped";
-        _torso_alloy = "alloy_vanguard_comp";
-        _weapon_type = "ROTARY_VULCAN";
-    } else if (string_pos("ghost", _suit_id_str) > 0 || string_pos("sniper", _suit_id_str) > 0) {
-        _chassis_type = "hover";
-        _torso_alloy = "alloy_hyperion_matrix";
-        _weapon_type = "BEAM_PULSE";
-    } else if (string_pos("scrapper", _suit_id_str) > 0 || string_pos("brawler", _suit_id_str) > 0) {
-        _chassis_type = "tread";
-        _torso_alloy = "alloy_adamantine_carbide";
-        _weapon_type = "KINETIC_CANNON";
-    } else if (string_pos("stratos", _suit_id_str) > 0 || string_pos("interceptor", _suit_id_str) > 0) {
-        _chassis_type = "aero";
-        _torso_alloy = "alloy_aerosteel_flux";
-        _weapon_type = "BEAM_PULSE";
+    // Heuristics for player prototype blueprints (preserve explicit alloy_id if set!)
+    if (!_has_explicit_alloy) {
+        if (string_pos("vanguard", _suit_id_str) > 0) {
+            _chassis_type = "biped";
+            _torso_alloy = "alloy_vanguard_comp";
+            _weapon_type = "ROTARY_VULCAN";
+        } else if (string_pos("ghost", _suit_id_str) > 0 || string_pos("sniper", _suit_id_str) > 0) {
+            _chassis_type = "hover";
+            _torso_alloy = "alloy_hyperion_matrix";
+            _weapon_type = "BEAM_PULSE";
+        } else if (string_pos("scrapper", _suit_id_str) > 0 || string_pos("brawler", _suit_id_str) > 0) {
+            _chassis_type = "tread";
+            _torso_alloy = "alloy_adamantine_carbide";
+            _weapon_type = "KINETIC_CANNON";
+        } else if (string_pos("stratos", _suit_id_str) > 0 || string_pos("interceptor", _suit_id_str) > 0) {
+            _chassis_type = "aero";
+            _torso_alloy = "alloy_aerosteel_flux";
+            _weapon_type = "BEAM_PULSE";
+        }
     }
 
-    // 2. Resolve Sintered Metallurgy Alloy Colors
+    // 2. Resolve Sintered Metallurgy Alloy Colors (supports canonical + AL-* procedural alloys)
     var _primary_color = c_white;
     var _sig_glow = make_color_rgb(255, 140, 40);
     if (is_string(_torso_alloy)) {
@@ -269,6 +457,9 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
         else if (_torso_alloy == "alloy_aerosteel_flux") _sig_glow = make_color_rgb(180, 255, 100);
         else if (_torso_alloy == "alloy_adamantine_carbide") _sig_glow = make_color_rgb(255, 60, 40);
         else if (_torso_alloy == "alloy_tachyon_superalloy") _sig_glow = make_color_rgb(120, 255, 255);
+    }
+    if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "custom_paint_color") && _suit_data.custom_paint_color != -1 && _suit_data.custom_paint_color != c_white && _custom_blend == c_white) {
+        _primary_color = merge_color(_primary_color, _suit_data.custom_paint_color, 0.65);
     }
     if (_custom_blend != c_white) _primary_color = merge_color(_primary_color, _custom_blend, 0.45);
 
@@ -331,9 +522,23 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
         else _sub = floor((current_time + _seed) / 120) % _num_frames;
     }
 
+    var _c_ov = scr_resolve_equipped_weapon_overlays(_suit_data, _state);
+    if (!_is_back && _state != "destroyed" && _state != "defeat" && _c_ov.secondary_spr != -1) {
+        var _c_sec_sub = _sub % max(1, sprite_get_number(_c_ov.secondary_spr));
+        draw_sprite_ext(_c_ov.secondary_spr, _c_sec_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, 1.0);
+    }
+
     // 7. Pass 1: Render Base Chassis Frame with Metallurgy Alloy Tint
     if (sprite_exists(_base_spr)) {
         draw_sprite_ext(_base_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _primary_color, 1.0);
+    }
+
+    // 7b. Pass 1b: Alloy Silhouette Accents, Quality Tier Crests & Equipped Weapon Overlay
+    var _ov_suit = is_struct(_suit_data) ? _suit_data : { alloy_id: _torso_alloy, is_player_custom: true };
+    scr_draw_alloy_and_tier_overlays(_ov_suit, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _primary_color, 1.0, _is_back);
+    if (!_is_back && _state != "destroyed" && _state != "defeat" && _state != "hit" && _c_ov.primary_spr != -1) {
+        var _c_pr_sub = _sub % max(1, sprite_get_number(_c_ov.primary_spr));
+        draw_sprite_ext(_c_ov.primary_spr, _c_pr_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, 1.0);
     }
 
     // 8. Pass 2: Modular Sockets & Component Destruction Overlays
@@ -419,6 +624,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     var _tint = _custom_blend;
     var _sig_glow = make_color_rgb(255, 120, 40);
     var _is_custom = false;
+    var _is_player_loadout = false;
     var _is_modular_socket_only = false;
 
     // 1. Resolve struct input or string ID
@@ -438,6 +644,20 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         _is_modular_socket_only = (_cat == "CUSTOM_MECH" && _spr == -1);
         if (_cat == "CUSTOM_MECH" || string_pos("custom_", _suit_id_str) > 0) {
             _is_custom = true;
+        }
+        var _has_pc_parts = variable_struct_exists(_suit_id, "part_composition") && is_struct(_suit_id.part_composition);
+        var _has_pc_alloy = variable_struct_exists(_suit_id, "alloy_id") && is_string(_suit_id.alloy_id) && _suit_id.alloy_id != "";
+        _is_player_loadout = (variable_struct_get(_suit_id, "is_player_custom") ?? false)
+            || (_has_pc_parts && _has_pc_alloy)
+            || string_pos("mech_uni_", _suit_id_str) > 0
+            || string_pos("ms_salvager", _suit_id_str) > 0;
+        if (_tint == c_white && (_is_player_loadout || _has_pc_alloy) && !(variable_struct_get(_suit_id, "is_starter_frame") ?? false)) {
+            var _sp_col = variable_struct_get(_suit_id, "custom_paint_color") ?? -1;
+            if (_sp_col != -1 && _sp_col != c_white) {
+                _tint = _sp_col;
+            } else if (_has_pc_alloy) {
+                _tint = scr_get_alloy_procedural_color(_suit_id.alloy_id);
+            }
         }
         // Faction glow tint
         var _fac = variable_struct_get(_suit_id, "faction_id") ?? "";
@@ -833,17 +1053,18 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         _draw_y += sin(current_time * 0.008) * 3 * _scale;
     }
 
-    // 8b. Resolve Modular Weapon Overlays (Gundam Doctrine System)
+    // 8b. Resolve Modular Weapon Overlays (Gundam Doctrine System + Player Alloy/Part Loadouts)
     var _wpn_prim_spr = -1;
     var _wpn_sec_spr = -1;
     var _wpn_prim_str = "";
     var _wpn_sec_str = "";
 
-    if (is_struct(_suit_id)) {
-        _wpn_prim_str = variable_struct_get(_suit_id, "weapon_overlay_primary") ?? "";
-        _wpn_sec_str = variable_struct_get(_suit_id, "weapon_overlay_secondary") ?? "";
-    }
-    if (_wpn_prim_str == "" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_mobile_suit")) {
+    var _ov_pkg = scr_resolve_equipped_weapon_overlays(_suit_id, _state);
+    if (_ov_pkg.is_player_loadout) _is_player_loadout = true;
+    _wpn_prim_spr = _ov_pkg.primary_spr;
+    _wpn_sec_spr = _ov_pkg.secondary_spr;
+
+    if (_wpn_prim_spr == -1 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_mobile_suit")) {
         var _c_entry = obj_GameManager.get_mobile_suit(_suit_id_str);
         if (is_struct(_c_entry)) {
             _wpn_prim_str = variable_struct_get(_c_entry, "weapon_overlay_primary") ?? "";
@@ -851,17 +1072,17 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         }
     }
 
-    if (_wpn_prim_str != "") {
+    if (_wpn_prim_spr == -1 && _wpn_prim_str != "") {
         var _p_idx = asset_get_index(_wpn_prim_str);
         if (_p_idx != -1 && sprite_exists(_p_idx)) _wpn_prim_spr = _p_idx;
     }
-    if (_wpn_sec_str != "") {
+    if (_wpn_sec_spr == -1 && _wpn_sec_str != "") {
         var _s_idx = asset_get_index(_wpn_sec_str);
         if (_s_idx != -1 && sprite_exists(_s_idx)) _wpn_sec_spr = _s_idx;
     }
 
-    // Pass 1: Background Secondary Weapon / Shield (Only on CUSTOM_MECH to prevent double-weapons on military suits)
-    if (!_is_back && _is_custom && _wpn_sec_spr != -1) {
+    // Pass 1: Background Secondary Weapon / Shield (CUSTOM_MECH + Player Loadouts)
+    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _wpn_sec_spr != -1) {
         var _sec_sub = _sub % sprite_get_number(_wpn_sec_spr);
         var _sh_ox = 28;
         var _sh_oy = -54;
@@ -880,6 +1101,9 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     if (sprite_exists(_spr)) {
         draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _tint, _u_alpha);
     }
+
+    // 9b. Pass 2b: Alloy-Driven Silhouette Accents & Quality Tier Crests
+    scr_draw_alloy_and_tier_overlays(_suit_id, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, _is_back);
 
     // Fallback Muzzle Flash Flare at exact barrel socket ONLY when unit lacks a bespoke firing sprite
     var _spr_name_chk = sprite_exists(_spr) ? string_lower(sprite_get_name(_spr)) : "";
@@ -925,8 +1149,8 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         draw_set_alpha(1.0);
     }
 
-    // Pass 3: Foreground Primary Weapon (Only on CUSTOM_MECH to prevent double-weapons on military suits)
-    if (!_is_back && _is_custom && _wpn_prim_spr != -1) {
+    // Pass 3: Foreground Primary / Melee Weapon (CUSTOM_MECH + Player Loadouts)
+    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _state != "hit" && _state != "hit_kinetic" && _wpn_prim_spr != -1) {
         var _prim_sub = _sub % sprite_get_number(_wpn_prim_spr);
         if (string_pos("fire", _state) > 0 || _state == "melee") {
             _prim_sub = 3 % sprite_get_number(_wpn_prim_spr);

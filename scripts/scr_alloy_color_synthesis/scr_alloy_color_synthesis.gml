@@ -31,9 +31,14 @@ function scr_get_alloy_procedural_color(_alloy_data_or_key, _opt_temp = 2500, _o
 
         switch (_alloy_data_or_key) {
             case "alloy_vanguard_comp":      return make_color_rgb(115, 135, 160); // Gunmetal Slate with cool steel luster
+            case "alloy_scrapper_slag":      return make_color_rgb(140, 95, 70);   // Welded Slag Rust Bronze
             case "alloy_hyperion_matrix":    return make_color_rgb(60, 230, 255);  // Cherenkov Neon Plasma Cyan
             case "alloy_aerosteel_flux":     return make_color_rgb(195, 150, 255); // Iridescent Vernier Violet
             case "alloy_adamantine_carbide": return make_color_rgb(255, 155, 60);  // High-Density Heavy Bronze/Amber
+            case "alloy_chobham_reactive":   return make_color_rgb(155, 140, 95);  // Stepped ERA Khaki
+            case "alloy_carbon_nanoweave":   return make_color_rgb(55, 60, 72);    // Faceted Stealth Graphite
+            case "alloy_solar_crimson":      return make_color_rgb(210, 70, 65);   // Flared Exhaust Crimson
+            case "alloy_depleted_actinide":  return make_color_rgb(120, 175, 75);  // Heavy Actinide Olive
             case "alloy_titan_composite":    return make_color_rgb(180, 195, 210); // Silvery Titanium Champagne
             case "alloy_void_glass":         return make_color_rgb(140, 220, 240); // Opaline Crystalline Translucent
             case "alloy_reactive_damascus":  return make_color_rgb(180, 70, 90);   // Damascus Crimson Bronze (#B4465A)
@@ -49,6 +54,29 @@ function scr_get_alloy_procedural_color(_alloy_data_or_key, _opt_temp = 2500, _o
             case "tritium":                  return make_color_rgb(0, 245, 255);
             case "mat_syn_flux":
             case "flux":                     return make_color_rgb(255, 175, 40);
+        }
+
+        // Procedural Codex AL-* / Catalog Lookup for custom smelted alloys
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _alloy_data_or_key)) {
+            var _cat_al = variable_struct_get(obj_GameManager.alloy_catalog, _alloy_data_or_key);
+            if (is_struct(_cat_al) && variable_struct_exists(_cat_al, "color") && is_numeric(_cat_al.color)) {
+                return _cat_al.color;
+            }
+        }
+        var _cdx_all = scr_alloy_codex_get_all();
+        for (var _ci = 0; _ci < array_length(_cdx_all); _ci++) {
+            var _ce = _cdx_all[_ci];
+            if (is_struct(_ce) && (variable_struct_get(_ce, "code") ?? "") == _alloy_data_or_key) {
+                if (variable_struct_exists(_ce, "color") && is_numeric(_ce.color)) return _ce.color;
+                if (variable_struct_exists(_ce, "hex") && is_string(_ce.hex)) return scr_get_alloy_procedural_color(_ce.hex);
+            }
+        }
+        if (string_starts_with(_alloy_data_or_key, "AL-")) {
+            var _al_h = 0;
+            for (var _hi = 1; _hi <= string_length(_alloy_data_or_key); _hi++) {
+                _al_h = (_al_h * 37 + string_byte_at(_alloy_data_or_key, _hi)) mod 256;
+            }
+            return make_color_hsv(_al_h, 135, 215);
         }
     }
 

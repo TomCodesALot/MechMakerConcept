@@ -1874,7 +1874,7 @@ if (deployment_deck_active) {
     draw_ellipse(_cad_cx - 70, _cad_cy - 20, _cad_cx + 70, _cad_cy + 20, false);
 
     // Draw Live Animated Mobile Suit in CAD Chamber
-    scr_draw_animated_mobile_suit(_cur_slot_u.mech_type, _cad_cx, _cad_cy, 1.40, (deployment_facing == 0 || deployment_facing == 2) ? 1 : -1, deployment_anim_state, -1, _cur_slot_u.image_blend, (deployment_facing >= 2) ? "back" : "front");
+    scr_draw_animated_mobile_suit(_cur_slot_u, _cad_cx, _cad_cy, 1.40, (deployment_facing == 0 || deployment_facing == 2) ? 1 : -1, deployment_anim_state, -1, _cur_slot_u.image_blend, (deployment_facing >= 2) ? "back" : "front");
 
     // Overhead Model Tag
     draw_set_color(make_color_rgb(100, 220, 255));

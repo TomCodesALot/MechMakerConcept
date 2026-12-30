@@ -449,7 +449,7 @@ evaluate_arms_race_and_embargoes = function() {
             _rapid_heat = 12;
         }
     }
-    var _ar_keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e"];
+    var _ar_keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
     for (var i = 0; i < array_length(_ar_keys); i++) {
         var _fk = _ar_keys[i];
         var _ar = variable_struct_get(arms_race_state, _fk);

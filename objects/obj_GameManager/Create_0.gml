@@ -3930,10 +3930,10 @@ end_turn = function() {
             array_push(last_turn_events, "* Sovereign Dominion Tribute: +" + string(_tribute) + " Cr from " + string(_pmc_pct) + "% governed territory.");
         }
 
-        var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d"];
-        var _t_pct_keys = ["terran_pct", "colony_pct", "syndicate_pct", "zaibatsu_pct"];
+        var _f_keys = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+        var _t_pct_keys = ["terran_pct", "colony_pct", "syndicate_pct", "zaibatsu_pct", "astran_pct", "martian_pct"];
         var _licensed_factions = [];
-        for (var fk = 0; fk < 4; fk++) {
+        for (var fk = 0; fk < array_length(_f_keys); fk++) {
             var _fid = _f_keys[fk];
             if (variable_struct_exists(_fm.mass_production_contracts, _fid)) {
                 var _mp = variable_struct_get(_fm.mass_production_contracts, _fid);
@@ -5119,6 +5119,35 @@ is_alloy_unlocked = function(_alloy_id) {
     return (_ctier >= 3) || (_mtech >= 2 && _has_rare);
 };
 
+resolve_alloy_visual_spec = function(_alloy_id, _grade = "B", _primary_wpn_id = "", _melee_wpn_id = "", _part_comp = undefined) {
+    var _aid = string(_alloy_id);
+    if (_aid == "") _aid = "alloy_vanguard_comp";
+    var _acol = scr_get_alloy_procedural_color(_aid);
+    if (variable_struct_exists(alloy_catalog, _aid)) {
+        var _ce = variable_struct_get(alloy_catalog, _aid);
+        if (is_struct(_ce) && variable_struct_exists(_ce, "color") && is_numeric(_ce.color)) {
+            _acol = _ce.color;
+        }
+    }
+    var _acc_idx = scr_resolve_alloy_accent_index(_aid);
+    var _crest_idx = scr_resolve_quality_crest_index(_grade);
+    var _ov = scr_resolve_equipped_weapon_overlays({
+        alloy_id: _aid,
+        quality_grade: _grade,
+        weapons: [_primary_wpn_id, _melee_wpn_id],
+        part_composition: _part_comp,
+        is_player_custom: true
+    }, "idle");
+    return {
+        alloy_id: _aid,
+        alloy_color: _acol,
+        alloy_accent_idx: _acc_idx,
+        tier_crest_idx: _crest_idx,
+        weapon_overlay_primary: (_ov.primary_spr != -1 && sprite_exists(_ov.primary_spr)) ? sprite_get_name(_ov.primary_spr) : "",
+        weapon_overlay_secondary: (_ov.secondary_spr != -1 && sprite_exists(_ov.secondary_spr)) ? sprite_get_name(_ov.secondary_spr) : ""
+    };
+};
+
 compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _prop_id) {
     // Base stats strictly inherited from Prologue foundry_lineage (0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector)
     var _lin = clamp(foundry_lineage, 0, 2);
@@ -5134,18 +5163,28 @@ compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _t
     var _power = _base_power + (_tier_reactor - 1) * 4;
     var _speed = _base_speed + (_tier_thruster - 1) * 9;
 
-    // Alloy modifier
+    // Alloy modifier (supports canonical + procedural AL-* Codex alloys)
     if (_alloy_id == "alloy_adamantine_carbide" || _alloy_id == "alloy_chobham_reactive") _armor += 180;
-    else if (_alloy_id == "alloy_aerosteel_flux" || _alloy_id == "alloy_carbon_nanoweave") _speed += 10;
-    else if (_alloy_id == "alloy_tachyon_superalloy" || _alloy_id == "alloy_solar_crimson") { _power += 5; _speed += 8; _armor += 90; }
+    else if (_alloy_id == "alloy_aerosteel_flux" || _alloy_id == "alloy_carbon_nanoweave" || _alloy_id == "alloy_lunar_aerogel") _speed += 10;
+    else if (_alloy_id == "alloy_tachyon_superalloy" || _alloy_id == "alloy_solar_crimson" || _alloy_id == "alloy_sol_ferrite") { _power += 5; _speed += 8; _armor += 90; }
     else if (_alloy_id == "alloy_depleted_actinide") { _armor += 220; _power += 3; }
+    else if (_alloy_id == "alloy_reactive_damascus") { _armor += 140; _power += 2; }
     else if (_alloy_id == "alloy_scrapper_slag") { _armor -= 60; }
-    else if (variable_struct_exists(alloy_catalog, _alloy_id)) {
-        var _custom_al = variable_struct_get(alloy_catalog, _alloy_id);
-        if (is_struct(_custom_al) && (variable_struct_get(_custom_al, "is_custom") ?? false)) {
-            _armor += floor(max(0, (_custom_al.armor_hp ?? 400) - 350) * 0.45);
-            _power += floor((_custom_al.superconductivity ?? 0.0) * 2);
-            if ((_custom_al.density_g_cm3 ?? 8.0) < 6.0) _speed += 10;
+    else {
+        var _custom_al = variable_struct_exists(alloy_catalog, _alloy_id) ? variable_struct_get(alloy_catalog, _alloy_id) : undefined;
+        if (!is_struct(_custom_al)) {
+            var _cdx_list = scr_alloy_codex_get_all();
+            for (var _ci = 0; _ci < array_length(_cdx_list); _ci++) {
+                if (is_struct(_cdx_list[_ci]) && (variable_struct_get(_cdx_list[_ci], "code") ?? "") == _alloy_id) {
+                    _custom_al = _cdx_list[_ci];
+                    break;
+                }
+            }
+        }
+        if (is_struct(_custom_al) && ((variable_struct_get(_custom_al, "is_custom") ?? false) || variable_struct_exists(_custom_al, "code"))) {
+            _armor += floor(max(0, (variable_struct_get(_custom_al, "armor_hp") ?? 400) - 350) * 0.45);
+            _power += floor((variable_struct_get(_custom_al, "superconductivity") ?? 0.0) * 2);
+            if ((variable_struct_get(_custom_al, "density_g_cm3") ?? 8.0) < 6.0) _speed += 10;
         }
     }
 
@@ -5181,12 +5220,19 @@ compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _t
     var _tungsten_req = 4 + (_tier_hyd + _tier_thruster) * 2;
     var _days = 6 + (_tier_reactor + _tier_hyd + _tier_thruster - 3) * 2;
     var _cr = floor((_armor / 5 + _speed / 2 + _power * 3) * _grade_mult);
+    var _vis_spec = resolve_alloy_visual_spec(_alloy_id, _grade);
 
     return {
         lineage_idx: _lin,
         lineage_name: _lin_names[_lin],
         mech_class: _lin_classes[_lin],
         sprite_asset: _lin_sprs[_lin],
+        alloy_id: _alloy_id,
+        alloy_color: _vis_spec.alloy_color,
+        alloy_accent_idx: _vis_spec.alloy_accent_idx,
+        tier_crest_idx: _vis_spec.tier_crest_idx,
+        weapon_overlay_primary: _vis_spec.weapon_overlay_primary,
+        weapon_overlay_secondary: _vis_spec.weapon_overlay_secondary,
         armor_rating: _armor,
         power_output: _power,
         speed: _speed,
@@ -6057,6 +6103,7 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     var _lineage_idx = variable_struct_exists(_spec, "lineage_idx") ? _spec.lineage_idx : foundry_lineage;
     var _chassis_id = variable_struct_exists(_spec, "chassis_id") ? _spec.chassis_id : "";
     var _proto_spr = (variable_struct_exists(_spec, "sprite_asset") && !is_undefined(_spec.sprite_asset) && _spec.sprite_asset != -1 && sprite_exists(_spec.sprite_asset)) ? _spec.sprite_asset : spr_ms_pmc_aegis_visor;
+    var _vis_proto = resolve_alloy_visual_spec(_alloy_id, _grade, _spec.primary_wpn_id, _spec.melee_wpn_id, _spec.part_composition);
 
     var _new_mech = {
         id: "mech_uni_" + string(current_turn) + "_" + string(irandom(99999)),
@@ -6069,6 +6116,12 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         chassis_id: _chassis_id,
         sprite_asset: _proto_spr,
         alloy_id: _alloy_id,
+        alloy_color: _vis_proto.alloy_color,
+        alloy_accent_idx: _vis_proto.alloy_accent_idx,
+        tier_crest_idx: _vis_proto.tier_crest_idx,
+        weapon_overlay_primary: _vis_proto.weapon_overlay_primary,
+        weapon_overlay_secondary: _vis_proto.weapon_overlay_secondary,
+        is_player_custom: true,
         paint_id: _spec.paint_id,
         custom_paint_color: _spec.custom_paint_color,
         quality_grade: _grade,
@@ -6110,6 +6163,12 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         exclusivity_turns_left: 0,
         cost_cr: _cost_cr,
         alloy_id: _alloy_id,
+        alloy_color: _vis_proto.alloy_color,
+        alloy_accent_idx: _vis_proto.alloy_accent_idx,
+        tier_crest_idx: _vis_proto.tier_crest_idx,
+        weapon_overlay_primary: _vis_proto.weapon_overlay_primary,
+        weapon_overlay_secondary: _vis_proto.weapon_overlay_secondary,
+        is_player_custom: true,
         alloy_req: _alloy_req,
         weight_class: _spec.weight_class,
         lineage_idx: _lineage_idx,

@@ -1367,11 +1367,17 @@ weld_complete_calibration = function(_perfect) {
 
     var _pending_spr = -1;
     var _pending_col = -1;
+    var _pending_aid = "alloy_vanguard_comp";
+    var _pending_wpns = [];
+    var _pending_parts = undefined;
     var _commissioned_ok = false;
 
     if (!is_undefined(pending_unified_prototype)) {
         _pending_spr = variable_struct_get(pending_unified_prototype, "sprite_asset") ?? -1;
         _pending_col = variable_struct_get(pending_unified_prototype, "custom_paint_color") ?? -1;
+        _pending_aid = variable_struct_get(pending_unified_prototype, "alloy_id") ?? _pending_aid;
+        _pending_wpns = [variable_struct_get(pending_unified_prototype, "primary_wpn_id") ?? "", variable_struct_get(pending_unified_prototype, "melee_wpn_id") ?? ""];
+        _pending_parts = variable_struct_get(pending_unified_prototype, "part_composition");
         // Unified Mech Builder: First-Time Prototype Minigame locks Grade (C/B/A/S) & saves Certified Blueprint!
         var _bon_struct = { hp_pct: _hp_pct, move_bonus: _mv_b, acc_bonus: _acc_b, ap_bonus: _ap_b, dmg_pct: _dmg_pct };
         _commissioned_ok = obj_GameManager.commission_unified_prototype(pending_unified_prototype, _grade, (_grade == "S"), _bon_struct);
@@ -1423,12 +1429,18 @@ weld_complete_calibration = function(_perfect) {
             if (variable_struct_exists(_fm_last, "part_composition") && is_struct(_fm_last.part_composition) && variable_struct_exists(_fm_last.part_composition, "weapon")) {
                 _final_dmg = floor((variable_struct_get(_fm_last.part_composition.weapon, "damage") ?? 120) * (1.0 + _dmg_pct / 100.0));
             }
-            var _faid = variable_struct_get(_fm_last, "alloy_id") ?? "alloy_vanguard_comp";
+            var _faid = variable_struct_get(_fm_last, "alloy_id") ?? _pending_aid;
+            _pending_aid = _faid;
+            if (variable_struct_exists(_fm_last, "weapons") && is_array(_fm_last.weapons)) _pending_wpns = _fm_last.weapons;
+            if (variable_struct_exists(_fm_last, "part_composition") && is_struct(_fm_last.part_composition)) _pending_parts = _fm_last.part_composition;
             if (variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _faid)) {
                 var _acat = variable_struct_get(obj_GameManager.alloy_catalog, _faid);
                 _al_name = variable_struct_get(_acat, "name") ?? _faid;
                 _al_trait = variable_struct_get(_acat, "trait_name") ?? "Custom Sintered";
                 if (_cand_c == -1 && _pending_col == -1 && variable_struct_exists(_acat, "color")) _m_col = _acat.color;
+            }
+            if ((_cand_c == -1 && _pending_col == -1) || _m_col == c_white) {
+                _m_col = scr_get_alloy_procedural_color(_faid);
             }
         }
     }
@@ -1440,6 +1452,11 @@ weld_complete_calibration = function(_perfect) {
     build_mg_summary = {
         mech_name: _built_name,
         grade: _grade,
+        quality_grade: _grade,
+        alloy_id: _pending_aid,
+        weapons: _pending_wpns,
+        part_composition: _pending_parts,
+        is_player_custom: true,
         hp_pct: _hp_pct,
         move_bonus: _mv_b,
         acc_bonus: _acc_b,
@@ -1952,7 +1969,14 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.mech_boost_spr = resolve_trial_mech_sprite(_base_spr, ["_boost", "_walk"]);
     trial_showcase.mech_fire_spr  = resolve_trial_mech_sprite(_base_spr, ["_fire_rifle", "_fire_beam", "_fire_cannon", "_fire"]);
     trial_showcase.mech_hit_spr   = resolve_trial_mech_sprite(_base_spr, ["_hit_kinetic", "_hit"]);
-    trial_showcase.mech_col = variable_struct_get(_sm, "mech_col") ?? c_white;
+    var _ts_mcol = variable_struct_get(_sm, "mech_col") ?? -1;
+    if (_ts_mcol == -1 || _ts_mcol == c_white) _ts_mcol = scr_get_alloy_procedural_color((_sm_aid != "") ? _sm_aid : "alloy_vanguard_comp");
+    trial_showcase.mech_col = _ts_mcol;
+    trial_showcase.alloy_id = (_sm_aid != "") ? _sm_aid : "alloy_vanguard_comp";
+    trial_showcase.quality_grade = _gr;
+    trial_showcase.weapons = variable_struct_get(_sm, "weapons") ?? [];
+    trial_showcase.part_composition = variable_struct_get(_sm, "part_composition");
+    trial_showcase.is_player_custom = true;
     trial_showcase.alloy_name = string(variable_struct_get(_sm, "alloy_name") ?? "Custom Alloy");
     trial_showcase.final_hull = _fh;
     trial_showcase.final_spd = _fs;
@@ -2836,6 +2860,10 @@ build_trial_showcase_payload = function(_sel_m) {
         ? (variable_struct_get(_pcomp.weapon, "damage") ?? 120)
         : (variable_struct_get(_sel_m, "weapon_damage") ?? 120);
     var _ap_bon = variable_struct_get(_sel_m, "reactor_ap_bonus") ?? 0;
+    var _sel_pcol = variable_struct_get(_sel_m, "custom_paint_color") ?? -1;
+    if (_sel_pcol == -1 || (_sel_pcol == c_white && !(variable_struct_get(_sel_m, "is_starter_frame") == true))) {
+        _sel_pcol = scr_get_alloy_procedural_color(_aid);
+    }
     return {
         source_mech_id: string(variable_struct_get(_sel_m, "id") ?? ""),
         source_blueprint_id: string(variable_struct_get(_sel_m, "blueprint_id") ?? ""),
@@ -2845,8 +2873,12 @@ build_trial_showcase_payload = function(_sel_m) {
         exclusivity_turns_left: variable_struct_get(_sel_m, "exclusivity_turns_left") ?? 0,
         mech_name: string(variable_struct_get(_sel_m, "name") ?? "Prototype MS"),
         grade: string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B")),
+        quality_grade: string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B")),
         mech_spr: variable_struct_get(_sel_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
-        mech_col: variable_struct_get(_sel_m, "custom_paint_color") ?? c_white,
+        mech_col: _sel_pcol,
+        weapons: variable_struct_get(_sel_m, "weapons") ?? [],
+        part_composition: _pcomp,
+        is_player_custom: true,
         alloy_name: _al_name,
         final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),
         final_spd: variable_struct_get(_sel_m, "speed_rating") ?? (variable_struct_get(_sel_m, "speed") ?? 60),

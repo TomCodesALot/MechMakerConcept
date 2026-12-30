@@ -3271,9 +3271,21 @@ if (instance_exists(obj_GameManager)) {
                         _au.sprite_asset = _rs_spr;
                     }
                 }
-                if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1) {
+                var _dm_aid = variable_struct_get(_dm, "alloy_id") ?? "alloy_vanguard_comp";
+                _au.alloy_id = _dm_aid;
+                _au.quality_grade = variable_struct_get(_dm, "quality_grade") ?? "B";
+                _au.part_composition = variable_struct_get(_dm, "part_composition");
+                _au.raw_weapons_ids = variable_struct_get(_dm, "weapons");
+                _au.weapon_overlay_primary = variable_struct_get(_dm, "weapon_overlay_primary") ?? "";
+                _au.weapon_overlay_secondary = variable_struct_get(_dm, "weapon_overlay_secondary") ?? "";
+                _au.is_player_custom = true;
+                if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1 && _dm.custom_paint_color != c_white) {
                     _au.custom_paint_color = _dm.custom_paint_color;
                     _au.image_blend = _dm.custom_paint_color;
+                } else if (!(variable_struct_get(_dm, "is_starter_frame") ?? false)) {
+                    var _raw_al_col = scr_get_alloy_procedural_color(_dm_aid);
+                    _au.custom_paint_color = _raw_al_col;
+                    _au.image_blend = _raw_al_col;
                 }
                 if (variable_struct_exists(_dm, "armor_rating") && _dm.armor_rating > 0 && variable_struct_exists(_au, "components") && variable_struct_exists(_au.components, "torso")) {
                     var _shield_bon = scr_research_get_bonus("shield_armor");
