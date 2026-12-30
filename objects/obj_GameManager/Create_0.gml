@@ -5549,17 +5549,20 @@ apply_suit_exclusivity_lock = function(_mech_id, _bp_id, _fid, _turns = 8) {
     var _lock_turns = max(1, _turns);
     var _bp_match_ok = (_bp_id != "" && _bp_id != "bp_player_custom");
     if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
-        for (var _mi = 0; _mi < array_length(inventory.deployable_mechs); _mi++) {
+        var _removed_adopted = false;
+        for (var _mi = array_length(inventory.deployable_mechs) - 1; _mi >= 0; _mi--) {
             var _m = inventory.deployable_mechs[_mi];
             if (!is_struct(_m)) continue;
             ensure_suit_exclusivity_fields(_m, false);
             var _mid = variable_struct_get(_m, "id") ?? "";
             var _mbp = variable_struct_get(_m, "blueprint_id") ?? "";
             if ((_mech_id != "" && _mid == _mech_id) || (_bp_match_ok && _mbp == _bp_id)) {
-                _m.exclusive_faction_id = _fid;
-                _m.exclusivity_turns_left = _lock_turns;
+                // Physical prototype is delivered to the adopting faction and removed from player Hangar (tradeoff!)
+                array_delete(inventory.deployable_mechs, _mi, 1);
+                _removed_adopted = true;
             }
         }
+        if (_removed_adopted) sync_sortie_ids();
     }
     if (variable_instance_exists(id, "certified_blueprints") && is_array(certified_blueprints)) {
         for (var _bi = 0; _bi < array_length(certified_blueprints); _bi++) {
