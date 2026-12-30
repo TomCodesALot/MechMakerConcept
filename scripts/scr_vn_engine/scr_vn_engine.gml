@@ -2449,15 +2449,14 @@ function scr_vn_draw(_mx, _my, _click) {
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
 
-    // 1. Full-Screen Dimmed Backdrop with Cinematic Letterboxing
-    draw_set_color(c_black);
-    draw_set_alpha(0.85);
-    draw_rectangle(0, 0, _gw, _gh, false);
+    // 1. Full-Screen Opaque Backdrop (prevents underlying HQ/War Map UI bleed-through)
+    draw_set_color(make_color_rgb(5, 8, 14));
     draw_set_alpha(1.0);
+    draw_rectangle(0, 0, _gw, _gh, false);
 
     // Optional Background Illustration vignette
     if (variable_struct_exists(_ep, "bg_scene") && is_numeric(_ep.bg_scene) && _ep.bg_scene != noone && sprite_exists(_ep.bg_scene)) {
-        draw_sprite_ext(_ep.bg_scene, 0, 0, 0, _gw / 1024.0, _gh / 576.0, 0, c_white, 0.22);
+        draw_sprite_ext(_ep.bg_scene, 0, 0, 0, _gw / 1024.0, _gh / 576.0, 0, c_white, 0.50);
     }
 
     // Top Cinematic Episode Banner
@@ -2486,6 +2485,53 @@ function scr_vn_draw(_mx, _my, _click) {
     var _box_h = 240;
     var _box_x = (_gw - _box_w) / 2;
     var _box_y = _gh - _box_h - 28;
+
+    // 2b. Foundry Lineage Visual Preview Cards (when picking one of the 3 MS families)
+    if (variable_struct_exists(_node, "choices") && is_array(_node.choices) && array_length(_node.choices) >= 3 && string_pos("LINEAGE 1", string(variable_struct_get(_node.choices[0], "pillar") ?? "")) > 0) {
+        var _lin_cards = [
+            { spr: spr_ms_pmc_aegis_visor,    title: "1. AEGIS VISOR",    role: "BALANCED WANZER",      stats: "880 HP | 60T | 55 km/h", desc: "All-rounder frontline frame. Reliable armor & accuracy.", col: make_color_rgb(90, 225, 255) },
+            { spr: spr_ms_pmc_colossus_forge, title: "2. COLOSSUS FORGE", role: "HEAVY DREADNOUGHT",    stats: "980 HP | 78T | 40 km/h", desc: "Cast-iron siege brawler. High deflection & heavy armor.", col: make_color_rgb(255, 175, 70) },
+            { spr: spr_ms_pmc_stratos_vector, title: "3. STRATOS VECTOR", role: "LIGHT AGILE RECON",    stats: "650 HP | 42T | 90 km/h", desc: "Aerospace flanker. High evasion, speed & initiative.", col: make_color_rgb(100, 245, 145) }
+        ];
+        var _lc_gap = 18;
+        var _lc_w = floor((_box_w - _lc_gap * 2) / 3);
+        var _lc_y = 58;
+        var _lc_h = max(210, _box_y - _lc_y - 14);
+        for (var _lci = 0; _lci < 3; _lci++) {
+            var _lc = _lin_cards[_lci];
+            var _lcx = _box_x + _lci * (_lc_w + _lc_gap);
+            var _lc_hov = point_in_rectangle(_mx, _my, _lcx, _lc_y, _lcx + _lc_w, _lc_y + _lc_h);
+            if (_lc_hov && _click && _lci < array_length(_node.choices)) {
+                var _c_obj = _node.choices[_lci];
+                if (variable_struct_exists(_c_obj, "action") && is_callable(_c_obj.action)) _c_obj.action();
+                scr_vn_advance();
+                return;
+            }
+            draw_set_color(_lc_hov ? make_color_rgb(20, 38, 58) : make_color_rgb(10, 16, 26));
+            draw_rectangle(_lcx, _lc_y, _lcx + _lc_w, _lc_y + _lc_h, false);
+            draw_set_color(_lc_hov ? c_white : _lc.col);
+            draw_rectangle(_lcx, _lc_y, _lcx + _lc_w, _lc_y + _lc_h, true);
+            // Header + Role
+            draw_set_color(_lc.col);
+            draw_text_transformed(_lcx + 12, _lc_y + 10, _lc.title, 0.90, 0.90, 0);
+            draw_set_color(make_color_rgb(200, 220, 240));
+            draw_text_transformed(_lcx + 12, _lc_y + 30, _lc.role, 0.72, 0.72, 0);
+            // Centered Mech Sprite (origin-aware)
+            if (sprite_exists(_lc.spr)) {
+                var _ls_w = sprite_get_width(_lc.spr);
+                var _ls_h = sprite_get_height(_lc.spr);
+                var _ls_sc = clamp((_lc_h - 115) / max(1, _ls_h), 0.75, 1.35);
+                var _ls_dx = _lcx + (_lc_w * 0.5) + (sprite_get_xoffset(_lc.spr) - _ls_w * 0.5) * _ls_sc;
+                var _ls_dy = _lc_y + 44 + ((_lc_h - 108) * 0.5) + (sprite_get_yoffset(_lc.spr) - _ls_h * 0.5) * _ls_sc;
+                draw_sprite_ext(_lc.spr, 0, _ls_dx, _ls_dy, _ls_sc, _ls_sc, 0, c_white, 1.0);
+            }
+            // Stats & Role Summary
+            draw_set_color(c_lime);
+            draw_text_transformed(_lcx + 12, _lc_y + _lc_h - 46, _lc.stats, min(0.74, (_lc_w - 24) / max(1, string_width(_lc.stats))), 0.74, 0);
+            draw_set_color(make_color_rgb(190, 210, 230));
+            draw_text_transformed(_lcx + 12, _lc_y + _lc_h - 26, _lc.desc, min(0.68, (_lc_w - 24) / max(1, string_width(_lc.desc))), 0.68, 0);
+        }
+    }
 
     // Panel Outer Bezel
     draw_set_color(make_color_rgb(10, 16, 26));
