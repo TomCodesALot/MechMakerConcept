@@ -3102,6 +3102,13 @@ if (instance_exists(obj_GameManager)) {
                 var _exp_wpn = variable_struct_get(_mp, "exported_weapons") ?? (variable_struct_get(_mp, "weapons") ?? undefined);
                 var _exp_pc  = variable_struct_get(_mp, "exported_part_composition") ?? variable_struct_get(_mp, "part_composition");
                 var _exp_ipc = ((variable_struct_get(_mp, "is_player_custom") == true) || (_exp_al != "") || is_struct(_exp_pc));
+                var _exp_wov_p = string(variable_struct_get(_mp, "weapon_overlay_primary") ?? "");
+                var _exp_wov_s = string(variable_struct_get(_mp, "weapon_overlay_secondary") ?? "");
+                var _exp_acc_raw = variable_struct_get(_mp, "alloy_accent_idx");
+                var _exp_cr_raw  = variable_struct_get(_mp, "tier_crest_idx");
+                var _exp_acc_i = is_numeric(_exp_acc_raw) ? _exp_acc_raw : ((_exp_al != "") ? scr_resolve_alloy_accent_index(_exp_al) : undefined);
+                var _exp_cr_i  = is_numeric(_exp_cr_raw) ? _exp_cr_raw : ((_exp_qg != "") ? scr_resolve_quality_crest_index(_exp_qg) : undefined);
+                var _exp_cw_part = (is_struct(_exp_pc) && variable_struct_exists(_exp_pc, "weapon") && is_struct(_exp_pc.weapon)) ? _exp_pc.weapon : undefined;
                 var _exp_hp_b = (_exp_g == "S" || _exp_g == "S_GRADE_MASTERWORK") ? 1.25 : ((_exp_g == "A") ? 1.15 : ((_exp_g == "B") ? 1.08 : 1.0));
                 var _deployed_lic = 0;
                 for (var u = 0; u < array_length(units); u++) {
@@ -3117,6 +3124,12 @@ if (instance_exists(obj_GameManager)) {
                         if (_exp_qg != "") units[u].quality_grade = _exp_qg;
                         if (is_array(_exp_wpn) && array_length(_exp_wpn) > 0) units[u].raw_weapons_ids = _exp_wpn;
                         if (is_struct(_exp_pc)) units[u].part_composition = _exp_pc;
+                        if (_exp_wov_p != "") units[u].weapon_overlay_primary = _exp_wov_p;
+                        if (_exp_wov_s != "") units[u].weapon_overlay_secondary = _exp_wov_s;
+                        if (is_numeric(_exp_acc_i)) units[u].alloy_accent_idx = _exp_acc_i;
+                        if (is_numeric(_exp_cr_i)) units[u].tier_crest_idx = _exp_cr_i;
+                        var _exp_built_wpns = scr_resolve_combat_weapons_list(_exp_wpn, _exp_cw_part, true);
+                        if (array_length(_exp_built_wpns) > 0) units[u].weapons = _exp_built_wpns;
                         if (_exp_ipc) units[u].is_player_custom = true;
                         if (_exp_hp_b > 1.0 && variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
                             units[u].components.torso.max = floor(units[u].components.torso.max * _exp_hp_b);
@@ -3849,16 +3862,39 @@ if (instance_exists(obj_GameManager)) {
                 var _ko_spr = variable_struct_get(_ko_pick, "sprite_asset") ?? -1;
                 if (is_numeric(_ko_spr) && _ko_spr != -1 && sprite_exists(_ko_spr)) {
                     _ku_ko.sprite_asset = _ko_spr;
+                    _ku_ko.sprite_idle = _ko_spr;
                 }
-                // Equip matching weapon if valid
+                var _ko_pc = variable_struct_get(_ko_pick, "part_composition");
+                var _ko_cw_fb = (is_struct(_ko_pc) && variable_struct_exists(_ko_pc, "weapon") && is_struct(_ko_pc.weapon)) ? _ko_pc.weapon : undefined;
+                // Equip matching weapon & overlay metadata if valid
                 var _ko_wpns = [];
                 var _ko_pwid = variable_struct_get(_ko_pick, "primary_wpn_id") ?? "";
                 var _ko_mwid = variable_struct_get(_ko_pick, "melee_wpn_id") ?? "";
-                var _ko_pw = scr_resolve_combat_weapon_entry(_ko_pwid);
+                var _ko_pw = scr_resolve_combat_weapon_entry(_ko_pwid, _ko_cw_fb);
                 var _ko_mw = scr_resolve_combat_weapon_entry(_ko_mwid);
                 if (!is_undefined(_ko_pw)) array_push(_ko_wpns, _ko_pw);
                 if (!is_undefined(_ko_mw)) array_push(_ko_wpns, _ko_mw);
                 if (array_length(_ko_wpns) > 0) _ku_ko.weapons = _ko_wpns;
+                var _ko_raw_ids = [];
+                if (_ko_pwid != "") array_push(_ko_raw_ids, _ko_pwid);
+                if (_ko_mwid != "") array_push(_ko_raw_ids, _ko_mwid);
+                if (array_length(_ko_raw_ids) > 0) _ku_ko.raw_weapons_ids = _ko_raw_ids;
+                if (is_struct(_ko_pc)) _ku_ko.part_composition = _ko_pc;
+                var _ko_aid = string(variable_struct_get(_ko_pick, "alloy_id") ?? "");
+                if (_ko_aid != "") _ku_ko.alloy_id = _ko_aid;
+                var _ko_qg = string(variable_struct_get(_ko_pick, "quality_grade") ?? (variable_struct_get(_ko_pick, "grade") ?? ""));
+                if (_ko_qg != "") _ku_ko.quality_grade = _ko_qg;
+                var _ko_wov_p = string(variable_struct_get(_ko_pick, "weapon_overlay_primary") ?? "");
+                var _ko_wov_s = string(variable_struct_get(_ko_pick, "weapon_overlay_secondary") ?? "");
+                if (_ko_wov_p != "") _ku_ko.weapon_overlay_primary = _ko_wov_p;
+                if (_ko_wov_s != "") _ku_ko.weapon_overlay_secondary = _ko_wov_s;
+                var _ko_acc_raw = variable_struct_get(_ko_pick, "alloy_accent_idx");
+                var _ko_cr_raw  = variable_struct_get(_ko_pick, "tier_crest_idx");
+                if (is_numeric(_ko_acc_raw)) _ku_ko.alloy_accent_idx = _ko_acc_raw;
+                else if (_ko_aid != "") _ku_ko.alloy_accent_idx = scr_resolve_alloy_accent_index(_ko_aid);
+                if (is_numeric(_ko_cr_raw)) _ku_ko.tier_crest_idx = _ko_cr_raw;
+                else if (_ko_qg != "") _ku_ko.tier_crest_idx = scr_resolve_quality_crest_index(_ko_qg);
+                _ku_ko.is_player_custom = true;
                 _ko_deployed++;
             }
             if (_ko_deployed > 0) {

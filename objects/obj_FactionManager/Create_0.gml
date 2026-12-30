@@ -2618,6 +2618,12 @@ get_incumbent_specs = function(_faction_id) {
             var _ad_wpn = variable_struct_get(_mpc_ad, "exported_weapons") ?? (variable_struct_get(_mpc_ad, "weapons") ?? []);
             var _ad_pc  = variable_struct_get(_mpc_ad, "exported_part_composition") ?? variable_struct_get(_mpc_ad, "part_composition");
             var _ad_ipc = ((variable_struct_get(_mpc_ad, "is_player_custom") == true) || (_ad_aid != "") || is_struct(_ad_pc));
+            var _ad_wov_p = string(variable_struct_get(_mpc_ad, "weapon_overlay_primary") ?? "");
+            var _ad_wov_s = string(variable_struct_get(_mpc_ad, "weapon_overlay_secondary") ?? "");
+            var _ad_acc_raw = variable_struct_get(_mpc_ad, "alloy_accent_idx");
+            var _ad_cr_raw  = variable_struct_get(_mpc_ad, "tier_crest_idx");
+            var _ad_acc_i = is_numeric(_ad_acc_raw) ? _ad_acc_raw : ((_ad_aid != "") ? scr_resolve_alloy_accent_index(_ad_aid) : undefined);
+            var _ad_cr_i  = is_numeric(_ad_cr_raw) ? _ad_cr_raw : ((_ad_qg != "") ? scr_resolve_quality_crest_index(_ad_qg) : undefined);
             return {
                 id: (_ad_bp != "") ? _ad_bp : _base.id,
                 name: _ad_name,
@@ -2634,6 +2640,10 @@ get_incumbent_specs = function(_faction_id) {
                 quality_grade: _ad_qg,
                 weapons: _ad_wpn,
                 part_composition: _ad_pc,
+                weapon_overlay_primary: _ad_wov_p,
+                weapon_overlay_secondary: _ad_wov_s,
+                alloy_accent_idx: _ad_acc_i,
+                tier_crest_idx: _ad_cr_i,
                 is_player_custom: _ad_ipc,
                 weights: _base.weights,
                 doctrine_focus: _base.doctrine_focus,
@@ -3186,6 +3196,14 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     _mp.weapons = _exp_w_src;
     _mp.part_composition = _exp_pc_src;
     _mp.is_player_custom = true;
+    var _exp_wov_p = string(variable_struct_get(_mech, "weapon_overlay_primary") ?? (is_struct(_trial_result) ? (variable_struct_get(_trial_result, "weapon_overlay_primary") ?? "") : ""));
+    var _exp_wov_s = string(variable_struct_get(_mech, "weapon_overlay_secondary") ?? (is_struct(_trial_result) ? (variable_struct_get(_trial_result, "weapon_overlay_secondary") ?? "") : ""));
+    var _exp_acc_raw = variable_struct_get(_mech, "alloy_accent_idx");
+    var _exp_cr_raw  = variable_struct_get(_mech, "tier_crest_idx");
+    _mp.weapon_overlay_primary = _exp_wov_p;
+    _mp.weapon_overlay_secondary = _exp_wov_s;
+    _mp.alloy_accent_idx = is_numeric(_exp_acc_raw) ? _exp_acc_raw : scr_resolve_alloy_accent_index(_alloy_id);
+    _mp.tier_crest_idx = is_numeric(_exp_cr_raw) ? _exp_cr_raw : scr_resolve_quality_crest_index(_mp.exported_grade);
     _mp.exported_sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
     _mp.exported_livery_col = _fac_livery;
     _mp.exported_armor = variable_struct_get(_mech, "armor_rating") ?? 700;

@@ -6487,6 +6487,9 @@ else if (active_tab == 1) {
                     sprite_asset: _s_spr,
                     name: _sel_m.name,
                     alloy_id: _s_aid,
+                    alloy_color: _s_alloy_col,
+                    alloy_accent_idx: is_numeric(_sel_m[$ "alloy_accent_idx"]) ? _sel_m[$ "alloy_accent_idx"] : scr_resolve_alloy_accent_index(_s_aid),
+                    tier_crest_idx: is_numeric(_sel_m[$ "tier_crest_idx"]) ? _sel_m[$ "tier_crest_idx"] : scr_resolve_quality_crest_index(string(_sel_m[$ "quality_grade"] ?? "B")),
                     quality_grade: _sel_m[$ "quality_grade"] ?? "B",
                     weapons: _sel_m[$ "weapons"] ?? [],
                     part_composition: _sel_m[$ "part_composition"],
@@ -6586,22 +6589,29 @@ else if (active_tab == 1) {
                 if (!variable_struct_exists(_sel_m, "weapons") || !is_array(_sel_m.weapons) || array_length(_sel_m.weapons) < 2) {
                     _sel_m.weapons = ["wp_starter_mg_90", "wp_heat_hawk"];
                 }
-                var _cur_pi = max(0, array_get_index(_rf_prim_ids, _sel_m.weapons[0]));
-                var _cur_mi = max(0, array_get_index(_rf_mel_ids, _sel_m.weapons[1]));
+                var _raw_pi = array_get_index(_rf_prim_ids, _sel_m.weapons[0]);
+                var _raw_mi = array_get_index(_rf_mel_ids, _sel_m.weapons[1]);
+                var _prim_custom = (_raw_pi < 0);
+                var _mel_custom  = (_raw_mi < 0);
+                var _cur_pi = _prim_custom ? 0 : _raw_pi;
+                var _cur_mi = _mel_custom ? 0 : _raw_mi;
                 var _cur_pid = variable_struct_get(_sel_m, "paint_id") ?? "paint_alloy";
                 var _cur_pidx = 0;
                 for (var pt_i = 0; pt_i < array_length(mech_paint_schemes); pt_i++) {
                     if (mech_paint_schemes[pt_i].id == _cur_pid) { _cur_pidx = pt_i; break; }
                 }
 
-                // Refit 1: Primary Weapon (shows exact upgrade cost on button!)
+                // Refit 1: Primary Weapon (guard non-ladder custom/fabricated weapons against overwrite!)
                 var _rf1_x = _fl_rx + 22;
                 var _rf1_nxt = (_cur_pi + 1) mod 4;
-                var _rf1_cost = (_rf1_nxt > _cur_pi) ? 5000 : 0;
-                var _rf1_can = (_rf1_cost == 0 || _gm.funds >= _rf1_cost);
+                var _rf1_cost = (!_prim_custom && _rf1_nxt > _cur_pi) ? 5000 : 0;
+                var _rf1_can = (!_prim_custom && (_rf1_cost == 0 || _gm.funds >= _rf1_cost));
                 var _rf1_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf1_hov && _click) {
-                    if (_rf1_cost == 0 || _gm.spend_funds(_rf1_cost)) {
+                    if (_prim_custom) {
+                        show_toast("CUSTOM/FABRICATED PRIMARY WEAPON -- LADDER REFIT LOCKED", c_orange);
+                        scr_audio_play_ui("cancel");
+                    } else if (_rf1_cost == 0 || _gm.spend_funds(_rf1_cost)) {
                         var _prev_w0_p = _sel_m.weapons[0];
                         var _prev_w1_p = _sel_m.weapons[1];
                         _sel_m.weapons[0] = _rf_prim_ids[_rf1_nxt];
@@ -6614,17 +6624,20 @@ else if (active_tab == 1) {
                         scr_audio_play_ui("cancel");
                     }
                 }
-                var _rf1_lbl = "WPN: " + _rf_prim_lbl[_cur_pi] + (_rf1_cost > 0 ? " (+5k)" : " (MAX)");
-                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, _rf1_hov, false, _rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75));
+                var _rf1_lbl = _prim_custom ? "WPN: CUSTOM SPEC [LOCK]" : ("WPN: " + _rf_prim_lbl[_cur_pi] + (_rf1_cost > 0 ? " (+5k)" : " (MAX)"));
+                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, (_rf1_hov && !_prim_custom), false, _prim_custom ? make_color_rgb(120, 140, 160) : (_rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75)));
 
-                // Refit 2: Melee Weapon (shows exact upgrade cost on button!)
+                // Refit 2: Melee Weapon (guard non-ladder custom/fabricated melee against overwrite!)
                 var _rf2_x = _rf1_x + _rf_w + 6;
                 var _rf2_nxt = (_cur_mi + 1) mod 4;
-                var _rf2_cost = (_rf2_nxt > _cur_mi) ? 4000 : 0;
-                var _rf2_can = (_rf2_cost == 0 || _gm.funds >= _rf2_cost);
+                var _rf2_cost = (!_mel_custom && _rf2_nxt > _cur_mi) ? 4000 : 0;
+                var _rf2_can = (!_mel_custom && (_rf2_cost == 0 || _gm.funds >= _rf2_cost));
                 var _rf2_hov = (_mx >= _rf2_x && _mx <= _rf2_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf2_hov && _click) {
-                    if (_rf2_cost == 0 || _gm.spend_funds(_rf2_cost)) {
+                    if (_mel_custom) {
+                        show_toast("CUSTOM/FABRICATED MELEE WEAPON -- LADDER REFIT LOCKED", c_orange);
+                        scr_audio_play_ui("cancel");
+                    } else if (_rf2_cost == 0 || _gm.spend_funds(_rf2_cost)) {
                         var _prev_w0_m = _sel_m.weapons[0];
                         var _prev_w1_m = _sel_m.weapons[1];
                         _sel_m.weapons[1] = _rf_mel_ids[_rf2_nxt];
@@ -6637,8 +6650,8 @@ else if (active_tab == 1) {
                         scr_audio_play_ui("cancel");
                     }
                 }
-                var _rf2_lbl = "MEL: " + _rf_mel_lbl[_cur_mi] + (_rf2_cost > 0 ? " (+4k)" : " (MAX)");
-                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, _rf2_lbl, _rf2_hov, false, _rf2_can ? make_color_rgb(130, 220, 255) : make_color_rgb(160, 75, 75));
+                var _rf2_lbl = _mel_custom ? "MEL: CUSTOM SPEC [LOCK]" : ("MEL: " + _rf_mel_lbl[_cur_mi] + (_rf2_cost > 0 ? " (+4k)" : " (MAX)"));
+                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, _rf2_lbl, (_rf2_hov && !_mel_custom), false, _mel_custom ? make_color_rgb(120, 140, 160) : (_rf2_can ? make_color_rgb(130, 220, 255) : make_color_rgb(160, 75, 75)));
 
                 // Refit 3: Custom Paint Scheme (Free instant repaint!)
                 var _rf3_x = _rf2_x + _rf_w + 6;
@@ -15619,6 +15632,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 quality_grade: _ts.mech_grade,
                 weapons: _ts[$ "weapons"] ?? [],
                 part_composition: _ts[$ "part_composition"],
+                weapon_overlay_primary: _ts[$ "weapon_overlay_primary"] ?? "",
+                weapon_overlay_secondary: _ts[$ "weapon_overlay_secondary"] ?? "",
+                alloy_accent_idx: _ts[$ "alloy_accent_idx"],
+                tier_crest_idx: _ts[$ "tier_crest_idx"],
                 is_player_custom: true
             }, _vx + 205, _vy + 204, 1.18, 1, "idle", 0, _ts.mech_col, "front");
         }
@@ -15656,6 +15673,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     quality_grade: _ts[$ "rival_quality_grade"] ?? "",
                     weapons: _ts[$ "rival_weapons"] ?? [],
                     part_composition: _ts[$ "rival_part_composition"],
+                    weapon_overlay_primary: _ts[$ "rival_weapon_overlay_primary"] ?? "",
+                    weapon_overlay_secondary: _ts[$ "rival_weapon_overlay_secondary"] ?? "",
+                    alloy_accent_idx: _ts[$ "rival_alloy_accent_idx"],
+                    tier_crest_idx: _ts[$ "rival_tier_crest_idx"],
                     is_player_custom: true
                 }, _rx_v + 205, _vy + 204, 1.18, -1, "idle", 0, variable_struct_get(_ts, "rival_col") ?? c_white, "front");
             } else {
@@ -16296,6 +16317,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                         quality_grade: _ts[$ "rival_quality_grade"] ?? "",
                         weapons: _ts[$ "rival_weapons"] ?? [],
                         part_composition: _ts[$ "rival_part_composition"],
+                        weapon_overlay_primary: _ts[$ "rival_weapon_overlay_primary"] ?? "",
+                        weapon_overlay_secondary: _ts[$ "rival_weapon_overlay_secondary"] ?? "",
+                        alloy_accent_idx: _ts[$ "rival_alloy_accent_idx"],
+                        tier_crest_idx: _ts[$ "rival_tier_crest_idx"],
                         is_player_custom: true
                     }, _pip_x + 34, _pip_y + 56, 0.36, 1, "idle", 0, variable_struct_get(_ts, "rival_col") ?? c_white, "front");
                 } else {
@@ -16375,6 +16400,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 quality_grade: _ts.mech_grade,
                 weapons: _ts[$ "weapons"] ?? [],
                 part_composition: _ts[$ "part_composition"],
+                weapon_overlay_primary: _ts[$ "weapon_overlay_primary"] ?? "",
+                weapon_overlay_secondary: _ts[$ "weapon_overlay_secondary"] ?? "",
+                alloy_accent_idx: _ts[$ "alloy_accent_idx"],
+                tier_crest_idx: _ts[$ "tier_crest_idx"],
                 is_player_custom: true
             }, _vx + 155, _vy + 206, 1.12, 1, "idle", 0, _ts.mech_col, "front");
         }
@@ -16542,6 +16571,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 sprite_asset: _ts.mech_spr,
                 weapons: variable_struct_get(_ts, "weapons") ?? [],
                 part_composition: variable_struct_get(_ts, "part_composition"),
+                weapon_overlay_primary: string(variable_struct_get(_ts, "weapon_overlay_primary") ?? ""),
+                weapon_overlay_secondary: string(variable_struct_get(_ts, "weapon_overlay_secondary") ?? ""),
+                alloy_accent_idx: variable_struct_get(_ts, "alloy_accent_idx"),
+                tier_crest_idx: variable_struct_get(_ts, "tier_crest_idx"),
                 is_player_custom: true,
                 armor_rating: _ts.final_hull,
                 power_output: variable_struct_get(_ts, "power_output") ?? 14,

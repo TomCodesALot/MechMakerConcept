@@ -328,12 +328,28 @@ function scr_resolve_equipped_weapon_overlays(_suit_data, _state = "idle") {
     }
     if (_mel_id == "") _mel_id = string(variable_struct_get(_suit_data, "melee_wpn_id") ?? "");
 
+    var _p_part_name = "";
+    if (_has_parts && variable_struct_exists(_suit_data.part_composition, "weapon") && is_struct(_suit_data.part_composition.weapon)) {
+        _p_part_name = string_lower(string(variable_struct_get(_suit_data.part_composition.weapon, "name") ?? ""));
+    }
+    if (_has_wpns && array_length(_suit_data.weapons) > 0 && is_struct(_suit_data.weapons[0])) {
+        var _w0_n = string_lower(string(variable_struct_get(_suit_data.weapons[0], "name") ?? ""));
+        if (_w0_n != "") _p_part_name = (_p_part_name != "") ? (_p_part_name + " " + _w0_n) : _w0_n;
+    }
+    var _m_part_name = "";
+    if (_has_wpns && array_length(_suit_data.weapons) > 1 && is_struct(_suit_data.weapons[1])) {
+        _m_part_name = string_lower(string(variable_struct_get(_suit_data.weapons[1], "name") ?? ""));
+    }
+
     if (_is_melee_st && _mel_id != "") {
         var _ml = string_lower(_mel_id);
         var _m_spr = -1;
         if (string_pos("beam_saber", _ml) > 0 || string_pos("katana", _ml) > 0 || string_pos("saber", _ml) > 0) _m_spr = spr_wpn_abc_tachyon_katana;
         else if (string_pos("gladius", _ml) > 0 || string_pos("lance", _ml) > 0) _m_spr = spr_wpn_ocl_beam_lance;
         else if (string_pos("cyber_mace", _ml) > 0 || string_pos("mace", _ml) > 0 || string_pos("harpoon", _ml) > 0) _m_spr = spr_wpn_rsc_harpoon_winch;
+        else if (string_pos("beam", _m_part_name) > 0 || string_pos("katana", _m_part_name) > 0 || string_pos("saber", _m_part_name) > 0) _m_spr = spr_wpn_abc_tachyon_katana;
+        else if (string_pos("gladius", _m_part_name) > 0 || string_pos("lance", _m_part_name) > 0) _m_spr = spr_wpn_ocl_beam_lance;
+        else if (string_pos("mace", _m_part_name) > 0 || string_pos("harpoon", _m_part_name) > 0) _m_spr = spr_wpn_rsc_harpoon_winch;
         else _m_spr = spr_wpn_rsc_rock_saw;
         if (sprite_exists(_m_spr)) _res.primary_spr = _m_spr;
     } else if (_prim_id != "") {
@@ -343,6 +359,10 @@ function scr_resolve_equipped_weapon_overlays(_suit_data, _state = "idle") {
         else if (string_pos("autocannon", _pl) > 0 || string_pos("cannon", _pl) > 0 || string_pos("rail", _pl) > 0) _r_spr = spr_wpn_tc_cannon_150mm;
         else if (string_pos("kinetic_rifle", _pl) > 0 || string_pos("120mm", _pl) > 0 || string_pos("flechette", _pl) > 0) _r_spr = spr_wpn_rsc_scrap_flechette;
         else if (string_pos("needle", _pl) > 0 || string_pos("pistol", _pl) > 0) _r_spr = spr_wpn_abc_needle_pistol;
+        else if (string_pos("beam", _p_part_name) > 0 || string_pos("plasma", _p_part_name) > 0 || string_pos("tachyon", _p_part_name) > 0 || string_pos("laser", _p_part_name) > 0 || string_pos("particle", _p_part_name) > 0) _r_spr = spr_wpn_ocl_beam_spray;
+        else if (string_pos("autocannon", _p_part_name) > 0 || string_pos("cannon", _p_part_name) > 0 || string_pos("rail", _p_part_name) > 0) _r_spr = spr_wpn_tc_cannon_150mm;
+        else if (string_pos("kinetic_rifle", _p_part_name) > 0 || string_pos("120mm", _p_part_name) > 0 || string_pos("flechette", _p_part_name) > 0 || string_pos("rifle", _p_part_name) > 0) _r_spr = spr_wpn_rsc_scrap_flechette;
+        else if (string_pos("needle", _p_part_name) > 0 || string_pos("pistol", _p_part_name) > 0) _r_spr = spr_wpn_abc_needle_pistol;
         else _r_spr = spr_wpn_tc_carbine_90mm;
         if (sprite_exists(_r_spr)) _res.primary_spr = _r_spr;
     }
@@ -432,6 +452,37 @@ function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined) {
     return undefined;
 }
 
+/// @function scr_resolve_combat_weapons_list(_raw_wpns, _cw_part, _ensure_melee)
+/// @description Converts an array of weapon IDs or structs into live combat weapon structs with part_composition fallback.
+function scr_resolve_combat_weapons_list(_raw_wpns, _cw_part = undefined, _ensure_melee = true) {
+    var _out = [];
+    if (is_array(_raw_wpns) && array_length(_raw_wpns) > 0) {
+        for (var _i = 0; _i < array_length(_raw_wpns); _i++) {
+            var _w = _raw_wpns[_i];
+            if (is_struct(_w)) {
+                array_push(_out, _w);
+            } else if (is_string(_w)) {
+                var _rw = scr_resolve_combat_weapon_entry(_w, (_i == 0) ? _cw_part : undefined);
+                if (is_struct(_rw)) array_push(_out, _rw);
+            }
+        }
+    }
+    if (array_length(_out) == 0 && is_struct(_cw_part)) {
+        var _fb = scr_resolve_combat_weapon_entry(variable_struct_get(_cw_part, "id") ?? "", _cw_part);
+        if (is_struct(_fb)) array_push(_out, _fb);
+    }
+    if (_ensure_melee && array_length(_out) > 0) {
+        var _has_mel = false;
+        for (var _m = 0; _m < array_length(_out); _m++) {
+            if ((variable_struct_get(_out[_m], "type") ?? "") == "MELEE") { _has_mel = true; break; }
+        }
+        if (!_has_mel && is_struct(_cw_part)) {
+            array_push(_out, scr_resolve_combat_weapon_entry("wp_heat_hawk"));
+        }
+    }
+    return _out;
+}
+
 /// @function scr_sync_mech_refit_fields(_mech, _prev_prim_id, _prev_mel_id)
 /// @description Syncs part_composition.weapon, weapon_damage, combat_rating, and weapon_overlay_* after Hangar refit.
 function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = "") {
@@ -469,14 +520,13 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
 
     _mech.is_player_custom = true;
     _mech.weapon_overlay_primary = "";
+    _mech.weapon_overlay_secondary = "";
     var _ov = scr_resolve_equipped_weapon_overlays(_mech, "idle");
     if (_ov.primary_spr != -1 && sprite_exists(_ov.primary_spr)) {
         _mech.weapon_overlay_primary = sprite_get_name(_ov.primary_spr);
     }
-    if (!variable_struct_exists(_mech, "weapon_overlay_secondary") || _mech.weapon_overlay_secondary == "") {
-        if (_ov.secondary_spr != -1 && sprite_exists(_ov.secondary_spr)) {
-            _mech.weapon_overlay_secondary = sprite_get_name(_ov.secondary_spr);
-        }
+    if (_ov.secondary_spr != -1 && sprite_exists(_ov.secondary_spr)) {
+        _mech.weapon_overlay_secondary = sprite_get_name(_ov.secondary_spr);
     }
 }
 

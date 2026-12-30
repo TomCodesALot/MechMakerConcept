@@ -598,6 +598,14 @@ sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
     _mpc.part_composition = _pcp;
     _mpc.exported_part_composition = _pcp;
     _mpc.is_player_custom = true;
+    var _wov_p = string(variable_struct_get(_ts_src, "weapon_overlay_primary") ?? "");
+    var _wov_s = string(variable_struct_get(_ts_src, "weapon_overlay_secondary") ?? "");
+    var _acc_raw = variable_struct_get(_ts_src, "alloy_accent_idx");
+    var _cr_raw  = variable_struct_get(_ts_src, "tier_crest_idx");
+    _mpc.weapon_overlay_primary = _wov_p;
+    _mpc.weapon_overlay_secondary = _wov_s;
+    _mpc.alloy_accent_idx = is_numeric(_acc_raw) ? _acc_raw : scr_resolve_alloy_accent_index(_aid);
+    _mpc.tier_crest_idx = is_numeric(_cr_raw) ? _cr_raw : scr_resolve_quality_crest_index(_grd);
     var _rname = string(variable_struct_get(_mpc, "replacement_name") ?? "");
     if (_rname != "") _lbl = _rname;
     return _lbl;
@@ -1743,6 +1751,10 @@ trial_showcase = {
     source_blueprint_id: "",
     alloy_id: "alloy_vanguard_comp",
     power_output: 14,
+    alloy_accent_idx: 0,
+    tier_crest_idx: 1,
+    weapon_overlay_primary: "",
+    weapon_overlay_secondary: "",
     trial_result: undefined,
     intended_role: "MASS PRODUCTION CONTRACT",
     order_mode: "MASS_PROD",
@@ -1923,6 +1935,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     var _riv_wpns = [];
     var _riv_pcomp = undefined;
     var _riv_is_pc = false;
+    var _riv_wov_p = "";
+    var _riv_wov_s = "";
+    var _riv_acc_i = undefined;
+    var _riv_cr_i  = undefined;
     if (_cur_era >= 1 && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
         var _cur_mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac_id);
         if (_cur_mpc.replaced) {
@@ -1940,6 +1956,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
             _riv_wpns = variable_struct_get(_cur_mpc, "exported_weapons") ?? (variable_struct_get(_cur_mpc, "weapons") ?? []);
             _riv_pcomp = variable_struct_get(_cur_mpc, "exported_part_composition") ?? variable_struct_get(_cur_mpc, "part_composition");
             _riv_is_pc = ((variable_struct_get(_cur_mpc, "is_player_custom") == true) || (_riv_alloy != "") || is_struct(_riv_pcomp));
+            _riv_wov_p = string(variable_struct_get(_cur_mpc, "weapon_overlay_primary") ?? "");
+            _riv_wov_s = string(variable_struct_get(_cur_mpc, "weapon_overlay_secondary") ?? "");
+            _riv_acc_i = variable_struct_get(_cur_mpc, "alloy_accent_idx");
+            _riv_cr_i  = variable_struct_get(_cur_mpc, "tier_crest_idx");
             _riv_trash = "\"Show us this Block-" + string(_cur_blk + 1) + " upgrade actually beats our current " + string(_cur_mpc.replacement_name) + "!\"";
         }
     }
@@ -2022,6 +2042,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.part_composition = variable_struct_get(_sm, "part_composition");
     trial_showcase.weapon_overlay_primary = string(variable_struct_get(_sm, "weapon_overlay_primary") ?? "");
     trial_showcase.weapon_overlay_secondary = string(variable_struct_get(_sm, "weapon_overlay_secondary") ?? "");
+    var _sm_acc_raw = variable_struct_get(_sm, "alloy_accent_idx");
+    var _sm_cr_raw  = variable_struct_get(_sm, "tier_crest_idx");
+    trial_showcase.alloy_accent_idx = is_numeric(_sm_acc_raw) ? _sm_acc_raw : scr_resolve_alloy_accent_index(trial_showcase.alloy_id);
+    trial_showcase.tier_crest_idx = is_numeric(_sm_cr_raw) ? _sm_cr_raw : scr_resolve_quality_crest_index(_gr);
     trial_showcase.is_player_custom = true;
     trial_showcase.power_output = variable_struct_get(_sm, "power_output") ?? 14;
     trial_showcase.alloy_name = string(variable_struct_get(_sm, "alloy_name") ?? "Custom Alloy");
@@ -2044,6 +2068,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.rival_weapons = _riv_wpns;
     trial_showcase.rival_part_composition = _riv_pcomp;
     trial_showcase.rival_is_player_custom = _riv_is_pc;
+    trial_showcase.rival_weapon_overlay_primary = _riv_wov_p;
+    trial_showcase.rival_weapon_overlay_secondary = _riv_wov_s;
+    trial_showcase.rival_alloy_accent_idx = is_numeric(_riv_acc_i) ? _riv_acc_i : ((_riv_alloy != "") ? scr_resolve_alloy_accent_index(_riv_alloy) : undefined);
+    trial_showcase.rival_tier_crest_idx = is_numeric(_riv_cr_i) ? _riv_cr_i : ((_riv_qgrade != "") ? scr_resolve_quality_crest_index(_riv_qgrade) : undefined);
     trial_showcase.rival_is_conv = _riv_conv;
     trial_showcase.rival_trash_talk = _riv_trash;
     trial_showcase.rival_score = _riv_tot;
@@ -2939,6 +2967,8 @@ build_trial_showcase_payload = function(_sel_m) {
         part_composition: _pcomp,
         weapon_overlay_primary: string(variable_struct_get(_sel_m, "weapon_overlay_primary") ?? ""),
         weapon_overlay_secondary: string(variable_struct_get(_sel_m, "weapon_overlay_secondary") ?? ""),
+        alloy_accent_idx: is_numeric(variable_struct_get(_sel_m, "alloy_accent_idx")) ? _sel_m.alloy_accent_idx : scr_resolve_alloy_accent_index(_aid),
+        tier_crest_idx: is_numeric(variable_struct_get(_sel_m, "tier_crest_idx")) ? _sel_m.tier_crest_idx : scr_resolve_quality_crest_index(string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B"))),
         is_player_custom: true,
         alloy_name: _al_name,
         final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),
@@ -3172,6 +3202,14 @@ sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
     _mpc.part_composition = _pcp;
     _mpc.exported_part_composition = _pcp;
     _mpc.is_player_custom = true;
+    var _wov_p = string(variable_struct_get(_ts_src, "weapon_overlay_primary") ?? "");
+    var _wov_s = string(variable_struct_get(_ts_src, "weapon_overlay_secondary") ?? "");
+    var _acc_raw = variable_struct_get(_ts_src, "alloy_accent_idx");
+    var _cr_raw  = variable_struct_get(_ts_src, "tier_crest_idx");
+    _mpc.weapon_overlay_primary = _wov_p;
+    _mpc.weapon_overlay_secondary = _wov_s;
+    _mpc.alloy_accent_idx = is_numeric(_acc_raw) ? _acc_raw : scr_resolve_alloy_accent_index(_aid);
+    _mpc.tier_crest_idx = is_numeric(_cr_raw) ? _cr_raw : scr_resolve_quality_crest_index(_grd);
     var _rname = string(variable_struct_get(_mpc, "replacement_name") ?? "");
     if (_rname != "") _lbl = _rname;
     return _lbl;
