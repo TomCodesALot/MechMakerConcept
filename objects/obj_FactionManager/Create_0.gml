@@ -553,6 +553,8 @@ mass_production_contracts = {
         baseline_suit_name: "GHA-07 Ironclad",
         replacement_name: "None (Terran Standard Issue)",
         replacement_blueprint_id: "",
+        source_player_name: "",
+        exported_livery_col: c_white,
         licensing_bounty: 1800000,
         royalty_per_turn: 45000,
         combat_bonus: 18,
@@ -582,6 +584,8 @@ mass_production_contracts = {
         baseline_suit_name: "AET-01 Aether",
         replacement_name: "None (Colony Standard Issue)",
         replacement_blueprint_id: "",
+        source_player_name: "",
+        exported_livery_col: c_white,
         licensing_bounty: 2100000,
         royalty_per_turn: 52000,
         combat_bonus: 20,
@@ -611,6 +615,8 @@ mass_production_contracts = {
         baseline_suit_name: "SCR-12 Hyena",
         replacement_name: "None (Syndicate Standard Issue)",
         replacement_blueprint_id: "",
+        source_player_name: "",
+        exported_livery_col: c_white,
         licensing_bounty: 1400000,
         royalty_per_turn: 38000,
         combat_bonus: 16,
@@ -640,6 +646,8 @@ mass_production_contracts = {
         baseline_suit_name: "ZAI-03 Muramasa",
         replacement_name: "None (Zaibatsu Standard Issue)",
         replacement_blueprint_id: "",
+        source_player_name: "",
+        exported_livery_col: c_white,
         licensing_bounty: 2400000,
         royalty_per_turn: 58000,
         combat_bonus: 22,
@@ -669,6 +677,8 @@ mass_production_contracts = {
         baseline_suit_name: "AST-01 Chariot",
         replacement_name: "None (Sidereal Standard Issue)",
         replacement_blueprint_id: "",
+        source_player_name: "",
+        exported_livery_col: c_white,
         licensing_bounty: 2200000,
         royalty_per_turn: 55000,
         combat_bonus: 22,
@@ -698,6 +708,8 @@ mass_production_contracts = {
         baseline_suit_name: "MAR-01 Phobos",
         replacement_name: "None (Consensus Standard Issue)",
         replacement_blueprint_id: "",
+        source_player_name: "",
+        exported_livery_col: c_white,
         licensing_bounty: 2600000,
         royalty_per_turn: 65000,
         combat_bonus: 25,
@@ -2174,7 +2186,10 @@ pitch_mass_production_replacement = function(_faction_id, _blueprint_id, _custom
 
     _mp.replaced = true;
     _mp.replacement_blueprint_id = _blueprint_id;
-    _mp.replacement_name = (_custom_name != "") ? _custom_name : "Player Proprietary Chassis";
+    var _raw_pname = (_custom_name != "") ? _custom_name : "Player Proprietary Chassis";
+    _mp.source_player_name = _raw_pname;
+    _mp.replacement_name = scr_faction_generate_adopted_designation(_faction_id, _raw_pname, 1);
+    _mp.exported_livery_col = scr_faction_get_livery_color(_faction_id);
 
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.add_funds(_mp.licensing_bounty);
@@ -2585,6 +2600,37 @@ get_incumbent_specs = function(_faction_id) {
     }
 
     var _base = variable_struct_exists(incumbent_doctrines, _faction_id) ? variable_struct_get(incumbent_doctrines, _faction_id) : incumbent_doctrines.faction_a;
+
+    // A-094 & A-059: If this faction already adopted a player-designed suit in Era 1+, return that faction-themed adopted suit!
+    if (variable_struct_exists(mass_production_contracts, _faction_id)) {
+        var _mpc_ad = variable_struct_get(mass_production_contracts, _faction_id);
+        if (is_struct(_mpc_ad) && (variable_struct_get(_mpc_ad, "replaced") == true)) {
+            var _ad_name = string(variable_struct_get(_mpc_ad, "replacement_name") ?? _base.name);
+            var _ad_bp = string(variable_struct_get(_mpc_ad, "replacement_blueprint_id") ?? _base.id);
+            var _ad_arm = variable_struct_get(_mpc_ad, "exported_armor") ?? _base.armor;
+            var _ad_pwr = variable_struct_get(_mpc_ad, "exported_power") ?? _base.power;
+            var _ad_spd = variable_struct_get(_mpc_ad, "exported_speed") ?? _base.speed;
+            var _ad_cr = variable_struct_get(_mpc_ad, "exported_combat_rating") ?? _base.combat_rating;
+            var _ad_spr = variable_struct_get(_mpc_ad, "exported_sprite_asset") ?? -1;
+            var _ad_col = variable_struct_get(_mpc_ad, "exported_livery_col") ?? scr_faction_get_livery_color(_faction_id);
+            return {
+                id: (_ad_bp != "") ? _ad_bp : _base.id,
+                name: _ad_name,
+                faction_name: _base.faction_name,
+                role: "Adopted Faction Standard (BLK-" + string(variable_struct_get(_mpc_ad, "block_level") ?? 1) + ")",
+                armor: _ad_arm,
+                power: _ad_pwr,
+                speed: _ad_spd,
+                mass: _base.mass,
+                combat_rating: _ad_cr,
+                sprite_asset: _ad_spr,
+                livery_col: _ad_col,
+                weights: _base.weights,
+                doctrine_focus: _base.doctrine_focus,
+                evaluator: _base.evaluator
+            };
+        }
+    }
 
     // Dynamically query mass_production_contracts for active playthrough line chassis (docs/29)
     if (variable_struct_exists(mass_production_contracts, _faction_id)) {
@@ -3103,6 +3149,9 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     var _is_upgrade = _mp.replaced;
     var _is_specialist = (_ord_prof.intended_role == "ACE CUSTOM UNIT");
     var _adopted_role = _is_specialist ? "SPECIALIST" : "MASS_PRODUCTION";
+    var _next_blk = _is_upgrade ? min(3, _mp.block_level + 1) : 1;
+    var _fac_desig = scr_faction_generate_adopted_designation(_faction_id, _mech.name, _next_blk);
+    var _fac_livery = scr_faction_get_livery_color(_faction_id);
 
     if (!_is_license || _cur_era >= 1) {
         _mp.replaced = true;
@@ -3112,31 +3161,35 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     _mp.last_order_role = _ord_prof.intended_role;
     _mp.last_order_qty = _is_license ? 0 : _ord_prof.order_qty;
     _mp.last_order_schedule = _is_license ? "0 Bays (Faction Self-Manufacture)" : _ord_prof.schedule_label;
-    _mp.replacement_name = _mech.name;
+    _mp.source_player_name = _mech.name;
+    _mp.replacement_name = _fac_desig;
     _mp.replacement_blueprint_id = (_bp_id != "") ? _bp_id : "bp_custom";
     _mp.exported_grade = variable_struct_get(_mech, "locked_grade") ?? _q_grade;
     _mp.exported_sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
+    _mp.exported_livery_col = _fac_livery;
     _mp.exported_armor = variable_struct_get(_mech, "armor_rating") ?? 700;
+    _mp.exported_power = variable_struct_get(_mech, "power_output") ?? (variable_struct_get(_mech, "net_power") ?? 14);
+    _mp.exported_speed = variable_struct_get(_mech, "speed") ?? (variable_struct_get(_mech, "boost_speed") ?? 65);
     _mp.exported_combat_rating = variable_struct_get(_mech, "combat_rating") ?? 500;
     _mp.combat_bonus = max(_is_upgrade ? _mp.combat_bonus + 4 : 18, floor(_comp_score / 5));
     _mp.adoption_stage = "TOOLING";
     _mp.tooling_turns_remaining = 2;
     _mp.active_frontline_units = 0;
-    _mp.block_level = _is_upgrade ? min(3, _mp.block_level + 1) : 1;
+    _mp.block_level = _next_blk;
     _mp.adoption_cooldown_turns = 8;
     _mp.last_audit_turn = (instance_exists(obj_GameManager) ? obj_GameManager.current_turn : 1);
 
     // Dynamic Lore & Global Stats Tracking in obj_BlueprintManager (docs/35)
     if (instance_exists(obj_BlueprintManager)) {
         var _base_suit_id = _mp.baseline_suit_id;
-        obj_BlueprintManager.record_suit_replacement(_base_suit_id, _mech.name, true, _faction_id);
+        obj_BlueprintManager.record_suit_replacement(_base_suit_id, _fac_desig, true, _faction_id);
         var _new_bid = _mp.replacement_blueprint_id;
-        obj_BlueprintManager.record_suit_adoption(_new_bid, _faction_id, _mech.name, true, _is_license ? 1500 : _ord_prof.order_qty * 100);
+        obj_BlueprintManager.record_suit_adoption(_new_bid, _faction_id, _fac_desig, true, _is_license ? 1500 : _ord_prof.order_qty * 100);
     }
 
     // Register Blueprint Weakness in obj_GameManager (Arms Dealer Paradox - docs/25)
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "register_exported_blueprint_weakness")) {
-        obj_GameManager.register_exported_blueprint_weakness(_mp.replacement_blueprint_id, _mech.name);
+        obj_GameManager.register_exported_blueprint_weakness(_mp.replacement_blueprint_id, _fac_desig);
     }
 
     // Calculate upfront payout (Contract upfront vs Blueprint License lump sum, capped by faction treasury)
@@ -3163,8 +3216,8 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
         }
         var _grant_txt = is_struct(_grant_info) ? (" | Materials: " + _grant_info.summary) : "";
         var _log_msg = _is_license
-            ? ("! BLUEPRINT LICENSE SOLD (" + _f.name + "): " + _mech.name + " [0 Bays] | +" + string(_bounty) + " Cr, 8T Exclusivity" + _grant_txt)
-            : ("! CONTRACT AWARDED [" + _ord_prof.intended_role + "]: " + _f.name + " ordered " + _mech.name + " (" + _ord_prof.schedule_label + ") | Upfront +" + string(_bounty) + " Cr" + _grant_txt);
+            ? ("! BLUEPRINT LICENSE SOLD (" + _f.name + "): " + _fac_desig + " [0 Bays] | +" + string(_bounty) + " Cr, 8T Exclusivity" + _grant_txt)
+            : ("! CONTRACT AWARDED [" + _ord_prof.intended_role + "]: " + _f.name + " ordered " + _fac_desig + " (" + _ord_prof.schedule_label + ") | Upfront +" + string(_bounty) + " Cr" + _grant_txt);
         array_push(obj_GameManager.last_turn_events, _log_msg);
     }
 
@@ -3462,6 +3515,8 @@ upgrade_adoption_block_ii = function(_faction_id) {
     if (!_mp.replaced || _mp.block_level >= 2) return false;
 
     _mp.block_level = 2;
+    var _b2_src = variable_struct_get(_mp, "source_player_name") ?? "";
+    if (_b2_src != "") _mp.replacement_name = scr_faction_generate_adopted_designation(_faction_id, _b2_src, 2);
     _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.25);
     _mp.combat_bonus += 4;
     var _bounty = 450000;
@@ -3485,6 +3540,8 @@ upgrade_adoption_block_iii = function(_faction_id) {
     if (!_mp.replaced || _mp.block_level != 2) return false;
 
     _mp.block_level = 3;
+    var _b3_src = variable_struct_get(_mp, "source_player_name") ?? "";
+    if (_b3_src != "") _mp.replacement_name = scr_faction_generate_adopted_designation(_faction_id, _b3_src, 3);
     _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.20);
     _mp.combat_bonus = min(30, _mp.combat_bonus + 6);
     var _bounty = 750000;
@@ -4072,6 +4129,8 @@ reset_campaign_state = function() {
             _mp.replaced = false;
             _mp.replacement_name = "Standard Issue";
             _mp.replacement_blueprint_id = "";
+            _mp.source_player_name = "";
+            _mp.exported_livery_col = c_white;
             _mp.adoption_stage = "INCUMBENT";
             _mp.tooling_turns_remaining = 2;
             _mp.active_frontline_units = 0;

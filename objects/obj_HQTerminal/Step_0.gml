@@ -526,6 +526,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
     || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
+    || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0)
     || show_turn_briefing_modal
     || _evt_modal_open
     || _poach_modal_open
@@ -670,6 +671,10 @@ if (keyboard_check_pressed(vk_escape)) {
         patron_summons_modal = false;
         scr_audio_play_ui("select");
         _esc_handled = true;
+    } else if (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) {
+        trial_picker_mech_idx = -1;
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else if (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active) {
         if (trial_showcase.stage == 4 && instance_exists(obj_GameManager)) {
             obj_GameManager.add_funds(trial_showcase.won_flyoff ? 25000 : 15000);
@@ -781,6 +786,7 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
     || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
     || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
+    || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0)
     || _evt_modal_open
     || _poach_modal_open
     || _ult_modal_open

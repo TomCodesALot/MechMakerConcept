@@ -3009,11 +3009,13 @@ if (instance_exists(obj_GameManager)) {
         var _fm = obj_FactionManager;
         var _opp_raw = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "controlling_faction")) ? string_lower(string(_combat_ctx.controlling_faction)) : ((!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? string_lower(string(_combat_ctx.faction)) : "faction_c");
         var _opp_fk = "faction_c";
-        var _opp_livery = make_color_rgb(230, 165, 65);
+        var _opp_livery = scr_faction_get_livery_color("faction_c");
         var _opp_tag = "SYN";
-        if (string_pos("terran", _opp_raw) > 0 || _opp_raw == "faction_a") { _opp_fk = "faction_a"; _opp_livery = make_color_rgb(100, 155, 225); _opp_tag = "TER"; }
-        else if (string_pos("colony", _opp_raw) > 0 || _opp_raw == "faction_b") { _opp_fk = "faction_b"; _opp_livery = make_color_rgb(220, 95, 95); _opp_tag = "COL"; }
-        else if (string_pos("zaibatsu", _opp_raw) > 0 || _opp_raw == "faction_d") { _opp_fk = "faction_d"; _opp_livery = make_color_rgb(90, 215, 225); _opp_tag = "ZAI"; }
+        if (string_pos("terran", _opp_raw) > 0 || _opp_raw == "faction_a") { _opp_fk = "faction_a"; _opp_livery = scr_faction_get_livery_color("faction_a"); _opp_tag = "TER"; }
+        else if (string_pos("colony", _opp_raw) > 0 || _opp_raw == "faction_b") { _opp_fk = "faction_b"; _opp_livery = scr_faction_get_livery_color("faction_b"); _opp_tag = "COL"; }
+        else if (string_pos("zaibatsu", _opp_raw) > 0 || _opp_raw == "faction_d") { _opp_fk = "faction_d"; _opp_livery = scr_faction_get_livery_color("faction_d"); _opp_tag = "ZAI"; }
+        else if (string_pos("astran", _opp_raw) > 0 || string_pos("sidereal", _opp_raw) > 0 || _opp_raw == "faction_e") { _opp_fk = "faction_e"; _opp_livery = scr_faction_get_livery_color("faction_e"); _opp_tag = "AST"; }
+        else if (string_pos("martian", _opp_raw) > 0 || string_pos("tharsis", _opp_raw) > 0 || _opp_raw == "faction_f") { _opp_fk = "faction_f"; _opp_livery = scr_faction_get_livery_color("faction_f"); _opp_tag = "MAR"; }
 
         if (variable_struct_exists(_fm.mass_production_contracts, _opp_fk)) {
             var _mp = variable_struct_get(_fm.mass_production_contracts, _opp_fk);
@@ -3093,14 +3095,15 @@ if (instance_exists(obj_GameManager)) {
             }
             if (_mp_deployed) {
                 var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? (variable_struct_get(_mp, "sprite_asset") ?? -1);
+                var _exp_liv = variable_struct_get(_mp, "exported_livery_col") ?? _opp_livery;
                 var _exp_g   = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
                 var _exp_hp_b = (_exp_g == "S" || _exp_g == "S_GRADE_MASTERWORK") ? 1.25 : ((_exp_g == "A") ? 1.15 : ((_exp_g == "B") ? 1.08 : 1.0));
                 var _deployed_lic = 0;
                 for (var u = 0; u < array_length(units); u++) {
                     if (units[u].team == "HOSTILE" && !(variable_struct_exists(units[u], "is_apex_boss") && units[u].is_apex_boss)) {
-                        units[u].callsign = _mp.replacement_name + " [" + _opp_tag + " LIC]";
+                        units[u].callsign = _mp.replacement_name + " [" + _opp_tag + "]";
                         units[u].blueprint_exploited = true;
-                        units[u].image_blend = _opp_livery;
+                        units[u].image_blend = _exp_liv;
                         if (is_numeric(_exp_spr) && _exp_spr != -1 && sprite_exists(_exp_spr)) {
                             units[u].sprite_asset = _exp_spr;
                             units[u].sprite_idle = _exp_spr;
@@ -9880,7 +9883,7 @@ draw_battle_cinematic_stage = function() {
     var _draw_atk = (_shot_t <= 44) || (_is_melee_shot && _shot_t <= 145) || (battle_cinematic.has_counter && _shot_t >= 175);
     var _draw_def = (_shot_t >= 69 && _shot_t <= 164) || (!battle_cinematic.has_counter && _shot_t > 145);
 
-    // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT — SOLO SHOT IN BEAT 1 & COUNTER)
+    // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT -- SOLO SHOT IN BEAT 1 & COUNTER)
     if (_draw_atk) {
     var _atk_dying = (battle_cinematic.atk_death_timer > 0);
     var _ax = 340 + battle_cinematic.atk_entry_x + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x + (_atk_dying ? random_range(-5, 5) : 0);
@@ -10037,7 +10040,7 @@ draw_battle_cinematic_stage = function() {
     }
     } // end _draw_atk
 
-    // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT — SOLO SHOT IN BEAT 3 & COUNTER FIRE)
+    // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT -- SOLO SHOT IN BEAT 3 & COUNTER FIRE)
     if (_draw_def) {
     var _def_dying = (battle_cinematic.def_death_timer > 0);
     var _dx = 1026 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);

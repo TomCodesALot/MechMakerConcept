@@ -14,8 +14,8 @@ draw_set_alpha(1.0);
 
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
-var _quench_overlay_blocked = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)));
-var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || weld_active || quench_active);
+var _quench_overlay_blocked = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)));
+var _modal_blocking = (title_screen_active || intro_active || show_commander_modal || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || weld_active || quench_active);
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -6366,8 +6366,17 @@ else if (active_tab == 1) {
                     var _is_sel = (hangar_fleet_selected_idx == _real_i);
                     var _sq_slot = _gm.get_sortie_slot(_real_i);
                     var _hp_p = variable_struct_exists(_dm, "current_condition_pct") ? _dm.current_condition_pct : 1.0;
+                    var _m_st_f = (variable_struct_get(_dm, "is_starter_frame") == true) || (string(variable_struct_get(_dm, "id") ?? "") == "ms_salvager_starter_01");
+                    var _m_ex_t = variable_struct_get(_dm, "exclusivity_turns_left") ?? 0;
+                    var _m_ex_f = variable_struct_get(_dm, "exclusive_faction_id") ?? "";
+                    var _m_ad_f = ((variable_struct_get(_dm, "is_adopted") == true) || (_m_ex_t > 0 && _m_ex_f != ""));
+                    var _tr_bx = _fl_x + 244;
+                    var _tr_by = _cy + 36;
+                    var _tr_bw_c = 118;
+                    var _tr_bh_c = 20;
+                    var _tr_hov = (!_m_st_f && !_m_ad_f && _mx >= _tr_bx && _mx <= _tr_bx + _tr_bw_c && _my >= _tr_by && _my <= _tr_by + _tr_bh_c);
                     var _card_hov = (_mx >= _fl_x + 16 && _mx <= _fl_x + _fl_lw - 16 && _my >= _cy && _my <= _cy + _ch);
-                    if (_card_hov && _click && _mx < _fl_x + _fl_lw - 336) {
+                    if (_card_hov && _click && _mx < _fl_x + _fl_lw - 336 && !_tr_hov) {
                         hangar_fleet_selected_idx = _real_i;
                         scr_audio_play_ui("click");
                     }
@@ -6382,9 +6391,6 @@ else if (active_tab == 1) {
                     var _m_arm = variable_struct_get(_dm, "armor_rating") ?? 500;
                     var _m_cr = variable_struct_get(_dm, "combat_rating") ?? 250;
                     var _ap_lbl = variable_struct_get(_dm, "assigned_pilot") ?? "Unassigned";
-                    var _m_st_f = (variable_struct_get(_dm, "is_starter_frame") == true);
-                    var _m_ex_t = variable_struct_get(_dm, "exclusivity_turns_left") ?? 0;
-                    var _m_ex_f = variable_struct_get(_dm, "exclusive_faction_id") ?? "";
                     var _m_ex_tag = (_m_ex_t > 0 && _m_ex_f != "") ? (" | LOCKED: " + string_upper(_gm.get_faction_label(_m_ex_f)) + " EXCLUSIVITY (" + string(_m_ex_t) + " TURNS LEFT)") : (_m_st_f ? " | [STARTER - NO TRIALS]" : "");
                     draw_set_color(make_color_rgb(255, 220, 90));
                     var _mn_txt = _m_name + "  [" + string(_m_grade) + "]  RATING:" + string(_m_cr) + _m_ex_tag;
@@ -6397,6 +6403,16 @@ else if (active_tab == 1) {
 
                     // Hull Bar
                     scr_draw_snes_gauge(_fl_x + 26, _cy + 44, 210, 10, floor(_hp_p * 100), 100, _hp_p < 0.5 ? c_red : (_hp_p < 0.99 ? c_orange : c_lime));
+
+                    // [SUBMIT TRIAL] button on non-starter, non-adopted Hangar mech cards (A-093)
+                    if (!_m_st_f && !_m_ad_f) {
+                        if (_tr_hov && _click) {
+                            hangar_fleet_selected_idx = _real_i;
+                            trial_picker_mech_idx = _real_i;
+                            scr_audio_play_ui("click");
+                        }
+                        scr_draw_snes_button(_tr_bx, _tr_by, _tr_bw_c, _tr_bh_c, "SUBMIT TRIAL", _tr_hov, false, make_color_rgb(255, 205, 80));
+                    }
 
                     // 1-Click Pilot Picker Button (Cycles healthy hired pilots onto this mech)
                     var _pp_bx = _fl_x + _fl_lw - 328;
@@ -6617,58 +6633,49 @@ else if (active_tab == 1) {
                 }
                 scr_draw_snes_button(_rf3_x, _rf_y, _rf_w, 24, "PAINT: " + mech_paint_schemes[_cur_pidx].name, _rf3_hov, (_cur_pidx > 0), (_cur_pidx > 0) ? mech_paint_schemes[_cur_pidx].color : make_color_rgb(160, 190, 220));
 
-                // 1-Click Submit Selected Fleet Mech to Live Military Adoption Trial (with Combat Pedigree!)
-                var _tr_row_y = _rf_y + 28;
+                // 1-Click Submit Selected Fleet Mech to Live Military Adoption Trial (with Cooldown, Range & Pedigree!)
+                var _tr_row_y = _rf_y + 34;
                 var _tr_bw = floor((_fl_rw - 196) / 3);
-                var _sel_is_starter = (variable_struct_get(_sel_m, "is_starter_frame") == true);
+                var _sel_is_starter = (variable_struct_get(_sel_m, "is_starter_frame") == true) || (string(variable_struct_get(_sel_m, "id") ?? "") == "ms_salvager_starter_01");
                 var _sel_ex_t = variable_struct_get(_sel_m, "exclusivity_turns_left") ?? 0;
                 var _sel_ex_f = variable_struct_get(_sel_m, "exclusive_faction_id") ?? "";
-                draw_set_color(_sel_is_starter ? make_color_rgb(255, 145, 95) : make_color_rgb(255, 215, 85));
-                draw_text_transformed(_fl_rx + 22, _tr_row_y + 3, _sel_is_starter ? "STARTER (NO TRIALS):" : "SUBMIT TO TRIAL:", 0.68, 0.68, 0);
+                var _sel_is_adopted = ((variable_struct_get(_sel_m, "is_adopted") == true) || (_sel_ex_t > 0 && _sel_ex_f != ""));
+                draw_set_color((_sel_is_starter || _sel_is_adopted) ? make_color_rgb(255, 145, 95) : make_color_rgb(255, 215, 85));
+                draw_text_transformed(_fl_rx + 22, _tr_row_y + 3, _sel_is_starter ? "STARTER (NO TRIALS):" : (_sel_is_adopted ? "ADOPTED (LOCKED):" : "SUBMIT TO TRIAL:"), 0.72, 0.72, 0);
                 var _fl_t_btns = [
                     { fid: "faction_a", lbl: "TERRAN",   col: make_color_rgb(115, 190, 255) },
                     { fid: "faction_b", lbl: "COLONY",   col: make_color_rgb(105, 240, 190) },
                     { fid: "faction_d", lbl: "ZAIBATSU", col: make_color_rgb(205, 160, 255) }
                 ];
                 for (var _ftb = 0; _ftb < 3; _ftb++) {
+                    var _ft_fid = _fl_t_btns[_ftb].fid;
                     var _ftbx = _fl_rx + 162 + _ftb * (_tr_bw + 6);
                     var _ftb_hov = point_in_rectangle(_mx, _my, _ftbx, _tr_row_y, _ftbx + _tr_bw, _tr_row_y + 20);
-                    var _ft_locked = _gm.is_suit_locked_for_faction(_sel_m, _fl_t_btns[_ftb].fid);
+                    var _ft_locked = _gm.is_suit_locked_for_faction(_sel_m, _ft_fid);
+                    var _ft_rng = (_gm.tutorial_step <= 4 || _gm.is_faction_trial_in_range(_ft_fid));
+                    var _ft_elig = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "get_procurement_eligibility"))
+                        ? obj_FactionManager.get_procurement_eligibility(_ft_fid, "MASS_PROD")
+                        : { ok: true, reason: "ELIGIBLE", cooldown: 0 };
+                    var _ft_can = (!_sel_is_starter && !_sel_is_adopted && !_ft_locked && _ft_rng && _ft_elig.ok);
                     if (_ftb_hov && _click) {
                         if (_sel_is_starter) {
                             show_toast("Starter frame excluded from Faction Trials - forge a new bespoke suit.", c_orange);
                             scr_audio_play_ui("cancel");
-                        } else if (_ft_locked) {
+                        } else if (_sel_is_adopted || _ft_locked) {
                             show_toast("LOCKED: " + string_upper(_gm.get_faction_label(_sel_ex_f)) + " EXCLUSIVITY (" + string(_sel_ex_t) + " TURNS LEFT)", c_red);
                             scr_audio_play_ui("cancel");
+                        } else if (!_ft_elig.ok) {
+                            show_toast(_fl_t_btns[_ftb].lbl + ": " + string(_ft_elig.reason), c_orange);
+                            scr_audio_play_ui("cancel");
+                        } else if (!_ft_rng) {
+                            show_toast("OUT OF RANGE: Fly USN-X Hephaestus within 2 hops of " + _fl_t_btns[_ftb].lbl + " territory on the War Map!", c_orange);
+                            scr_audio_play_ui("cancel");
                         } else {
-                            var _m_kills = variable_struct_get(_sel_m, "kills") ?? 0;
-                            var _m_sorties = variable_struct_get(_sel_m, "sorties_survived") ?? 0;
-                            var _m_ped = clamp(_m_kills * 2 + _m_sorties, 0, 10);
-                            var _m_sm = {
-                                source_mech_id: string(variable_struct_get(_sel_m, "id") ?? ""),
-                                source_blueprint_id: string(variable_struct_get(_sel_m, "blueprint_id") ?? ""),
-                                alloy_id: string(variable_struct_get(_sel_m, "alloy_id") ?? "alloy_vanguard_comp"),
-                                is_starter_frame: false,
-                                exclusive_faction_id: _sel_ex_f,
-                                exclusivity_turns_left: _sel_ex_t,
-                                mech_name: string(variable_struct_get(_sel_m, "name") ?? "Prototype MS"),
-                                grade: string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B")),
-                                mech_spr: variable_struct_get(_sel_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
-                                mech_col: variable_struct_get(_sel_m, "custom_paint_color") ?? c_white,
-                                alloy_name: string(variable_struct_get(_sel_m, "alloy_name") ?? "Foundry Composite"),
-                                final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),
-                                final_spd: variable_struct_get(_sel_m, "speed_rating") ?? 60,
-                                final_dmg: variable_struct_get(_sel_m, "weapon_damage") ?? 120,
-                                final_ap: variable_struct_get(_sel_m, "max_ap") ?? 8,
-                                final_acc: 88,
-                                pedigree_bonus: _m_ped
-                            };
-                            start_military_trial_showcase(_fl_t_btns[_ftb].fid, _m_sm);
+                            start_military_trial_showcase(_ft_fid, build_trial_showcase_payload(_sel_m));
                         }
                     }
-                    var _ftb_lbl = _sel_is_starter ? "EXCLUDED" : (_ft_locked ? ("LOCK(" + string(_sel_ex_t) + "T)") : _fl_t_btns[_ftb].lbl);
-                    var _ftb_col = (_sel_is_starter || _ft_locked) ? make_color_rgb(130, 85, 85) : _fl_t_btns[_ftb].col;
+                    var _ftb_lbl = _sel_is_starter ? "EXCLUDED" : ((_sel_is_adopted || _ft_locked) ? ("LOCK(" + string(_sel_ex_t) + "T)") : (!_ft_rng ? "OUT RNG" : (!_ft_elig.ok ? ((_ft_elig.cooldown > 0) ? ("CD:" + string(_ft_elig.cooldown) + "T") : "NO BUDG") : _fl_t_btns[_ftb].lbl)));
+                    var _ftb_col = _ft_can ? _fl_t_btns[_ftb].col : make_color_rgb(130, 95, 95);
                     scr_draw_snes_button(_ftbx, _tr_row_y, _tr_bw, 20, _ftb_lbl, _ftb_hov, false, _ftb_col);
                 }
 
@@ -14349,6 +14356,7 @@ if (title_screen_active) {
                     show_turn_briefing_modal = false;
                     weld_active = false;
                     quench_active = false;
+                    trial_picker_mech_idx = -1;
                     selected_territory_id = "earth_granite_redoubt";
 
                     obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id, true);
@@ -15345,6 +15353,104 @@ if (save_modal_mode != "") {
 }
 
 // =========================================================================
+// HANGAR TRIAL FACTION PICKER MODAL (A-093: Re-Submit Cancelled/Existing Mechs)
+// =========================================================================
+if (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) {
+    var _pk_blocked = (title_screen_active || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active));
+    if (!_pk_blocked && instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs")) {
+        var _pk_list = obj_GameManager.inventory.deployable_mechs;
+        if (trial_picker_mech_idx < array_length(_pk_list)) {
+            var _pk_m = _pk_list[trial_picker_mech_idx];
+            var _pk_click = _raw_click;
+            var _pk_w = 640;
+            var _pk_h = 340;
+            var _pk_x = floor((_gw - _pk_w) * 0.5);
+            var _pk_y = floor((_gh - _pk_h) * 0.5);
+
+            draw_set_alpha(0.76);
+            draw_set_color(c_black);
+            draw_rectangle(0, 0, _gw, _gh, false);
+            draw_set_alpha(1.0);
+
+            scr_draw_snes_panel(_pk_x, _pk_y, _pk_w, _pk_h, "SUBMIT MOBILE SUIT TO FACTION ADOPTION TRIAL", make_color_rgb(255, 210, 75), true, 0.06);
+
+            var _pk_pay = build_trial_showcase_payload(_pk_m);
+            var _pk_spr = variable_struct_get(_pk_pay, "mech_spr") ?? spr_ms_pmc_aegis_visor;
+            var _pk_col = variable_struct_get(_pk_pay, "mech_col") ?? c_white;
+            if (sprite_exists(_pk_spr)) {
+                draw_sprite_ext(_pk_spr, 0, _pk_x + 74, _pk_y + 150, 0.85, 0.85, 0, _pk_col, 1.0);
+            }
+            draw_set_color(make_color_rgb(255, 225, 90));
+            draw_text_transformed(_pk_x + 148, _pk_y + 52, string(_pk_pay.mech_name) + "  [" + string(_pk_pay.grade) + "-TIER]", 0.88, 0.88, 0);
+            draw_set_color(make_color_rgb(155, 225, 255));
+            draw_text_transformed(_pk_x + 148, _pk_y + 76, "ALLOY: " + string(_pk_pay.alloy_name) + "  |  PEDIGREE: +" + string(_pk_pay.pedigree_bonus) + " PTS", 0.74, 0.74, 0);
+            draw_set_color(c_lime);
+            draw_text_transformed(_pk_x + 148, _pk_y + 98, "HULL: " + string(_pk_pay.final_hull) + "  |  SPD: " + string(_pk_pay.final_spd) + " km/h  |  DMG: " + string(_pk_pay.final_dmg), 0.74, 0.74, 0);
+            draw_set_color(make_color_rgb(190, 210, 230));
+            draw_text_transformed(_pk_x + 148, _pk_y + 120, "Select a superpower proving ground below (respects cooldown & 2-hop range):", 0.72, 0.72, 0);
+
+            var _pk_facs = [
+                { fid: "faction_a", name: "TERRAN COALITION",    desc: "Doctrine: Armor (40%) + Firepower (30%)", col: make_color_rgb(115, 190, 255) },
+                { fid: "faction_b", name: "OUTER COLONY LEAGUE", desc: "Doctrine: Vernier Speed (40%) + Endurance (25%)", col: make_color_rgb(105, 240, 190) },
+                { fid: "faction_d", name: "APEX ZAIBATSU",       desc: "Doctrine: Precision Firepower (38%) + Speed (24%)", col: make_color_rgb(205, 160, 255) }
+            ];
+            for (var _pfi = 0; _pfi < 3; _pfi++) {
+                var _pf = _pk_facs[_pfi];
+                var _pfy = _pk_y + 152 + _pfi * 44;
+                var _pf_elig = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "get_procurement_eligibility"))
+                    ? obj_FactionManager.get_procurement_eligibility(_pf.fid, "MASS_PROD")
+                    : { ok: true, reason: "ELIGIBLE", cooldown: 0 };
+                var _pf_rng = (obj_GameManager.tutorial_step <= 4 || obj_GameManager.is_faction_trial_in_range(_pf.fid));
+                var _pf_lock = obj_GameManager.is_suit_locked_for_faction(_pk_m, _pf.fid);
+                var _pf_ok = (_pf_elig.ok && _pf_rng && !_pf_lock);
+
+                draw_set_color(make_color_rgb(14, 22, 34));
+                draw_rectangle(_pk_x + 20, _pfy, _pk_x + _pk_w - 20, _pfy + 38, false);
+                draw_set_color(_pf_ok ? _pf.col : make_color_rgb(80, 70, 75));
+                draw_rectangle(_pk_x + 20, _pfy, _pk_x + _pk_w - 20, _pfy + 38, true);
+
+                draw_set_color(_pf.col);
+                draw_text_transformed(_pk_x + 30, _pfy + 4, _pf.name, 0.78, 0.78, 0);
+                var _pf_sub = _pf_lock ? "LOCKED BY EXCLUSIVITY CONTRACT" : (!_pf_elig.ok ? string(_pf_elig.reason) : (!_pf_rng ? "OUT OF RANGE (Move Hephaestus within 2 hops)" : _pf.desc));
+                draw_set_color(_pf_ok ? make_color_rgb(185, 215, 235) : make_color_rgb(255, 135, 105));
+                draw_text_transformed(_pk_x + 30, _pfy + 20, _pf_sub, min(0.72, 390 / max(1, string_width(_pf_sub))), 0.72, 0);
+
+                var _pfbx = _pk_x + _pk_w - 178;
+                var _pf_hov = point_in_rectangle(_mx, _my, _pfbx, _pfy + 6, _pfbx + 148, _pfy + 32);
+                if (_pf_hov && _pk_click) {
+                    if (_pf_lock) {
+                        show_toast("LOCKED BY EXCLUSIVITY!", c_red);
+                        scr_audio_play_ui("cancel");
+                    } else if (!_pf_elig.ok) {
+                        show_toast(_pf.name + ": " + string(_pf_elig.reason), c_orange);
+                        scr_audio_play_ui("cancel");
+                    } else if (!_pf_rng) {
+                        show_toast("OUT OF RANGE: Fly USN-X Hephaestus within 2 hops of " + _pf.name + "!", c_orange);
+                        scr_audio_play_ui("cancel");
+                    } else {
+                        trial_picker_mech_idx = -1;
+                        start_military_trial_showcase(_pf.fid, _pk_pay);
+                    }
+                }
+                var _pfb_lbl = _pf_ok ? ("[SUBMIT: " + ((_pf.fid == "faction_a") ? "TERRAN" : ((_pf.fid == "faction_b") ? "COLONY" : "ZAIBATSU")) + "]") : (_pf_elig.cooldown > 0 ? ("CD: " + string(_pf_elig.cooldown) + "T") : (!_pf_rng ? "OUT OF RANGE" : "LOCKED"));
+                scr_draw_snes_button(_pfbx, _pfy + 6, 148, 26, _pfb_lbl, _pf_hov, false, _pf_ok ? _pf.col : make_color_rgb(130, 85, 85));
+            }
+
+            var _pk_cancel_hov = point_in_rectangle(_mx, _my, _pk_x + 220, _pk_y + 292, _pk_x + 420, _pk_y + 324);
+            if (_pk_cancel_hov && _pk_click) {
+                trial_picker_mech_idx = -1;
+                scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_pk_x + 220, _pk_y + 292, 200, 32, "[CANCEL / ESC]", _pk_cancel_hov, false, make_color_rgb(185, 95, 95));
+        } else {
+            trial_picker_mech_idx = -1;
+        }
+    } else if (!_pk_blocked) {
+        trial_picker_mech_idx = -1;
+    }
+}
+
+// =========================================================================
 // ANIMATED 4-STAGE MILITARY ADOPTION TRIAL SHOWCASE ("SHOW, DON'T TELL!")
 // Submitted to ONE specific superpower: Armor -> Speed -> Durability -> Live-Fire -> Verdict!
 // =========================================================================
@@ -15352,6 +15458,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
     var _ts = trial_showcase;
     var _ts_ui_blocked = (title_screen_active || show_settings_modal || save_modal_mode != "" || scr_vn_is_active());
     var _ts_click = (_ts_ui_blocked ? false : _raw_click);
+    var _ts_pmc_prof = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) ? obj_GameManager.ensure_pmc_profile() : undefined;
+    var _ts_pmc_col = (is_struct(_ts_pmc_prof) && variable_struct_exists(_ts_pmc_prof, "banner_color")) ? _ts_pmc_prof.banner_color : make_color_rgb(0, 220, 255);
+    var _ts_pmc_name = (is_struct(_ts_pmc_prof) && variable_struct_exists(_ts_pmc_prof, "callsign") && string(_ts_pmc_prof.callsign) != "") ? string_replace_all(string_upper(string(_ts_pmc_prof.callsign)), "_", " ") : "IRON RIDGE";
     var _ft = variable_struct_exists(trial_faction_theater, _ts.faction_id) ? variable_struct_get(trial_faction_theater, _ts.faction_id) : trial_faction_theater.faction_a;
     var _shx = (_ts.shake > 0) ? random_range(-_ts.shake, _ts.shake) : 0;
     var _shy = (_ts.shake > 0) ? random_range(-_ts.shake, _ts.shake) : 0;
@@ -15419,10 +15528,11 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         // Left Card: YOUR PROTOTYPE
         draw_set_color(make_color_rgb(12, 22, 36));
         draw_rectangle(_vx, _vy, _vx + 410, _vy + 318, false);
-        draw_set_color(make_color_rgb(80, 230, 255));
+        draw_set_color(_ts_pmc_col);
         draw_rectangle(_vx, _vy, _vx + 410, _vy + 318, true);
-        draw_set_color(make_color_rgb(90, 240, 255));
-        draw_text_transformed(_vx + 16, _vy + 10, "IRON RIDGE PMC CHALLENGER:", 0.80, 0.80, 0);
+        scr_draw_pmc_emblem(_vx + 12, _vy + 7, 22, _ts_pmc_col, _ts_pmc_name);
+        draw_set_color(_ts_pmc_col);
+        draw_text_transformed(_vx + 40, _vy + 10, _ts_pmc_name + " PMC CHALLENGER:", min(0.80, 355 / max(1, string_width(_ts_pmc_name + " PMC CHALLENGER:"))), 0.80, 0);
         if (sprite_exists(_ts.mech_spr)) {
             draw_sprite_ext(_ts.mech_spr, 0, _vx + 205, _vy + 204, 1.18, 1.18, 0, _ts.mech_col, 1.0);
         }
@@ -15452,7 +15562,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         draw_set_color(make_color_rgb(255, 130, 100));
         draw_text_transformed(_rx_v + 16, _vy + 10, _ts.rival_is_conv ? "INCUMBENT CONVENTIONAL PLATFORM:" : "COMPETING RIVAL MOBILE SUIT:", 0.80, 0.80, 0);
         if (sprite_exists(_ts.rival_spr)) {
-            draw_sprite_ext(_ts.rival_spr, 0, _rx_v + 205, _vy + 204, -1.18, 1.18, 0, c_white, 1.0);
+            draw_sprite_ext(_ts.rival_spr, 0, _rx_v + 205, _vy + 204, -1.18, 1.18, 0, variable_struct_get(_ts, "rival_col") ?? c_white, 1.0);
         }
         draw_set_color(make_color_rgb(255, 185, 105));
         draw_text_transformed(_rx_v + 16, _vy + 220, string(_ts.rival_name) + " (BENCH: " + string(_ts.rival_score) + "/100)", min(0.80, 380 / max(1, string_width(string(_ts.rival_name) + " (BENCH: " + string(_ts.rival_score) + "/100)"))), 0.80, 0);
@@ -15865,6 +15975,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         }
         draw_set_color(make_color_rgb(120, 245, 255));
         draw_text_transformed(_mech_x - 68, _mech_y + 4, string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "]", 0.68, 0.68, 0);
+        scr_draw_pmc_emblem(_vx + 14, _vy + _vh - 34, 24, _ts_pmc_col, _ts_pmc_name);
+        draw_set_color(_ts_pmc_col);
+        draw_text_transformed(_vx + 44, _vy + _vh - 28, "DESIGNER: " + _ts_pmc_name + " PMC", 0.72, 0.72, 0);
 
         // Stage 0 Top-Right Live Deflection Telemetry Box (with Shell Deflection Angle Readout)
         if (_ts.stage == 0) {
@@ -16056,7 +16169,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_color(make_color_rgb(240, 105, 85));
             draw_rectangle(_pip_x, _pip_y, _pip_x + _pip_w, _pip_y + _pip_h, true);
             if (sprite_exists(_ts.rival_spr)) {
-                draw_sprite_ext(_ts.rival_spr, 0, _pip_x + 34, _pip_y + 56, 0.36, 0.36, 0, c_white, 1.0);
+                draw_sprite_ext(_ts.rival_spr, 0, _pip_x + 34, _pip_y + 56, 0.36, 0.36, 0, variable_struct_get(_ts, "rival_col") ?? c_white, 1.0);
             }
             var _my_st_sc = (_ts.stage == 0) ? _ts.score_armor : ((_ts.stage == 2) ? _ts.score_durab : _ts.score_combat);
             var _rv_st_sc = (_ts.stage == 0) ? _ts.rival_s_arm : ((_ts.stage == 2) ? _ts.rival_s_dur : _ts.rival_s_cmb);
@@ -16105,11 +16218,14 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         var _vy = _ty0 + 102;
         var _vw = _tw - 36;
 
-        // Left Card: Submitted Prototype (Turntable + Fixed Anchor) + Observer Bezel
+        // Left Card: Submitted Prototype (Turntable + Fixed Anchor) + PMC Emblem + Observer Bezel
         draw_set_color(make_color_rgb(12, 20, 32));
         draw_rectangle(_vx, _vy, _vx + 310, _vy + 356, false);
         draw_set_color(_acc);
         draw_rectangle(_vx, _vy, _vx + 310, _vy + 356, true);
+        scr_draw_pmc_emblem(_vx + 10, _vy + 8, 22, _ts_pmc_col, _ts_pmc_name);
+        draw_set_color(_ts_pmc_col);
+        draw_text_transformed(_vx + 38, _vy + 12, _ts_pmc_name + " DESIGN", min(0.72, 256 / max(1, string_width(_ts_pmc_name + " DESIGN"))), 0.72, 0);
 
         // Tactical Showcase Turntable Ellipse under feet
         draw_set_alpha(0.28);
@@ -16281,7 +16397,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 is_starter_frame: (variable_struct_get(_ts, "is_starter_frame") == true),
                 exclusive_faction_id: string(variable_struct_get(_ts, "exclusive_faction_id") ?? ""),
                 exclusivity_turns_left: variable_struct_get(_ts, "exclusivity_turns_left") ?? 0,
-                name: _desig_prev,
+                name: _ts.mech_name,
                 quality_grade: _ts.mech_grade,
                 locked_grade: _ts.mech_grade,
                 sprite_asset: _ts.mech_spr,
@@ -16302,18 +16418,20 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     show_toast("FAB BAYS FULL (" + string(_ts_fb.used) + "/" + string(_ts_fb.max) + ")! Sell Blueprint License (0 Bays) or expand USN-X Div 1.", c_red);
                     scr_audio_play_ui("cancel");
                 } else {
+                    var _adopted_lbl_ex = _desig_prev;
                     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "award_procurement_contract")) {
                         obj_FactionManager.award_procurement_contract(_ts.faction_id, _real_mech, _ts_tr, "CONTRACT");
                         if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
                             var _mpc_ex = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
                             _mpc_ex.sprite_asset = _ts.mech_spr;
                             _mpc_ex.exported_sprite_asset = _ts.mech_spr;
+                            _adopted_lbl_ex = string(_mpc_ex.replacement_name);
                         }
                         obj_FactionManager.add_diplomatic_cable(
                             _ft.rival_sender,
                             "SOL INTELLIGENCE NETWORK",
-                            "EMERGENCY ALERT: " + string(_ts.faction_name) + " FIELDS " + _desig_prev,
-                            "High Command confirms " + string(_ts.faction_name) + " contracted Iron Vanguard for " + _desig_prev + " (" + _ts_sched + ").",
+                            "EMERGENCY ALERT: " + string(_ts.faction_name) + " FIELDS " + _adopted_lbl_ex,
+                            "High Command confirms " + string(_ts.faction_name) + " contracted " + _ts_pmc_name + " PMC for " + _adopted_lbl_ex + " (" + _ts_sched + ").",
                             "URGENT",
                             "HOSTILE"
                         );
@@ -16321,7 +16439,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                         obj_GameManager.add_funds(_ts_up_cr);
                     }
                     if (is_array(alerts_feed)) {
-                        var _wire_msg = "BREAKING INTEL: " + string(_ts.faction_name) + " CONTRACTS " + _desig_prev + " (" + _ts_sched + ")!";
+                        var _wire_msg = "BREAKING INTEL: " + string(_ts.faction_name) + " CONTRACTS " + _adopted_lbl_ex + " (" + _ts_sched + ")!";
                         array_insert(alerts_feed, 0, _wire_msg);
                         if (array_length(alerts_feed) > 10) array_pop(alerts_feed);
                         alert_index = 0; alert_timer = 0;
@@ -16329,7 +16447,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     _ts.active = false;
                     scr_audio_play_sfx(snd_ui_stamp, 1.0, 0.0);
                     scr_audio_play_location_bgm("hq");
-                    show_toast("* CONTRACT SIGNED: " + _desig_prev + " QUEUED IN FAB BAYS (" + _ts_sched + ")! *", make_color_rgb(255, 215, 70));
+                    show_toast("* CONTRACT SIGNED: " + _adopted_lbl_ex + " QUEUED IN FAB BAYS (" + _ts_sched + ")! *", make_color_rgb(255, 215, 70));
                 }
             }
             var _c1_lbl = _acc_ok_ts ? ("1. [ACCEPT CONTRACT]\n+" + string(_ts_up_cr) + " Cr | " + string(_ts_bays) + " Bay") : (!_ts_elig.ok ? "1. CONTRACT LOCKED\nCooldown Active" : ("1. BAYS FULL (" + string(_ts_fb.used) + "/" + string(_ts_fb.max) + ")\nUse License (0 Bay)"));
@@ -16343,18 +16461,20 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     show_toast(_ts_elig.reason, c_orange);
                     scr_audio_play_ui("cancel");
                 } else {
+                    var _adopted_lbl_op = _desig_prev;
                     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "sell_blueprint_license")) {
                         obj_FactionManager.sell_blueprint_license(_ts.faction_id, _real_mech, _ts_tr);
                         if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
                             var _mpc_op = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
                             _mpc_op.sprite_asset = _ts.mech_spr;
                             _mpc_op.exported_sprite_asset = _ts.mech_spr;
+                            _adopted_lbl_op = string(_mpc_op.replacement_name);
                         }
                     } else if (instance_exists(obj_GameManager)) {
                         obj_GameManager.add_funds(_ts_lic_cr);
                     }
                     if (is_array(alerts_feed)) {
-                        var _wire_op = "ARMS MARKET: " + string(_ts.faction_name) + " ACQUIRES 8T EXCLUSIVE LICENSE FOR " + _desig_prev + "!";
+                        var _wire_op = "ARMS MARKET: " + string(_ts.faction_name) + " ACQUIRES 8T EXCLUSIVE LICENSE FOR " + _adopted_lbl_op + "!";
                         array_insert(alerts_feed, 0, _wire_op);
                         if (array_length(alerts_feed) > 10) array_pop(alerts_feed);
                         alert_index = 0; alert_timer = 0;
@@ -16362,7 +16482,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     _ts.active = false;
                     scr_audio_play_sfx(snd_ui_stamp, 0.95, 0.05);
                     scr_audio_play_location_bgm("hq");
-                    show_toast("LICENSE SOLD: +" + string(_ts_lic_cr) + " Cr (0 BAYS USED, 8-TURN EXCLUSIVITY LOCK SET)!", make_color_rgb(100, 225, 255));
+                    show_toast("LICENSE SOLD (" + _adopted_lbl_op + "): +" + string(_ts_lic_cr) + " Cr (0 BAYS, 8T EXCLUSIVITY)!", make_color_rgb(100, 225, 255));
                 }
             }
             scr_draw_snes_button(_op_x, _by_v, _b3_w, 74, "2. [SELL LICENSE]\n+" + string(_ts_lic_cr) + " Cr (0 Bays)", _op_hov, false, _ts_elig.ok ? make_color_rgb(95, 205, 255) : make_color_rgb(130, 80, 80));
@@ -16377,8 +16497,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                         show_toast("LOCKED: " + string_upper(_real_mech.exclusive_faction_id) + " EXCLUSIVITY (" + string(_real_mech.exclusivity_turns_left) + " TURNS LEFT)", c_red);
                         scr_audio_play_ui("cancel");
                     } else {
-                        var _spy_ft = variable_struct_exists(trial_faction_theater, _ts.spy_fac_id) ? variable_struct_get(trial_faction_theater, _ts.spy_fac_id) : trial_faction_theater.faction_b;
-                        var _spy_desig = _spy_ft.desig_prefix + " \"" + string_upper(_ts.mech_name) + "\"";
+                        var _spy_desig = scr_faction_generate_adopted_designation(_ts.spy_fac_id, _ts.mech_name, 1);
                         if (instance_exists(obj_FactionManager)) {
                             obj_FactionManager.modify_standing(_ts.faction_id, -30);
                             obj_FactionManager.modify_standing(_ts.spy_fac_id, 25);

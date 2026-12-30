@@ -390,3 +390,108 @@ function scr_draw_snes_trial_stamp(_x, _y, _stamp_idx) {
         draw_text(_x + 6, _y + 6, "STAMP #" + string(_stamp_idx));
     }
 }
+
+/// @function scr_faction_get_livery_color(_faction_id)
+/// @description Returns the signature military paint tint for adopted/faction mobile suits.
+function scr_faction_get_livery_color(_faction_id) {
+    var _fk = string_lower(string(_faction_id));
+    if (_fk == "faction_a" || string_pos("terran", _fk) > 0) return make_color_rgb(105, 170, 240);
+    if (_fk == "faction_b" || string_pos("colony", _fk) > 0) return make_color_rgb(105, 230, 185);
+    if (_fk == "faction_c" || string_pos("syndicate", _fk) > 0) return make_color_rgb(235, 165, 70);
+    if (_fk == "faction_d" || string_pos("zaibatsu", _fk) > 0) return make_color_rgb(195, 140, 255);
+    if (_fk == "faction_e" || string_pos("astran", _fk) > 0 || string_pos("sidereal", _fk) > 0) return make_color_rgb(235, 205, 100);
+    if (_fk == "faction_f" || string_pos("martian", _fk) > 0 || string_pos("tharsis", _fk) > 0) return make_color_rgb(220, 105, 80);
+    return c_white;
+}
+
+/// @function scr_faction_generate_adopted_designation(_faction_id, _base_name, _block_level)
+/// @description Generates a faction-themed military designation for an adopted player mobile suit.
+function scr_faction_generate_adopted_designation(_faction_id, _base_name, _block_level = 1) {
+    var _fk = string_lower(string(_faction_id));
+    var _raw = string_trim(string(_base_name));
+    if (_raw == "") _raw = "Prototype";
+    var _h = 0;
+    var _len = string_length(_raw);
+    for (var _i = 1; _i <= _len; _i++) {
+        _h = (_h * 31 + ord(string_char_at(_raw, _i))) mod 10000;
+    }
+    var _num = 10 + (_h mod 89);
+    var _pref = "TH";
+    var _pool = ["Bastion", "Legion", "Bulwark", "Paladin", "Phalanx"];
+    if (_fk == "faction_b" || string_pos("colony", _fk) > 0) {
+        _pref = "OCL";
+        _pool = ["Astral", "Zephyr", "Valkyrie", "Nebula", "Sylph"];
+    } else if (_fk == "faction_c" || string_pos("syndicate", _fk) > 0) {
+        _pref = "RS";
+        _pool = ["Marauder", "Fang", "Reaver", "Viper", "Jackal"];
+    } else if (_fk == "faction_d" || string_pos("zaibatsu", _fk) > 0) {
+        _pref = "ZAI";
+        _pool = ["Kensei", "Kurogane", "Raijin", "Shinobi", "Hayabusa"];
+    } else if (_fk == "faction_e" || string_pos("astran", _fk) > 0 || string_pos("sidereal", _fk) > 0) {
+        _pref = "AST";
+        _pool = ["Sovereign", "Seraph", "Archon", "Solstice"];
+    } else if (_fk == "faction_f" || string_pos("martian", _fk) > 0 || string_pos("tharsis", _fk) > 0) {
+        _pref = "MAR";
+        _pool = ["Phobos", "Deimos", "Basalt", "Obsidian"];
+    }
+    var _codename = _pool[_h mod array_length(_pool)];
+    var _blk_suf = (_block_level >= 3) ? " Mk-III" : ((_block_level == 2) ? " Mk-II" : "");
+    return _pref + "-" + string(_num) + " " + _codename + _blk_suf;
+}
+
+/// @function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign)
+/// @description Draws a crisp geometric Player PMC Company shield crest badge.
+function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign = "IRON RIDGE") {
+    var _s = max(14, _size);
+    var _cx = _x + _s * 0.5;
+    var _top_h = floor(_s * 0.62);
+    var _bot_y = _y + _s;
+    var _dark = make_color_rgb(12, 18, 28);
+    var _trim = merge_color(_col, c_white, 0.45);
+
+    // Outer metallic shield silhouette
+    draw_set_alpha(1.0);
+    draw_set_color(_dark);
+    draw_rectangle(_x, _y, _x + _s, _y + _top_h, false);
+    draw_triangle(_x, _y + _top_h, _x + _s, _y + _top_h, _cx, _bot_y, false);
+
+    // Inner colored shield plate
+    var _p = max(2, floor(_s * 0.12));
+    draw_set_color(_col);
+    draw_rectangle(_x + _p, _y + _p, _x + _s - _p, _y + _top_h, false);
+    draw_triangle(_x + _p, _y + _top_h, _x + _s - _p, _y + _top_h, _cx, _bot_y - _p, false);
+
+    // Diagonal tactical chevron highlight
+    draw_set_color(_trim);
+    draw_line_width(_x + _p, _y + _p + 2, _cx, _y + _top_h - 1, max(1, floor(_s * 0.08)));
+    draw_line_width(_cx, _y + _top_h - 1, _x + _s - _p, _y + _p + 2, max(1, floor(_s * 0.08)));
+
+    // Crisp outer border
+    draw_set_color(c_white);
+    draw_line(_x, _y, _x + _s, _y);
+    draw_line(_x, _y, _x, _y + _top_h);
+    draw_line(_x + _s, _y, _x + _s, _y + _top_h);
+    draw_line(_x, _y + _top_h, _cx, _bot_y);
+    draw_line(_x + _s, _y + _top_h, _cx, _bot_y);
+
+    // 2-letter PMC monogram inside shield
+    var _cs = string_replace_all(string_upper(string_trim(string(_callsign))), "_", " ");
+    var _mono = "IR";
+    if (string_length(_cs) >= 1) {
+        var _c1 = string_char_at(_cs, 1);
+        var _sp_i = string_pos(" ", _cs);
+        var _c2 = (_sp_i > 0 && _sp_i < string_length(_cs))
+            ? string_char_at(_cs, _sp_i + 1)
+            : ((string_length(_cs) >= 2) ? string_char_at(_cs, 2) : "");
+        _mono = _c1 + _c2;
+    }
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(_dark);
+    var _tsc = clamp((_s - 4) / max(1, string_width(_mono)) * 0.72, 0.36, 0.85);
+    draw_text_transformed(_cx + 1, _y + floor(_s * 0.44) + 1, _mono, _tsc, _tsc, 0);
+    draw_set_color(c_white);
+    draw_text_transformed(_cx, _y + floor(_s * 0.44), _mono, _tsc, _tsc, 0);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}

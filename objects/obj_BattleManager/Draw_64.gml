@@ -53,13 +53,15 @@ draw_set_color(_top_pmc_col);
 draw_rectangle(0, 0, 6, 48, false);
 
 var _center_x = floor(_gw * 0.30);
-var _pmc_pill_w = min(132, floor(string_width(_pmc_pill_txt) * 0.72) + 14);
+var _pmc_pill_w = min(156, 22 + floor(string_width(_pmc_pill_txt) * 0.72) + 14);
 draw_set_color(make_color_rgb(12, 18, 28));
 draw_rectangle(12, 6, 12 + _pmc_pill_w, 24, false);
 draw_set_color(_top_pmc_col);
 draw_rectangle(12, 6, 12 + _pmc_pill_w, 24, true);
-var _pmc_pill_sc = min(0.72, (_pmc_pill_w - 8) / max(1, string_width(_pmc_pill_txt)));
-draw_text_transformed(17, 9, _pmc_pill_txt, _pmc_pill_sc, _pmc_pill_sc, 0);
+scr_draw_pmc_emblem(14, 7, 16, _top_pmc_col, _pmc_callsign);
+var _pmc_pill_sc = min(0.72, (_pmc_pill_w - 28) / max(1, string_width(_pmc_pill_txt)));
+draw_set_color(_top_pmc_col);
+draw_text_transformed(34, 9, _pmc_pill_txt, _pmc_pill_sc, _pmc_pill_sc, 0);
 
 // Left: Sector Classification & Phase Badge (Dynamic Live Sector Name)
 draw_set_color(make_color_rgb(100, 220, 255));
@@ -1179,16 +1181,17 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     draw_set_color(_aar_pmc_col);
     draw_rectangle(_mw_x, _mw_y, _mw_x + 6, _mw_y + _mw_h, false);
 
-    var _aar_pmc_x = _mw_x + _mw_w - 180;
-    var _aar_pmc_y = _mw_y + 20;
-    var _aar_pmc_w = 152;
-    var _aar_pmc_h = 22;
-    draw_set_color(make_color_rgb(14, 22, 34));
-    draw_rectangle(_aar_pmc_x, _aar_pmc_y, _aar_pmc_x + _aar_pmc_w, _aar_pmc_y + _aar_pmc_h, false);
+    var _aar_pmc_w = min(176, 22 + floor(string_width(_pmc_pill_txt) * 0.76) + 14);
+    var _aar_pmc_x = _mw_x + _mw_w - _aar_pmc_w - 28;
+    var _aar_pmc_y = _mw_y + 22;
+    draw_set_color(make_color_rgb(12, 18, 28));
+    draw_rectangle(_aar_pmc_x, _aar_pmc_y, _aar_pmc_x + _aar_pmc_w, _aar_pmc_y + 22, false);
     draw_set_color(_aar_pmc_col);
-    draw_rectangle(_aar_pmc_x, _aar_pmc_y, _aar_pmc_x + _aar_pmc_w, _aar_pmc_y + _aar_pmc_h, true);
-    var _aar_pmc_sc = min(0.76, (_aar_pmc_w - 10) / max(1, string_width(_pmc_pill_txt)));
-    draw_text_transformed(_aar_pmc_x + 6, _aar_pmc_y + 4, _pmc_pill_txt, _aar_pmc_sc, _aar_pmc_sc, 0);
+    draw_rectangle(_aar_pmc_x, _aar_pmc_y, _aar_pmc_x + _aar_pmc_w, _aar_pmc_y + 22, true);
+    scr_draw_pmc_emblem(_aar_pmc_x + 4, _aar_pmc_y + 3, 16, _aar_pmc_col, _pmc_callsign);
+    var _aar_pmc_sc = min(0.76, (_aar_pmc_w - 28) / max(1, string_width(_pmc_pill_txt)));
+    draw_set_color(_aar_pmc_col);
+    draw_text_transformed(_aar_pmc_x + 24, _aar_pmc_y + 4, _pmc_pill_txt, _aar_pmc_sc, _aar_pmc_sc, 0);
 
     draw_set_color(_is_win ? make_color_rgb(80, 255, 120) : make_color_rgb(255, 80, 80));
     var _aar_hdr = _is_trial_aar
@@ -1245,12 +1248,17 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                     if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _bd.fid)) {
                         var _mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _bd.fid);
                         _mpc.replaced = true;
-                        _mpc.replacement_name = _tm_name;
+                        _mpc.source_player_name = _tm_name;
+                        _mpc.replacement_name = scr_faction_generate_adopted_designation(_bd.fid, _tm_name, 1);
+                        _mpc.exported_livery_col = scr_faction_get_livery_color(_bd.fid);
                         _mpc.exported_grade = _tm_grd;
                         _mpc.royalty_per_turn = _bd.roy;
                     }
                 }
-                array_push(obj_GameManager.last_turn_events, "* MILITARY ADOPTION CONTRACT SIGNED: " + _bd.name + " adopted " + _tm_name + " (+" + string(_bd.pay) + " Cr & +" + string(_bd.roy) + " Cr/T)!");
+                var _signed_desig = (instance_exists(obj_FactionManager) && variable_struct_exists(obj_FactionManager.mass_production_contracts, _bd.fid))
+                    ? string(variable_struct_get(obj_FactionManager.mass_production_contracts, _bd.fid).replacement_name)
+                    : _tm_name;
+                array_push(obj_GameManager.last_turn_events, "* MILITARY ADOPTION CONTRACT SIGNED: " + _bd.name + " adopted " + _signed_desig + " (+" + string(_bd.pay) + " Cr & +" + string(_bd.roy) + " Cr/T)!");
                 obj_GameManager.active_combat_context = undefined;
                 scr_audio_play_ui("confirm");
                 if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
