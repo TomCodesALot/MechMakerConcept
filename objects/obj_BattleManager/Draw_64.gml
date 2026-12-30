@@ -45,7 +45,7 @@ var _top_pmc_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "b
 draw_set_color(_top_pmc_col);
 draw_rectangle(0, 0, 6, 48, false);
 
-var _center_x = floor(_gw * 0.34);
+var _center_x = floor(_gw * 0.30);
 var _pmc_pill_w = min(132, floor(string_width(_pmc_pill_txt) * 0.72) + 14);
 draw_set_color(make_color_rgb(12, 18, 28));
 draw_rectangle(12, 6, 12 + _pmc_pill_w, 24, false);
@@ -95,7 +95,9 @@ if (state == COMBAT_STATE.AI_PHASE) {
     _phase_col = make_color_rgb(210, 140, 255);
 }
 draw_set_color(_phase_col);
-draw_text(16, 26, "STATUS: " + _phase_str + " | TURN: " + string(turn_number));
+var _status_full = "STATUS: " + _phase_str + " | TURN: " + string(turn_number);
+var _st_sc = min(0.84, (_center_x - 24) / max(1, string_width(_status_full)));
+draw_text_transformed(16, 26, _status_full, _st_sc, _st_sc, 0);
 
 // Center: Allied vs Hostile Battlegroup Tallies
 var _allied_alive = 0;
@@ -107,9 +109,9 @@ for (var u = 0; u < array_length(units); u++) {
     }
 }
 
-var _cd_x = _gw - 545;
-var _hlp_bx = _cd_x - 84;
-var _hlp_bw = 76;
+var _cd_x = _gw - 630;
+var _hlp_bx = _cd_x - 80;
+var _hlp_bw = 74;
 var _obj_max_w = max(180, _hlp_bx - _center_x - 12);
 
 var _sq_txt = "ALLIES: " + string(_allied_alive);
@@ -165,7 +167,7 @@ if (_hlp_hov && _hud_click) {
 scr_draw_snes_button(_hlp_bx, _btn_y, _hlp_bw, _btn_h, "[? HELP]", _hlp_hov, show_help_modal, show_help_modal ? make_color_rgb(80, 240, 180) : make_color_rgb(100, 220, 255));
 
 // [C] Cinematic Duels Toggle Button
-var _cd_w = 130;
+var _cd_w = 118;
 var _cd_hov = (!_hud_modal_open && _mx >= _cd_x && _mx <= _cd_x + _cd_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_cd_hov && _hud_click) {
     cinematic_combat_enabled = !cinematic_combat_enabled;
@@ -174,20 +176,33 @@ if (_cd_hov && _hud_click) {
 }
 scr_draw_snes_button(_cd_x, _btn_y, _cd_w, _btn_h, "[C] DUELS: " + (cinematic_combat_enabled ? "ON" : "OFF"), _cd_hov, cinematic_combat_enabled, cinematic_combat_enabled ? make_color_rgb(60, 240, 120) : make_color_rgb(220, 120, 80));
 
+// [ESC / MENU] Battle Menu (Resume / Save / Load / Title / Settings)
+var _mnu_x = _cd_x + _cd_w + 6;
+var _mnu_w = 78;
+var _mnu_hov = (!_hud_modal_open && _mx >= _mnu_x && _mx <= _mnu_x + _mnu_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
+if (_mnu_hov && _hud_click) {
+    show_settings_modal = !show_settings_modal;
+    battle_save_modal_mode = "";
+    scr_audio_play_ui("click");
+}
+scr_draw_snes_button(_mnu_x, _btn_y, _mnu_w, _btn_h, "[MENU]", _mnu_hov, show_settings_modal, show_settings_modal ? make_color_rgb(255, 220, 80) : make_color_rgb(120, 225, 255));
+
 // [GEAR] Audio Settings Button
-var _aud_x = _cd_x + _cd_w + 8;
-var _aud_w = 110;
+var _aud_x = _mnu_x + _mnu_w + 6;
+var _aud_w = 96;
 var _aud_hov = (!_hud_modal_open && _mx >= _aud_x && _mx <= _aud_x + _aud_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_aud_hov && _hud_click) {
     show_settings_modal = !show_settings_modal;
+    battle_save_modal_mode = "";
+    settings_active_tab = 0;
     scr_audio_play_ui("click");
 }
 var _is_aud_muted = scr_audio_is_muted();
 scr_draw_snes_button(_aud_x, _btn_y, _aud_w, _btn_h, _is_aud_muted ? "[MUTED]" : "[AUDIO]", _aud_hov, _is_aud_muted, _is_aud_muted ? make_color_rgb(255, 90, 90) : make_color_rgb(100, 220, 255));
 
-// [ESC] Retreat Button
-var _ret_x = _aud_x + _aud_w + 8;
-var _ret_w = 160;
+// [RETREAT HQ] Quick Retreat Button
+var _ret_x = _aud_x + _aud_w + 6;
+var _ret_w = 156;
 var _ret_hov = (!_hud_modal_open && _mx >= _ret_x && _mx <= _ret_x + _ret_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_ret_hov && _hud_click) {
     if (is_flagship_siege_battle) {
@@ -196,10 +211,11 @@ if (_ret_hov && _hud_click) {
         add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
     } else if (room_exists(rm_hq_terminal)) {
         if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
+        cleanup_battle_before_room_exit();
         room_goto(rm_hq_terminal);
     }
 }
-scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, is_flagship_siege_battle ? "[SIEGE: NO RETREAT]" : "[ESC: RETREAT HQ]", _ret_hov, false, make_color_rgb(220, 80, 50));
+scr_draw_snes_button(_ret_x, _btn_y, _ret_w, _btn_h, is_flagship_siege_battle ? "[SIEGE: NO RETREAT]" : "[RETREAT TO HQ]", _ret_hov, false, make_color_rgb(220, 80, 50));
 
 // 1b. PROLOGUE AMBUSH, FLAGSHIP SIEGE HULL DEFENSE, OR LIVE MILITARY ADOPTION TRIAL SCOREBOARD
 var _is_prologue_combat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && variable_struct_exists(obj_GameManager.active_combat_context, "is_prologue") && obj_GameManager.active_combat_context.is_prologue);
@@ -290,19 +306,19 @@ if (_cur_u != undefined) {
     draw_set_color(make_color_rgb(12, 16, 24));
     draw_rectangle(_port_x, _port_y, _port_x + _port_sz, _port_y + _port_sz, false);
 
-    var _cmdr_port_hud = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cmdr_port_hud = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
     var _hud_port_ref = undefined;
     var _use_non_port_spr = false;
     if (_cur_u[$ "pilot_is_player"] ?? false) {
-        var _p_u_port = (variable_struct_exists(_cur_u, "portrait") && sprite_exists(_cur_u.portrait)) ? _cur_u.portrait : _cmdr_port_hud;
-        _hud_port_ref = { pilot_is_player: true, portrait: _p_u_port, name: (_cur_u[$ "pilot_name"] ?? "Commander") };
+        var _p_u_port = (variable_struct_exists(_cur_u, "portrait") && is_numeric(_cur_u.portrait) && _cur_u.portrait != noone && sprite_exists(_cur_u.portrait)) ? _cur_u.portrait : _cmdr_port_hud;
+        _hud_port_ref = { pilot_is_player: true, portrait: _p_u_port, name: (_cur_u[$ "pilot_name"] ?? "Operator") };
     } else if (!is_undefined(_cur_u[$ "pilot_struct"]) && is_struct(_cur_u.pilot_struct)) {
         _hud_port_ref = _cur_u.pilot_struct;
     } else if ((_cur_u[$ "character_id"] ?? "") != "") {
         _hud_port_ref = _cur_u.character_id;
-    } else if (variable_struct_exists(_cur_u, "portrait") && sprite_exists(_cur_u.portrait)) {
+    } else if (variable_struct_exists(_cur_u, "portrait") && is_numeric(_cur_u.portrait) && _cur_u.portrait != noone && sprite_exists(_cur_u.portrait)) {
         _hud_port_ref = { portrait: _cur_u.portrait, name: (_cur_u[$ "pilot_name"] ?? _cur_u.callsign) };
-    } else if (variable_struct_exists(_cur_u, "sprite_asset") && sprite_exists(_cur_u.sprite_asset)) {
+    } else if (variable_struct_exists(_cur_u, "sprite_asset") && is_numeric(_cur_u.sprite_asset) && _cur_u.sprite_asset != noone && sprite_exists(_cur_u.sprite_asset)) {
         _use_non_port_spr = true;
     } else {
         _hud_port_ref = (_cur_u[$ "pilot_name"] ?? _cur_u.callsign);
@@ -601,7 +617,7 @@ if (_dr_x < _gw - 30) {
 
             // Unit Chassis Miniature / Icon
             var _spr_icon = get_unit_sprite(_su);
-            if (sprite_exists(_spr_icon)) {
+            if (is_numeric(_spr_icon) && _spr_icon != noone && sprite_exists(_spr_icon)) {
                 draw_sprite_ext(_spr_icon, 0, _card_x + 28, _card_y + 70, 0.42, 0.42, 0, _su.image_blend, 1.0);
             }
 
@@ -1206,7 +1222,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
             draw_rectangle(_mw_x + 28, _by_b, _mw_x + _mw_w - 28, _by_b + 64, false);
             draw_set_color(_bd.col);
             draw_rectangle(_mw_x + 28, _by_b, _mw_x + _mw_w - 28, _by_b + 64, true);
-            if (sprite_exists(_bd.spr)) draw_sprite_stretched(_bd.spr, 0, _mw_x + 34, _by_b + 6, 52, 52);
+            if (is_numeric(_bd.spr) && _bd.spr != noone && sprite_exists(_bd.spr)) draw_sprite_stretched(_bd.spr, 0, _mw_x + 34, _by_b + 6, 52, 52);
             draw_set_color(_bd.col);
             draw_text_transformed(_mw_x + 96, _by_b + 8, _bd.name + " (" + _bd.obs + ")", 0.80, 0.80, 0);
             draw_set_color(c_white);
@@ -2138,11 +2154,97 @@ if (show_settings_modal) {
     draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    // 2. Modal Dimensions (800x540 centered dynamically)
+    // 2. Modal Dimensions (800x588 centered dynamically)
     var _mw = 800;
-    var _mh = 540;
+    var _mh = 588;
     var _mx0 = floor((_gw - _mw) / 2);
     var _my0 = floor((_gh - _mh) / 2);
+
+    if (variable_instance_exists(id, "battle_save_modal_mode") && battle_save_modal_mode != "") {
+        var _sm_w = 680;
+        var _sm_h = 440;
+        var _sm_x = floor((_gw - _sm_w) * 0.5);
+        var _sm_y = floor((_gh - _sm_h) * 0.5);
+        var _is_sv_m = (battle_save_modal_mode == "SAVE");
+        scr_draw_snes_panel(_sm_x, _sm_y, _sm_w, _sm_h, _is_sv_m ? "SOVEREIGN ARCHIVE // SAVE CAMPAIGN SLOT" : "SOVEREIGN ARCHIVE // LOAD CAMPAIGN SLOT", _is_sv_m ? make_color_rgb(80, 240, 140) : make_color_rgb(0, 220, 255), true, 0.04);
+
+        var _slot_labels = ["AUTOSAVE (END-OF-TURN)", "MANUAL SLOT 1", "MANUAL SLOT 2", "MANUAL SLOT 3"];
+        var _slot_files  = ["pmc_autosave.json", "pmc_save_slot_1.json", "pmc_save_slot_2.json", "pmc_save_slot_3.json"];
+        for (var _bsi = 0; _bsi < 4; _bsi++) {
+            var _bsy = _sm_y + 54 + _bsi * 76;
+            var _bmeta = (_bsi < array_length(battle_save_slot_cache)) ? battle_save_slot_cache[_bsi] : { exists: false };
+            var _brow_can = _is_sv_m ? (_bsi > 0) : _bmeta.exists;
+            var _brow_hov = (_brow_can && point_in_rectangle(_mx, _my, _sm_x + 22, _bsy, _sm_x + _sm_w - 22, _bsy + 66));
+
+            draw_set_color(_brow_hov ? make_color_rgb(24, 52, 76) : make_color_rgb(14, 22, 32));
+            draw_rectangle(_sm_x + 22, _bsy, _sm_x + _sm_w - 22, _bsy + 66, false);
+            draw_set_color(_brow_hov ? make_color_rgb(100, 235, 255) : (_bmeta.exists ? make_color_rgb(65, 115, 160) : make_color_rgb(45, 55, 70)));
+            draw_rectangle(_sm_x + 22, _bsy, _sm_x + _sm_w - 22, _bsy + 66, true);
+
+            draw_set_color(_bsi == 0 ? make_color_rgb(255, 215, 75) : c_white);
+            draw_text_transformed(_sm_x + 36, _bsy + 8, _slot_labels[_bsi], 0.90, 0.90, 0);
+
+            if (_bmeta.exists) {
+                var _bts_meta = string(variable_struct_get(_bmeta, "timestamp") ?? "");
+                if (_bts_meta != "") {
+                    draw_set_halign(fa_right);
+                    draw_set_color(make_color_rgb(130, 165, 195));
+                    draw_text_transformed(_sm_x + _sm_w - 36, _bsy + 10, _bts_meta, 0.72, 0.72, 0);
+                    draw_set_halign(fa_left);
+                }
+                var _bmeta_line = string(_bmeta.commander) + "  |  Turn " + string(_bmeta.turn) + "  |  Era " + string(_bmeta.era) + "  |  " + string(_bmeta.funds) + " Cr  |  [" + string(_bmeta.difficulty) + "]";
+                var _bmeta_sc = min(0.78, (_sm_w - 72) / max(1, string_width(_bmeta_line)));
+                draw_set_color(make_color_rgb(150, 225, 255));
+                draw_text_transformed(_sm_x + 36, _bsy + 32, _bmeta_line, _bmeta_sc, _bmeta_sc, 0);
+            } else {
+                draw_set_color(make_color_rgb(120, 135, 155));
+                draw_text_transformed(_sm_x + 36, _bsy + 30, (_is_sv_m && _bsi == 0) ? "[AUTOMATICALLY UPDATED EVERY TURN]" : "[ EMPTY ARCHIVE SLOT ]", 0.78, 0.78, 0);
+            }
+
+            if (_brow_hov && _click) {
+                if (_is_sv_m) {
+                    if (scr_save_game(_slot_files[_bsi], false)) {
+                        refresh_battle_save_slots();
+                        battle_save_modal_mode = "";
+                        battle_menu_toast = "STRATEGIC CAMPAIGN SNAPSHOT SAVED TO SLOT " + string(_bsi) + "!";
+                        battle_menu_toast_timer = 160;
+                        scr_audio_play_ui("confirm");
+                    } else {
+                        battle_menu_toast = "SAVE FAILED FOR SLOT " + string(_bsi) + "!";
+                        battle_menu_toast_timer = 160;
+                        scr_audio_play_ui("cancel");
+                    }
+                } else {
+                    if (instance_exists(obj_GameManager)) {
+                        obj_GameManager.active_combat_context = undefined;
+                        obj_GameManager.last_battle_report = undefined;
+                    }
+                    if (scr_load_game(_slot_files[_bsi])) {
+                        if (instance_exists(obj_GameManager)) {
+                            obj_GameManager.has_dismissed_title_screen = true;
+                            obj_GameManager.flagship_captured_game_over = false;
+                        }
+                        battle_save_modal_mode = "";
+                        show_settings_modal = false;
+                        cleanup_battle_before_room_exit();
+                        scr_audio_play_ui("confirm");
+                        if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
+                    } else {
+                        battle_menu_toast = "FAILED TO LOAD " + _slot_labels[_bsi] + "!";
+                        battle_menu_toast_timer = 160;
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+            }
+        }
+
+        var _bsm_cls_hov = point_in_rectangle(_mx, _my, _sm_x + 240, _sm_y + 374, _sm_x + 440, _sm_y + 416);
+        if (_bsm_cls_hov && _click) {
+            battle_save_modal_mode = "";
+            scr_audio_play_ui("cancel");
+        }
+        scr_draw_snes_button(_sm_x + 240, _sm_y + 374, 200, 42, "[ BACK TO MENU ]", _bsm_cls_hov, false, make_color_rgb(200, 110, 110));
+    } else {
 
     // Tactical SNES Border Panel (custom header plate shifts TAC-COM // OK cleanly left of [X])
     scr_draw_snes_panel(_mx0, _my0, _mw, _mh, "", 0, true, 0.08);
@@ -2504,12 +2606,64 @@ if (show_settings_modal) {
     }
 
     // =====================================================================
-    // BOTTOM CLOSE / CONFIRM & ART BUG BUTTONS
+    // CAMPAIGN / BATTLE MENU ACTIONS + CLOSE / ART BUG ROW
     // =====================================================================
+    var _act_y = _my0 + _mh - 92;
+    var _act_h = 34;
+    var _act_w = 178;
+    var _act_gap = 12;
+    var _act_x0 = _mx0 + 24;
+
+    var _rsm_hov = (_mx >= _act_x0 && _mx <= _act_x0 + _act_w && _my >= _act_y && _my <= _act_y + _act_h);
+    if (_rsm_hov && _click) {
+        show_settings_modal = false;
+        battle_save_modal_mode = "";
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_act_x0, _act_y, _act_w, _act_h, "[RESUME BATTLE]", _rsm_hov, false, make_color_rgb(80, 240, 145));
+
+    var _sav_x = _act_x0 + _act_w + _act_gap;
+    var _sav_hov = (_mx >= _sav_x && _mx <= _sav_x + _act_w && _my >= _act_y && _my <= _act_y + _act_h);
+    if (_sav_hov && _click) {
+        refresh_battle_save_slots();
+        battle_save_modal_mode = "SAVE";
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_sav_x, _act_y, _act_w, _act_h, "[SAVE GAME]", _sav_hov, false, make_color_rgb(90, 210, 255));
+
+    var _lod_x = _sav_x + _act_w + _act_gap;
+    var _lod_hov = (_mx >= _lod_x && _mx <= _lod_x + _act_w && _my >= _act_y && _my <= _act_y + _act_h);
+    if (_lod_hov && _click) {
+        refresh_battle_save_slots();
+        battle_save_modal_mode = "LOAD";
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_lod_x, _act_y, _act_w, _act_h, "[LOAD SAVE]", _lod_hov, false, make_color_rgb(255, 215, 75));
+
+    var _ttl_x = _lod_x + _act_w + _act_gap;
+    var _ttl_w = (_mx0 + _mw - 24) - _ttl_x;
+    var _ttl_hov = (_mx >= _ttl_x && _mx <= _ttl_x + _ttl_w && _my >= _act_y && _my <= _act_y + _act_h);
+    if (_ttl_hov && _click) {
+        if (instance_exists(obj_GameManager)) {
+            obj_GameManager.active_combat_context = undefined;
+            obj_GameManager.last_battle_report = undefined;
+            if (variable_instance_exists(obj_GameManager, "reset_campaign_state")) {
+                obj_GameManager.reset_campaign_state(true);
+            }
+            obj_GameManager.has_dismissed_title_screen = false;
+        }
+        battle_save_modal_mode = "";
+        show_settings_modal = false;
+        cleanup_battle_before_room_exit();
+        scr_audio_play_ui("confirm");
+        if (room_exists(rm_hq_terminal)) room_goto(rm_hq_terminal);
+    }
+    scr_draw_snes_button(_ttl_x, _act_y, _ttl_w, _act_h, "[RETURN TO TITLE SCREEN]", _ttl_hov, false, make_color_rgb(255, 115, 95));
+
     var _btn_art_w = 220;
-    var _btn_art_h = 38;
+    var _btn_art_h = 36;
     var _btn_art_x = _mx0 + 24;
-    var _btn_art_y = _my0 + _mh - 52;
+    var _btn_art_y = _my0 + _mh - 48;
     var _ba_hov = (_mx >= _btn_art_x && _mx <= _btn_art_x + _btn_art_w && _my >= _btn_art_y && _my <= _btn_art_y + _btn_art_h);
     if (_ba_hov && _click) {
         if (variable_instance_exists(id, "trigger_art_bug_report")) {
@@ -2518,17 +2672,51 @@ if (show_settings_modal) {
     }
     scr_draw_snes_button(_btn_art_x, _btn_art_y, _btn_art_w, _btn_art_h, "[F8: REPORT ART BUG]", _ba_hov, false, make_color_rgb(255, 190, 75));
 
-    var _btn_close_w = 260;
-    var _btn_close_h = 38;
-    var _btn_close_x = _mx0 + floor((_mw - _btn_close_w) / 2);
-    var _btn_close_y = _my0 + _mh - 52;
+    var _mret_w = 210;
+    var _mret_x = _btn_art_x + _btn_art_w + 14;
+    var _mret_hov = (_mx >= _mret_x && _mx <= _mret_x + _mret_w && _my >= _btn_art_y && _my <= _btn_art_y + _btn_art_h);
+    if (_mret_hov && _click) {
+        if (is_flagship_siege_battle) {
+            siege_retreat_toast_timer = 150;
+            scr_audio_play_ui("cancel");
+            add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
+        } else if (room_exists(rm_hq_terminal)) {
+            if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
+            show_settings_modal = false;
+            cleanup_battle_before_room_exit();
+            room_goto(rm_hq_terminal);
+        }
+    }
+    scr_draw_snes_button(_mret_x, _btn_art_y, _mret_w, _btn_art_h, is_flagship_siege_battle ? "[SIEGE: NO RETREAT]" : "[RETREAT TO HQ]", _mret_hov, false, make_color_rgb(220, 80, 50));
+
+    var _btn_close_w = (_mx0 + _mw - 24) - (_mret_x + _mret_w + 14);
+    var _btn_close_h = 36;
+    var _btn_close_x = _mret_x + _mret_w + 14;
+    var _btn_close_y = _btn_art_y;
     var _bc_hov = (_mx >= _btn_close_x && _mx <= _btn_close_x + _btn_close_w && _my >= _btn_close_y && _my <= _btn_close_y + _btn_close_h);
 
     if (_bc_hov && _click) {
         show_settings_modal = false;
+        battle_save_modal_mode = "";
         scr_audio_play_ui("confirm");
     }
-    scr_draw_snes_button(_btn_close_x, _btn_close_y, _btn_close_w, _btn_close_h, ">> CLOSE SETTINGS <<", _bc_hov, false, make_color_rgb(60, 240, 140));
+    scr_draw_snes_button(_btn_close_x, _btn_close_y, _btn_close_w, _btn_close_h, ">> CLOSE MENU <<", _bc_hov, false, make_color_rgb(60, 240, 140));
+    }
+}
+
+if (variable_instance_exists(id, "battle_menu_toast_timer") && battle_menu_toast_timer > 0 && battle_menu_toast != "") {
+    var _bt_w = min(640, string_width(battle_menu_toast) + 44);
+    var _bt_x = floor((_gw - _bt_w) * 0.5);
+    var _bt_y = 58;
+    draw_set_alpha(min(1.0, battle_menu_toast_timer / 20.0));
+    draw_set_color(make_color_rgb(14, 26, 38));
+    draw_rectangle(_bt_x, _bt_y, _bt_x + _bt_w, _bt_y + 32, false);
+    draw_set_color(make_color_rgb(80, 240, 165));
+    draw_rectangle(_bt_x, _bt_y, _bt_x + _bt_w, _bt_y + 32, true);
+    draw_set_halign(fa_center);
+    draw_text_transformed(floor(_gw * 0.5), _bt_y + 8, battle_menu_toast, 0.85, 0.85, 0);
+    draw_set_halign(fa_left);
+    draw_set_alpha(1.0);
 }
 
 // =========================================================================

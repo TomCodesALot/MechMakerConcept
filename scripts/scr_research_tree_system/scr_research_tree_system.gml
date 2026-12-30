@@ -744,6 +744,84 @@ function scr_research_get_tech_db() {
         lore: "Hull-mounted 40mm flak CIWS turrets and early-warning orbital radar shielding the mothership."
     };
 
+    // ---------------------------------------------------------------------
+    // G. FABRICATION BRANCH (USN-X Hephaestus Bays, Throughput & Quality)
+    // ---------------------------------------------------------------------
+    _db[$ "fab_bay_expansion_1"] = {
+        id: "fab_bay_expansion_1",
+        name: "Expanded Gantry Cradles",
+        category: "FABRICATION",
+        tier: 1, tier_name: "ERA 1 // FOUNDRY OPS",
+        col: 0, row: 0,
+        turns: 3, cost_cr: 12000, alloy_id: "", alloy_amt: 0,
+        prereqs: [],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "fab_bays_bonus", bonus_val: 1,
+        summary: "+1 USN-X Hephaestus Fabrication Bay slot for concurrent faction contracts.",
+        lore: "Clears derelict slag bulkheads along Bay 2 to install an independent mobile suit gantry line."
+    };
+
+    _db[$ "fab_bay_expansion_2"] = {
+        id: "fab_bay_expansion_2",
+        name: "Parallel Assembly Deck",
+        category: "FABRICATION",
+        tier: 2, tier_name: "ERA 2 // MASS FOUNDRY",
+        col: 1, row: 0,
+        turns: 4, cost_cr: 24000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        prereqs: ["fab_bay_expansion_1"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "fab_bays_bonus", bonus_val: 1,
+        summary: "+1 additional Fabrication Bay slot on USN-X Hephaestus.",
+        lore: "Twin-rail keel conveyors allow simultaneous multi-faction mass production without bay contention."
+    };
+
+    _db[$ "fab_automated_jigs"] = {
+        id: "fab_automated_jigs",
+        name: "Automated Nanite Assembly Jigs",
+        category: "FABRICATION",
+        tier: 3, tier_name: "ERA 3 // AUTOMATION",
+        col: 2, row: 0,
+        turns: 5, cost_cr: 36000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
+        prereqs: ["fab_bay_expansion_2"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "fab_batch_rate_bonus", bonus_val: 1,
+        summary: "+1 unit/turn delivery throughput on active Fabrication Bay production contracts.",
+        lore: "Self-aligning servo jigs halve frame assembly turnaround across every active Hephaestus bay."
+    };
+
+    _db[$ "fab_precision_tolerances"] = {
+        id: "fab_precision_tolerances",
+        name: "Micro-Tolerance Frame Milling",
+        category: "FABRICATION",
+        tier: 1, tier_name: "ERA 1 // PRECISION QA",
+        col: 0, row: 1,
+        turns: 3, cost_cr: 14000, alloy_id: "", alloy_amt: 0,
+        prereqs: [],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "fab_quality_bonus", bonus_val: 1,
+        summary: "Raises minimum fabricated quality floor (+1 tier) and +8% contract delivery bonus.",
+        lore: "Laser-guided CNC calibration trims micro-fractures out of load-bearing torso actuators."
+    };
+
+    _db[$ "fab_masterwork_calibration"] = {
+        id: "fab_masterwork_calibration",
+        name: "Zero-G Masterwork Calibration",
+        category: "FABRICATION",
+        tier: 2, tier_name: "ERA 2 // MASTERWORK",
+        col: 1, row: 1,
+        turns: 5, cost_cr: 30000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
+        prereqs: ["fab_precision_tolerances"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "fab_quality_bonus", bonus_val: 1,
+        summary: "+1 additional Quality Floor tier (lifts fabricated baseline toward A/S Grade).",
+        lore: "Zero-gravity interferometry certifies every production frame to prototype ace tolerances."
+    };
+
     return _db;
 }
 
@@ -1140,18 +1218,19 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
     // ---------------------------------------------------------------------
     // B. HOI4 BRANCH SELECTOR TABS (x: _pan_x + 16, y: _pan_y + 118)
     // ---------------------------------------------------------------------
-    var _cat_names = ["WEAPONS", "REACTORS", "SHIELDS", "INDUSTRY", "UPGRADES"];
+    var _cat_names = ["WEAPONS", "REACTORS", "SHIELDS", "INDUSTRY", "UPGRADES", "FABRICATION"];
     var _cat_labels = [
         "[WEAPONS] ARMS",
         "[REACTORS] CORES",
         "[SHIELDS] ARMOR",
         "[INDUSTRY] ALLOYS",
-        "[SHIP & OPS] FLEET"
+        "[SHIP & OPS] FLEET",
+        "[FABRICATION] BAYS"
     ];
-    var _tab_w = floor((_slot_bar_w - 32) / 5);
+    var _tab_w = floor((_slot_bar_w - 40) / 6);
     var _tab_y = _slot_bar_y + _slot_bar_h + 6;
 
-    for (var c = 0; c < 5; c++) {
+    for (var c = 0; c < 6; c++) {
         var _tx = _slot_bar_x + c * (_tab_w + 8);
         var _is_cat = (_sys.active_category == _cat_names[c]);
         var _thov = (_mx >= _tx && _mx <= _tx + _tab_w && _my >= _tab_y && _my <= _tab_y + 28);
@@ -1166,7 +1245,7 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
         draw_set_color(_is_cat ? make_color_rgb(255, 215, 60) : make_color_rgb(45, 65, 90));
         draw_rectangle(_tx, _tab_y, _tx + _tab_w, _tab_y + 28, true);
         draw_set_color(_is_cat ? c_white : make_color_rgb(150, 180, 210));
-        draw_text_transformed(_tx + 10, _tab_y + 7, _cat_labels[c], 0.78, 0.78, 0);
+        draw_text_transformed(_tx + 6, _tab_y + 7, _cat_labels[c], 0.72, 0.72, 0);
     }
 
     // ---------------------------------------------------------------------
@@ -1579,6 +1658,8 @@ function scr_draw_hoi4_tech_icon(_ix, _iy, _sz, _tech, _accent_col) {
         _idx = (string_pos("field", _tid) > 0 || string_pos("barrier", _tid) > 0) ? 8 : 7;
     } else if (_cat == "INDUSTRY") {
         _idx = (string_pos("crucible", _tid) > 0 || string_pos("sinter", _tid) > 0 || string_pos("ebeam", _tid) > 0 || string_pos("slag", _tid) > 0) ? 6 : 11;
+    } else if (_cat == "FABRICATION") {
+        _idx = (string_pos("precision", _tid) > 0 || string_pos("masterwork", _tid) > 0) ? 10 : 9;
     } else {
         if (string_pos("research", _tid) > 0) _idx = 11;
         else if (string_pos("radome", _tid) > 0) _idx = 10;

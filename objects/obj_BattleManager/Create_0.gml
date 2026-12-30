@@ -22,6 +22,45 @@ clash_prompt_enabled = false;
 settings_active_tab = 0;
 settings_crt_scanlines = false;
 settings_screen_shake = true;
+battle_save_modal_mode = "";
+battle_save_slot_cache = [];
+battle_menu_toast = "";
+battle_menu_toast_timer = 0;
+
+refresh_battle_save_slots = function() {
+    battle_save_slot_cache = [
+        scr_save_get_slot_meta("pmc_autosave.json"),
+        scr_save_get_slot_meta("pmc_save_slot_1.json"),
+        scr_save_get_slot_meta("pmc_save_slot_2.json"),
+        scr_save_get_slot_meta("pmc_save_slot_3.json")
+    ];
+};
+
+cleanup_battle_before_room_exit = function() {
+    if (variable_instance_exists(id, "battle_cinematic") && is_struct(battle_cinematic)) {
+        battle_cinematic.active = false;
+        battle_cinematic.projectiles = [];
+        battle_cinematic.particles = [];
+        battle_cinematic.casings = [];
+        battle_cinematic.popups = [];
+        battle_cinematic.impact_rings = [];
+        battle_cinematic.entry_dust_puffs = [];
+        battle_cinematic.entry_afterimages = [];
+    }
+    if (variable_instance_exists(id, "srw_cutin") && is_struct(srw_cutin)) {
+        srw_cutin.active = false;
+        srw_cutin.is_dual = false;
+    }
+    if (variable_global_exists("combat_intercom") && is_struct(global.combat_intercom)) {
+        global.combat_intercom.active = false;
+        global.combat_intercom.directives = undefined;
+    }
+    if (variable_instance_exists(id, "projectiles")) projectiles = [];
+    if (variable_instance_exists(id, "combat_fx")) combat_fx = [];
+    if (variable_instance_exists(id, "ciws_flak_fx")) ciws_flak_fx = [];
+    if (scr_vn_is_active()) scr_vn_close();
+    scr_audio_duck_bgm(1.0, 1);
+};
 
 // Super Robot Taisen (SRW) Style Combat Cut-In Flash Engine (Stage 2)
 srw_cutin = {
@@ -33,13 +72,62 @@ srw_cutin = {
     perk_tag: "",
     shout: "",
     char_ref: undefined,
+    cutin_spr: -1,
     accent_col: make_color_rgb(255, 215, 70),
+    livery_col: make_color_rgb(255, 215, 70),
     is_allied: true,
     is_dual: false,
     partner_name: "",
     partner_callsign: "",
     partner_char_ref: undefined,
+    partner_cutin_spr: -1,
     partner_shout: ""
+};
+
+resolve_srw_cutin_sprite = function(_char_ref, _pname = "") {
+    if (is_struct(_char_ref) && (variable_struct_get(_char_ref, "pilot_is_player") ?? false)) return -1;
+    var _cid_low = "";
+    var _pname_low = string_lower(string(_pname));
+    var _pspr_low = "";
+    if (is_struct(_char_ref)) {
+        _cid_low = string_lower(string(variable_struct_get(_char_ref, "character_id") ?? (variable_struct_get(_char_ref, "id") ?? "")));
+        if (_pname_low == "") _pname_low = string_lower(string(variable_struct_get(_char_ref, "name") ?? ""));
+        var _p_cand = variable_struct_get(_char_ref, "portrait_sprite") ?? variable_struct_get(_char_ref, "portrait");
+        if (is_string(_p_cand)) _pspr_low = string_lower(_p_cand);
+        else if (is_numeric(_p_cand) && sprite_exists(_p_cand)) _pspr_low = string_lower(sprite_get_name(_p_cand));
+    } else if (is_string(_char_ref)) {
+        _cid_low = string_lower(_char_ref);
+    }
+    if (_cid_low == "player_commander" || _pname_low == "commander" || _pname_low == "acting pilot") return -1;
+
+    var _key_blob = _cid_low + " " + _pname_low + " " + _pspr_low;
+    var _slug = "";
+    if (string_pos("briggs", _key_blob) > 0) _slug = "briggs";
+    else if (string_pos("cassian", _key_blob) > 0 || string_pos("vane", _key_blob) > 0) _slug = "cassian";
+    else if (string_pos("cole", _key_blob) > 0) _slug = "cole";
+    else if (string_pos("cruz", _key_blob) > 0 || string_pos("rosalind", _key_blob) > 0) _slug = "cruz";
+    else if (string_pos("elysium", _key_blob) > 0) _slug = "elysium";
+    else if (string_pos("jackal", _key_blob) > 0 || string_pos("jax", _key_blob) > 0) _slug = "jackal";
+    else if (string_pos("takahashi-chen", _key_blob) > 0 || string_pos("nomad_jin", _key_blob) > 0 || _pname_low == "jin" || string_pos("jin ", _key_blob) > 0) _slug = "jin";
+    else if (string_pos("kuroda", _key_blob) > 0) _slug = "kuroda";
+    else if (string_pos("nadia", _key_blob) > 0 || string_pos("ortiz", _key_blob) > 0) _slug = "nadia";
+    else if (string_pos("node0", _key_blob) > 0 || string_pos("node 0", _key_blob) > 0 || string_pos("ares primus", _key_blob) > 0) _slug = "node0";
+    else if (string_pos("null07", _key_blob) > 0 || string_pos("null-07", _key_blob) > 0 || string_pos("null_07", _key_blob) > 0 || string_pos("operative ren", _key_blob) > 0) _slug = "null07";
+    else if (string_pos("renzo", _key_blob) > 0 || string_pos("renzo takahashi", _key_blob) > 0) _slug = "renzo";
+    else if (string_pos("sorren", _key_blob) > 0 || string_pos("ghost of sol", _key_blob) > 0) _slug = "sorren";
+    else if (string_pos("torval", _key_blob) > 0 || string_pos("wreckage", _key_blob) > 0) _slug = "torval";
+    else if (string_pos("deborah", _key_blob) > 0 || string_pos("terran_vance", _key_blob) > 0 || string_pos("iron matron", _key_blob) > 0 || (string_pos("vance", _key_blob) > 0 && string_pos("jackal", _key_blob) == 0)) _slug = "vance";
+    else if (string_pos("zhao", _key_blob) > 0 || string_pos("helmut", _key_blob) > 0) _slug = "zhao";
+
+    if (_slug != "") {
+        var _cut_spr = asset_get_index("spr_cutin_" + _slug);
+        if (_cut_spr != -1 && sprite_exists(_cut_spr)) return _cut_spr;
+    }
+    if (string_pos("spr_portrait_", _pspr_low) > 0) {
+        var _pslug_spr = asset_get_index(string_replace(_pspr_low, "spr_portrait_", "spr_cutin_"));
+        if (_pslug_spr != -1 && sprite_exists(_pslug_spr)) return _pslug_spr;
+    }
+    return -1;
 };
 
 trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "", _append_perk = true) {
@@ -50,18 +138,26 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "", _ap
     var _csign = variable_struct_get(_unit, "callsign") ?? "VANGUARD";
     var _perk  = variable_struct_get(_unit, "pilot_ace_perk") ?? "";
     var _is_plr = (variable_struct_get(_unit, "pilot_is_player") ?? false);
-    var _cmdr_port = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cmdr_port = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
     var _cref  = _is_plr
-        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_unit, "portrait") && sprite_exists(_unit.portrait)) ? _unit.portrait : _cmdr_port), name: _pname }
+        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_unit, "portrait") && is_numeric(_unit.portrait) && _unit.portrait != noone && sprite_exists(_unit.portrait)) ? _unit.portrait : _cmdr_port), name: _pname }
         : (variable_struct_get(_unit, "pilot_struct") ?? (variable_struct_get(_unit, "character_id") ?? _pname));
 
-    if (_shout == "") {
+    // Fix 2: Silent Protagonist -- suppress spoken cut-in dialogue strictly for pilot_is_player == true
+    if (_is_plr) {
+        _shout = "";
+    } else if (_shout == "") {
         if (_is_al) {
             _shout = choose("Target locked - full output! Here I come!", "I won't miss this shot - firing!", "All systems green! Breakthrough!", "Watch closely - this is an Ace's precision!");
         } else {
             _shout = choose("Foolish mercenary! You're in my sights!", "Let me show you the gap in our skill!", "Don't underestimate a seasoned Ace!", "Target acquired - ending this now!");
         }
     }
+
+    var _def_col = _is_al ? make_color_rgb(255, 220, 75) : make_color_rgb(255, 80, 75);
+    var _ace_cid = variable_struct_get(_unit, "ace_character_id") ?? (variable_struct_get(_unit, "character_id") ?? "");
+    var _liv_col = (_ace_cid != "") ? scr_ace_get_livery_color(_ace_cid) : c_white;
+    if (_liv_col == c_white) _liv_col = _def_col;
 
     srw_cutin.active = true;
     srw_cutin.is_dual = false;
@@ -71,32 +167,43 @@ trigger_srw_cutin = function(_unit, _reason_tag = "ACE CUT-IN", _shout = "", _ap
     srw_cutin.perk_tag = (_append_perk && _perk != "") ? (_reason_tag + " // " + _perk) : _reason_tag;
     srw_cutin.shout = _shout;
     srw_cutin.char_ref = _cref;
+    srw_cutin.cutin_spr = resolve_srw_cutin_sprite(_cref, _pname);
     srw_cutin.partner_name = "";
     srw_cutin.partner_callsign = "";
     srw_cutin.partner_char_ref = undefined;
+    srw_cutin.partner_cutin_spr = -1;
     srw_cutin.partner_shout = "";
     srw_cutin.is_allied = _is_al;
-    srw_cutin.accent_col = _is_al ? make_color_rgb(255, 220, 75) : make_color_rgb(255, 80, 75);
+    srw_cutin.accent_col = _def_col;
+    srw_cutin.livery_col = _liv_col;
     scr_audio_play_cutin(_is_al);
 };
 
 trigger_dual_srw_cutin = function(_atk, _wing, _reason_tag = "", _shout_a = "", _shout_b = "") {
     if (!is_struct(_atk) || !is_struct(_wing)) return;
     if (_reason_tag == "") _reason_tag = "TWIN COMBO // SYNCHRONIZED STRIKE";
+    var _is_plr_a = (variable_struct_get(_atk, "pilot_is_player") ?? false);
+    var _is_plr_b = (variable_struct_get(_wing, "pilot_is_player") ?? false);
     var _pname_a = variable_struct_get(_atk, "pilot_name") ?? "Lead Pilot";
     var _csign_a = variable_struct_get(_atk, "callsign") ?? "VANGUARD";
-    var _cmdr_port_d = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
-    var _cref_a  = (variable_struct_get(_atk, "pilot_is_player") ?? false)
-        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_atk, "portrait") && sprite_exists(_atk.portrait)) ? _atk.portrait : _cmdr_port_d), name: _pname_a }
+    var _cmdr_port_d = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cref_a  = _is_plr_a
+        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_atk, "portrait") && is_numeric(_atk.portrait) && _atk.portrait != noone && sprite_exists(_atk.portrait)) ? _atk.portrait : _cmdr_port_d), name: _pname_a }
         : (variable_struct_get(_atk, "pilot_struct") ?? (variable_struct_get(_atk, "character_id") ?? _pname_a));
     var _pname_b = variable_struct_get(_wing, "pilot_name") ?? "Wingman";
     var _csign_b = variable_struct_get(_wing, "callsign") ?? "WINGMAN";
-    var _cref_b  = (variable_struct_get(_wing, "pilot_is_player") ?? false)
-        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_wing, "portrait") && sprite_exists(_wing.portrait)) ? _wing.portrait : _cmdr_port_d), name: _pname_b }
+    var _cref_b  = _is_plr_b
+        ? { pilot_is_player: true, portrait: ((variable_struct_exists(_wing, "portrait") && is_numeric(_wing.portrait) && _wing.portrait != noone && sprite_exists(_wing.portrait)) ? _wing.portrait : _cmdr_port_d), name: _pname_b }
         : (variable_struct_get(_wing, "pilot_struct") ?? (variable_struct_get(_wing, "character_id") ?? _pname_b));
 
-    if (_shout_a == "") _shout_a = "Synchronized firing solution locked - firing together!";
-    if (_shout_b == "") _shout_b = "Right on your wing - full output!";
+    if (_is_plr_a) _shout_a = "";
+    else if (_shout_a == "") _shout_a = "Synchronized firing solution locked - firing together!";
+    if (_is_plr_b) _shout_b = "";
+    else if (_shout_b == "") _shout_b = "Right on your wing - full output!";
+
+    var _ace_cid_d = variable_struct_get(_atk, "ace_character_id") ?? (variable_struct_get(_atk, "character_id") ?? "");
+    var _liv_col_d = (_ace_cid_d != "") ? scr_ace_get_livery_color(_ace_cid_d) : c_white;
+    if (_liv_col_d == c_white) _liv_col_d = make_color_rgb(255, 220, 75);
 
     srw_cutin.active = true;
     srw_cutin.is_dual = true;
@@ -106,12 +213,15 @@ trigger_dual_srw_cutin = function(_atk, _wing, _reason_tag = "", _shout_a = "", 
     srw_cutin.perk_tag = _reason_tag;
     srw_cutin.shout = _shout_a;
     srw_cutin.char_ref = _cref_a;
+    srw_cutin.cutin_spr = resolve_srw_cutin_sprite(_cref_a, _pname_a);
     srw_cutin.partner_name = _pname_b;
     srw_cutin.partner_callsign = _csign_b;
     srw_cutin.partner_char_ref = _cref_b;
+    srw_cutin.partner_cutin_spr = resolve_srw_cutin_sprite(_cref_b, _pname_b);
     srw_cutin.partner_shout = _shout_b;
     srw_cutin.is_allied = true;
     srw_cutin.accent_col = make_color_rgb(255, 220, 75);
+    srw_cutin.livery_col = _liv_col_d;
 
     scr_audio_duck_bgm(0.35, 60);
     scr_audio_play_sfx(snd_discovery_fanfare, 0.95, 0.03);
@@ -133,13 +243,14 @@ draw_srw_cutin_banner = function() {
     var _band_h = 128;
     var _band_y = 148;
     var _off_x = floor((1.0 - _slide) * (srw_cutin.is_allied ? -420 : 420));
+    var _liv_col = variable_struct_exists(srw_cutin, "livery_col") ? srw_cutin.livery_col : srw_cutin.accent_col;
 
     draw_set_alpha(0.92 * _alpha);
     draw_set_color(make_color_rgb(10, 14, 24));
     draw_rectangle(0, _band_y, _gw, _band_y + _band_h, false);
 
-    draw_set_alpha(0.32 * _alpha);
-    draw_set_color(srw_cutin.accent_col);
+    draw_set_alpha(0.36 * _alpha);
+    draw_set_color(_liv_col);
     var _sl_shift = (current_time * 0.9) mod 180;
     for (var sl = 0; sl < 9; sl++) {
         var _ly = _band_y + 8 + sl * 14;
@@ -148,22 +259,47 @@ draw_srw_cutin_banner = function() {
     }
 
     draw_set_alpha(1.0 * _alpha);
-    draw_set_color(srw_cutin.accent_col);
+    draw_set_color(_liv_col);
     draw_rectangle(0, _band_y, _gw, _band_y + 3, false);
     draw_rectangle(0, _band_y + _band_h - 3, _gw, _band_y + _band_h, false);
 
+    var _cut_a = variable_struct_exists(srw_cutin, "cutin_spr") ? srw_cutin.cutin_spr : -1;
+    var _has_cut_a = (is_numeric(_cut_a) && _cut_a != -1 && sprite_exists(_cut_a));
+
     if (variable_struct_exists(srw_cutin, "is_dual") && srw_cutin.is_dual) {
-        var _px_l = 64 + _off_x;
-        var _px_r = (_gw - 176) - _off_x;
+        var _cut_b = variable_struct_exists(srw_cutin, "partner_cutin_spr") ? srw_cutin.partner_cutin_spr : -1;
+        var _has_cut_b = (is_numeric(_cut_b) && _cut_b != -1 && sprite_exists(_cut_b));
         var _py = _band_y + 8;
-        scr_draw_composite_portrait(srw_cutin.char_ref, _px_l, _py, 112, true, "stoic");
-        scr_draw_composite_portrait(srw_cutin.partner_char_ref, _px_r, _py, 112, true, "stoic");
+
+        if (_has_cut_a) {
+            var _bx_l = 16 + _off_x;
+            draw_sprite_ext(_cut_a, 0, _bx_l, _band_y, 1.0, 1.0, 0, c_white, _alpha);
+            draw_set_color(_liv_col);
+            draw_rectangle(_bx_l, _band_y, _bx_l + 5, _band_y + _band_h, false);
+        } else {
+            var _px_l = 64 + _off_x;
+            scr_draw_composite_portrait(srw_cutin.char_ref, _px_l, _py, 112, true, "stoic");
+            draw_set_color(_liv_col);
+            draw_rectangle(_px_l - 6, _py, _px_l - 1, _py + 112, false);
+        }
+
+        if (_has_cut_b) {
+            var _bx_r = (_gw - 400) - _off_x;
+            draw_sprite_ext(_cut_b, 0, _bx_r, _band_y, 1.0, 1.0, 0, c_white, _alpha);
+            draw_set_color(_liv_col);
+            draw_rectangle(_bx_r + 379, _band_y, _bx_r + 384, _band_y + _band_h, false);
+        } else {
+            var _px_r = (_gw - 176) - _off_x;
+            scr_draw_composite_portrait(srw_cutin.partner_char_ref, _px_r, _py, 112, true, "stoic");
+            draw_set_color(_liv_col);
+            draw_rectangle(_px_r + 113, _py, _px_r + 118, _py + 112, false);
+        }
         draw_set_alpha(_alpha);
 
         var _cx_mid = floor(_gw * 0.5);
-        var _cw_max = max(240, _gw - 420);
+        var _cw_max = (_has_cut_a || _has_cut_b) ? max(220, _gw - 820) : max(240, _gw - 420);
         draw_set_halign(fa_center);
-        draw_set_color(srw_cutin.accent_col);
+        draw_set_color(_liv_col);
         var _dtag_str = "* " + string_upper(srw_cutin.perk_tag) + " *";
         var _dtag_sc = min(0.92, _cw_max / max(1, string_width(_dtag_str)));
         draw_text_transformed(_cx_mid, _band_y + 10, _dtag_str, _dtag_sc, _dtag_sc, 0);
@@ -173,25 +309,42 @@ draw_srw_cutin_banner = function() {
         var _dnm_sc = min(1.04, _cw_max / max(1, string_width(_dnm_str)));
         draw_text_transformed(_cx_mid, _band_y + 38, _dnm_str, _dnm_sc, _dnm_sc, 0);
 
-        draw_set_color(make_color_rgb(210, 235, 255));
-        var _sh_a = "\"" + srw_cutin.shout + "\"";
-        var _sh_b = "\"" + srw_cutin.partner_shout + "\"";
-        var _sha_sc = min(0.84, _cw_max / max(1, string_width(_sh_a)));
-        var _shb_sc = min(0.84, _cw_max / max(1, string_width(_sh_b)));
-        draw_text_transformed(_cx_mid, _band_y + 72, _sh_a, _sha_sc, _sha_sc, 0);
-        draw_set_color(make_color_rgb(255, 225, 130));
-        draw_text_transformed(_cx_mid, _band_y + 96, _sh_b, _shb_sc, _shb_sc, 0);
+        if (srw_cutin.shout != "") {
+            draw_set_color(make_color_rgb(210, 235, 255));
+            var _sh_a = "\"" + srw_cutin.shout + "\"";
+            var _sha_sc = min(0.84, _cw_max / max(1, string_width(_sh_a)));
+            draw_text_transformed(_cx_mid, _band_y + 72, _sh_a, _sha_sc, _sha_sc, 0);
+        }
+        if (srw_cutin.partner_shout != "") {
+            draw_set_color(make_color_rgb(255, 225, 130));
+            var _sh_b = "\"" + srw_cutin.partner_shout + "\"";
+            var _shb_sc = min(0.84, _cw_max / max(1, string_width(_sh_b)));
+            draw_text_transformed(_cx_mid, _band_y + ((srw_cutin.shout != "") ? 96 : 78), _sh_b, _shb_sc, _shb_sc, 0);
+        }
         draw_set_halign(fa_left);
         draw_set_alpha(1.0);
     } else {
-        var _px = (srw_cutin.is_allied ? 64 : (_gw - 176)) + _off_x;
-        var _py = _band_y + 8;
-        scr_draw_composite_portrait(srw_cutin.char_ref, _px, _py, 112, true, srw_cutin.is_allied ? "stoic" : "enraged");
+        var _tx = 64;
+        var _tw_max = _gw - 260;
+        if (_has_cut_a) {
+            var _bx_s = (srw_cutin.is_allied ? 24 : (_gw - 408)) + _off_x;
+            draw_sprite_ext(_cut_a, 0, _bx_s, _band_y, 1.0, 1.0, 0, c_white, _alpha);
+            draw_set_color(_liv_col);
+            draw_rectangle(srw_cutin.is_allied ? _bx_s : (_bx_s + 378), _band_y, srw_cutin.is_allied ? (_bx_s + 6) : (_bx_s + 384), _band_y + _band_h, false);
+            _tx = (srw_cutin.is_allied ? (_bx_s + 404) : 36) + _off_x;
+            _tw_max = max(240, _gw - 468);
+        } else {
+            var _px = (srw_cutin.is_allied ? 64 : (_gw - 176)) + _off_x;
+            var _py = _band_y + 8;
+            scr_draw_composite_portrait(srw_cutin.char_ref, _px, _py, 112, true, srw_cutin.is_allied ? "stoic" : "enraged");
+            draw_set_color(_liv_col);
+            draw_rectangle(_px - 6, _py, _px - 1, _py + 112, false);
+            _tx = (srw_cutin.is_allied ? (_px + 132) : 64) + _off_x;
+            _tw_max = _gw - 260;
+        }
         draw_set_alpha(_alpha);
 
-        var _tx = (srw_cutin.is_allied ? (_px + 132) : 64) + _off_x;
-        var _tw_max = _gw - 260;
-        draw_set_color(srw_cutin.accent_col);
+        draw_set_color(_liv_col);
         var _tag_str = "* " + string_upper(srw_cutin.perk_tag) + " *";
         var _tag_sc = min(0.92, _tw_max / max(1, string_width(_tag_str)));
         draw_text_transformed(_tx, _band_y + 14, _tag_str, _tag_sc, _tag_sc, 0);
@@ -201,10 +354,12 @@ draw_srw_cutin_banner = function() {
         var _nm_sc = min(1.22, _tw_max / max(1, string_width(_nm_str)));
         draw_text_transformed(_tx, _band_y + 42, _nm_str, _nm_sc, _nm_sc, 0);
 
-        draw_set_color(make_color_rgb(210, 235, 255));
-        var _sh_str = "\"" + srw_cutin.shout + "\"";
-        var _sh_sc = min(0.95, _tw_max / max(1, string_width(_sh_str)));
-        draw_text_transformed(_tx, _band_y + 84, _sh_str, _sh_sc, _sh_sc, 0);
+        if (srw_cutin.shout != "") {
+            draw_set_color(make_color_rgb(210, 235, 255));
+            var _sh_str = "\"" + srw_cutin.shout + "\"";
+            var _sh_sc = min(0.95, _tw_max / max(1, string_width(_sh_str)));
+            draw_text_transformed(_tx, _band_y + 84, _sh_str, _sh_sc, _sh_sc, 0);
+        }
         draw_set_alpha(1.0);
     }
 };
@@ -453,9 +608,9 @@ trigger_mid_battle_tactical_incursion = function() {
     ];
     
     scr_vn_trigger_combat_intercom(
-        "Flagship Fire-Control // Combat Alert",
-        spr_portrait_commander_female,
-        "Commander! Enemy heavy strike wings are saturating our frequencies! Flagship fire-control is online. Select immediate combat directive!",
+        "HEPHAESTUS OS",
+        noone,
+        "Hostile heavy strike wings are saturating comms channels. USN-X Hephaestus fire-control is online. Select immediate combat directive.",
         9999,
         make_color_rgb(255, 180, 40),
         _dirs
@@ -1726,7 +1881,7 @@ swap_unit_chassis = function(_unit_idx, _chassis_data) {
     _u.components.arm_right.cur = _u.components.arm_right.max;
     _u.components.legs.max = floor(_chassis_data.armor * 0.30);
     _u.components.legs.cur = _u.components.legs.max;
-    if (variable_struct_exists(_chassis_data, "sprite_asset") && sprite_exists(_chassis_data.sprite_asset)) {
+    if (variable_struct_exists(_chassis_data, "sprite_asset") && is_numeric(_chassis_data.sprite_asset) && _chassis_data.sprite_asset != noone && sprite_exists(_chassis_data.sprite_asset)) {
         _u.sprite_asset = _chassis_data.sprite_asset;
     }
 };
@@ -1777,7 +1932,7 @@ array_push(units, {
     callsign: "Alpha-01 'WARHAMMER'",
     pilot_name: "Commander",
     pilot_is_player: true,
-    portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
+    portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
     team: "ALLIED",
     mech_type: "ironclad",
     grid_c: 3, grid_r: 4, elev: 0,
@@ -2308,7 +2463,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         callsign: _cmdr_callsign,
         pilot_name: _cmdr_name,
         pilot_is_player: true,
-        portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
+        portrait: ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette),
         team: "ALLIED",
         mech_type: "pmc_aegis_visor",
         sprite_asset: _cmdr_spr,
@@ -2413,9 +2568,9 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
 // Ensure sprite_asset is initialized on every combat unit
 for (var i = 0; i < array_length(units); i++) {
     var _u = units[i];
-    if (!variable_struct_exists(_u, "sprite_asset") || !sprite_exists(_u.sprite_asset)) {
+    if (!variable_struct_exists(_u, "sprite_asset") || !is_numeric(_u.sprite_asset) || _u.sprite_asset == noone || !sprite_exists(_u.sprite_asset)) {
         var _cand = asset_get_index("spr_ms_" + string(_u.mech_type) + "_idle");
-        if (_cand != -1 && sprite_exists(_cand)) {
+        if (is_numeric(_cand) && _cand != -1 && sprite_exists(_cand)) {
             _u.sprite_asset = _cand;
         } else {
             _u.sprite_asset = spr_ms_ironclad_idle;
@@ -2452,7 +2607,7 @@ if ((is_undefined(_combat_ctx) || !variable_struct_exists(_combat_ctx, "is_prolo
         }
     }
     if (!is_undefined(_first_enemy)) {
-        var _enemy_portrait = (variable_struct_exists(_first_enemy, "portrait") && sprite_exists(_first_enemy.portrait)) ? _first_enemy.portrait : ((variable_struct_exists(_first_enemy, "sprite_asset") && sprite_exists(_first_enemy.sprite_asset)) ? _first_enemy.sprite_asset : spr_portrait_commander_male);
+        var _enemy_portrait = (variable_struct_exists(_first_enemy, "portrait") && is_numeric(_first_enemy.portrait) && _first_enemy.portrait != noone && sprite_exists(_first_enemy.portrait)) ? _first_enemy.portrait : ((variable_struct_exists(_first_enemy, "sprite_asset") && is_numeric(_first_enemy.sprite_asset) && _first_enemy.sprite_asset != noone && sprite_exists(_first_enemy.sprite_asset)) ? _first_enemy.sprite_asset : spr_portrait_commander_male);
         scr_vn_trigger_combat_intercom(_first_enemy.pilot_name + " [" + _first_enemy.callsign + "]", _enemy_portrait, "Hostile vanguard detected on tactical radar. All units, weapons free! Tear their armor apart!", 180, make_color_rgb(255, 90, 90));
     }
 }
@@ -2664,7 +2819,7 @@ if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionM
         if (_un.id == "ALLIED_4" || _un.id == "ALLIED_5") {
             if (!is_undefined(_mp_terran)) {
                 _un.callsign = ((_un.id == "ALLIED_4") ? "Bravo-01 " : "Bravo-02 ") + "(" + _mp_terran.baseline_suit_name + ")";
-                if (variable_struct_exists(_mp_terran, "sprite_asset") && sprite_exists(_mp_terran.sprite_asset)) {
+                if (variable_struct_exists(_mp_terran, "sprite_asset") && is_numeric(_mp_terran.sprite_asset) && _mp_terran.sprite_asset != noone && sprite_exists(_mp_terran.sprite_asset)) {
                     _un.sprite_asset = _mp_terran.sprite_asset;
                 }
             }
@@ -2673,7 +2828,7 @@ if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionM
         if (string_pos("OUTLAW_", _un.id) > 0 || _un.id == "ENEMY_5" || _un.id == "ENEMY_7") {
             if (!is_undefined(_mp_syndicate)) {
                 _un.callsign = "Raider (" + _mp_syndicate.baseline_suit_name + ")";
-                if (variable_struct_exists(_mp_syndicate, "sprite_asset") && sprite_exists(_mp_syndicate.sprite_asset)) {
+                if (variable_struct_exists(_mp_syndicate, "sprite_asset") && is_numeric(_mp_syndicate.sprite_asset) && _mp_syndicate.sprite_asset != noone && sprite_exists(_mp_syndicate.sprite_asset)) {
                     _un.sprite_asset = _mp_syndicate.sprite_asset;
                 }
             }
@@ -2924,7 +3079,7 @@ if (instance_exists(obj_GameManager)) {
                     for (var _bu = 0; _bu < array_length(units); _bu++) {
                         if (units[_bu].team == "HOSTILE") { _b_enemy = units[_bu]; break; }
                     }
-                    var _b_port = (!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "portrait") && sprite_exists(_b_enemy.portrait)) ? _b_enemy.portrait : ((!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "sprite_asset") && sprite_exists(_b_enemy.sprite_asset)) ? _b_enemy.sprite_asset : spr_veh_syndicate_technical_idle);
+                    var _b_port = (!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "portrait") && is_numeric(_b_enemy.portrait) && _b_enemy.portrait != noone && sprite_exists(_b_enemy.portrait)) ? _b_enemy.portrait : ((!is_undefined(_b_enemy) && variable_struct_exists(_b_enemy, "sprite_asset") && is_numeric(_b_enemy.sprite_asset) && _b_enemy.sprite_asset != noone && sprite_exists(_b_enemy.sprite_asset)) ? _b_enemy.sprite_asset : spr_veh_syndicate_technical_idle);
                     scr_vn_trigger_combat_intercom("HYENA RAIDER LEAD [BOARDING FORCE]", _b_port, "WHAT THE HELL IS THAT?! A walking armored giant just breached the apron?! Open fire with everything -- stop that thing!", 220, make_color_rgb(255, 130, 75));
                     add_log("[HEPHAESTUS FORGE OS] TACTICAL LOCK ENGAGED: First bipedal Mobile Suit sortie vs. conventional Hyena raiders. Break the boarding spearhead!");
                 }
@@ -2939,7 +3094,7 @@ if (instance_exists(obj_GameManager)) {
                         units[u].callsign = _mp.replacement_name + " [" + _opp_tag + " LIC]";
                         units[u].blueprint_exploited = true;
                         units[u].image_blend = _opp_livery;
-                        if (_exp_spr != -1 && sprite_exists(_exp_spr)) {
+                        if (is_numeric(_exp_spr) && _exp_spr != -1 && sprite_exists(_exp_spr)) {
                             units[u].sprite_asset = _exp_spr;
                             units[u].sprite_idle = _exp_spr;
                         }
@@ -2992,7 +3147,7 @@ if (instance_exists(obj_GameManager)) {
                 }
                 if (units[_hqu].id == "HOSTILE_0") {
                     units[_hqu].is_pilot_ace = true;
-                    units[_hqu].callsign = _hq_gname + " [COMMANDER]";
+                    units[_hqu].callsign = _hq_gname + " [LEAD]";
                     units[_hqu].max_ap += 1;
                     units[_hqu].current_ap += 1;
                 }
@@ -3081,7 +3236,7 @@ if (instance_exists(obj_GameManager)) {
                     else if (_dm.lineage_idx == 1) _au.mech_type = "pmc_colossus_forge";
                     else if (_dm.lineage_idx == 0) _au.mech_type = "pmc_aegis_visor";
                 }
-                if (variable_struct_exists(_dm, "sprite_asset") && !is_undefined(_dm.sprite_asset) && _dm.sprite_asset != -1 && sprite_exists(_dm.sprite_asset)) {
+                if (variable_struct_exists(_dm, "sprite_asset") && is_numeric(_dm.sprite_asset) && _dm.sprite_asset != noone && _dm.sprite_asset != -1 && sprite_exists(_dm.sprite_asset)) {
                     _au.sprite_idle = _dm.sprite_asset;
                     _au.sprite_asset = _dm.sprite_asset;
                     if (string_pos("stratos", string_lower(sprite_get_name(_dm.sprite_asset))) > 0) {
@@ -3228,6 +3383,12 @@ if (instance_exists(obj_GameManager)) {
                 var _sub_id = variable_struct_exists(_dm, "subsystem_id") ? _dm.subsystem_id : "NONE";
                 _au.munition_id = _mun_id;
                 _au.subsystem_id = _sub_id;
+                _au.propulsion_id = variable_struct_exists(_dm, "propulsion_id") ? string(_dm.propulsion_id) : "";
+                if (variable_struct_exists(_dm, "era_tier") && is_numeric(_dm.era_tier)) {
+                    _au.era_tier = _dm.era_tier;
+                } else if (variable_struct_exists(_dm, "tier") && is_numeric(_dm.tier)) {
+                    _au.era_tier = _dm.tier;
+                }
                 var _mun_def = scr_loadout_get_def(scr_loadout_get_munitions(), _mun_id);
                 var _sub_def = scr_loadout_get_def(scr_loadout_get_subsystems(), _sub_id);
                 if (_mun_def.range_bonus > 0 && variable_struct_exists(_au, "weapons")) {
@@ -3289,7 +3450,7 @@ if (instance_exists(obj_GameManager)) {
                 var _ap_name = variable_struct_get(_dm, "assigned_pilot") ?? "Unassigned";
                 var _ap_id   = variable_struct_get(_dm, "assigned_pilot_id") ?? "";
                 var _cmdr_nm = (variable_struct_exists(_gm, "player_commander") && is_struct(_gm.player_commander)) ? (variable_struct_get(_gm.player_commander, "name") ?? "") : "";
-                var _cmdr_port_5b = (variable_struct_exists(_gm, "player_commander") && is_struct(_gm.player_commander) && sprite_exists(_gm.player_commander.portrait_asset)) ? _gm.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+                var _cmdr_port_5b = (variable_struct_exists(_gm, "player_commander") && is_struct(_gm.player_commander) && is_numeric(_gm.player_commander.portrait_asset) && _gm.player_commander.portrait_asset != noone && sprite_exists(_gm.player_commander.portrait_asset)) ? _gm.player_commander.portrait_asset : spr_portrait_commander_silhouette;
                 var _is_cmdr_assigned = (_ap_name == "Commander" || _ap_id == "player_commander" || (_cmdr_nm != "" && _ap_name == _cmdr_nm));
                 if (_is_cmdr_assigned) {
                     _au.pilot_is_player = true;
@@ -3652,7 +3813,7 @@ if (instance_exists(obj_GameManager)) {
                     _ku_ko.components.torso.armor = max(_ku_ko.components.torso.armor, floor(_ko_arm / 32));
                 }
                 var _ko_spr = variable_struct_get(_ko_pick, "sprite_asset") ?? -1;
-                if (_ko_spr != -1 && sprite_exists(_ko_spr)) {
+                if (is_numeric(_ko_spr) && _ko_spr != -1 && sprite_exists(_ko_spr)) {
                     _ku_ko.sprite_asset = _ko_spr;
                 }
                 // Equip matching weapon if valid
@@ -3945,7 +4106,7 @@ get_unit_sprite = function(_u) {
     var _act = _u.anim_state;
 
     var _resolve_action_spr = function(_base_spr, _act_name) {
-        if (!sprite_exists(_base_spr) || _act_name == "idle") return _base_spr;
+        if (!is_numeric(_base_spr) || _base_spr == noone || !sprite_exists(_base_spr) || _act_name == "idle") return _base_spr;
         var _base_n = sprite_get_name(_base_spr);
         var _base_sufs = [
             "_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor",
@@ -4062,7 +4223,7 @@ get_unit_sprite = function(_u) {
     }
 
     // 1. Direct sprite asset override if defined on unit (preserves Era 0 spr_veh_* AND bespoke PMC sprites!)
-    if (variable_struct_exists(_u, "sprite_asset") && sprite_exists(_u.sprite_asset)) {
+    if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && _u.sprite_asset != noone && sprite_exists(_u.sprite_asset)) {
         if (_is_back) {
             var _spr_name = sprite_get_name(_u.sprite_asset);
             var _back_spr_name = string_replace(_spr_name, "_idle", "_back_idle");
@@ -4327,7 +4488,7 @@ get_unit_token_sprite = function(_u) {
     var _type = string_lower(variable_struct_exists(_u, "mech_type") ? _u.mech_type : "ironclad");
     var _lin = variable_struct_exists(_u, "lineage_idx") ? _u.lineage_idx : -1;
     // Era 0 Conventional Vehicles use their authentic vehicle sprite on the hex counter!
-    if (string_copy(_type, 1, 4) == "veh_" && variable_struct_exists(_u, "sprite_asset") && sprite_exists(_u.sprite_asset)) {
+    if (string_copy(_type, 1, 4) == "veh_" && variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && _u.sprite_asset != noone && sprite_exists(_u.sprite_asset)) {
         return _u.sprite_asset;
     }
     // Infantry units render their squad sprite directly
@@ -4779,7 +4940,7 @@ trigger_ace_active_skill = function(_u, _target_override = undefined) {
 
     _u.ace_skill_used = true;
     var _sk_name = string(_sk[$ "name"] ?? "ACE OVERDRIVE");
-    var _sk_quote = string(_sk[$ "cutin_quote"] ?? "");
+    var _sk_quote = (_u[$ "pilot_is_player"] ?? false) ? "" : string(_sk[$ "cutin_quote"] ?? "");
     var _eff = string(_sk[$ "effect_type"] ?? "");
     var _params = (variable_struct_exists(_sk, "params") && is_struct(_sk.params)) ? _sk.params : {};
 
@@ -5047,33 +5208,60 @@ try_trigger_cross_character_banter = function(_ua, _ub, _force_override = false)
     }
 
     cross_banter_triggered_pairs[$ _pid] = true;
+    var _ua_plr = (_ua[$ "pilot_is_player"] ?? false);
+    var _ub_plr = (_ub[$ "pilot_is_player"] ?? false);
+    if (_ua_plr && _ub_plr) return false;
+
     var _ba_id = scr_ace_resolve_char_id(string(_b[$ "char_id_a"] ?? ""));
     var _ca_res = scr_ace_resolve_char_id(_ca);
+    var _cb_res = scr_ace_resolve_char_id(_cb);
     var _line_1 = (_ca_res == _ba_id) ? string(_b[$ "line_a_to_b"] ?? "") : string(_b[$ "line_b_to_a"] ?? "");
     var _line_2 = (_ca_res == _ba_id) ? string(_b[$ "line_b_to_a"] ?? "") : string(_b[$ "line_a_to_b"] ?? "");
     var _ua_name = string(_ua[$ "pilot_name"] ?? _ua.callsign);
     var _ub_name = string(_ub[$ "pilot_name"] ?? _ub.callsign);
-    var _combined = _line_1 + ((_line_2 != "") ? ("  //  " + _ub_name + ": " + _line_2) : "");
+    var _combined = _line_1 + ((!_ub_plr && _line_2 != "") ? ("  //  " + _ub_name + ": " + _line_2) : "");
 
-    var _ua_port = (_ua[$ "pilot_is_player"] ?? false) ? ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette) : spr_portrait_commander_male;
-    if (!(_ua[$ "pilot_is_player"] ?? false)) {
+    var _ua_port = (_ua[$ "pilot_is_player"] ?? false) ? ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette) : spr_portrait_commander_male;
+    if (!_ua_plr) {
         var _p_cand = _ua[$ "portrait"];
-        if (!is_undefined(_p_cand) && is_numeric(_p_cand) && sprite_exists(_p_cand)) {
+        if (!is_undefined(_p_cand) && is_numeric(_p_cand) && _p_cand != noone && sprite_exists(_p_cand)) {
             _ua_port = _p_cand;
         } else {
             var _prof_a = scr_ace_get_profile(_ca_res);
             var _pa_str = is_struct(_prof_a) ? string(_prof_a[$ "portrait_asset"] ?? "") : "";
             var _pa_idx = (_pa_str != "") ? asset_get_index(_pa_str) : -1;
-            if (_pa_idx != -1 && sprite_exists(_pa_idx)) {
+            if (is_numeric(_pa_idx) && _pa_idx != -1 && sprite_exists(_pa_idx)) {
                 _ua_port = _pa_idx;
-            } else if (variable_struct_exists(_ua, "sprite_asset") && sprite_exists(_ua.sprite_asset)) {
+            } else if (variable_struct_exists(_ua, "sprite_asset") && is_numeric(_ua.sprite_asset) && _ua.sprite_asset != noone && sprite_exists(_ua.sprite_asset)) {
                 _ua_port = _ua.sprite_asset;
             }
         }
     }
 
+    if (_ua_plr) {
+        if (_line_2 == "") return false;
+        var _ub_port = spr_portrait_commander_male;
+        var _pb_cand = _ub[$ "portrait"];
+        if (!is_undefined(_pb_cand) && is_numeric(_pb_cand) && _pb_cand != noone && sprite_exists(_pb_cand)) {
+            _ub_port = _pb_cand;
+        } else {
+            var _prof_b = scr_ace_get_profile(_cb_res);
+            var _pb_str = is_struct(_prof_b) ? string(_prof_b[$ "portrait_asset"] ?? "") : "";
+            var _pb_idx = (_pb_str != "") ? asset_get_index(_pb_str) : -1;
+            if (is_numeric(_pb_idx) && _pb_idx != -1 && sprite_exists(_pb_idx)) {
+                _ub_port = _pb_idx;
+            } else if (variable_struct_exists(_ub, "sprite_asset") && is_numeric(_ub.sprite_asset) && _ub.sprite_asset != noone && sprite_exists(_ub.sprite_asset)) {
+                _ub_port = _ub.sprite_asset;
+            }
+        }
+        var _ub_col = (_ub.team == "ALLIED") ? make_color_rgb(100, 225, 255) : make_color_rgb(255, 110, 95);
+        scr_vn_trigger_combat_intercom(_ub_name + " [" + _ub.callsign + "]", _ub_port, _line_2, 220, _ub_col, undefined, false);
+        add_log("[CROSS BANTER // " + string(_b[$ "relationship_tag"] ?? "RIVALRY") + "] " + _ub_name + " -> " + _ua_name);
+        return true;
+    }
+
     var _ua_col = (_ua.team == "ALLIED") ? make_color_rgb(100, 225, 255) : make_color_rgb(255, 110, 95);
-    scr_vn_trigger_combat_intercom(_ua_name + " [" + _ua.callsign + "]", _ua_port, _combined, 220, _ua_col);
+    scr_vn_trigger_combat_intercom(_ua_name + " [" + _ua.callsign + "]", _ua_port, _combined, 220, _ua_col, undefined, false);
     add_log("[CROSS BANTER // " + string(_b[$ "relationship_tag"] ?? "RIVALRY") + "] " + _ua_name + " <-> " + _ub_name);
     return true;
 };
@@ -5941,9 +6129,9 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         add_log("[HIT] " + _atk.callsign + " struck " + _def.callsign + " " + _limb.name + " for " + string(_mitigated_dmg) + " damage!");
 
         // Tactical Radio Duel Bark (Doc 52 / Doc 53)
-        if (irandom_range(1, 100) <= 35) {
+        if (irandom_range(1, 100) <= 35 && !(_atk[$ "pilot_is_player"] ?? false)) {
             var _atk_name = _atk.pilot_name + " [" + _atk.callsign + "]";
-            var _atk_spr = (_atk[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : ((variable_struct_exists(_atk, "portrait") && is_numeric(_atk.portrait) && sprite_exists(_atk.portrait)) ? _atk.portrait : ((variable_struct_exists(_atk, "sprite_asset") && sprite_exists(_atk.sprite_asset)) ? _atk.sprite_asset : spr_portrait_commander_male));
+            var _atk_spr = (_atk[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : ((variable_struct_exists(_atk, "portrait") && is_numeric(_atk.portrait) && _atk.portrait != noone && sprite_exists(_atk.portrait)) ? _atk.portrait : ((variable_struct_exists(_atk, "sprite_asset") && is_numeric(_atk.sprite_asset) && _atk.sprite_asset != noone && sprite_exists(_atk.sprite_asset)) ? _atk.sprite_asset : spr_portrait_commander_male));
             var _bark_col = (_atk.team == "ALLIED") ? make_color_rgb(100, 220, 255) : make_color_rgb(255, 100, 100);
             var _bark_txt = "Target locked! Kinetic impact confirmed!";
             if (_atk.team == "ALLIED") {
@@ -5953,7 +6141,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
                 var _eb = ["Contract target struck! Kinetic bill itemized.", "Organic telemetry fading. Clean kinetic delivery.", "That armor won't save you from our volley!"];
                 _bark_txt = _eb[irandom(array_length(_eb) - 1)];
             }
-            scr_vn_trigger_combat_intercom(_atk_name, _atk_spr, _bark_txt, 150, _bark_col);
+            scr_vn_trigger_combat_intercom(_atk_name, _atk_spr, _bark_txt, 150, _bark_col, undefined, (_atk[$ "pilot_is_player"] ?? false));
         }
 
         // Platoon Squad Member Casualty Attrition
@@ -5985,9 +6173,11 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
 
                 // Intercom Ejection Bark (Doc 53)
                 var _def_name = _def.pilot_name + " [" + _def.callsign + "]";
-                var _def_spr = (_def[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : ((variable_struct_exists(_def, "portrait") && is_numeric(_def.portrait) && sprite_exists(_def.portrait)) ? _def.portrait : ((variable_struct_exists(_def, "sprite_asset") && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male));
+                var _def_spr = (_def[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : ((variable_struct_exists(_def, "portrait") && is_numeric(_def.portrait) && _def.portrait != noone && sprite_exists(_def.portrait)) ? _def.portrait : ((variable_struct_exists(_def, "sprite_asset") && is_numeric(_def.sprite_asset) && _def.sprite_asset != noone && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male));
                 var _ej_bark = (_def.team == "HOSTILE") ? "Core containment breached! Ejecting flight recorder--!" : "Mayday! Reactor redline! Punching out!";
-                scr_vn_trigger_combat_intercom(_def_name, _def_spr, _ej_bark, 180, make_color_rgb(255, 60, 60));
+                if (!(_def[$ "pilot_is_player"] ?? false)) {
+                    scr_vn_trigger_combat_intercom(_def_name, _def_spr, _ej_bark, 180, make_color_rgb(255, 60, 60), undefined, (_def[$ "pilot_is_player"] ?? false));
+                }
 
                 // Mobile Suit Global Attrition & Service Record Hook (docs/35)
                 if (instance_exists(obj_BlueprintManager)) {
@@ -6042,12 +6232,12 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         add_log(_perfect_dodged ? ("[PERFECT DODGE] " + _def.callsign + " phased through attack!") : ("[DEFLECTION] Attack glanced off " + _def.callsign + " armor!"));
 
         // Deflection / Glancing Intercom Bark (Doc 53)
-        if (irandom_range(1, 100) <= 25) {
+        if (irandom_range(1, 100) <= 25 && !(_def[$ "pilot_is_player"] ?? false)) {
             var _def_name = _def.pilot_name + " [" + _def.callsign + "]";
-            var _def_spr = (_def[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : ((variable_struct_exists(_def, "portrait") && is_numeric(_def.portrait) && sprite_exists(_def.portrait)) ? _def.portrait : ((variable_struct_exists(_def, "sprite_asset") && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male));
+            var _def_spr = (_def[$ "pilot_is_player"] ?? false) ? spr_portrait_commander_silhouette : ((variable_struct_exists(_def, "portrait") && is_numeric(_def.portrait) && _def.portrait != noone && sprite_exists(_def.portrait)) ? _def.portrait : ((variable_struct_exists(_def, "sprite_asset") && is_numeric(_def.sprite_asset) && _def.sprite_asset != noone && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male));
             var _db = ["Armor deflection confirmed! Is that the best you can hit?", "Kinetic dispersion held! Returning fire!", "Glancing blow! Hull integrity intact!"];
             var _def_bark = _db[irandom(array_length(_db) - 1)];
-            scr_vn_trigger_combat_intercom(_def_name, _def_spr, _def_bark, 140, make_color_rgb(120, 255, 200));
+            scr_vn_trigger_combat_intercom(_def_name, _def_spr, _def_bark, 140, make_color_rgb(120, 255, 200), undefined, (_def[$ "pilot_is_player"] ?? false));
         }
     }
 };
@@ -6871,6 +7061,39 @@ cinematic_combat_enabled = (variable_global_exists("game_settings") && is_struct
 combat_speed = (variable_global_exists("game_settings") && is_struct(global.game_settings) && variable_struct_exists(global.game_settings, "combat_speed")) ? global.game_settings.combat_speed : 1.0;
 cinematic_speed_accum = 0.0;
 
+resolve_unit_entry_choreography = function(_u) {
+    if (!is_struct(_u)) return "EARLY_GROUND";
+    if ((_u[$ "is_aircraft"] ?? false)) return "ADVANCED_FLIGHT";
+    var _mvt = string_lower(string(variable_struct_get(_u, "move_type") ?? ""));
+    if (_mvt == "aero" || _mvt == "hover") return "ADVANCED_FLIGHT";
+    var _prop = string_lower(string(variable_struct_get(_u, "propulsion_id") ?? ""));
+    var _sub  = string_lower(string(variable_struct_get(_u, "subsystem_id") ?? ""));
+    var _prop_blob = _prop + " " + _sub;
+    if (string_pos("vernier", _prop_blob) > 0 || string_pos("space", _prop_blob) > 0 || string_pos("hydro", _prop_blob) > 0 || string_pos("hover", _prop_blob) > 0 || string_pos("jet", _prop_blob) > 0 || string_pos("flight", _prop_blob) > 0) {
+        return "ADVANCED_FLIGHT";
+    }
+    var _u_era = variable_struct_get(_u, "era_tier");
+    if (is_numeric(_u_era) && _u_era >= 2) {
+        return "ADVANCED_FLIGHT";
+    }
+    var _mt = string_lower(string(variable_struct_get(_u, "mech_type") ?? ""));
+    var _cid = string_lower(string(variable_struct_get(_u, "chassis_id") ?? ""));
+    var _blob = _mt + " " + _cid;
+    var _adv_tokens = ["stratos", "aether", "kepler", "sylph", "zephyr", "oberon", "chronos", "cassian", "kamaitachi", "muramasa", "takahashi", "kage", "ronin", "tessen", "titan", "hephaestus", "skyhammer", "sabre", "gunship", "dart", "stiletto", "chopper", "bomber", "rotor", "drone_jet", "custom_aero", "custom_hover", "ouroboros"];
+    for (var _ai = 0; _ai < array_length(_adv_tokens); _ai++) {
+        if (string_pos(_adv_tokens[_ai], _blob) > 0) return "ADVANCED_FLIGHT";
+    }
+    var _al = string_lower(string(variable_struct_get(_u, "alloy_id") ?? ""));
+    if (_al == "alloy_aerosteel_flux" || _al == "alloy_hyperion_matrix" || _al == "alloy_tachyon_superalloy" || _al == "alloy_lunar_aerogel") {
+        return "ADVANCED_FLIGHT";
+    }
+    var _era_now = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 1;
+    if (_era_now >= 2 && (string_pos("aegis", _blob) > 0) && (_u[$ "space_adapted"] ?? false)) {
+        return "ADVANCED_FLIGHT";
+    }
+    return "EARLY_GROUND";
+};
+
 battle_cinematic = {
     active: false,
     clash_stance: "VOLLEY",
@@ -6948,8 +7171,26 @@ battle_cinematic = {
     atk_dash_x: 0,
     atk_recoil_x: 0,
     atk_recoil_y: 0,
+    atk_recoil_vel: 0.0,
     def_recoil_x: 0,
     def_recoil_y: 0,
+    def_recoil_vel: 0.0,
+    stage_zoom: 1.0,
+    stage_focus_x: 683.0,
+    stage_focus_y: 420.0,
+    atk_entry_mode: "EARLY_GROUND",
+    def_entry_mode: "EARLY_GROUND",
+    atk_entry_x: 0.0,
+    atk_entry_y: 0.0,
+    atk_entry_tilt: 0.0,
+    def_entry_x: 0.0,
+    def_entry_y: 0.0,
+    def_entry_tilt: 0.0,
+    atk_entry_done: false,
+    def_entry_done: false,
+    is_ace_signature: false,
+    entry_dust_puffs: [],
+    entry_afterimages: [],
     atk_wing1_recoil_x: 0,
     atk_wing1_recoil_y: 0,
     atk_wing2_recoil_x: 0,
@@ -7641,8 +7882,8 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     }
 
     var _resolve_pilot_portrait = function(_pname, _u = undefined) {
-        var _cmdr_port_res = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
-        if (is_struct(_u) && (variable_struct_get(_u, "pilot_is_player") ?? false)) return ((variable_struct_exists(_u, "portrait") && sprite_exists(_u.portrait)) ? _u.portrait : _cmdr_port_res);
+        var _cmdr_port_res = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+        if (is_struct(_u) && (variable_struct_get(_u, "pilot_is_player") ?? false)) return ((variable_struct_exists(_u, "portrait") && is_numeric(_u.portrait) && _u.portrait != noone && sprite_exists(_u.portrait)) ? _u.portrait : _cmdr_port_res);
         if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && _pname == obj_GameManager.player_commander.name) return _cmdr_port_res;
         if (string_pos("Commander", _pname) > 0 || string_pos("Captain", _pname) > 0 || string_pos("Operator", _pname) > 0 || string_pos("Shadow", _pname) > 0 || string_pos("Player", _pname) > 0 || string_pos("Acting Pilot", _pname) > 0 || string_pos("Scrapper", _pname) > 0) return _cmdr_port_res;
         if (string_pos("Torval", _pname) > 0) return spr_portrait_torval;
@@ -7714,8 +7955,10 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     if (is_struct(_def) && !_def.is_destroyed) _def.death_alpha = 1.0;
     battle_cinematic.atk_expr = "NEUTRAL";
     battle_cinematic.def_expr = "DEFENDING";
-    battle_cinematic.atk_radio_bark = "Target acquired. Engaging with " + string_upper(_wpn.name) + "!";
-    battle_cinematic.def_radio_bark = "Hostile vector detected! Reinforcing kinetic louvers!";
+    var _atk_is_plr_c = (variable_struct_get(_atk, "pilot_is_player") ?? false);
+    var _def_is_plr_c = (variable_struct_get(_def, "pilot_is_player") ?? false);
+    battle_cinematic.atk_radio_bark = _atk_is_plr_c ? "" : ("Target acquired. Engaging with " + string_upper(_wpn.name) + "!");
+    battle_cinematic.def_radio_bark = _def_is_plr_c ? "" : "Hostile vector detected! Reinforcing kinetic louvers!";
 
     battle_cinematic.atk_anim_state = "idle";
     battle_cinematic.def_anim_state = "idle";
@@ -7723,8 +7966,26 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.def_anim_timer = 0;
     battle_cinematic.atk_recoil_x = 0;
     battle_cinematic.atk_recoil_y = 0;
+    battle_cinematic.atk_recoil_vel = 0.0;
     battle_cinematic.def_recoil_x = 0;
     battle_cinematic.def_recoil_y = 0;
+    battle_cinematic.def_recoil_vel = 0.0;
+    battle_cinematic.stage_zoom = 1.0;
+    battle_cinematic.stage_focus_x = 683.0;
+    battle_cinematic.stage_focus_y = 420.0;
+    battle_cinematic.atk_entry_mode = resolve_unit_entry_choreography(_atk);
+    battle_cinematic.def_entry_mode = resolve_unit_entry_choreography(_def);
+    battle_cinematic.atk_entry_x = -180.0;
+    battle_cinematic.def_entry_x = 180.0;
+    battle_cinematic.atk_entry_y = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT" && !_is_air_atk) ? -55.0 : 0.0;
+    battle_cinematic.def_entry_y = (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT" && !_is_air_def) ? -55.0 : 0.0;
+    battle_cinematic.atk_entry_tilt = 0.0;
+    battle_cinematic.def_entry_tilt = 0.0;
+    battle_cinematic.atk_entry_done = false;
+    battle_cinematic.def_entry_done = false;
+    battle_cinematic.is_ace_signature = (_is_twin_exec || (_atk[$ "is_pilot_ace"] ?? false) || (_atk[$ "is_custom_ace"] ?? false) || ((_atk[$ "will"] ?? 100) >= 130) || ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0));
+    battle_cinematic.entry_dust_puffs = [];
+    battle_cinematic.entry_afterimages = [];
 
     battle_cinematic.atk_wing1_recoil_x = 0; battle_cinematic.atk_wing1_recoil_y = 0;
     battle_cinematic.atk_wing2_recoil_x = 0; battle_cinematic.atk_wing2_recoil_y = 0;
@@ -7770,7 +8031,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.twin_recoil_y = 0.0;
     battle_cinematic.twin_muzzle_flash_timer = 0;
     battle_cinematic.is_condensed = _is_twin_exec ? false : !_is_ace_clash;
-    if (_is_twin_exec && !is_undefined(_twin_wing)) {
+    if (_is_twin_exec && !is_undefined(_twin_wing) && !_atk_is_plr_c) {
         battle_cinematic.atk_radio_bark = "Twin Combo synced with " + _twin_wing.callsign + "!";
     }
     battle_cinematic.theater = _theater;
@@ -7897,7 +8158,7 @@ step_battle_cinematic_tick = function() {
             _p.vy += 0.35;
         }
         _p.frame += _p.speed;
-        if (sprite_exists(_p.sprite) && _p.frame >= sprite_get_number(_p.sprite)) {
+        if (is_numeric(_p.sprite) && _p.sprite != noone && sprite_exists(_p.sprite) && _p.frame >= sprite_get_number(_p.sprite)) {
             array_delete(battle_cinematic.particles, i, 1);
         }
     }
@@ -7911,20 +8172,65 @@ step_battle_cinematic_tick = function() {
         if (_pop.timer <= 0) array_delete(battle_cinematic.popups, i, 1);
     }
 
-    // Recoil Smooth Dampening
+    // Update EARLY_GROUND Cotton Dust Puffs & ADVANCED_FLIGHT Afterimages
+    for (var i = array_length(battle_cinematic.entry_dust_puffs) - 1; i >= 0; i--) {
+        var _dp = battle_cinematic.entry_dust_puffs[i];
+        _dp.x += _dp.vx;
+        _dp.y += _dp.vy;
+        _dp.r += 0.35;
+        _dp.life--;
+        _dp.alpha = clamp(_dp.life / max(1, _dp.max_life), 0.0, 0.85);
+        if (_dp.life <= 0) array_delete(battle_cinematic.entry_dust_puffs, i, 1);
+    }
+
+    // Damped Harmonic Recoil Springs (Stiffness 0.22, Damping 0.72)
     battle_cinematic.atk_anim_timer++;
     battle_cinematic.def_anim_timer++;
     battle_cinematic.twin_anim_timer++;
-    battle_cinematic.atk_recoil_x *= 0.88;
-    battle_cinematic.atk_recoil_y *= 0.88;
-    battle_cinematic.def_recoil_x *= 0.88;
-    battle_cinematic.def_recoil_y *= 0.88;
+    battle_cinematic.atk_recoil_vel = (battle_cinematic.atk_recoil_vel - battle_cinematic.atk_recoil_x * 0.22) * 0.72;
+    battle_cinematic.atk_recoil_x += battle_cinematic.atk_recoil_vel;
+    if (abs(battle_cinematic.atk_recoil_x) < 0.05 && abs(battle_cinematic.atk_recoil_vel) < 0.05) {
+        battle_cinematic.atk_recoil_x = 0.0;
+        battle_cinematic.atk_recoil_vel = 0.0;
+    }
+    battle_cinematic.atk_recoil_y *= 0.86;
+    battle_cinematic.def_recoil_vel = (battle_cinematic.def_recoil_vel - battle_cinematic.def_recoil_x * 0.22) * 0.72;
+    battle_cinematic.def_recoil_x += battle_cinematic.def_recoil_vel;
+    if (abs(battle_cinematic.def_recoil_x) < 0.05 && abs(battle_cinematic.def_recoil_vel) < 0.05) {
+        battle_cinematic.def_recoil_x = 0.0;
+        battle_cinematic.def_recoil_vel = 0.0;
+    }
+    battle_cinematic.def_recoil_y *= 0.86;
     battle_cinematic.twin_recoil_x *= 0.88;
     battle_cinematic.twin_recoil_y *= 0.88;
     battle_cinematic.atk_wing1_recoil_x *= 0.88;
     battle_cinematic.atk_wing2_recoil_x *= 0.88;
     battle_cinematic.def_wing1_recoil_x *= 0.88;
     battle_cinematic.def_wing2_recoil_x *= 0.88;
+
+    // 2D Duel-Stage Camera Zoom (1.0x -> 1.45x, strictly isolated inside duel stage)
+    var _target_szoom = 1.0;
+    var _target_fx = 683.0;
+    var _target_fy = 420.0;
+    if (_t <= 20) {
+        _target_szoom = 1.12;
+        _target_fx = 683.0;
+    } else if (_t <= 65) {
+        _target_szoom = (battle_cinematic.is_ace_signature || battle_cinematic.weapon_class == "MELEE") ? 1.38 : 1.24;
+        _target_fx = (battle_cinematic.weapon_class == "MELEE" && _t >= 28) ? 740.0 : 490.0;
+    } else if (_t <= 145) {
+        _target_szoom = (_t >= 85 && _t <= 125) ? 1.45 : 1.32;
+        _target_fx = 910.0;
+    } else if (_t <= 205) {
+        _target_szoom = 1.22;
+        _target_fx = 520.0;
+    } else {
+        _target_szoom = 1.0;
+        _target_fx = 683.0;
+    }
+    battle_cinematic.stage_zoom = lerp(battle_cinematic.stage_zoom, _target_szoom, 0.14);
+    battle_cinematic.stage_focus_x = lerp(battle_cinematic.stage_focus_x, _target_fx, 0.12);
+    battle_cinematic.stage_focus_y = lerp(battle_cinematic.stage_focus_y, _target_fy, 0.12);
 
     var _twin_wcls = "BALLISTIC";
     if (battle_cinematic.is_twin_attack && is_struct(battle_cinematic.twin_weapon)) {
@@ -7934,12 +8240,61 @@ step_battle_cinematic_tick = function() {
         else if (string_pos("BLADE", _tw_pt) > 0 || string_pos("MELEE", _tw_pt) > 0 || string_pos("SABER", _tw_pt) > 0 || string_pos("CLAW", _tw_pt) > 0 || string_pos("PILE", _tw_pt) > 0) _twin_wcls = "MELEE";
     }
 
-    // --- PHASE 0: Letterbox In & Weapon Raise/Aim Windup (Frames 0 to 20) ---
+    // --- PHASE 0: Letterbox In, Entry Choreography & Weapon Raise Windup (Frames 0 to 20) ---
     if (_t <= 20) {
         battle_cinematic.phase = 0;
         battle_cinematic.shutter_y = min(115.0, (_t / 20.0) * 115.0);
+        if (_t <= 14) {
+            var _ep = clamp(_t / 14.0, 0.0, 1.0);
+            var _ease = 1.0 - power(1.0 - _ep, 3);
+            battle_cinematic.atk_entry_x = lerp(-180.0, 0.0, _ease);
+            battle_cinematic.def_entry_x = lerp(180.0, 0.0, _ease);
+            if (battle_cinematic.atk_entry_mode == "EARLY_GROUND") {
+                battle_cinematic.atk_entry_y = 0.0;
+                battle_cinematic.atk_entry_tilt = -6.0 * (1.0 - _ep);
+                if (_t mod 3 == 0) {
+                    var _adx = 340 + battle_cinematic.atk_entry_x;
+                    array_push(battle_cinematic.entry_dust_puffs, { x: _adx - 18, y: 478, vx: -1.6, vy: -0.6, r: 8.0, alpha: 0.8, life: 16, max_life: 16 });
+                }
+            } else {
+                battle_cinematic.atk_entry_y = battle_cinematic.is_air_atk ? 0.0 : lerp(-55.0, 0.0, _ease);
+                battle_cinematic.atk_entry_tilt = -4.0 * (1.0 - _ep);
+            }
+            if (battle_cinematic.def_entry_mode == "EARLY_GROUND") {
+                battle_cinematic.def_entry_y = 0.0;
+                battle_cinematic.def_entry_tilt = 6.0 * (1.0 - _ep);
+                if (_t mod 3 == 0) {
+                    var _ddx = 1026 + battle_cinematic.def_entry_x;
+                    array_push(battle_cinematic.entry_dust_puffs, { x: _ddx + 18, y: 478, vx: 1.6, vy: -0.6, r: 8.0, alpha: 0.8, life: 16, max_life: 16 });
+                }
+            } else {
+                battle_cinematic.def_entry_y = battle_cinematic.is_air_def ? 0.0 : lerp(-55.0, 0.0, _ease);
+                battle_cinematic.def_entry_tilt = 4.0 * (1.0 - _ep);
+            }
+        }
+        if (_t == 14 && !battle_cinematic.atk_entry_done) {
+            battle_cinematic.atk_entry_done = true;
+            battle_cinematic.def_entry_done = true;
+            battle_cinematic.atk_entry_x = 0.0;
+            battle_cinematic.atk_entry_y = 0.0;
+            battle_cinematic.atk_entry_tilt = 0.0;
+            battle_cinematic.def_entry_x = 0.0;
+            battle_cinematic.def_entry_y = 0.0;
+            battle_cinematic.def_entry_tilt = 0.0;
+            if (battle_cinematic.atk_entry_mode == "EARLY_GROUND") {
+                if (settings_screen_shake) battle_cinematic.screen_shake = max(battle_cinematic.screen_shake, 4.0);
+                scr_audio_play_sfx(snd_mech_step, 0.85, 0.05);
+            } else {
+                scr_audio_play_sfx(snd_mech_boost, 0.78, 0.05);
+            }
+            if (battle_cinematic.def_entry_mode == "EARLY_GROUND") {
+                scr_audio_play_sfx(snd_mech_step, 0.70, 0.06);
+            } else {
+                scr_audio_play_sfx(snd_mech_boost, 0.65, 0.06);
+            }
+        }
         if (_t == 12) {
-            battle_cinematic.atk_anim_state = (battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire";
+            battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : ((battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire");
             battle_cinematic.atk_anim_timer = 0;
             battle_cinematic.atk_expr = "ATTACKING";
             if (battle_cinematic.is_twin_attack) {
@@ -7957,19 +8312,22 @@ step_battle_cinematic_tick = function() {
 
         // Frame 21: Frame 1 Muzzle Blast & Projectile Launch (after Frame 0 raise/aim windup)
         if (_t == 21) {
-            battle_cinematic.atk_recoil_x = -16;
+            battle_cinematic.atk_recoil_x = -12;
+            battle_cinematic.atk_recoil_vel = -10.5;
             battle_cinematic.atk_recoil_y = -4;
-            battle_cinematic.speedlines_alpha = 0.65;
+            battle_cinematic.speedlines_alpha = battle_cinematic.is_ace_signature ? 0.90 : 0.65;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
 
-            if (battle_cinematic.weapon_class == "MELEE") {
-                battle_cinematic.atk_radio_bark = "Engaging vernier overdrive! Executing kinetic strike!";
-            } else if (battle_cinematic.weapon_class == "ENERGY") {
-                battle_cinematic.atk_radio_bark = "Particle beam emitter locked! Discharging main array!";
-            } else if (battle_cinematic.weapon_class == "ORDNANCE") {
-                battle_cinematic.atk_radio_bark = "Shoulder pod doors open! Salvo away!";
-            } else {
-                battle_cinematic.atk_radio_bark = "Full rotary battery hot! Suppressing target position!";
+            if (!(battle_cinematic.attacker[$ "pilot_is_player"] ?? false)) {
+                if (battle_cinematic.weapon_class == "MELEE") {
+                    battle_cinematic.atk_radio_bark = "Engaging vernier overdrive! Executing kinetic strike!";
+                } else if (battle_cinematic.weapon_class == "ENERGY") {
+                    battle_cinematic.atk_radio_bark = "Particle beam emitter locked! Discharging main array!";
+                } else if (battle_cinematic.weapon_class == "ORDNANCE") {
+                    battle_cinematic.atk_radio_bark = "Shoulder pod doors open! Salvo away!";
+                } else {
+                    battle_cinematic.atk_radio_bark = "Full rotary battery hot! Suppressing target position!";
+                }
             }
 
             // Eject Spent Shell Casing & Resolve Exact Barrel Socket (matching draw_battle_cinematic_stage)
@@ -8162,7 +8520,7 @@ step_battle_cinematic_tick = function() {
 
     // Bounded post-cleave melee recovery (Phase 1/2 only, preserves Phase 4 counter-attacks at _t 150..185)
     if (_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0) {
-        if (battle_cinematic.atk_anim_state == "melee") battle_cinematic.atk_anim_state = "idle";
+        if (battle_cinematic.atk_anim_state == "melee" || battle_cinematic.atk_anim_state == "attack_ace") battle_cinematic.atk_anim_state = "idle";
         if (battle_cinematic.is_twin_attack && battle_cinematic.twin_anim_state == "melee") battle_cinematic.twin_anim_state = "idle";
     }
 
@@ -8197,11 +8555,14 @@ step_battle_cinematic_tick = function() {
 
         // Evasive Thruster Dodge if Miss (+5 Pilot Will!)
         if (!battle_cinematic.is_hit && _t == 72) {
-            battle_cinematic.def_recoil_x = 34;
+            battle_cinematic.def_recoil_x = 24;
+            battle_cinematic.def_recoil_vel = 11.0;
             battle_cinematic.evade_ghost_timer = 22;
             battle_cinematic.speedlines_alpha = 0.45;
             battle_cinematic.def_expr = "EVADED";
-            battle_cinematic.def_radio_bark = "Vernier burn successful! Impact vector cleared!";
+            if (!(battle_cinematic.defender[$ "pilot_is_player"] ?? false)) {
+                battle_cinematic.def_radio_bark = "Vernier burn successful! Impact vector cleared!";
+            }
             if (is_struct(battle_cinematic.defender)) {
                 battle_cinematic.defender.will = clamp((variable_struct_get(battle_cinematic.defender, "will") ?? 100) + 5, 50, 150);
             }
@@ -8261,20 +8622,21 @@ step_battle_cinematic_tick = function() {
                     scr_vn_trigger_combat_intercom("GEN. GREGORY BRIGGS [OBSERVER]", spr_portrait_briggs, "MY GOD! A direct heavy cannon round just bounced straight off its chest armor with ZERO penetration!", 220, make_color_rgb(110, 195, 255));
                 }
             } else if (battle_cinematic.is_hit) {
-                battle_cinematic.screen_shake = 16.0;
+                battle_cinematic.screen_shake = settings_screen_shake ? 16.0 : 0.0;
                 battle_cinematic.flash_alpha = 0.45;
                 battle_cinematic.def_anim_state = "hit";
                 battle_cinematic.def_anim_timer = 0;
                 battle_cinematic.def_expr = "TAKING_HIT";
-                battle_cinematic.def_recoil_x = 30;
+                battle_cinematic.def_recoil_x = 22;
+                battle_cinematic.def_recoil_vel = 14.5;
                 battle_cinematic.def_recoil_y = -7;
                 battle_cinematic.limb_flash_part = _part;
                 battle_cinematic.limb_flash_timer = 24;
                 var _pre_limb = variable_struct_get(_def.components, _part);
                 var _is_kill_hit = (_part == "torso" && _pre_limb.cur - _dmg <= 0);
-                battle_cinematic.hitstop_frames = (battle_cinematic.is_crushing || _is_kill_hit) ? 7 : 4;
+                battle_cinematic.hitstop_frames = (battle_cinematic.is_crushing || _is_kill_hit) ? 6 : 4;
                 battle_cinematic.hit_flash_def = 6;
-                battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.55);
+                battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.72);
                 var _imp_col = (_is_kill_hit || battle_cinematic.is_crushing) ? make_color_rgb(255, 230, 80) : ((battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(80, 240, 255) : make_color_rgb(255, 145, 65));
                 array_push(battle_cinematic.impact_rings, {
                     x: 1026, y: 445, radius: 16, grow: (_is_kill_hit ? 9.5 : 6.8), life: 18, max_life: 18,
@@ -8368,7 +8730,9 @@ step_battle_cinematic_tick = function() {
                     _limb.intact = false;
                     variable_struct_set(_def.damaged_parts, _part, true);
                     battle_cinematic.def_expr = "CRIPPLED";
-                    battle_cinematic.def_radio_bark = "Warning! " + string_upper(_limb.name) + " destroyed!";
+                    if (!(_def[$ "pilot_is_player"] ?? false)) {
+                        battle_cinematic.def_radio_bark = "Warning! " + string_upper(_limb.name) + " destroyed!";
+                    }
                     
                     // Burst of socket explosions & sparks (clean VFX; never spawn spr_ms_* chassis sprites as debris!)
                     array_push(battle_cinematic.particles, {
@@ -8551,7 +8915,9 @@ step_battle_cinematic_tick = function() {
                     }
                 } else if (_dmg > 80) {
                     battle_cinematic.atk_expr = "CRITICAL_SUCCESS";
-                    battle_cinematic.atk_radio_bark = "Direct armor breach confirmed! Target integrity failing!";
+                    if (!(_atk[$ "pilot_is_player"] ?? false)) {
+                        battle_cinematic.atk_radio_bark = "Direct armor breach confirmed! Target integrity failing!";
+                    }
                 }
 
                 // Explosions on Defender Lead
@@ -8624,9 +8990,10 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.atk_anim_state = "hit";
                 battle_cinematic.atk_anim_timer = 0;
                 battle_cinematic.atk_expr = "TAKING_HIT";
-                battle_cinematic.atk_recoil_x = -18;
-                battle_cinematic.screen_shake = 12.0;
-                battle_cinematic.hitstop_frames = 3;
+                battle_cinematic.atk_recoil_x = -14;
+                battle_cinematic.atk_recoil_vel = -10.0;
+                battle_cinematic.screen_shake = settings_screen_shake ? 12.0 : 0.0;
+                battle_cinematic.hitstop_frames = 4;
                 battle_cinematic.hit_flash_atk = 4;
                 scr_audio_play_impact("kinetic", false);
 
@@ -8642,7 +9009,9 @@ step_battle_cinematic_tick = function() {
                     if (_cpart == "torso") {
                         trigger_unit_destruction_fx(_atk);
                         battle_cinematic.atk_expr = "CRIPPLED";
-                        battle_cinematic.atk_radio_bark = "Mayday! Reactor breach! Ejecting!";
+                        if (!(_atk[$ "pilot_is_player"] ?? false)) {
+                            battle_cinematic.atk_radio_bark = "Mayday! Reactor breach! Ejecting!";
+                        }
                         add_log("[CATASTROPHIC KILL] " + _atk.callsign + " destroyed by counter-fire!");
                     }
                 }
@@ -8910,6 +9279,16 @@ skip_battle_cinematic = function() {
     battle_cinematic.twin_recoil_y = 0.0;
     battle_cinematic.twin_muzzle_flash_timer = 0;
     battle_cinematic.clash_stance = "VOLLEY";
+    battle_cinematic.stage_zoom = 1.0;
+    battle_cinematic.atk_recoil_vel = 0.0;
+    battle_cinematic.def_recoil_vel = 0.0;
+    battle_cinematic.atk_entry_x = 0.0;
+    battle_cinematic.atk_entry_y = 0.0;
+    battle_cinematic.def_entry_x = 0.0;
+    battle_cinematic.def_entry_y = 0.0;
+    battle_cinematic.is_ace_signature = false;
+    battle_cinematic.entry_dust_puffs = [];
+    battle_cinematic.entry_afterimages = [];
     cinematic_speed_accum = 0.0;
     state = battle_cinematic.return_state;
 
@@ -9020,12 +9399,13 @@ cast_spirit_command = function(_u, _cmd_id) {
     var _sp_sx = iso_to_screen_x(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
     var _sp_sy = iso_to_screen_y(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
     add_floating_text(_sp_sx, _sp_sy - 52, "SPIRIT: " + _lbl + "!", make_color_rgb(255, 220, 90));
+    var _is_plr_sp = (_u[$ "pilot_is_player"] ?? false);
     if (_cmd_id == "VALOR") {
-        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", "FULL REACTOR OUTPUT - DON'T BLINK!", false);
+        trigger_srw_cutin(_u, "SPIRIT // VALOR 1.5x", _is_plr_sp ? "" : "FULL REACTOR OUTPUT - DON'T BLINK!", false);
     } else if (_cmd_id == "BULLSEYE") {
-        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", "TARGETING LOCKED - ZERO MISS!", false);
+        trigger_srw_cutin(_u, "SPIRIT // BULLSEYE 100%", _is_plr_sp ? "" : "TARGETING LOCKED - ZERO MISS!", false);
     } else if (_cmd_id == "MIRAGE") {
-        trigger_srw_cutin(_u, "SPIRIT // MIRAGE", "TRY HITTING MY AFTERIMAGE!", false);
+        trigger_srw_cutin(_u, "SPIRIT // MIRAGE", _is_plr_sp ? "" : "TRY HITTING MY AFTERIMAGE!", false);
     } else {
         scr_audio_play_ui("confirm");
     }
@@ -9202,6 +9582,16 @@ draw_battle_cinematic_stage = function() {
     var _shake_x = (battle_cinematic.screen_shake > 0) ? random_range(-battle_cinematic.screen_shake, battle_cinematic.screen_shake) : 0;
     var _shake_y = (battle_cinematic.screen_shake > 0) ? random_range(-battle_cinematic.screen_shake, battle_cinematic.screen_shake) : 0;
 
+    // 2D Duel-Stage Camera Zoom Transform (1.0x -> 1.45x; NEVER mutates tactical hex-grid zoom!)
+    var _prev_world_mat = matrix_get(matrix_world);
+    var _sz = clamp(variable_struct_exists(battle_cinematic, "stage_zoom") ? battle_cinematic.stage_zoom : 1.0, 1.0, 1.45);
+    var _sfx = variable_struct_exists(battle_cinematic, "stage_focus_x") ? battle_cinematic.stage_focus_x : (_gw * 0.5);
+    var _sfy = variable_struct_exists(battle_cinematic, "stage_focus_y") ? battle_cinematic.stage_focus_y : 420.0;
+    if (_sz > 1.001) {
+        var _zoom_mat = matrix_build(_sfx * (1.0 - _sz), _sfy * (1.0 - _sz), 0, 0, 0, 0, _sz, _sz, 1.0);
+        matrix_set(matrix_world, matrix_multiply(_zoom_mat, _prev_world_mat));
+    }
+
     // ---------------------------------------------------------------------
     // A. PANORAMIC ENVIRONMENTAL BACKDROP
     // ---------------------------------------------------------------------
@@ -9311,7 +9701,7 @@ draw_battle_cinematic_stage = function() {
         draw_sprite_tiled_ext(spr_snes_crt_scanline, 0, 0, _top_y, 1.0, 1.0, c_white, 0.12);
     }
 
-    // GBA-SRW Anime Horizontal Speed-Lines (Salvo / Melee Dash / Impact Momentum)
+    // 1979-Anime Diagonal & Horizontal Speed-Lines (Salvo / Melee Dash / Impact Momentum)
     if (battle_cinematic.speedlines_alpha > 0.02) {
         var _sl_col = (battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(90, 240, 255) : ((battle_cinematic.weapon_class == "MELEE") ? make_color_rgb(255, 235, 120) : make_color_rgb(255, 200, 120));
         var _sl_scroll = (current_time * 1.4) % _gw;
@@ -9319,9 +9709,10 @@ draw_battle_cinematic_stage = function() {
             var _sly = _top_y + 22 + ((_sli * 37) % max(40, (_bot_y - _top_y - 44)));
             var _slx = ((_sli * 241 + _sl_scroll) % (_gw + 260)) - 260;
             var _sllen = 110 + ((_sli * 47) % 160);
+            var _sl_dy = -14 - ((_sli mod 3) * 8);
             draw_set_alpha(battle_cinematic.speedlines_alpha * (0.28 + 0.18 * ((_sli % 3) / 2.0)));
             draw_set_color((_sli % 4 == 0) ? c_white : _sl_col);
-            draw_line_width(_slx, _sly, _slx + _sllen, _sly, (_sli % 3 == 0) ? 2.5 : 1.5);
+            draw_line_width(_slx, _sly, _slx + _sllen, _sly + _sl_dy, (_sli % 3 == 0) ? 2.5 : 1.5);
         }
         draw_set_alpha(1.0);
     }
@@ -9337,15 +9728,15 @@ draw_battle_cinematic_stage = function() {
 
     // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT)
     var _atk_dying = (battle_cinematic.atk_death_timer > 0);
-    var _ax = 340 + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x + (_atk_dying ? random_range(-5, 5) : 0);
-    var _ay = _base_ground_y + battle_cinematic.atk_recoil_y + _shake_y + (_atk_dying ? random_range(-3, 3) : 0);
+    var _ax = 340 + battle_cinematic.atk_entry_x + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x + (_atk_dying ? random_range(-5, 5) : 0);
+    var _ay = _base_ground_y + battle_cinematic.atk_entry_y + battle_cinematic.atk_recoil_y + _shake_y + (_atk_dying ? random_range(-3, 3) : 0);
     if (battle_cinematic.is_air_atk) _ay -= (65 + sin(current_time * 0.004) * 6);
     if (battle_cinematic.is_water) _ay += 12;
 
     var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
 
     // Grounded Contact Shadow beneath Attacker Lead
-    var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_ay + 2);
+    var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2);
     var _ash_rx = battle_cinematic.is_air_atk ? 44 : 56;
     var _ash_ry = battle_cinematic.is_air_atk ? 10 : 13;
     draw_set_color(_sh_col);
@@ -9355,6 +9746,33 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(110, 200, 245));
         draw_set_alpha(0.28 * battle_cinematic.atk_death_alpha);
         draw_ellipse(_ax - _ash_rx - 4, _ash_y - _ash_ry - 1, _ax + _ash_rx + 4, _ash_y + _ash_ry + 1, true);
+    }
+    draw_set_alpha(1.0);
+
+    // ADVANCED_FLIGHT Entry Choreography: 3 Translucent Afterimages & Vernier Thruster Cones
+    if (battle_cinematic.timer <= 14 && battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
+        gpu_set_blendmode(bm_add);
+        for (var _agi = 3; _agi >= 1; _agi--) {
+            draw_set_alpha(0.32 - (_agi * 0.07));
+            scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 32), _ay - (_agi * 6), 1.30, 1, "boost", -1, make_color_rgb(70, 225, 255), "front");
+        }
+        draw_set_alpha(0.80);
+        draw_set_color(make_color_rgb(90, 235, 255));
+        draw_triangle(_ax - 30, _ay - 70, _ax - 110, _ay - 62, _ax - 30, _ay - 54, false);
+        draw_set_color(c_white);
+        draw_triangle(_ax - 30, _ay - 66, _ax - 78, _ay - 62, _ax - 30, _ay - 58, false);
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1.0);
+    }
+
+    // EARLY_GROUND Cotton-Cloud Dust Puffs (Flat-Shaded 1979 Anime Puffs)
+    for (var _dpi = 0; _dpi < array_length(battle_cinematic.entry_dust_puffs); _dpi++) {
+        var _dp_d = battle_cinematic.entry_dust_puffs[_dpi];
+        draw_set_alpha(_dp_d.alpha);
+        draw_set_color(make_color_rgb(185, 178, 165));
+        draw_circle(_dp_d.x + _shake_x, _dp_d.y + _shake_y, _dp_d.r, false);
+        draw_set_color(make_color_rgb(235, 228, 215));
+        draw_circle(_dp_d.x - 2 + _shake_x, _dp_d.y - 2 + _shake_y, _dp_d.r * 0.60, false);
     }
     draw_set_alpha(1.0);
 
@@ -9376,10 +9794,11 @@ draw_battle_cinematic_stage = function() {
     }
 
     var _atk_tint_d = _atk_dying ? merge_color(_atk.image_blend, ((battle_cinematic.atk_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _atk.image_blend;
-    scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk_tint_d, "front");
+    var _atk_draw_st = (battle_cinematic.timer <= 14 && battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "boost" : battle_cinematic.atk_anim_state;
+    scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, _atk_tint_d, "front");
     if (battle_cinematic.hit_flash_atk > 0 || (_atk_dying && (battle_cinematic.atk_death_timer mod 6) < 3)) {
         gpu_set_blendmode(bm_add);
-        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, c_white, "front");
+        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, c_white, "front");
         gpu_set_blendmode(bm_normal);
     }
 
@@ -9436,15 +9855,15 @@ draw_battle_cinematic_stage = function() {
 
     // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT)
     var _def_dying = (battle_cinematic.def_death_timer > 0);
-    var _dx = 1026 + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);
-    var _dy = _base_ground_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-3, 3) : 0);
+    var _dx = 1026 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);
+    var _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-3, 3) : 0);
     if (battle_cinematic.is_air_def) _dy -= (65 + sin(current_time * 0.004 + 1.2) * 6);
     if (battle_cinematic.is_water) _dy += 12;
 
     var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
 
     // Grounded Contact Shadow beneath Defender Lead
-    var _dsh_y = battle_cinematic.is_air_def ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_dy + 2);
+    var _dsh_y = _base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2;
     var _dsh_rx = battle_cinematic.is_air_def ? 44 : 56;
     var _dsh_ry = battle_cinematic.is_air_def ? 10 : 13;
     draw_set_color(_sh_col);
@@ -9457,6 +9876,22 @@ draw_battle_cinematic_stage = function() {
     }
     draw_set_alpha(1.0);
 
+    // ADVANCED_FLIGHT Entry Choreography (Defender): 3 Translucent Afterimages & Vernier Cones
+    if (battle_cinematic.timer <= 14 && battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") {
+        gpu_set_blendmode(bm_add);
+        for (var _dgi = 3; _dgi >= 1; _dgi--) {
+            draw_set_alpha(0.32 - (_dgi * 0.07));
+            scr_draw_animated_mobile_suit(_def, _dx + (_dgi * 32), _dy - (_dgi * 6), 1.30, -1, "boost", -1, make_color_rgb(255, 165, 70), "front");
+        }
+        draw_set_alpha(0.80);
+        draw_set_color(make_color_rgb(255, 180, 80));
+        draw_triangle(_dx + 30, _dy - 70, _dx + 110, _dy - 62, _dx + 30, _dy - 54, false);
+        draw_set_color(c_white);
+        draw_triangle(_dx + 30, _dy - 66, _dx + 78, _dy - 62, _dx + 30, _dy - 58, false);
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1.0);
+    }
+
     // GBA-SRW Defender Vernier Evade Afterimage Ghost
     if (battle_cinematic.evade_ghost_timer > 0) {
         var _eg_a = (battle_cinematic.evade_ghost_timer / 22.0) * 0.48;
@@ -9468,10 +9903,11 @@ draw_battle_cinematic_stage = function() {
     }
 
     var _def_tint_d = _def_dying ? merge_color(_def.image_blend, ((battle_cinematic.def_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _def.image_blend;
-    scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, battle_cinematic.def_anim_state, _def_sub, _def_tint_d, "front");
+    var _def_draw_st = (battle_cinematic.timer <= 14 && battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "boost" : battle_cinematic.def_anim_state;
+    scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, _def_tint_d, "front");
     if (battle_cinematic.hit_flash_def > 0 || (_def_dying && (battle_cinematic.def_death_timer mod 6) < 3)) {
         gpu_set_blendmode(bm_add);
-        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, battle_cinematic.def_anim_state, _def_sub, c_white, "front");
+        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, c_white, "front");
         gpu_set_blendmode(bm_normal);
     }
 
@@ -9591,7 +10027,7 @@ draw_battle_cinematic_stage = function() {
     // --- 5. DRAW EXPLOSION & SPARK PARTICLES ---
     for (var i = 0; i < array_length(battle_cinematic.particles); i++) {
         var _pt = battle_cinematic.particles[i];
-        if (_pt.frame >= 0 && sprite_exists(_pt.sprite)) {
+        if (_pt.frame >= 0 && is_numeric(_pt.sprite) && _pt.sprite != noone && sprite_exists(_pt.sprite)) {
             draw_sprite_ext(_pt.sprite, floor(_pt.frame), _pt.x + _shake_x, _pt.y + _shake_y, _pt.scale, _pt.scale, 0, c_white, _pt.alpha);
         }
     }
@@ -9623,6 +10059,9 @@ draw_battle_cinematic_stage = function() {
         draw_set_alpha(1.0);
     }
     draw_set_halign(fa_left);
+
+    // Restore World Matrix before drawing clipped shutters, screen flash, and cockpit HUD!
+    matrix_set(matrix_world, _prev_world_mat);
 
     // ---------------------------------------------------------------------
     // C. DIEGETIC RETRO COCKPIT TELEMETRY HUD (BOTTOM LETTERBOX SHUTTER)
@@ -9696,7 +10135,7 @@ draw_battle_cinematic_stage = function() {
         var _atk_panel_w = 460;
         scr_draw_snes_panel(16, _hud_y, _atk_panel_w, _hud_h, "", -1, false, 0.04);
 
-        if (sprite_exists(battle_cinematic.atk_portrait)) {
+        if (is_numeric(battle_cinematic.atk_portrait) && battle_cinematic.atk_portrait != noone && sprite_exists(battle_cinematic.atk_portrait)) {
             draw_sprite_ext(battle_cinematic.atk_portrait, 0, 24, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
             draw_set_color(make_color_rgb(0, 200, 255));
             draw_rectangle(24, _hud_y + 10, 24 + 80, _hud_y + 10 + 80, true);
@@ -9718,8 +10157,10 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(180, 210, 240));
         draw_text_transformed(_atk_txt_x, _hud_y + 21, _atk_sub_txt, _atk_sub_sc, _atk_sub_sc, 0);
 
-        // Radio Bark Ticker (wrapped cleanly inside left panel before center telemetry box)
-        var _atk_bark_txt = "> " + chr(34) + battle_cinematic.atk_radio_bark + _cursor + chr(34);
+        // Radio Bark Ticker (Silent Protagonist suppresses spoken quotes for pilot_is_player == true)
+        var _atk_bark_txt = ((_atk[$ "pilot_is_player"] ?? false) || battle_cinematic.atk_radio_bark == "")
+            ? "> [SILENT // TELEMETRY LOCKED]"
+            : ("> " + chr(34) + battle_cinematic.atk_radio_bark + _cursor + chr(34));
         var _atk_bark_sc = 0.72;
         if (string_height_ext(_atk_bark_txt, 14, floor(_atk_txt_max_w / _atk_bark_sc)) * _atk_bark_sc > 24) {
             _atk_bark_sc = 0.62;
@@ -9752,7 +10193,7 @@ draw_battle_cinematic_stage = function() {
         var _portrait_x = _gw - 104;
         scr_draw_snes_panel(_def_px, _hud_y, _def_panel_w, _hud_h, "", -1, false, 0.04);
 
-        if (sprite_exists(battle_cinematic.def_portrait)) {
+        if (is_numeric(battle_cinematic.def_portrait) && battle_cinematic.def_portrait != noone && sprite_exists(battle_cinematic.def_portrait)) {
             draw_sprite_ext(battle_cinematic.def_portrait, 0, _portrait_x, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
             draw_set_color(make_color_rgb(255, 80, 80));
             draw_rectangle(_portrait_x, _hud_y + 10, _portrait_x + 80, _hud_y + 10 + 80, true);
@@ -9773,7 +10214,9 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(180, 210, 240));
         draw_text_ext_transformed(_def_txt_x, _hud_y + 21, _def_sub_txt, 14, floor(_def_txt_max_w / _def_sub_sc), _def_sub_sc, _def_sub_sc, 0);
 
-        var _def_bark_txt = "> " + chr(34) + battle_cinematic.def_radio_bark + _cursor + chr(34);
+        var _def_bark_txt = ((_def[$ "pilot_is_player"] ?? false) || battle_cinematic.def_radio_bark == "")
+            ? "> [SILENT // TELEMETRY LOCKED]"
+            : ("> " + chr(34) + battle_cinematic.def_radio_bark + _cursor + chr(34));
         var _def_bark_sc = 0.72;
         if (string_height_ext(_def_bark_txt, 14, floor(_def_txt_max_w / _def_bark_sc)) * _def_bark_sc > 24) {
             _def_bark_sc = 0.62;

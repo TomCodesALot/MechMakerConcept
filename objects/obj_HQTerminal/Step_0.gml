@@ -123,10 +123,12 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
-// Animated Military Adoption Trial Showcase Tick (blocks background HQ inputs while running)
-if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
-    update_military_trial_showcase();
-    exit;
+// Animated Military Adoption Trial Showcase Tick (yields cleanly if Settings/Save/VN/Title overlay is open)
+if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active()) {
+    if (!keyboard_check_pressed(vk_escape)) {
+        update_military_trial_showcase();
+        exit;
+    }
 }
 
 // Mech Builder 2.0: Live Keyboard Custom Mech Naming (blocks HQ hotkeys while typing)
@@ -479,7 +481,7 @@ if (weld_active && build_mg_stage >= 5) {
     exit;
 }
 
-// Prompt Commander to calibrate USN-X Hephaestus lineage after prologue
+// Prompt Operator to calibrate USN-X Hephaestus lineage after prologue
 if (!weld_active && !quench_active) {
     var _salv_blk = (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active);
     var _pat_blk = (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal);
@@ -513,6 +515,7 @@ var _ult_modal_open = (instance_exists(obj_GameManager) && variable_instance_exi
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
+    || (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
     || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
     || (save_modal_mode != "")
@@ -667,6 +670,14 @@ if (keyboard_check_pressed(vk_escape)) {
         patron_summons_modal = false;
         scr_audio_play_ui("select");
         _esc_handled = true;
+    } else if (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active) {
+        if (trial_showcase.stage == 4 && instance_exists(obj_GameManager)) {
+            obj_GameManager.add_funds(trial_showcase.won_flyoff ? 25000 : 15000);
+        }
+        trial_showcase.active = false;
+        scr_audio_play_ui("cancel");
+        scr_audio_play_location_bgm("hq");
+        _esc_handled = true;
     } else if (scr_research_get_system() != undefined && variable_struct_exists(scr_research_get_system(), "dossier_tech_id") && scr_research_get_system().dossier_tech_id != "") {
         scr_research_get_system().dossier_tech_id = "";
         scr_audio_play_ui("cancel");
@@ -727,6 +738,15 @@ if (keyboard_check_pressed(vk_escape)) {
             }
         }
         _esc_handled = true;
+    } else if (earth_view_mode == "STRONGHOLD") {
+        earth_view_mode = "GLOBAL";
+        scr_audio_play_ui("cancel");
+        scr_audio_play_location_bgm("hq");
+        _esc_handled = true;
+    } else if (!title_screen_active && !_evt_modal_open && !_poach_modal_open && !_ult_modal_open && !_w2_audit_open && !_w2_peace_open && !_w2_crisis_open && !_w2_raid_open && !showing_victory_modal) {
+        show_settings_modal = true;
+        scr_audio_play_ui("click");
+        _esc_handled = true;
     } else {
         active_tutorial_modal = "";
         show_turn_briefing_modal = false;
@@ -739,12 +759,11 @@ if (keyboard_check_pressed(vk_escape)) {
         combat_modal_active = false;
         order_modal_active = false;
         order_dispatch_mode = false;
-        if (earth_view_mode == "STRONGHOLD") earth_view_mode = "GLOBAL";
         scr_audio_play_ui("cancel");
     }
 }
 
-// Goal H: Universal Number Keys 1-5 for Primary Tabs, Q/E for Subtabs, and Space for Turn Advance
+// Universal Number Keys 1-6 for Primary Tabs, Q/E for Subtabs (SPACE unbound from NEXT DAY >)
 var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_active || show_commander_modal
     || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
@@ -787,7 +806,7 @@ if (!_hq_modal_blocked) {
     if (keyboard_check_pressed(ord("Q"))) {
         if (active_tab == 3) territory_sphere_tab = (territory_sphere_tab - 1 + 3) % 3;
         else if (active_tab == 1) factory_subtab = (factory_subtab - 1 + 3) % 3;
-        else if (active_tab == 0) { rd_subtab = (rd_subtab - 1 + 3) % 3; research_subtab = (research_subtab - 1 + 4) % 4; }
+        else if (active_tab == 0) rd_subtab = (rd_subtab - 1 + 3) % 3;
         else if (active_tab == 2) contracts_subtab = (contracts_subtab - 1 + 3) % 3;
         else if (active_tab == 4) flagship_subtab = (flagship_subtab - 1 + 3) % 3;
         else if (active_tab == 5) { pilot_deck_subtab = (pilot_deck_subtab - 1 + 5) % 5; pmc_callsign_edit_active = false; }
@@ -796,7 +815,7 @@ if (!_hq_modal_blocked) {
     if (keyboard_check_pressed(ord("E")) && !(active_tab == 3 && earth_view_mode == "STRONGHOLD")) {
         if (active_tab == 3) territory_sphere_tab = (territory_sphere_tab + 1) % 3;
         else if (active_tab == 1) factory_subtab = (factory_subtab + 1) % 3;
-        else if (active_tab == 0) { rd_subtab = (rd_subtab + 1) % 3; research_subtab = (research_subtab + 1) % 4; }
+        else if (active_tab == 0) rd_subtab = (rd_subtab + 1) % 3;
         else if (active_tab == 2) contracts_subtab = (contracts_subtab + 1) % 3;
         else if (active_tab == 4) flagship_subtab = (flagship_subtab + 1) % 3;
         else if (active_tab == 5) { pilot_deck_subtab = (pilot_deck_subtab + 1) % 5; pmc_callsign_edit_active = false; }
@@ -808,9 +827,6 @@ if (!_hq_modal_blocked) {
         var _hk_in_range = (!is_undefined(_sel_t_hk) && (!instance_exists(obj_GameManager) || obj_GameManager.get_hephaestus_hop_dist(_sel_t_hk.id) <= 2));
         if (!is_undefined(_sel_t_hk) && _hk_in_range && room_exists(rm_combat)) {
             if (instance_exists(obj_GameManager)) {
-                if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
-                    obj_GameManager.tutorial_step = 4;
-                }
                 obj_GameManager.active_combat_context = {
                     sector_id: _sel_t_hk.id,
                     sector_name: _sel_t_hk.name,
@@ -840,17 +856,6 @@ if (!_hq_modal_blocked) {
     // Goal G: K Hotkey to launch Apex Crisis Boss Sortie
     if (keyboard_check_pressed(ord("K"))) {
         launch_crisis_boss_sortie();
-    }
-
-    if (keyboard_check_pressed(vk_space) && !show_boot_continue_modal && !scr_vn_is_active() && !(active_tab == 3 && earth_view_mode == "STRONGHOLD") && !combat_modal_active && !debrief_modal_open && !order_modal_active && active_tutorial_modal == "" && !show_turn_briefing_modal) {
-        var _has_modal_evt = instance_exists(obj_GameManager) && (
-            (variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) ||
-            (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))
-        );
-        if (instance_exists(obj_GameManager) && !_has_modal_evt) {
-            obj_GameManager.end_turn();
-            scr_audio_play_ui("confirm");
-        }
     }
 }
 

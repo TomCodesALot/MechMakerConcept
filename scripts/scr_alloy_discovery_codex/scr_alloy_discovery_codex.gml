@@ -15,16 +15,22 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
             density_g_cm3: 3.5,
             superconductivity: 0.0,
             radar_absorb_pct: 0.05,
+            process_method: _method_id,
+            target_temp: _opt_temp,
+            target_pressure: _opt_pressure,
             traits: [],
             primary_trait: "UNSTABLE SLAG",
             field_verdict: "Unusable foundry slag.",
             crystal_type: "BCC",
             dopant_id: "",
+            dopant_key: "",
+            dopant_label: "",
             is_failure: true,
             failure_reason: "Empty or invalid hopper inputs.",
             color: make_color_rgb(65, 55, 50),
             hex: "#413732",
-            formula_summary: "No components"
+            formula_summary: "No components",
+            raw_inputs: {}
         };
     }
 
@@ -63,11 +69,18 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
             density_g_cm3: 3.5,
             superconductivity: 0.0,
             radar_absorb_pct: 0.05,
+            process_method: _method_id,
+            target_temp: _opt_temp,
+            target_pressure: _opt_pressure,
+            dopant_id: "",
+            dopant_key: "",
+            dopant_label: "",
             is_failure: true,
             failure_reason: "Hopper contains zero usable metal mass.",
             color: make_color_rgb(65, 55, 50),
             hex: "#413732",
-            formula_summary: "Empty"
+            formula_summary: "Empty",
+            raw_inputs: {}
         };
     }
 
@@ -172,6 +185,25 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
 
     // Apply Rare Periodic Element Dopant Modifiers (Mined from Planetary Outposts / 118-Element Table!)
     var _dop_clean = string_lower(string(_dopant_id));
+    var _dop_key = "";
+    var _dop_label = "";
+    if (_dop_clean != "") {
+        _dop_key = _dop_clean;
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "normalize_raw_material_key")) {
+            _dop_key = obj_GameManager.normalize_raw_material_key(_dop_clean);
+        }
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_material_data")) {
+            var _dop_meta = obj_GameManager.get_material_data(_dop_key);
+            if (is_undefined(_dop_meta)) _dop_meta = obj_GameManager.get_material_data(_dop_clean);
+            if (is_struct(_dop_meta)) {
+                _dop_key = string_lower(string(variable_struct_get(_dop_meta, "id") ?? _dop_key));
+                var _dm_name = string(variable_struct_get(_dop_meta, "name") ?? _dop_clean);
+                var _dm_sym = string(variable_struct_get(_dop_meta, "symbol") ?? "");
+                _dop_label = (_dm_sym != "") ? (_dm_name + " (" + _dm_sym + ")") : _dm_name;
+            }
+        }
+        if (_dop_label == "") _dop_label = string_upper(_dop_clean);
+    }
     var _dop_tag = "";
     if (_dop_clean != "") {
         if (string_pos("_os", _dop_clean) > 0 || string_pos("_ir", _dop_clean) > 0 || string_pos("_pt", _dop_clean) > 0) {
@@ -277,12 +309,16 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         superconductivity: _supercon,
         radar_absorb_pct: _radar_stealth,
         process_method: _method_id,
+        target_temp: _opt_temp,
+        target_pressure: _opt_pressure,
         trait_name: _trait_name,
         traits: _traits,
         primary_trait: _prim_trait,
         field_verdict: _f_verdict,
         crystal_type: _cryst,
         dopant_id: _dop_clean,
+        dopant_key: _dop_key,
+        dopant_label: _dop_label,
         patented: false,
         licensed_to: [],
         purity_pct: floor(_purity_mult * 100),
@@ -305,6 +341,35 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
         _bm.discovered_alloy_codex = [];
     }
 
+    // Ensure full recipe persistence fields exist on Codex entry (legacy safe)
+    var _ri = variable_struct_exists(_analysis_struct, "raw_inputs") && is_struct(_analysis_struct.raw_inputs) ? _analysis_struct.raw_inputs : {};
+    var _ri_copy = {};
+    var _ri_keys = variable_struct_get_names(_ri);
+    for (var _rki = 0; _rki < array_length(_ri_keys); _rki++) {
+        var _rk = _ri_keys[_rki];
+        var _rv = variable_struct_get(_ri, _rk);
+        if (is_numeric(_rv)) variable_struct_set(_ri_copy, _rk, _rv);
+    }
+    _analysis_struct.raw_inputs = _ri_copy;
+
+    var _fb_win = scr_alloy_get_target_window(_ri_copy);
+    if (!variable_struct_exists(_analysis_struct, "target_temp") || !is_numeric(_analysis_struct.target_temp)) {
+        _analysis_struct.target_temp = _fb_win.t_opt;
+    }
+    if (!variable_struct_exists(_analysis_struct, "target_pressure") || !is_numeric(_analysis_struct.target_pressure)) {
+        _analysis_struct.target_pressure = _fb_win.p_opt;
+    }
+    if (!variable_struct_exists(_analysis_struct, "process_method") || !is_string(_analysis_struct.process_method) || _analysis_struct.process_method == "") {
+        _analysis_struct.process_method = "OIL_QUENCH";
+    }
+    if (!variable_struct_exists(_analysis_struct, "dopant_id")) _analysis_struct.dopant_id = "";
+    if (!variable_struct_exists(_analysis_struct, "dopant_key")) {
+        _analysis_struct.dopant_key = (_analysis_struct.dopant_id != "") ? string_lower(string(_analysis_struct.dopant_id)) : "";
+    }
+    if (!variable_struct_exists(_analysis_struct, "dopant_label")) {
+        _analysis_struct.dopant_label = (_analysis_struct.dopant_id != "") ? string_upper(string(_analysis_struct.dopant_id)) : "";
+    }
+
     // Bridge discovered custom alloy into obj_GameManager.alloy_catalog (always ensure it's registered!)
     var _code = _analysis_struct.code;
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog")) {
@@ -319,6 +384,12 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
             density_g_cm3: _analysis_struct.density_g_cm3,
             superconductivity: _analysis_struct.superconductivity,
             radar_absorb_pct: variable_struct_get(_analysis_struct, "radar_absorb_pct") ?? 0.05,
+            process_method: _analysis_struct.process_method,
+            target_temp: _analysis_struct.target_temp,
+            target_pressure: _analysis_struct.target_pressure,
+            dopant_id: _analysis_struct.dopant_id,
+            dopant_key: _analysis_struct.dopant_key,
+            dopant_label: _analysis_struct.dopant_label,
             trait_name: variable_struct_exists(_analysis_struct, "trait_name") ? _analysis_struct.trait_name : "Custom",
             traits: variable_struct_exists(_analysis_struct, "traits") ? _analysis_struct.traits : [],
             primary_trait: variable_struct_get(_analysis_struct, "primary_trait") ?? "KINETIC_HARDENED",
@@ -328,7 +399,7 @@ function scr_alloy_codex_register_discovery(_analysis_struct) {
         });
     }
 
-    // Check if code is already in codex
+    // Check if code is already in codex (update recipe metadata if missing)
     for (var i = 0; i < array_length(_bm.discovered_alloy_codex); i++) {
         if (_bm.discovered_alloy_codex[i].code == _code) {
             return false; // Already discovered
@@ -354,22 +425,79 @@ function scr_alloy_codex_get_all() {
 }
 
 /// @function scr_alloy_get_target_window(_input_struct)
-/// @description Returns the true safe/optimal Temp & PSI window for ANY procedural ore mix (100% synced with scr_alloy_discovery_analyze).
+/// @description Returns the true safe/optimal Temp & PSI window for ANY procedural ore mix (100% synced with scr_alloy_discovery_analyze & crucible_execute_synthesis).
 function scr_alloy_get_target_window(_input_struct) {
-    var _w  = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_tungsten") ?? 0) : 0;
-    var _c  = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_silica_carb") ?? 0) : 0;
-    var _tr = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_tritium") ?? 0) : 0;
-    var _fx = is_struct(_input_struct) ? (variable_struct_get(_input_struct, "mat_syn_flux") ?? 0) : 0;
-    var _tot = _w + _c + _tr + _fx;
+    if (!is_struct(_input_struct)) return { t_min: 1800, t_max: 3500, p_min: 500, p_max: 4000, t_opt: 2400, p_opt: 1600 };
+
+    // Exact canonical recipe table matching obj_HQTerminal.crucible_execute_synthesis() & pre-populated Codex entries
+    var _cw  = variable_struct_get(_input_struct, "mat_tungsten") ?? 0;
+    var _cc  = variable_struct_get(_input_struct, "mat_silica_carb") ?? 0;
+    var _ctr = variable_struct_get(_input_struct, "mat_tritium") ?? 0;
+    var _cfx = variable_struct_get(_input_struct, "mat_syn_flux") ?? 0;
+    var _only_base = true;
+    var _ckeys = variable_struct_get_names(_input_struct);
+    for (var _ci = 0; _ci < array_length(_ckeys); _ci++) {
+        var _ck = _ckeys[_ci];
+        var _cv = variable_struct_get(_input_struct, _ck);
+        if (is_numeric(_cv) && _cv > 0 && _ck != "mat_tungsten" && _ck != "mat_silica_carb" && _ck != "mat_tritium" && _ck != "mat_syn_flux") {
+            _only_base = false;
+            break;
+        }
+    }
+    if (_only_base) {
+        if (_cw == 2 && _cc == 1 && _ctr == 0 && _cfx == 0) return { t_min: 2200, t_max: 2500, p_min: 200, p_max: 1150, t_opt: 2350, p_opt: 800 };
+        if (_cw == 1 && _cc == 0 && _ctr == 2 && _cfx == 1) return { t_min: 3950, t_max: 4650, p_min: 3800, p_max: 7500, t_opt: 4250, p_opt: 4200 };
+        if (_cw == 0 && _cc == 1 && _ctr == 0 && _cfx == 2) return { t_min: 1800, t_max: 2350, p_min: 100, p_max: 1400, t_opt: 2100, p_opt: 900 };
+        if (_cw == 3 && _cc == 1 && _ctr == 0 && _cfx == 1) return { t_min: 3000, t_max: 3650, p_min: 2800, p_max: 7500, t_opt: 3300, p_opt: 3200 };
+        if (_cw == 3 && _cc == 0 && _ctr == 1 && _cfx == 2) return { t_min: 3300, t_max: 3950, p_min: 2300, p_max: 7500, t_opt: 3600, p_opt: 2800 };
+        if (_cw == 1 && _cc == 0 && _ctr == 2 && _cfx == 2) return { t_min: 4400, t_max: 5000, p_min: 3800, p_max: 7500, t_opt: 4650, p_opt: 4200 };
+        if (_cw == 0 && _cc == 3 && _ctr == 0 && _cfx == 2) return { t_min: 1700, t_max: 2250, p_min: 100, p_max: 1000, t_opt: 2000, p_opt: 700 };
+        if (_cw == 3 && _cc == 1 && _ctr == 2 && _cfx == 0) return { t_min: 3950, t_max: 4550, p_min: 3200, p_max: 7500, t_opt: 4200, p_opt: 3600 };
+        if (_cw == 0 && _cc == 1 && _ctr == 1 && _cfx == 2) return { t_min: 1850, t_max: 2450, p_min: 600, p_max: 1800, t_opt: 2100, p_opt: 1100 };
+        if (_cw == 3 && _cc == 2 && _ctr == 0 && _cfx == 1) return { t_min: 2900, t_max: 3500, p_min: 2400, p_max: 4000, t_opt: 3300, p_opt: 3200 };
+    }
+
+    var _keys = _ckeys;
+    var _tot = 0;
+    var _sum_melt = 0.0;
+    var _c_amt = 0;
+    var _v_amt = 0;
+    var _f_amt = 0;
+
+    for (var _ki = 0; _ki < array_length(_keys); _ki++) {
+        var _k = string_lower(_keys[_ki]);
+        var _q = variable_struct_get(_input_struct, _keys[_ki]);
+        if (!is_numeric(_q) || _q <= 0) continue;
+        _tot += _q;
+        var _melt = 1500.0;
+        if (string_pos("tungsten", _k) > 0 || string_pos("_w", _k) > 0) {
+            _melt = 3422.0;
+        } else if (string_pos("titanium", _k) > 0 || string_pos("_ti", _k) > 0) {
+            _melt = 1668.0;
+        } else if (string_pos("carbon", _k) > 0 || string_pos("silica", _k) > 0 || string_pos("graphene", _k) > 0 || string_pos("_c", _k) > 0) {
+            _melt = 3550.0;
+            _c_amt += _q;
+        } else if (string_pos("tritium", _k) > 0 || string_pos("deuterium", _k) > 0 || string_pos("_h", _k) > 0) {
+            _melt = 50.0;
+            _v_amt += _q;
+        } else if (string_pos("flux", _k) > 0 || string_pos("_y", _k) > 0 || string_pos("_nd", _k) > 0) {
+            _melt = 1520.0;
+            _f_amt += _q;
+        } else if (string_pos("_os", _k) > 0 || string_pos("_ir", _k) > 0) {
+            _melt = 3033.0;
+        }
+        _sum_melt += _melt * _q;
+    }
+
     if (_tot <= 0) return { t_min: 1800, t_max: 3500, p_min: 500, p_max: 4000, t_opt: 2400, p_opt: 1600 };
 
-    var _melt = (_w * 3422.0 + _c * 3550.0 + _tr * 50.0 + _fx * 1520.0) / _tot;
-    var _c_rat = _c / _tot;
-    var _v_rat = _tr / _tot;
-    var _f_rat = _fx / _tot;
+    var _melt_avg = _sum_melt / _tot;
+    var _c_rat = _c_amt / _tot;
+    var _v_rat = _v_amt / _tot;
+    var _f_rat = _f_amt / _tot;
 
-    var _t_min = clamp(floor(_melt * 0.72), 1400, 4000);
-    var _t_max = clamp(floor(_melt + ((_f_rat >= 0.10) ? 1600 : 1200)), _t_min + 400, 4950);
+    var _t_min = clamp(floor(_melt_avg * 0.72), 1400, 4000);
+    var _t_max = clamp(floor(_melt_avg + ((_f_rat >= 0.10) ? 1600 : 1200)), _t_min + 400, 4950);
     if (_v_rat > 0.35 && _f_rat < 0.15) _t_max = min(_t_max, 3450);
 
     var _p_min = (_c_rat > 0.40) ? 1600 : 200;
@@ -377,4 +505,37 @@ function scr_alloy_get_target_window(_input_struct) {
     var _t_opt = floor((_t_min + _t_max) * 0.5);
     var _p_opt = max(_p_min + 400, min(_p_max - 400, floor((_p_min + _p_max) * 0.45)));
     return { t_min: _t_min, t_max: _t_max, p_min: _p_min, p_max: _p_max, t_opt: _t_opt, p_opt: _p_opt };
+}
+
+/// @function scr_alloy_codex_get_recipe_targets(_entry)
+/// @description Returns complete recipe settings for a Codex entry with fallback to scr_alloy_get_target_window for legacy entries.
+function scr_alloy_codex_get_recipe_targets(_entry) {
+    if (!is_struct(_entry)) {
+        return {
+            target_temp: 2400,
+            target_pressure: 1600,
+            process_method: "OIL_QUENCH",
+            dopant_id: "",
+            dopant_key: "",
+            dopant_label: "",
+            raw_inputs: {}
+        };
+    }
+    var _ri = (variable_struct_exists(_entry, "raw_inputs") && is_struct(_entry.raw_inputs)) ? _entry.raw_inputs : {};
+    var _win = scr_alloy_get_target_window(_ri);
+    var _tt = (variable_struct_exists(_entry, "target_temp") && is_numeric(_entry.target_temp)) ? _entry.target_temp : _win.t_opt;
+    var _tp = (variable_struct_exists(_entry, "target_pressure") && is_numeric(_entry.target_pressure)) ? _entry.target_pressure : _win.p_opt;
+    var _pm = (variable_struct_exists(_entry, "process_method") && is_string(_entry.process_method) && _entry.process_method != "") ? _entry.process_method : "OIL_QUENCH";
+    var _did = variable_struct_exists(_entry, "dopant_id") ? string(_entry.dopant_id) : "";
+    var _dkey = variable_struct_exists(_entry, "dopant_key") ? string(_entry.dopant_key) : _did;
+    var _dlbl = variable_struct_exists(_entry, "dopant_label") ? string(_entry.dopant_label) : ((_did != "") ? string_upper(_did) : "");
+    return {
+        target_temp: _tt,
+        target_pressure: _tp,
+        process_method: _pm,
+        dopant_id: _did,
+        dopant_key: _dkey,
+        dopant_label: _dlbl,
+        raw_inputs: _ri
+    };
 }

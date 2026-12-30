@@ -49,6 +49,9 @@ if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_t
 if (variable_instance_exists(id, "art_bug_toast_timer") && art_bug_toast_timer > 0) {
     art_bug_toast_timer--;
 }
+if (variable_instance_exists(id, "battle_menu_toast_timer") && battle_menu_toast_timer > 0) {
+    battle_menu_toast_timer--;
+}
 if (keyboard_check_pressed(vk_f8)) {
     if (variable_instance_exists(id, "trigger_art_bug_report")) {
         trigger_art_bug_report("F8 hotkey from rm_combat");
@@ -169,12 +172,17 @@ if (show_help_modal) {
 }
 if (keyboard_check_pressed(vk_f2)) {
     show_settings_modal = !show_settings_modal;
+    battle_save_modal_mode = "";
     scr_audio_play_ui("click");
     exit;
 }
 if (show_settings_modal) {
     if (keyboard_check_pressed(vk_escape)) {
-        show_settings_modal = false;
+        if (variable_instance_exists(id, "battle_save_modal_mode") && battle_save_modal_mode != "") {
+            battle_save_modal_mode = "";
+        } else {
+            show_settings_modal = false;
+        }
         scr_audio_play_ui("cancel");
     }
     exit;
@@ -182,15 +190,10 @@ if (show_settings_modal) {
 var _gui_mx = device_mouse_x_to_gui(0);
 var _gui_my = device_mouse_y_to_gui(0);
 if (state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)) {
-    if (is_flagship_siege_battle) {
-        siege_retreat_toast_timer = 150;
-        scr_audio_play_ui("cancel");
-        add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
-    } else if (room_exists(rm_hq_terminal)) {
-        if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
-        room_goto(rm_hq_terminal);
-        exit;
-    }
+    show_settings_modal = true;
+    battle_save_modal_mode = "";
+    scr_audio_play_ui("click");
+    exit;
 }
 
 // Responsive Stack Drawer Slide Animation

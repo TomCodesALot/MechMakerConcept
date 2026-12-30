@@ -309,6 +309,11 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
         _recoil_kick = 5 * _scale;
         _draw_x -= (4 * _facing) * _scale;
         _draw_angle = 2 * _facing;
+    } else if (_state == "attack_ace" || _state == "_attack_ace") {
+        _recoil_kick = 4 * _scale;
+        _draw_x += (10 * _facing) * _scale;
+        _draw_y -= 4 * _scale;
+        _draw_angle = -6 * _facing;
     } else if (_state == "walk") {
         _draw_y += sin(current_time * 0.012) * 2 * _scale;
     }
@@ -618,6 +623,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         var _prefix = _base_name_src;
         var _strip_sufs = [
             "_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor",
+            "_attack_ace", "_fire_signature",
             "_fire_chaingun", "_fire_missiles", "_fire_rifle", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire",
             "_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee",
             "_hit_kinetic", "_damage_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat", "_crippled"
@@ -631,8 +637,19 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             }
         }
 
+            // Heroic Ace Signature Attack (_attack_ace / _fire_signature -> melee/fire fallback)
+            if (_state == "attack_ace" || _state == "_attack_ace") {
+                var _ace_chain = ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"];
+                for (var _aci = 0; _aci < array_length(_ace_chain); _aci++) {
+                    var _ac_cand = asset_get_index(_prefix + _ace_chain[_aci]);
+                    if (_ac_cand != -1 && sprite_exists(_ac_cand)) {
+                        _action_spr = _ac_cand;
+                        break;
+                    }
+                }
+            }
             // Firing actions
-            if (string_pos("fire", _state) > 0) {
+            else if (string_pos("fire", _state) > 0) {
                 if (_state == "fire_chaingun") {
                     var _fc = asset_get_index(_prefix + "_fire_chaingun");
                     if (_fc != -1 && sprite_exists(_fc)) _action_spr = _fc;
@@ -759,7 +776,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             _sub = clamp(floor(_subimg_override), 0, max(0, _num_frames - 1));
         }
     } else {
-        var _frame_interval = (string_pos("fire", _state) > 0 || _state == "melee" || _state == "boost") ? 90 : 130;
+        var _frame_interval = (string_pos("fire", _state) > 0 || _state == "melee" || _state == "boost" || _state == "attack_ace" || _state == "_attack_ace") ? 90 : 130;
         _sub = floor((current_time + _seed) / _frame_interval) % _num_frames;
     }
 
@@ -800,6 +817,13 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         var _kick = (sin((_subimg_override >= 0 ? _subimg_override : current_time * 0.015) * pi * 2.0) * 0.5 + 0.5) * 6.0 * _scale;
         _draw_x -= (_kick * _facing);
         _draw_angle = ((_action_spr == -1) ? 4.5 : 1.5) * _facing;
+    } else if (_state == "attack_ace" || _state == "_attack_ace") {
+        // Heroic SRW Ace Signature lunge & raised-weapon thrust transform
+        var _ace_phase = (sin((_subimg_override >= 0 ? _subimg_override : current_time * 0.014) * pi * 2.0) * 0.5 + 0.5);
+        var _has_bespoke_ace = (_action_spr != -1 && (string_pos("_attack_ace", string_lower(sprite_get_name(_action_spr))) > 0 || string_pos("_fire_signature", string_lower(sprite_get_name(_action_spr))) > 0));
+        _draw_x += ((_has_bespoke_ace ? 6.0 : 12.0) + _ace_phase * 8.0) * _facing * _scale;
+        _draw_y -= (4.0 + _ace_phase * 3.0) * _scale;
+        _draw_angle = (_has_bespoke_ace ? -3.0 : -7.5) * _facing;
     } else if (_state == "melee") {
         // Forward lunge dash
         var _lunge = (sin((_subimg_override >= 0 ? _subimg_override : current_time * 0.012) * pi * 2.0) * 0.5 + 0.5) * 14.0 * _scale;

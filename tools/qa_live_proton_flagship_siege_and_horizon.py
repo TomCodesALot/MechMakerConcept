@@ -1064,8 +1064,9 @@ def run_live_suite():
             click_gui(win_id, geom, 683, 537, "Red Alert: [DEPLOY TO EXTERIOR HULL]", env, post_delay=2.0)
             im_map24 = capture_screenshot(win_id, "11_scen_b_map24_initial", env)
 
-            # Verify retreat lock on Map 24 (ESC + [SIEGE: NO RETREAT] button)
-            press_key(win_id, "Escape", "Map 24 ESC retreat lock check", env, post_delay=0.4)
+            # Verify Battle [MENU] via ESC + retreat lock on Map 24 (close [MENU] with 2nd ESC, then click [SIEGE: NO RETREAT])
+            press_key(win_id, "Escape", "Map 24 ESC opens Battle [MENU]", env, post_delay=0.4)
+            press_key(win_id, "Escape", "Map 24 2nd ESC closes Battle [MENU]", env, post_delay=0.4)
             click_gui(win_id, geom, 1157, 24, "Map 24 [SIEGE: NO RETREAT] button", env, post_delay=0.5)
             im_lock = capture_screenshot(win_id, "12_scen_b_map24_retreat_locked", env)
             assert not has_red_alert_modal(im_lock, geom), "Map 24 incorrectly retreated back to HQ!"

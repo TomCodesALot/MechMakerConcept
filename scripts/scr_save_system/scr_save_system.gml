@@ -52,6 +52,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 foundry_variants: (variable_instance_exists(obj_GameManager, "foundry_variants") ? obj_GameManager.foundry_variants : []),
                 certified_blueprints: (variable_instance_exists(obj_GameManager, "certified_blueprints") ? obj_GameManager.certified_blueprints : []),
                 foundry_batch_queue: (variable_instance_exists(obj_GameManager, "foundry_batch_queue") ? obj_GameManager.foundry_batch_queue : []),
+                fab_bays_used: (variable_instance_exists(obj_GameManager, "fab_bays_used") ? obj_GameManager.fab_bays_used : 0),
                 has_seen_syndicate_standdown: (variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") ? obj_GameManager.has_seen_syndicate_standdown : false),
                 has_seen_ep01: (variable_instance_exists(obj_GameManager, "has_seen_ep01") ? obj_GameManager.has_seen_ep01 : false),
                 has_seen_cabin_intro: (variable_instance_exists(obj_GameManager, "has_seen_cabin_intro") ? obj_GameManager.has_seen_cabin_intro : false),
@@ -218,7 +219,9 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 discovered_master_alloys: (variable_instance_exists(obj_HQTerminal, "discovered_master_alloys") ? obj_HQTerminal.discovered_master_alloys : {}),
                 squad_slot_roles: obj_HQTerminal.squad_slot_roles,
                 campaign_victory_shown: obj_HQTerminal.campaign_victory_shown,
-                campaign_endless_mode: obj_HQTerminal.campaign_endless_mode
+                campaign_endless_mode: obj_HQTerminal.campaign_endless_mode,
+                patron_summons_modal: (variable_instance_exists(obj_HQTerminal, "patron_summons_modal") ? bool(obj_HQTerminal.patron_summons_modal) : false),
+                salvager_intro_active: (variable_instance_exists(obj_HQTerminal, "salvager_intro_active") ? bool(obj_HQTerminal.salvager_intro_active) : false)
             };
         }
 
@@ -323,7 +326,82 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_gs, "unlocked_foreign_chassis") && is_struct(_gs.unlocked_foreign_chassis)) obj_GameManager.unlocked_foreign_chassis = _gs.unlocked_foreign_chassis;
             if (variable_struct_exists(_gs, "foundry_variants") && is_array(_gs.foundry_variants)) obj_GameManager.foundry_variants = _gs.foundry_variants;
             if (variable_struct_exists(_gs, "certified_blueprints") && is_array(_gs.certified_blueprints)) obj_GameManager.certified_blueprints = _gs.certified_blueprints;
+            else obj_GameManager.certified_blueprints = [];
             if (variable_struct_exists(_gs, "foundry_batch_queue") && is_array(_gs.foundry_batch_queue)) obj_GameManager.foundry_batch_queue = _gs.foundry_batch_queue;
+            else obj_GameManager.foundry_batch_queue = [];
+            if (variable_struct_exists(_gs, "fab_bays_used") && is_numeric(_gs.fab_bays_used)) obj_GameManager.fab_bays_used = _gs.fab_bays_used;
+            else obj_GameManager.fab_bays_used = 0;
+
+            // Backwards-compatible normalization for Fix 3, 6, 12, 14 fields
+            if (is_struct(obj_GameManager.inventory) && variable_struct_exists(obj_GameManager.inventory, "raw_materials") && is_struct(obj_GameManager.inventory.raw_materials)) {
+                var _rm_load = obj_GameManager.inventory.raw_materials;
+                var _rm_keys = variable_struct_get_names(_rm_load);
+                if (variable_instance_exists(obj_GameManager, "normalize_raw_material_key")) {
+                    for (var _rmi = 0; _rmi < array_length(_rm_keys); _rmi++) {
+                        var _ok = _rm_keys[_rmi];
+                        var _nk = obj_GameManager.normalize_raw_material_key(_ok);
+                        var _ov = variable_struct_get(_rm_load, _ok);
+                        if (_nk != _ok && is_numeric(_ov)) {
+                            var _prev_nv = variable_struct_exists(_rm_load, _nk) ? (variable_struct_get(_rm_load, _nk) ?? 0) : 0;
+                            variable_struct_set(_rm_load, _nk, max(0, _prev_nv + _ov));
+                            variable_struct_remove(_rm_load, _ok);
+                        }
+                    }
+                }
+            }
+            if (is_struct(obj_GameManager.inventory) && variable_struct_exists(obj_GameManager.inventory, "deployable_mechs") && is_array(obj_GameManager.inventory.deployable_mechs)) {
+                for (var _dmi = 0; _dmi < array_length(obj_GameManager.inventory.deployable_mechs); _dmi++) {
+                    var _dm_l = obj_GameManager.inventory.deployable_mechs[_dmi];
+                    if (is_struct(_dm_l)) {
+                        if (variable_instance_exists(obj_GameManager, "ensure_suit_exclusivity_fields")) {
+                            obj_GameManager.ensure_suit_exclusivity_fields(_dm_l, false);
+                        } else {
+                            if (!variable_struct_exists(_dm_l, "is_starter_frame")) _dm_l.is_starter_frame = ((variable_struct_get(_dm_l, "id") ?? "") == "ms_salvager_starter_01");
+                            if (!variable_struct_exists(_dm_l, "exclusive_faction_id")) _dm_l.exclusive_faction_id = "";
+                            if (!variable_struct_exists(_dm_l, "exclusivity_turns_left")) _dm_l.exclusivity_turns_left = 0;
+                        }
+                    }
+                }
+            }
+            if (is_array(obj_GameManager.certified_blueprints)) {
+                for (var _cbi = 0; _cbi < array_length(obj_GameManager.certified_blueprints); _cbi++) {
+                    var _cb_l = obj_GameManager.certified_blueprints[_cbi];
+                    if (is_struct(_cb_l)) {
+                        if (variable_instance_exists(obj_GameManager, "ensure_suit_exclusivity_fields")) {
+                            obj_GameManager.ensure_suit_exclusivity_fields(_cb_l, true);
+                        } else {
+                            if (!variable_struct_exists(_cb_l, "exclusive_faction_id")) _cb_l.exclusive_faction_id = "";
+                            if (!variable_struct_exists(_cb_l, "exclusivity_turns_left")) _cb_l.exclusivity_turns_left = 0;
+                        }
+                    }
+                }
+            }
+            if (is_array(obj_GameManager.foundry_batch_queue)) {
+                for (var _fqi = 0; _fqi < array_length(obj_GameManager.foundry_batch_queue); _fqi++) {
+                    var _fq_l = obj_GameManager.foundry_batch_queue[_fqi];
+                    if (is_struct(_fq_l)) {
+                        if (!variable_struct_exists(_fq_l, "order_type")) _fq_l.order_type = variable_struct_exists(_fq_l, "faction_id") ? "CONTRACT_ORDER" : "FOUNDRY_BATCH";
+                        if (!variable_struct_exists(_fq_l, "mode")) _fq_l.mode = "MASS_PROD";
+                        if (!variable_struct_exists(_fq_l, "bay_slots_used")) _fq_l.bay_slots_used = (_fq_l.order_type == "CONTRACT_ORDER") ? 1 : 0;
+                        if (!variable_struct_exists(_fq_l, "units_remaining")) _fq_l.units_remaining = 0;
+                        if (!variable_struct_exists(_fq_l, "units_per_turn")) _fq_l.units_per_turn = 1;
+                    }
+                }
+            }
+            if (variable_instance_exists(obj_GameManager, "recompute_fab_bays_used")) {
+                obj_GameManager.recompute_fab_bays_used();
+            }
+            if (is_struct(obj_GameManager.research_system)) {
+                if (!variable_struct_exists(obj_GameManager.research_system, "unlocked_techs") || !is_struct(obj_GameManager.research_system.unlocked_techs)) {
+                    obj_GameManager.research_system.unlocked_techs = {};
+                }
+                if (!variable_struct_exists(obj_GameManager.research_system, "abandoned_techs") || !is_struct(obj_GameManager.research_system.abandoned_techs)) {
+                    obj_GameManager.research_system.abandoned_techs = {};
+                }
+                if (!variable_struct_exists(obj_GameManager.research_system, "eureka_boosts") || !is_struct(obj_GameManager.research_system.eureka_boosts)) {
+                    obj_GameManager.research_system.eureka_boosts = {};
+                }
+            }
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (variable_struct_exists(_gs, "has_completed_dossier")) obj_GameManager.has_completed_dossier = _gs.has_completed_dossier;
             if (variable_struct_exists(_gs, "has_seen_ep01")) obj_GameManager.has_seen_ep01 = bool(_gs.has_seen_ep01);
@@ -748,23 +826,38 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_bs, "masterwork_inventory")) obj_BlueprintManager.masterwork_inventory = _bs.masterwork_inventory;
             if (variable_struct_exists(_bs, "discovered_alloy_codex") && is_array(_bs.discovered_alloy_codex)) {
                 obj_BlueprintManager.discovered_alloy_codex = _bs.discovered_alloy_codex;
-                if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog")) {
-                    for (var ca = 0; ca < array_length(_bs.discovered_alloy_codex); ca++) {
-                        var _ce = _bs.discovered_alloy_codex[ca];
-                        if (is_struct(_ce) && variable_struct_exists(_ce, "code")) {
-                            variable_struct_set(obj_GameManager.alloy_catalog, _ce.code, {
-                                id: _ce.code, name: _ce.name, color: _ce.color, hex: _ce.hex, tier: _ce.tier,
-                                armor_hp: _ce.armor_hp, thermal_rate: _ce.thermal_rate, density_g_cm3: _ce.density_g_cm3,
-                                superconductivity: _ce.superconductivity,
-                                radar_absorb_pct: variable_struct_get(_ce, "radar_absorb_pct") ?? 0.05,
-                                trait_name: variable_struct_exists(_ce, "trait_name") ? _ce.trait_name : "Custom",
-                                traits: (variable_struct_exists(_ce, "traits") && is_array(_ce.traits)) ? _ce.traits : [],
-                                primary_trait: variable_struct_get(_ce, "primary_trait") ?? "KINETIC_HARDENED",
-                                field_verdict: variable_struct_get(_ce, "field_verdict") ?? "Custom sintered alloy.",
-                                patented: variable_struct_get(_ce, "patented") ?? false,
-                                is_custom: true
-                            });
-                        }
+                for (var ca = 0; ca < array_length(_bs.discovered_alloy_codex); ca++) {
+                    var _ce = _bs.discovered_alloy_codex[ca];
+                    if (is_struct(_ce)) {
+                        var _ce_ri = (variable_struct_exists(_ce, "raw_inputs") && is_struct(_ce.raw_inputs)) ? _ce.raw_inputs : {};
+                        _ce.raw_inputs = _ce_ri;
+                        var _ce_win = scr_alloy_get_target_window(_ce_ri);
+                        if (!variable_struct_exists(_ce, "target_temp") || !is_numeric(_ce.target_temp)) _ce.target_temp = _ce_win.t_opt;
+                        if (!variable_struct_exists(_ce, "target_pressure") || !is_numeric(_ce.target_pressure)) _ce.target_pressure = _ce_win.p_opt;
+                        if (!variable_struct_exists(_ce, "process_method") || !is_string(_ce.process_method) || _ce.process_method == "") _ce.process_method = "OIL_QUENCH";
+                        if (!variable_struct_exists(_ce, "dopant_id")) _ce.dopant_id = "";
+                        if (!variable_struct_exists(_ce, "dopant_key")) _ce.dopant_key = (_ce.dopant_id != "") ? string_lower(string(_ce.dopant_id)) : "";
+                        if (!variable_struct_exists(_ce, "dopant_label")) _ce.dopant_label = (_ce.dopant_id != "") ? string_upper(string(_ce.dopant_id)) : "";
+                    }
+                    if (is_struct(_ce) && variable_struct_exists(_ce, "code") && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "alloy_catalog")) {
+                        variable_struct_set(obj_GameManager.alloy_catalog, _ce.code, {
+                            id: _ce.code, name: _ce.name, color: _ce.color, hex: _ce.hex, tier: _ce.tier,
+                            armor_hp: _ce.armor_hp, thermal_rate: _ce.thermal_rate, density_g_cm3: _ce.density_g_cm3,
+                            superconductivity: _ce.superconductivity,
+                            radar_absorb_pct: variable_struct_get(_ce, "radar_absorb_pct") ?? 0.05,
+                            process_method: _ce.process_method,
+                            target_temp: _ce.target_temp,
+                            target_pressure: _ce.target_pressure,
+                            dopant_id: _ce.dopant_id,
+                            dopant_key: _ce.dopant_key,
+                            dopant_label: _ce.dopant_label,
+                            trait_name: variable_struct_exists(_ce, "trait_name") ? _ce.trait_name : "Custom",
+                            traits: (variable_struct_exists(_ce, "traits") && is_array(_ce.traits)) ? _ce.traits : [],
+                            primary_trait: variable_struct_get(_ce, "primary_trait") ?? "KINETIC_HARDENED",
+                            field_verdict: variable_struct_get(_ce, "field_verdict") ?? "Custom sintered alloy.",
+                            patented: variable_struct_get(_ce, "patented") ?? false,
+                            is_custom: true
+                        });
                     }
                 }
             }
@@ -783,9 +876,15 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 else obj_HQTerminal.campaign_victory_shown = false;
                 if (variable_struct_exists(_hs, "campaign_endless_mode")) obj_HQTerminal.campaign_endless_mode = _hs.campaign_endless_mode;
                 else obj_HQTerminal.campaign_endless_mode = false;
+                if (variable_struct_exists(_hs, "patron_summons_modal")) obj_HQTerminal.patron_summons_modal = bool(_hs.patron_summons_modal);
+                else obj_HQTerminal.patron_summons_modal = false;
+                if (variable_struct_exists(_hs, "salvager_intro_active")) obj_HQTerminal.salvager_intro_active = bool(_hs.salvager_intro_active);
+                else obj_HQTerminal.salvager_intro_active = false;
             } else {
                 obj_HQTerminal.campaign_victory_shown = false;
                 obj_HQTerminal.campaign_endless_mode = false;
+                obj_HQTerminal.patron_summons_modal = false;
+                obj_HQTerminal.salvager_intro_active = false;
             }
             if (instance_exists(obj_GameManager)) {
                 if (obj_HQTerminal.campaign_victory_shown) obj_GameManager.campaign_victory_shown = true;

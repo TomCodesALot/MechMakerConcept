@@ -160,7 +160,7 @@ def main():
     if not hk_guard_m or "stronghold_defeat_modal_open" not in hk_guard_m.group(1) or "debrief_modal_open" not in hk_guard_m.group(1):
         errors.append("obj_HQTerminal/Step_0.gml: _hq_modal_blocked must include stronghold_defeat_modal_open and debrief_modal_open")
 
-    esc_blk_m = re.search(r'if\s*\(keyboard_check_pressed\(vk_escape\)\)\s*\{(.*?)\n\}', hq_step, re.DOTALL)
+    esc_blk_m = re.search(r'var\s+_esc_handled\s*=\s*false;\s*if\s*\(keyboard_check_pressed\(vk_escape\)\)\s*\{(.*?)\n\}', hq_step, re.DOTALL)
     if not esc_blk_m or "stronghold_defeat_modal_open" not in esc_blk_m.group(1) or "debrief_modal_open" not in esc_blk_m.group(1):
         errors.append("obj_HQTerminal/Step_0.gml: [ESC] handler must cover stronghold_defeat_modal_open and debrief_modal_open")
     print("  [OK] stronghold_defeat_modal_open & debrief_modal_open Draw/Step/ESC guards verified")

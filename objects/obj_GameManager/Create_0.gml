@@ -365,13 +365,41 @@ generate_command_card = function(_slot_type) {
         };
     } else if (_slot_type == "MECH_ORDER") {
         var _facs = [
-            { id: "faction_a", name: "Terran Coalition",   req: "HEAVY",  req_lbl: "Heavy Frame (Armor 140+)" },
-            { id: "faction_b", name: "Outer Colony",       req: "FAST",   req_lbl: "Fast Interceptor (Spd 55+)" },
-            { id: "faction_c", name: "Rim-Syndicate",      req: "ANY_B",  req_lbl: "Any Built Mobile Suit" },
+            { id: "faction_a", name: "Terran Coalition",   req: "HEAVY",   req_lbl: "Heavy Frame (Armor 140+)" },
+            { id: "faction_b", name: "Outer Colony",       req: "FAST",    req_lbl: "Fast Interceptor (Spd 55+)" },
+            { id: "faction_c", name: "Rim-Syndicate",      req: "ANY_B",   req_lbl: "Any Built Mobile Suit" },
             { id: "faction_d", name: "Apex Zaibatsu",      req: "GRADE_A", req_lbl: "Quality B/A/S Frame" }
         ];
-        var _fp = _facs[irandom(array_length(_facs) - 1)];
         var _pay = 65000 + _cur_era * 20000;
+        var _eligible = [];
+        for (var _fi = 0; _fi < array_length(_facs); _fi++) {
+            var _cand = _facs[_fi];
+            var _cfid = _cand.id;
+            var _skip = false;
+            if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _cfid)) {
+                var _mp = variable_struct_get(obj_FactionManager.mass_production_contracts, _cfid);
+                if (is_struct(_mp)) {
+                    if (variable_struct_get(_mp, "replaced") ?? false) _skip = true;
+                    if ((variable_struct_get(_mp, "adoption_cooldown_turns") ?? 0) > 0) _skip = true;
+                    var _ftreas = variable_struct_get(_mp, "treasury_cr");
+                    if (is_numeric(_ftreas) && _ftreas < _pay) _skip = true;
+                }
+            }
+            if (!_skip && is_array(command_feed)) {
+                for (var _cfi = 0; _cfi < array_length(command_feed); _cfi++) {
+                    var _ec = command_feed[_cfi];
+                    if (is_struct(_ec) && (variable_struct_get(_ec, "type") ?? "") == "MECH_ORDER" && !(variable_struct_get(_ec, "completed") ?? false) && (variable_struct_get(_ec, "faction_id") ?? "") == _cfid) {
+                        _skip = true;
+                        break;
+                    }
+                }
+            }
+            if (!_skip) array_push(_eligible, _cand);
+        }
+        if (array_length(_eligible) == 0) {
+            return generate_command_card(choose("FLASHPOINT", "SORTIE"));
+        }
+        var _fp = _eligible[irandom(array_length(_eligible) - 1)];
         return {
             type: "MECH_ORDER",
             title: "MECH ORDER: " + _fp.name,
@@ -438,9 +466,12 @@ find_matching_order_mech = function(_order) {
     var _dml = inventory.deployable_mechs;
     // Never sacrifice the player's sole remaining mech!
     if (array_length(_dml) <= 1) return -1;
+    var _ord_fid = string(variable_struct_get(_order, "faction_id") ?? "");
     for (var i = array_length(_dml) - 1; i >= 0; i--) {
         var _m = _dml[i];
         if (!is_struct(_m)) continue;
+        if ((variable_struct_get(_m, "is_starter_frame") ?? false) || (variable_struct_get(_m, "id") ?? "") == "ms_salvager_starter_01") continue;
+        if (_ord_fid != "" && is_suit_locked_for_faction(_m, _ord_fid)) continue;
         var _arm = variable_struct_get(_m, "armor_rating") ?? 100;
         var _spd = variable_struct_get(_m, "speed") ?? 50;
         var _grd = string_upper(string(variable_struct_get(_m, "quality_grade") ?? "C"));
@@ -470,6 +501,7 @@ deliver_command_mech_order = function(_card_idx) {
     }
     if (array_length(_new_si) == 0 && array_length(inventory.deployable_mechs) > 0) array_push(_new_si, 0);
     selected_sortie_indices = _new_si;
+    sync_sortie_ids();
 
     var _order_pay = round(_c.reward_cr * get_difficulty_profile().payout_mult);
     add_funds(_order_pay);
@@ -632,7 +664,8 @@ has_seen_cabin_intro = false;
 foundry_lineage = 0; // 0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector
 has_calibrated_foundry = false;
 foundry_variants = []; // Saved custom blueprint variants inheriting from foundry_lineage
-foundry_batch_queue = []; // F3: Up to 3 queued variant chassis stamps
+foundry_batch_queue = []; // F3 + Hephaestus Fab Bay production orders queue
+fab_bays_used = 0;
 
 // Phase E3: Daily Rotating Custom-Alloy Faction Bounty
 rotate_alloy_bounty = function(_turn_num) {
@@ -687,7 +720,7 @@ commander_backgrounds = {
     bg_terran_officer: {
         id: "bg_terran_officer",
         title: "Ex-Terran Coalition Officer",
-        default_name: "Cmdr. Alexei Kane",
+        default_name: "Alexei Kane",
         default_callsign: "VANGUARD",
         portrait_asset: spr_portrait_commander_male,
         faction_standings: { faction_a: 15, faction_b: -10, faction_c: -5 },
@@ -759,9 +792,9 @@ player_commander = {
     background_id: "bg_terran_officer",
     background_title: "Ex-Terran Coalition Officer",
     callsign: "VANGUARD",
-    name: "Cmdr. Alexei Kane",
+    name: "Operator",
     portrait_asset: spr_portrait_commander_silhouette,
-    rank: "Commander",
+    rank: "Operator",
     pmc_name: "Iron Ridge Dynamics",
     flagship_name: "Pre-War Dreadnought Hephaestus",
     trait: "Artillery Spotter",
@@ -777,8 +810,8 @@ player_commander = {
 
 build_player_commander_roster_entry = function() {
     var _pc = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? player_commander : {};
-    var _cname = variable_struct_get(_pc, "name") ?? "Cmdr. Alexei Kane";
-    var _ccall = variable_struct_get(_pc, "callsign") ?? "COMMANDER";
+    var _cname = variable_struct_get(_pc, "name") ?? "Operator";
+    var _ccall = variable_struct_get(_pc, "callsign") ?? "VANGUARD";
     var _cport = variable_struct_get(_pc, "portrait_asset") ?? spr_portrait_commander_silhouette;
     if (!is_numeric(_cport) || !sprite_exists(_cport)) _cport = spr_portrait_commander_silhouette;
     var _cstats = variable_struct_get(_pc, "stats");
@@ -796,7 +829,7 @@ build_player_commander_roster_entry = function() {
         name: _cname,
         callsign: _ccall,
         portrait: _cport,
-        rank: "Commander",
+        rank: "Operator",
         rank_idx: 2,
         level: 1,
         unspent_stat_points: 0,
@@ -846,7 +879,7 @@ sync_commander_roster_entry = function() {
         _cur.name = _fresh.name;
         _cur.callsign = _fresh.callsign;
         _cur.portrait = _fresh.portrait;
-        _cur.rank = "Commander";
+        _cur.rank = "Operator";
         _cur.rank_idx = 2;
         _cur.combat_stat = _fresh.combat_stat;
         _cur.tactics_stat = _fresh.tactics_stat;
@@ -904,7 +937,6 @@ apply_commander_background = function(_bg_id, _custom_name, _custom_callsign, _c
     has_completed_dossier = true;
     has_completed_intro = false;
     prologue_active = true;
-    advance_tutorial_step();
     
     // Configure Prologue Combat Context
     active_combat_context = {
@@ -1007,7 +1039,6 @@ apply_salvager_origin = function(_past_idx, _rig_idx, _code_idx, _beacon_idx, _p
     has_completed_dossier = true;
     has_completed_intro = false;
     prologue_active = true;
-    advance_tutorial_step();
     
     active_combat_context = {
         is_prologue: true,
@@ -1063,18 +1094,22 @@ set_foundry_lineage = function(_lineage_idx) {
 
 has_completed_intro = false;
 
-// 3e. Operation Groundwork: 5-Step PMC Onboarding Tutorial Cadre (Doc 50)
+// 3e. Operation Groundwork: 4-Step Guided Forge Onboarding Cadre
 has_completed_tutorial = false;
-tutorial_step = 0; // 0: Briefing/Dossier, 1: Crucible Sintering, 2: Assembly Bay, 3: War Room Logistics, 4: Tactical Combat Sortie, 5: Commission Confirmed
+tutorial_step = 0; // 0: Pre-Pirate Boarding Defense, 1: Mine Ore, 2: Forge Alloy, 3: Build Mech in Hangar, 4: Submit New Suit to Faction Trial, >= 5: Complete
 tutorial_active = true;
 
-advance_tutorial_step = function() {
-    tutorial_step += 1;
+advance_tutorial_step = function(_target_step = -1) {
+    if (_target_step >= 0) {
+        tutorial_step = max(tutorial_step, _target_step);
+    } else {
+        tutorial_step += 1;
+    }
     if (tutorial_step >= 5) {
         has_completed_tutorial = true;
         tutorial_active = false;
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("* CADRE COMMISSION CONFIRMED! ALL COMMAND DECKS UNLOCKED *", make_color_rgb(60, 240, 140));
+            obj_HQTerminal.show_toast("* FORGE OS COMMISSION CONFIRMED! ALL COMMAND DECKS UNLOCKED *", make_color_rgb(60, 240, 140));
         }
         scr_audio_play_ui("confirm");
     } else {
@@ -1091,46 +1126,34 @@ skip_tutorial = function() {
     has_completed_tutorial = true;
     tutorial_active = false;
     sync_commander_roster_entry();
-    // Guarantee at least 1 starter Mobile Suit if player skipped during True Zero-to-Hero!
     if (variable_struct_exists(inventory, "deployable_mechs") && array_length(inventory.deployable_mechs) == 0) {
         array_push(inventory.deployable_mechs, {
-            id: "ms_salvager_starter_01",
-            blueprint_id: "bp_ms_aegis_visor_01",
-            callsign: "HEPHAESTUS-01",
-            name: "MS-01 Hephaestus Prototype",
-            class: "Medium Tactical",
-            chassis_type: "pmc_aegis_visor",
-            chassis_id: "pmc_aegis_visor",
-            mech_type: "pmc_aegis_visor",
-            lineage_idx: 0,
-            sprite_asset: spr_ms_pmc_aegis_visor,
-            alloy_id: "alloy_vanguard_comp",
-            alloy_name: "Vanguard Composite",
-            quality_grade: "B",
-            locked_grade: "B",
-            spec_type: "PROTOTYPE",
-            propulsion_id: "prop_std_biped",
-            assigned_pilot: "Commander",
-            status: "READY",
-            current_condition_pct: 1.0,
-            max_hp: 760, cur_hp: 760,
-            armor_rating: 860,
-            power_output: 14,
-            speed: 55,
-            speed_rating: 55,
-            weapon_damage: 120,
-            max_ap: 8,
-            combat_rating: 310,
+            id: "ms_salvager_starter_01", blueprint_id: "bp_ms_aegis_visor_01",
+            callsign: "HEPHAESTUS-01", name: "MS-01 Hephaestus Prototype", class: "Medium Tactical",
+            chassis_type: "pmc_aegis_visor", chassis_id: "pmc_aegis_visor", mech_type: "pmc_aegis_visor",
+            lineage_idx: 0, sprite_asset: spr_ms_pmc_aegis_visor,
+            alloy_id: "alloy_vanguard_comp", alloy_name: "Vanguard Composite",
+            quality_grade: "B", locked_grade: "B", spec_type: "PROTOTYPE",
+            is_starter_frame: true, exclusive_faction_id: "", exclusivity_turns_left: 0,
+            propulsion_id: "prop_std_biped", assigned_pilot: "Operator", status: "READY",
+            current_condition_pct: 1.0, max_hp: 760, cur_hp: 760, armor_rating: 860,
+            power_output: 14, speed: 55, speed_rating: 55, weapon_damage: 120, max_ap: 8, combat_rating: 310,
             weapons: ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"],
             part_composition: {
                 head: { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock" },
                 core: { id: "tr_aegis_03", name: "TR-03 Aegis Balanced Core" },
                 weapon: { id: "wp_starter_mg_90", name: "90mm Machine Gun", damage: 80 }
             },
-            pilot_name: "Commander",
-            custom_paint_color: c_white,
-            kills: 0, sorties_survived: 0
+            pilot_name: "Operator", custom_paint_color: c_white, kills: 0, sorties_survived: 0
         });
+        sync_sortie_ids();
+    } else if (variable_struct_exists(inventory, "deployable_mechs")) {
+        for (var _smi = 0; _smi < array_length(inventory.deployable_mechs); _smi++) {
+            var _sm = inventory.deployable_mechs[_smi];
+            if (is_struct(_sm) && (variable_struct_get(_sm, "id") ?? "") == "ms_salvager_starter_01") {
+                _sm.is_starter_frame = true;
+            }
+        }
         sync_sortie_ids();
     }
     if (instance_exists(obj_HQTerminal)) {
@@ -3071,7 +3094,7 @@ facilities = {
 for (var _init_pi = 0; _init_pi < array_length(facilities.roster_pilots); _init_pi++) {
     scr_pilot_ensure_stats(facilities.roster_pilots[_init_pi]);
     if (variable_struct_get(facilities.roster_pilots[_init_pi], "is_player_commander") ?? false) {
-        facilities.roster_pilots[_init_pi].rank = "Commander";
+        facilities.roster_pilots[_init_pi].rank = "Operator";
         facilities.roster_pilots[_init_pi].rank_idx = 2;
     }
 }
@@ -3764,6 +3787,12 @@ end_turn = function() {
     }
     if (variable_instance_exists(id, "drain_foundry_batch_queue")) {
         drain_foundry_batch_queue();
+    }
+    if (variable_instance_exists(id, "process_fab_contract_queue_turn")) {
+        process_fab_contract_queue_turn();
+    }
+    if (variable_instance_exists(id, "tick_exclusivity_lockouts")) {
+        tick_exclusivity_lockouts();
     }
 
     // Emergency Reserve Frame fallback so permadeath never soft-locks the campaign
@@ -4982,7 +5011,7 @@ resume_sandbox = function() {
             obj_HQTerminal.campaign_victory_shown = true;
             obj_HQTerminal.campaign_endless_mode = true;
         }
-        obj_HQTerminal.show_toast("SANDBOX RESUMED: Commander returned to active strategic operations!", c_lime);
+        obj_HQTerminal.show_toast("SANDBOX RESUMED: Returned to active strategic operations!", c_lime);
     }
 };
 
@@ -5241,14 +5270,337 @@ fabricate_foundry_variant = function(_variant_idx, _batch_count = 1) {
     return true;
 };
 
-// F3: Foundry Batch Production Queue (up to 3 consecutive variant stamps)
+// F3: Foundry Batch Production Queue & Hephaestus Fabrication Bays (Fixes 12, 13, 14)
+get_fab_bays_max = function() {
+    var _tier = (variable_instance_exists(id, "flagship") && is_struct(flagship) && variable_struct_exists(flagship, "upgrades"))
+        ? max(1, variable_struct_get(flagship.upgrades, "fabrication_tier") ?? 1)
+        : 1;
+    var _res_bon = floor(scr_research_get_bonus("fab_bays_bonus"));
+    return max(1, _tier + _res_bon);
+};
+
+recompute_fab_bays_used = function() {
+    var _used = 0;
+    if (variable_instance_exists(id, "foundry_batch_queue") && is_array(foundry_batch_queue)) {
+        for (var _qi = 0; _qi < array_length(foundry_batch_queue); _qi++) {
+            var _q = foundry_batch_queue[_qi];
+            if (!is_struct(_q)) continue;
+            var _otype = variable_struct_get(_q, "order_type") ?? "FOUNDRY_BATCH";
+            var _bays = variable_struct_get(_q, "bay_slots_used") ?? 0;
+            if (_otype == "CONTRACT_ORDER" && _bays <= 0) _bays = 1;
+            _used += max(0, _bays);
+        }
+    }
+    fab_bays_used = _used;
+    return _used;
+};
+
+get_fab_bays_status = function() {
+    var _used = recompute_fab_bays_used();
+    var _max = get_fab_bays_max();
+    var _orders = [];
+    if (variable_instance_exists(id, "foundry_batch_queue") && is_array(foundry_batch_queue)) {
+        for (var _qi = 0; _qi < array_length(foundry_batch_queue); _qi++) {
+            var _q = foundry_batch_queue[_qi];
+            if (is_struct(_q) && (variable_struct_get(_q, "order_type") ?? "") == "CONTRACT_ORDER") {
+                array_push(_orders, _q);
+            }
+        }
+    }
+    return {
+        used: _used,
+        max: _max,
+        free: max(0, _max - _used),
+        queue_count: is_array(foundry_batch_queue) ? array_length(foundry_batch_queue) : 0,
+        batch_rate_bonus: floor(scr_research_get_bonus("fab_batch_rate_bonus")),
+        quality_bonus: floor(scr_research_get_bonus("fab_quality_bonus")),
+        orders: _orders
+    };
+};
+
+can_allocate_fab_bays = function(_bays_needed = 1) {
+    var _need = max(1, _bays_needed);
+    var _used = recompute_fab_bays_used();
+    var _max = get_fab_bays_max();
+    return ((_used + _need) <= _max);
+};
+
+get_fab_quality_floor_grade = function() {
+    var _qbon = floor(scr_research_get_bonus("fab_quality_bonus"));
+    if (_qbon >= 2) return "A";
+    if (_qbon >= 1) return "B";
+    return "C";
+};
+
+apply_fab_quality_floor = function(_grade_str) {
+    var _g = string_upper(string(_grade_str));
+    var _floor = get_fab_quality_floor_grade();
+    var _rank_g = (_g == "S" || _g == "S_GRADE_MASTERWORK") ? 3 : ((_g == "A") ? 2 : ((_g == "B") ? 1 : 0));
+    var _rank_f = (_floor == "A") ? 2 : ((_floor == "B") ? 1 : 0);
+    if (_rank_f > _rank_g) return _floor;
+    return _g;
+};
+
+allocate_fab_contract_order = function(_order_spec) {
+    if (!is_struct(_order_spec)) return false;
+    var _bays_req = max(1, variable_struct_get(_order_spec, "bay_slots_used") ?? 1);
+    if (!can_allocate_fab_bays(_bays_req)) {
+        var _st = get_fab_bays_status();
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("All Hephaestus Fabrication Bays occupied (" + string(_st.used) + "/" + string(_st.max) + "). Free a bay, research Bay Expansion, or Sell Blueprint License.", c_red);
+        }
+        return false;
+    }
+    var _rate_bon = floor(scr_research_get_bonus("fab_batch_rate_bonus"));
+    var _qual_bon = floor(scr_research_get_bonus("fab_quality_bonus"));
+    var _qty = max(1, variable_struct_get(_order_spec, "units_total") ?? 1);
+    var _has_upt = (variable_struct_exists(_order_spec, "units_per_turn") && is_numeric(_order_spec.units_per_turn));
+    var _upt = _has_upt ? max(1, _order_spec.units_per_turn) : max(1, 1 + _rate_bon);
+    var _entry = {
+        order_id: variable_struct_get(_order_spec, "order_id") ?? ("fab_ord_" + string(current_turn) + "_" + string(irandom(9999))),
+        order_type: "CONTRACT_ORDER",
+        mode: variable_struct_get(_order_spec, "mode") ?? "MASS_PROD",
+        faction_id: variable_struct_get(_order_spec, "faction_id") ?? "faction_a",
+        faction_name: variable_struct_get(_order_spec, "faction_name") ?? "Contract Buyer",
+        suit_id: variable_struct_get(_order_spec, "suit_id") ?? "",
+        suit_name: variable_struct_get(_order_spec, "suit_name") ?? "PMC Mobile Suit",
+        blueprint_id: variable_struct_get(_order_spec, "blueprint_id") ?? "",
+        units_total: _qty,
+        units_remaining: _qty,
+        units_delivered: 0,
+        units_per_turn: _upt,
+        bay_slots_used: _bays_req,
+        per_unit_cr: max(0, variable_struct_get(_order_spec, "per_unit_cr") ?? 40000),
+        alloy_id: variable_struct_get(_order_spec, "alloy_id") ?? "alloy_vanguard_comp",
+        quality_grade: apply_fab_quality_floor(variable_struct_get(_order_spec, "quality_grade") ?? "C"),
+        quality_bonus_tiers: _qual_bon,
+        turns_elapsed: 0
+    };
+    array_push(foundry_batch_queue, _entry);
+    recompute_fab_bays_used();
+    return true;
+};
+
+process_fab_contract_queue_turn = function() {
+    if (!variable_instance_exists(id, "foundry_batch_queue") || !is_array(foundry_batch_queue)) {
+        fab_bays_used = 0;
+        return;
+    }
+    var _diff_mult = get_difficulty_profile().payout_mult;
+    var _qual_bon = floor(scr_research_get_bonus("fab_quality_bonus"));
+    var _q_mult = 1.0 + (_qual_bon * 0.08);
+    var _fm = instance_exists(obj_FactionManager) ? obj_FactionManager : undefined;
+
+    for (var _qi = array_length(foundry_batch_queue) - 1; _qi >= 0; _qi--) {
+        var _ord = foundry_batch_queue[_qi];
+        if (!is_struct(_ord)) { array_delete(foundry_batch_queue, _qi, 1); continue; }
+        if ((variable_struct_get(_ord, "order_type") ?? "") != "CONTRACT_ORDER") continue;
+
+        var _rem = variable_struct_get(_ord, "units_remaining") ?? 0;
+        if (_rem <= 0) {
+            array_delete(foundry_batch_queue, _qi, 1);
+            continue;
+        }
+        var _upt = max(1, variable_struct_get(_ord, "units_per_turn") ?? 1);
+        var _batch = min(_rem, _upt);
+        var _pay_unit = variable_struct_get(_ord, "per_unit_cr") ?? 40000;
+        var _deliv_cr = round(_batch * _pay_unit * _q_mult * _diff_mult);
+
+        _ord.units_delivered = (variable_struct_get(_ord, "units_delivered") ?? 0) + _batch;
+        _ord.units_remaining = _rem - _batch;
+        _ord.turns_elapsed = (variable_struct_get(_ord, "turns_elapsed") ?? 0) + 1;
+
+        if (_deliv_cr > 0) {
+            funds += _deliv_cr;
+        }
+        if (!is_undefined(_fm) && variable_instance_exists(_fm, "mass_production_contracts") && variable_struct_exists(_fm.mass_production_contracts, _ord.faction_id)) {
+            var _mp = variable_struct_get(_fm.mass_production_contracts, _ord.faction_id);
+            if (is_struct(_mp)) {
+                _mp.active_frontline_units = (variable_struct_get(_mp, "active_frontline_units") ?? 0) + _batch;
+                if (variable_struct_exists(_mp, "treasury_cr") && is_numeric(_mp.treasury_cr)) {
+                    _mp.treasury_cr = max(0, _mp.treasury_cr - _deliv_cr);
+                }
+            }
+        }
+        array_push(last_turn_events, "* FAB BAY DELIVERY (" + string(_ord.faction_name) + "): Shipped " + string(_batch) + "x " + string(_ord.suit_name) + " (+" + string(_deliv_cr) + " Cr | " + string(_ord.units_remaining) + " remaining)");
+
+        if (_ord.units_remaining <= 0) {
+            array_push(last_turn_events, "* FAB CONTRACT COMPLETE: " + string(_ord.suit_name) + " delivery for " + string(_ord.faction_name) + " finished! Freed " + string(_ord.bay_slots_used) + " Fab Bay(s).");
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast("FAB ORDER COMPLETE: " + string(_ord.faction_name) + " delivery finished!", c_lime);
+            }
+            array_delete(foundry_batch_queue, _qi, 1);
+        }
+    }
+    recompute_fab_bays_used();
+};
+
+grant_faction_eager_materials = function(_fid, _alloy_id = "", _standing = 0) {
+    var _mult = 1.0 + clamp(max(0, _standing) / 50.0, 0.0, 1.5);
+    var _base_mat = "mat_tungsten";
+    var _rare_mat = "mat_076_os";
+    if (_fid == "faction_b" || _fid == "faction_e") {
+        _base_mat = "mat_tritium";
+        _rare_mat = "mat_002_he";
+    } else if (_fid == "faction_c") {
+        _base_mat = "mat_silica_carb";
+        _rare_mat = "mat_022_ti";
+    } else if (_fid == "faction_d" || _fid == "faction_f") {
+        _base_mat = "mat_syn_flux";
+        _rare_mat = "mat_060_nd";
+    }
+
+    var _base_qty = max(3, round(4 * _mult));
+    var _rare_qty = max(1, floor(1.5 * _mult));
+    var _granted = [];
+
+    add_raw_material(_base_mat, _base_qty);
+    array_push(_granted, { id: _base_mat, qty: _base_qty });
+    add_raw_material(_rare_mat, _rare_qty);
+    array_push(_granted, { id: _rare_mat, qty: _rare_qty });
+
+    // Match alloy-specific inputs/dopant if known
+    if (_alloy_id != "" && instance_exists(obj_BlueprintManager) && variable_instance_exists(obj_BlueprintManager, "discovered_alloy_codex") && is_array(obj_BlueprintManager.discovered_alloy_codex)) {
+        var _codex = obj_BlueprintManager.discovered_alloy_codex;
+        for (var _ci = 0; _ci < array_length(_codex); _ci++) {
+            var _ce = _codex[_ci];
+            if (!is_struct(_ce)) continue;
+            if ((variable_struct_get(_ce, "code") ?? "") == _alloy_id || (variable_struct_get(_ce, "name") ?? "") == _alloy_id) {
+                var _ri = variable_struct_get(_ce, "raw_inputs");
+                if (is_struct(_ri)) {
+                    var _rkeys = variable_struct_get_names(_ri);
+                    for (var _rki = 0; _rki < array_length(_rkeys); _rki++) {
+                        var _rk = _rkeys[_rki];
+                        var _rq = variable_struct_get(_ri, _rk);
+                        if (is_numeric(_rq) && _rq > 0) {
+                            var _bonus_q = max(1, round(_rq * _mult));
+                            add_raw_material(_rk, _bonus_q);
+                            array_push(_granted, { id: normalize_raw_material_key(_rk), qty: _bonus_q });
+                        }
+                    }
+                }
+                var _dk = variable_struct_get(_ce, "dopant_key") ?? (variable_struct_get(_ce, "dopant_id") ?? "");
+                if (_dk != "") {
+                    add_raw_material(_dk, 1);
+                    array_push(_granted, { id: normalize_raw_material_key(_dk), qty: 1 });
+                }
+                break;
+            }
+        }
+    }
+
+    var _summary = "";
+    for (var _gi = 0; _gi < array_length(_granted); _gi++) {
+        if (_gi > 0) _summary += ", ";
+        _summary += "+" + string(_granted[_gi].qty) + " " + string(_granted[_gi].id);
+    }
+    array_push(last_turn_events, "* EAGER MATERIAL GRANT (" + string_upper(_fid) + "): " + _summary);
+    return { summary: _summary, items: _granted };
+};
+
+ensure_suit_exclusivity_fields = function(_item, _is_bp = false) {
+    if (!is_struct(_item)) return;
+    if (!variable_struct_exists(_item, "exclusive_faction_id") || !is_string(_item.exclusive_faction_id)) {
+        _item.exclusive_faction_id = "";
+    }
+    if (!variable_struct_exists(_item, "exclusivity_turns_left") || !is_numeric(_item.exclusivity_turns_left)) {
+        _item.exclusivity_turns_left = 0;
+    }
+    if (!_is_bp && !variable_struct_exists(_item, "is_starter_frame")) {
+        _item.is_starter_frame = ((variable_struct_get(_item, "id") ?? "") == "ms_salvager_starter_01");
+    }
+};
+
+apply_suit_exclusivity_lock = function(_mech_id, _bp_id, _fid, _turns = 8) {
+    var _lock_turns = max(1, _turns);
+    var _bp_match_ok = (_bp_id != "" && _bp_id != "bp_player_custom");
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
+        for (var _mi = 0; _mi < array_length(inventory.deployable_mechs); _mi++) {
+            var _m = inventory.deployable_mechs[_mi];
+            if (!is_struct(_m)) continue;
+            ensure_suit_exclusivity_fields(_m, false);
+            var _mid = variable_struct_get(_m, "id") ?? "";
+            var _mbp = variable_struct_get(_m, "blueprint_id") ?? "";
+            if ((_mech_id != "" && _mid == _mech_id) || (_bp_match_ok && _mbp == _bp_id)) {
+                _m.exclusive_faction_id = _fid;
+                _m.exclusivity_turns_left = _lock_turns;
+            }
+        }
+    }
+    if (variable_instance_exists(id, "certified_blueprints") && is_array(certified_blueprints)) {
+        for (var _bi = 0; _bi < array_length(certified_blueprints); _bi++) {
+            var _bp = certified_blueprints[_bi];
+            if (!is_struct(_bp)) continue;
+            ensure_suit_exclusivity_fields(_bp, true);
+            var _bid = variable_struct_get(_bp, "id") ?? "";
+            var _smid = variable_struct_get(_bp, "source_mech_id") ?? "";
+            if ((_bp_match_ok && _bid == _bp_id) || (_mech_id != "" && _smid == _mech_id)) {
+                _bp.exclusive_faction_id = _fid;
+                _bp.exclusivity_turns_left = _lock_turns;
+            }
+        }
+    }
+};
+
+is_suit_locked_for_faction = function(_item, _fid) {
+    if (!is_struct(_item)) return false;
+    var _turns = variable_struct_get(_item, "exclusivity_turns_left") ?? 0;
+    var _ex_fid = string(variable_struct_get(_item, "exclusive_faction_id") ?? "");
+    return (_turns > 0 && _ex_fid != "" && _ex_fid != _fid);
+};
+
+tick_exclusivity_lockouts = function() {
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
+        for (var _mi = 0; _mi < array_length(inventory.deployable_mechs); _mi++) {
+            var _m = inventory.deployable_mechs[_mi];
+            if (!is_struct(_m)) continue;
+            ensure_suit_exclusivity_fields(_m, false);
+            if (_m.exclusivity_turns_left > 0) {
+                _m.exclusivity_turns_left -= 1;
+                if (_m.exclusivity_turns_left <= 0) {
+                    _m.exclusivity_turns_left = 0;
+                    _m.exclusive_faction_id = "";
+                }
+            }
+        }
+    }
+    if (variable_instance_exists(id, "certified_blueprints") && is_array(certified_blueprints)) {
+        for (var _bi = 0; _bi < array_length(certified_blueprints); _bi++) {
+            var _bp = certified_blueprints[_bi];
+            if (!is_struct(_bp)) continue;
+            ensure_suit_exclusivity_fields(_bp, true);
+            if (_bp.exclusivity_turns_left > 0) {
+                _bp.exclusivity_turns_left -= 1;
+                if (_bp.exclusivity_turns_left <= 0) {
+                    _bp.exclusivity_turns_left = 0;
+                    _bp.exclusive_faction_id = "";
+                }
+            }
+        }
+    }
+};
+
+sell_blueprint_license = function(_fid, _mech_or_bp, _trial_result = undefined) {
+    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "award_procurement_contract")) {
+        return obj_FactionManager.award_procurement_contract(_fid, _mech_or_bp, _trial_result, "LICENSE");
+    }
+    return false;
+};
+
 drain_foundry_batch_queue = function() {
-    while (array_length(foundry_batch_queue) > 0 && array_length(facilities.active_fabrications) < facilities.assembly_lines) {
-        var _job = foundry_batch_queue[0];
-        array_delete(foundry_batch_queue, 0, 1);
+    if (!variable_instance_exists(id, "foundry_batch_queue") || !is_array(foundry_batch_queue)) return;
+    for (var _qi = 0; _qi < array_length(foundry_batch_queue); ) {
+        if (array_length(facilities.active_fabrications) >= facilities.assembly_lines) break;
+        var _job = foundry_batch_queue[_qi];
+        if (is_struct(_job) && (variable_struct_get(_job, "order_type") ?? "") == "CONTRACT_ORDER") {
+            _qi++;
+            continue;
+        }
+        array_delete(foundry_batch_queue, _qi, 1);
         array_push(facilities.active_fabrications, _job);
         array_push(last_turn_events, "* BATCH QUEUE: Started assembly of " + _job.name + ".");
     }
+    recompute_fab_bays_used();
 };
 
 queue_foundry_batch = function(_variant_idx, _count = 3) {
@@ -5415,17 +5767,54 @@ extract_node_storage = function(_node_idx) {
 add_funds = function(_amount) { if (_amount > 0) { funds += _amount; return true; } return false; };
 spend_funds = function(_amount) { if (_amount > 0 && funds >= _amount) { funds -= _amount; return true; } return false; };
 
-get_raw_material = function(_mat_id) { return (variable_struct_exists(inventory.raw_materials, _mat_id) ? variable_struct_get(inventory.raw_materials, _mat_id) : 0); };
+normalize_raw_material_key = function(_mat_id) {
+    var _raw = string_trim(string(_mat_id));
+    if (_raw == "") return "mat_tungsten";
+    var _k = string_lower(_raw);
+
+    // Map legacy & territory sector keys to canonical inventory.raw_materials keys
+    if (_k == "mat_titanium" || _k == "titanium" || _k == "tungsten" || _k == "mat_tungsten") return "mat_tungsten";
+    if (_k == "composite" || _k == "scrap_alloy" || _k == "silica" || _k == "silica_carb" || _k == "mat_silica" || _k == "mat_silica_carb") return "mat_silica_carb";
+    if (_k == "tritium" || _k == "fuel" || _k == "biomass" || _k == "mat_tritium") return "mat_tritium";
+    if (_k == "syn_flux" || _k == "flux" || _k == "mat_flux" || _k == "mat_syn_flux") return "mat_syn_flux";
+    if (_k == "slag" || _k == "item_slag") return "item_slag";
+
+    // Read-only lookup against 118-element periodic_table_dict (preserving mat_XXX_sym format)
+    if (variable_instance_exists(id, "periodic_table_dict") && is_struct(periodic_table_dict)) {
+        if (variable_struct_exists(periodic_table_dict, _k)) {
+            var _pm = variable_struct_get(periodic_table_dict, _k);
+            if (is_struct(_pm) && variable_struct_exists(_pm, "id")) return string_lower(string(_pm.id));
+        }
+        if (variable_struct_exists(periodic_table_dict, _raw)) {
+            var _pm2 = variable_struct_get(periodic_table_dict, _raw);
+            if (is_struct(_pm2) && variable_struct_exists(_pm2, "id")) return string_lower(string(_pm2.id));
+        }
+        var _sym_cap = string_upper(string_copy(_k, 1, 1)) + string_delete(_k, 1, 1);
+        if (variable_struct_exists(periodic_table_dict, _sym_cap)) {
+            var _pm3 = variable_struct_get(periodic_table_dict, _sym_cap);
+            if (is_struct(_pm3) && variable_struct_exists(_pm3, "id")) return string_lower(string(_pm3.id));
+        }
+    }
+    return _k;
+};
+
+get_raw_material = function(_mat_id) {
+    var _nk = normalize_raw_material_key(_mat_id);
+    if (!is_struct(inventory.raw_materials)) return 0;
+    return (variable_struct_exists(inventory.raw_materials, _nk) ? variable_struct_get(inventory.raw_materials, _nk) : 0);
+};
 add_raw_material = function(_mat_id, _quantity) {
-    if (_mat_id == "mat_titanium") _mat_id = "mat_tungsten"; // Map legacy Titanium rewards to Crucible Tungsten
-    if (!variable_struct_exists(inventory.raw_materials, _mat_id)) variable_struct_set(inventory.raw_materials, _mat_id, 0);
-    variable_struct_set(inventory.raw_materials, _mat_id, variable_struct_get(inventory.raw_materials, _mat_id) + _quantity);
-    return variable_struct_get(inventory.raw_materials, _mat_id);
+    var _nk = normalize_raw_material_key(_mat_id);
+    if (!variable_struct_exists(inventory.raw_materials, _nk)) variable_struct_set(inventory.raw_materials, _nk, 0);
+    var _next_val = max(0, variable_struct_get(inventory.raw_materials, _nk) + _quantity);
+    variable_struct_set(inventory.raw_materials, _nk, _next_val);
+    return _next_val;
 };
 spend_raw_material = function(_mat_id, _quantity) {
-    var _cur = get_raw_material(_mat_id);
+    var _nk = normalize_raw_material_key(_mat_id);
+    var _cur = get_raw_material(_nk);
     if (_cur >= _quantity) {
-        variable_struct_set(inventory.raw_materials, _mat_id, variable_struct_get(inventory.raw_materials, _mat_id) - _quantity);
+        variable_struct_set(inventory.raw_materials, _nk, max(0, _cur - _quantity));
         return true;
     }
     return false;
@@ -5539,9 +5928,10 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
     var _ace_spr = (_custom_spr != -1 && sprite_exists(_custom_spr)) ? _custom_spr : ((_weight_class == "HEAVY ASSAULT" || _weight_class == "SUPERHEAVY SIEGEBREAKER") ? spr_ms_pmc_colossus_forge : ((_weight_class == "LIGHT SKIRMISHER") ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor));
     var _ace_alloy = variable_struct_exists(_tr, "req_alloy") ? _tr.req_alloy : "alloy_vanguard_comp";
 
+    var _uid_cust = "custom_mech_" + string(current_turn) + "_" + string(irandom(9999));
     var _new_mech = {
-        id: "custom_mech_" + string(current_turn) + "_" + string(irandom(9999)),
-        blueprint_id: "bp_player_custom",
+        id: _uid_cust,
+        blueprint_id: "bp_custom_" + _uid_cust,
         callsign: _suit_name,
         name: _suit_name,
         class: _weight_class,
@@ -5551,6 +5941,9 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
         paint_id: _paint_id,
         custom_paint_color: _paint_col,
         quality_grade: "S",
+        is_starter_frame: false,
+        exclusive_faction_id: "",
+        exclusivity_turns_left: 0,
         is_custom_ace: true,
         assigned_pilot: "Unassigned",
         status: "READY",
@@ -5618,6 +6011,9 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     funds -= _cost_cr;
     add_alloy(_alloy_id, -_alloy_req);
 
+    _grade = apply_fab_quality_floor(_grade);
+    _is_masterwork = (_is_masterwork || _grade == "S");
+
     var _hp_mult = 1.0 + ((variable_struct_get(_bonuses, "hp_pct") ?? 0) / 100.0);
     var _final_armor = floor((_spec.armor_rating ?? 900) * _hp_mult);
     var _sname = (_spec.name != "") ? _spec.name : ("PMC Prototype-" + string(array_length(inventory.deployable_mechs) + 1));
@@ -5640,6 +6036,9 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         custom_paint_color: _spec.custom_paint_color,
         quality_grade: _grade,
         is_masterwork: _is_masterwork,
+        is_starter_frame: false,
+        exclusive_faction_id: "",
+        exclusivity_turns_left: 0,
         is_custom_ace: false, // Pilot-Earned Bond: becomes [ACE CUSTOM] when an ACE-rank pilot is assigned!
         assigned_pilot: "Unassigned",
         assigned_pilot_id: "",
@@ -5666,9 +6065,12 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     // Save Certified Blueprint with locked C/B/A/S Grade for future Instant Mass Production!
     var _bp_entry = {
         id: _new_mech.blueprint_id,
+        source_mech_id: _new_mech.id,
         name: _sname,
         grade: _grade,
         is_masterwork: _is_masterwork,
+        exclusive_faction_id: "",
+        exclusivity_turns_left: 0,
         cost_cr: _cost_cr,
         alloy_id: _alloy_id,
         alloy_req: _alloy_req,
@@ -5733,8 +6135,11 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         alloy_id: _bp.alloy_id,
         paint_id: _bp.paint_id,
         custom_paint_color: _bp.custom_paint_color,
-        quality_grade: _bp.grade,
+        quality_grade: apply_fab_quality_floor(_bp.grade),
         is_masterwork: _bp.is_masterwork,
+        is_starter_frame: false,
+        exclusive_faction_id: variable_struct_get(_bp, "exclusive_faction_id") ?? "",
+        exclusivity_turns_left: variable_struct_get(_bp, "exclusivity_turns_left") ?? 0,
         is_custom_ace: false,
         assigned_pilot: "Unassigned",
         assigned_pilot_id: "",
@@ -7192,7 +7597,7 @@ player_pilots = facilities.roster_pilots;
 for (var sp_i = 0; sp_i < array_length(facilities.roster_pilots); sp_i++) {
     scr_pilot_ensure_stats(facilities.roster_pilots[sp_i]);
     if (variable_struct_get(facilities.roster_pilots[sp_i], "is_player_commander") ?? false) {
-        facilities.roster_pilots[sp_i].rank = "Commander";
+        facilities.roster_pilots[sp_i].rank = "Operator";
         facilities.roster_pilots[sp_i].rank_idx = 2;
     }
 }
@@ -8593,6 +8998,7 @@ apply_ng_plus_legacy = function() {
 };
 
 reset_campaign_state = function() {
+    var _return_to_title = (argument_count > 0) ? argument[0] : false;
     funds = 100000;
     escrow_funds = 0;
     rd_points = 0;
@@ -8653,6 +9059,8 @@ reset_campaign_state = function() {
     foundry_variants = [];
     certified_blueprints = [];
     foundry_batch_queue = [];
+    fab_bays_used = 0;
+    has_dismissed_title_screen = false;
     chassis_salvage_progress = {};
     unlocked_foreign_chassis = {};
     salvaged_ace_parts = [];
@@ -8842,7 +9250,7 @@ reset_campaign_state = function() {
     for (var _rpi = 0; _rpi < array_length(facilities.roster_pilots); _rpi++) {
         scr_pilot_ensure_stats(facilities.roster_pilots[_rpi]);
         if (variable_struct_get(facilities.roster_pilots[_rpi], "is_player_commander") ?? false) {
-            facilities.roster_pilots[_rpi].rank = "Commander";
+            facilities.roster_pilots[_rpi].rank = "Operator";
             facilities.roster_pilots[_rpi].rank_idx = 2;
         }
     }
@@ -8882,6 +9290,7 @@ reset_campaign_state = function() {
     };
 
     init_competitor_catalog();
+    research_system = undefined;
     scr_research_init();
     ensure_wave2_state();
     ensure_rival_tycoon_state();
@@ -8896,6 +9305,29 @@ reset_campaign_state = function() {
         obj_NemesisManager.executed_list = [];
         scr_nemesis_init_named_rivals();
         populate_market_from_nemesis();
+    }
+    if (instance_exists(obj_HQTerminal)) {
+        if (_return_to_title) {
+            obj_HQTerminal.title_screen_active = true;
+            obj_HQTerminal.salvager_intro_active = false;
+        }
+        obj_HQTerminal.show_settings_modal = false;
+        obj_HQTerminal.save_modal_mode = "";
+        obj_HQTerminal.patron_summons_modal = false;
+        obj_HQTerminal.weld_active = false;
+        obj_HQTerminal.quench_active = false;
+        obj_HQTerminal.showing_victory_modal = false;
+        obj_HQTerminal.showing_retire_modal = false;
+        obj_HQTerminal.debrief_modal_open = false;
+        obj_HQTerminal.war_ledger_open = false;
+        obj_HQTerminal.audience_faction_id = "";
+        obj_HQTerminal.field_guide_open = false;
+        obj_HQTerminal.active_tutorial_modal = "";
+        obj_HQTerminal.show_turn_briefing_modal = false;
+        obj_HQTerminal.alloy_spec_modal = undefined;
+        if (variable_instance_exists(obj_HQTerminal, "trial_showcase") && is_struct(obj_HQTerminal.trial_showcase)) {
+            obj_HQTerminal.trial_showcase.active = false;
+        }
     }
     if (instance_exists(obj_BlueprintManager)) {
         obj_BlueprintManager.masterwork_inventory = [];

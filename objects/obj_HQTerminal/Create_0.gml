@@ -25,6 +25,7 @@ display_set_gui_size(1366, 768);
 last_win_w = -1;
 last_win_h = -1;
 active_tab = 3; // Default to Strategic War Room Centerpiece (Gihren's Greed Style)              // 0 = R&D Lab, 1 = Factory Floor, 2 = Contracts, 3 = War Map
+research_subtab = 0;
 show_advanced_ops = false; // Streamlined 3-Deck Core Loop vs Full 6-Deck Ops
 title_has_save = (file_exists("pmc_save_slot_1.json") || file_exists("pmc_save_slot_2.json") || file_exists("pmc_save_slot_3.json") || file_exists("pmc_autosave.json"));
 show_boot_continue_modal = false; // Superseded by Title Screen [CONTINUE / LOAD CAMPAIGN SLOT]
@@ -321,7 +322,7 @@ save_custom_blueprint = function() {
         metal_type: _tr.req_alloy ?? "Custom Sintered Alloy Matrix",
         alloy_cost: { tungsten: 25, silica: 15, flux: 10, tritium: 5 },
         armament: [_wp.name, _hd.bonus, _bp.bonus],
-        variants: [assembly_custom_name + " Mk.I Standard", assembly_custom_name + " Commander Custom"],
+        variants: [assembly_custom_name + " Mk.I Standard", assembly_custom_name + " Ace Custom"],
         associated_sprite: spr_ms_ironclad_idle,
         schematic_sprite: spr_mech_schematic,
         fabrication_cost_cr: floor((_tot_armor * 180) + (_wp.damage * 400)),
@@ -331,9 +332,9 @@ save_custom_blueprint = function() {
 
     obj_BlueprintManager.register_custom_blueprint(_new_bp);
     show_toast("ARCHIVED TO CANONICAL BLUEPRINTS: " + assembly_custom_name + " (" + _code + ")!", c_lime);
-    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2) {
-        obj_GameManager.advance_tutorial_step();
-        show_toast("* STEP 2 COMPLETE: GHA-07 PROTOTYPE ASSEMBLED! REPORT TO WAR MAP [1] *", make_color_rgb(60, 240, 140));
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+        obj_GameManager.advance_tutorial_step(4);
+        show_toast("* STEP 3 COMPLETE: PROTOTYPE BUILT! SUBMIT TO FACTION TRIAL [4] *", make_color_rgb(60, 240, 140));
     }
     return true;
 };
@@ -351,7 +352,7 @@ trade_selected_cat = 0;
 trade_scroll_offset = 0;
 
 // 2. UI Toast Notifications
-toast_message = "WELCOME COMMANDER // ALL SYSTEMS NOMINAL";
+toast_message = "HEPHAESTUS OS ONLINE // ALL SYSTEMS NOMINAL";
 toast_color = make_color_rgb(100, 220, 255);
 toast_timer = 180;           // 3.0 seconds
 
@@ -478,6 +479,7 @@ foundry_selected_variant_idx = 0;
 crucible_temp_c = 25.0;            // Ambient room temperature
 crucible_pressure_psi = 14.7;      // Standard atmospheric pressure
 volatility_meter = 0.0;            // 0.0 to 100.0%
+crucible_volatility_cause = "NOMINAL";
 crucible_shake = 0.0;              // Camera / UI shake
 chamber_glow_alpha = 0.0;
 crucible_batch = {
@@ -486,6 +488,8 @@ crucible_batch = {
     mat_syn_flux: 0,
     mat_tritium: 0
 };
+pt_owned_only = false;
+pt_dopant_tray_scroll = 0;
 
 // Schedule 1-Style Refinery, 4 Quench Baths, Furnace Mode, Dopant Slot & Thermal Quench Minigame State
 crucible_process_method = "OIL_QUENCH"; // OIL_QUENCH, CRYO_LN2, PLASMA_ANNEAL, MAGNETIC_PULSE
@@ -506,7 +510,8 @@ refinery_purity_mult = 1.0;
 
 crucible_load_dopant = function(_mat_id, _lbl, _col) {
     if (!instance_exists(obj_GameManager)) return false;
-    var _have = obj_GameManager.get_raw_material(_mat_id);
+    var _nk = variable_instance_exists(obj_GameManager, "normalize_raw_material_key") ? obj_GameManager.normalize_raw_material_key(_mat_id) : string_lower(string(_mat_id));
+    var _have = obj_GameManager.get_raw_material(_nk);
     if (_have <= 0) {
         show_toast("NO STOCK: Mine or unearth " + _lbl + " before loading as Dopant!", c_orange);
         scr_audio_play_ui("cancel");
@@ -515,8 +520,8 @@ crucible_load_dopant = function(_mat_id, _lbl, _col) {
     if (crucible_dopant_id != "") {
         obj_GameManager.add_raw_material(crucible_dopant_id, 1);
     }
-    obj_GameManager.add_raw_material(_mat_id, -1);
-    crucible_dopant_id = _mat_id;
+    obj_GameManager.spend_raw_material(_nk, 1);
+    crucible_dopant_id = _nk;
     crucible_dopant_label = _lbl;
     crucible_dopant_col = _col;
     scr_audio_play_ui("confirm");
@@ -532,6 +537,42 @@ crucible_eject_dopant = function() {
     crucible_dopant_id = "";
     crucible_dopant_label = "";
     scr_audio_play_ui("select");
+};
+
+get_dopant_effect_preview = function(_mat_id) {
+    var _dc = string_lower(string(_mat_id));
+    if (string_pos("_os", _dc) > 0 || string_pos("_ir", _dc) > 0 || string_pos("_pt", _dc) > 0) return "+320 Arm, +2.8 Dens [Ricochet]";
+    if (string_pos("_he", _dc) > 0 || string_pos("_ti", _dc) > 0 || string_pos("_li", _dc) > 0 || string_pos("_al", _dc) > 0) return "-28% Dens, +10 Vent [Vernier]";
+    if (string_pos("_nd", _dc) > 0 || string_pos("_y", _dc) > 0 || string_pos("_th", _dc) > 0 || string_pos("_u", _dc) > 0) return "+0.55 Super, +12 Vent [Beam]";
+    if (string_pos("_co", _dc) > 0 || string_pos("_mn", _dc) > 0 || string_pos("_cr", _dc) > 0 || string_pos("_ni", _dc) > 0) return "+18 Vent, +140 Arm [Thermal]";
+    return "+150 Arm, +8 Vent, +0.20 Super";
+};
+
+get_owned_periodic_elements = function() {
+    var _out = [];
+    if (!instance_exists(obj_GameManager)) return _out;
+    var _plist = obj_GameManager.get_all_materials();
+    for (var _pi = 0; _pi < array_length(_plist); _pi++) {
+        var _el = _plist[_pi];
+        if (!is_struct(_el)) continue;
+        var _mid = variable_struct_exists(_el, "id")
+            ? string_lower(string(_el.id))
+            : ("mat_" + string_replace_all(string_format(_el.atomic_number, 3, 0), " ", "0") + "_" + string_lower(_el.symbol));
+        var _own = obj_GameManager.get_raw_material(_mid);
+        if (_own > 0) {
+            array_push(_out, {
+                id: _mid,
+                symbol: string(_el.symbol),
+                name: string(_el.name),
+                atomic_number: _el.atomic_number,
+                category: string(_el.category),
+                owned: _own,
+                effect: get_dopant_effect_preview(_mid),
+                hex: string(variable_struct_get(_el, "base_color_hex") ?? "#64D8FF")
+            });
+        }
+    }
+    return _out;
 };
 quench_active = false;
 quench_mode = "QUENCH"; // "QUENCH", "DRILL", "CENTRIFUGE"
@@ -610,52 +651,95 @@ crucible_record_result = function(_ok, _aid, _name, _qty, _grade, _msg) {
     };
 };
 
+crucible_recompute_volatility_cause = function() {
+    var _over_p = (crucible_pressure_psi > 4000.0);
+    var _over_t = (crucible_temp_c > 3500.0);
+    var _tri_fx = (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0);
+    if (_over_p && _over_t) {
+        crucible_volatility_cause = "OVERPRESSURE (>4000 PSI) + THERMAL RUNAWAY (>3500 C)";
+    } else if (_over_p) {
+        crucible_volatility_cause = "OVERPRESSURE (>4000 PSI)";
+    } else if (_over_t) {
+        crucible_volatility_cause = "THERMAL RUNAWAY (>3500 C)";
+    } else if (_tri_fx) {
+        crucible_volatility_cause = "TRITIUM+FLUX REACTION";
+    } else {
+        crucible_volatility_cause = "NOMINAL";
+    }
+};
+
 // Discrete Thermal & Pressure Methods (Turn-Based / Step-Based - Clean independent Temp & PSI!)
 crucible_heat = function(_delta) {
     crucible_temp_c = clamp(crucible_temp_c + _delta, 25.0, 5000.0);
     scr_audio_play_sfx(snd_plasma_weld, 0.6, 0.08);
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
-    if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        var _ft = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
-        var _v_mult = (_ft >= 5) ? 0.0 : ((_ft >= 2) ? 0.60 : 1.0);
-        volatility_meter = clamp(volatility_meter + (_delta * 0.02 * _v_mult), 0, 100);
+    var _ft = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+    var _v_mult = (_ft >= 5) ? 0.25 : ((_ft >= 2) ? 0.70 : 1.0);
+    var _step_vol = 0.0;
+    if (crucible_temp_c > 3500.0) {
+        var _t_excess = (crucible_temp_c - 3500.0) / 1500.0;
+        _step_vol += lerp(8.0, 18.0, clamp(_t_excess, 0.0, 1.0)) * _v_mult;
     }
+    if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
+        _step_vol += clamp((_delta / 400.0) * 5.0, 4.0, 8.0) * _v_mult;
+    }
+    if (_step_vol > 0.0) {
+        volatility_meter = clamp(volatility_meter + _step_vol, 0.0, 100.0);
+    }
+    crucible_recompute_volatility_cause();
 };
 
 crucible_cool = function(_delta) {
     crucible_temp_c = clamp(crucible_temp_c - _delta, 25.0, 5000.0);
     scr_audio_play_sfx(snd_mech_boost, 0.5, 0.08);
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+    if (crucible_temp_c <= 3500.0 && crucible_pressure_psi <= 4000.0) {
+        volatility_meter = max(0.0, volatility_meter - 12.0);
+    } else if (crucible_temp_c <= 3500.0) {
+        volatility_meter = max(0.0, volatility_meter - 6.0);
+    }
+    crucible_recompute_volatility_cause();
 };
 
 crucible_compress = function(_delta) {
     crucible_pressure_psi = clamp(crucible_pressure_psi + _delta, 14.7, 10000.0);
     scr_audio_play_sfx(snd_hydraulic_press, 0.7, 0.05);
-    if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-        var _ft2 = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
-        var _v_mult2 = (_ft2 >= 5) ? 0.0 : ((_ft2 >= 2) ? 0.60 : 1.0);
-        volatility_meter = clamp(volatility_meter + (_delta * 0.02 * _v_mult2), 0, 100);
+    var _ft2 = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
+    var _v_mult2 = (_ft2 >= 5) ? 0.25 : ((_ft2 >= 2) ? 0.70 : 1.0);
+    var _step_vol2 = 0.0;
+    if (crucible_pressure_psi > 4000.0) {
+        var _p_excess = (crucible_pressure_psi - 4000.0) / 6000.0;
+        _step_vol2 += lerp(8.0, 18.0, clamp(_p_excess, 0.0, 1.0)) * _v_mult2;
     }
+    if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
+        _step_vol2 += clamp((_delta / 800.0) * 5.0, 4.0, 8.0) * _v_mult2;
+    }
+    if (_step_vol2 > 0.0) {
+        volatility_meter = clamp(volatility_meter + _step_vol2, 0.0, 100.0);
+    }
+    crucible_recompute_volatility_cause();
 };
 
 crucible_vent = function() {
     crucible_pressure_psi = max(14.7, crucible_pressure_psi - 800.0);
     volatility_meter = max(0.0, volatility_meter - 45.0);
+    crucible_recompute_volatility_cause();
     scr_audio_play_sfx(snd_mech_boost, 0.75, 0.12);
     crucible_shake = 6.0;
-    show_toast("VENT VALVES OPENED: -800 PSI / -45% VOLATILITY (Temp Held!)", c_aqua);
+    show_toast("VENT VALVES OPENED: -800 PSI / -45% VOLATILITY (Cause: " + crucible_volatility_cause + ")", c_aqua);
 };
 
 crucible_load_mat = function(_mat_id) {
     if (!instance_exists(obj_GameManager)) return;
-    var _available = variable_struct_get(obj_GameManager.inventory.raw_materials, _mat_id) ?? 0;
+    var _available = obj_GameManager.get_raw_material(_mat_id);
     if (_available > 0) {
-        variable_struct_set(obj_GameManager.inventory.raw_materials, _mat_id, _available - 1);
+        obj_GameManager.spend_raw_material(_mat_id, 1);
         variable_struct_set(crucible_batch, _mat_id, (variable_struct_get(crucible_batch, _mat_id) ?? 0) + 1);
         scr_audio_play_ui("click");
         if (crucible_batch.mat_tritium > 0 && crucible_batch.mat_syn_flux > 0) {
-            volatility_meter = min(65, volatility_meter + 10.0);
+            volatility_meter = min(75.0, volatility_meter + 6.0);
         }
+        crucible_recompute_volatility_cause();
         var _mat_disp = format_display_label(_mat_id);
         show_toast("HOPPER LOADED: +1 " + _mat_disp, c_lime);
     } else {
@@ -675,8 +759,79 @@ crucible_purge_hopper = function() {
             variable_struct_set(crucible_batch, _k, 0);
         }
     }
+    if (crucible_dopant_id != "") {
+        obj_GameManager.add_raw_material(crucible_dopant_id, 1);
+        crucible_dopant_id = "";
+        crucible_dopant_label = "";
+    }
     volatility_meter = 0.0;
-    show_toast("HOPPER PURGED: Materials returned to storage.", c_yellow);
+    crucible_recompute_volatility_cause();
+    show_toast("HOPPER PURGED: Materials & dopant returned to storage.", c_yellow);
+};
+
+crucible_load_codex_recipe = function(_entry) {
+    if (!instance_exists(obj_GameManager) || !is_struct(_entry)) return false;
+    var _tgt = scr_alloy_codex_get_recipe_targets(_entry);
+    var _ri = _tgt.raw_inputs;
+    var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_syn_flux", "mat_tritium"];
+    var _missing = [];
+    for (var _rk_i = 0; _rk_i < array_length(_rkeys); _rk_i++) {
+        var _rkey = _rkeys[_rk_i];
+        var _req = variable_struct_exists(_ri, _rkey) ? (variable_struct_get(_ri, _rkey) ?? 0) : 0;
+        if (_req > 0) {
+            var _in_hop = variable_struct_get(crucible_batch, _rkey) ?? 0;
+            var _avail = obj_GameManager.get_raw_material(_rkey) + _in_hop;
+            if (_avail < _req) {
+                array_push(_missing, string(_req - _avail) + "x " + format_display_label(_rkey));
+            }
+        }
+    }
+    var _dkey = string(_tgt.dopant_key ?? "");
+    if (_dkey != "") {
+        var _d_norm = obj_GameManager.normalize_raw_material_key(_dkey);
+        var _d_cur = (crucible_dopant_id != "") ? obj_GameManager.normalize_raw_material_key(crucible_dopant_id) : "";
+        var _d_avail = obj_GameManager.get_raw_material(_d_norm) + ((_d_cur == _d_norm) ? 1 : 0);
+        if (_d_avail < 1) {
+            var _dlbl_m = (_tgt.dopant_label != "") ? _tgt.dopant_label : _d_norm;
+            array_push(_missing, "1x " + _dlbl_m);
+        }
+    }
+    if (array_length(_missing) > 0) {
+        var _mstr = "";
+        for (var _mi = 0; _mi < array_length(_missing); _mi++) {
+            if (_mi > 0) _mstr += ", ";
+            _mstr += _missing[_mi];
+        }
+        scr_audio_play_ui("cancel");
+        show_toast("MISSING MATERIALS TO RE-COOK: " + _mstr, c_red);
+        return false;
+    }
+    crucible_purge_hopper();
+    for (var _lk_i = 0; _lk_i < array_length(_rkeys); _lk_i++) {
+        var _lkey = _rkeys[_lk_i];
+        var _lreq = variable_struct_exists(_ri, _lkey) ? (variable_struct_get(_ri, _lkey) ?? 0) : 0;
+        for (var _lj = 0; _lj < _lreq; _lj++) {
+            crucible_load_mat(_lkey);
+        }
+    }
+    if (_dkey != "") {
+        var _d_lbl = (_tgt.dopant_label != "") ? _tgt.dopant_label : _dkey;
+        crucible_load_dopant(_dkey, _d_lbl, make_color_rgb(100, 235, 255));
+    }
+    crucible_temp_c = clamp(_tgt.target_temp, 25.0, 5000.0);
+    crucible_pressure_psi = clamp(_tgt.target_pressure, 14.7, 10000.0);
+    chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+    var _pm_cdx = string(_tgt.process_method ?? "OIL_QUENCH");
+    if (_pm_cdx == "ARC_SMELT" || _pm_cdx == "VACUUM_INDUCTION" || _pm_cdx == "PLASMA_SINTERING" || _pm_cdx == "CRYO_QUENCH") {
+        crucible_furnace_mode = _pm_cdx;
+    } else {
+        crucible_process_method = _pm_cdx;
+    }
+    crucible_recompute_volatility_cause();
+    crucible_subview = 0;
+    scr_audio_play_ui("confirm");
+    show_toast("LOADED FORMULA: " + string(_entry.name) + " (" + string(floor(crucible_temp_c)) + "C / " + string(floor(crucible_pressure_psi)) + " PSI) -> Ready to Cook!", c_aqua);
+    return true;
 };
 
 crucible_execute_synthesis = function() {
@@ -684,15 +839,19 @@ crucible_execute_synthesis = function() {
 
     // Check Volatility Failure
     if (volatility_meter >= 90.0) {
+        var _br_cause = crucible_volatility_cause;
         crucible_shake = 26.0;
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
         crucible_batch.mat_syn_flux = 0;
         crucible_batch.mat_tritium = 0;
+        crucible_dopant_id = "";
+        crucible_dopant_label = "";
         volatility_meter = 0.0;
+        crucible_recompute_volatility_cause();
         obj_GameManager.add_raw_material("item_slag", 2);
-        crucible_record_result(false, "", "VOLATILITY BREACH", 0, "F", "Volatility hit 90%+! Vent valves before cooking.");
-        show_toast("CATASTROPHIC BREACH! Volatility spiked -> Batch destroyed to Slag!", c_red);
+        crucible_record_result(false, "", "VOLATILITY BREACH", 0, "F", "Breach at 90%+ (" + _br_cause + ")! Cool/Vent before cooking.");
+        show_toast("CATASTROPHIC BREACH (" + _br_cause + ")! Batch destroyed to Slag!", c_red);
         scr_audio_play_sfx(snd_explosion_large, 1.0, 0.05);
         return;
     }
@@ -744,6 +903,7 @@ crucible_execute_synthesis = function() {
         crucible_temp_c = 25.0;
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
+        crucible_recompute_volatility_cause();
         chamber_glow_alpha = 0.0;
         var _was_new_m1 = !variable_struct_exists(discovered_master_alloys, "alloy_vanguard_comp");
         variable_struct_set(discovered_master_alloys, "alloy_vanguard_comp", true);
@@ -765,9 +925,9 @@ crucible_execute_synthesis = function() {
         quench_bonus_mult = 1.0;
         crucible_shake = 10.0;
         scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _was_new_m1);
-        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2) {
             obj_GameManager.has_calibrated_foundry = true;
-            obj_GameManager.advance_tutorial_step();
+            obj_GameManager.advance_tutorial_step(3);
         }
         show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x Vanguard Composite!", c_lime);
         return;
@@ -803,6 +963,7 @@ crucible_execute_synthesis = function() {
             crucible_temp_c = 25.0;
             crucible_pressure_psi = 14.7;
             volatility_meter = 0.0;
+            crucible_recompute_volatility_cause();
             chamber_glow_alpha = 0.0;
             var _was_new_mc = !variable_struct_exists(discovered_master_alloys, _cd.id);
             variable_struct_set(discovered_master_alloys, _cd.id, true);
@@ -824,6 +985,10 @@ crucible_execute_synthesis = function() {
             quench_bonus_mult = 1.0;
             crucible_shake = 14.0;
             scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _was_new_mc);
+            if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2) {
+                obj_GameManager.has_calibrated_foundry = true;
+                obj_GameManager.advance_tutorial_step(3);
+            }
             show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x " + _cd.name + "!", c_lime);
             return;
         }
@@ -865,11 +1030,12 @@ crucible_execute_synthesis = function() {
         crucible_temp_c = 25.0;
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
+        crucible_recompute_volatility_cause();
         chamber_glow_alpha = 0.0;
         crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, _q_grd, _discovery.primary_trait + " | " + _discovery.field_verdict);
-        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+        if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2) {
             obj_GameManager.has_calibrated_foundry = true;
-            obj_GameManager.advance_tutorial_step();
+            obj_GameManager.advance_tutorial_step(3);
         }
         if (_is_brand_new || _q_grd == "S") {
             alloy_spec_modal = {
@@ -971,6 +1137,9 @@ crucible_resolve_quench = function() {
             obj_GameManager.add_raw_material(_rare, 1);
             scr_audio_play_ui("confirm");
             show_toast("RESONANCE JACKPOT! +" + string(_t_amt) + "W, +" + string(_s_amt) + "C, +1 Rare" + _local_bonus_msg + _rare_dop_msg, c_lime);
+            if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+                obj_GameManager.advance_tutorial_step(2);
+            }
         } else if (_in_yellow) {
             var _t_amt2 = max(1, round(1 * _mine_mult));
             var _s_amt2 = max(1, round(1 * _mine_mult));
@@ -978,6 +1147,9 @@ crucible_resolve_quench = function() {
             obj_GameManager.add_raw_material("mat_silica_carb", _s_amt2);
             scr_audio_play_ui("select");
             show_toast("GOOD VEIN: +" + string(_t_amt2) + "W, +" + string(_s_amt2) + "C" + _rare_dop_msg, c_aqua);
+            if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 1) {
+                obj_GameManager.advance_tutorial_step(2);
+            }
         } else {
             obj_GameManager.add_raw_material("item_slag", 1);
             show_toast("OFF-RESONANCE: +1 Slag recovered (refine at bench).", c_orange);
@@ -1246,6 +1418,9 @@ weld_complete_calibration = function(_perfect) {
         col_score: _col_sc,
         zai_score: _zai_sc
     };
+    if (_commissioned_ok && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3) {
+        obj_GameManager.advance_tutorial_step(4);
+    }
     scr_audio_play_ui("confirm");
 };
 
@@ -1346,7 +1521,7 @@ trial_faction_theater = {
             "DIRECT KILL! One volley turned a frontline drone into orbital confetti!"
         ],
         s3_off: "LIN: Target signal terminated! Debris cleared the tether lane!",
-        verdict_s: "This machine wins our independence. Name your price, Commander.",
+        verdict_s: "This machine wins our independence. Name your price.",
         verdict_a: "Faster and tougher than anything Terran Command fields. Approved.",
         verdict_b: "Workable stopgap for outer-rim patrols. We'll take a test wing."
     },
@@ -1469,8 +1644,25 @@ trial_showcase = {
     won_flyoff: true,
     is_block_upgrade: false,
     pedigree_bonus: 0,
+    is_starter_frame: false,
+    exclusive_faction_id: "",
+    exclusivity_turns_left: 0,
+    source_mech_id: "",
+    source_blueprint_id: "",
+    alloy_id: "alloy_vanguard_comp",
+    trial_result: undefined,
+    intended_role: "MASS PRODUCTION CONTRACT",
+    order_mode: "MASS_PROD",
+    order_qty: 12,
+    units_per_turn: 3,
+    bay_slots_needed: 1,
+    schedule_label: "3/turn (12 units, 4T)",
+    upfront_cr: 120000,
+    per_unit_cr: 42000,
+    license_lump_sum_cr: 185000,
+    reaction_message: "Competitive evaluation complete.",
     test_pilot_idx: 0,
-    test_pilot_name: "Commander",
+    test_pilot_name: "Operator",
     test_pilot_rank: "REGULAR",
     test_pilot_bonus: 2,
     test_pilot_callsign: "IRON-01",
@@ -1508,7 +1700,21 @@ trial_showcase = {
 };
 
 start_military_trial_showcase = function(_fac_id, _sm) {
-    if (!is_struct(_sm)) return;
+    if (!is_struct(_sm)) return false;
+    var _sm_mech_id = string(variable_struct_get(_sm, "source_mech_id") ?? (variable_struct_get(_sm, "id") ?? ""));
+    var _sm_bp_id = string(variable_struct_get(_sm, "source_blueprint_id") ?? (variable_struct_get(_sm, "blueprint_id") ?? ""));
+    if ((variable_struct_get(_sm, "is_starter_frame") ?? false) || _sm_mech_id == "ms_salvager_starter_01") {
+        show_toast("Starter frame excluded from Faction Trials - forge a new bespoke suit.", c_red);
+        scr_audio_play_ui("cancel");
+        return false;
+    }
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "is_suit_locked_for_faction") && obj_GameManager.is_suit_locked_for_faction(_sm, _fac_id)) {
+        var _lk_f = string_upper(string(variable_struct_get(_sm, "exclusive_faction_id") ?? ""));
+        var _lk_t = variable_struct_get(_sm, "exclusivity_turns_left") ?? 0;
+        show_toast("LOCKED: " + _lk_f + " EXCLUSIVITY (" + string(_lk_t) + " TURNS LEFT)", c_red);
+        scr_audio_play_ui("cancel");
+        return false;
+    }
     var _fn = "TERRAN COALITION";
     var _on = "GEN. GREGORY BRIGGS";
     var _os = spr_portrait_briggs;
@@ -1555,19 +1761,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     }
 
     // Era-Accurate Competitor Platform Progression:
-    // Era 0 (before ANY superpower adopts a Mobile Suit) = Conventional War Machines!
-    // After 1st Contract Signed OR Era 1+ = Rival Corporations bring Competing Mobile Suits!
+    // Era 0 = Conventional War Machines ONLY!
+    // Era 1+ = Rival Corporations bring Competing Mobile Suits!
     var _cur_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
-    var _any_ms_adopted = false;
-    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts")) {
-        var _fks = ["faction_a", "faction_b", "faction_c", "faction_d"];
-        for (var _fi = 0; _fi < array_length(_fks); _fi++) {
-            if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _fks[_fi])) {
-                if (variable_struct_get(obj_FactionManager.mass_production_contracts, _fks[_fi]).replaced) { _any_ms_adopted = true; break; }
-            }
-        }
-    }
-    var _ms_race_live = (_any_ms_adopted || _cur_era >= 1);
+    var _ms_race_live = (_cur_era >= 1);
 
     // Soft-Weighted Faction Procurement Doctrines & Head-to-Head Competitor Platform
     var _w_arm = 0.40; var _w_spd = 0.10; var _w_dur = 0.20; var _w_cmb = 0.30;
@@ -1614,10 +1811,10 @@ start_military_trial_showcase = function(_fac_id, _sm) {
         }
     }
 
-    // Block II / Block III Modernization Scaling if faction already adopted a previous PMC unit
+    // Block II / Block III Modernization Scaling only in Era 1+ (Era 0 keeps conventional incumbents!)
     var _is_blk_upg = false;
     var _blk_bump = 0;
-    if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
+    if (_cur_era >= 1 && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
         var _cur_mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac_id);
         if (_cur_mpc.replaced) {
             _is_blk_upg = true;
@@ -1727,6 +1924,44 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.is_block_upgrade = _is_blk_upg;
     trial_showcase.pedigree_bonus = _ped_pts;
     trial_showcase.base_score_no_pilot = _base_tot;
+    var _cand_for_fm = {
+        id: _sm_mech_id,
+        blueprint_id: (_sm_bp_id != "") ? _sm_bp_id : ("bp_trial_" + string_lower(string_replace_all(_m_name, " ", "_"))),
+        name: _m_name,
+        alloy_id: (_sm_aid != "") ? _sm_aid : "alloy_vanguard_comp",
+        armor_rating: _fh,
+        power_output: variable_struct_get(_sm, "power_output") ?? 14,
+        speed: _fs,
+        combat_rating: max(220, _tot_s * 6),
+        quality_grade: _gr,
+        locked_grade: _gr,
+        cost_cr: variable_struct_get(_sm, "cost_cr") ?? 160000,
+        is_starter_frame: false,
+        exclusive_faction_id: string(variable_struct_get(_sm, "exclusive_faction_id") ?? ""),
+        exclusivity_turns_left: variable_struct_get(_sm, "exclusivity_turns_left") ?? 0
+    };
+    var _fm_tr = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "run_procurement_trial"))
+        ? obj_FactionManager.run_procurement_trial(_fac_id, _cand_for_fm)
+        : undefined;
+
+    trial_showcase.is_starter_frame = false;
+    trial_showcase.exclusive_faction_id = string(variable_struct_get(_sm, "exclusive_faction_id") ?? "");
+    trial_showcase.exclusivity_turns_left = variable_struct_get(_sm, "exclusivity_turns_left") ?? 0;
+    trial_showcase.source_mech_id = _sm_mech_id;
+    trial_showcase.source_blueprint_id = _cand_for_fm.blueprint_id;
+    trial_showcase.alloy_id = _cand_for_fm.alloy_id;
+    trial_showcase.trial_result = _fm_tr;
+    trial_showcase.intended_role = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "intended_role") ?? "MASS PRODUCTION CONTRACT") : "MASS PRODUCTION CONTRACT";
+    trial_showcase.order_mode = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "order_mode") ?? "MASS_PROD") : "MASS_PROD";
+    trial_showcase.order_qty = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "order_qty") ?? 12) : 12;
+    trial_showcase.units_per_turn = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "units_per_turn") ?? 3) : 3;
+    trial_showcase.bay_slots_needed = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "bay_slots_needed") ?? 1) : 1;
+    trial_showcase.schedule_label = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "schedule_label") ?? "3/turn (12 units, 4T)") : "3/turn (12 units, 4T)";
+    trial_showcase.upfront_cr = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "upfront_cr") ?? (65000 + _tot_s * 1150)) : (65000 + _tot_s * 1150);
+    trial_showcase.per_unit_cr = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "per_unit_cr") ?? 42000) : 42000;
+    trial_showcase.license_lump_sum_cr = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "license_lump_sum_cr") ?? floor(trial_showcase.upfront_cr * 1.45)) : floor((65000 + _tot_s * 1150) * 1.45);
+    trial_showcase.reaction_message = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "reaction_message") ?? "Procurement board evaluation complete.") : "Procurement board evaluation complete.";
+
     trial_showcase.test_pilot_idx = _best_pidx;
     trial_showcase.test_pilot_name = _best_pname;
     trial_showcase.test_pilot_rank = _best_prank;
@@ -1734,9 +1969,9 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.test_pilot_callsign = _best_pcs;
     trial_showcase.pilot_xp_awarded = false;
     trial_showcase.doctrine_tag = _doc_tag;
-    trial_showcase.offer_pay = 65000 + _tot_s * 1150;
-    trial_showcase.offer_royalty = 6500 + _tot_s * 120;
-    trial_showcase.open_pay = floor(trial_showcase.offer_pay * 0.65);
+    trial_showcase.offer_pay = trial_showcase.upfront_cr;
+    trial_showcase.offer_royalty = is_struct(_fm_tr) ? (variable_struct_get(_fm_tr, "royalty_per_turn") ?? (6500 + _tot_s * 120)) : (6500 + _tot_s * 120);
+    trial_showcase.open_pay = trial_showcase.license_lump_sum_cr;
     trial_showcase.open_royalty = floor(trial_showcase.offer_royalty * 0.70);
     trial_showcase.blowout_active = (_won_fly && (_tot_s >= _riv_tot + 15));
     trial_showcase.corp_mod_id = _corp_tmods.corp_id;
@@ -1765,6 +2000,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.verdict_timer = 0;
     scr_audio_play_sfx(snd_mech_servo, 0.9, 0.05);
     scr_audio_play_bgm(bgm_combat_engage, 350, true);
+    return true;
 };
 
 update_military_trial_showcase = function() {
@@ -1836,18 +2072,18 @@ update_military_trial_showcase = function() {
                         _tp.xp = (variable_struct_get(_tp, "xp") ?? 0) + 40;
                     }
                 }
-                // Beat 5 Completion: Finishing your first Era-0 Adoption Trial unlocks full Sandbox & Arms Race!
+                // Step 4 Completion: Completing first Faction Adoption Trial finishes the 4-step guide
                 if (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 4) {
                     obj_GameManager.has_completed_prologue = true;
-                    obj_GameManager.advance_tutorial_step();
+                    obj_GameManager.advance_tutorial_step(5);
                 }
             }
         }
         return;
     }
 
-    // [SPACE] / [ENTER] fast-forwards to next showcase stage
-    if (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter)) {
+    // [SPACE] / [ENTER] fast-forwards to next showcase stage (only when top-most modal)
+    if (!title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active() && (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter))) {
         _ts.stage++;
         _ts.timer = 0;
         _ts.verdict_timer = 0;

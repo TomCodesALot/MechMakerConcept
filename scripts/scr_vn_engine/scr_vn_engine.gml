@@ -31,15 +31,15 @@ function scr_vn_init() {
         bg_scene: spr_loc_hangar_bay,
         nodes: [
             {
-                speaker: "Cockpit Life Support",
-                title: "Scrap Tug 'Rust-Bucket' // Cabin Environment",
+                speaker: "PLAYER",
+                title: "Scrap Tug 'Rust-Bucket' // Cabin Life Support",
                 faction: "Void Salvager",
                 faction_badge: "[SCRAP TUG]",
                 portrait: spr_portrait_commander_silhouette,
                 text: "Deep asteroid graveyard. Cabin temperature: 4 degrees Celsius. Oxygen scrubbers at 38%. The loan-shark countdown beacon on Ceres has barely 72 hours left before they repossess my life support... and then radar catches an impossible return in the ice belt."
             },
             {
-                speaker: "Viewport Optic Scanner",
+                speaker: "PLAYER",
                 title: "Visual Telemetry // USN-X Hephaestus",
                 faction: "Pre-War Derelict",
                 faction_badge: "[DREADNOUGHT]",
@@ -47,7 +47,7 @@ function scr_vn_init() {
                 text: "Through the pitted glass, the colossal silhouette of a pre-war dreadnought drifts through the asteroid shadows. Five hundred meters of reinforced armor plating, dark and dead in the water. A faint high-frequency military beacon pulses from its dorsal tower: SOS-EMERGENCY-SEC-00."
             },
             {
-                speaker: "Personal Logbook PDA",
+                speaker: "PLAYER",
                 title: "Salvager Ledger Rev 4.12 // Pre-EVA Check",
                 faction: "Personal Dossier",
                 faction_badge: "[LOGBOOK ENTRY]",
@@ -78,52 +78,44 @@ function scr_vn_init() {
         bg_scene: spr_loc_hangar_bay,
         nodes: [
             {
-                speaker: "Cockpit Threat Radar",
-                title: "CAS-RADAR-LOCK // DECOY IDENTIFIED",
-                faction: "Void Reavers",
+                speaker: "PLAYER",
+                title: "Scrap Tug Sensors // Ambush Alert",
+                faction: "Void Salvager",
                 faction_badge: "[AMBUSH DETECTED]",
                 portrait: spr_portrait_commander_silhouette,
-                text: "WARNING! The distress ping was an encrypted lure! Three armed bandit signatures dropped out of the asteroid shadows on attack vector! Corsair strike craft firing kinetic rounds!"
+                text: "WARNING! The distress ping was an encrypted lure! Three armed bandit signatures dropped out of the asteroid shadows on attack vector! Corsair strike craft firing kinetic rounds as I burn hard for the dreadnought airlock!"
             },
             {
-                speaker: "Pirate Intercept Channel",
-                title: "Corsair Lead Gunship // Intercept Flight",
-                faction: "Hyena Pack",
-                faction_badge: "[HYENA RAIDERS]",
-                portrait: spr_portrait_commander_male,
-                text: "'Look at that little scrap cockroach darting for the airlock! Sever their thrusters! That pre-war dreadnought belongs to the Hyena pack!'"
+                speaker: "HEPHAESTUS OS",
+                title: "Emergency Docking Bay 1 // USN-X Hephaestus",
+                faction: "Flagship AI",
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
+                text: "Scrap skiff impact registered in Emergency Docking Bay 1. Outer blast doors sealed under heavy autocannon fire. Emergency strobes online. Biometric scan complete: lone organic salvager detected."
             },
             {
-                speaker: "Airlock Blast Tannoy",
-                title: "USN-X Hephaestus // Emergency Docking Bay 1",
-                faction: "Flagship Vault",
-                faction_badge: "[FLAGSHIP VAULT]",
-                portrait: spr_portrait_cruz,
-                text: "Your scrap skiff slams into the emergency docking bay as autocannon fire chews through the outer threshold. Blast doors slam shut. Emergency red strobes bathe the cavernous hangar in crimson light."
+                speaker: "HEPHAESTUS OS",
+                title: "Foundry Tactical Core // USN-X Hephaestus",
+                faction: "Flagship AI",
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
+                text: "[CORE RECOVERY: 42 SECTORS OFFLINE] Threat assessment: 3 raider craft attempting to breach the outer blast door. All original Navy personnel deceased. Wartime continuity assigns emergency operator authorization to sole survivor."
             },
             {
-                speaker: "PROMETHEUS-NULL",
-                title: "Corrupted Flagship Tactical AI // USN-X Hephaestus",
-                faction: "Tactical Core",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
-                text: "[CRITICAL MEMORY FAULT: 42 SECTORS CORRUPTED] Biometric scan completed... Organic salvager detected. Threat assessment: 3 raider craft attempting to breach the outer blast door. All original Navy personnel deceased. Wartime continuity dictates emergency command assignment."
-            },
-            {
-                speaker: "PROMETHEUS-NULL",
-                title: "Central Fabrication Cradle // Bay 1",
-                faction: "Tactical Core",
+                speaker: "HEPHAESTUS OS",
+                title: "Central Fabrication Cradle // Bay 0",
+                faction: "Flagship AI",
                 faction_badge: "[ERA 0 BREAKTHROUGH]",
-                portrait: spr_portrait_null07,
-                text: "Hydraulic gantry clamps disengage with a hiss of nitrogen. Every superpower and pirate gang in Sol still fights with conventional tanks, armored technicals, and gunships. What stands before you is the GHA-00 Genesis Prototype - the FIRST operational bipedal Mobile Suit in human history. Launch and shatter their conventional raiders!"
+                portrait: noone,
+                text: "Hydraulic gantry clamps disengaging with a hiss of nitrogen. Every superpower and pirate gang in Sol still fights with conventional tanks, armored technicals, and gunships. Before you stands the GHA-00 Genesis Prototype - the FIRST operational bipedal Mobile Suit in human history. Launch and shatter their conventional raiders!"
             },
             {
-                speaker: "PROMETHEUS-NULL",
+                speaker: "HEPHAESTUS OS",
                 title: "Sortie Authorization // Threshold Defense",
-                faction: "Tactical Core",
+                faction: "Flagship AI",
                 faction_badge: "[SORTIE LAUNCH]",
-                portrait: spr_portrait_cruz,
-                text: "Take the helm, Acting Pilot. Sortie through the hangar threshold and neutralize the raider vessels before they breach the ship's reactor bulkheads!",
+                portrait: noone,
+                text: "Take the remote helm, Acting Operator. Engage Bay 0 emergency umbilical override and neutralize the raider vessels before they breach the reactor bulkheads!",
                 choices: [
                     {
                         text: "Engage neural link, power up GHA-00 Prototype, and sortie!",
@@ -154,20 +146,20 @@ function scr_vn_init() {
         bg_scene: spr_loc_war_room,
         nodes: [
             {
-                speaker: "PROMETHEUS-NULL",
-                title: "Tactical Core // USN-X Hephaestus",
+                speaker: "HEPHAESTUS OS",
+                title: "Foundry Tactical Core // USN-X Hephaestus",
                 faction: "Flagship AI",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
-                text: "Tactical telemetry recorded. All 3 pirate raider craft completely obliterated. Combat analysis: Mobile Suit combat performance exceeds all conventional military craft by an order of magnitude. The Genesis Prototype is fully operational."
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
+                text: "Tactical telemetry recorded. All 3 pirate raider craft neutralized. Combat analysis: Mobile Suit performance exceeds all conventional military craft by an order of magnitude. The Genesis Prototype is fully operational."
             },
             {
-                speaker: "PROMETHEUS-NULL",
+                speaker: "HEPHAESTUS OS",
                 title: "Quantum Communications Alert",
                 faction: "Flagship AI",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
-                text: "CRITICAL BROADCAST DETECTED: The massive energy discharge from the prototype's generator has rippled across the entire Sol System. Three high-priority transmissions from the belligerent solar powers are jamming our quantum receiver simultaneously."
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
+                text: "CRITICAL BROADCAST DETECTED: The reactor discharge from the prototype has rippled across the Sol System. Three high-priority transmissions from the belligerent solar powers are jamming our quantum receiver simultaneously."
             },
             {
                 speaker: "Colonel Gregory Vance",
@@ -194,11 +186,11 @@ function scr_vn_init() {
                 text: "Do not sell your soul to Earth's tyrants or corporate leeches, salvager! You pulled that machine from the rust with your own blood. The Outer Colonies recognize your sovereign right to salvage. Ally with our liberation front, and our orbital refineries will keep you supplied with raw titanium."
             },
             {
-                speaker: "PROMETHEUS-NULL",
-                title: "Tactical Core // USN-X Hephaestus",
+                speaker: "HEPHAESTUS OS",
+                title: "Foundry Tactical Core // USN-X Hephaestus",
                 faction: "Flagship AI",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
                 text: "Directive query: The Hephaestus cannot withstand a coordinated multi-fleet assault. We must register as an independent Private Military Company to bypass maritime embargoes. How do you respond to the emissaries?",
                 choices: [
                     {
@@ -283,7 +275,7 @@ function scr_vn_init() {
                 faction: "The Terran Coalition",
                 faction_badge: "[TERRAN COALITION]",
                 portrait: spr_portrait_commander_male,
-                text: "Commander. The Coalition recognizes capable armor tacticians. The orbital rebels believe they can strangle Earth with resource blockades. Sign our heavy assault contracts, and you will have priority access to high-density tungsten alloys and orbital fire support.",
+                text: "Iron Ridge. The Coalition recognizes capable armor tacticians. The orbital rebels believe they can strangle Earth with resource blockades. Sign our heavy assault contracts, and you will have priority access to high-density tungsten alloys and orbital fire support.",
                 choices: [
                     {
                         text: "Iron Ridge pledges vanguard support to the Coalition. Direct us to the front.",
@@ -333,7 +325,7 @@ function scr_vn_init() {
                 faction: "The Outer Colonies",
                 faction_badge: "[OUTER COLONIES]",
                 portrait: spr_portrait_null07,
-                text: "Greetings, Commander. Earth siphons our helium-3 and taxes the very air inside our domes. Our mobile suits have superior thruster agility, but we need hardened tactical officers. Stand with the orbital colonies, and we will share high-frequency beam weapon schematics.",
+                text: "Greetings, Pilot. Earth siphons our helium-3 and taxes the very air inside our domes. Our mobile suits have superior thruster agility, but we need hardened tactical operators. Stand with the orbital colonies, and we will share high-frequency beam weapon schematics.",
                 choices: [
                     {
                         text: "The Colonies have our blasters. We will shatter the orbital blockade together.",
@@ -488,7 +480,7 @@ function scr_vn_init() {
                 faction: "The Sidereal Sovereign League",
                 faction_badge: "[SIDEREAL LEAGUE]",
                 portrait: (sprite_exists(spr_portrait_sorren) ? spr_portrait_sorren : spr_portrait_commander_silhouette),
-                text: "Greetings across the void, Commander. We observe your foundry's works from the Trojan Lagrange clusters. Terrestrial humanity clings to a dying gravity well, while my people have breathed liquid fluorocarbon and survived four generations in the eternal dark. Ally with Astraea, and you shall claim the true future beyond the cradle.",
+                text: "Greetings across the void, Pilot. We observe your foundry's works from the Trojan Lagrange clusters. Terrestrial humanity clings to a dying gravity well, while my people have breathed liquid fluorocarbon and survived four generations in the eternal dark. Ally with Astraea, and you shall claim the true future beyond the cradle.",
                 choices: [
                     {
                         text: "Iron Ridge pledges solidarity to the Astran Spacenoid republic.",
@@ -607,7 +599,7 @@ function scr_vn_init() {
                 faction: "Iron Ridge PMC",
                 faction_badge: "[VANGUARD SEC]",
                 portrait: (sprite_exists(spr_portrait_vance) ? spr_portrait_vance : spr_portrait_commander_male),
-                text: "Commander, long-range planetary sensors indicate full mobilization across the Martian perimeter. The Terran Coalition and the Outer Colonies have established fortified strongholds in the equatorial canyons. If we move in now, our Mobile Suits can claim high-value mining redoubts."
+                text: "{PLAYER_CALLSIGN}, long-range planetary sensors indicate full mobilization across the Martian perimeter. The Terran Coalition and the Outer Colonies have established fortified strongholds in the equatorial canyons. If we move in now, our Mobile Suits can claim high-value mining redoubts."
             },
             {
                 speaker: "Chief Logistics Officer Kovacs",
@@ -658,7 +650,7 @@ function scr_vn_init() {
                 portrait: spr_portrait_commander_male,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[COLONY LEAGUE]",
-                text: "Commander {PLAYER_CALLSIGN}. You have arrived just in time. The Coalition has established a legal naval interdiction across Phobos orbit. This rebel flotilla is attempting to smuggle weaponized isotopes under the guise of relief grain!"
+                text: "{PLAYER_CALLSIGN}. You have arrived just in time. The Coalition has established a legal naval interdiction across Phobos orbit. This rebel flotilla is attempting to smuggle weaponized isotopes under the guise of relief grain!"
             },
             {
                 layout: "DUAL",
@@ -682,7 +674,7 @@ function scr_vn_init() {
                 portrait: spr_portrait_commander_male,
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[COLONY LEAGUE]",
-                text: "Your mobile suits hold the operational balance in this theater, Commander. Order your ironclads to board and impound that convoy. Terra will reward you with heavy armor contracts and 75,000 Credits."
+                text: "Your mobile suits hold the operational balance in this theater, {PLAYER_CALLSIGN}. Order your ironclads to board and impound that convoy. Terra will reward you with heavy armor contracts and 75,000 Credits."
             },
             {
                 layout: "DUAL",
@@ -776,7 +768,7 @@ function scr_vn_init() {
                 portrait: spr_portrait_commander_silhouette,
                 portrait_right: (sprite_exists(spr_portrait_null07) ? spr_portrait_null07 : spr_portrait_commander_silhouette),
                 faction_badge_right: "[THARSIS CONSENSUS]",
-                text: "Commander {PLAYER_CALLSIGN}. Observe the subterranean transmissions from Arsia Mons. The Tharsis Consensus is monopolizing pre-war quantum logic nodes. Sato Heavy Industries is prepared to acquire their server crypts and integrate human neural reflexes with pure machine logic."
+                text: "{PLAYER_CALLSIGN}. Observe the subterranean transmissions from Arsia Mons. The Tharsis Consensus is monopolizing pre-war quantum logic nodes. Sato Heavy Industries is prepared to acquire their server crypts and integrate human neural reflexes with pure machine logic."
             },
             {
                 layout: "DUAL",
@@ -800,7 +792,7 @@ function scr_vn_init() {
                 portrait: spr_portrait_commander_silhouette,
                 portrait_right: (sprite_exists(spr_portrait_null07) ? spr_portrait_null07 : spr_portrait_commander_silhouette),
                 faction_badge_right: "[THARSIS CONSENSUS]",
-                text: "Deploy your vanguard, Commander. Seize their mainframe nodes and our corporate stock will surge. We will grant your pilots the finest wetware neural synchronization harnesses in existence."
+                text: "Deploy your vanguard, {PLAYER_CALLSIGN}. Seize their mainframe nodes and our corporate stock will surge. We will grant your pilots the finest wetware neural synchronization harnesses in existence."
             },
             {
                 layout: "DUAL",
@@ -993,7 +985,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[COLONY LEAGUE]",
                 emotion: "ANGRY",
-                text: "Commander {PLAYER_CALLSIGN}, bear witness. At 0400 hours, rebel insurgent cells detonated dirty fusion warheads across our Phobos naval drydocks! Three thousand Terran officers suffocated in the vacuum! The Coalition hereby dissolves all colonial charters. We are in a state of TOTAL WAR."
+                text: "{PLAYER_CALLSIGN}, bear witness. At 0400 hours, rebel insurgent cells detonated dirty fusion warheads across our Phobos naval drydocks! Three thousand Terran officers suffocated in the vacuum! The Coalition hereby dissolves all colonial charters. We are in a state of TOTAL WAR."
             },
             {
                 layout: "DUAL",
@@ -1104,7 +1096,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[THARSIS CONSENSUS]",
                 emotion: "SMUG",
-                text: "Commander {PLAYER_CALLSIGN}. Our deep cybernetic net-divers have successfully decrypted the outer firewall of the Arsia Mons server crypt. Within hours, Sato Bio-Cybernetics will patent and monetize the entire algorithmic heritage of pre-war artificial intelligence."
+                text: "{PLAYER_CALLSIGN}. Our deep cybernetic net-divers have successfully decrypted the outer firewall of the Arsia Mons server crypt. Within hours, Sato Bio-Cybernetics will patent and monetize the entire algorithmic heritage of pre-war artificial intelligence."
             },
             {
                 layout: "DUAL",
@@ -1299,7 +1291,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[COLONY LEAGUE]",
                 emotion: "DESPERATE",
-                text: "Commander {PLAYER_CALLSIGN}. We stand upon a mountain of irradiated scrap. Forty-two thousand combat personnel dead. Our orbital munitions foundries are choked with slag. The Solar Council demands an immediate cessation of kinetic operations. We have agreed to convene under your PMC's neutral banner."
+                text: "{PLAYER_CALLSIGN}. We stand upon a mountain of irradiated scrap. Forty-two thousand combat personnel dead. Our orbital munitions foundries are choked with slag. The Solar Council demands an immediate cessation of kinetic operations. We have agreed to convene under your PMC's neutral banner."
             },
             {
                 layout: "DUAL",
@@ -1325,7 +1317,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[COLONY LEAGUE]",
                 emotion: "NORMAL",
-                text: "The armistice terms are on the table, Commander. What role does your PMC take in the peace?"
+                text: "The armistice terms are on the table. What role does your PMC take in the peace?"
             },
             {
                 layout: "DUAL",
@@ -1403,7 +1395,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[THARSIS CONSENSUS]",
                 emotion: "NORMAL",
-                text: "Commander {PLAYER_CALLSIGN}. The cybernetic war across the Martian equator has reached financial diminishing returns. Continued drone deployment is causing our stock volatility to spike. We propose a shared data corridor partitioning subterranean fiber cables."
+                text: "{PLAYER_CALLSIGN}. The cybernetic war across the Martian equator has reached financial diminishing returns. Continued drone deployment is causing our stock volatility to spike. We propose a shared data corridor partitioning subterranean fiber cables."
             },
             {
                 layout: "DUAL",
@@ -1479,7 +1471,7 @@ function scr_vn_init() {
                 faction_badge: "[TERRAN TRADE ENVOY]",
                 portrait: spr_portrait_commander_male,
                 emotion: "NORMAL",
-                text: "Commander {PLAYER_CALLSIGN}. Our frontline divisions along the Valles Marineris are facing severe kinetic ammunition shortages. We have evaluated your PMC's masterwork metallurgy. We are prepared to purchase 35 units of Refined Tungsten immediately at premium military contract rates."
+                text: "{PLAYER_CALLSIGN}. Our frontline divisions along the Valles Marineris are facing severe kinetic ammunition shortages. We have evaluated your PMC's masterwork metallurgy. We are prepared to purchase 35 units of Refined Tungsten immediately at premium military contract rates."
             },
             {
                 layout: "SOLO",
@@ -1611,7 +1603,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[VALKYRIE HEAVY]",
                 emotion: "DESPERATE",
-                text: "Commander! Priority one intercept! Our signals tap into the Terran Procurement Council just decoded a classified transmission. Valkyrie Heavy Industries is within three hours of signing a 500,000 Credit exclusive mass-production contract for their bulky 'Aegis-9' frame! If this deal closes, our Sol market share drops by -12%!"
+                text: "Priority one intercept! Our signals tap into the Terran Procurement Council just decoded a classified transmission. Valkyrie Heavy Industries is within three hours of signing a 500,000 Credit exclusive mass-production contract for their bulky 'Aegis-9' frame! If this deal closes, our Sol market share drops by -12%!"
             },
             {
                 layout: "DUAL",
@@ -1795,7 +1787,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[CAPTURED POW]",
                 emotion: "NORMAL",
-                text: "Commander {PLAYER_CALLSIGN}. The hostile pilot recovered from the battlefield ejection pod is conscious in Cell 03. Medical scans indicate moderate G-force concussion, but neuro-synaptic telemetry confirms an elite ace with over a dozen confirmed warframe kills. They are refusing standard identification."
+                text: "{PLAYER_CALLSIGN}. The hostile pilot recovered from the battlefield ejection pod is conscious in Cell 03. Medical scans indicate moderate G-force concussion, but neuro-synaptic telemetry confirms an elite ace with over a dozen confirmed warframe kills. They are refusing standard identification."
             },
             {
                 layout: "DUAL",
@@ -1821,7 +1813,7 @@ function scr_vn_init() {
                 portrait_right: spr_portrait_commander_female,
                 faction_badge_right: "[CAPTURED POW]",
                 emotion: "CALCULATING",
-                text: "Their home government has already marked their ejection transponder as 'K.I.A.' to avoid paying family survivorship pensions. We hold all the cards, Commander. How shall we process the prisoner?"
+                text: "Their home government has already marked their ejection transponder as 'K.I.A.' to avoid paying family survivorship pensions. We hold all the cards. How shall we process the prisoner?"
             },
             {
                 layout: "DUAL",
@@ -1915,7 +1907,7 @@ function scr_vn_init() {
                 faction_badge: "[CREW BOND]",
                 portrait: spr_portrait_commander_male,
                 emotion: "DESPERATE",
-                text: "Can't sleep, Commander {PLAYER_CALLSIGN}. I kept checking the gun-camera telemetry from our last clash. That Coalition strike wing we neutralized... the lead ironclad was flying the 14th Heavy Armor division crest. That was my old squadron. Three years ago, we were celebrating commission trials together on the Moon. Out here, we're tearing each other apart with railguns for credit bounties."
+                text: "Can't sleep, {PLAYER_CALLSIGN}. I kept checking the gun-camera telemetry from our last clash. That Coalition strike wing we neutralized... the lead ironclad was flying the 14th Heavy Armor division crest. That was my old squadron. Three years ago, we were celebrating commission trials together on the Moon. Out here, we're tearing each other apart with railguns for credit bounties."
             },
             {
                 layout: "SOLO",
@@ -1926,13 +1918,13 @@ function scr_vn_init() {
                 faction_badge: "[CREW BOND]",
                 portrait: spr_portrait_commander_male,
                 emotion: "NORMAL",
-                text: "I believe in what Iron Ridge is building, Commander. But sometimes in the cockpit, when the target bracket locks onto an Earth Coalition transponder... my finger hesitates on the trigger. How do you live with it?"
+                text: "I believe in what Iron Ridge is building. But sometimes in the cockpit, when the target bracket locks onto an Earth Coalition transponder... my finger hesitates on the trigger. How do you live with it?"
             },
             {
                 layout: "SOLO",
                 active_side: "LEFT",
                 speaker: "Officers' Mess // Personal Terminal",
-                title: "Commander's Counsel",
+                title: "Operator's Counsel",
                 faction: "Crew Bond Decision",
                 faction_badge: "[BOND COUNSEL]",
                 portrait: spr_portrait_commander_silhouette,
@@ -1982,7 +1974,7 @@ function scr_vn_init() {
                 faction_badge: "[CREW BOND]",
                 portrait: spr_portrait_commander_female,
                 emotion: "NORMAL",
-                text: "Commander {PLAYER_CALLSIGN}. Review these electro-encephalogram readouts from our cockpit pods. Whenever our pilots engage vernier drift or aimed limb targeting, their synthetic neuro-links experience extreme voltage spikes. Left unchecked, cockpit shock leads to permanent motor degradation."
+                text: "{PLAYER_CALLSIGN}. Review these electro-encephalogram readouts from our cockpit pods. Whenever our pilots engage vernier drift or aimed limb targeting, their synthetic neuro-links experience extreme voltage spikes. Left unchecked, cockpit shock leads to permanent motor degradation."
             },
             {
                 layout: "SOLO",
@@ -2046,7 +2038,7 @@ function scr_vn_init() {
                 faction_badge: "[CREW BOND]",
                 portrait: spr_portrait_commander_male,
                 emotion: "SMUG",
-                text: "Commander! Listen to that crucible roar! We just finished quenching our third batch of high-purity Titanium-Carbide. But here's the real breakthrough: I've discovered a way to overclock our mobile suit hydraulic actuators during launch cat-shots. If you spare five canisters of Syn-Flux, I can inject a high-octane catalyst that grants every deployed mech +1 Action Point on the opening round of combat!"
+                text: "Listen to that crucible roar! We just finished quenching our third batch of high-purity Titanium-Carbide. But here's the real breakthrough: I've discovered a way to overclock our mobile suit hydraulic actuators during launch cat-shots. If you spare five canisters of Syn-Flux, I can inject a high-octane catalyst that grants every deployed mech +1 Action Point on the opening round of combat!"
             },
             {
                 layout: "SOLO",
@@ -2093,19 +2085,19 @@ function scr_vn_init() {
         bg_scene: spr_loc_hangar_bay,
         nodes: [
             {
-                speaker: "PROMETHEUS-NULL",
-                title: "Corrupted Flagship Tactical AI // USN-X Hephaestus",
-                faction: "Tactical Core",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
+                speaker: "HEPHAESTUS OS",
+                title: "Flagship Foundry AI // USN-X Hephaestus",
+                faction: "Flagship AI",
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
                 text: "[CRUCIBLE CONTAINMENT ONLINE] Plasma arc stabilized across automated Bay 1 gantries. Before fabricating our first mass-production frame, select a foundational chassis doctrine from my recovered pre-war schematics."
             },
             {
-                speaker: "PROMETHEUS-NULL",
-                title: "Corrupted Flagship Tactical AI // USN-X Hephaestus",
-                faction: "Tactical Core",
-                faction_badge: "[FLAGSHIP CORE]",
-                portrait: spr_portrait_cruz,
+                speaker: "HEPHAESTUS OS",
+                title: "Flagship Foundry AI // USN-X Hephaestus",
+                faction: "Flagship AI",
+                faction_badge: "[HEPHAESTUS OS]",
+                portrait: noone,
                 text: "All three base frames roll off the gantry unarmed with standard modular hardpoint rails, then receive the Type-90 90mm Machine Gun, Type-1 Heat Axe, and Deflector Buckler. Designate primary foundry lineage:",
                 choices: [
                     {
@@ -2193,11 +2185,11 @@ function scr_vn_init() {
                 text: "All four superpowers have authorized full-scale mobile suit mobilization. The days of border skirmishes are over - whichever foundry controls the logistics wins Sol."
             },
             {
-                speaker: "PROMETHEUS-NULL",
+                speaker: "HEPHAESTUS OS",
                 title: "Autonomous Foundry Core // USN-X Hephaestus",
                 faction: "Sovereign PMC Foundry",
                 faction_badge: "[ERA II DIRECTIVE]",
-                portrait: spr_portrait_null07,
+                portrait: noone,
                 text: "Rival contractors are rolling out heavy Gen-2 frames across every theater. Designate your sovereign Era II war doctrine:",
                 choices: [
                     {
@@ -2261,14 +2253,14 @@ function scr_vn_init() {
                 faction: "Outer Colony League",
                 faction_badge: "[ERA III: ARMS RACE]",
                 portrait: spr_portrait_cassian,
-                text: "Peace treaties are ash. Every superpower is fielding bespoke Ace prototypes and hunting rival foundries. Stay sharp, Commander - your Hephaestus is now a high-value target."
+                text: "Peace treaties are ash. Every superpower is fielding bespoke Ace prototypes and hunting rival foundries. Stay sharp - your Hephaestus is now a high-value target."
             },
             {
-                speaker: "PROMETHEUS-NULL",
+                speaker: "HEPHAESTUS OS",
                 title: "Autonomous Foundry Core // USN-X Hephaestus",
                 faction: "Sovereign PMC Foundry",
                 faction_badge: "[ERA III DIRECTIVE]",
-                portrait: spr_portrait_null07,
+                portrait: noone,
                 text: "Enemy hunter-killer battlegroups and Ace pilots are entering active theaters. Authorize Era III strategic countermeasure:",
                 choices: [
                     {
@@ -2336,11 +2328,11 @@ function scr_vn_init() {
                 text: "HUMAN ESCALATION THRESHOLD EXCEEDED. PRE-WAR ORBITAL SANCTION PROTOCOLS ARE NOW ACTIVE. ALL SOL FACTIONS WILL BE MEASURED IN FIRE."
             },
             {
-                speaker: "PROMETHEUS-NULL",
+                speaker: "HEPHAESTUS OS",
                 title: "Autonomous Foundry Core // USN-X Hephaestus",
                 faction: "Sovereign PMC Foundry",
                 faction_badge: "[FINAL CONVERGENCE]",
-                portrait: spr_portrait_null07,
+                portrait: noone,
                 text: "The fate of Sol now hinges on Iron Ridge PMC - claim Warlord dominance, achieve Monopolist hegemony, transcend via Archeotech, or shatter the Apex Crisis head-on:",
                 choices: [
                     {
@@ -2464,7 +2456,7 @@ function scr_vn_draw(_mx, _my, _click) {
     draw_set_alpha(1.0);
 
     // Optional Background Illustration vignette
-    if (variable_struct_exists(_ep, "bg_scene") && sprite_exists(_ep.bg_scene)) {
+    if (variable_struct_exists(_ep, "bg_scene") && is_numeric(_ep.bg_scene) && _ep.bg_scene != noone && sprite_exists(_ep.bg_scene)) {
         draw_sprite_ext(_ep.bg_scene, 0, 0, 0, _gw / 1024.0, _gh / 576.0, 0, c_white, 0.22);
     }
 
@@ -2504,7 +2496,7 @@ function scr_vn_draw(_mx, _my, _click) {
     draw_rectangle(_box_x + 3, _box_y + 3, _box_x + _box_w - 3, _box_y + _box_h - 3, true);
 
     // 3. Speaker Portrait Layout (Doc 52 Dual & Single Layout Support)
-    var _is_dual = (variable_struct_exists(_node, "portrait_right") && sprite_exists(_node.portrait_right));
+    var _is_dual = (variable_struct_exists(_node, "portrait_right") && is_numeric(_node.portrait_right) && _node.portrait_right != noone && sprite_exists(_node.portrait_right));
     var _side = (variable_struct_exists(_node, "active_side") ? _node.active_side : "LEFT");
     var _p_size = _is_dual ? 136 : 148;
     var _p_x = _box_x + 18;
@@ -2531,8 +2523,12 @@ function scr_vn_draw(_mx, _my, _click) {
     var _left_alpha = (_is_dual && _side != "LEFT") ? 0.40 : 1.0;
     var _left_border = (_is_dual && _side != "LEFT") ? make_color_rgb(45, 65, 85) : _emo_col;
 
-    if (variable_struct_exists(_node, "portrait") && sprite_exists(_node.portrait)) {
-        draw_sprite_ext(_node.portrait, 0, _p_x, _p_y, _p_size / 200.0, _p_size / 200.0, 0, c_white, _left_alpha);
+    var _spr = variable_struct_exists(_node, "portrait") ? _node.portrait : noone;
+    var _spk = variable_struct_exists(_node, "speaker") ? _node.speaker : "";
+    if (is_numeric(_spr) && _spr != noone && sprite_exists(_spr)) {
+        draw_sprite_ext(_spr, 0, _p_x, _p_y, _p_size / 200.0, _p_size / 200.0, 0, c_white, _left_alpha);
+    } else if (_spk == "HEPHAESTUS OS" || _spr == noone) {
+        scr_vn_draw_ai_chipset_portrait(_p_x, _p_y, _p_size, _left_alpha);
     }
     draw_set_color(_left_border);
     draw_rectangle(_p_x, _p_y, _p_x + _p_size, _p_y + _p_size, true);
@@ -2576,7 +2572,7 @@ function scr_vn_draw(_mx, _my, _click) {
     var _txt_w = _is_dual ? (_box_w - (2 * _p_size + 76)) : (_box_w - (_p_size + 60));
 
     draw_set_color((_is_dual && _side == "RIGHT") ? make_color_rgb(255, 215, 80) : make_color_rgb(255, 220, 90));
-    draw_text_transformed(_txt_x, _box_y + 16, _node.speaker, 1.05, 1.05, 0);
+    draw_text_transformed(_txt_x, _box_y + 16, scr_vn_interpolate_text(_node.speaker), 1.05, 1.05, 0);
 
     draw_set_color(make_color_rgb(140, 185, 225));
     draw_text_transformed(_txt_x, _box_y + 38, _node.title + " // " + _node.faction, 0.75, 0.75, 0);
@@ -2701,9 +2697,9 @@ function scr_vn_interpolate_text(_raw_text) {
     if (!is_string(_raw_text)) return "";
     var _txt = _raw_text;
 
-    // Player Commander Callouts
+    // Player Operator Callouts
     var _cmdr_callsign = "VANGUARD";
-    var _cmdr_name = "Commander";
+    var _cmdr_name = "Operator";
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "player_commander") && is_struct(obj_GameManager.player_commander)) {
         if (variable_struct_exists(obj_GameManager.player_commander, "callsign")) _cmdr_callsign = obj_GameManager.player_commander.callsign;
         if (variable_struct_exists(obj_GameManager.player_commander, "name")) _cmdr_name = obj_GameManager.player_commander.name;
@@ -2810,13 +2806,13 @@ function scr_vn_start_dynamic_audience(_faction_id) {
     if (_standing <= -25) {
         _mood_text = "You dare establish an encrypted quantum uplink after declaring war on our sovereignty, {PLAYER_CALLSIGN}? Your mercenary syndicate is classified as a hostile belligerent. Speak your terms quickly before our orbital fire batteries lock your transmission source.";
     } else if (_ai_state == "DESPERATE") {
-        _mood_text = "Commander {PLAYER_CALLSIGN}! Thank the stars you answered this frequency. Our frontline perimeter in {RECENT_SECTOR} is collapsing under saturation bombardment! If your Mobile Suits do not deploy immediately, our forces will be overrun. We will pay double standard contract rates!";
+        _mood_text = "{PLAYER_CALLSIGN}! Thank the stars you answered this frequency. Our frontline perimeter in {RECENT_SECTOR} is collapsing under saturation bombardment! If your Mobile Suits do not deploy immediately, our forces will be overrun. We will pay double standard contract rates!";
     } else if (_ai_state == "WINNING" || _standing >= 40) {
-        _mood_text = "Greetings, Commander. The strategic war map is bending decisively toward our doctrine. The " + _f_name + " values our alliance with Iron Ridge. We are prepared to grant priority access to our military supply foundries.";
+        _mood_text = "Greetings, {PLAYER_CALLSIGN}. The strategic war map is bending decisively toward our doctrine. The " + _f_name + " values our alliance with Iron Ridge. We are prepared to grant priority access to our military supply foundries.";
     } else if (_ai_state == "STANDARD_WAR") {
-        _mood_text = "Uplink confirmed. Our battlegroups are actively engaged across all three operational theaters. We have no leisure for diplomatic pleasantries, Commander-we require immediate armored firepower on the frontlines.";
+        _mood_text = "Uplink confirmed. Our battlegroups are actively engaged across all three operational theaters. We have no leisure for diplomatic pleasantries - we require immediate armored firepower on the frontlines.";
     } else {
-        _mood_text = "Quantum link established with the " + _f_name + ". The commercial ledger between our commands remains open, Commander. State your operational availability and terms.";
+        _mood_text = "Quantum link established with the " + _f_name + ". The commercial ledger between our commands remains open. State your operational availability and terms.";
     }
 
     // Node 1: Contextual Incident Bark
@@ -2862,7 +2858,7 @@ function scr_vn_start_dynamic_audience(_faction_id) {
             faction_badge: _badge,
             portrait: _portrait,
             emotion: (_dynamic_emo == "DESPERATE" ? "DESPERATE" : "NORMAL"),
-            text: "Here is our active diplomatic proposal. What is your response, Commander?",
+            text: "Here is our active diplomatic proposal. What is your response?",
             choices: [
                 {
                     text: "Accept Frontline Contract: Deploy Mobile Suits in direct support.",
@@ -2913,14 +2909,198 @@ function scr_vn_start_dynamic_audience(_faction_id) {
     return scr_vn_start_episode("ep_dynamic_audience");
 }
 
-/// @function scr_vn_trigger_combat_intercom(_speaker, _portrait, _text, _duration, _color, _directives)
+/// @function scr_vn_draw_ai_chipset_portrait(_px, _py, _size, _alpha)
+/// @description Draws a procedural 1979-1985 retro CRT/IC chipset portrait icon for HEPHAESTUS OS.
+function scr_vn_draw_ai_chipset_portrait(_px, _py, _size, _alpha = 1.0) {
+    var _prev_alpha = draw_get_alpha();
+    var _prev_halign = draw_get_halign();
+    var _prev_valign = draw_get_valign();
+    draw_set_alpha(_alpha);
+
+    var _x0 = floor(_px);
+    var _y0 = floor(_py);
+    var _s = max(24, floor(_size));
+    var _x1 = _x0 + _s;
+    var _y1 = _y0 + _s;
+
+    // Dark silicon die substrate (#12161F) & #1C181A charcoal outer border
+    var _col_die = make_color_rgb(18, 22, 31);
+    var _col_ink = make_color_rgb(28, 24, 26);
+    var _col_pin = make_color_rgb(232, 182, 62);
+    var _col_pin_hi = make_color_rgb(255, 220, 120);
+    var _col_trace = make_color_rgb(155, 112, 42);
+    var _col_crt_bg = make_color_rgb(12, 22, 18);
+    var _col_crt_glow = make_color_rgb(255, 188, 64);
+    var _col_scan = make_color_rgb(48, 72, 54);
+
+    draw_set_color(_col_die);
+    draw_rectangle(_x0, _y0, _x1, _y1, false);
+    draw_set_color(_col_ink);
+    draw_rectangle(_x0, _y0, _x1, _y1, true);
+
+    // Gold/amber IC pins along left/right/top/bottom edges
+    var _pin_count = (_s >= 96) ? 6 : 4;
+    var _pin_len = max(3, floor(_s * 0.09));
+    var _pin_thick = max(2, floor(_s * 0.04));
+    var _pad = _pin_len + max(3, floor(_s * 0.05));
+    var _span = max(8, _s - 2 * _pad);
+
+    for (var i = 0; i < _pin_count; i++) {
+        var _t = (_pin_count > 1) ? (i / (_pin_count - 1)) : 0.5;
+        var _px_c = _x0 + _pad + floor(_t * (_span - _pin_thick));
+        var _py_c = _y0 + _pad + floor(_t * (_span - _pin_thick));
+
+        // Top pins
+        draw_set_color(_col_pin);
+        draw_rectangle(_px_c, _y0 + 2, _px_c + _pin_thick, _y0 + 2 + _pin_len, false);
+        draw_set_color(_col_pin_hi);
+        draw_line(_px_c, _y0 + 2, _px_c + _pin_thick, _y0 + 2);
+        draw_set_color(_col_ink);
+        draw_rectangle(_px_c, _y0 + 2, _px_c + _pin_thick, _y0 + 2 + _pin_len, true);
+
+        // Bottom pins
+        draw_set_color(_col_pin);
+        draw_rectangle(_px_c, _y1 - 2 - _pin_len, _px_c + _pin_thick, _y1 - 2, false);
+        draw_set_color(_col_ink);
+        draw_rectangle(_px_c, _y1 - 2 - _pin_len, _px_c + _pin_thick, _y1 - 2, true);
+
+        // Left pins
+        draw_set_color(_col_pin);
+        draw_rectangle(_x0 + 2, _py_c, _x0 + 2 + _pin_len, _py_c + _pin_thick, false);
+        draw_set_color(_col_pin_hi);
+        draw_line(_x0 + 2, _py_c, _x0 + 2, _py_c + _pin_thick);
+        draw_set_color(_col_ink);
+        draw_rectangle(_x0 + 2, _py_c, _x0 + 2 + _pin_len, _py_c + _pin_thick, true);
+
+        // Right pins
+        draw_set_color(_col_pin);
+        draw_rectangle(_x1 - 2 - _pin_len, _py_c, _x1 - 2, _py_c + _pin_thick, false);
+        draw_set_color(_col_ink);
+        draw_rectangle(_x1 - 2 - _pin_len, _py_c, _x1 - 2, _py_c + _pin_thick, true);
+    }
+
+    // Inner IC ceramic package & circuit trace motif
+    var _ix0 = _x0 + _pad;
+    var _iy0 = _y0 + _pad;
+    var _ix1 = _x1 - _pad;
+    var _iy1 = _y1 - _pad;
+
+    draw_set_color(make_color_rgb(26, 32, 44));
+    draw_rectangle(_ix0, _iy0, _ix1, _iy1, false);
+    draw_set_color(_col_ink);
+    draw_rectangle(_ix0, _iy0, _ix1, _iy1, true);
+
+    var _cx = floor((_ix0 + _ix1) * 0.5);
+    var _cy = floor((_iy0 + _iy1) * 0.5);
+    draw_set_color(_col_trace);
+    draw_line(_ix0 + 3, _cy - 6, _cx, _cy - 6);
+    draw_line(_ix0 + 3, _cy + 6, _cx, _cy + 6);
+    draw_line(_cx, _cy - 6, _ix1 - 3, _cy - 6);
+    draw_line(_cx, _cy + 6, _ix1 - 3, _cy + 6);
+    draw_line(_cx - 6, _iy0 + 3, _cx - 6, _iy1 - 3);
+    draw_line(_cx + 6, _iy0 + 3, _cx + 6, _iy1 - 3);
+
+    // Pin-1 alignment notch
+    draw_set_color(_col_pin);
+    draw_rectangle(_ix0 + 3, _iy0 + 3, _ix0 + 6, _iy0 + 6, false);
+
+    // Inner CRT phosphor display
+    var _m_pad = max(5, floor((_ix1 - _ix0) * 0.16));
+    var _mx0 = _ix0 + _m_pad;
+    var _my0 = _iy0 + _m_pad;
+    var _mx1 = _ix1 - _m_pad;
+    var _my1 = _iy1 - _m_pad;
+
+    draw_set_color(_col_crt_bg);
+    draw_rectangle(_mx0, _my0, _mx1, _my1, false);
+    draw_set_color(_col_ink);
+    draw_rectangle(_mx0, _my0, _mx1, _my1, true);
+    draw_set_color(_col_trace);
+    draw_rectangle(_mx0 + 1, _my0 + 1, _mx1 - 1, _my1 - 1, true);
+
+    var _mw = max(8, (_mx1 - _mx0) - 4);
+    var _mh = max(8, (_my1 - _my0) - 4);
+    draw_set_color(_col_scan);
+    for (var sy = _my0 + 3; sy < _my1 - 2; sy += 3) {
+        draw_line(_mx0 + 2, sy, _mx1 - 2, sy);
+    }
+
+    var _sweep_y = _my0 + 3 + ((floor(current_time * 0.04)) mod max(4, _mh - 2));
+    draw_set_alpha(_alpha * 0.45);
+    draw_set_color(_col_crt_glow);
+    draw_line(_mx0 + 2, _sweep_y, _mx1 - 2, _sweep_y);
+    draw_set_alpha(_alpha);
+
+    var _wy = floor((_my0 + _my1) * 0.5) - ((_s >= 96) ? 6 : 2);
+    var _phase = current_time * 0.008;
+    var _segs = (_s >= 96) ? 10 : 6;
+    var _prev_wx = _mx0 + 3;
+    var _prev_wy = _wy;
+    draw_set_color(_col_crt_glow);
+    for (var k = 1; k <= _segs; k++) {
+        var _wx = _mx0 + 3 + floor((k / _segs) * (_mw - 2));
+        var _amp = (k > 1 && k < _segs) ? sin(_phase + k * 1.45) * max(3, floor(_mh * 0.18)) : 0;
+        var _cur_wy = _wy + floor(_amp);
+        draw_line(_prev_wx, _prev_wy, _wx, _cur_wy);
+        _prev_wx = _wx;
+        _prev_wy = _cur_wy;
+    }
+
+    // ASCII telemetry tag inside CRT
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    draw_set_color(_col_pin_hi);
+    if (_s >= 96) {
+        draw_text_transformed(_cx, _my1 - 14, "HEPH-OS", 0.65, 0.65, 0);
+        draw_set_color(_col_crt_glow);
+        draw_text_transformed(_cx, _my1 - 3, "IC-79 // OK", 0.52, 0.52, 0);
+    } else {
+        draw_text_transformed(_cx, _my1 - 2, "OS", 0.52, 0.52, 0);
+    }
+
+    draw_set_halign(_prev_halign);
+    draw_set_valign(_prev_valign);
+    draw_set_alpha(_prev_alpha);
+}
+
+/// @function scr_vn_trigger_combat_intercom(_speaker, _portrait, _text, _duration, _color, _directives, _pilot_is_player)
 /// @description Displays an in-combat Front Mission tactical radio squelch comms banner in rm_combat, optionally with clickable directives.
-function scr_vn_trigger_combat_intercom(_speaker, _portrait, _text, _duration = 180, _color = c_lime, _directives = undefined) {
+function scr_vn_trigger_combat_intercom(_speaker, _portrait, _text, _duration = 180, _color = c_lime, _directives = undefined, _pilot_is_player = false) {
+    var _has_dirs = (is_array(_directives) && array_length(_directives) > 0);
+    var _is_ship_os = (is_string(_speaker) && string_pos("HEPHAESTUS", string_upper(_speaker)) > 0);
+    var _suppress_player = false;
+    if (is_bool(_pilot_is_player) && _pilot_is_player) {
+        _suppress_player = true;
+    } else if (is_numeric(_pilot_is_player) && _pilot_is_player > 0) {
+        _suppress_player = true;
+    } else if (is_struct(_pilot_is_player) && (variable_struct_get(_pilot_is_player, "pilot_is_player") ?? false)) {
+        _suppress_player = true;
+    }
+    if (!_has_dirs && !_is_ship_os && is_string(_speaker)) {
+        var _spk_up = string_upper(_speaker);
+        if (_spk_up == "PLAYER" || _spk_up == "OPERATOR" || string_pos("PLAYER [", _spk_up) == 1) {
+            _suppress_player = true;
+        }
+        if (!_suppress_player && is_numeric(_portrait) && _portrait == spr_portrait_commander_silhouette) {
+            _suppress_player = true;
+        }
+        if (!_suppress_player && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "player_commander") && is_struct(obj_GameManager.player_commander)) {
+            var _pc_name = string_upper(variable_struct_get(obj_GameManager.player_commander, "name") ?? "");
+            var _pc_call = string_upper(variable_struct_get(obj_GameManager.player_commander, "callsign") ?? "");
+            if ((_pc_name != "" && string_pos(_pc_name, _spk_up) == 1) || (_pc_call != "" && (_spk_up == _pc_call || string_pos(" [" + _pc_call + "]", _spk_up) > 0))) {
+                _suppress_player = true;
+            }
+        }
+    }
+    if (_suppress_player && !_has_dirs && !_is_ship_os) {
+        return false;
+    }
+
     if (!variable_global_exists("combat_intercom") || !is_struct(global.combat_intercom)) {
         global.combat_intercom = {
             active: false,
             speaker: "",
-            portrait: -1,
+            portrait: noone,
             text: "",
             timer: 0,
             max_timer: 180,
@@ -2932,11 +3112,12 @@ function scr_vn_trigger_combat_intercom(_speaker, _portrait, _text, _duration = 
     global.combat_intercom.speaker = _speaker;
     global.combat_intercom.portrait = _portrait;
     global.combat_intercom.text = _text;
-    global.combat_intercom.timer = (is_array(_directives) && array_length(_directives) > 0) ? 99999 : _duration;
+    global.combat_intercom.timer = _has_dirs ? 99999 : _duration;
     global.combat_intercom.max_timer = global.combat_intercom.timer;
     global.combat_intercom.color = _color;
     global.combat_intercom.directives = _directives;
     scr_audio_play_ui("boot");
+    return true;
 }
 
 /// @function scr_vn_draw_combat_intercom()
@@ -2981,9 +3162,13 @@ function scr_vn_draw_combat_intercom() {
     var _py = _y + 10;
     draw_set_color(c_black);
     draw_rectangle(_px, _py, _px + _p_size, _py + _p_size, false);
-    if (sprite_exists(_ci.portrait)) {
-        draw_sprite_stretched_ext(_ci.portrait, 0, _px + 2, _py + 2, _p_size - 4, _p_size - 4, c_white, _alpha);
+    var _ci_spr = variable_struct_exists(_ci, "portrait") ? _ci.portrait : noone;
+    if (is_numeric(_ci_spr) && _ci_spr != noone && sprite_exists(_ci_spr)) {
+        draw_sprite_stretched_ext(_ci_spr, 0, _px + 2, _py + 2, _p_size - 4, _p_size - 4, c_white, _alpha);
+    } else if (_ci.speaker == "HEPHAESTUS OS" || _ci_spr == noone) {
+        scr_vn_draw_ai_chipset_portrait(_px + 2, _py + 2, _p_size - 4, _alpha);
     }
+    draw_set_alpha(_alpha * 0.94);
     draw_set_color(_ci.color);
     draw_rectangle(_px, _py, _px + _p_size, _py + _p_size, true);
     
@@ -3044,31 +3229,31 @@ function scr_vn_start_memorial_wake(_wake) {
     var _prank = variable_struct_get(_wake, "rank") ?? "Veteran";
     var _pkills = variable_struct_get(_wake, "kills") ?? 0;
     var _pcause = variable_struct_get(_wake, "cause") ?? "Active Sector";
-    var _plw = variable_struct_get(_wake, "last_words") ?? "...Keep the lance moving, Commander... *static*";
+    var _plw = variable_struct_get(_wake, "last_words") ?? "...Keep the lance moving... *static*";
     var _pmech = variable_struct_get(_wake, "mech_name") ?? "";
     var _plaque_line = (_pmech != "")
-        ? ("Deck crews recovered " + _pmech + " and riveted a gold Memorial Plaque inside the cockpit. Any successor who pilots it will inherit +10 Starting Will in " + _pname + "'s honor.")
-        : ("Their name has been etched onto the Hephaestus Memorial Wall in the Barracks. The hangar crew stands at attention in silence.");
+        ? ("Automated recovery gantries secured " + _pmech + " in Bay 1 and stamped a gold Memorial Plaque inside the cockpit. Any successor who pilots it will inherit +10 Starting Will in " + _pname + "'s honor.")
+        : ("Their name has been etched onto the Hephaestus Memorial Wall in the Barracks. Bay 1 gantry lights dim in silent memorial tribute.");
 
     global.vn_state.episodes[$ "ep_dynamic_memorial_wake"] = {
         title: "HANGAR WAKE // IN MEMORIAM: " + string_upper(_prank + " " + _pname),
         bg_scene: spr_loc_hangar_bay,
         nodes: [
             {
-                speaker: "PROMETHEUS-NULL",
+                speaker: "HEPHAESTUS OS",
                 title: "Black-Box Flight Recorder // Hangar Bay 1",
                 faction: "Flagship AI",
                 faction_badge: "[MEMORIAL LOG]",
-                portrait: spr_portrait_cruz,
+                portrait: noone,
                 text: "Recovered final cockpit burst from " + _prank + " " + _pname + " (" + string(_pkills) + " confirmed kills, lost at " + _pcause + "): \"" + _plw + "\""
             },
             {
-                speaker: "Chief Engineer Vance",
-                title: "Hangar Bay Deck Crew // USN-X Hephaestus",
+                speaker: "HEPHAESTUS OS",
+                title: "Hangar Bay Telemetry // USN-X Hephaestus",
                 faction: "Iron Vanguard PMC",
                 faction_badge: "[HANGAR WAKE]",
-                portrait: spr_portrait_vance,
-                text: "We powered down the gantry lights for sixty seconds, Commander. " + _plaque_line + " (Press SPACE or ESC to return to Command.)"
+                portrait: noone,
+                text: "Bay 1 gantry lights powered down for sixty seconds. " + _plaque_line + " (Press SPACE or ESC to return to HQ.)"
             }
         ]
     };

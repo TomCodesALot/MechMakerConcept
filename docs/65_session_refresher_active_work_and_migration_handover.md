@@ -105,6 +105,12 @@
      - **5-Stage Mech Calibration:** Added cross-stage hit/miss flash rings, screen-pop border/text badges (`build_mg_trigger_feedback`, decaying in `Step_0.gml` across stage transitions into Stage 5), per-stage seam/TTL/shot progress indicators, and `audio_exists()`-guarded `snd_ui_confirm`/`snd_impact_armor`/`snd_alarm_critical` cues.
      - **Competitor AI Stock Exchange:** Added live market-share trend delta tracking (`prev_market_share_pct` / `pmc_prev_market_share_pct` snapshotted per turn & persisted in `scr_save_system.gml`) + `+N%`/`-N%`/`0%` badges, crisp `51%` hostile-takeover threshold markers on both the global share bar and split card Hostility/Equity bar, hovered corp-card/button highlights, and trade/ops UI SFX.
    * **Verification:** Clean Proton `runtime-2026.1.1.30` `Igor.exe` compile (`IGOR_EXIT=0`), live non-autoresolved `DISPLAY=:0` Proton `Runner.exe` checks (`0` Code Errors, clean `boot_log.txt`), and all `22/22` `/usr/bin/python3` QA suites passing (`0` errors, `378/378` sprites audited).
+16. **`[Machine-A]` 15 User Playtest Fixes (Groups 1–4, R1–R5) + Gate 1 & Gate 2 Verification (`23/23` QA + `IGOR_EXIT=0` + Live `Runner.exe`):**
+   * **Group 1 — Intro, Silent Protagonist, 4-Step Tutorial & Era-0 Gate (`scr_vn_engine.gml`, `obj_GameManager`, `obj_HQTerminal`, `obj_FactionManager`, `obj_BattleManager`, `docs/73`):** Restricted intro & initial pirate battle speakers to Player + `HEPHAESTUS OS` (numeric `portrait: noone` + `is_numeric` guards + procedural `scr_vn_draw_ai_chipset_portrait` + `B-020` `[LANE-B]` ticket), suppressed spoken player battle barks via `pilot_is_player` (preserving M53 NPC lines & `"Operator"` HUD), enforced `is_starter_frame` trial rejection + non-auto-trial `patron_summons_modal` + 4-step guided pipeline (`1: Mine Ore -> 2: Forge Alloy -> 3: Build Mech in Hangar -> 4: Submit New Suit to Faction Trial`), and gated Era-0 trial incumbents strictly to conventional vehicles (`veh_terran_mammoth`, `veh_colony_gunship`, `veh_syndicate_technical`, `veh_zaibatsu_kurogane`) in both `get_incumbent_specs` and `start_military_trial_showcase` (`_ms_race_live = (_cur_era >= 1)`).
+   * **Group 2 — Crucible, 118-Element Hopper, Quench, Codex, Hotkeys & `MENU` (`obj_HQTerminal`, `obj_BattleManager`, `scr_alloy_discovery_codex.gml`, `scr_save_system.gml`):** Fixed `>4000 PSI` / `>3500 C` volatility + `crucible_volatility_cause` + hopper `"IN:X | OWN:Y"` clamp, surfaced owned 118 Periodic Table elements (`get_owned_periodic_elements`, purge refund) & plain-English Quench Bath live stat deltas, added Codex recipe pre-check & auto-load (`crucible_load_codex_recipe`), unbound `vk_space` from `end_turn()`, and wired working `[SAVE GAME]` / `[LOAD SAVE]` / `[RETURN TO TITLE SCREEN]` inside both HQ & Battle `MENU` modals.
+   * **Group 3 — Trials Depth, Hephaestus Fabrication Bays, Licensing & 8-Turn Exclusivity (`A-037`, `scr_research_tree_system.gml`, `obj_GameManager`, `obj_FactionManager`, `obj_HQTerminal`):** Stopped `MECH_ORDER` spam (`FLASHPOINT`/`SORTIE` fallback), displayed trial reactions/intended role/order schedules, integrated finite `USN-X Hephaestus` Fabrication Bays + 6-tab `[FABRICATION]` Research branch, wired real `source_mech_id`/`source_blueprint_id` + eager material grants + `[SELL BLUEPRINT LICENSE]` (0 bays), and enforced 8-turn `exclusivity_turns_left` lockout across Hangar/Blueprints/Trials/Save.
+   * **Group 4 — SRW Duel Choreography Engine (`A-043`, `A-044`, `obj_BattleManager`, `scr_draw_animated_mobile_suit.gml`):** Wired `16/16` `spr_cutin_*` slash-banners, `1.0x -> 1.45x` 2D duel-stage zoom, diagonal speed-lines, `hitstop_frames`, `atk_recoil_x`/`def_recoil_x` springs, `EARLY_GROUND` vs `ADVANCED_FLIGHT` entry choreography, and `_attack_ace` pose hook.
+   * **Verification:** Reconciled `test_onboarding_tutorial_pipeline.py` & `test_flagship_siege_mechanic.py`, added `tools/test_playtest_15_fixes.py` (including all Gate 2 & Repair Iteration 2 regressions), passed **23/23** `/usr/bin/python3` QA suites (`0` errors, `405` sprites audited, pure ASCII GML, `0` `sprites/`/`datafiles/` edits), compiled cleanly via `Igor.exe` (`IGOR_EXIT=0`), and verified live `Runner.exe` (`gamescope` headless, `0` Code Errors, clean `boot_log.txt`).
 
 ### 🧱 Earlier Shipped Beta / 1.0 Foundations (Already Live on `master`)
 * **5-Beat *"Lone Salvager & USN-X Hephaestus"* Opening Arc & Crucible Alchemy:** Full cold-boot Title Screen (`dev_fast_boot_to_war_map = false`), `0` starting mechs → Cold-Start Crucible → Bay 1 assembly → Pirate Boarding Defense → 3-way Superpower Trial summon; plus Discovery Codex `[RE-COOK]`, 4 Quench Baths, 118-Element Rare Dopants, Stat-Threshold Trait Synthesizer, Custom Naming, Patent Royalties, and 3 Spec Tenders (`scr_save_system` persistent).
@@ -120,7 +126,7 @@
 * **Brig Rule:** *Dragon Force*-style (`RECRUIT` with refusal/persuasion conditions, `RELEASE`, `EXECUTE`, plus Escape risk).
 * **Character & Mecha Art Style:** **GBA Super Robot Taisen (`SRW: OG / OG2 / J`)** + **100% Original Hard-Sci-Fi IP** (zero Gundam V-fins / Zaku domes/snouts/hoses) — crisp 1px dark outlines (`#141822`), punchy 16–32 color palettes, and clean 2–3 tone flat anime cel-shading. **Full catalog, Gate 5 IP rules & hex palettes locked in `docs/67_master_visual_godprint_mechs_and_characters.md`.**
 * **Music Direction:** **Hiroyuki Iwatsuki & Haruo Ohashi (Natsume SNES SPC700: *Wild Guns* / *Gundam Wing: Endless Duel*)** locked in `docs/68_iwatsuki_snes_soundtrack_direction.md` (`compression: 3`, `preload: false`).
-* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all **22** mandatory `/usr/bin/python3` QA suites before pushing to `master`.
+* **Testing Directive:** Fix runtime errors found in testing immediately without asking for confirmation; always pass all **23** mandatory `/usr/bin/python3` QA suites before pushing to `master`.
 
 ### 🎯 NEXT PRIORITIZED CHECKLIST (POST-WAVE-2 STATUS)
 - [x] **Wave 2 Swarm Sprint (Passes H, J, K, L, M, N):** Shipped & verified at `4244c66` (`8/8` Python QA suites, 0 errors).
@@ -146,7 +152,7 @@
 > - **NEVER Commit Playtest Archives:** NEVER `git add` or commit `MechMakerConcept_1.0_CoDev_Playtest.zip`, `MechMakerConcept_1.0_CoDev_Playtest/`, or any compiled build artifacts.
 > - **Live Playtest Battle Fixes Already Locked (`d879ad4`..`a4c76a8`):** Player sprites face 3/4 FRONT-RIGHT, Era 0 enemies use conventional vehicles (`veh_*`) until reverse-engineered (`>=100%`) or Era 2+, Prologue is in Space theater (`load_map(10)`), Battle hex grid flushes `pr_trianglelist`/`pr_linelist` **per column** (prevents GM ~1,000-vertex cutoff), and `obj_BattleManager` locks GUI to `1366×768` with responsive `_gw`/`_gh` anchoring.
 
-### 🛠️ Mandatory 22-Suite QA Command (Run Before Every Push to `master`)
+### 🛠️ Mandatory 23-Suite QA Command (Run Before Every Push to `master`)
 ```bash
 /usr/bin/python3 tools/validate_project.py && \
 /usr/bin/python3 tools/test_phase4_validation.py && \
@@ -169,9 +175,10 @@
 /usr/bin/python3 tools/sim_competitor_ai.py && \
 /usr/bin/python3 tools/test_competitor_ai_antagonist.py && \
 /usr/bin/python3 tools/test_goal_e_exhaustive.py && \
-/usr/bin/python3 tools/test_background_upgrades.py
+/usr/bin/python3 tools/test_background_upgrades.py && \
+/usr/bin/python3 tools/test_playtest_15_fixes.py
 ```
-*(22/22 suites: 15 baseline suites + 6 RC2/Competitor AI suites including `test_competitor_ai_antagonist.py` and `test_goal_e_exhaustive.py` + `test_background_upgrades.py`. For repeatable live Proton `DISPLAY=:0` verification of Map 24 Flagship Siege, Campaign Horizon, War-Map Rollouts, and Unified Victory save/load, run `/usr/bin/python3 tools/qa_live_proton_flagship_siege_and_horizon.py` against the compiled `MechMakerConcept.win`.)*
+*(23/23 suites: 15 baseline suites + 6 RC2/Competitor AI suites including `test_competitor_ai_antagonist.py` and `test_goal_e_exhaustive.py` + `test_background_upgrades.py` + `test_playtest_15_fixes.py`. For repeatable live Proton `DISPLAY=:0` verification of Map 24 Flagship Siege, Campaign Horizon, War-Map Rollouts, and Unified Victory save/load, run `/usr/bin/python3 tools/qa_live_proton_flagship_siege_and_horizon.py` against the compiled `MechMakerConcept.win`.)*
 
 ---
 

@@ -192,10 +192,16 @@ def test_map24_and_three_wave_siege_combat():
     ai_roll_blk = slice_between(bm_step, "// Hostile Phase Complete", "tick_team_ace_durations(\"ALLIED\");")
     assert "if (process_flagship_siege_turn_step()) exit;" in ai_roll_blk, "AI_PHASE turn rollover missing process_flagship_siege_turn_step()"
 
-    # Retreat lock during siege in Step_0.gml and Draw_64.gml + AAR outcome call
-    assert bm_step.count("if (is_flagship_siege_battle)") >= 2, "Expected siege retreat locks in deployment deck & PLAYER_PHASE [ESC]"
+    # Retreat lock during siege in Step_0.gml (deployment deck + PLAYER_PHASE [ESC] -> [MENU]) and Draw_64.gml + AAR outcome call
+    assert bm_step.count("if (is_flagship_siege_battle)") >= 1, "Expected siege retreat lock in deployment deck"
+    assert "state == COMBAT_STATE.PLAYER_PHASE && keyboard_check_pressed(vk_escape)" in bm_step and "show_settings_modal = true;" in bm_step, (
+        "Expected PLAYER_PHASE [ESC] to open Battle [MENU] (show_settings_modal)"
+    )
     assert "[SIEGE: NO RETREAT]" in bm_draw64 and "[SIEGE: LOCKED]" in bm_draw64, (
         "Draw_64.gml missing [SIEGE: NO RETREAT] / [SIEGE: LOCKED] retreat button guards"
+    )
+    assert bm_draw64.count("if (is_flagship_siege_battle)") >= 3, (
+        "Draw_64.gml missing siege retreat lock across top HUD, deployment deck, and [MENU]"
     )
     assert "obj_GameManager.resolve_flagship_siege_outcome(_is_win, _ctx.controlling_faction);" in bm_draw64, (
         "BattleManager AAR missing resolve_flagship_siege_outcome() dispatch"

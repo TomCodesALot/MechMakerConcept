@@ -398,6 +398,9 @@ advance_war_demographics_turn = function() {
         _wd2.war_score = round((_raw_scores[_j] / _tot_sc) * 100);
     }
     evaluate_arms_race_and_embargoes();
+    if (variable_instance_exists(id, "tick_faction_procurement_economies")) {
+        tick_faction_procurement_economies();
+    }
 };
 
 // Pass H: Persistent Subcontract Arms Race Heat
@@ -563,7 +566,13 @@ mass_production_contracts = {
         corridor_integrity: 100,
         smuggler_charter_active: false,
         audit_cert_turns_left: 0,
-        last_audit_turn: 0
+        last_audit_turn: 0,
+        treasury_cr: 1200000,
+        adoption_cooldown_turns: 0,
+        singular_ace_cooldown_turns: 0,
+        last_order_role: "",
+        last_order_qty: 0,
+        last_order_schedule: ""
     },
     faction_b: {
         faction_id: "faction_b",
@@ -586,7 +595,13 @@ mass_production_contracts = {
         corridor_integrity: 100,
         smuggler_charter_active: false,
         audit_cert_turns_left: 0,
-        last_audit_turn: 0
+        last_audit_turn: 0,
+        treasury_cr: 1100000,
+        adoption_cooldown_turns: 0,
+        singular_ace_cooldown_turns: 0,
+        last_order_role: "",
+        last_order_qty: 0,
+        last_order_schedule: ""
     },
     faction_c: {
         faction_id: "faction_c",
@@ -609,7 +624,13 @@ mass_production_contracts = {
         corridor_integrity: 100,
         smuggler_charter_active: false,
         audit_cert_turns_left: 0,
-        last_audit_turn: 0
+        last_audit_turn: 0,
+        treasury_cr: 750000,
+        adoption_cooldown_turns: 0,
+        singular_ace_cooldown_turns: 0,
+        last_order_role: "",
+        last_order_qty: 0,
+        last_order_schedule: ""
     },
     faction_d: {
         faction_id: "faction_d",
@@ -632,7 +653,13 @@ mass_production_contracts = {
         corridor_integrity: 100,
         smuggler_charter_active: false,
         audit_cert_turns_left: 0,
-        last_audit_turn: 0
+        last_audit_turn: 0,
+        treasury_cr: 1350000,
+        adoption_cooldown_turns: 0,
+        singular_ace_cooldown_turns: 0,
+        last_order_role: "",
+        last_order_qty: 0,
+        last_order_schedule: ""
     },
     faction_e: {
         faction_id: "faction_e",
@@ -655,7 +682,13 @@ mass_production_contracts = {
         corridor_integrity: 100,
         smuggler_charter_active: false,
         audit_cert_turns_left: 0,
-        last_audit_turn: 0
+        last_audit_turn: 0,
+        treasury_cr: 1150000,
+        adoption_cooldown_turns: 0,
+        singular_ace_cooldown_turns: 0,
+        last_order_role: "",
+        last_order_qty: 0,
+        last_order_schedule: ""
     },
     faction_f: {
         faction_id: "faction_f",
@@ -678,7 +711,13 @@ mass_production_contracts = {
         corridor_integrity: 100,
         smuggler_charter_active: false,
         audit_cert_turns_left: 0,
-        last_audit_turn: 0
+        last_audit_turn: 0,
+        treasury_cr: 1400000,
+        adoption_cooldown_turns: 0,
+        singular_ace_cooldown_turns: 0,
+        last_order_role: "",
+        last_order_qty: 0,
+        last_order_schedule: ""
     }
 };
 
@@ -717,6 +756,14 @@ ensure_wave2_faction_state = function() {
                     if (!variable_struct_exists(_cmp, "smuggler_charter_active")) _cmp.smuggler_charter_active = false;
                     if (!variable_struct_exists(_cmp, "audit_cert_turns_left")) _cmp.audit_cert_turns_left = 0;
                     if (!variable_struct_exists(_cmp, "last_audit_turn")) _cmp.last_audit_turn = 0;
+                    if (!variable_struct_exists(_cmp, "treasury_cr") || !is_numeric(_cmp.treasury_cr)) {
+                        _cmp.treasury_cr = (_cfk == "faction_c") ? 750000 : ((_cfk == "faction_d" || _cfk == "faction_f") ? 1350000 : 1150000);
+                    }
+                    if (!variable_struct_exists(_cmp, "adoption_cooldown_turns") || !is_numeric(_cmp.adoption_cooldown_turns)) _cmp.adoption_cooldown_turns = 0;
+                    if (!variable_struct_exists(_cmp, "singular_ace_cooldown_turns") || !is_numeric(_cmp.singular_ace_cooldown_turns)) _cmp.singular_ace_cooldown_turns = 0;
+                    if (!variable_struct_exists(_cmp, "last_order_role")) _cmp.last_order_role = "";
+                    if (!variable_struct_exists(_cmp, "last_order_qty")) _cmp.last_order_qty = 0;
+                    if (!variable_struct_exists(_cmp, "last_order_schedule")) _cmp.last_order_schedule = "";
                 }
             }
         }
@@ -2434,7 +2481,109 @@ incumbent_doctrines = {
     }
 };
 
+era0_conventional_incumbents = {
+    faction_a: {
+        id: "veh_terran_mammoth",
+        name: "T-720 MAMMOTH TANK",
+        faction_name: "The Terran Coalition",
+        role: "Heavy Conventional Main Battle Tank",
+        armor: 760,
+        power: 8,
+        speed: 42,
+        mass: 80,
+        combat_rating: 340,
+        weights: [0.40, 0.15, 0.10, 0.35],
+        doctrine_focus: "80-Ton Heavy Kinetic Tank Steel",
+        evaluator: "General Hector Vance (Terran Munitions Board)",
+        is_conventional: true
+    },
+    faction_b: {
+        id: "veh_colony_gunship",
+        name: "V-88 VALKYRIE GUNSHIP",
+        faction_name: "The Outer Colonies",
+        role: "Atmospheric / Orbital Tilt-Jet Gunship",
+        armor: 540,
+        power: 11,
+        speed: 78,
+        mass: 45,
+        combat_rating: 350,
+        weights: [0.10, 0.30, 0.40, 0.20],
+        doctrine_focus: "High-Speed Aero-Orbital Gunship",
+        evaluator: "Minister Jun Takahashi (Colony Defense Council)",
+        is_conventional: true
+    },
+    faction_c: {
+        id: "veh_syndicate_technical",
+        name: "SCRAP-RIG TECHNICAL BATTERY",
+        faction_name: "Rogue Mercenary Syndicates",
+        role: "Armored Technical & Artillery Convoy",
+        armor: 590,
+        power: 7,
+        speed: 58,
+        mass: 52,
+        combat_rating: 310,
+        weights: [0.25, 0.15, 0.25, 0.35],
+        doctrine_focus: "Jury-Rigged Armored Convoy",
+        evaluator: "Kruger 'Iron-Eye' (Black Market Boss)",
+        is_conventional: true
+    },
+    faction_d: {
+        id: "veh_zaibatsu_kurogane",
+        name: "KUROGANE CYBER-TANK",
+        faction_name: "Apex Bio-Cybernetics Zaibatsu",
+        role: "Autonomous Neural-Tread Assault Tank",
+        armor: 720,
+        power: 12,
+        speed: 56,
+        mass: 68,
+        combat_rating: 365,
+        weights: [0.20, 0.25, 0.25, 0.30],
+        doctrine_focus: "Autonomous Tracked Precision Firepower",
+        evaluator: "Director Renzo Takahashi (Apex Procurement Bureau)",
+        is_conventional: true
+    },
+    faction_e: {
+        id: "veh_colony_gunship",
+        name: "V-88 VALKYRIE GUNSHIP",
+        faction_name: "The Sidereal Sovereign League",
+        role: "Orbital Aerospace Escort Gunship",
+        armor: 560,
+        power: 12,
+        speed: 82,
+        mass: 44,
+        combat_rating: 360,
+        weights: [0.10, 0.30, 0.40, 0.20],
+        doctrine_focus: "Zero-G Gunship Intercept",
+        evaluator: "Envoy Lyra Solis (Sidereal Telemetry Bureau)",
+        is_conventional: true
+    },
+    faction_f: {
+        id: "veh_terran_mammoth",
+        name: "T-720 MAMMOTH TANK",
+        faction_name: "The Tharsis Machine Consensus",
+        role: "Subterranean Heavy Tracked Carrier",
+        armor: 780,
+        power: 10,
+        speed: 40,
+        mass: 84,
+        combat_rating: 355,
+        weights: [0.35, 0.20, 0.15, 0.30],
+        doctrine_focus: "Armored Sub-Basalt Tank Column",
+        evaluator: "Relay Sub-Node 4-Delta",
+        is_conventional: true
+    }
+};
+
 get_incumbent_specs = function(_faction_id) {
+    var _cur_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
+
+    // Fix 4: Strictly return Era-0 conventional vehicles until timeline_era >= 1
+    if (_cur_era < 1) {
+        return variable_struct_exists(era0_conventional_incumbents, _faction_id)
+            ? variable_struct_get(era0_conventional_incumbents, _faction_id)
+            : era0_conventional_incumbents.faction_a;
+    }
+
     var _base = variable_struct_exists(incumbent_doctrines, _faction_id) ? variable_struct_get(incumbent_doctrines, _faction_id) : incumbent_doctrines.faction_a;
 
     // Dynamically query mass_production_contracts for active playthrough line chassis (docs/29)
@@ -2521,9 +2670,268 @@ get_trial_corporate_modifiers = function(_faction_id) {
     return _res;
 };
 
+tick_faction_procurement_economies = function() {
+    ensure_wave2_faction_state();
+    var _fids = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
+    var _td_keys = is_struct(territory_database) ? variable_struct_get_names(territory_database) : [];
+    for (var _fi = 0; _fi < array_length(_fids); _fi++) {
+        var _fid = _fids[_fi];
+        if (!variable_struct_exists(mass_production_contracts, _fid)) continue;
+        var _mp = variable_struct_get(mass_production_contracts, _fid);
+        if (!is_struct(_mp)) continue;
+
+        if ((variable_struct_get(_mp, "adoption_cooldown_turns") ?? 0) > 0) {
+            _mp.adoption_cooldown_turns = max(0, _mp.adoption_cooldown_turns - 1);
+        }
+        if ((variable_struct_get(_mp, "singular_ace_cooldown_turns") ?? 0) > 0) {
+            _mp.singular_ace_cooldown_turns = max(0, _mp.singular_ace_cooldown_turns - 1);
+        }
+
+        var _sec_income = 0;
+        for (var _ti = 0; _ti < array_length(_td_keys); _ti++) {
+            var _sec = variable_struct_get(territory_database, _td_keys[_ti]);
+            if (is_struct(_sec) && (variable_struct_get(_sec, "controlling_faction") ?? "") == _fid && (variable_struct_get(_sec, "is_unlocked") ?? false)) {
+                _sec_income += (variable_struct_get(_sec, "daily_credits") ?? 8000) * 6;
+            }
+        }
+        if (_sec_income <= 0) _sec_income = 75000;
+        var _we = (variable_struct_exists(war_demographics, _fid) && is_struct(variable_struct_get(war_demographics, _fid)))
+            ? (variable_struct_get(variable_struct_get(war_demographics, _fid), "war_exhaustion") ?? 0)
+            : 0;
+        var _upkeep = _we * 650;
+        var _cur_t = variable_struct_get(_mp, "treasury_cr") ?? 1000000;
+        _mp.treasury_cr = clamp(_cur_t + max(15000, _sec_income - _upkeep), 0, 6000000);
+    }
+};
+
+get_procurement_eligibility = function(_faction_id, _mode = "MASS_PROD") {
+    ensure_wave2_faction_state();
+    if (!variable_struct_exists(mass_production_contracts, _faction_id)) {
+        return { ok: false, reason: "UNKNOWN FACTION", treasury_cr: 0, cooldown: 0 };
+    }
+    var _mp = variable_struct_get(mass_production_contracts, _faction_id);
+    var _treas = variable_struct_get(_mp, "treasury_cr") ?? 0;
+
+    if (_mode == "SINGULAR_ACE") {
+        var _st = get_standing(_faction_id);
+        var _acd = variable_struct_get(_mp, "singular_ace_cooldown_turns") ?? 0;
+        if (_st < 20) return { ok: false, reason: "REQUIRES FRIENDLY STANDING (>= +20)", treasury_cr: _treas, cooldown: _acd };
+        if (_acd > 0) return { ok: false, reason: "TOO SOON: Ace Commission Cooldown (" + string(_acd) + "T)", treasury_cr: _treas, cooldown: _acd };
+        if (_treas < 180000) return { ok: false, reason: "INSUFFICIENT FACTION TREASURY (" + string(_treas) + " Cr)", treasury_cr: _treas, cooldown: _acd };
+        return { ok: true, reason: "ELIGIBLE", treasury_cr: _treas, cooldown: 0 };
+    }
+
+    var _cd = variable_struct_get(_mp, "adoption_cooldown_turns") ?? 0;
+    var _min_req = max(220000, floor((variable_struct_get(_mp, "licensing_bounty") ?? 1400000) * 0.20));
+    if (_cd > 0) {
+        return { ok: false, reason: "TOO SOON: Retooling Cooldown (" + string(_cd) + "T)", treasury_cr: _treas, cooldown: _cd };
+    }
+    if (_treas < _min_req) {
+        return { ok: false, reason: "INSUFFICIENT FACTION TREASURY (" + string(_treas) + " Cr)", treasury_cr: _treas, cooldown: 0 };
+    }
+    return { ok: true, reason: "ELIGIBLE", treasury_cr: _treas, cooldown: 0 };
+};
+
+get_trial_reaction_message = function(_faction_id, _grade_key, _passed, _role, _mech_name, _inc_name) {
+    var _g = string_upper(string(_grade_key));
+    if (string_pos("S", _g) > 0) _g = "S";
+    else if (string_pos("A", _g) > 0) _g = "A";
+    else if (string_pos("B", _g) > 0) _g = "B";
+    else _g = "F";
+
+    if (_faction_id == "faction_a") {
+        if (_g == "S") return "TERRAN MUNITIONS BOARD: " + _mech_name + " shrugged off 120mm sabot hits and outperformed " + _inc_name + ". Authorizing top-priority " + _role + "!";
+        if (_g == "A") return "TERRAN MUNITIONS BOARD: Solid ballistic integrity on " + _mech_name + ". Approved for " + _role + " field deployment.";
+        if (_g == "B") return "TERRAN MUNITIONS BOARD: Marginal glacis margin against " + _inc_name + ". Reinforce armor plating before re-submitting.";
+        return "TERRAN MUNITIONS BOARD: Unacceptable structural breach under standard tank fire. Rejected.";
+    } else if (_faction_id == "faction_b") {
+        if (_g == "S") return "COLONY DEFENSE COUNCIL: Exceptional vernier thrust! " + _mech_name + " out-maneuvered " + _inc_name + " effortlessly. Clearing " + _role + "!";
+        if (_g == "A") return "COLONY DEFENSE COUNCIL: Strong orbital delta-v and reactor headroom. " + _mech_name + " wins the " + _role + " tender.";
+        if (_g == "B") return "COLONY DEFENSE COUNCIL: Thruster response trails " + _inc_name + " in zero-G turns. Tune verniers and return.";
+        return "COLONY DEFENSE COUNCIL: Too sluggish for orbital interception. Tender declined.";
+    } else if (_faction_id == "faction_c") {
+        if (_g == "S") return "SYNDICATE CONCLAVE: That " + _mech_name + " tore " + _inc_name + " apart! Naming our terms for an immediate " + _role + "!";
+        if (_g == "A") return "SYNDICATE CONCLAVE: Mean, durable, and cheaper to field than expected. Locking in " + _role + "!";
+        if (_g == "B") return "SYNDICATE CONCLAVE: Almost had it, scrapper. Needs heavier punch to beat " + _inc_name + ".";
+        return "SYNDICATE CONCLAVE: Looks like floating salvage. Bring real firepower next run.";
+    } else if (_faction_id == "faction_d") {
+        if (_g == "S") return "ZAIBATSU PROCUREMENT: Telemetry on " + _mech_name + " exceeds neural-sync tolerances by 22%. Ratifying " + _role + ".";
+        if (_g == "A") return "ZAIBATSU PROCUREMENT: Precision sensors and power curve beat " + _inc_name + ". " + _role + " contract ready.";
+        if (_g == "B") return "ZAIBATSU PROCUREMENT: Sub-optimal sensor latency versus " + _inc_name + ". Recalibrate optics and resubmit.";
+        return "ZAIBATSU PROCUREMENT: Efficiency below corporate baseline. Bid terminated.";
+    } else if (_faction_id == "faction_e") {
+        if (_g == "S") return "SIDEREAL ASSEMBLY: " + _mech_name + " achieves void-grade combat parity. Authorizing " + _role + " requisition.";
+        if (_g == "A") return "SIDEREAL ASSEMBLY: Clean orbital profile against " + _inc_name + ". Approved for " + _role + ".";
+        return "SIDEREAL ASSEMBLY: Insufficient deep-space endurance against " + _inc_name + ".";
+    }
+    if (_passed) return "CONSENSUS NODE: " + _mech_name + " exceeded " + _inc_name + " benchmark. Issuing " + _role + ".";
+    return "CONSENSUS NODE: Combat delta negative versus " + _inc_name + ". Resubmit after refit.";
+};
+
+compute_trial_order_profile = function(_faction_id, _mech, _composite_score, _passed) {
+    var _mp = variable_struct_exists(mass_production_contracts, _faction_id) ? variable_struct_get(mass_production_contracts, _faction_id) : undefined;
+    var _unit_cost = variable_struct_exists(_mech, "cost_cr") ? _mech.cost_cr : 160000;
+    var _q_grade = string_upper(string(variable_struct_get(_mech, "quality_grade") ?? "C"));
+    var _is_mw = (variable_struct_get(_mech, "is_masterwork") ?? false);
+    var _is_ace = (_composite_score >= 112.0) && (_unit_cost > 200000 || _q_grade == "S" || _q_grade == "S_GRADE_MASTERWORK" || _is_mw);
+    var _role = _is_ace ? "ACE CUSTOM UNIT" : "MASS PRODUCTION CONTRACT";
+    var _mode = _is_ace ? "ACE_CUSTOM" : "MASS_PROD";
+
+    var _bays_max = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_fab_bays_max"))
+        ? obj_GameManager.get_fab_bays_max()
+        : 1;
+    var _rate_bon = floor(scr_research_get_bonus("fab_batch_rate_bonus"));
+    var _payout_mult = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_difficulty_profile"))
+        ? obj_GameManager.get_difficulty_profile().payout_mult
+        : 1.0;
+
+    var _treas = is_struct(_mp) ? (variable_struct_get(_mp, "treasury_cr") ?? 1000000) : 1000000;
+    var _bounty = is_struct(_mp) ? (variable_struct_get(_mp, "licensing_bounty") ?? 1600000) : 1600000;
+    var _roy_base = is_struct(_mp) ? (variable_struct_get(_mp, "royalty_per_turn") ?? 42000) : 42000;
+
+    var _order_qty = 1;
+    var _upt = 1;
+    var _bays_needed = 1;
+    var _upfront_cr = 0;
+    var _per_unit_cr = 0;
+
+    if (_is_ace) {
+        _order_qty = (_composite_score >= 125.0) ? 3 : 2;
+        _upt = 1 + _rate_bon;
+        _bays_needed = 1;
+        _upfront_cr = round(clamp(floor(_bounty * 0.14), 120000, max(120000, floor(_treas * 0.50))) * _payout_mult);
+        _per_unit_cr = round((75000 + floor(_composite_score * 450)) * _payout_mult);
+    } else {
+        _order_qty = (_composite_score >= 115.0) ? 8 : 6;
+        _upt = 2 + _rate_bon;
+        _bays_needed = (_order_qty >= 8 && _bays_max >= 2) ? 2 : 1;
+        _upfront_cr = round(clamp(floor(_bounty * 0.12), 95000, max(95000, floor(_treas * 0.45))) * _payout_mult);
+        _per_unit_cr = round((38000 + floor(_composite_score * 220)) * _payout_mult);
+    }
+
+    var _turns_est = max(1, ceil(_order_qty / max(1, _upt)));
+    var _sched_lbl = string(_order_qty) + " units @ " + string(_upt) + "/turn (" + string(_turns_est) + "T | " + string(_bays_needed) + " Bay" + (_bays_needed > 1 ? "s" : "") + ")";
+    var _total_contract = _upfront_cr + (_per_unit_cr * _order_qty);
+    var _license_lump = round(clamp(floor(_total_contract * 0.65), 110000, max(110000, floor(_treas * 0.70))));
+
+    return {
+        intended_role: _role,
+        mode: _mode,
+        order_qty: _order_qty,
+        units_per_turn: _upt,
+        bay_slots_needed: _bays_needed,
+        schedule_label: _sched_lbl,
+        upfront_cr: _upfront_cr,
+        per_unit_cr: _per_unit_cr,
+        license_lump_sum_cr: _license_lump,
+        royalty_per_turn: _roy_base
+    };
+};
+
+check_suit_trial_gate = function(_faction_id, _mech, _trial_result = undefined) {
+    var _mech_id = is_struct(_mech) ? string(variable_struct_get(_mech, "id") ?? "") : "";
+    if (_mech_id == "" && is_struct(_trial_result)) _mech_id = string(variable_struct_get(_trial_result, "source_mech_id") ?? "");
+    var _bp_id = is_struct(_mech) ? string(variable_struct_get(_mech, "blueprint_id") ?? "") : "";
+    if (_bp_id == "" && is_struct(_trial_result)) _bp_id = string(variable_struct_get(_trial_result, "source_blueprint_id") ?? "");
+    var _bp_match_ok = (_bp_id != "" && _bp_id != "bp_player_custom");
+
+    var _is_starter = (is_struct(_mech) && (variable_struct_get(_mech, "is_starter_frame") ?? false)) || (_mech_id == "ms_salvager_starter_01");
+    var _ex_fid = is_struct(_mech) ? string(variable_struct_get(_mech, "exclusive_faction_id") ?? "") : "";
+    var _ex_turns = is_struct(_mech) ? (variable_struct_get(_mech, "exclusivity_turns_left") ?? 0) : 0;
+    if (!(_ex_turns > 0 && _ex_fid != "" && _ex_fid != _faction_id)) {
+        _ex_fid = "";
+        _ex_turns = 0;
+    }
+
+    if (instance_exists(obj_GameManager)) {
+        var _gm = obj_GameManager;
+        if (variable_instance_exists(_gm, "inventory") && is_struct(_gm.inventory) && variable_struct_exists(_gm.inventory, "deployable_mechs") && is_array(_gm.inventory.deployable_mechs)) {
+            for (var _dmi = 0; _dmi < array_length(_gm.inventory.deployable_mechs); _dmi++) {
+                var _dm = _gm.inventory.deployable_mechs[_dmi];
+                if (!is_struct(_dm)) continue;
+                var _did = string(variable_struct_get(_dm, "id") ?? "");
+                var _dbp = string(variable_struct_get(_dm, "blueprint_id") ?? "");
+                if ((_mech_id != "" && _did == _mech_id) || (_bp_match_ok && _dbp == _bp_id)) {
+                    if ((variable_struct_get(_dm, "is_starter_frame") ?? false) || _did == "ms_salvager_starter_01") {
+                        _is_starter = true;
+                    }
+                    var _d_fid = string(variable_struct_get(_dm, "exclusive_faction_id") ?? "");
+                    var _d_turns = variable_struct_get(_dm, "exclusivity_turns_left") ?? 0;
+                    if (_d_turns > 0 && _d_fid != "" && _d_fid != _faction_id) {
+                        _ex_fid = _d_fid;
+                        _ex_turns = _d_turns;
+                    }
+                }
+            }
+        }
+        if (variable_instance_exists(_gm, "certified_blueprints") && is_array(_gm.certified_blueprints)) {
+            for (var _cbi = 0; _cbi < array_length(_gm.certified_blueprints); _cbi++) {
+                var _cb = _gm.certified_blueprints[_cbi];
+                if (!is_struct(_cb)) continue;
+                var _cid = string(variable_struct_get(_cb, "id") ?? "");
+                var _csm = string(variable_struct_get(_cb, "source_mech_id") ?? "");
+                if ((_bp_match_ok && _cid == _bp_id) || (_mech_id != "" && _csm == _mech_id)) {
+                    var _c_fid = string(variable_struct_get(_cb, "exclusive_faction_id") ?? "");
+                    var _c_turns = variable_struct_get(_cb, "exclusivity_turns_left") ?? 0;
+                    if (_c_turns > 0 && _c_fid != "" && _c_fid != _faction_id) {
+                        _ex_fid = _c_fid;
+                        _ex_turns = _c_turns;
+                    }
+                }
+            }
+        }
+    }
+
+    if (_is_starter) {
+        return {
+            ok: false,
+            block_reason: "STARTER_FRAME",
+            message: "Starter frame excluded from Faction Trials - forge a new bespoke suit.",
+            exclusive_faction_id: "",
+            exclusivity_turns_left: 0
+        };
+    }
+    if (_ex_turns > 0 && _ex_fid != "" && _ex_fid != _faction_id) {
+        return {
+            ok: false,
+            block_reason: "EXCLUSIVITY_LOCK",
+            message: "LOCKED: " + string_upper(_ex_fid) + " EXCLUSIVITY (" + string(_ex_turns) + " TURNS LEFT)",
+            exclusive_faction_id: _ex_fid,
+            exclusivity_turns_left: _ex_turns
+        };
+    }
+    return { ok: true, block_reason: "", message: "", exclusive_faction_id: "", exclusivity_turns_left: 0 };
+};
+
 run_procurement_trial = function(_faction_id, _mech) {
     var _inc = get_incumbent_specs(_faction_id);
     if (is_undefined(_mech)) return undefined;
+
+    var _mech_id = string(variable_struct_get(_mech, "id") ?? "");
+    var _bp_id = string(variable_struct_get(_mech, "blueprint_id") ?? "");
+    var _alloy_id = string(variable_struct_get(_mech, "alloy_id") ?? "alloy_vanguard_comp");
+
+    var _gate = check_suit_trial_gate(_faction_id, _mech);
+    if (!_gate.ok) {
+        return {
+            faction_id: _faction_id,
+            incumbent_id: _inc.id,
+            incumbent_name: _inc.name,
+            candidate_name: _mech.name,
+            source_mech_id: _mech_id,
+            source_blueprint_id: _bp_id,
+            alloy_id: _alloy_id,
+            exclusive_faction_id: _gate.exclusive_faction_id,
+            exclusivity_turns_left: _gate.exclusivity_turns_left,
+            composite_score: 0,
+            passed: false,
+            blocked: true,
+            block_reason: _gate.block_reason,
+            intended_role: (_gate.block_reason == "STARTER_FRAME") ? "BLOCKED" : "LOCKED",
+            reaction_message: _gate.message,
+            report: _gate.message
+        };
+    }
 
     var _cand_armor = variable_struct_get(_mech, "armor_rating") ?? 600;
     var _cand_power = variable_struct_get(_mech, "power_output") ?? 10;
@@ -2572,10 +2980,13 @@ run_procurement_trial = function(_faction_id, _mech) {
     }
 
     var _passed = (_composite_score >= 100.0);
+    var _grade_lbl = (_composite_score >= 125.0) ? "GRADE S" : ((_composite_score >= 100.0) ? "GRADE A" : ((_composite_score >= 85.0) ? "GRADE B" : "GRADE F"));
+    var _ord_prof = compute_trial_order_profile(_faction_id, _mech, _composite_score, _passed);
+    var _reaction = get_trial_reaction_message(_faction_id, _grade_lbl, _passed, _ord_prof.intended_role, _mech.name, _inc.name);
 
     var _report = "";
     if (_passed) {
-        _report = "TENDER APPROVED: " + _mech.name + " outperformed incumbent " + _inc.name + " (" + string(_composite_score) + "/100). Faction board recommends immediate mass-production contract!";
+        _report = _reaction + " [" + _ord_prof.intended_role + " | " + _ord_prof.schedule_label + "]";
         if (_pedigree_bonus > 0) {
             _report += " [Combat Telemetry: " + _pedigree_rating + " (+" + string(_pedigree_bonus) + " pts)]";
         }
@@ -2586,7 +2997,7 @@ run_procurement_trial = function(_faction_id, _mech) {
         }
     } else {
         var _deficit = 100.0 - _composite_score;
-        _report = "TENDER REJECTED: Candidate fell short of doctrine standard by " + string(_deficit) + " pts. Improve components, boost faction standing, or deploy in PMC combat for field telemetry!";
+        _report = _reaction + " (Deficit: " + string(_deficit) + " pts vs " + _inc.name + ").";
         if (_corp_mods.rival_edge_pts > 0) _report += " [Rival Intel Edge -" + string(floor(_corp_mods.rival_edge_pts)) + "]";
     }
 
@@ -2595,6 +3006,9 @@ run_procurement_trial = function(_faction_id, _mech) {
         incumbent_id: _inc.id,
         incumbent_name: _inc.name,
         candidate_name: _mech.name,
+        source_mech_id: _mech_id,
+        source_blueprint_id: _bp_id,
+        alloy_id: _alloy_id,
         candidate_armor: _cand_armor,
         candidate_power: _cand_power,
         candidate_speed: _cand_speed,
@@ -2614,46 +3028,110 @@ run_procurement_trial = function(_faction_id, _mech) {
         board_veto_bonus: _corp_mods.board_veto_pts,
         rival_edge_penalty: _corp_mods.rival_edge_pts,
         composite_score: _composite_score,
+        grade: _grade_lbl,
         passed: _passed,
+        blocked: false,
+        intended_role: _ord_prof.intended_role,
+        order_mode: _ord_prof.mode,
+        order_qty: _ord_prof.order_qty,
+        units_per_turn: _ord_prof.units_per_turn,
+        bay_slots_needed: _ord_prof.bay_slots_needed,
+        schedule_label: _ord_prof.schedule_label,
+        upfront_cr: _ord_prof.upfront_cr,
+        per_unit_cr: _ord_prof.per_unit_cr,
+        license_lump_sum_cr: _ord_prof.license_lump_sum_cr,
+        royalty_per_turn: _ord_prof.royalty_per_turn,
+        reaction_message: _reaction,
         report: _report
     };
 };
 
-award_procurement_contract = function(_faction_id, _mech, _trial_result) {
+award_procurement_contract = function(_faction_id, _mech, _trial_result, _contract_mode = "CONTRACT") {
     if (!variable_struct_exists(mass_production_contracts, _faction_id)) return false;
+    if (!is_struct(_mech)) return false;
     var _mp = variable_struct_get(mass_production_contracts, _faction_id);
     var _f = variable_struct_get(factions, _faction_id);
-    var _is_upgrade = _mp.replaced;
 
-    // Slice C: Faction decides Specialist vs. Mass Production based on trial score, unit cost & standing
-    var _unit_cost = variable_struct_exists(_mech, "cost_cr") ? _mech.cost_cr : 160000;
-    var _q_grade = variable_struct_exists(_mech, "quality_grade") ? string(_mech.quality_grade) : "C";
+    var _mech_id = string(variable_struct_get(_mech, "id") ?? (is_struct(_trial_result) ? (variable_struct_get(_trial_result, "source_mech_id") ?? "") : ""));
+    var _bp_id = string(variable_struct_get(_mech, "blueprint_id") ?? (is_struct(_trial_result) ? (variable_struct_get(_trial_result, "source_blueprint_id") ?? "bp_custom") : "bp_custom"));
+    var _alloy_id = string(variable_struct_get(_mech, "alloy_id") ?? (is_struct(_trial_result) ? (variable_struct_get(_trial_result, "alloy_id") ?? "alloy_vanguard_comp") : "alloy_vanguard_comp"));
+
+    // Authoritative Fix 3 & Fix 14 gate against canonical deployable_mechs & certified_blueprints
+    var _gate_aw = check_suit_trial_gate(_faction_id, _mech, _trial_result);
+    if (!_gate_aw.ok) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_gate_aw.message, c_red);
+        return false;
+    }
+
+    var _comp_score = is_struct(_trial_result) ? (variable_struct_get(_trial_result, "composite_score") ?? 100.0) : 100.0;
+    var _ord_prof = compute_trial_order_profile(_faction_id, _mech, _comp_score, true);
+    if (is_struct(_trial_result)) {
+        if (variable_struct_exists(_trial_result, "intended_role")) _ord_prof.intended_role = _trial_result.intended_role;
+        if (variable_struct_exists(_trial_result, "order_qty")) _ord_prof.order_qty = _trial_result.order_qty;
+        if (variable_struct_exists(_trial_result, "units_per_turn")) _ord_prof.units_per_turn = _trial_result.units_per_turn;
+        if (variable_struct_exists(_trial_result, "bay_slots_needed")) _ord_prof.bay_slots_needed = _trial_result.bay_slots_needed;
+        if (variable_struct_exists(_trial_result, "schedule_label")) _ord_prof.schedule_label = _trial_result.schedule_label;
+        if (variable_struct_exists(_trial_result, "upfront_cr")) _ord_prof.upfront_cr = _trial_result.upfront_cr;
+        if (variable_struct_exists(_trial_result, "per_unit_cr")) _ord_prof.per_unit_cr = _trial_result.per_unit_cr;
+        if (variable_struct_exists(_trial_result, "license_lump_sum_cr")) _ord_prof.license_lump_sum_cr = _trial_result.license_lump_sum_cr;
+    }
+
+    var _is_license = (string_upper(string(_contract_mode)) == "LICENSE");
+    var _cur_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
+    var _q_grade = string(variable_struct_get(_mech, "quality_grade") ?? "C");
     var _standing = get_standing(_faction_id);
-    var _is_specialist = (_trial_result.composite_score >= 86) && (_unit_cost > 220000 || _q_grade == "S" || _q_grade == "S_GRADE_MASTERWORK");
+
+    // Fix 12: Allocate USN-X Hephaestus Fabrication Bays for [ACCEPT CONTRACT] (0 bays for [SELL BLUEPRINT LICENSE])
+    if (!_is_license && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "allocate_fab_contract_order")) {
+        var _alloc_ok = obj_GameManager.allocate_fab_contract_order({
+            mode: _ord_prof.mode,
+            faction_id: _faction_id,
+            faction_name: _f.name,
+            suit_id: _mech_id,
+            suit_name: _mech.name,
+            blueprint_id: _bp_id,
+            units_total: _ord_prof.order_qty,
+            units_per_turn: _ord_prof.units_per_turn,
+            bay_slots_used: _ord_prof.bay_slots_needed,
+            per_unit_cr: _ord_prof.per_unit_cr,
+            alloy_id: _alloy_id,
+            quality_grade: _q_grade
+        });
+        if (!_alloc_ok) return false;
+    }
+
+    var _is_upgrade = _mp.replaced;
+    var _is_specialist = (_ord_prof.intended_role == "ACE CUSTOM UNIT");
     var _adopted_role = _is_specialist ? "SPECIALIST" : "MASS_PRODUCTION";
 
-    _mp.replaced = true;
+    if (!_is_license || _cur_era >= 1) {
+        _mp.replaced = true;
+    }
     _mp.adoption_role = _adopted_role;
     _mp.adopted_role = _adopted_role;
+    _mp.last_order_role = _ord_prof.intended_role;
+    _mp.last_order_qty = _is_license ? 0 : _ord_prof.order_qty;
+    _mp.last_order_schedule = _is_license ? "0 Bays (Faction Self-Manufacture)" : _ord_prof.schedule_label;
     _mp.replacement_name = _mech.name;
-    _mp.replacement_blueprint_id = variable_struct_get(_mech, "blueprint_id") ?? (variable_struct_get(_mech, "id") ?? "bp_custom");
+    _mp.replacement_blueprint_id = (_bp_id != "") ? _bp_id : "bp_custom";
     _mp.exported_grade = variable_struct_get(_mech, "locked_grade") ?? _q_grade;
     _mp.exported_sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
     _mp.exported_armor = variable_struct_get(_mech, "armor_rating") ?? 700;
     _mp.exported_combat_rating = variable_struct_get(_mech, "combat_rating") ?? 500;
-    _mp.combat_bonus = max(_is_upgrade ? _mp.combat_bonus + 4 : 18, floor(_trial_result.composite_score / 5));
+    _mp.combat_bonus = max(_is_upgrade ? _mp.combat_bonus + 4 : 18, floor(_comp_score / 5));
     _mp.adoption_stage = "TOOLING";
     _mp.tooling_turns_remaining = 2;
     _mp.active_frontline_units = 0;
     _mp.block_level = _is_upgrade ? min(3, _mp.block_level + 1) : 1;
+    _mp.adoption_cooldown_turns = 8;
     _mp.last_audit_turn = (instance_exists(obj_GameManager) ? obj_GameManager.current_turn : 1);
 
     // Dynamic Lore & Global Stats Tracking in obj_BlueprintManager (docs/35)
     if (instance_exists(obj_BlueprintManager)) {
         var _base_suit_id = _mp.baseline_suit_id;
         obj_BlueprintManager.record_suit_replacement(_base_suit_id, _mech.name, true, _faction_id);
-        var _new_bid = variable_struct_get(_mech, "blueprint_id") ?? (variable_struct_get(_mech, "id") ?? "bp_custom");
-        obj_BlueprintManager.record_suit_adoption(_new_bid, _faction_id, _mech.name, true, 1500);
+        var _new_bid = _mp.replacement_blueprint_id;
+        obj_BlueprintManager.record_suit_adoption(_new_bid, _faction_id, _mech.name, true, _is_license ? 1500 : _ord_prof.order_qty * 100);
     }
 
     // Register Blueprint Weakness in obj_GameManager (Arms Dealer Paradox - docs/25)
@@ -2661,23 +3139,32 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
         obj_GameManager.register_exported_blueprint_weakness(_mp.replacement_blueprint_id, _mech.name);
     }
 
-    // Award Licensing Bounty (Specialist contracts pay +35% upfront; Mass Production scales royalties with standing)
-    var _bounty = _is_upgrade ? floor(_mp.licensing_bounty * 0.6) : _mp.licensing_bounty;
-    if (_is_specialist) _bounty = floor(_bounty * 1.35);
-    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_difficulty_profile")) {
-        _bounty = round(_bounty * obj_GameManager.get_difficulty_profile().payout_mult);
-    }
+    // Calculate upfront payout (Contract upfront vs Blueprint License lump sum, capped by faction treasury)
+    var _bounty = _is_license ? _ord_prof.license_lump_sum_cr : _ord_prof.upfront_cr;
     if (_is_upgrade) {
         _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.15);
     } else if (!_is_specialist && _standing >= 20) {
         _mp.royalty_per_turn = round(_mp.royalty_per_turn * 1.10);
     }
+    var _ftreas = variable_struct_get(_mp, "treasury_cr") ?? _bounty;
+    _bounty = min(_bounty, max(50000, _ftreas));
+    _mp.treasury_cr = max(0, _ftreas - _bounty);
 
+    var _grant_info = undefined;
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.funds += _bounty;
-        var _log_msg = _is_upgrade ? 
-            ("! DOCTRINE UPGRADED [" + _adopted_role + "]: " + _f.name + " upgraded line to " + _mech.name + "! +" + string(_bounty) + " Cr (+" + string(_mp.royalty_per_turn) + " Cr/turn)!") :
-            ("! DOCTRINE REPLACED [" + _adopted_role + "]: " + _f.name + " adopted " + _mech.name + " for " + _adopted_role + "! +" + string(_bounty) + " Cr (+" + string(_mp.royalty_per_turn) + " Cr/turn)!");
+        // Fix 14: 8-Turn Exclusivity Lockout on source suit & blueprint
+        if (variable_instance_exists(obj_GameManager, "apply_suit_exclusivity_lock")) {
+            obj_GameManager.apply_suit_exclusivity_lock(_mech_id, _bp_id, _faction_id, 8);
+        }
+        // Fix 13: Eager Faction Material Grants matching alloy & standing
+        if (variable_instance_exists(obj_GameManager, "grant_faction_eager_materials")) {
+            _grant_info = obj_GameManager.grant_faction_eager_materials(_faction_id, _alloy_id, _standing);
+        }
+        var _grant_txt = is_struct(_grant_info) ? (" | Materials: " + _grant_info.summary) : "";
+        var _log_msg = _is_license
+            ? ("! BLUEPRINT LICENSE SOLD (" + _f.name + "): " + _mech.name + " [0 Bays] | +" + string(_bounty) + " Cr, 8T Exclusivity" + _grant_txt)
+            : ("! CONTRACT AWARDED [" + _ord_prof.intended_role + "]: " + _f.name + " ordered " + _mech.name + " (" + _ord_prof.schedule_label + ") | Upfront +" + string(_bounty) + " Cr" + _grant_txt);
         array_push(obj_GameManager.last_turn_events, _log_msg);
     }
 
@@ -2701,10 +3188,49 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
     }
 
     if (instance_exists(obj_HQTerminal)) {
-        var _toast_text = _is_upgrade ?
-            ("DOCTRINE UPGRADED! " + _f.name + " ADOPTS NEXT-GEN " + _mech.name + "! +" + string(_bounty) + " Cr!") :
-            ("TENDER WON! " + _f.name + " OFFICIALLY ADOPTS " + _mech.name + "! +" + string(_bounty) + " Cr!");
+        var _toast_text = _is_license
+            ? ("LICENSE SOLD! " + _f.name + " +" + string(_bounty) + " Cr (0 Bays | 8T Exclusivity)")
+            : ("CONTRACT SIGNED! " + _f.name + " (" + _ord_prof.schedule_label + ") +" + string(_bounty) + " Cr!");
         obj_HQTerminal.show_toast(_toast_text, c_lime);
+    }
+    return true;
+};
+
+sell_blueprint_license = function(_faction_id, _mech, _trial_result = undefined) {
+    return award_procurement_contract(_faction_id, _mech, _trial_result, "LICENSE");
+};
+
+fulfill_singular_ace_order = function(_faction_id, _mech) {
+    var _elig = get_procurement_eligibility(_faction_id, "SINGULAR_ACE");
+    if (!_elig.ok) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_elig.reason, c_red);
+        return false;
+    }
+    if (!is_struct(_mech)) return false;
+    var _mech_id = string(variable_struct_get(_mech, "id") ?? "");
+    var _gate_sa = check_suit_trial_gate(_faction_id, _mech);
+    if (!_gate_sa.ok) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_gate_sa.message, c_red);
+        return false;
+    }
+
+    var _mp = variable_struct_get(mass_production_contracts, _faction_id);
+    var _q_grade = string_upper(string(variable_struct_get(_mech, "quality_grade") ?? "C"));
+    var _pay = (_q_grade == "S") ? 250000 : ((_q_grade == "A") ? 215000 : 180000);
+    _pay = min(_pay, _mp.treasury_cr);
+    _mp.treasury_cr = max(0, _mp.treasury_cr - _pay);
+    _mp.singular_ace_cooldown_turns = 3;
+
+    if (instance_exists(obj_GameManager)) {
+        obj_GameManager.funds += _pay;
+        if (variable_instance_exists(obj_GameManager, "grant_faction_eager_materials")) {
+            obj_GameManager.grant_faction_eager_materials(_faction_id, variable_struct_get(_mech, "alloy_id") ?? "", get_standing(_faction_id));
+        }
+        array_push(obj_GameManager.last_turn_events, "* SINGULAR ACE ORDER (" + _mp.faction_name + "): Delivered 1x " + _mech.name + " (+ " + string(_pay) + " Cr, 3T Ace cooldown)");
+    }
+    modify_standing(_faction_id, 10);
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.show_toast("SINGULAR ACE DELIVERED TO " + string_upper(_mp.faction_name) + ": +" + string(_pay) + " Cr!", c_lime);
     }
     return true;
 };
@@ -2714,6 +3240,34 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result) {
 run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refinements = []) {
     var _inc = get_incumbent_specs(_faction_id);
     if (is_undefined(_mech)) return undefined;
+
+    var _mech_id = string(variable_struct_get(_mech, "id") ?? "");
+    var _bp_id = string(variable_struct_get(_mech, "blueprint_id") ?? "");
+    var _alloy_id = string(variable_struct_get(_mech, "alloy_id") ?? "alloy_vanguard_comp");
+
+    var _gate_ph = check_suit_trial_gate(_faction_id, _mech);
+    if (!_gate_ph.ok) {
+        return {
+            phase: _phase_idx,
+            faction_id: _faction_id,
+            incumbent_id: _inc.id,
+            incumbent_name: _inc.name,
+            candidate_name: _mech.name,
+            source_mech_id: _mech_id,
+            source_blueprint_id: _bp_id,
+            alloy_id: _alloy_id,
+            exclusive_faction_id: _gate_ph.exclusive_faction_id,
+            exclusivity_turns_left: _gate_ph.exclusivity_turns_left,
+            composite_score: 0,
+            grade: (_gate_ph.block_reason == "STARTER_FRAME") ? "BLOCKED" : "LOCKED",
+            passed: false,
+            blocked: true,
+            block_reason: _gate_ph.block_reason,
+            intended_role: (_gate_ph.block_reason == "STARTER_FRAME") ? "BLOCKED" : "LOCKED",
+            reaction_message: _gate_ph.message,
+            report: _gate_ph.message
+        };
+    }
 
     var _cand_armor = variable_struct_get(_mech, "armor_rating") ?? 600;
     var _cand_power = variable_struct_get(_mech, "power_output") ?? 10;
@@ -2806,9 +3360,12 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         _rival_score = max(40.0, _rival_score + _corp_mods.rival_edge_pts - _corp_mods.board_veto_pts);
     }
 
+    var _ord_prof = compute_trial_order_profile(_faction_id, _mech, _composite_score, _passed);
+    var _reaction = get_trial_reaction_message(_faction_id, _grade, _passed, _ord_prof.intended_role, _mech.name, _inc.name);
+
     var _report = "";
     if (_passed) {
-        _report = "TENDER APPROVED (" + _grade + "): " + _mech.name + " outperformed " + _inc.name + " & " + _rival_corp + " (" + string(_composite_score) + "/100). Faction board recommends immediate mass-production contract!";
+        _report = _reaction + " (" + _grade + " | " + _ord_prof.intended_role + " | " + _ord_prof.schedule_label + ")";
         if (_pedigree_bonus > 0) {
             _report += " [Combat Telemetry: " + _pedigree_rating + " (+" + string(_pedigree_bonus) + " pts)]";
         }
@@ -2819,7 +3376,7 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         }
     } else {
         var _deficit = 100.0 - _composite_score;
-        _report = "TENDER CONDITIONAL/REJECTED (" + _grade + "): Candidate fell short by " + string(_deficit) + " pts. Apply emergency field tuning, boost standing, or field in PMC combat!";
+        _report = _reaction + " (" + _grade + ", short by " + string(_deficit) + " pts vs " + _inc.name + ").";
     }
 
     return {
@@ -2828,6 +3385,9 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         incumbent_id: _inc.id,
         incumbent_name: _inc.name,
         candidate_name: _mech.name,
+        source_mech_id: _mech_id,
+        source_blueprint_id: _bp_id,
+        alloy_id: _alloy_id,
         candidate_armor: _cand_armor,
         candidate_power: _cand_power,
         candidate_speed: _cand_speed,
@@ -2849,6 +3409,18 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         composite_score: _composite_score,
         grade: _grade,
         passed: _passed,
+        blocked: false,
+        intended_role: _ord_prof.intended_role,
+        order_mode: _ord_prof.mode,
+        order_qty: _ord_prof.order_qty,
+        units_per_turn: _ord_prof.units_per_turn,
+        bay_slots_needed: _ord_prof.bay_slots_needed,
+        schedule_label: _ord_prof.schedule_label,
+        upfront_cr: _ord_prof.upfront_cr,
+        per_unit_cr: _ord_prof.per_unit_cr,
+        license_lump_sum_cr: _ord_prof.license_lump_sum_cr,
+        royalty_per_turn: _ord_prof.royalty_per_turn,
+        reaction_message: _reaction,
         report: _report,
         p1_critique: _p1_critique,
         p2_benchmarks: { kinetic: _p2_kinetic, thermal: _p2_thermal, vernier: _p2_vernier, ecm: _p2_ecm },
@@ -3509,6 +4081,12 @@ reset_campaign_state = function() {
             _mp.smuggler_charter_active = false;
             _mp.audit_cert_turns_left = 0;
             _mp.last_audit_turn = 0;
+            _mp.treasury_cr = (_mfk == "faction_c") ? 750000 : ((_mfk == "faction_d" || _mfk == "faction_f") ? 1350000 : 1150000);
+            _mp.adoption_cooldown_turns = 0;
+            _mp.singular_ace_cooldown_turns = 0;
+            _mp.last_order_role = "";
+            _mp.last_order_qty = 0;
+            _mp.last_order_schedule = "";
         }
     }
 
