@@ -13867,27 +13867,10 @@ if (title_screen_active) {
                     if (variable_instance_exists(obj_GameManager, "reset_campaign_state")) {
                         obj_GameManager.reset_campaign_state();
                     }
-                    // Reset obj_HQTerminal transient UI/crucible state cleanly
-                    discovered_master_alloys = {};
-                    crucible_last_result = undefined;
-                    alloy_spec_modal = undefined;
-                    debrief_modal_open = false;
-                    debrief_report = undefined;
-                    war_ledger_open = false;
-                    audience_faction_id = "";
-                    field_guide_open = false;
-                    patron_summons_modal = false;
-                    showing_victory_modal = false;
-                    showing_retire_modal = false;
-                    campaign_victory_shown = false;
-                    campaign_endless_mode = false;
-                    save_modal_mode = "";
-                    active_tutorial_modal = "";
-                    show_turn_briefing_modal = false;
-                    weld_active = false;
-                    quench_active = false;
-                    trial_picker_mech_idx = -1;
-                    selected_territory_id = "earth_granite_redoubt";
+                    // Reset obj_HQTerminal transient UI/crucible state cleanly (A-069)
+                    if (variable_instance_exists(id, "reset_hq_ui_state")) {
+                        reset_hq_ui_state();
+                    }
 
                     obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id, true);
                     obj_GameManager.has_dismissed_title_screen = true;
@@ -14362,12 +14345,16 @@ if (show_settings_modal) {
             if (instance_exists(obj_GameManager)) {
                 obj_GameManager.reset_campaign_state(true);
             }
-            show_settings_modal = false;
-            save_modal_mode = "";
-            active_tutorial_modal = "";
-            show_turn_briefing_modal = false;
+            if (variable_instance_exists(id, "reset_hq_ui_state")) {
+                reset_hq_ui_state();
+            } else {
+                show_settings_modal = false;
+                save_modal_mode = "";
+                active_tutorial_modal = "";
+                show_turn_briefing_modal = false;
+                patron_summons_modal = false;
+            }
             salvager_intro_active = false;
-            patron_summons_modal = false;
             title_screen_active = true;
             scr_audio_play_ui("cancel");
         }
@@ -14464,25 +14451,9 @@ if (show_boot_continue_modal && !title_screen_active) {
                 obj_GameManager.flagship.siege_attacker_name = "";
             }
         }
-        discovered_master_alloys = {};
-        crucible_last_result = undefined;
-        alloy_spec_modal = undefined;
-        debrief_modal_open = false;
-        debrief_report = undefined;
-        war_ledger_open = false;
-        audience_faction_id = "";
-        field_guide_open = false;
-        patron_summons_modal = false;
-        showing_victory_modal = false;
-        showing_retire_modal = false;
-        campaign_victory_shown = false;
-        campaign_endless_mode = false;
-        save_modal_mode = "";
-        active_tutorial_modal = "";
-        show_turn_briefing_modal = false;
-        weld_active = false;
-        quench_active = false;
-        selected_territory_id = "earth_granite_redoubt";
+        if (variable_instance_exists(id, "reset_hq_ui_state")) {
+            reset_hq_ui_state();
+        }
         if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "factions") && is_struct(obj_FactionManager.factions)) {
             var _bc_fkeys = variable_struct_get_names(obj_FactionManager.factions);
             for (var _bfi_rs = 0; _bfi_rs < array_length(_bc_fkeys); _bfi_rs++) {

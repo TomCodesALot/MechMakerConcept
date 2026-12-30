@@ -768,32 +768,6 @@ switch (state) {
 
         if (array_length(projectiles) == 0) {
             if (check_combat_resolution()) {
-                if (state == COMBAT_STATE.VICTORY_AAR) {
-                    // Living Pilot Mission Completion XP (+55 XP to all surviving allied pilots) & Fatigue Check
-                    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
-                        for (var u = 0; u < array_length(units); u++) {
-                            var _un = units[u];
-                            if (_un.team == "ALLIED" && !_un.is_destroyed) {
-                                if (variable_struct_exists(_un, "pilot_struct") && is_struct(_un.pilot_struct)) {
-                                    var _mxp = scr_pilot_award_xp(_un.pilot_struct, 55, 0, "PMC");
-                                    var _fat_red = _un[$ "doc_fatigue_reduction"] ?? 0;
-                                    if (_fat_red == 0 && scr_pilot_has_doctrine_perk(_un.pilot_struct, "doc_interceptor_t3")) _fat_red = 5;
-                                    _un.pilot_struct.fatigue = min(100, max(0, (variable_struct_get(_un.pilot_struct, "fatigue") ?? 0) + max(0, 15 - _fat_red)));
-                                    if (_mxp.promoted) add_log("[MISSION PROMOTION] " + _un.pilot_name + " promoted to " + string_upper(_mxp.new_rank) + "!");
-                                }
-                                if (variable_struct_exists(_un, "fatigue") && _un.fatigue >= 50) {
-                                    for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
-                                        var _plt = obj_GameManager.facilities.roster_pilots[p];
-                                        if (_plt.name == _un.pilot_name || string_pos(_un.pilot_name, _plt.name) > 0) {
-                                            obj_GameManager.mutate_pilot_trait(p, "Ghost of Phobos");
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
                 exit;
             }
 
@@ -993,71 +967,11 @@ switch (state) {
                 if (process_flagship_siege_turn_step()) exit;
                 tick_team_ace_durations("ALLIED");
                 hostile_turn_ace_ticked = false;
-                process_turn_supply("ALLIED");
-                process_turn_supply("HOSTILE");
-                if (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) {
-                    carrier_overwatch_turns = max(0, carrier_overwatch_turns - 1);
-                    if (carrier_overwatch_turns == 0) add_log("[OVERWATCH CIWS] Hephaestus point-defense barrage cycle complete.");
-                }
-                if (variable_instance_exists(id, "grid_hazard_timers")) {
-                    for (var _hc_d = 0; _hc_d < grid_cols; _hc_d++) {
-                        for (var _hr_d = 0; _hr_d < grid_rows; _hr_d++) {
-                            if (grid_hazard_timers[_hc_d][_hr_d] > 0) {
-                                grid_hazard_timers[_hc_d][_hr_d]--;
-                                if (grid_hazard_timers[_hc_d][_hr_d] <= 0 && grid_hazards[_hc_d][_hr_d] == 4) {
-                                    grid_hazards[_hc_d][_hr_d] = 0;
-                                }
-                            }
-                        }
-                    }
-                }
-                for (var u = 0; u < array_length(units); u++) {
-                    var _u = units[u];
-                    _u.current_ap = _u.max_ap;
-                    var _aura = (!_u.is_destroyed) ? get_unit_ace_aura_mods(_u) : { will_per_turn: 0, heat_disp_delta: 0, enemy_heat_per_turn: 0 };
-                    var _hz_pen = (variable_instance_exists(id, "grid_hazards") && _u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows && grid_hazards[_u.grid_c][_u.grid_r] == 4) ? 6 : 0;
-                    var _eff_diss = max(4, _u.heat_dissipation - _hz_pen + _aura.heat_disp_delta);
-                    _u.current_heat = max(0, _u.current_heat - _eff_diss);
-                    if (_u.team == "ALLIED" && !_u.is_destroyed && variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "SPEARHEAD_WEDGE" && (variable_struct_get(_u, "formation_role_idx") ?? 0) == 0) {
-                        _u.current_heat = min((_u[$ "max_heat"] ?? 100) * 1.25, _u.current_heat + 4);
-                    }
-                    if (!_u.is_destroyed && _aura.enemy_heat_per_turn > 0) {
-                        var _mh_a = _u[$ "max_heat"] ?? 100;
-                        _u.current_heat = min(_mh_a * 1.25, _u.current_heat + _aura.enemy_heat_per_turn);
-                        if (_u.current_heat >= _mh_a) _u.is_overheated = true;
-                    }
-                    if (!_u.is_destroyed && _aura.will_per_turn != 0) {
-                        _u.will = clamp((_u[$ "will"] ?? 100) + _aura.will_per_turn, 50, _u[$ "max_will"] ?? 150);
-                    }
-                    if ((_u[$ "is_overheated"] ?? false) && _u.current_heat < (_u[$ "max_heat"] ?? 100) * 0.75) {
-                        _u.is_overheated = false;
-                    }
-                    _u.skill_acc_buff = 0;
-                    _u.skill_dmg_buff = 0;
-                    _u.skill_eva_buff = 0;
-                    _u.braced = false;
-                    _u.hits_taken_this_turn = 0;
-                    _u.support_fire_used = false;
-                    _u.support_def_used = false;
-                    if ((_u[$ "ew_lock_stacks"] ?? 0) > 0) {
-                        _u.ew_lock_stacks = max(0, _u.ew_lock_stacks - 1);
-                    }
-                    // Pass F: Ion Storm Hazard (+15 Heat)
-                    if (variable_instance_exists(id, "grid_hazards") && _u.grid_c >= 0 && _u.grid_c < grid_cols && _u.grid_r >= 0 && _u.grid_r < grid_rows) {
-                        if (grid_hazards[_u.grid_c][_u.grid_r] == 3 && !_u.is_destroyed) {
-                            _u.current_heat = min(_u[$ "max_heat"] ?? 100, _u.current_heat + 15);
-                            if (_u.team == "ALLIED") add_log("[ION STORM] " + _u.callsign + " absorbed +15 Heat!");
-                        }
-                    }
+                advance_combat_turn_timers(false);
 
-                    // Goal F: Crossfire Suppression Recovery
-                    if (variable_struct_exists(_u, "is_suppressed") && _u.is_suppressed) {
-                        _u.current_ap = max(1, _u.current_ap - 2);
-                        _u.is_suppressed = false;
-                        add_log("[PINNED RECOVERY] " + _u.callsign + " pinned down (-2 AP applied)!");
-                    }
-
-                    // Goal G & Module 3: 3-Phase Apex Crisis Boss Escalation + Barrier Recharge
+                // Goal G & Module 3: 3-Phase Apex Crisis Boss Escalation + Barrier Recharge
+                for (var _bu = 0; _bu < array_length(units); _bu++) {
+                    var _u = units[_bu];
                     if (variable_struct_exists(_u, "is_apex_boss") && _u.is_apex_boss && !_u.is_destroyed) {
                         var _bhp_pct = _u.components.torso.cur / max(1, _u.components.torso.max);
                         if (boss_phase == 1 && _bhp_pct < 0.66) {
@@ -1398,13 +1312,34 @@ switch (state) {
                 auto_sim_step_count = (auto_sim_step_count + 1) mod 5;
                 if (auto_sim_step_count == 0) {
                     turn_number++;
+                    if (check_combat_resolution()) exit;
                     if (process_flagship_siege_turn_step()) exit;
+                    advance_combat_turn_timers(true);
                 }
             } else {
                 if (check_combat_resolution()) exit;
             }
         }
         break;
+}
+
+// Unified Victory Trauma Check across all victory paths (ATTACK_EXECUTION, AI_PHASE, AUTO_SIM, Orbital/Ace)
+if (state == COMBAT_STATE.VICTORY_AAR && !victory_trauma_checked) {
+    victory_trauma_checked = true;
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
+        for (var u = 0; u < array_length(units); u++) {
+            var _un = units[u];
+            if (_un.team == "ALLIED" && !_un.is_destroyed && variable_struct_exists(_un, "fatigue") && _un.fatigue >= 50) {
+                for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
+                    var _plt = obj_GameManager.facilities.roster_pilots[p];
+                    if (_plt.name == _un.pilot_name || string_pos(_un.pilot_name, _plt.name) > 0) {
+                        obj_GameManager.mutate_pilot_trait(p, "Ghost of Phobos");
+                        break;
+                    }
+                }
+            }
+        }
+    }
 }
 
 // Combat Audio & Settings Shortcuts

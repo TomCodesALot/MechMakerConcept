@@ -1372,7 +1372,8 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
     var _btn_p_h = 44;
     var _p_hov = (!_aar_blocked && _mx >= _btn_p_x && _mx <= _btn_p_x + _btn_p_w && _my >= _btn_p_y && _my <= _btn_p_y + _btn_p_h);
 
-    if (_p_hov && _aar_click) {
+    if (_p_hov && _aar_click && !aar_rewards_applied) {
+        aar_rewards_applied = true;
         if (instance_exists(obj_GameManager)) {
             if (_is_prologue_aar) {
                 obj_GameManager.has_completed_prologue = true;
@@ -1540,18 +1541,38 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                     obj_GameManager.active_combat_context = undefined;
                 }
 
-                // Award Pilot Combat XP & Unified 0..100 Fatigue to Deployed Squad (up to 4 active pilots)
+                // Award Pilot Combat XP, Sortie Credit & Defeat Morale/ICU strictly to Actual Deployed Pilots
                 if (variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                     var _xp_reward = _is_win ? 40 : 15;
-                    var _dep_applied = 0;
                     var _icu_applied = false;
-                    for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
-                        var _plt = obj_GameManager.facilities.roster_pilots[p];
-                        if (_plt.status == "ACTIVE" && _dep_applied < 4) {
-                            _dep_applied++;
+                    var _awarded_p_indices = [];
+                    var _hv_uids = [];
+                    for (var _du = 0; _du < array_length(units); _du++) {
+                        var _du_u = units[_du];
+                        if (!is_struct(_du_u) || _du_u.team != "ALLIED") continue;
+                        var _p_idx_m = -1;
+                        var _du_pstruct = variable_struct_get(_du_u, "pilot_struct");
+                        var _du_uid = string(variable_struct_get(_du_u, "character_id") ?? (variable_struct_get(_du_u, "pilot_id") ?? ""));
+                        var _du_pname = string(variable_struct_get(_du_u, "pilot_name") ?? "");
+                        var _du_is_pl = (variable_struct_get(_du_u, "pilot_is_player") ?? false);
+                        for (var p = 0; p < array_length(obj_GameManager.facilities.roster_pilots); p++) {
+                            var _cand_rp = obj_GameManager.facilities.roster_pilots[p];
+                            if (!is_struct(_cand_rp)) continue;
+                            var _rp_uid = string(variable_struct_get(_cand_rp, "id") ?? (variable_struct_get(_cand_rp, "character_id") ?? ""));
+                            var _rp_cid = string(variable_struct_get(_cand_rp, "character_id") ?? "");
+                            var _rp_is_cmdr = (variable_struct_get(_cand_rp, "is_player_commander") ?? false) || (_rp_uid == "player_commander");
+                            if ((is_struct(_du_pstruct) && _cand_rp == _du_pstruct) ||
+                                (_du_uid != "" && (_rp_uid == _du_uid || _rp_cid == _du_uid)) ||
+                                (_du_is_pl && _rp_is_cmdr) ||
+                                (_du_pname != "" && (variable_struct_get(_cand_rp, "name") ?? "") == _du_pname)) {
+                                _p_idx_m = p;
+                                break;
+                            }
+                        }
+                        if (_p_idx_m != -1 && array_get_index(_awarded_p_indices, _p_idx_m) == -1) {
+                            array_push(_awarded_p_indices, _p_idx_m);
+                            var _plt = obj_GameManager.facilities.roster_pilots[_p_idx_m];
                             _plt.sorties = (variable_struct_exists(_plt, "sorties") ? _plt.sorties : 0) + 1;
-                            var _plt_fat_inc = scr_pilot_has_doctrine_perk(_plt, "doc_interceptor_t3") ? 20 : 25;
-                            _plt.fatigue = min(100, (variable_struct_exists(_plt, "fatigue") ? _plt.fatigue : 0) + _plt_fat_inc);
                             if (!_is_win) {
                                 _plt.morale = max(0, (variable_struct_exists(_plt, "morale") ? _plt.morale : 80) - 20);
                                 if (!_icu_applied) {
@@ -1561,14 +1582,18 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                                     _icu_applied = true;
                                 }
                             }
-                            obj_GameManager.pilot_add_xp(_plt.id, _xp_reward);
+                            var _xp_pid = string(variable_struct_get(_plt, "id") ?? (variable_struct_get(_plt, "character_id") ?? ""));
+                            if (_xp_pid != "") {
+                                obj_GameManager.pilot_add_xp(_xp_pid, _xp_reward);
+                            }
                         }
-                    }
-                    // Wave 2 Pass L: HYPER_VIGILANCE trauma adds +15 extra fatigue per sortie
-                    for (var _hv_idx = 0; _hv_idx < array_length(units); _hv_idx++) {
-                        var _hv_u = units[_hv_idx];
-                        if (_hv_u.team == "ALLIED" && (variable_struct_get(_hv_u, "hyper_vigilance_fatigue") ?? false) && variable_struct_exists(_hv_u, "pilot_struct") && is_struct(_hv_u.pilot_struct)) {
-                            _hv_u.pilot_struct.fatigue = min(100, (variable_struct_get(_hv_u.pilot_struct, "fatigue") ?? 0) + 15);
+                        // Wave 2 Pass L: HYPER_VIGILANCE trauma adds +15 extra fatigue per sortie (once per deployed pilot)
+                        if ((variable_struct_get(_du_u, "hyper_vigilance_fatigue") ?? false) && variable_struct_exists(_du_u, "pilot_struct") && is_struct(_du_u.pilot_struct)) {
+                            var _hv_uid = scr_pilot_get_uid(_du_u.pilot_struct);
+                            if (array_get_index(_hv_uids, _hv_uid) == -1) {
+                                array_push(_hv_uids, _hv_uid);
+                                _du_u.pilot_struct.fatigue = min(100, (variable_struct_get(_du_u.pilot_struct, "fatigue") ?? 0) + 15);
+                            }
                         }
                     }
                 }

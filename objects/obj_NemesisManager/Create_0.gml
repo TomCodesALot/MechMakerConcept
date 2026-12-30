@@ -39,75 +39,97 @@ faction_rosters    = {
     independent: []
 };
 
-// 3. Resolve & Ingest Master Character Database (204 Figures)
-var _candidate_paths = [
-    "characters_roster.json",
-    "datafiles/characters_roster.json",
-    working_directory + "characters_roster.json",
-    working_directory + "datafiles/characters_roster.json"
-];
-
-var _resolved_path = "";
-for (var p = 0; p < array_length(_candidate_paths); p++) {
-    if (file_exists(_candidate_paths[p])) {
-        _resolved_path = _candidate_paths[p];
-        break;
+// 3. Resolve & Ingest Master Character Database (207 Figures) + Campaign Reset Helper
+roster_json_path = "";
+resolve_roster_json_path = function() {
+    if (roster_json_path != "" && file_exists(roster_json_path)) return roster_json_path;
+    var _candidate_paths = [
+        "characters_roster.json",
+        "datafiles/characters_roster.json",
+        working_directory + "characters_roster.json",
+        working_directory + "datafiles/characters_roster.json"
+    ];
+    for (var p = 0; p < array_length(_candidate_paths); p++) {
+        if (file_exists(_candidate_paths[p])) {
+            roster_json_path = _candidate_paths[p];
+            return roster_json_path;
+        }
     }
-}
+    return "";
+};
 
-if (_resolved_path == "") {
-    show_debug_message("[obj_NemesisManager] CRITICAL WARNING: characters_roster.json not found in candidate paths!");
-} else {
-    var _buf = -1;
-    try {
-        _buf = buffer_load(_resolved_path);
-        if (_buf != -1 && buffer_get_size(_buf) > 0) {
-            buffer_seek(_buf, buffer_seek_start, 0);
-            var _json_str = buffer_read(_buf, buffer_text);
-            var _parsed = json_parse(_json_str);
+reset_campaign_state = function() {
+    characters_map     = {};
+    character_id_list  = [];
+    active_nemeses     = [];
+    named_rivals       = [];
+    prisoner_list      = [];
+    executed_list      = [];
+    corporate_contracts = {};
+    faction_rosters    = {
+        faction_terran: [],
+        faction_colony: [],
+        faction_syndicate: [],
+        faction_zaibatsu: [],
+        independent: []
+    };
 
-            if (is_struct(_parsed) && variable_struct_exists(_parsed, "characters")) {
-                var _chars = _parsed.characters;
-                var _count = array_length(_chars);
+    var _resolved_path = resolve_roster_json_path();
+    if (_resolved_path == "") {
+        show_debug_message("[obj_NemesisManager] CRITICAL WARNING: characters_roster.json not found in candidate paths!");
+    } else {
+        var _buf = -1;
+        try {
+            _buf = buffer_load(_resolved_path);
+            if (_buf != -1 && buffer_get_size(_buf) > 0) {
+                buffer_seek(_buf, buffer_seek_start, 0);
+                var _json_str = buffer_read(_buf, buffer_text);
+                var _parsed = json_parse(_json_str);
 
-                for (var i = 0; i < _count; i++) {
-                    var _c = _chars[i];
-                    // Dynamic initialization flags + Living Pilot 3-Stat & Rank Normalization
-                    _c.grudge = variable_struct_get(_c, "grudge") ?? 0;
-                    _c.combat_trauma_mode = variable_struct_get(_c, "combat_trauma_mode") ?? "";
-                    _c.trauma_rehab_turns = variable_struct_get(_c, "trauma_rehab_turns") ?? 0;
-                    _c.has_cyber_splice = variable_struct_get(_c, "has_cyber_splice") ?? false;
-                    _c.current_faction_id = _c.faction_id;
-                    if (!variable_struct_exists(_c, "allegiance_variance") || !is_struct(_c.allegiance_variance)) {
-                        _c.allegiance_variance = {
-                            canonical_faction: _c.faction_id,
-                            ideological_loyalty: "diehard_purist",
-                            flexibility_score: 0.0,
-                            playthrough_weights: {},
-                            defection_hooks: {}
-                        };
+                if (is_struct(_parsed) && variable_struct_exists(_parsed, "characters")) {
+                    var _chars = _parsed.characters;
+                    var _count = array_length(_chars);
+
+                    for (var i = 0; i < _count; i++) {
+                        var _c = _chars[i];
+                        // Dynamic initialization flags + Living Pilot 3-Stat & Rank Normalization
+                        _c.grudge = variable_struct_get(_c, "grudge") ?? 0;
+                        _c.combat_trauma_mode = variable_struct_get(_c, "combat_trauma_mode") ?? "";
+                        _c.trauma_rehab_turns = variable_struct_get(_c, "trauma_rehab_turns") ?? 0;
+                        _c.has_cyber_splice = variable_struct_get(_c, "has_cyber_splice") ?? false;
+                        _c.current_faction_id = _c.faction_id;
+                        if (!variable_struct_exists(_c, "allegiance_variance") || !is_struct(_c.allegiance_variance)) {
+                            _c.allegiance_variance = {
+                                canonical_faction: _c.faction_id,
+                                ideological_loyalty: "diehard_purist",
+                                flexibility_score: 0.0,
+                                playthrough_weights: {},
+                                defection_hooks: {}
+                            };
+                        }
+                        scr_pilot_ensure_stats(_c);
+
+                        variable_struct_set(characters_map, _c.id, _c);
+                        array_push(character_id_list, _c.id);
                     }
-                    scr_pilot_ensure_stats(_c);
-
-                    variable_struct_set(characters_map, _c.id, _c);
-                    array_push(character_id_list, _c.id);
+                    show_debug_message("[obj_NemesisManager] Successfully ingested " + string(_count) + " figures into Relational Graph from " + _resolved_path);
                 }
-                show_debug_message("[obj_NemesisManager] Successfully ingested " + string(_count) + " figures into Relational Graph from " + _resolved_path);
+            }
+        } catch (_ex) {
+            show_debug_message("[obj_NemesisManager] JSON PARSE ERROR: " + string(_ex.message));
+        } finally {
+            if (_buf != -1 && buffer_exists(_buf)) {
+                buffer_delete(_buf);
             }
         }
-    } catch (_ex) {
-        show_debug_message("[obj_NemesisManager] JSON PARSE ERROR: " + string(_ex.message));
-    } finally {
-        if (_buf != -1 && buffer_exists(_buf)) {
-            buffer_delete(_buf);
-        }
     }
-}
 
-// 4. Initialize Procedural Allegiance Variance for Initial Campaign Seed
-scr_campaign_seed_allegiance_roll(campaign_seed);
-// 4b. Pass B: Initialize 5 Signature Named Faction Rivals
-scr_nemesis_init_named_rivals();
+    // 4. Initialize Procedural Allegiance Variance & 5 Signature Named Faction Rivals
+    scr_campaign_seed_allegiance_roll(campaign_seed);
+    scr_nemesis_init_named_rivals();
+};
+
+reset_campaign_state();
 
 // 5. Manager Query & Mutation Methods
 get_character = function(_id) {

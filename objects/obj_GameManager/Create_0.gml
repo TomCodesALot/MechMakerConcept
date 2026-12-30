@@ -9539,10 +9539,15 @@ boarding_defense_pending = false;
         obj_FactionManager.reset_campaign_state();
     }
     if (instance_exists(obj_NemesisManager)) {
-        obj_NemesisManager.active_nemeses = [];
-        obj_NemesisManager.prisoner_list = [];
-        obj_NemesisManager.executed_list = [];
-        scr_nemesis_init_named_rivals();
+        if (variable_instance_exists(obj_NemesisManager, "reset_campaign_state")) {
+            obj_NemesisManager.reset_campaign_state();
+        } else {
+            obj_NemesisManager.active_nemeses = [];
+            obj_NemesisManager.named_rivals = [];
+            obj_NemesisManager.prisoner_list = [];
+            obj_NemesisManager.executed_list = [];
+            scr_nemesis_init_named_rivals();
+        }
         populate_market_from_nemesis();
     }
     if (instance_exists(obj_HQTerminal)) {
@@ -9550,22 +9555,26 @@ boarding_defense_pending = false;
             obj_HQTerminal.title_screen_active = true;
             obj_HQTerminal.salvager_intro_active = false;
         }
-        obj_HQTerminal.show_settings_modal = false;
-        obj_HQTerminal.save_modal_mode = "";
-        obj_HQTerminal.patron_summons_modal = false;
-        obj_HQTerminal.weld_active = false;
-        obj_HQTerminal.quench_active = false;
-        obj_HQTerminal.showing_victory_modal = false;
-        obj_HQTerminal.showing_retire_modal = false;
-        obj_HQTerminal.debrief_modal_open = false;
-        obj_HQTerminal.war_ledger_open = false;
-        obj_HQTerminal.audience_faction_id = "";
-        obj_HQTerminal.field_guide_open = false;
-        obj_HQTerminal.active_tutorial_modal = "";
-        obj_HQTerminal.show_turn_briefing_modal = false;
-        obj_HQTerminal.alloy_spec_modal = undefined;
-        if (variable_instance_exists(obj_HQTerminal, "trial_showcase") && is_struct(obj_HQTerminal.trial_showcase)) {
-            obj_HQTerminal.trial_showcase.active = false;
+        if (variable_instance_exists(obj_HQTerminal, "reset_hq_ui_state")) {
+            obj_HQTerminal.reset_hq_ui_state();
+        } else {
+            obj_HQTerminal.show_settings_modal = false;
+            obj_HQTerminal.save_modal_mode = "";
+            obj_HQTerminal.patron_summons_modal = false;
+            obj_HQTerminal.weld_active = false;
+            obj_HQTerminal.quench_active = false;
+            obj_HQTerminal.showing_victory_modal = false;
+            obj_HQTerminal.showing_retire_modal = false;
+            obj_HQTerminal.debrief_modal_open = false;
+            obj_HQTerminal.war_ledger_open = false;
+            obj_HQTerminal.audience_faction_id = "";
+            obj_HQTerminal.field_guide_open = false;
+            obj_HQTerminal.active_tutorial_modal = "";
+            obj_HQTerminal.show_turn_briefing_modal = false;
+            obj_HQTerminal.alloy_spec_modal = undefined;
+            if (variable_instance_exists(obj_HQTerminal, "trial_showcase") && is_struct(obj_HQTerminal.trial_showcase)) {
+                obj_HQTerminal.trial_showcase.active = false;
+            }
         }
     }
     if (instance_exists(obj_BlueprintManager)) {

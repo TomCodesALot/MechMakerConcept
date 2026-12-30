@@ -3310,3 +3310,86 @@ sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
     if (_rname != "") _lbl = _rname;
     return _lbl;
 };
+
+/// @function reset_hq_ui_state()
+/// @description Resets all transient HQ UI, Crucible, Calibration, Squad, and Modal state on New Campaign / Return to Title (A-069).
+reset_hq_ui_state = function() {
+    show_settings_modal = false;
+    save_modal_mode = "";
+    active_tutorial_modal = "";
+    show_turn_briefing_modal = false;
+    patron_summons_modal = false;
+    war_ledger_open = false;
+    war_ledger_view = "LEDGER";
+    audience_faction_id = "";
+    field_guide_open = false;
+    field_guide_page = 0;
+
+    squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];
+    hangar_fleet_filter = "ALL";
+    hangar_fleet_selected_idx = 0;
+    selected_roster_pilot_idx = 0;
+    hire_pilot_page = 0;
+    academy_doctrine_idx = 0;
+    academy_pair_target_idx = 0;
+    academy_pilot_page = 0;
+    trial_picker_mech_idx = -1;
+
+    pending_unified_prototype = undefined;
+    build_mg_stage = 0;
+    build_mg_results = [0, 0, 0, 0, 0];
+    weld_active = false;
+    quench_active = false;
+
+    pmc_callsign_edit_active = false;
+    pmc_callsign_edit_buf = "";
+    alloy_rename_active = false;
+    alloy_rename_buf = "";
+    mech_name_edit_active = false;
+    mech_name_edit_target = "assembly";
+
+    crucible_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_syn_flux: 0, mat_tritium: 0 };
+    crucible_temp_c = 25.0;
+    crucible_pressure_psi = 14.7;
+    volatility_meter = 0.0;
+    crucible_volatility_cause = "NOMINAL";
+    crucible_dopant_id = "";
+    crucible_dopant_label = "";
+    crucible_process_method = "OIL_QUENCH";
+    crucible_furnace_mode = "ARC_SMELT";
+    crucible_overclock_enabled = false;
+    crucible_advanced_open = false;
+    crucible_repeat_queue = 0;
+    discovered_master_alloys = {};
+    crucible_last_result = undefined;
+    alloy_spec_modal = undefined;
+
+    debrief_modal_open = false;
+    debrief_report = undefined;
+    showing_victory_modal = false;
+    showing_retire_modal = false;
+    campaign_victory_shown = false;
+    campaign_endless_mode = false;
+    stronghold_victory_modal_open = false;
+    stronghold_victory_acknowledged = false;
+    stronghold_victory_claimed = false;
+    stronghold_victory_data = undefined;
+    stronghold_defeat_modal_open = false;
+    stronghold_defeat_acknowledged = false;
+    stronghold_defeat_data = undefined;
+    earth_view_mode = "GLOBAL";
+    selected_territory_id = "earth_granite_redoubt";
+
+    subcontract_modal_bp_id = -1;
+    auction_drawer_open = false;
+    hq_strike_modal_corp_id = "";
+    rival_dossier_mode = false;
+    rival_dossier_ace_idx = 0;
+    rival_dossier_page = 0;
+    rival_dossier_stage_idx = 0;
+    rival_dossier_wire_active = false;
+    rival_dossier_wire_idx = 0;
+    if (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase)) {
+        trial_showcase.active = false;
+    }
+};
