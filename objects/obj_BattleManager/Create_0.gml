@@ -8035,7 +8035,9 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.def_recoil_x = 0;
     battle_cinematic.def_recoil_y = 0;
     battle_cinematic.def_recoil_vel = 0.0;
-    battle_cinematic.stage_zoom = 1.0;
+    battle_cinematic.stage_zoom = 1.48;
+    battle_cinematic.stage_focus_x = 390.0;
+    battle_cinematic.stage_focus_y = 415.0;
     battle_cinematic.stage_focus_x = 683.0;
     battle_cinematic.stage_focus_y = 420.0;
     battle_cinematic.atk_entry_mode = resolve_unit_entry_choreography(_atk);
@@ -8282,61 +8284,56 @@ step_battle_cinematic_tick = function() {
     battle_cinematic.def_wing1_recoil_x *= 0.88;
     battle_cinematic.def_wing2_recoil_x *= 0.88;
 
-    // GBA SRW OG1 Shot-Reverse-Shot 2D Duel Camera (1.0x -> 1.45x, strictly isolated inside duel stage)
-    var _target_szoom = 1.0;
-    var _target_fx = 683.0;
-    var _target_fy = 420.0;
-    var _cam_z_spd = 0.20;
-    var _cam_f_spd = 0.22;
-    if (_t <= 12) {
-        _target_szoom = 1.12;
-        _target_fx = 683.0;
-    } else if (_t <= 42) {
-        // Beat 1: Attacker Close-Up (1.35x-1.45x) on L side
-        _target_szoom = (battle_cinematic.is_ace_signature || battle_cinematic.weapon_class == "MELEE") ? 1.44 : 1.38;
-        _target_fx = (battle_cinematic.weapon_class == "MELEE" && _t >= 28) ? lerp(390.0, 820.0, clamp((_t - 28) / 14.0, 0.0, 1.0)) : 390.0;
+    // GBA SRW OG1 True Separate-Screen Shot-Reverse-Shot Camera (Solo Attacker -> Projectile Pan -> Solo Defender -> Counter)
+    var _target_szoom = 1.48;
+    var _target_fx = 390.0;
+    var _target_fy = 415.0;
+    var _hard_cut = (_t <= 1 || _t == 45 || _t == 69 || _t == 146 || _t == 165 || _t == 175);
+    if (_t <= 44) {
+        // Beat 1: Solo Attacker Close-Up (1.48x) on L side
+        _target_szoom = 1.48;
+        _target_fx = (battle_cinematic.weapon_class == "MELEE" && _t >= 28) ? lerp(390.0, 820.0, clamp((_t - 28) / 16.0, 0.0, 1.0)) : 390.0;
         _target_fy = 415.0;
     } else if (_t <= 68) {
-        // Beat 2: Fast Horizontal Pan across stage tracking projectile/dash
-        var _pan_p = clamp((_t - 42) / 26.0, 0.0, 1.0);
-        _target_szoom = 1.24;
+        // Beat 2: Fast Horizontal Pan across stage tracking projectile/dash (no stationary opponent on screen)
+        var _pan_p = clamp((_t - 44) / 24.0, 0.0, 1.0);
+        _target_szoom = 1.26;
         _target_fx = lerp(390.0, 975.0, _pan_p);
         _target_fy = 418.0;
-        _cam_f_spd = 0.34;
     } else if (_t <= 145) {
-        // Beat 3: Defender Reaction Close-Up (1.35x-1.45x) on R side
-        _target_szoom = (_t >= 85 && _t <= 125) ? 1.44 : 1.36;
+        // Beat 3: Solo Defender Reaction Close-Up (1.48x) on R side
+        _target_szoom = 1.48;
         _target_fx = 975.0;
         _target_fy = 415.0;
-    } else if (_t <= 205) {
-        // Beat 4: Counter Reverse Shot (mirror Beats 1-3 on counterattack)
-        if (battle_cinematic.has_counter) {
-            if (_t <= 164) {
-                _target_szoom = 1.40;
-                _target_fx = 975.0;
-                _target_fy = 415.0;
-            } else if (_t <= 174) {
-                var _cpan_p = clamp((_t - 164) / 10.0, 0.0, 1.0);
-                _target_szoom = 1.24;
-                _target_fx = lerp(975.0, 390.0, _cpan_p);
-                _target_fy = 418.0;
-                _cam_f_spd = 0.36;
-            } else {
-                _target_szoom = 1.42;
-                _target_fx = 390.0;
-                _target_fy = 415.0;
-            }
+    } else if (battle_cinematic.has_counter && _t <= 205) {
+        // Beat 4: Counter Reverse Shot (Solo Defender fires -> Pan -> Solo Attacker reacts)
+        if (_t <= 164) {
+            _target_szoom = 1.48;
+            _target_fx = 975.0;
+            _target_fy = 415.0;
+        } else if (_t <= 174) {
+            var _cpan_p = clamp((_t - 164) / 10.0, 0.0, 1.0);
+            _target_szoom = 1.26;
+            _target_fx = lerp(975.0, 390.0, _cpan_p);
+            _target_fy = 418.0;
         } else {
-            _target_szoom = 1.0;
-            _target_fx = 683.0;
+            _target_szoom = 1.48;
+            _target_fx = 390.0;
+            _target_fy = 415.0;
         }
     } else {
-        _target_szoom = 1.0;
-        _target_fx = 683.0;
+        _target_szoom = 1.48;
+        _target_fx = battle_cinematic.has_counter ? 390.0 : 975.0;
     }
-    battle_cinematic.stage_zoom = lerp(battle_cinematic.stage_zoom, _target_szoom, _cam_z_spd);
-    battle_cinematic.stage_focus_x = lerp(battle_cinematic.stage_focus_x, _target_fx, _cam_f_spd);
-    battle_cinematic.stage_focus_y = lerp(battle_cinematic.stage_focus_y, _target_fy, _cam_f_spd);
+    if (_hard_cut) {
+        battle_cinematic.stage_zoom = _target_szoom;
+        battle_cinematic.stage_focus_x = _target_fx;
+        battle_cinematic.stage_focus_y = _target_fy;
+    } else {
+        battle_cinematic.stage_zoom = lerp(battle_cinematic.stage_zoom, _target_szoom, 0.35);
+        battle_cinematic.stage_focus_x = lerp(battle_cinematic.stage_focus_x, _target_fx, 0.42);
+        battle_cinematic.stage_focus_y = lerp(battle_cinematic.stage_focus_y, _target_fy, 0.35);
+    }
 
     var _twin_wcls = "BALLISTIC";
     if (battle_cinematic.is_twin_attack && is_struct(battle_cinematic.twin_weapon)) {
@@ -9430,7 +9427,9 @@ skip_battle_cinematic = function() {
     battle_cinematic.twin_recoil_y = 0.0;
     battle_cinematic.twin_muzzle_flash_timer = 0;
     battle_cinematic.clash_stance = "VOLLEY";
-    battle_cinematic.stage_zoom = 1.0;
+    battle_cinematic.stage_zoom = 1.48;
+    battle_cinematic.stage_focus_x = 390.0;
+    battle_cinematic.stage_focus_y = 415.0;
     battle_cinematic.atk_recoil_vel = 0.0;
     battle_cinematic.def_recoil_vel = 0.0;
     battle_cinematic.atk_entry_x = 0.0;
@@ -9876,8 +9875,13 @@ draw_battle_cinematic_stage = function() {
     var _base_ground_y = 480;
     var _sh_col = make_color_rgb(6, 10, 16);
     var _sh_base_a = (_d_th == "DEEP_SPACE") ? 0.25 : 0.45;
+    var _shot_t = battle_cinematic.timer;
+    var _is_melee_shot = (battle_cinematic.weapon_class == "MELEE");
+    var _draw_atk = (_shot_t <= 44) || (_is_melee_shot && _shot_t <= 145) || (battle_cinematic.has_counter && _shot_t >= 175);
+    var _draw_def = (_shot_t >= 69 && _shot_t <= 164) || (!battle_cinematic.has_counter && _shot_t > 145);
 
-    // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT)
+    // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT — SOLO SHOT IN BEAT 1 & COUNTER)
+    if (_draw_atk) {
     var _atk_dying = (battle_cinematic.atk_death_timer > 0);
     var _ax = 340 + battle_cinematic.atk_entry_x + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x + (_atk_dying ? random_range(-5, 5) : 0);
     var _ay = _base_ground_y + battle_cinematic.atk_entry_y + battle_cinematic.atk_recoil_y + _shake_y + (_atk_dying ? random_range(-3, 3) : 0);
@@ -10031,8 +10035,10 @@ draw_battle_cinematic_stage = function() {
             scr_draw_animated_mobile_suit(_atk, _w2x, _w2y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
         }
     }
+    } // end _draw_atk
 
-    // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT)
+    // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT — SOLO SHOT IN BEAT 3 & COUNTER FIRE)
+    if (_draw_def) {
     var _def_dying = (battle_cinematic.def_death_timer > 0);
     var _dx = 1026 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);
     var _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-3, 3) : 0);
@@ -10130,6 +10136,7 @@ draw_battle_cinematic_stage = function() {
             scr_draw_animated_mobile_suit(_def, _dw2x, _dw2y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
         }
     }
+    } // end _draw_def
 
     // GBA-SRW Directional Starburst Muzzle Flash (Aligned to Barrel Socket)
     if (battle_cinematic.muzzle_flash_timer > 0) {
