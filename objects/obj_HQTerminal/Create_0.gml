@@ -1685,7 +1685,7 @@ trial_showcase = {
     license_lump_sum_cr: 185000,
     reaction_message: "Competitive evaluation complete.",
     test_pilot_idx: 0,
-    test_pilot_name: "Operator",
+    test_pilot_name: "Player",
     test_pilot_rank: "REGULAR",
     test_pilot_bonus: 2,
     test_pilot_callsign: "IRON-01",

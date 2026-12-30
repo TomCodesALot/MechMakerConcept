@@ -826,9 +826,9 @@ player_commander = {
     background_id: "bg_terran_officer",
     background_title: "Ex-Terran Coalition Officer",
     callsign: "VANGUARD",
-    name: "Operator",
+    name: "Player",
     portrait_asset: spr_portrait_commander_silhouette,
-    rank: "Operator",
+    rank: "Commander",
     pmc_name: "Iron Ridge Dynamics",
     flagship_name: "Pre-War Dreadnought Hephaestus",
     trait: "Artillery Spotter",
@@ -844,7 +844,7 @@ player_commander = {
 
 build_player_commander_roster_entry = function() {
     var _pc = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? player_commander : {};
-    var _cname = variable_struct_get(_pc, "name") ?? "Operator";
+    var _cname = variable_struct_get(_pc, "name") ?? "Player";
     var _ccall = variable_struct_get(_pc, "callsign") ?? "VANGUARD";
     var _cport = variable_struct_get(_pc, "portrait_asset") ?? spr_portrait_commander_silhouette;
     if (!is_numeric(_cport) || !sprite_exists(_cport)) _cport = spr_portrait_commander_silhouette;
@@ -863,7 +863,7 @@ build_player_commander_roster_entry = function() {
         name: _cname,
         callsign: _ccall,
         portrait: _cport,
-        rank: "Operator",
+        rank: "Commander",
         rank_idx: 2,
         level: 1,
         unspent_stat_points: 0,
