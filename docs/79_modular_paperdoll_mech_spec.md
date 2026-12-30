@@ -57,3 +57,10 @@ Instead of regenerating full-body pose sheets, GML animates the paper-doll in `s
   - `[Machine-A]` wires `scr_draw_modular_paperdoll_mech()` behind a clean check (`has_modular_paperdoll_parts()`), falling back to legacy full-body sprites for any frame not yet converted.
 - **Milestone 2 (`B-024` Wave 2+):**
   - Expand to **Colossus Forge**, **Stratos Vector**, and researched/fabricated cosmetic Head, Torso, Arm, Leg, Booster, and Weapon variants!
+
+---
+
+## 5. Long-Term GBA *SRW OG1/OG2/R* Visual Flair & Model Close-Up Standard
+Modeled directly on GBA *Super Robot Wars Original Generation / OG2 / R* sprite sheets:
+1. **Modular Limb-Piece Sheets:** Rather than redrawing full-body poses from scratch, author one crisp **base body** plus **separate moving limb/thruster/weapon pieces** (arms, legs, boosters, shields, rifles/blades) so animations stay 100% proportion-locked.
+2. **Dramatic Model Close-Ups (`Cut 1` / `Cut 3` Finishers):** Long-term, high-tier Signature / Ace / X-Tier attacks should pair the modular paper-doll with **dedicated upper-body / torso-and-head close-up sprites** (dynamic 3/4 chest/shoulder/visor framing, speed-lines, energy charge glow, and dramatic recoil) — replicating the iconic GBA *SRW* close-up flair before cutting to the projectile pan and target impact.
