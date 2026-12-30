@@ -18,6 +18,27 @@
       "name": "4f9b6e07-dd7d-4a63-8d8a-3f588f0b757d",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "b005d3a6-7dd1-4ebd-ad0d-a989f35628ca",
+      "name": "b005d3a6-7dd1-4ebd-ad0d-a989f35628ca",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "971edf5a-2e2f-4c28-9ce4-aee5dae32a1c",
+      "name": "971edf5a-2e2f-4c28-9ce4-aee5dae32a1c",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "5746fa3a-f2e3-4519-8360-f90869b3f3ac",
+      "name": "5746fa3a-f2e3-4519-8360-f90869b3f3ac",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
     }
   ],
   "gridX": 0,
@@ -66,7 +87,7 @@
     },
     "eventStubScript": null,
     "eventToFunction": {},
-    "length": 1.0,
+    "length": 4.0,
     "lockOrigin": false,
     "moments": {
       "$KeyframeStore<MomentsEventKeyframe>": "",
@@ -111,6 +132,72 @@
               "id": "91a96f81-f08c-47e1-97e2-04c10cb66779",
               "IsCreationKey": false,
               "Key": 0.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "b005d3a6-7dd1-4ebd-ad0d-a989f35628ca",
+                    "path": "sprites/spr_portrait_jackal/spr_portrait_jackal.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "68e9196c-8caa-4b05-9a2e-0ca17345a15f",
+              "IsCreationKey": false,
+              "Key": 1.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "971edf5a-2e2f-4c28-9ce4-aee5dae32a1c",
+                    "path": "sprites/spr_portrait_jackal/spr_portrait_jackal.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "84ef2cc6-fae4-4fee-adde-082ef5b110be",
+              "IsCreationKey": false,
+              "Key": 2.0,
+              "Length": 1.0,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "5746fa3a-f2e3-4519-8360-f90869b3f3ac",
+                    "path": "sprites/spr_portrait_jackal/spr_portrait_jackal.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "a9db98cb-6f1c-45f8-a2f7-c0fbe5a7db8e",
+              "IsCreationKey": false,
+              "Key": 3.0,
               "Length": 1.0,
               "resourceType": "Keyframe<SpriteFrameKeyframe>",
               "resourceVersion": "2.0",
