@@ -1419,6 +1419,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_centurion_entry_charge",
+        "path": "sprites/spr_ms_centurion_entry_charge/spr_ms_centurion_entry_charge.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_centurion_fire_chaingun",
         "path": "sprites/spr_ms_centurion_fire_chaingun/spr_ms_centurion_fire_chaingun.yy"
       }
@@ -1973,6 +1979,12 @@
       "id": {
         "name": "spr_ms_muramasa_back_idle",
         "path": "sprites/spr_ms_muramasa_back_idle/spr_ms_muramasa_back_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_muramasa_entry_flight",
+        "path": "sprites/spr_ms_muramasa_entry_flight/spr_ms_muramasa_entry_flight.yy"
       }
     },
     {
