@@ -1177,6 +1177,11 @@ crucible_resolve_quench = function() {
         return;
     }
 
+    var _pw_q = scr_alloy_get_target_window(crucible_batch);
+    var _q_t_ok = (crucible_temp_c >= _pw_q.t_min && crucible_temp_c <= _pw_q.t_max);
+    var _q_p_ok = (crucible_pressure_psi >= _pw_q.p_min && crucible_pressure_psi <= _pw_q.p_max);
+    var _q_high_vol = (volatility_meter >= 75);
+
     if (_in_green || (crucible_overclock_enabled && (quench_mode == "ALLOY" || quench_mode == "QUENCH") && quench_cursor >= 0.36 && quench_cursor <= 0.64)) {
         quench_last_grade = "S";
         quench_bonus_mult = crucible_overclock_enabled ? 1.35 : 1.20;
@@ -1196,6 +1201,24 @@ crucible_resolve_quench = function() {
     if (variable_instance_exists(id, "crucible_furnace_mode") && crucible_furnace_mode == "CRYO_QUENCH" && (quench_last_grade == "B" || quench_last_grade == "C")) {
         quench_last_grade = "A";
         quench_bonus_mult = max(quench_bonus_mult, 1.10);
+    }
+    // Enforce Temp/PSI & Volatility gates: off-band Temp/PSI caps grade at B (or C if both off); >=75% volatility degrades 1 tier!
+    if (!_q_t_ok && !_q_p_ok) {
+        quench_last_grade = "C";
+        quench_bonus_mult = min(quench_bonus_mult, 0.92);
+        quench_bonus_yield = 0;
+    } else if (!_q_t_ok || !_q_p_ok) {
+        if (quench_last_grade == "S" || quench_last_grade == "A") {
+            quench_last_grade = "B";
+            quench_bonus_mult = min(quench_bonus_mult, 1.0);
+            quench_bonus_yield = 0;
+        }
+    }
+    if (_q_high_vol) {
+        if (quench_last_grade == "S") { quench_last_grade = "A"; quench_bonus_mult = min(quench_bonus_mult, 1.10); }
+        else if (quench_last_grade == "A") { quench_last_grade = "B"; quench_bonus_mult = min(quench_bonus_mult, 1.0); }
+        else if (quench_last_grade == "B") { quench_last_grade = "C"; quench_bonus_mult = min(quench_bonus_mult, 0.90); }
+        quench_bonus_yield = 0;
     }
     if ((quench_last_grade == "A" || quench_last_grade == "S") && audio_exists(snd_ui_stamp)) {
         scr_audio_play_sfx(snd_ui_stamp, 0.80, 0.04, 1.0);

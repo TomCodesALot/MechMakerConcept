@@ -4080,7 +4080,7 @@ if (active_tab == 0) {
         var _psi_ok = (crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
         var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
         var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
-        var _show_tgt_brackets = (_is_known_tgt || (_batch_tot > 0 && _ft_lv >= 4));
+        var _show_tgt_brackets = (_is_known_tgt || _batch_tot > 0);
 
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;

@@ -3974,14 +3974,17 @@ if (instance_exists(obj_GameManager)) {
 for (var u = 0; u < array_length(units); u++) {
     var _un = units[u];
     if (!variable_struct_exists(_un, "squad_type")) {
-        if (_un.id == "ALLIED_0" || _un.id == "ALLIED_2" || (!_is_prol_run && (_un.id == "HOSTILE_0" || _un.id == "HOSTILE_4"))) {
+        var _bm_era_sq = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
+        var _is_boss_or_riv = (variable_struct_get(_un, "is_named_rival") ?? false) || (variable_struct_get(_un, "is_nemesis") ?? false) || (variable_struct_get(_un, "is_pilot_ace") ?? false);
+        if (_un.id == "ALLIED_0" || _un.id == "ALLIED_2" || _is_boss_or_riv || (!_is_prol_run && _bm_era_sq >= 1 && (_un.id == "HOSTILE_0" || _un.id == "HOSTILE_4"))) {
             _un.squad_type = "SUPER_ACE";
         } else {
             _un.squad_type = "PLATOON_3";
         }
     }
     if (!variable_struct_exists(_un, "squad_members_count")) {
-        _un.squad_members_count = (_un.squad_type == "PLATOON_3" && !_is_prol_run) ? 3 : 1;
+        var _is_veh_sq = (string_copy(string(variable_struct_get(_un, "mech_type") ?? ""), 1, 4) == "veh_");
+        _un.squad_members_count = (_un.squad_type == "PLATOON_3" && !_is_prol_run && !_is_veh_sq) ? 3 : 1;
     }
     if (!variable_struct_exists(_un, "squad_max_count")) {
         _un.squad_max_count = _un.squad_members_count;
