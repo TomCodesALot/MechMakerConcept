@@ -1257,6 +1257,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_aether_attack_ace",
+        "path": "sprites/spr_ms_aether_attack_ace/spr_ms_aether_attack_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_aether_attack_saber",
         "path": "sprites/spr_ms_aether_attack_saber/spr_ms_aether_attack_saber.yy"
       }
@@ -1613,6 +1619,12 @@
       "id": {
         "name": "spr_ms_iron_reaver_idle",
         "path": "sprites/spr_ms_iron_reaver_idle/spr_ms_iron_reaver_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ironclad_attack_ace",
+        "path": "sprites/spr_ms_ironclad_attack_ace/spr_ms_ironclad_attack_ace.yy"
       }
     },
     {
