@@ -6498,7 +6498,7 @@ else if (active_tab == 1) {
                     is_player_custom: true,
                     is_starter_frame: (_sel_m[$ "is_starter_frame"] == true)
                 };
-                scr_draw_animated_mobile_suit(_sel_vis, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 188, 0.85, 1, "idle", -1, _s_col, "front");
+                scr_draw_animated_mobile_suit(_sel_vis, _fl_rx + floor(_fl_rw * 0.5), _fl_y + 174, 0.78, 1, "idle", -1, _s_col, "front");
                 draw_set_color(make_color_rgb(255, 220, 90));
                 var _rn_editing = (mech_name_edit_active && mech_name_edit_target == "fleet");
                 var _sel_title = string_upper(_sel_m.name) + (_rn_editing ? "_" : "");
@@ -6578,6 +6578,25 @@ else if (active_tab == 1) {
                     scr_audio_play_ui("click");
                 }
                 scr_draw_snes_button(_rnb_x, _rnb_y, 80, 22, _rn_editing ? "DONE" : "RENAME", _rnb_hov, _rn_editing, _rn_editing ? c_lime : make_color_rgb(130, 200, 255));
+
+                // Selected Mech Telemetry Readout (ARM / SPD / WT / PWR MW above Refit bar)
+                var _sel_arm = variable_struct_get(_sel_m, "armor_rating") ?? (variable_struct_get(_sel_m, "max_hp") ?? 750);
+                var _sel_spd = variable_struct_get(_sel_m, "speed") ?? (variable_struct_get(_sel_m, "speed_rating") ?? 55);
+                var _sel_wt  = variable_struct_get(_sel_m, "weight_tonnes") ?? 75;
+                var _sel_pwr = variable_struct_get(_sel_m, "power_output") ?? 14;
+                var _tel_y = _fl_y + 182;
+                draw_set_color(make_color_rgb(12, 20, 32));
+                draw_rectangle(_fl_rx + 22, _tel_y, _fl_rx + _fl_rw - 22, _tel_y + 19, false);
+                draw_set_color(make_color_rgb(45, 85, 130));
+                draw_rectangle(_fl_rx + 22, _tel_y, _fl_rx + _fl_rw - 22, _tel_y + 19, true);
+                var _tel_pwr_col = (_sel_pwr >= 8) ? make_color_rgb(110, 240, 175) : ((_sel_pwr >= 3) ? make_color_rgb(255, 215, 95) : make_color_rgb(255, 115, 95));
+                var _tel_base = "ARM: " + string(_sel_arm) + "  |  SPD: " + string(_sel_spd) + " km/h  |  WT: " + string(_sel_wt) + "t  |  ";
+                var _tel_pwr  = "PWR: " + string(_sel_pwr) + " MW";
+                var _tel_sc = clamp((_fl_rw - 60) / max(1, string_width(_tel_base + _tel_pwr)), 0.72, 0.75);
+                draw_set_color(make_color_rgb(185, 220, 245));
+                draw_text_transformed(_fl_rx + 30, _tel_y + 3, _tel_base, _tel_sc, _tel_sc, 0);
+                draw_set_color(_tel_pwr_col);
+                draw_text_transformed(_fl_rx + 30 + floor(string_width(_tel_base) * _tel_sc), _tel_y + 3, _tel_pwr, _tel_sc, _tel_sc, 0);
 
                 // Post-Build Refit Bar (3 crisp buttons: Primary Weapon | Melee Weapon | Custom Paint)
                 var _rf_y = _fl_y + 206;
@@ -7910,15 +7929,20 @@ else if (active_tab == 1) {
                                 show_toast(_sinfo.lbl + ": " + string(_proc_el.reason), c_orange);
                             } else if (_t_in_rng) {
                                 var _sub_sm = _sm;
-                                if (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) > 0 && string(variable_struct_get(_sub_sm, "source_mech_id") ?? "") == "") {
-                                    var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
+                                if (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
+                                    var _dmechs_s6 = obj_GameManager.inventory.deployable_mechs;
+                                    var _sm_sid = string(variable_struct_get(_sm, "source_mech_id") ?? "");
+                                    var _last_m = _dmechs_s6[array_length(_dmechs_s6) - 1];
+                                    if (_sm_sid != "") {
+                                        for (var _s6i = array_length(_dmechs_s6) - 1; _s6i >= 0; _s6i--) {
+                                            if (string(variable_struct_get(_dmechs_s6[_s6i], "id") ?? "") == _sm_sid) {
+                                                _last_m = _dmechs_s6[_s6i];
+                                                break;
+                                            }
+                                        }
+                                    }
                                     var _last_pay = build_trial_showcase_payload(_last_m);
                                     if (is_struct(_last_pay)) {
-                                        if (variable_struct_exists(_sm, "final_hull")) _last_pay.final_hull = _sm.final_hull;
-                                        if (variable_struct_exists(_sm, "final_spd")) _last_pay.final_spd = _sm.final_spd;
-                                        if (variable_struct_exists(_sm, "final_dmg")) _last_pay.final_dmg = _sm.final_dmg;
-                                        if (variable_struct_exists(_sm, "final_ap")) _last_pay.final_ap = _sm.final_ap;
-                                        if (variable_struct_exists(_sm, "final_acc")) _last_pay.final_acc = _sm.final_acc;
                                         _sub_sm = _last_pay;
                                     }
                                 }

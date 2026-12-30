@@ -6050,6 +6050,17 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
 
     var _ace_spr = (_custom_spr != -1 && sprite_exists(_custom_spr)) ? _custom_spr : ((_weight_class == "HEAVY ASSAULT" || _weight_class == "SUPERHEAVY SIEGEBREAKER") ? spr_ms_pmc_colossus_forge : ((_weight_class == "LIGHT SKIRMISHER") ? spr_ms_pmc_stratos_vector : spr_ms_pmc_aegis_visor));
     var _ace_alloy = variable_struct_exists(_tr, "req_alloy") ? _tr.req_alloy : "alloy_vanguard_comp";
+    var _cust_wp_id = string(variable_struct_get(_wp, "id") ?? "wp_starter_mg_90");
+    var _cust_mel_id = "wp_heat_hawk";
+    var _cust_parts = {
+        head: _hd,
+        torso: _tr,
+        arms: _am,
+        legs: _lg,
+        backpack: _bp,
+        weapon: _wp
+    };
+    var _vis_cust = resolve_alloy_visual_spec(_ace_alloy, "S", _cust_wp_id, _cust_mel_id, _cust_parts);
 
     var _uid_cust = "custom_mech_" + string(current_turn) + "_" + string(irandom(9999));
     var _new_mech = {
@@ -6061,6 +6072,12 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
         weight_class: _weight_class,
         sprite_asset: _ace_spr,
         alloy_id: _ace_alloy,
+        alloy_color: _vis_cust.alloy_color,
+        alloy_accent_idx: _vis_cust.alloy_accent_idx,
+        tier_crest_idx: _vis_cust.tier_crest_idx,
+        weapon_overlay_primary: _vis_cust.weapon_overlay_primary,
+        weapon_overlay_secondary: _vis_cust.weapon_overlay_secondary,
+        is_player_custom: true,
         paint_id: _paint_id,
         custom_paint_color: _paint_col,
         quality_grade: "S",
@@ -6076,15 +6093,9 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
         speed: _boost_speed,
         weight_tonnes: _total_mass,
         combat_rating: _combat_rating,
+        weapons: [_cust_wp_id, _cust_mel_id],
         components_summary: _hd.name + " // " + _tr.name + " // " + _am.name + " // " + _lg.name + " // " + _bp.name + " // " + _wp.name,
-        part_composition: {
-            head: _hd,
-            torso: _tr,
-            arms: _am,
-            legs: _lg,
-            backpack: _bp,
-            weapon: _wp
-        },
+        part_composition: _cust_parts,
         spec_type: "COMMANDER_CUSTOM",
         combat_pedigree: {
             sorties_deployed: 0,

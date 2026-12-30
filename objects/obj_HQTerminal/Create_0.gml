@@ -1453,10 +1453,25 @@ weld_complete_calibration = function(_perfect) {
     var _al_trait   = "Standard Alloy";
     var _m_spr      = (_pending_spr != -1 && sprite_exists(_pending_spr)) ? _pending_spr : spr_ms_pmc_aegis_visor;
     var _m_col      = (_pending_col != -1) ? _pending_col : c_white;
+    var _fm_id      = "";
+    var _fm_bp_id   = "";
+    var _fm_starter = false;
+    var _fm_power   = 14;
+    var _fm_cost    = 160000;
+    var _fm_ov_p    = undefined;
+    var _fm_ov_s    = undefined;
     if (_commissioned_ok && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
         var _fm_last = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
         if (is_struct(_fm_last)) {
-            _final_hull = max(450, floor((variable_struct_get(_fm_last, "armor_rating") ?? 1000) * 0.55 * (1.0 + _hp_pct / 100.0)));
+            _fm_id      = string(variable_struct_get(_fm_last, "id") ?? "");
+            _fm_bp_id   = string(variable_struct_get(_fm_last, "blueprint_id") ?? "");
+            _fm_starter = (variable_struct_get(_fm_last, "is_starter_frame") == true);
+            _fm_power   = variable_struct_get(_fm_last, "power_output") ?? 14;
+            _fm_cost    = variable_struct_get(_fm_last, "cost_cr") ?? 160000;
+            _fm_ov_p    = variable_struct_get(_fm_last, "overlay_primary_offset");
+            _fm_ov_s    = variable_struct_get(_fm_last, "overlay_shield_offset");
+            var _fm_max_hp = variable_struct_get(_fm_last, "max_hp");
+            _final_hull = max(450, is_numeric(_fm_max_hp) ? _fm_max_hp : (variable_struct_get(_fm_last, "armor_rating") ?? 900));
             _final_spd  = variable_struct_get(_fm_last, "speed") ?? 60;
             var _cand_s = variable_struct_get(_fm_last, "sprite_asset") ?? -1;
             if (_cand_s != -1 && sprite_exists(_cand_s)) _m_spr = _cand_s;
@@ -1507,6 +1522,13 @@ weld_complete_calibration = function(_perfect) {
         weapons: _pending_wpns,
         part_composition: _pending_parts,
         is_player_custom: true,
+        source_mech_id: _fm_id,
+        source_blueprint_id: _fm_bp_id,
+        is_starter_frame: _fm_starter,
+        power_output: _fm_power,
+        cost_cr: _fm_cost,
+        overlay_primary_offset: _fm_ov_p,
+        overlay_shield_offset: _fm_ov_s,
         hp_pct: _hp_pct,
         move_bonus: _mv_b,
         acc_bonus: _acc_b,

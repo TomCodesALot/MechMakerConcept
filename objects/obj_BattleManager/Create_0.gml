@@ -3301,6 +3301,16 @@ if (instance_exists(obj_GameManager)) {
                 _au.raw_weapons_ids = variable_struct_get(_dm, "weapons");
                 _au.weapon_overlay_primary = variable_struct_get(_dm, "weapon_overlay_primary") ?? "";
                 _au.weapon_overlay_secondary = variable_struct_get(_dm, "weapon_overlay_secondary") ?? "";
+                var _dm_acc_raw = variable_struct_get(_dm, "alloy_accent_idx");
+                var _dm_cr_raw  = variable_struct_get(_dm, "tier_crest_idx");
+                _au.alloy_accent_idx = is_numeric(_dm_acc_raw) ? _dm_acc_raw : scr_resolve_alloy_accent_index(_dm_aid);
+                _au.tier_crest_idx = is_numeric(_dm_cr_raw) ? _dm_cr_raw : scr_resolve_quality_crest_index(_au.quality_grade);
+                if (variable_struct_exists(_dm, "overlay_primary_offset") && is_struct(_dm.overlay_primary_offset)) {
+                    _au.overlay_primary_offset = _dm.overlay_primary_offset;
+                }
+                if (variable_struct_exists(_dm, "overlay_shield_offset") && is_struct(_dm.overlay_shield_offset)) {
+                    _au.overlay_shield_offset = _dm.overlay_shield_offset;
+                }
                 _au.is_player_custom = true;
                 if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1 && _dm.custom_paint_color != c_white) {
                     _au.custom_paint_color = _dm.custom_paint_color;
