@@ -4500,6 +4500,9 @@ if (active_tab == 0) {
                     }
                 }
                 if (_tot_load <= 0) _ok_x3 = false;
+                if (crucible_dopant_id != "" && obj_GameManager.get_raw_material(crucible_dopant_id) < (_batch_cnt - 1)) {
+                    _ok_x3 = false;
+                }
             }
             if (_ok_x3) {
                 crucible_repeat_queue = _batch_cnt - 1;
@@ -13862,16 +13865,16 @@ if (title_screen_active) {
                 forge_lineage_intro_modal = false;
                 forge_lineage_intro_seen = false;
                 legacy_xtier_hint_seen = false;
-                salvager_intro_active = true;
-                salvager_intro_slide = 0;
                 if (instance_exists(obj_GameManager)) {
                     if (variable_instance_exists(obj_GameManager, "reset_campaign_state")) {
                         obj_GameManager.reset_campaign_state();
                     }
-                    // Reset obj_HQTerminal transient UI/crucible state cleanly (A-069)
+                    // Reset obj_HQTerminal transient UI/crucible state cleanly (A-069 / A-131)
                     if (variable_instance_exists(id, "reset_hq_ui_state")) {
                         reset_hq_ui_state();
                     }
+                    salvager_intro_active = true;
+                    salvager_intro_slide = 0;
 
                     obj_GameManager.apply_campaign_difficulty(_diff_defs[title_difficulty_idx].id, true);
                     obj_GameManager.has_dismissed_title_screen = true;
@@ -17808,12 +17811,18 @@ if (_game_over_open && !title_screen_active && !show_settings_modal && save_moda
     var _go_tt_hov = point_in_rectangle(_mx, _my, _go_tt_x, _go_ld_y, _go_tt_x + _go_tt_w, _go_ld_y + _go_ld_h);
     if (_go_tt_hov && _raw_click) {
         if (instance_exists(obj_GameManager)) {
+            if (variable_instance_exists(obj_GameManager, "reset_campaign_state")) {
+                obj_GameManager.reset_campaign_state(true);
+            }
             obj_GameManager.flagship_captured_game_over = false;
             if (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship)) {
                 obj_GameManager.flagship.under_siege = false;
                 obj_GameManager.flagship.siege_attacker = "";
                 obj_GameManager.flagship.siege_attacker_name = "";
             }
+        }
+        if (variable_instance_exists(id, "reset_hq_ui_state")) {
+            reset_hq_ui_state();
         }
         title_screen_active = true;
         show_boot_continue_modal = false;

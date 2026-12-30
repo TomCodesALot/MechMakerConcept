@@ -952,7 +952,7 @@ crucible_load_codex_recipe = function(_entry) {
 };
 
 crucible_execute_synthesis = function() {
-    if (!instance_exists(obj_GameManager)) return;
+    if (!instance_exists(obj_GameManager)) return false;
 
     // Check Volatility / Max-Capacity Criticality Failure (known Codex recipes exempt; unvented 8/8 experimental risk)
     var _synth_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
@@ -973,7 +973,7 @@ crucible_execute_synthesis = function() {
         crucible_record_result(false, "", "CRITICALITY BREACH", 0, "F", "Criticality at " + _br_cause + "! All hopper items lost.");
         show_toast("CRITICALITY BREACH (" + _br_cause + ")! All hopper items lost!", c_red);
         scr_audio_play_sfx(snd_explosion_large, 1.0, 0.05);
-        return;
+        return false;
     }
 
     var _fmode = variable_instance_exists(id, "crucible_furnace_mode") ? crucible_furnace_mode : "ARC_SMELT";
@@ -1033,7 +1033,7 @@ crucible_execute_synthesis = function() {
             obj_GameManager.advance_tutorial_step(3);
         }
         show_toast("* APEX X-TIER BREAKTHROUGH! +" + string(_x_yield) + "x Hephaestus Genesis-X (1.50x Grade)! *", make_color_rgb(255, 222, 115));
-        return;
+        return true;
     }
 
     // Recipe 1: Vanguard Composite Plating (only when no Rare Element Dopant is injected!)
@@ -1044,7 +1044,7 @@ crucible_execute_synthesis = function() {
         if (crucible_temp_c < 2200.0) {
             crucible_record_result(false, "", "UNDERHEATED", 0, "F", "Vanguard Composite needs 2200-2500C.");
             show_toast("SYNTHESIS FAILED: Underheated! Requires at least 2200C.", c_red);
-            return;
+            return false;
         }
         if (crucible_temp_c > 2550.0) {
             crucible_batch.mat_tungsten = 0;
@@ -1052,12 +1052,12 @@ crucible_execute_synthesis = function() {
             obj_GameManager.add_raw_material("item_slag", 1);
             crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550C -- carbon burned off!");
             show_toast("OVERHEAT FAILURE: Carbon burned off -> Contaminated into Slag!", c_red);
-            return;
+            return false;
         }
         if (crucible_pressure_psi > 1200.0) {
             crucible_record_result(false, "", "PRESSURE OVERLOAD", 0, "F", "Vanguard Composite requires <1200 PSI (Vent chamber).");
             show_toast("PRESSURE OVERLOAD: Exceeds 1200 PSI! Vent chamber before cooking.", c_red);
-            return;
+            return false;
         }
 
         // Success! Reset chamber Temp/PSI/Volatility cleanly after pour
@@ -1093,7 +1093,7 @@ crucible_execute_synthesis = function() {
             obj_GameManager.advance_tutorial_step(3);
         }
         show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x Vanguard Composite!", c_lime);
-        return;
+        return true;
     }
 
     // Quick-Match Canonical Master Recipes 2-8 (Aligned 100% with Live Plaque + Chamber Reset after pour!)
@@ -1112,12 +1112,12 @@ crucible_execute_synthesis = function() {
             if (crucible_temp_c < _cd.t0 || crucible_temp_c > _cd.t1) {
                 crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.t0) + "-" + string(_cd.t1) + "C.");
                 show_toast("TEMP MISALIGNED: " + _cd.name + " needs " + string(_cd.t0) + "-" + string(_cd.t1) + "C!", c_red);
-                return;
+                return false;
             }
             if (crucible_pressure_psi < _cd.p0 || crucible_pressure_psi > _cd.p1) {
                 crucible_record_result(false, "", "PRESSURE MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.p0) + "-" + string(_cd.p1) + " PSI.");
                 show_toast("PRESSURE MISALIGNED: " + _cd.name + " needs " + string(_cd.p0) + "-" + string(_cd.p1) + " PSI!", c_red);
-                return;
+                return false;
             }
             crucible_batch.mat_tungsten = 0;
             crucible_batch.mat_silica_carb = 0;
@@ -1153,7 +1153,7 @@ crucible_execute_synthesis = function() {
                 obj_GameManager.advance_tutorial_step(3);
             }
             show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x " + _cd.name + "!", c_lime);
-            return;
+            return true;
         }
     }
 
@@ -1172,7 +1172,7 @@ crucible_execute_synthesis = function() {
         crucible_record_result(false, "", _discovery.name, 0, "F", _discovery.failure_reason);
         scr_audio_play_sfx(snd_ui_cancel, 0.90, 0.05, 0.85);
         show_toast("SYNTHESIS FAILED (" + _discovery.name + "): " + _discovery.failure_reason, c_red);
-        return;
+        return false;
     } else {
         crucible_shake = 12.0;
         quench_fx_timer = 34;
@@ -1214,7 +1214,7 @@ crucible_execute_synthesis = function() {
         show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.primary_trait + ")", c_lime);
         quench_bonus_mult = 1.0;
         quench_bonus_yield = 0;
-        return;
+        return true;
     }
 };
 
@@ -1403,20 +1403,37 @@ crucible_resolve_quench = function() {
         mat_tritium: crucible_batch.mat_tritium,
         mat_syn_flux: crucible_batch.mat_syn_flux
     };
-    var _repeat_known = crucible_is_known_codex_batch();
-    crucible_execute_synthesis();
-    if (crucible_repeat_queue > 0 && instance_exists(obj_GameManager)) {
+    var _prev_temp_c = crucible_temp_c;
+    var _prev_psi = crucible_pressure_psi;
+    var _prev_dopant_id = crucible_dopant_id;
+    var _prev_dopant_lbl = crucible_dopant_label;
+    var _prev_dopant_col = crucible_dopant_col;
+    var _synth_ok = crucible_execute_synthesis();
+    if (!_synth_ok) {
+        crucible_repeat_queue = 0;
+    } else if (crucible_repeat_queue > 0 && instance_exists(obj_GameManager)) {
         var _can_next = true;
         var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
         for (var rk = 0; rk < 4; rk++) {
             var _rn = variable_struct_get(_prev_batch, _rkeys[rk]);
             if (_rn > 0 && obj_GameManager.get_raw_material(_rkeys[rk]) < _rn) _can_next = false;
         }
+        if (_prev_dopant_id != "" && obj_GameManager.get_raw_material(_prev_dopant_id) < 1) {
+            _can_next = false;
+        }
         if (_can_next) {
+            // Cycle 1 succeeded and registered the recipe; reload cleanly without per-ore toast/volatility spikes
             for (var rk2 = 0; rk2 < 4; rk2++) {
                 var _rn2 = variable_struct_get(_prev_batch, _rkeys[rk2]);
-                for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2], _repeat_known);
+                for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2], true);
             }
+            if (_prev_dopant_id != "") {
+                crucible_load_dopant(_prev_dopant_id, _prev_dopant_lbl, _prev_dopant_col);
+            }
+            crucible_temp_c = clamp(_prev_temp_c, 25.0, 5000.0);
+            crucible_pressure_psi = clamp(_prev_psi, 14.7, 10000.0);
+            chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+            crucible_recompute_volatility_cause();
             crucible_repeat_queue--;
             crucible_start_quench_cook();
         } else {
@@ -3379,6 +3396,15 @@ sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
 /// @function reset_hq_ui_state()
 /// @description Resets all transient HQ UI, Crucible, Calibration, Squad, and Modal state on New Campaign / Return to Title (A-069).
 reset_hq_ui_state = function() {
+    active_tab = 0;
+    rd_subtab = 0;
+    factory_subtab = 0;
+    intro_active = false;
+    salvager_intro_active = false;
+    salvager_intro_slide = 0;
+    forge_lineage_intro_modal = false;
+    forge_lineage_intro_seen = false;
+    legacy_xtier_hint_seen = false;
     show_settings_modal = false;
     save_modal_mode = "";
     active_tutorial_modal = "";
@@ -3425,6 +3451,8 @@ reset_hq_ui_state = function() {
     crucible_overclock_enabled = false;
     crucible_advanced_open = false;
     crucible_repeat_queue = 0;
+    crucible_subview = 0;
+    codex_scroll_offset = 0;
     discovered_master_alloys = {};
     crucible_last_result = undefined;
     alloy_spec_modal = undefined;
