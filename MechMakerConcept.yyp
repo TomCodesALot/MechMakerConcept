@@ -831,6 +831,12 @@
     },
     {
       "id": {
+        "name": "spr_cutin_commander",
+        "path": "sprites/spr_cutin_commander/spr_cutin_commander.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_cutin_cruz",
         "path": "sprites/spr_cutin_cruz/spr_cutin_cruz.yy"
       }
