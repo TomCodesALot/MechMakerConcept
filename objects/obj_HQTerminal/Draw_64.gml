@@ -4256,8 +4256,9 @@ if (active_tab == 0) {
         var _gauge_y = _win_y;
         var _gw_w = 280;
 
-        // 1. Temperature Gauge
-        var _temp_col = (crucible_temp_c >= 2200 && crucible_temp_c <= 2500) ? c_lime : ((crucible_temp_c >= 4000 && crucible_temp_c <= 4950) ? c_aqua : ((crucible_temp_c > 2500 && crucible_temp_c < 4000) ? make_color_rgb(255, 180, 80) : make_color_rgb(255, 100, 60)));
+        // 1. Temperature Gauge (color strictly matches active recipe's _temp_ok target window!)
+        var _t_dist = (crucible_temp_c < _tgt_t_min) ? (_tgt_t_min - crucible_temp_c) : ((crucible_temp_c > _tgt_t_max) ? (crucible_temp_c - _tgt_t_max) : 0);
+        var _temp_col = _temp_ok ? c_lime : ((_t_dist <= 600) ? make_color_rgb(255, 185, 70) : make_color_rgb(255, 100, 60));
         draw_set_color(c_white);
         draw_text(_gauge_x, _gauge_y, "CHAMBER TEMPERATURE:");
         draw_set_color(_temp_col);
@@ -4275,9 +4276,9 @@ if (active_tab == 0) {
             draw_set_alpha(1.0);
         }
 
-        // 2. Pressure Gauge
+        // 2. Pressure Gauge (color strictly matches active recipe's _psi_ok target window!)
         var _psi_norm = clamp(crucible_pressure_psi / 10000.0, 0, 1);
-        var _psi_col = (crucible_pressure_psi > 1200 && crucible_batch.mat_silica_carb > 0 && crucible_batch.mat_tritium == 0) ? c_red : ((crucible_pressure_psi >= 4000) ? make_color_rgb(100, 240, 255) : make_color_rgb(120, 200, 255));
+        var _psi_col = (crucible_pressure_psi > 1200 && crucible_batch.mat_silica_carb > 0 && crucible_batch.mat_tritium == 0) ? c_red : (_psi_ok ? c_lime : make_color_rgb(120, 200, 255));
         draw_set_color(c_white);
         draw_text(_gauge_x, _gauge_y + 64, "PRESSURE CHAMBER:");
         draw_set_color(_psi_col);
