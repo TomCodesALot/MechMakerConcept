@@ -1104,7 +1104,7 @@ set_foundry_lineage = function(_lineage_idx) {
 
     var _lin_sprites = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, spr_ms_pmc_stratos_vector];
     var _lin_names   = ["Aegis Visor Doctrine", "Colossus Heavy Forge Doctrine", "Stratos Vector Doctrine"];
-    var _lin_types   = ["ironclad", "ironclad", "aero"];
+    var _lin_types   = ["pmc_aegis_visor", "pmc_colossus_forge", "pmc_stratos_vector"];
     var _chosen_spr  = _lin_sprites[foundry_lineage];
 
     if (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) {
@@ -1116,6 +1116,19 @@ set_foundry_lineage = function(_lineage_idx) {
     if (variable_instance_exists(id, "active_combat_context") && is_struct(active_combat_context)) {
         active_combat_context.commander_mech_sprite = _chosen_spr;
         active_combat_context.commander_mech_type = _lin_types[foundry_lineage];
+    }
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs) && array_length(inventory.deployable_mechs) > 0) {
+        var _st_m = inventory.deployable_mechs[0];
+        if (is_struct(_st_m) && (variable_struct_get(_st_m, "is_starter_frame") == true || variable_struct_get(_st_m, "id") == "ms_salvager_starter_01")) {
+            _st_m.sprite_asset = _chosen_spr;
+            _st_m.lineage_idx = foundry_lineage;
+            _st_m.chassis_id = _lin_types[foundry_lineage];
+            _st_m.chassis_type = _lin_types[foundry_lineage];
+            _st_m.mech_type = _lin_types[foundry_lineage];
+        }
+    }
+    if (instance_exists(obj_HQTerminal)) {
+        obj_HQTerminal.assembly_frame_idx = foundry_lineage;
     }
 
     // Standard-Issue Starter Trio: Type-90 MG + Type-1 Heat Axe + Type-1 Ballistic Buckler

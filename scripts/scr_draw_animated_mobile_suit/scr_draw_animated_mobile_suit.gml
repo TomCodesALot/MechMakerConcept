@@ -568,6 +568,10 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
 /// @function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, _is_back)
 /// @description Draws spr_alloy_accents and spr_alloy_tier_crests aligned to 160x160 origin=9 (80,145).
 function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha = 1.0, _is_back = false) {
+    // Disabled floating 160x160 sticker overlays (spr_alloy_accents / spr_alloy_tier_crests)
+    // because they misalign over bespoke 1980s cel-anime silhouettes; alloy tinting handles finish cleanly.
+    var _skip_sticker_ov = true;
+    if (_skip_sticker_ov) return;
     if (_is_back || !is_struct(_suit_data)) return;
     if (_state == "destroyed" || _state == "defeat") return;
     var _has_alloy = variable_struct_exists(_suit_data, "alloy_id") && is_string(_suit_data.alloy_id) && _suit_data.alloy_id != "";
@@ -1366,9 +1370,11 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         if (_s_idx != -1 && sprite_exists(_s_idx)) _wpn_sec_spr = _s_idx;
     }
 
-    // Pass 1: Background Secondary Weapon / Shield (CUSTOM_MECH + Player Loadouts)
+    // Pass 1: Background Secondary Weapon / Shield (strictly for unarmed spr_ms_custom_* modular frames)
+    var _spr_base_nm = sprite_exists(_spr) ? string_lower(sprite_get_name(_spr)) : "";
+    var _is_unarmed_socket = (string_pos("spr_ms_custom_", _spr_base_nm) > 0);
     var _has_bespoke_pose_spr = (_action_spr != -1) && (_state == "guard" || _state == "block" || _state == "evade" || _state == "dodge" || _state == "entry_flight" || _state == "entry_charge" || _state == "attack_ace" || _state == "_attack_ace");
-    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && !_has_bespoke_pose_spr && _wpn_sec_spr != -1) {
+    if (!_is_back && _is_unarmed_socket && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && !_has_bespoke_pose_spr && _wpn_sec_spr != -1) {
         var _sec_sub = _sub % sprite_get_number(_wpn_sec_spr);
         var _sh_ox = 28;
         var _sh_oy = -54;
@@ -1435,8 +1441,8 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         draw_set_alpha(1.0);
     }
 
-    // Pass 3: Foreground Primary / Melee Weapon (CUSTOM_MECH + Player Loadouts)
-    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _state != "hit" && _state != "hit_kinetic" && !_has_bespoke_pose_spr && _wpn_prim_spr != -1) {
+    // Pass 3: Foreground Primary / Melee Weapon (strictly for unarmed spr_ms_custom_* modular frames)
+    if (!_is_back && _is_unarmed_socket && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _state != "hit" && _state != "hit_kinetic" && !_has_bespoke_pose_spr && _wpn_prim_spr != -1) {
         var _prim_sub = _sub % sprite_get_number(_wpn_prim_spr);
         if (string_pos("fire", _state) > 0 || _state == "melee") {
             _prim_sub = 3 % sprite_get_number(_wpn_prim_spr);

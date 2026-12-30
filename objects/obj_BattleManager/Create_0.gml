@@ -3729,8 +3729,9 @@ if (instance_exists(obj_GameManager)) {
             }
         }
 
-        // Living Galaxy Hostile Pilot Sync: Pull surviving AI faction pilots (skip during Prologue so Hyena crews stay authentic!)
-        if (!_is_prol_run && instance_exists(obj_NemesisManager)) {
+        // Living Galaxy Hostile Pilot Sync: Pull surviving AI faction pilots (skip during Prologue & Boarding Defense!)
+        var _is_board_def_sync = (!is_undefined(_combat_ctx) && (variable_struct_get(_combat_ctx, "is_boarding_defense") == true));
+        if (!_is_prol_run && !_is_board_def_sync && instance_exists(obj_NemesisManager)) {
             var _efac_raw = (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "faction")) ? string_lower(string(_combat_ctx.faction)) : "faction_syndicate";
             var _efac_id = "faction_syndicate";
             if (string_pos("terran", _efac_raw) > 0 || _efac_raw == "faction_a") _efac_id = "faction_terran";
@@ -4012,12 +4013,13 @@ if (instance_exists(obj_GameManager)) {
 
 
 // Ensure all units possess platoon vs super-ace, movement profile & targeting properties
+var _is_tut_ctx_sq = (!is_undefined(_combat_ctx) && ((variable_struct_get(_combat_ctx, "is_prologue") == true) || (variable_struct_get(_combat_ctx, "is_boarding_defense") == true)));
 for (var u = 0; u < array_length(units); u++) {
     var _un = units[u];
     if (!variable_struct_exists(_un, "squad_type")) {
         var _bm_era_sq = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
         var _is_boss_or_riv = (variable_struct_get(_un, "is_named_rival") ?? false) || (variable_struct_get(_un, "is_nemesis") ?? false) || (variable_struct_get(_un, "is_pilot_ace") ?? false);
-        if (_un.id == "ALLIED_0" || _un.id == "ALLIED_2" || _is_boss_or_riv || (!_is_prol_run && _bm_era_sq >= 1 && (_un.id == "HOSTILE_0" || _un.id == "HOSTILE_4"))) {
+        if (_un.id == "ALLIED_0" || _un.id == "ALLIED_2" || (!_is_tut_ctx_sq && (_is_boss_or_riv || (_bm_era_sq >= 1 && (_un.id == "HOSTILE_0" || _un.id == "HOSTILE_4"))))) {
             _un.squad_type = "SUPER_ACE";
         } else {
             _un.squad_type = "PLATOON_3";
@@ -4025,7 +4027,7 @@ for (var u = 0; u < array_length(units); u++) {
     }
     if (!variable_struct_exists(_un, "squad_members_count")) {
         var _is_veh_sq = (string_copy(string(variable_struct_get(_un, "mech_type") ?? ""), 1, 4) == "veh_");
-        _un.squad_members_count = (_un.squad_type == "PLATOON_3" && !_is_prol_run && !_is_veh_sq) ? 3 : 1;
+        _un.squad_members_count = (_un.squad_type == "PLATOON_3" && !_is_tut_ctx_sq && !_is_veh_sq) ? 3 : 1;
     }
     if (!variable_struct_exists(_un, "squad_max_count")) {
         _un.squad_max_count = _un.squad_members_count;
@@ -10100,10 +10102,12 @@ draw_battle_cinematic_stage = function() {
     } // end _draw_atk
 
     // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT -- SOLO SHOT IN BEAT 3 & COUNTER FIRE)
+    var _dx = 1026;
+    var _dy = _base_ground_y;
     if (_draw_def) {
     var _def_dying = (battle_cinematic.def_death_timer > 0);
-    var _dx = 1026 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);
-    var _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-3, 3) : 0);
+    _dx = 1026 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);
+    _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-3, 3) : 0);
     if (battle_cinematic.is_air_def) _dy -= (65 + sin(current_time * 0.004 + 1.2) * 6);
     if (battle_cinematic.is_water) _dy += 12;
 
@@ -10308,8 +10312,8 @@ draw_battle_cinematic_stage = function() {
         }
     }
 
-    // --- 6. TARGET ACQUISITION RETICLE (PHASE 0) ---
-    if (battle_cinematic.phase == 0) {
+    // --- 6. TARGET ACQUISITION RETICLE (PHASE 0, only when defender is on screen) ---
+    if (_draw_def && battle_cinematic.phase == 0) {
         var _pulse = 0.8 + 0.2 * sin(current_time * 0.01);
         draw_set_color(make_color_rgb(255, 60, 60));
         draw_set_alpha(_pulse);
