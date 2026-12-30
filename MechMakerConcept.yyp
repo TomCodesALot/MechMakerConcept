@@ -1365,6 +1365,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_cassian_custom_attack_ace",
+        "path": "sprites/spr_ms_cassian_custom_attack_ace/spr_ms_cassian_custom_attack_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_cassian_custom_attack_melee",
         "path": "sprites/spr_ms_cassian_custom_attack_melee/spr_ms_cassian_custom_attack_melee.yy"
       }
@@ -2321,6 +2327,12 @@
       "id": {
         "name": "spr_ms_siegebreaker_hit_kinetic",
         "path": "sprites/spr_ms_siegebreaker_hit_kinetic/spr_ms_siegebreaker_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_takahashi_custom_attack_ace",
+        "path": "sprites/spr_ms_takahashi_custom_attack_ace/spr_ms_takahashi_custom_attack_ace.yy"
       }
     },
     {
