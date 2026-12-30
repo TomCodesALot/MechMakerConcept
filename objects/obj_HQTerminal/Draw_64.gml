@@ -7838,10 +7838,15 @@ else if (active_tab == 1) {
                                 var _sub_sm = _sm;
                                 if (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) > 0 && string(variable_struct_get(_sub_sm, "source_mech_id") ?? "") == "") {
                                     var _last_m = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
-                                    _sub_sm.source_mech_id = string(variable_struct_get(_last_m, "id") ?? "");
-                                    _sub_sm.source_blueprint_id = string(variable_struct_get(_last_m, "blueprint_id") ?? "");
-                                    _sub_sm.alloy_id = string(variable_struct_get(_last_m, "alloy_id") ?? "alloy_vanguard_comp");
-                                    _sub_sm.is_starter_frame = (variable_struct_get(_last_m, "is_starter_frame") == true);
+                                    var _last_pay = build_trial_showcase_payload(_last_m);
+                                    if (is_struct(_last_pay)) {
+                                        if (variable_struct_exists(_sm, "final_hull")) _last_pay.final_hull = _sm.final_hull;
+                                        if (variable_struct_exists(_sm, "final_spd")) _last_pay.final_spd = _sm.final_spd;
+                                        if (variable_struct_exists(_sm, "final_dmg")) _last_pay.final_dmg = _sm.final_dmg;
+                                        if (variable_struct_exists(_sm, "final_ap")) _last_pay.final_ap = _sm.final_ap;
+                                        if (variable_struct_exists(_sm, "final_acc")) _last_pay.final_acc = _sm.final_acc;
+                                        _sub_sm = _last_pay;
+                                    }
                                 }
                                 if (variable_struct_get(_sub_sm, "is_starter_frame") == true) {
                                     scr_audio_play_ui("cancel");
@@ -8567,23 +8572,41 @@ else if (active_tab == 2) {
                 for (var cbi = 0; cbi < array_length(_gm.certified_blueprints); cbi++) {
                     var _cb = _gm.certified_blueprints[cbi];
                     if (!is_struct(_cb)) continue;
-                    var _cb_g = string_upper(string(variable_struct_get(_cb, "locked_grade") ?? "B"));
+                    var _cb_g = string_upper(string(variable_struct_get(_cb, "locked_grade") ?? (variable_struct_get(_cb, "grade") ?? "B")));
+                    var _cb_wpns = variable_struct_get(_cb, "weapons");
+                    if (!is_array(_cb_wpns)) {
+                        _cb_wpns = [];
+                        var _cb_pw = string(variable_struct_get(_cb, "primary_wpn_id") ?? "");
+                        var _cb_mw = string(variable_struct_get(_cb, "melee_wpn_id") ?? "");
+                        if (_cb_pw != "") array_push(_cb_wpns, _cb_pw);
+                        if (_cb_mw != "") array_push(_cb_wpns, _cb_mw);
+                    }
                     array_push(_mechs, {
                         name: _cb.name,
                         id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
                         blueprint_id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
                         source_blueprint_id: variable_struct_get(_cb, "id") ?? ("cert_" + string(cbi)),
                         alloy_id: variable_struct_get(_cb, "alloy_id") ?? "alloy_vanguard_comp",
+                        alloy_accent_idx: variable_struct_get(_cb, "alloy_accent_idx"),
+                        tier_crest_idx: variable_struct_get(_cb, "tier_crest_idx"),
+                        weapon_overlay_primary: variable_struct_get(_cb, "weapon_overlay_primary") ?? "",
+                        weapon_overlay_secondary: variable_struct_get(_cb, "weapon_overlay_secondary") ?? "",
+                        chassis_id: variable_struct_get(_cb, "chassis_id") ?? "",
+                        lineage_idx: variable_struct_get(_cb, "lineage_idx") ?? 0,
                         is_starter_frame: false,
                         exclusive_faction_id: variable_struct_get(_cb, "exclusive_faction_id") ?? "",
                         exclusivity_turns_left: variable_struct_get(_cb, "exclusivity_turns_left") ?? 0,
                         locked_grade: _cb_g,
                         quality_grade: _cb_g,
                         is_certified_bp: true,
+                        is_player_custom: true,
+                        custom_paint_color: variable_struct_get(_cb, "custom_paint_color") ?? (variable_struct_get(_cb, "alloy_color") ?? c_white),
+                        weapons: _cb_wpns,
+                        part_composition: variable_struct_get(_cb, "part_composition"),
                         sprite_asset: variable_struct_get(_cb, "sprite_asset") ?? -1,
                         armor_rating: variable_struct_get(_cb, "armor_rating") ?? 750,
-                        power_output: variable_struct_get(_cb, "power_output") ?? 12,
-                        speed: variable_struct_get(_cb, "speed") ?? 65,
+                        power_output: variable_struct_get(_cb, "power_output") ?? (variable_struct_get(_cb, "net_power") ?? 12),
+                        speed: variable_struct_get(_cb, "speed") ?? (variable_struct_get(_cb, "boost_speed") ?? 65),
                         combat_rating: variable_struct_get(_cb, "combat_rating") ?? 520,
                         cost_cr: variable_struct_get(_cb, "cost_cr") ?? 160000,
                         status: "CERTIFIED [" + _cb_g + "]"
@@ -8951,7 +8974,7 @@ else if (active_tab == 2) {
                     draw_text_transformed(_col2_x + 486, _cmp_y + 6, _inc_hdr_t, _ih_sc, _ih_sc, 0);
 
                     // Render Animated Preview of Incumbent Mass Production Chassis (docs/29)
-                    scr_draw_animated_mobile_suit(_inc.id, _col2_x + _col2_w - 75, _cmp_y + 98, 0.65, -1, "idle");
+                    scr_draw_animated_mobile_suit(_inc, _col2_x + _col2_w - 75, _cmp_y + 98, 0.65, -1, "idle", -1, variable_struct_get(_inc, "livery_col") ?? c_white, "front");
 
                     var _cand_arm = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "armor_rating") ?? 700) : 0;
                     var _cand_pwr = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "power_output") ?? (variable_struct_get(_cur_cand, "net_power") ?? 25)) : 0;
@@ -14179,26 +14202,10 @@ if (_has_cadre) {
                     show_toast("Starter frame excluded from Faction Trials - forge a new bespoke suit.", c_orange);
                     scr_audio_play_ui("cancel");
                 } else {
-                    var _p_sm = {
-                        source_mech_id: string(variable_struct_get(_fm_m, "id") ?? ""),
-                        source_blueprint_id: string(variable_struct_get(_fm_m, "blueprint_id") ?? ""),
-                        is_starter_frame: (variable_struct_get(_fm_m, "is_starter_frame") == true),
-                        exclusive_faction_id: string(variable_struct_get(_fm_m, "exclusive_faction_id") ?? ""),
-                        exclusivity_turns_left: variable_struct_get(_fm_m, "exclusivity_turns_left") ?? 0,
-                        mech_name: string(variable_struct_get(_fm_m, "name") ?? "MS-02 Bespoke"),
-                        grade: string(variable_struct_get(_fm_m, "quality_grade") ?? "B"),
-                        mech_spr: variable_struct_get(_fm_m, "sprite_asset") ?? spr_ms_pmc_aegis_visor,
-                        mech_col: variable_struct_get(_fm_m, "custom_paint_color") ?? c_white,
-                        alloy_id: string(variable_struct_get(_fm_m, "alloy_id") ?? "alloy_vanguard_comp"),
-                        alloy_name: string(variable_struct_get(_fm_m, "alloy_name") ?? "Vanguard Composite"),
-                        final_hull: variable_struct_get(_fm_m, "max_hp") ?? 780,
-                        final_spd: variable_struct_get(_fm_m, "speed_rating") ?? 62,
-                        final_dmg: variable_struct_get(_fm_m, "weapon_damage") ?? 125,
-                        final_ap: variable_struct_get(_fm_m, "max_ap") ?? 8,
-                        final_acc: 90,
-                        pedigree_bonus: 2
-                    };
-                    start_military_trial_showcase(_pat_btns[_pbi].fid, _p_sm);
+                    var _p_sm = build_trial_showcase_payload(_fm_m);
+                    if (is_struct(_p_sm)) {
+                        start_military_trial_showcase(_pat_btns[_pbi].fid, _p_sm);
+                    }
                 }
             }
             scr_draw_snes_button(_pbx, _cd_y + 3, 82, 22, _pat_btns[_pbi].lbl, _pb_hov, false, _pat_btns[_pbi].col);

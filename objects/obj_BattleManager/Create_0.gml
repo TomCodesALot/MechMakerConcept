@@ -8428,7 +8428,7 @@ step_battle_cinematic_tick = function() {
                 scr_audio_play_sfx(snd_mech_boost, 0.65, 0.06);
             }
         }
-        if (_t == 12) {
+        if (_t == 15) {
             battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : ((battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire");
             battle_cinematic.atk_anim_timer = 0;
             battle_cinematic.atk_expr = "ATTACKING";
@@ -9920,7 +9920,10 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_air_atk) _ay -= (65 + sin(current_time * 0.004) * 6);
     if (battle_cinematic.is_water) _ay += 12;
 
-    var _atk_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
+    var _atk_draw_st = (battle_cinematic.timer <= 14)
+        ? ((battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
+        : battle_cinematic.atk_anim_state;
+    var _atk_sub = (_atk_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.atk_anim_timer / 8));
 
     // Grounded Contact Shadow beneath Attacker Lead
     var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2);
@@ -9941,7 +9944,7 @@ draw_battle_cinematic_stage = function() {
         gpu_set_blendmode(bm_add);
         for (var _agi = 3; _agi >= 1; _agi--) {
             draw_set_alpha(0.32 - (_agi * 0.07));
-            scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 32), _ay - (_agi * 6), 1.30, 1, "boost", -1, make_color_rgb(70, 225, 255), "front");
+            scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 32), _ay - (_agi * 6), 1.30, 1, "entry_flight", _atk_sub, make_color_rgb(70, 225, 255), "front");
         }
         draw_set_alpha(0.80);
         draw_set_color(make_color_rgb(90, 235, 255));
@@ -9991,7 +9994,6 @@ draw_battle_cinematic_stage = function() {
     }
 
     var _atk_tint_d = _atk_dying ? merge_color(_atk.image_blend, ((battle_cinematic.atk_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _atk.image_blend;
-    var _atk_draw_st = (battle_cinematic.timer <= 14 && battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "boost" : battle_cinematic.atk_anim_state;
     scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, _atk_tint_d, "front");
     if (battle_cinematic.hit_flash_atk > 0 || (_atk_dying && (battle_cinematic.atk_death_timer mod 6) < 3)) {
         gpu_set_blendmode(bm_add);
@@ -10059,7 +10061,10 @@ draw_battle_cinematic_stage = function() {
     if (battle_cinematic.is_air_def) _dy -= (65 + sin(current_time * 0.004 + 1.2) * 6);
     if (battle_cinematic.is_water) _dy += 12;
 
-    var _def_sub = (battle_cinematic.def_anim_state == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
+    var _def_draw_st = (battle_cinematic.timer <= 14)
+        ? ((battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
+        : battle_cinematic.def_anim_state;
+    var _def_sub = (_def_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.def_anim_timer / 8));
 
     // Grounded Contact Shadow beneath Defender Lead
     var _dsh_y = _base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2;
@@ -10080,7 +10085,7 @@ draw_battle_cinematic_stage = function() {
         gpu_set_blendmode(bm_add);
         for (var _dgi = 3; _dgi >= 1; _dgi--) {
             draw_set_alpha(0.32 - (_dgi * 0.07));
-            scr_draw_animated_mobile_suit(_def, _dx + (_dgi * 32), _dy - (_dgi * 6), 1.30, -1, "boost", -1, make_color_rgb(255, 165, 70), "front");
+            scr_draw_animated_mobile_suit(_def, _dx + (_dgi * 32), _dy - (_dgi * 6), 1.30, -1, "entry_flight", _def_sub, make_color_rgb(255, 165, 70), "front");
         }
         draw_set_alpha(0.80);
         draw_set_color(make_color_rgb(255, 180, 80));
@@ -10102,7 +10107,6 @@ draw_battle_cinematic_stage = function() {
     }
 
     var _def_tint_d = _def_dying ? merge_color(_def.image_blend, ((battle_cinematic.def_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _def.image_blend;
-    var _def_draw_st = (battle_cinematic.timer <= 14 && battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "boost" : battle_cinematic.def_anim_state;
     scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, _def_tint_d, "front");
     if (battle_cinematic.hit_flash_def > 0 || (_def_dying && (battle_cinematic.def_death_timer mod 6) < 3)) {
         gpu_set_blendmode(bm_add);

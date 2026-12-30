@@ -611,6 +611,22 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
     }
 }
 
+/// @function scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix)
+function scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix) {
+    var _mt = is_struct(_suit_id) ? string_lower(string(variable_struct_get(_suit_id, "mech_type") ?? _suit_id_str)) : string_lower(_suit_id_str);
+    var _px = string_lower(_prefix);
+    if (string_pos("aegis", _px) > 0 || string_pos("aegis", _mt) > 0 || _mt == "pmc_01" || _mt == "custom_biped" || _mt == "vanguard_heavy" || _mt == "bp_player_vanguard_heavy") {
+        return "spr_ms_pmc_aegis_visor";
+    }
+    if (string_pos("colossus", _px) > 0 || string_pos("colossus", _mt) > 0 || _mt == "pmc_02" || _mt == "custom_tread" || _mt == "scrapper_brawler" || _mt == "bp_player_scrapper_brawler") {
+        return "spr_ms_pmc_colossus_forge";
+    }
+    if (string_pos("stratos", _px) > 0 || string_pos("stratos", _mt) > 0 || _mt == "pmc_03" || _mt == "custom_aero" || _mt == "stratos_interceptor" || _mt == "bp_player_stratos_interceptor") {
+        return "spr_ms_pmc_stratos_vector";
+    }
+    return "";
+}
+
 /// @function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale, _facing, _state, _subimg_override, _custom_blend, _perspective)
 function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing = 1, _state = "idle", _subimg_override = -1, _custom_blend = c_white, _perspective = "front") {
     var _is_back = (_perspective == "back" || _perspective == "rear");
@@ -846,6 +862,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             "_attack_ace", "_fire_signature",
             "_fire_chaingun", "_fire_missiles", "_fire_rifle", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire",
             "_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee",
+            "_entry_flight", "_entry_charge",
             "_guard", "_evade", "_hit_kinetic", "_damage_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat", "_crippled"
         ];
         for (var _si = 0; _si < array_length(_strip_sufs); _si++) {
@@ -926,20 +943,34 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                     }
                 }
                 if (_action_spr == -1) {
-                    var _ge_mt = is_struct(_suit_id) ? string_lower(string(variable_struct_get(_suit_id, "mech_type") ?? _suit_id_str)) : string_lower(_suit_id_str);
-                    var _ge_px = string_lower(_prefix);
-                    var _pmc_ge_base = "";
-                    if (string_pos("aegis", _ge_px) > 0 || string_pos("aegis", _ge_mt) > 0 || _ge_mt == "pmc_01" || _ge_mt == "custom_biped" || _ge_mt == "vanguard_heavy" || _ge_mt == "bp_player_vanguard_heavy") {
-                        _pmc_ge_base = "spr_ms_pmc_aegis_visor";
-                    } else if (string_pos("colossus", _ge_px) > 0 || string_pos("colossus", _ge_mt) > 0 || _ge_mt == "pmc_02" || _ge_mt == "custom_tread" || _ge_mt == "scrapper_brawler" || _ge_mt == "bp_player_scrapper_brawler") {
-                        _pmc_ge_base = "spr_ms_pmc_colossus_forge";
-                    } else if (string_pos("stratos", _ge_px) > 0 || string_pos("stratos", _ge_mt) > 0 || _ge_mt == "pmc_03" || _ge_mt == "custom_aero" || _ge_mt == "stratos_interceptor" || _ge_mt == "bp_player_stratos_interceptor") {
-                        _pmc_ge_base = "spr_ms_pmc_stratos_vector";
-                    }
+                    var _pmc_ge_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
                     if (_pmc_ge_base != "") {
                         var _pmc_ge_cand = asset_get_index(_pmc_ge_base + (_is_guard_s ? "_guard" : "_evade"));
                         if (_pmc_ge_cand != -1 && sprite_exists(_pmc_ge_cand)) {
                             _action_spr = _pmc_ge_cand;
+                        }
+                    }
+                }
+            }
+            // Entry Flight / Entry Charge (with PMC lineage alias + boost/walk fallback)
+            else if (_state == "entry_flight" || _state == "entry_charge") {
+                var _ent_sufs = (_state == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"];
+                for (var _eni = 0; _eni < array_length(_ent_sufs); _eni++) {
+                    var _en_cand = asset_get_index(_prefix + _ent_sufs[_eni]);
+                    if (_en_cand != -1 && sprite_exists(_en_cand)) {
+                        _action_spr = _en_cand;
+                        break;
+                    }
+                }
+                if (_action_spr == -1) {
+                    var _pmc_en_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
+                    if (_pmc_en_base != "") {
+                        for (var _pei = 0; _pei < array_length(_ent_sufs); _pei++) {
+                            var _pmc_en_cand = asset_get_index(_pmc_en_base + _ent_sufs[_pei]);
+                            if (_pmc_en_cand != -1 && sprite_exists(_pmc_en_cand)) {
+                                _action_spr = _pmc_en_cand;
+                                break;
+                            }
                         }
                     }
                 }
@@ -1112,7 +1143,8 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     }
 
     // Pass 1: Background Secondary Weapon / Shield (CUSTOM_MECH + Player Loadouts)
-    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _wpn_sec_spr != -1) {
+    var _has_bespoke_pose_spr = (_action_spr != -1) && (_state == "guard" || _state == "block" || _state == "evade" || _state == "dodge" || _state == "entry_flight" || _state == "entry_charge");
+    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && !_has_bespoke_pose_spr && _wpn_sec_spr != -1) {
         var _sec_sub = _sub % sprite_get_number(_wpn_sec_spr);
         var _sh_ox = 28;
         var _sh_oy = -54;
@@ -1180,7 +1212,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     }
 
     // Pass 3: Foreground Primary / Melee Weapon (CUSTOM_MECH + Player Loadouts)
-    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _state != "hit" && _state != "hit_kinetic" && _wpn_prim_spr != -1) {
+    if (!_is_back && (_is_custom || _is_player_loadout) && _state != "destroyed" && _state != "defeat" && _state != "hit" && _state != "hit_kinetic" && !_has_bespoke_pose_spr && _wpn_prim_spr != -1) {
         var _prim_sub = _sub % sprite_get_number(_wpn_prim_spr);
         if (string_pos("fire", _state) > 0 || _state == "melee") {
             _prim_sub = 3 % sprite_get_number(_wpn_prim_spr);
