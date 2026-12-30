@@ -2101,30 +2101,30 @@ function scr_vn_init() {
                 text: "All three base frames roll off the gantry unarmed with standard modular hardpoint rails, then receive the Type-90 90mm Machine Gun, Type-1 Heat Axe, and Deflector Buckler. Designate primary foundry lineage:",
                 choices: [
                     {
-                        text: "Aegis Visor Doctrine (Medium Balanced Wanzer - 880 HP | 60T | 55 km/h)",
+                        text: "Aegis Visor Frame (Cosmetic Lineage -- Balanced Tactical Silhouette)",
                         pillar: "LINEAGE 1 // AEGIS VISOR",
-                        impact_label: "Sets Foundry Lineage: Aegis Visor + Starter Trio Kit",
+                        impact_label: "Sets Cosmetic Visual Lineage: Aegis Visor (Stats come from Alloy & Parts)",
                         action: function() {
                             if (instance_exists(obj_GameManager)) obj_GameManager.set_foundry_lineage(0);
-                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FOUNDRY CALIBRATED: [AEGIS VISOR DOCTRINE] + Starter Kit Ready!", c_aqua);
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("COSMETIC LINEAGE: [AEGIS VISOR] Selected!", c_aqua);
                         }
                     },
                     {
-                        text: "Colossus Heavy Forge Doctrine (Industrial Dreadnought - 980 HP | 78T | 40 km/h)",
+                        text: "Colossus Forge Frame (Cosmetic Lineage -- Heavy Industrial Silhouette)",
                         pillar: "LINEAGE 2 // COLOSSUS FORGE",
-                        impact_label: "Sets Foundry Lineage: Colossus Heavy Forge + Starter Trio Kit",
+                        impact_label: "Sets Cosmetic Visual Lineage: Colossus Forge (Stats come from Alloy & Parts)",
                         action: function() {
                             if (instance_exists(obj_GameManager)) obj_GameManager.set_foundry_lineage(1);
-                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FOUNDRY CALIBRATED: [COLOSSUS HEAVY FORGE] + Starter Kit Ready!", make_color_rgb(255, 165, 40));
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("COSMETIC LINEAGE: [COLOSSUS FORGE] Selected!", make_color_rgb(255, 165, 40));
                         }
                     },
                     {
-                        text: "Stratos Vector Doctrine (Light Agile Recon - 650 HP | 42T | 90 km/h)",
+                        text: "Stratos Vector Frame (Cosmetic Lineage -- Sleek Aerospace Silhouette)",
                         pillar: "LINEAGE 3 // STRATOS VECTOR",
-                        impact_label: "Sets Foundry Lineage: Stratos Vector + Starter Trio Kit",
+                        impact_label: "Sets Cosmetic Visual Lineage: Stratos Vector (Stats come from Alloy & Parts)",
                         action: function() {
                             if (instance_exists(obj_GameManager)) obj_GameManager.set_foundry_lineage(2);
-                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FOUNDRY CALIBRATED: [STRATOS VECTOR DOCTRINE] + Starter Kit Ready!", c_lime);
+                            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("COSMETIC LINEAGE: [STRATOS VECTOR] Selected!", c_lime);
                         }
                     }
                 ]
@@ -2489,9 +2489,9 @@ function scr_vn_draw(_mx, _my, _click) {
     // 2b. Foundry Lineage Visual Preview Cards (when picking one of the 3 MS families)
     if (variable_struct_exists(_node, "choices") && is_array(_node.choices) && array_length(_node.choices) >= 3 && string_pos("LINEAGE 1", string(variable_struct_get(_node.choices[0], "pillar") ?? "")) > 0) {
         var _lin_cards = [
-            { spr: spr_ms_pmc_aegis_visor,    title: "1. AEGIS VISOR",    role: "BALANCED WANZER",      stats: "880 HP | 60T | 55 km/h", desc: "All-rounder frontline frame. Reliable armor & accuracy.", col: make_color_rgb(90, 225, 255) },
-            { spr: spr_ms_pmc_colossus_forge, title: "2. COLOSSUS FORGE", role: "HEAVY DREADNOUGHT",    stats: "980 HP | 78T | 40 km/h", desc: "Cast-iron siege brawler. High deflection & heavy armor.", col: make_color_rgb(255, 175, 70) },
-            { spr: spr_ms_pmc_stratos_vector, title: "3. STRATOS VECTOR", role: "LIGHT AGILE RECON",    stats: "650 HP | 42T | 90 km/h", desc: "Aerospace flanker. High evasion, speed & initiative.", col: make_color_rgb(100, 245, 145) }
+            { spr: spr_ms_pmc_aegis_visor,    title: "1. AEGIS VISOR",    role: "COSMETIC CHASSIS SKIN", stats: "VISUAL LINEAGE ONLY (NO STAT DIFF)", desc: "Tactical visor & armored shoulder silhouette. Stats come from Alloy & Parts.", col: make_color_rgb(90, 225, 255) },
+            { spr: spr_ms_pmc_colossus_forge, title: "2. COLOSSUS FORGE", role: "COSMETIC CHASSIS SKIN", stats: "VISUAL LINEAGE ONLY (NO STAT DIFF)", desc: "Heavy blast-hood & exhaust silhouette. Stats come from Alloy & Parts.", col: make_color_rgb(255, 175, 70) },
+            { spr: spr_ms_pmc_stratos_vector, title: "3. STRATOS VECTOR", role: "COSMETIC CHASSIS SKIN", stats: "VISUAL LINEAGE ONLY (NO STAT DIFF)", desc: "Swept aerospace cowling silhouette. Stats come from Alloy & Parts.", col: make_color_rgb(100, 245, 145) }
         ];
         var _lc_gap = 18;
         var _lc_w = floor((_box_w - _lc_gap * 2) / 3);

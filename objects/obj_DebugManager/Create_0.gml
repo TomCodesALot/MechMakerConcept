@@ -185,9 +185,9 @@ launch_full_cinematic_clash = function() {
 // Front Mission / Gundam Hangar Deck with Weapons from R&D Tech Tree
 builder_subtab = 0; // 0=Chassis & Role, 1=Alloy Plating, 2=Researched Weapons, 3=Telemetry & Rollout
 builder_chassis_line = 0; // 0=Player PMC Proprietary Chassis, 1=Reverse-Engineered Foreign Factions
-builder_lineage_idx = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) ? obj_GameManager.foundry_lineage : 0; // 0=Aegis Visor (Wanzer Mil-Spec), 1=Colossus Forge (Industrial Dreadnought), 2=Stratos Vector (Agile Recon Skirmisher)
+builder_lineage_idx = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) ? obj_GameManager.foundry_lineage : 0; // 0=Aegis Visor (Vanguard Mil-Spec), 1=Colossus Forge (Industrial Dreadnought), 2=Stratos Vector (Agile Recon Skirmisher)
 builder_lineage_names = [
-    "AEGIS VISOR DOCTRINE (Mil-Spec Wanzer / Panoramic Tactical Visor)",
+    "AEGIS VISOR DOCTRINE (Mil-Spec Vanguard / Panoramic Tactical Visor)",
     "COLOSSUS FORGE DOCTRINE (Industrial Dreadnought / Dual Exhaust Blast-Hood)",
     "STRATOS VECTOR DOCTRINE (Agile Recon Skirmisher / Swept Cowlings & Twin Optics)"
 ];

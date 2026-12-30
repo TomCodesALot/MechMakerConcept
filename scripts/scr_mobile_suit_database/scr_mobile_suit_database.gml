@@ -137,7 +137,7 @@ function scr_ms_db_get_roster() {
     // 5c. PLAYER PMC FOUNDRY LINEAGES (3 Curated Starter Doctrines)
     // =========================================================================
     _add("pmc_aegis_visor", "Aegis Visor (PMC Vanguard)", "pmc_player", "MOBILE_SUIT", "biped", "alloy_vanguard_comp",
-         spr_ms_pmc_aegis_visor, spr_ms_pmc_aegis_visor_back_idle, "Type-90 90mm Kinetic Carbine", "BALLISTIC", 880, 38, 1, "Balanced Mil-Spec Wanzer Mainstay", "", "Type-1 Heat Axe & Ballistic Buckler", spr_ms_pmc_aegis_visor_boost, spr_ms_pmc_aegis_visor_attack_melee, spr_ms_pmc_aegis_visor_fire_rifle, spr_ms_pmc_aegis_visor_destroyed, -1, spr_ms_pmc_aegis_visor_hit_kinetic);
+         spr_ms_pmc_aegis_visor, spr_ms_pmc_aegis_visor_back_idle, "Type-90 90mm Kinetic Carbine", "BALLISTIC", 880, 38, 1, "Balanced Mil-Spec Vanguard Mainstay", "", "Type-1 Heat Axe & Ballistic Buckler", spr_ms_pmc_aegis_visor_boost, spr_ms_pmc_aegis_visor_attack_melee, spr_ms_pmc_aegis_visor_fire_rifle, spr_ms_pmc_aegis_visor_destroyed, -1, spr_ms_pmc_aegis_visor_hit_kinetic);
 
     _add("pmc_colossus_forge", "Colossus Forge (PMC Heavy)", "pmc_player", "MOBILE_SUIT", "biped", "alloy_adamantine_carbide",
          spr_ms_pmc_colossus_forge, spr_ms_pmc_colossus_forge_back_idle, "Heavy 120mm Forge Autocannon", "BALLISTIC", 980, 44, 1, "Industrial Siege Dreadnought", "", "Thermal Breaker Cleaver & Fortress Plate", spr_ms_pmc_colossus_forge_boost, spr_ms_pmc_colossus_forge_attack_melee, spr_ms_pmc_colossus_forge_fire_rifle, spr_ms_pmc_colossus_forge_destroyed, -1, spr_ms_pmc_colossus_forge_hit_kinetic);

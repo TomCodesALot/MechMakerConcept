@@ -996,7 +996,7 @@ else if (active_debug_tab == 1) {
         // Lineage Selector (Active Foundry Lineage Doctrine)
         var _lin_cols = [make_color_rgb(0, 240, 255), make_color_rgb(255, 180, 50), make_color_rgb(200, 80, 255)];
         var _lin_titles = [
-            "[FOUNDRY LINEAGE 1: AEGIS VISOR (Wanzer Mil-Spec)]",
+            "[FOUNDRY LINEAGE 1: AEGIS VISOR (Vanguard Mil-Spec)]",
             "[FOUNDRY LINEAGE 2: COLOSSUS FORGE (Industrial Dreadnought)]",
             "[FOUNDRY LINEAGE 3: STRATOS VECTOR (Agile Recon Skirmisher)]"
         ];
