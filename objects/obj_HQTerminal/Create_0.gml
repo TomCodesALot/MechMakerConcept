@@ -1761,10 +1761,20 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     }
 
     // Era-Accurate Competitor Platform Progression:
-    // Era 0 = Conventional War Machines ONLY!
-    // Era 1+ = Rival Corporations bring Competing Mobile Suits!
+    // Conventional War Machines ONLY until the faction unlocks Mobile Suits (Era >= 2, RE >= 100, or deployed)!
     var _cur_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
-    var _ms_race_live = (_cur_era >= 1);
+    var _fac_re_prog = 0;
+    var _fac_mp_dep = false;
+    if (instance_exists(obj_FactionManager)) {
+        if (variable_instance_exists(obj_FactionManager, "reverse_eng_progress") && variable_struct_exists(obj_FactionManager.reverse_eng_progress, _fac_id)) {
+            _fac_re_prog = variable_struct_get(obj_FactionManager.reverse_eng_progress, _fac_id);
+        }
+        if (variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
+            var _f_mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac_id);
+            _fac_mp_dep = (is_struct(_f_mpc) && (variable_struct_get(_f_mpc, "replaced") == true));
+        }
+    }
+    var _ms_race_live = (_cur_era >= 2 || _fac_re_prog >= 100 || _fac_mp_dep);
 
     // Soft-Weighted Faction Procurement Doctrines & Head-to-Head Competitor Platform
     var _w_arm = 0.40; var _w_spd = 0.10; var _w_dur = 0.20; var _w_cmb = 0.30;

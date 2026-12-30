@@ -3862,9 +3862,6 @@ if (earth_view_mode == "GLOBAL" && instance_exists(obj_GameManager) && variable_
                     if (_cc.faction_id != "pmc" && variable_instance_exists(_gm_cf, "flag_bond_conflict_of_interest")) {
                         _gm_cf.flag_bond_conflict_of_interest(_cc.faction_id);
                     }
-                    _cc.completed = true;
-                    _gm_cf.add_funds(_cc.reward_cr);
-                    _gm_cf.add_raw_material("mat_titanium", _cc.reward_ore);
                     scr_audio_play_ui("confirm");
                     room_goto(rm_combat);
                 }
@@ -5330,12 +5327,12 @@ if (active_tab == 0) {
 
         // 1. TOP SOURCE SELECTOR BAR: Fleet Inventory vs Canonical Blueprints
         var _src_names = [
-            "[1. PMC FLEET INVENTORY]",
-            "[2. MASTER BLUEPRINT ARCHIVE (100+)]"
+            "[1. PMC FLEET]",
+            "[2. MASTER ARCHIVE]"
         ];
-        var _src_w = 260;
+        var _src_w = 216;
         for (var sc = 0; sc < 2; sc++) {
-            var _scx = _s_x + sc * (_src_w + 10);
+            var _scx = _s_x + sc * (_src_w + 8);
             var _sc_active = (bp_archive_source == sc);
             var _sc_hov = (_mx >= _scx && _mx <= _scx + _src_w && _my >= _s_y && _my <= _s_y + 28);
             if (_sc_hov && _click) {
@@ -5348,7 +5345,8 @@ if (active_tab == 0) {
             draw_set_color(_sc_active ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 75, 110));
             draw_rectangle(_scx, _s_y, _scx + _src_w, _s_y + 28, true);
             draw_set_color(_sc_active ? c_white : make_color_rgb(160, 190, 220));
-            draw_text(_scx + 10, _s_y + 6, _src_names[sc]);
+            var _src_sc = min(0.88, (_src_w - 16) / max(1, string_width(_src_names[sc])));
+            draw_text_transformed(_scx + 8, _s_y + 7, _src_names[sc], _src_sc, _src_sc, 0);
         }
 
         // H2: Hangar Fleet Quick-Sort Filter Bar (active when bp_archive_source == 0)
@@ -5359,11 +5357,11 @@ if (active_tab == 0) {
                 { id: "DAMAGED", label: "DAMAGED" },
                 { id: "SORTIE", label: "SORTIE" }
             ];
-            var _hf_x = _s_x + 2 * (_src_w + 10) + 12;
-            var _hf_w = 104;
+            var _hf_x = _s_x + 2 * (_src_w + 8) + 10;
+            var _hf_w = 92;
             for (var hf = 0; hf < array_length(_h_filters); hf++) {
                 var _hfilt = _h_filters[hf];
-                var _hfx = _hf_x + hf * (_hf_w + 8);
+                var _hfx = _hf_x + hf * (_hf_w + 6);
                 var _hf_act = (hangar_fleet_filter == _hfilt.id);
                 var _hf_hov = (_mx >= _hfx && _mx <= _hfx + _hf_w && _my >= _s_y && _my <= _s_y + 28);
                 if (_hf_hov && _click) {
@@ -5377,21 +5375,23 @@ if (active_tab == 0) {
                 draw_set_color(_hf_act ? make_color_rgb(100, 220, 255) : make_color_rgb(45, 70, 98));
                 draw_rectangle(_hfx, _s_y, _hfx + _hf_w, _s_y + 28, true);
                 draw_set_color(_hf_act ? c_white : make_color_rgb(160, 190, 220));
-                draw_text(_hfx + 10, _s_y + 6, "[" + _hfilt.label + "]");
+                var _hf_lbl = "[" + _hfilt.label + "]";
+                var _hf_sc = min(0.84, (_hf_w - 12) / max(1, string_width(_hf_lbl)));
+                draw_text_transformed(_hfx + 6, _s_y + 7, _hf_lbl, _hf_sc, _hf_sc, 0);
             }
         }
         // Faction Filter Bar (only active when bp_archive_source == 1)
         else if (bp_archive_source == 1) {
             var _f_filters = [
-                { id: "all", label: "ALL (100+)" },
+                { id: "all", label: "ALL" },
                 { id: "faction_terran", label: "TERRAN" },
                 { id: "faction_colony", label: "COLONY" },
                 { id: "faction_syndicate", label: "SYNDICATE" },
                 { id: "faction_zaibatsu", label: "ZAIBATSU" },
                 { id: "player", label: "PMC LINE" }
             ];
-            var _ff_x = _s_x + 2 * (_src_w + 10) + 12;
-            var _ff_w = 95;
+            var _ff_x = _s_x + 2 * (_src_w + 8) + 10;
+            var _ff_w = 88;
             for (var ff = 0; ff < array_length(_f_filters); ff++) {
                 var _filt = _f_filters[ff];
                 var _fx = _ff_x + ff * (_ff_w + 6);
@@ -5496,9 +5496,12 @@ if (active_tab == 0) {
             var _sub = (bp_archive_source == 0) ? ("HULL: " + string(_hull_pct) + "% | " + string(variable_struct_get(_item, "status") ?? "READY")) : ("Role: " + string(variable_struct_get(_item, "role") ?? "Assault"));
 
             draw_set_color(_i_sel ? c_white : make_color_rgb(220, 220, 220));
-            draw_text(_col1_x + 16, _iy + 8, string_copy(_code + " // " + _iname, 1, 24));
+            var _ttl_s = _code + " // " + _iname;
+            var _ttl_sc = min(0.84, (_col1_w - 30) / max(1, string_width(_ttl_s)));
+            draw_text_transformed(_col1_x + 14, _iy + 8, _ttl_s, _ttl_sc, _ttl_sc, 0);
             draw_set_color(make_color_rgb(100, 200, 255));
-            draw_text(_col1_x + 16, _iy + 28, _sub);
+            var _sub_sc = min(0.76, 118 / max(1, string_width(_sub)));
+            draw_text_transformed(_col1_x + 14, _iy + 30, _sub, _sub_sc, _sub_sc, 0);
 
             var _astat = variable_struct_get(_item, "adoption_status") ?? "standard_issue";
             var _stat_tag = "[STD]";
@@ -5518,7 +5521,9 @@ if (active_tab == 0) {
                     _slot_tag = "[S" + string(_ls + 1) + ":" + string_copy(squad_slot_roles[_ls], 1, 3) + "] ";
                 }
             }
-            draw_text(_col1_x + _col1_w - 150, _iy + 28, _slot_tag + _stat_tag);
+            var _tag_full = _slot_tag + _stat_tag;
+            var _tag_sc = min(0.74, 108 / max(1, string_width(_tag_full)));
+            draw_text_transformed(_col1_x + _col1_w - 118, _iy + 30, _tag_full, _tag_sc, _tag_sc, 0);
         }
 
         // Scroll navigation buttons if items > visible
@@ -5580,7 +5585,8 @@ if (active_tab == 0) {
             draw_set_color(_sm_active ? make_color_rgb(100, 220, 255) : make_color_rgb(40, 70, 100));
             draw_rectangle(_smx, _col2_y + 10, _smx + _csm_w - 6, _col2_y + 36, true);
             draw_set_color(_sm_active ? c_white : make_color_rgb(160, 190, 220));
-            draw_text(_smx + 8, _col2_y + 16, _c_submodes[sm]);
+            var _sm_sc = min(0.84, (_csm_w - 16) / max(1, string_width(_c_submodes[sm])));
+            draw_text_transformed(_smx + 6, _col2_y + 16, _c_submodes[sm], _sm_sc, _sm_sc, 0);
         }
 
         if (!is_undefined(_active_suit)) {
@@ -5609,13 +5615,13 @@ if (active_tab == 0) {
                 for (var gx = _ped_x; gx < _ped_x + _ped_w; gx += 40) draw_line(gx, _ped_y, gx, _ped_y + _ped_h);
                 for (var gy = _ped_y; gy < _ped_y + _ped_h; gy += 40) draw_line(_ped_x, gy, _ped_x + _ped_w, gy);
 
-                // Draw Sprite
+                // Draw Sprite (origin-aware centering inside pedestal box)
                 if (sprite_exists(_spr)) {
                     var _spr_w = sprite_get_width(_spr);
                     var _spr_h = sprite_get_height(_spr);
-                    var _scale = clamp(260.0 / max(_spr_w, _spr_h), 0.6, 2.2);
-                    var _draw_x = _ped_x + (_ped_w / 2) - (_spr_w * _scale / 2);
-                    var _draw_y = _ped_y + (_ped_h / 2) - (_spr_h * _scale / 2);
+                    var _scale = clamp(240.0 / max(_spr_w, _spr_h), 0.6, 1.8);
+                    var _draw_x = _ped_x + (_ped_w * 0.5) + (sprite_get_xoffset(_spr) - _spr_w * 0.5) * _scale;
+                    var _draw_y = _ped_y + (_ped_h * 0.5) + (sprite_get_yoffset(_spr) - _spr_h * 0.5) * _scale;
 
                     draw_sprite_ext(_spr, 0, _draw_x, _draw_y, _scale, _scale, 0, c_white, 1.0);
                 }
@@ -5739,7 +5745,7 @@ if (active_tab == 0) {
             draw_text(_rx, _ry + 20, "Role: " + string(variable_struct_get(_active_suit, "role") ?? "Assault") + " | Era: " + string(variable_struct_get(_active_suit, "era") ?? "Production"));
 
             // Column 3 Dossier Subtabs (Specs vs Global Stats vs Lore/Chronicle)
-            var _dsub_names = ["[1. SPECS & WEAPONS]", "[2. GLOBAL STATS & ATTRITION]", "[3. HISTORICAL & DYNAMIC LORE]"];
+            var _dsub_names = ["[1. SPECS]", "[2. STATS]", "[3. LORE]"];
             var _dsub_w = (_col3_w - 32) / 3;
             var _dsub_y = _ry + 42;
             for (var ds = 0; ds < 3; ds++) {
@@ -5753,7 +5759,8 @@ if (active_tab == 0) {
                 draw_set_color(_ds_active ? make_color_rgb(100, 220, 255) : make_color_rgb(40, 70, 100));
                 draw_rectangle(_dsx, _dsub_y, _dsx + _dsub_w - 4, _dsub_y + 24, true);
                 draw_set_color(_ds_active ? c_white : make_color_rgb(150, 180, 210));
-                draw_text(_dsx + 6, _dsub_y + 4, _dsub_names[ds]);
+                var _ds_sc = min(0.84, (_dsub_w - 14) / max(1, string_width(_dsub_names[ds])));
+                draw_text_transformed(_dsx + 6, _dsub_y + 5, _dsub_names[ds], _ds_sc, _ds_sc, 0);
             }
 
             var _content_y = _dsub_y + 32;
@@ -6209,30 +6216,7 @@ if (active_tab == 0) {
                 }
             }
 
-            // Action Buttons at Bottom
-            var _act_y = _col3_y + _col3_h - 110;
-            var _btn_w = _col3_w - 32;
-
-            // Combat Sortie Button
-            var _cb_hov = (_mx >= _rx && _mx <= _rx + _btn_w && _my >= _act_y && _my <= _act_y + 44);
-            if (_cb_hov && _click && room_exists(rm_combat)) room_goto(rm_combat);
-            draw_set_color(_cb_hov ? make_color_rgb(30, 95, 55) : make_color_rgb(18, 55, 30));
-            draw_rectangle(_rx, _act_y, _rx + _btn_w, _act_y + 44, false);
-            draw_set_color(make_color_rgb(80, 240, 120));
-            draw_rectangle(_rx, _act_y, _rx + _btn_w, _act_y + 44, true);
-            draw_set_color(c_white);
-            draw_text(_rx + 16, _act_y + 14, ">> DEPLOY TO TACTICAL COMBAT (rm_combat) <<");
-
-            // Animation Sandbox Button
-            var _sb_y = _act_y + 52;
-            var _sb_hov = (_mx >= _rx && _mx <= _rx + _btn_w && _my >= _sb_y && _my <= _sb_y + 44);
-            if (_sb_hov && _click && room_exists(Room1)) room_goto(Room1);
-            draw_set_color(_sb_hov ? make_color_rgb(160, 65, 20) : make_color_rgb(90, 32, 10));
-            draw_rectangle(_rx, _sb_y, _rx + _btn_w, _sb_y + 44, false);
-            draw_set_color(make_color_rgb(255, 140, 40));
-            draw_rectangle(_rx, _sb_y, _rx + _btn_w, _sb_y + 44, true);
-            draw_set_color(c_white);
-            draw_text(_rx + 16, _sb_y + 14, ">> LIVE ANIMATION SANDBOX (Room1) <<");
+            // Debug room-jump buttons removed from player-facing Blueprint Archive (A-091)
         }
     }
 
@@ -16367,6 +16351,9 @@ if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_mod
     var _asw = 640; var _ash = 380;
     var _asx = floor((_gw - _asw) * 0.5); var _asy = floor((_gh - _ash) * 0.5);
     var _as_col = (_as.grade == "S") ? make_color_rgb(255, 215, 70) : make_color_rgb(90, 235, 255);
+    draw_set_alpha(1.0);
+    draw_set_color(make_color_rgb(8, 12, 18));
+    draw_rectangle(_asx, _asy, _asx + _asw, _asy + _ash, false);
     scr_draw_snes_panel(_asx, _asy, _asw, _ash, _as.is_new ? "BREAKTHROUGH METALLURGICAL DISCOVERY!" : "S-GRADE MASTERWORK INGOT CERTIFIED!", _as_col, true, 0.04);
 
     // Glowing Ingot Swatch + Animated Diagonal Specular Sheen

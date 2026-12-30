@@ -177,6 +177,7 @@ play_bgm = function(_asset, _fade_ms = 800, _loop = true) {
         current_bgm_loop = target_bgm_loop;
         current_bgm_inst = audio_play_sound(current_bgm_asset, 10, target_bgm_loop);
         if (current_bgm_inst != noone) {
+            if (target_bgm_loop) audio_sound_loop(current_bgm_inst, true);
             audio_sound_gain(current_bgm_inst, 0.0, 0);
         }
         fade_start_vol = 0.0;

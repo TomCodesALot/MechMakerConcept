@@ -618,6 +618,13 @@ trigger_mid_battle_tactical_incursion = function() {
 };
 
 evaluate_nemesis_incursion = function() {
+    // Hard-block Nemesis / Ace incursions during the opening tutorial battle (A-082)
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) {
+        if (variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") == true) {
+            nemesis_incursion_checked = true;
+            return false;
+        }
+    }
     // Carrier Aegis Point-Defense Research Hook (tech_ship_aegis_pd)
     var _aegis_def = scr_research_get_bonus("ship_ambush_def");
     if (_aegis_def > 0 && random(1.0) < (_aegis_def * 2.0)) {
@@ -6110,6 +6117,13 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
             add_log("[PHASE BARRIER ABSORBED] Phase Barrier absorbed " + string(_abs) + " damage! (" + string(_def.barrier_cur) + " remaining)");
             if (_def.barrier_cur <= 0) {
                 add_log("[BARRIER SHATTERED] Phase Barrier Emitter overloaded!");
+            }
+        }
+        // Tutorial Power-Fantasy Survival Floor (A-082): ALLIED units cannot be shot down during is_prologue
+        if (_def.team == "ALLIED" && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && (variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") == true)) {
+            var _pro_floor = max(1, floor(_def.components.torso.max * 0.25));
+            if (_def.components.torso.cur - _mitigated_dmg < _pro_floor) {
+                _mitigated_dmg = max(0, _def.components.torso.cur - _pro_floor);
             }
         }
 

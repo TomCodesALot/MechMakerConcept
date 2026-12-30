@@ -89,6 +89,40 @@ get_difficulty_profile = function() {
     };
 };
 
+/// @function get_faction_label(_fid)
+/// @description Returns clean display label for a faction ID.
+get_faction_label = function(_fid) {
+    var _f = string(_fid ?? "");
+    if (_f == "faction_a" || _f == "faction_terran") return "Terran Coalition";
+    if (_f == "faction_b" || _f == "faction_colony") return "Outer Colony";
+    if (_f == "faction_c" || _f == "faction_syndicate") return "Reaver Syndicate";
+    if (_f == "faction_d" || _f == "faction_zaibatsu") return "Apex Zaibatsu";
+    if (_f == "faction_e" || _f == "faction_astran") return "Astran League";
+    if (_f == "faction_f" || _f == "faction_martian") return "Martian Directorate";
+    if (_f == "pmc") return variable_instance_exists(id, "pmc_name") ? pmc_name : "Iron Ridge PMC";
+    return (_f != "") ? _f : "Independent";
+};
+
+/// @function repair_mech(_idx)
+/// @description Repairs a deployable mech in inventory.deployable_mechs to 100% hull.
+repair_mech = function(_idx) {
+    if (!variable_struct_exists(inventory, "deployable_mechs")) return false;
+    if (_idx < 0 || _idx >= array_length(inventory.deployable_mechs)) return false;
+    var _m = inventory.deployable_mechs[_idx];
+    if (!is_struct(_m)) return false;
+    var _cond = variable_struct_exists(_m, "current_condition_pct") ? _m.current_condition_pct : 1.0;
+    if (_cond >= 0.99) return false;
+    var _prof = get_difficulty_profile();
+    var _dmg_pct = clamp(1.0 - _cond, 0.01, 1.0);
+    var _cost = max(250, round(_dmg_pct * 4000 * _prof.repair_cost_mult));
+    if (funds < _cost) return false;
+    funds -= _cost;
+    _m.current_condition_pct = 1.0;
+    if (variable_struct_exists(_m, "max_hp")) _m.cur_hp = _m.max_hp;
+    _m.status = "READY";
+    return true;
+};
+
 /// @function apply_campaign_difficulty(_diff, _is_new_campaign)
 apply_campaign_difficulty = function(_diff, _is_new_campaign = false) {
     campaign_difficulty = _diff;
@@ -1135,7 +1169,7 @@ skip_tutorial = function() {
             alloy_id: "alloy_vanguard_comp", alloy_name: "Vanguard Composite",
             quality_grade: "B", locked_grade: "B", spec_type: "PROTOTYPE",
             is_starter_frame: true, exclusive_faction_id: "", exclusivity_turns_left: 0,
-            propulsion_id: "prop_std_biped", assigned_pilot: "Operator", status: "READY",
+            propulsion_id: "prop_std_biped", assigned_pilot: "Unassigned", status: "READY",
             current_condition_pct: 1.0, max_hp: 760, cur_hp: 760, armor_rating: 860,
             power_output: 14, speed: 55, speed_rating: 55, weapon_damage: 120, max_ap: 8, combat_rating: 310,
             weapons: ["wp_starter_mg_90", "wp_heat_hawk", "sld_ballistic_buckler"],
@@ -1144,7 +1178,7 @@ skip_tutorial = function() {
                 core: { id: "tr_aegis_03", name: "TR-03 Aegis Balanced Core" },
                 weapon: { id: "wp_starter_mg_90", name: "90mm Machine Gun", damage: 80 }
             },
-            pilot_name: "Operator", custom_paint_color: c_white, kills: 0, sorties_survived: 0
+            pilot_name: "", custom_paint_color: c_white, kills: 0, sorties_survived: 0
         });
         sync_sortie_ids();
     } else if (variable_struct_exists(inventory, "deployable_mechs")) {

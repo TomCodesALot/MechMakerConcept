@@ -1460,6 +1460,22 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                             }
                         }
                     }
+                    if (_is_win && variable_struct_exists(_ctx, "command_feed_idx") && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "command_feed")) {
+                        var _cf_i = _ctx.command_feed_idx;
+                        if (_cf_i >= 0 && _cf_i < array_length(obj_GameManager.command_feed)) {
+                            var _cf_card = obj_GameManager.command_feed[_cf_i];
+                            if (is_struct(_cf_card) && !(variable_struct_get(_cf_card, "completed") ?? false)) {
+                                _cf_card.completed = true;
+                                var _cf_cr = variable_struct_get(_cf_card, "reward_cr") ?? (variable_struct_get(_ctx, "command_feed_bonus_cr") ?? 0);
+                                var _cf_ore = variable_struct_get(_cf_card, "reward_ore") ?? 0;
+                                if (_cf_cr > 0) {
+                                    obj_GameManager.add_funds(_cf_cr);
+                                    _contract_bonus_cr += _cf_cr;
+                                }
+                                if (_cf_ore > 0) obj_GameManager.add_raw_material("mat_titanium", _cf_ore);
+                            }
+                        }
+                    }
                     var _em_paid_cr = 0;
                     var _em_ctx = variable_struct_get(_ctx, "endless_mode") ?? "";
                     if (_is_win && _em_ctx != "") {

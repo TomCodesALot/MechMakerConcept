@@ -38,6 +38,7 @@ if (fade_state == 1) {
             current_bgm_loop = target_bgm_loop;
             current_bgm_inst = audio_play_sound(current_bgm_asset, 10, target_bgm_loop);
             if (current_bgm_inst != noone) {
+                if (target_bgm_loop) audio_sound_loop(current_bgm_inst, true);
                 audio_sound_gain(current_bgm_inst, 0.0, 0);
             }
             fade_start_vol = 0.0;
@@ -64,10 +65,17 @@ if (fade_state == 1) {
     }
 }
 
-// Natural completion cleanup for one-shot (non-looping) BGM tracks
+// Natural completion cleanup for one-shot (non-looping) BGM tracks & Watchdog for streamed looping BGM (A-083)
 if (fade_state == 0 && current_bgm_inst != noone && !target_bgm_loop && !audio_is_playing(current_bgm_inst)) {
     current_bgm_inst = noone;
     current_bgm_asset = noone;
     duck_factor = 1.0;
     duck_timer = 0;
+} else if (fade_state == 0 && current_bgm_loop && current_bgm_asset != noone && audio_exists(current_bgm_asset) && (current_bgm_inst == noone || !audio_is_playing(current_bgm_inst))) {
+    current_bgm_inst = audio_play_sound(current_bgm_asset, 10, true);
+    if (current_bgm_inst != noone) {
+        audio_sound_loop(current_bgm_inst, true);
+        var _wd_vol = (master_muted || bgm_muted) ? 0.0 : (bgm_volume * duck_factor);
+        audio_sound_gain(current_bgm_inst, _wd_vol, 0);
+    }
 }
