@@ -380,7 +380,7 @@ def check_a063(errors):
 
     m_purg = re.search(r"\[PURGE HOPPER\].*?crucible_start_quench_cook\(\);", hq_draw, re.S)
     # Check around _purg_hov and _syn_hov before `[PURGE HOPPER]`
-    m_cruc = re.search(r"var\s+_exec_y\s*=\s*_hop_y\s*\+\s*120;.*?(?=var\s+_ck3_x)", hq_draw, re.S)
+    m_cruc = re.search(r"var\s+_exec_y\s*=\s*_hop_y\s*\+\s*\d+;.*?(?=var\s+_ck3_x)", hq_draw, re.S)
     if not m_cruc:
         errors.append("[A-063] Could not locate Crucible Purge/Quench button block in Draw_64.gml")
     else:

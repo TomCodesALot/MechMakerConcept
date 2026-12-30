@@ -16838,7 +16838,12 @@ if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_acti
     // Pre-War Ship AI Terminal Line + Procedural 1979-85 Chipset Portrait for HEPHAESTUS OS
     var _os_box_x = (_cur_sl.speaker == "HEPHAESTUS OS") ? (_sx0 + 88) : (_sx0 + 24);
     if (_cur_sl.speaker == "HEPHAESTUS OS") {
-        scr_vn_draw_ai_chipset_portrait(_sx0 + 24, _sy0 + 306, 56, 1.0);
+        if (sprite_exists(spr_portrait_hephaestus_os)) {
+            var _intro_h_frm = floor(current_time / 150) mod max(1, sprite_get_number(spr_portrait_hephaestus_os));
+            draw_sprite_stretched_ext(spr_portrait_hephaestus_os, _intro_h_frm, _sx0 + 24, _sy0 + 306, 56, 56, c_white, 1.0);
+        } else {
+            scr_vn_draw_ai_chipset_portrait(_sx0 + 24, _sy0 + 306, 56, 1.0);
+        }
     }
     draw_set_color(make_color_rgb(12, 22, 18));
     draw_rectangle(_os_box_x, _sy0 + 318, _sx0 + _sw - 24, _sy0 + 356, false);

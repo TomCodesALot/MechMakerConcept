@@ -4344,24 +4344,31 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         return spr_ms_ironclad_back_idle;
     } else {
         // FRONT PERSPECTIVE SPRITES (160x160, origin 80, 145)
-        if (_act == "guard" || _act == "block") {
+        if (_act == "guard" || _act == "block" || _act == "evade" || _act == "dodge") {
+            var _is_guard_act = (_act == "guard" || _act == "block");
+            var _pmc_base = "";
             if (string_pos("aegis", _type_l) > 0 || _type_l == "pmc_01" || _type_l == "custom_biped" || _type_l == "vanguard_heavy" || _type_l == "bp_player_vanguard_heavy") {
-                if (sprite_exists(spr_ms_pmc_aegis_visor_guard)) return spr_ms_pmc_aegis_visor_guard;
+                _pmc_base = "spr_ms_pmc_aegis_visor";
             } else if (string_pos("colossus", _type_l) > 0 || _type_l == "pmc_02" || _type_l == "custom_tread" || _type_l == "scrapper_brawler" || _type_l == "bp_player_scrapper_brawler") {
-                if (sprite_exists(spr_ms_pmc_colossus_forge_guard)) return spr_ms_pmc_colossus_forge_guard;
+                _pmc_base = "spr_ms_pmc_colossus_forge";
             } else if (string_pos("stratos", _type_l) > 0 || _type_l == "pmc_03" || _type_l == "custom_aero" || _type_l == "stratos_interceptor" || _type_l == "bp_player_stratos_interceptor") {
-                if (sprite_exists(spr_ms_pmc_stratos_vector_guard)) return spr_ms_pmc_stratos_vector_guard;
+                _pmc_base = "spr_ms_pmc_stratos_vector";
             }
-            var _grd_cand = asset_get_index("spr_ms_" + _type_l + "_guard");
-            if (_grd_cand != -1 && sprite_exists(_grd_cand)) return _grd_cand;
-            var _grd_hk = asset_get_index("spr_ms_" + _type_l + "_hit_kinetic");
-            if (_grd_hk != -1 && sprite_exists(_grd_hk)) return _grd_hk;
-        }
-        if (_act == "evade" || _act == "dodge") {
-            var _ev_cand = asset_get_index("spr_ms_" + _type_l + "_evade");
-            if (_ev_cand != -1 && sprite_exists(_ev_cand)) return _ev_cand;
-            var _ev_bst = asset_get_index("spr_ms_" + _type_l + "_boost");
-            if (_ev_bst != -1 && sprite_exists(_ev_bst)) return _ev_bst;
+            if (_pmc_base != "") {
+                var _pmc_act_spr = asset_get_index(_pmc_base + (_is_guard_act ? "_guard" : "_evade"));
+                if (_pmc_act_spr != -1 && sprite_exists(_pmc_act_spr)) return _pmc_act_spr;
+            }
+            if (_is_guard_act) {
+                var _grd_cand = asset_get_index("spr_ms_" + _type_l + "_guard");
+                if (_grd_cand != -1 && sprite_exists(_grd_cand)) return _grd_cand;
+                var _grd_hk = asset_get_index("spr_ms_" + _type_l + "_hit_kinetic");
+                if (_grd_hk != -1 && sprite_exists(_grd_hk)) return _grd_hk;
+            } else {
+                var _ev_cand = asset_get_index("spr_ms_" + _type_l + "_evade");
+                if (_ev_cand != -1 && sprite_exists(_ev_cand)) return _ev_cand;
+                var _ev_bst = asset_get_index("spr_ms_" + _type_l + "_boost");
+                if (_ev_bst != -1 && sprite_exists(_ev_bst)) return _ev_bst;
+            }
         }
         if (_act == "fire_rifle" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_fire_rifle;
         if (_act == "fire_chaingun" && (_type == "ironclad" || _type == "bulwark" || _type == "behemoth" || _type == "vanguard" || _type == "pmc_01")) return spr_ms_ironclad_fire_chaingun;
@@ -9975,28 +9982,10 @@ draw_battle_cinematic_stage = function() {
 
     var _atk_tint_d = _atk_dying ? merge_color(_atk.image_blend, ((battle_cinematic.atk_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _atk.image_blend;
     var _atk_draw_st = (battle_cinematic.timer <= 14 && battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "boost" : battle_cinematic.atk_anim_state;
-    if (_atk_draw_st == "guard") {
-        var _atk_guard_spr = get_unit_sprite(_atk, "guard");
-        if (_atk_guard_spr != -1 && sprite_exists(_atk_guard_spr)) {
-            scr_draw_animated_mobile_suit(_atk_guard_spr, _ax, _ay, 1.30, 1, "idle", _atk_sub, _atk_tint_d, "front");
-        } else {
-            scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, "hit", _atk_sub, _atk_tint_d, "front");
-        }
-    } else if (_atk_draw_st == "evade") {
-        var _atk_ev_spr = get_unit_sprite(_atk, "evade");
-        var _atk_ev_nm = (_atk_ev_spr != -1 && sprite_exists(_atk_ev_spr)) ? sprite_get_name(_atk_ev_spr) : "";
-        if (string_pos("_evade", _atk_ev_nm) > 0) {
-            scr_draw_animated_mobile_suit(_atk_ev_spr, _ax, _ay, 1.30, 1, "idle", _atk_sub, _atk_tint_d, "front");
-        } else {
-            scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, "boost", _atk_sub, _atk_tint_d, "front");
-        }
-    } else {
-        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, _atk_tint_d, "front");
-    }
+    scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, _atk_tint_d, "front");
     if (battle_cinematic.hit_flash_atk > 0 || (_atk_dying && (battle_cinematic.atk_death_timer mod 6) < 3)) {
         gpu_set_blendmode(bm_add);
-        var _atk_fl_st = (_atk_draw_st == "guard" || _atk_draw_st == "evade") ? "idle" : _atk_draw_st;
-        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_fl_st, _atk_sub, c_white, "front");
+        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, c_white, "front");
         gpu_set_blendmode(bm_normal);
     }
 
@@ -10104,28 +10093,10 @@ draw_battle_cinematic_stage = function() {
 
     var _def_tint_d = _def_dying ? merge_color(_def.image_blend, ((battle_cinematic.def_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _def.image_blend;
     var _def_draw_st = (battle_cinematic.timer <= 14 && battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "boost" : battle_cinematic.def_anim_state;
-    if (_def_draw_st == "guard") {
-        var _def_guard_spr = get_unit_sprite(_def, "guard");
-        if (_def_guard_spr != -1 && sprite_exists(_def_guard_spr)) {
-            scr_draw_animated_mobile_suit(_def_guard_spr, _dx, _dy, 1.30, -1, "idle", _def_sub, _def_tint_d, "front");
-        } else {
-            scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, "hit", _def_sub, _def_tint_d, "front");
-        }
-    } else if (_def_draw_st == "evade") {
-        var _def_ev_spr = get_unit_sprite(_def, "evade");
-        var _def_ev_nm = (_def_ev_spr != -1 && sprite_exists(_def_ev_spr)) ? sprite_get_name(_def_ev_spr) : "";
-        if (string_pos("_evade", _def_ev_nm) > 0) {
-            scr_draw_animated_mobile_suit(_def_ev_spr, _dx, _dy, 1.30, -1, "idle", _def_sub, _def_tint_d, "front");
-        } else {
-            scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, "boost", _def_sub, _def_tint_d, "front");
-        }
-    } else {
-        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, _def_tint_d, "front");
-    }
+    scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, _def_tint_d, "front");
     if (battle_cinematic.hit_flash_def > 0 || (_def_dying && (battle_cinematic.def_death_timer mod 6) < 3)) {
         gpu_set_blendmode(bm_add);
-        var _def_fl_st = (_def_draw_st == "guard" || _def_draw_st == "evade") ? "idle" : _def_draw_st;
-        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_fl_st, _def_sub, c_white, "front");
+        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, c_white, "front");
         gpu_set_blendmode(bm_normal);
     }
 

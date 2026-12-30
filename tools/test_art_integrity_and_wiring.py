@@ -274,7 +274,7 @@ def check_gml_wiring_and_ui(errors):
             errors.append("scr_draw_animated_mobile_suit.gml: stratos barrel socket must be _mx_off = 36; _my_off = -90;")
 
     # 4. get_unit_sprite destroyed branch handles air/ground Era-0 wreckage + unit-specific destroyed sprites
-    gus = slice_between(bm_c, "get_unit_sprite = function(_u)", "\n};")
+    gus = slice_between(bm_c, "get_unit_sprite = function(", "\n};")
     if not gus:
         errors.append("obj_BattleManager/Create_0.gml: missing get_unit_sprite")
     else:
@@ -345,6 +345,18 @@ def check_gml_wiring_and_ui(errors):
         errors.append("obj_BattleManager/Draw_64.gml: expected [F8: REPORT ART BUG] button in BOTH Settings and Help modals")
     if "F8: REPORT ART BUG" not in hq_d64 or "report_art_bug(" not in hq_d64:
         errors.append("obj_HQTerminal/Draw_64.gml: missing [F8: REPORT ART BUG] modal button calling report_art_bug()")
+
+    # 9. A-096 PMC _evade strips, spr_portrait_hephaestus_os, and Guard/Evade overlay parity
+    if not gus or any(s not in gus for s in ("spr_ms_pmc_aegis_visor", "spr_ms_pmc_colossus_forge", "spr_ms_pmc_stratos_vector", "_evade")):
+        errors.append("obj_BattleManager/Create_0.gml: get_unit_sprite must resolve PMC _evade lineages alongside _guard")
+    for ge_tok in ("\"guard\"", "\"evade\"", "spr_ms_pmc_aegis_visor", "spr_ms_pmc_colossus_forge", "spr_ms_pmc_stratos_vector"):
+        if ge_tok not in anim:
+            errors.append(f"scr_draw_animated_mobile_suit.gml: missing A-096 guard/evade token '{ge_tok}'")
+    vn_src = read_text("scripts/scr_vn_engine/scr_vn_engine.gml")
+    if vn_src.count("spr_portrait_hephaestus_os") < 2:
+        errors.append("scr_vn_engine.gml: expected >= 2 spr_portrait_hephaestus_os speaker portrait wirings")
+    if "spr_portrait_hephaestus_os" not in hq_d64:
+        errors.append("obj_HQTerminal/Draw_64.gml: missing spr_portrait_hephaestus_os intro speaker portrait wiring")
 
     # 8. Pure ASCII & GML safety across touched GML files
     for rel_p in GML_HYGIENE_FILES:

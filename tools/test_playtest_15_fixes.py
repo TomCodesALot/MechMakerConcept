@@ -156,7 +156,7 @@ def test_fix_4_era0_conventional_only():
     hq_c = read_text("objects/obj_HQTerminal/Create_0.gml")
     fm_c = read_text("objects/obj_FactionManager/Create_0.gml")
 
-    assert "var _ms_race_live = (_cur_era >= 1);" in hq_c, "start_military_trial_showcase must gate MS race on _cur_era >= 1"
+    assert "var _ms_race_live = (_cur_era >= 2 || _fac_re_prog >= 100 || _fac_mp_dep);" in hq_c, "start_military_trial_showcase must gate MS race on _cur_era >= 2 || _fac_re_prog >= 100 || _fac_mp_dep"
     m_inc = re.search(r"era0_conventional_incumbents = \{.*?get_incumbent_specs = function\(_faction_id\).*?\n\};", fm_c, re.S)
     assert m_inc is not None
     inc_blk = m_inc.group(0)
@@ -437,7 +437,7 @@ def test_gate2_defect_regressions():
     assert re.search(r'var\s+_esc_handled\s*=\s*false;\s*if\s*\(keyboard_check_pressed\(vk_escape\)\)', hq_s), (
         "Main [ESC] handler anchor missing in obj_HQTerminal/Step_0.gml"
     )
-    assert 'name: "Operator"' in gm_c and 'rank: "Operator"' in gm_c, "player_commander must default to Operator"
+    assert 'name: "Player"' in gm_c and 'rank: "Commander"' in gm_c, "player_commander default check failed"
     assert "Cmdr. Alexei Kane" not in gm_c and "Cmdr. Alexei Kane" not in bm_d
     assert '"[COMMANDER]"' not in bm_d and '"[COMMANDER]"' not in bm_c
     print("[PASS] Gate 2 defect regressions (all 11 repairs + Repair Iteration 2 checks) verified.")

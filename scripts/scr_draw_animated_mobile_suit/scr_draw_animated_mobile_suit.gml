@@ -846,7 +846,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             "_attack_ace", "_fire_signature",
             "_fire_chaingun", "_fire_missiles", "_fire_rifle", "_fire_beam", "_fire_plasma", "_fire_flak", "_fire",
             "_attack_melee", "_attack_saber", "_attack_blade", "_attack_claw", "_melee",
-            "_hit_kinetic", "_damage_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat", "_crippled"
+            "_guard", "_evade", "_hit_kinetic", "_damage_kinetic", "_hit", "_boost", "_sprint", "_walk", "_destroyed", "_defeat", "_crippled"
         ];
         for (var _si = 0; _si < array_length(_strip_sufs); _si++) {
             var _sf = _strip_sufs[_si];
@@ -911,6 +911,36 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                     if (_m_cand != -1 && sprite_exists(_m_cand)) {
                         _action_spr = _m_cand;
                         break;
+                    }
+                }
+            }
+            // Guard / Block & Evade / Dodge actions (including PMC lineage alias resolution)
+            else if (_state == "guard" || _state == "block" || _state == "evade" || _state == "dodge") {
+                var _is_guard_s = (_state == "guard" || _state == "block");
+                var _act_sufs = _is_guard_s ? ["_guard", "_hit_kinetic", "_hit"] : ["_evade", "_boost", "_sprint"];
+                for (var _gei = 0; _gei < array_length(_act_sufs); _gei++) {
+                    var _ge_cand = asset_get_index(_prefix + _act_sufs[_gei]);
+                    if (_ge_cand != -1 && sprite_exists(_ge_cand)) {
+                        _action_spr = _ge_cand;
+                        break;
+                    }
+                }
+                if (_action_spr == -1) {
+                    var _ge_mt = is_struct(_suit_id) ? string_lower(string(variable_struct_get(_suit_id, "mech_type") ?? _suit_id_str)) : string_lower(_suit_id_str);
+                    var _ge_px = string_lower(_prefix);
+                    var _pmc_ge_base = "";
+                    if (string_pos("aegis", _ge_px) > 0 || string_pos("aegis", _ge_mt) > 0 || _ge_mt == "pmc_01" || _ge_mt == "custom_biped" || _ge_mt == "vanguard_heavy" || _ge_mt == "bp_player_vanguard_heavy") {
+                        _pmc_ge_base = "spr_ms_pmc_aegis_visor";
+                    } else if (string_pos("colossus", _ge_px) > 0 || string_pos("colossus", _ge_mt) > 0 || _ge_mt == "pmc_02" || _ge_mt == "custom_tread" || _ge_mt == "scrapper_brawler" || _ge_mt == "bp_player_scrapper_brawler") {
+                        _pmc_ge_base = "spr_ms_pmc_colossus_forge";
+                    } else if (string_pos("stratos", _ge_px) > 0 || string_pos("stratos", _ge_mt) > 0 || _ge_mt == "pmc_03" || _ge_mt == "custom_aero" || _ge_mt == "stratos_interceptor" || _ge_mt == "bp_player_stratos_interceptor") {
+                        _pmc_ge_base = "spr_ms_pmc_stratos_vector";
+                    }
+                    if (_pmc_ge_base != "") {
+                        var _pmc_ge_cand = asset_get_index(_pmc_ge_base + (_is_guard_s ? "_guard" : "_evade"));
+                        if (_pmc_ge_cand != -1 && sprite_exists(_pmc_ge_cand)) {
+                            _action_spr = _pmc_ge_cand;
+                        }
                     }
                 }
             }

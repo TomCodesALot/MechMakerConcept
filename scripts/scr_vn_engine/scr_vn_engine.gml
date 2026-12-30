@@ -2573,6 +2573,9 @@ function scr_vn_draw(_mx, _my, _click) {
     var _spk = variable_struct_exists(_node, "speaker") ? _node.speaker : "";
     if (is_numeric(_spr) && _spr != noone && sprite_exists(_spr)) {
         draw_sprite_ext(_spr, 0, _p_x, _p_y, _p_size / 200.0, _p_size / 200.0, 0, c_white, _left_alpha);
+    } else if (_spk == "HEPHAESTUS OS" && sprite_exists(spr_portrait_hephaestus_os)) {
+        var _h_frm = floor(current_time / 150) mod max(1, sprite_get_number(spr_portrait_hephaestus_os));
+        draw_sprite_ext(spr_portrait_hephaestus_os, _h_frm, _p_x, _p_y, _p_size / 200.0, _p_size / 200.0, 0, c_white, _left_alpha);
     } else if (_spk == "HEPHAESTUS OS" || _spr == noone) {
         scr_vn_draw_ai_chipset_portrait(_p_x, _p_y, _p_size, _left_alpha);
     }
@@ -3211,6 +3214,9 @@ function scr_vn_draw_combat_intercom() {
     var _ci_spr = variable_struct_exists(_ci, "portrait") ? _ci.portrait : noone;
     if (is_numeric(_ci_spr) && _ci_spr != noone && sprite_exists(_ci_spr)) {
         draw_sprite_stretched_ext(_ci_spr, 0, _px + 2, _py + 2, _p_size - 4, _p_size - 4, c_white, _alpha);
+    } else if (_ci.speaker == "HEPHAESTUS OS" && sprite_exists(spr_portrait_hephaestus_os)) {
+        var _ci_h_frm = floor(current_time / 150) mod max(1, sprite_get_number(spr_portrait_hephaestus_os));
+        draw_sprite_stretched_ext(spr_portrait_hephaestus_os, _ci_h_frm, _px + 2, _py + 2, _p_size - 4, _p_size - 4, c_white, _alpha);
     } else if (_ci.speaker == "HEPHAESTUS OS" || _ci_spr == noone) {
         scr_vn_draw_ai_chipset_portrait(_px + 2, _py + 2, _p_size - 4, _alpha);
     }
