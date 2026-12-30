@@ -235,12 +235,43 @@ if (keyboard_check_pressed(vk_f8) && !(variable_instance_exists(id, "pmc_callsig
     trigger_hq_art_bug_report("F8 hotkey from rm_hq_terminal");
 }
 
-// Thermal Quench / Drill / Centrifuge Timing Minigame Tick
+// Thermal Quench / Drill / Centrifuge Timing Minigame Tick (blocked when alloy_spec_modal or any overlay modal is open)
+var _step_quench_blocked = (title_screen_active || intro_active
+    || (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal)
+    || show_settings_modal || save_modal_mode != "" || scr_vn_is_active()
+    || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))
+    || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
+    || (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active)
+    || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open)
+    || (variable_instance_exists(id, "field_guide_open") && field_guide_open)
+    || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
+    || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")
+    || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
+    || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
+    || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
+    || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0)
+    || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "")
+    || show_turn_briefing_modal
+    || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open)
+    || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0)
+    || showing_victory_modal || showing_retire_modal
+    || (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over)
+        || (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false))
+        || (variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup))
+        || (variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer))
+        || (variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum))
+        || (variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit))
+        || (variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
+        || (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))
+        || (variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense))))
+    || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference));
+if (!_step_quench_blocked) {
 if (quench_active) {
     var _q_esc = keyboard_check_pressed(vk_escape);
     if (_q_esc) {
         quench_active = false;
         crucible_repeat_queue = 0;
+        pending_alloy_spec_modal = undefined;
         show_toast("CRUCIBLE QUENCH CANCELLED", c_orange);
         scr_audio_play_ui("cancel");
         exit;
@@ -253,6 +284,7 @@ if (quench_active) {
         crucible_resolve_quench();
         exit;
     }
+}
 }
 
 // 5-Stage Fantasy Life Mech Assembly Minigame Step (Overhauled Skill Arcade Suite!)
@@ -726,6 +758,7 @@ if (keyboard_check_pressed(vk_escape)) {
         if (quench_active) {
             quench_active = false;
             crucible_repeat_queue = 0;
+            pending_alloy_spec_modal = undefined;
             show_toast("CRUCIBLE QUENCH CANCELLED", c_orange);
             scr_audio_play_ui("cancel");
         } else if (weld_active) {

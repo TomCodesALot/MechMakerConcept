@@ -505,6 +505,7 @@ quench_flash_grade = "";
 quench_flash_col = c_lime;
 discovered_master_alloys = {}; // Pure Discovery Puzzle: unlocks Master Cards only after cracked by hand!
 alloy_spec_modal = undefined;  // Breakthrough / S-Grade Metallurgical Spec Card modal
+pending_alloy_spec_modal = undefined; // Deferred spec card while crucible_repeat_queue > 0
 alloy_rename_active = false;
 alloy_rename_buf = "";
 refinery_method_idx = 0;               // 0: Jaw Crusher (1.0x), 1: Acid Leach (1.12x), 2: Centrifuge Purity (1.25x)
@@ -951,6 +952,18 @@ crucible_load_codex_recipe = function(_entry) {
     return true;
 };
 
+queue_pending_alloy_spec_modal = function(_spec_card) {
+    if (!is_struct(_spec_card)) return;
+    var _cur_p = variable_instance_exists(id, "pending_alloy_spec_modal") ? pending_alloy_spec_modal : undefined;
+    var _new_x = ((_spec_card[$ "grade"] ?? "") == "X");
+    var _new_first = (_spec_card[$ "is_new"] ?? false);
+    var _old_x = (is_struct(_cur_p) && ((_cur_p[$ "grade"] ?? "") == "X"));
+    var _old_first = (is_struct(_cur_p) && (_cur_p[$ "is_new"] ?? false));
+    if (!is_struct(_cur_p) || _new_x || (_new_first && !_old_x) || (!_old_x && !_old_first)) {
+        pending_alloy_spec_modal = _spec_card;
+    }
+};
+
 crucible_execute_synthesis = function() {
     if (!instance_exists(obj_GameManager)) return false;
 
@@ -1017,13 +1030,19 @@ crucible_execute_synthesis = function() {
         var _x_yield = max(3, _q_yield);
         obj_GameManager.add_alloy("alloy_hephaestus_apex", _x_yield);
         crucible_record_result(true, "alloy_hephaestus_apex", "Hephaestus Genesis-X", _x_yield, "X", "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!");
-        alloy_spec_modal = {
+        var _x_spec_card = {
             alloy_id: "alloy_hephaestus_apex", name: "Hephaestus Genesis-X", grade: "X", qty: _x_yield,
             armor_hp: 1650, thermal_rate: 68, density_g_cm3: 5.4, superconductivity: 1.65,
             radar_absorb_pct: 0.35,
             primary_trait: "APEX_GENESIS", field_verdict: "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!",
             color: make_color_rgb(255, 222, 115), is_new: _was_new_x, is_custom: false, patented: false
         };
+        if (crucible_repeat_queue > 0) {
+            queue_pending_alloy_spec_modal(_x_spec_card);
+        } else {
+            alloy_spec_modal = _x_spec_card;
+            pending_alloy_spec_modal = undefined;
+        }
         quench_bonus_yield = 0;
         quench_bonus_mult = 1.0;
         crucible_shake = 16.0;
@@ -1077,12 +1096,18 @@ crucible_execute_synthesis = function() {
         obj_GameManager.add_alloy("alloy_vanguard_comp", _q_yield);
         crucible_record_result(true, "alloy_vanguard_comp", "Vanguard Composite", _q_yield, _q_grd, "+30% Kinetic Armor Plating");
         if (_was_new_m1 || _q_grd == "S" || _is_tut_forge) {
-            alloy_spec_modal = {
+            var _m1_spec_card = {
                 alloy_id: "alloy_vanguard_comp", name: "Vanguard Composite", grade: _q_grd, qty: _q_yield,
                 armor_hp: 950, thermal_rate: 35, density_g_cm3: 9.2, superconductivity: 0.25,
                 primary_trait: "KINETIC_HARDENED", field_verdict: "+30% Kinetic Armor Plating -- proven frontline chassis steel!",
                 color: make_color_rgb(130, 145, 165), is_new: _was_new_m1, is_custom: false, patented: false
             };
+            if (crucible_repeat_queue > 0) {
+                queue_pending_alloy_spec_modal(_m1_spec_card);
+            } else {
+                alloy_spec_modal = _m1_spec_card;
+                pending_alloy_spec_modal = undefined;
+            }
         }
         quench_bonus_yield = 0;
         quench_bonus_mult = 1.0;
@@ -1137,12 +1162,18 @@ crucible_execute_synthesis = function() {
             obj_GameManager.add_alloy(_cd.id, _q_yield);
             crucible_record_result(true, _cd.id, _cd.name, _q_yield, _q_grd, _cd.msg);
             if (_was_new_mc || _q_grd == "S" || _is_tut_forge) {
-                alloy_spec_modal = {
+                var _mc_spec_card = {
                     alloy_id: _cd.id, name: _cd.name, grade: _q_grd, qty: _q_yield,
                     armor_hp: 1150, thermal_rate: 44, density_g_cm3: 6.4, superconductivity: 0.95,
                     primary_trait: string_upper(_cd.name), field_verdict: _cd.msg,
                     color: make_color_rgb(110, 215, 255), is_new: _was_new_mc, is_custom: false, patented: false
                 };
+                if (crucible_repeat_queue > 0) {
+                    queue_pending_alloy_spec_modal(_mc_spec_card);
+                } else {
+                    alloy_spec_modal = _mc_spec_card;
+                    pending_alloy_spec_modal = undefined;
+                }
             }
             quench_bonus_yield = 0;
             quench_bonus_mult = 1.0;
@@ -1201,15 +1232,21 @@ crucible_execute_synthesis = function() {
             obj_GameManager.advance_tutorial_step(3);
         }
         if (_is_brand_new || _q_grd == "S" || _is_tut_forge) {
-            alloy_spec_modal = {
+            var _cust_spec_card = {
                 alloy_id: _discovery.code, name: _discovery.name, grade: _q_grd, qty: _yield_qty,
                 armor_hp: _discovery.armor_hp, thermal_rate: _discovery.thermal_rate,
                 density_g_cm3: _discovery.density_g_cm3, superconductivity: _discovery.superconductivity,
                 primary_trait: _discovery.primary_trait, field_verdict: _discovery.field_verdict,
                 color: _discovery.color, is_new: _is_brand_new, is_custom: true, patented: false
             };
-            alloy_rename_active = false;
-            alloy_rename_buf = _discovery.name;
+            if (crucible_repeat_queue > 0) {
+                queue_pending_alloy_spec_modal(_cust_spec_card);
+            } else {
+                alloy_spec_modal = _cust_spec_card;
+                pending_alloy_spec_modal = undefined;
+                alloy_rename_active = false;
+                alloy_rename_buf = _discovery.name;
+            }
         }
         show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_yield_qty) + "x " + _discovery.name + " (" + _discovery.primary_trait + ")", c_lime);
         quench_bonus_mult = 1.0;
@@ -1411,6 +1448,7 @@ crucible_resolve_quench = function() {
     var _synth_ok = crucible_execute_synthesis();
     if (!_synth_ok) {
         crucible_repeat_queue = 0;
+        pending_alloy_spec_modal = undefined;
     } else if (crucible_repeat_queue > 0 && instance_exists(obj_GameManager)) {
         var _can_next = true;
         var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
@@ -1440,6 +1478,12 @@ crucible_resolve_quench = function() {
             crucible_repeat_queue = 0;
             show_toast("CRUCIBLE AUTO-REPEAT STOPPED: Out of raw materials.", c_orange);
         }
+    }
+    if (crucible_repeat_queue <= 0 && !quench_active && !is_struct(alloy_spec_modal) && variable_instance_exists(id, "pending_alloy_spec_modal") && is_struct(pending_alloy_spec_modal)) {
+        alloy_spec_modal = pending_alloy_spec_modal;
+        pending_alloy_spec_modal = undefined;
+        alloy_rename_active = false;
+        alloy_rename_buf = alloy_spec_modal[$ "name"] ?? "";
     }
 };
 
@@ -3456,6 +3500,7 @@ reset_hq_ui_state = function() {
     discovered_master_alloys = {};
     crucible_last_result = undefined;
     alloy_spec_modal = undefined;
+    pending_alloy_spec_modal = undefined;
 
     debrief_modal_open = false;
     debrief_report = undefined;

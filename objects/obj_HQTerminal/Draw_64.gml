@@ -4472,7 +4472,7 @@ if (active_tab == 0) {
         var _exec_y = _hop_y + 112;
         var _q_btn_click = (quench_active ? (_raw_click && !_quench_overlay_blocked) : _click);
         var _purg_hov = (_mx >= _win_x && _mx <= _win_x + 150 && _my >= _exec_y && _my <= _exec_y + 36);
-        if (_purg_hov && _q_btn_click) { quench_active = false; crucible_repeat_queue = 0; crucible_purge_hopper(); }
+        if (_purg_hov && _q_btn_click) { quench_active = false; crucible_repeat_queue = 0; pending_alloy_spec_modal = undefined; crucible_purge_hopper(); }
         scr_draw_snes_button(_win_x, _exec_y, 150, 36, "[PURGE HOPPER]", _purg_hov, false, make_color_rgb(240, 80, 80));
 
         var _syn_btn_x = _win_x + 158;

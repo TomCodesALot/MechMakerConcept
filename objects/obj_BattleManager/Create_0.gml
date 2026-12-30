@@ -9323,7 +9323,8 @@ step_battle_cinematic_tick = function() {
             battle_cinematic.applied_counter = true;
             battle_cinematic.def_anim_timer = 0;
             if (_is_cnt_melee) {
-                battle_cinematic.def_anim_state = "melee";
+                var _def_c_ace = (is_struct(battle_cinematic.defender) && ((battle_cinematic.defender[$ "is_pilot_ace"] ?? false) || (battle_cinematic.defender[$ "is_custom_ace"] ?? false) || ((battle_cinematic.defender[$ "will"] ?? 100) >= 130) || ((battle_cinematic.defender[$ "ace_overdrive_turns"] ?? 0) > 0)));
+                battle_cinematic.def_anim_state = _def_c_ace ? "attack_ace" : "melee";
                 scr_audio_play_weapon("blade");
             } else {
                 battle_cinematic.def_anim_state = "fire";
@@ -10173,6 +10174,10 @@ draw_battle_cinematic_stage = function() {
     var _shot_t = battle_cinematic.timer;
     var _is_melee_shot = (battle_cinematic.weapon_class == "MELEE");
     var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == "MELEE");
+    var _atk_entry_st = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge";
+    var _def_entry_st = (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge";
+    var _tw_entry_mode = battle_cinematic[$ "twin_entry_mode"] ?? battle_cinematic.atk_entry_mode;
+    var _tw_entry_st = (_tw_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge";
 
     // 1. CUT 1: SOLO ATTACKER (LEFT 430, FACING RIGHT, DEFENDER NOT DRAWN)
     if (_cut == "CUT_ATK") {
@@ -10183,8 +10188,8 @@ draw_battle_cinematic_stage = function() {
         if (battle_cinematic.is_water) _ay += 12;
 
         var _atk_draw_st = (battle_cinematic.timer <= 14)
-            ? ((battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
-            : ((_is_melee_shot && _shot_t >= 26) ? "entry_flight" : battle_cinematic.atk_anim_state);
+            ? _atk_entry_st
+            : ((_is_melee_shot && _shot_t >= 26) ? _atk_entry_st : battle_cinematic.atk_anim_state);
         var _atk_sub = (_atk_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.atk_anim_timer / 8));
 
         var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2);
@@ -10204,7 +10209,7 @@ draw_battle_cinematic_stage = function() {
             gpu_set_blendmode(bm_add);
             for (var _agi = 3; _agi >= 1; _agi--) {
                 draw_set_alpha(0.32 - (_agi * 0.07));
-                scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 44), _ay - (_agi * 8), _ms_scale, 1, "entry_flight", _atk_sub, make_color_rgb(70, 225, 255), "front");
+                scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 44), _ay - (_agi * 8), _ms_scale, 1, _atk_entry_st, _atk_sub, make_color_rgb(70, 225, 255), "front");
             }
             draw_set_alpha(0.80);
             draw_set_color(make_color_rgb(90, 235, 255));
@@ -10227,15 +10232,18 @@ draw_battle_cinematic_stage = function() {
 
         if (battle_cinematic.atk_dash_x > 24 && _is_melee_shot) {
             gpu_set_blendmode(bm_add);
+            var _dash_ghost_col = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(70, 225, 255) : make_color_rgb(200, 180, 145);
             for (var _gi = 3; _gi >= 1; _gi--) {
                 draw_set_alpha(0.32 - (_gi * 0.08));
-                scr_draw_animated_mobile_suit(_atk, _ax - (_gi * 52), _ay, _ms_scale, 1, "entry_flight", _atk_sub, make_color_rgb(70, 225, 255), "front");
+                scr_draw_animated_mobile_suit(_atk, _ax - (_gi * 52), _ay, _ms_scale, 1, _atk_entry_st, _atk_sub, _dash_ghost_col, "front");
             }
-            draw_set_alpha(0.78);
-            draw_set_color(make_color_rgb(90, 235, 255));
-            draw_triangle(_ax - 46, _ay - 115, _ax - 170, _ay - 102, _ax - 46, _ay - 89, false);
-            draw_set_color(c_white);
-            draw_triangle(_ax - 46, _ay - 108, _ax - 122, _ay - 102, _ax - 46, _ay - 96, false);
+            if (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
+                draw_set_alpha(0.78);
+                draw_set_color(make_color_rgb(90, 235, 255));
+                draw_triangle(_ax - 46, _ay - 115, _ax - 170, _ay - 102, _ax - 46, _ay - 89, false);
+                draw_set_color(c_white);
+                draw_triangle(_ax - 46, _ay - 108, _ax - 122, _ay - 102, _ax - 46, _ay - 96, false);
+            }
             gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
         }
@@ -10246,9 +10254,8 @@ draw_battle_cinematic_stage = function() {
             var _tw_u = battle_cinematic.twin_wingman;
             var _tw_x = 265 + battle_cinematic.atk_entry_x + battle_cinematic.twin_recoil_x + _shake_x + battle_cinematic.twin_dash_x;
             var _tw_y = (_base_ground_y - 54) + battle_cinematic.atk_entry_y + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
-            var _tw_entry_mode = battle_cinematic[$ "twin_entry_mode"] ?? battle_cinematic.atk_entry_mode;
             var _tw_draw_st = (battle_cinematic.timer <= 14)
-                ? ((_tw_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
+                ? _tw_entry_st
                 : battle_cinematic.twin_anim_state;
             var _tw_sub = (_tw_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.twin_anim_timer / 8));
             var _tw_sh_y = (_base_ground_y - 54) + _shake_y + (battle_cinematic.is_water ? 12 : 0) + (battle_cinematic.is_air_atk ? 0 : 2);
@@ -10302,33 +10309,44 @@ draw_battle_cinematic_stage = function() {
     if (_cut == "CUT_PAN" && _is_melee_shot) {
         var _px_m = 430 + battle_cinematic.atk_dash_x + _shake_x;
         var _py_m = 490 + _shake_y + (battle_cinematic.is_air_atk ? -42 : 0);
+        var _pan_ghost_col = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(70, 225, 255) : make_color_rgb(200, 180, 145);
         gpu_set_blendmode(bm_add);
         for (var _pgi = 3; _pgi >= 1; _pgi--) {
             draw_set_alpha(0.35 - (_pgi * 0.08));
-            scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), make_color_rgb(70, 225, 255), "front");
+            scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, _atk_entry_st, floor(_shot_t / 4), _pan_ghost_col, "front");
         }
-        draw_set_alpha(0.85);
-        draw_set_color(make_color_rgb(90, 235, 255));
-        draw_triangle(_px_m - 44, _py_m - 110, _px_m - 185, _py_m - 96, _px_m - 44, _py_m - 82, false);
-        draw_set_color(c_white);
-        draw_triangle(_px_m - 44, _py_m - 103, _px_m - 132, _py_m - 96, _px_m - 44, _py_m - 89, false);
+        if (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
+            draw_set_alpha(0.85);
+            draw_set_color(make_color_rgb(90, 235, 255));
+            draw_triangle(_px_m - 44, _py_m - 110, _px_m - 185, _py_m - 96, _px_m - 44, _py_m - 82, false);
+            draw_set_color(c_white);
+            draw_triangle(_px_m - 44, _py_m - 103, _px_m - 132, _py_m - 96, _px_m - 44, _py_m - 89, false);
+        }
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
-        scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), _atk.image_blend, "front");
+        scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, _atk_entry_st, floor(_shot_t / 4), _atk.image_blend, "front");
         if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
-            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, 430 + battle_cinematic.twin_dash_x + _shake_x, _py_m - 64, 1.80, 1, "entry_flight", floor(_shot_t / 4), battle_cinematic.twin_wingman.image_blend, "front");
+            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, 430 + battle_cinematic.twin_dash_x + _shake_x, _py_m - 64, 1.80, 1, _tw_entry_st, floor(_shot_t / 4), battle_cinematic.twin_wingman.image_blend, "front");
         }
     } else if (_cut == "CUT_CTR_PAN" && _is_cnt_melee_d) {
         var _cpx_m = 430 + battle_cinematic.def_dash_x + _shake_x;
         var _cpy_m = 490 + _shake_y + (battle_cinematic.is_air_def ? -42 : 0);
+        var _cpan_ghost_col = (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(255, 165, 70) : make_color_rgb(205, 175, 130);
         gpu_set_blendmode(bm_add);
         for (var _cpgi = 3; _cpgi >= 1; _cpgi--) {
             draw_set_alpha(0.35 - (_cpgi * 0.08));
-            scr_draw_animated_mobile_suit(_def, _cpx_m - (_cpgi * 58), _cpy_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), make_color_rgb(255, 165, 70), "front");
+            scr_draw_animated_mobile_suit(_def, _cpx_m - (_cpgi * 58), _cpy_m, 2.05, 1, _def_entry_st, floor(_shot_t / 4), _cpan_ghost_col, "front");
+        }
+        if (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") {
+            draw_set_alpha(0.80);
+            draw_set_color(make_color_rgb(255, 175, 75));
+            draw_triangle(_cpx_m - 44, _cpy_m - 110, _cpx_m - 185, _cpy_m - 96, _cpx_m - 44, _cpy_m - 82, false);
+            draw_set_color(c_white);
+            draw_triangle(_cpx_m - 44, _cpy_m - 103, _cpx_m - 132, _cpy_m - 96, _cpx_m - 44, _cpy_m - 89, false);
         }
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
-        scr_draw_animated_mobile_suit(_def, _cpx_m, _cpy_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), _def.image_blend, "front");
+        scr_draw_animated_mobile_suit(_def, _cpx_m, _cpy_m, 2.05, 1, _def_entry_st, floor(_shot_t / 4), _def.image_blend, "front");
     }
 
     // 3. CUT 3: SOLO DEFENDER (RIGHT 936, FACING LEFT; MELEE ATTACKER DASHES IN FROM LEFT TO SLASH)
@@ -10402,7 +10420,7 @@ draw_battle_cinematic_stage = function() {
             var _m_ax = 430 + battle_cinematic.atk_dash_x + _shake_x;
             var _m_ay = _base_ground_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
             if (_m_ax > -180) {
-                var _m_st = (_shot_t >= 85) ? (battle_cinematic.is_ace_signature ? "attack_ace" : "melee") : "entry_flight";
+                var _m_st = (_shot_t >= 85) ? (battle_cinematic.is_ace_signature ? "attack_ace" : "melee") : _atk_entry_st;
                 var _m_sub = floor(battle_cinematic.atk_anim_timer / 6);
                 scr_draw_animated_mobile_suit(_atk, _m_ax, _m_ay, _ms_scale, 1, _m_st, _m_sub, _atk.image_blend, "front");
             }
@@ -10413,7 +10431,7 @@ draw_battle_cinematic_stage = function() {
     if (_cut == "CUT_CTR_ATK") {
         var _cax = 430 + battle_cinematic.def_recoil_x + battle_cinematic.def_dash_x + _shake_x;
         var _cay = _base_ground_y + battle_cinematic.def_recoil_y + _shake_y + (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
-        var _ca_st = (_is_cnt_melee_d && _shot_t >= 154) ? "entry_flight" : battle_cinematic.def_anim_state;
+        var _ca_st = (_is_cnt_melee_d && _shot_t >= 154) ? _def_entry_st : battle_cinematic.def_anim_state;
         var _ca_sub = (_ca_st == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
         draw_set_color(_sh_col);
         draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
@@ -10454,7 +10472,9 @@ draw_battle_cinematic_stage = function() {
             var _cm_x = 430 + battle_cinematic.def_dash_x + _shake_x;
             var _cm_y = _base_ground_y + _shake_y + (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
             if (_cm_x > -180) {
-                scr_draw_animated_mobile_suit(_def, _cm_x, _cm_y, _ms_scale, 1, (_shot_t >= 194) ? "melee" : "entry_flight", floor(battle_cinematic.def_anim_timer / 6), _def.image_blend, "front");
+                var _def_is_ace_c = (is_struct(_def) && ((_def[$ "is_pilot_ace"] ?? false) || (_def[$ "is_custom_ace"] ?? false) || ((_def[$ "will"] ?? 100) >= 130) || ((_def[$ "ace_overdrive_turns"] ?? 0) > 0)));
+                var _cm_st = (_shot_t >= 194) ? (_def_is_ace_c ? "attack_ace" : "melee") : _def_entry_st;
+                scr_draw_animated_mobile_suit(_def, _cm_x, _cm_y, _ms_scale, 1, _cm_st, floor(battle_cinematic.def_anim_timer / 6), _def.image_blend, "front");
             }
         }
     }
