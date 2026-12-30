@@ -105,6 +105,26 @@ def main():
         "A-122: grunt SUPER_ACE must not trigger spr_cutin_* slash banners"
     )
 
+    # A-128 assertions (counterattack melee strictly checks counter_weapon_class, CUT_ATK wingmen sync entry, no dead timer<=14 in CUT_DEF)
+    assert "var _is_cnt_melee = (battle_cinematic.counter_weapon_class == \"MELEE\");" in bm_c, (
+        "A-128: Phase 4 counterattack must check strictly counter_weapon_class == MELEE"
+    )
+    assert "var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == \"MELEE\");" in bm_c, (
+        "A-128: draw_battle_cinematic_stage must check strictly counter_weapon_class == MELEE"
+    )
+    assert "twin_entry_mode" in bm_c and "265 + battle_cinematic.atk_entry_x" in bm_c, (
+        "A-128: twin_wingman must sync atk_entry_x/atk_entry_y and entry pose during CUT_ATK"
+    )
+    assert "250 + battle_cinematic.atk_entry_x" in bm_c and "205 + battle_cinematic.atk_entry_x" in bm_c, (
+        "A-128: PLATOON_3 wingmen must sync atk_entry_x/atk_entry_y during CUT_ATK"
+    )
+    cut_def_idx = stage_blk.find('if (_cut == "CUT_DEF")')
+    cut_ctr_idx = stage_blk.find('if (_cut == "CUT_CTR_ATK")', cut_def_idx)
+    assert cut_def_idx != -1 and cut_ctr_idx != -1
+    assert "timer <= 14" not in stage_blk[cut_def_idx:cut_ctr_idx], (
+        "A-128: dead timer <= 14 entry ternary must be removed from CUT_DEF"
+    )
+
     # A-064 assertions
     assert 'variable_instance_exists(obj_GameManager, "pending_sector_defense")' in hq_d
     assert 'if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_raid) && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active()' in hq_d

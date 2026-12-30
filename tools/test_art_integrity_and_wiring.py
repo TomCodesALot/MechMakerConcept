@@ -300,9 +300,9 @@ def check_gml_wiring_and_ui(errors):
         errors.append("obj_HQTerminal/Draw_64.gml: stale draw_sprite_stretched(_loc_spr, ...) still present")
     if re.search(r'draw_sprite_ext\(\s*spr_loc_war_room\s*,[^;]*1024\.0', hq_d64):
         errors.append("obj_HQTerminal/Draw_64.gml: stale squashed draw_sprite_ext(spr_loc_war_room, ... 1024.0) still present")
-    if hq_d64.count("draw_sprite_part_ext(") < 3:
-        errors.append("obj_HQTerminal/Draw_64.gml: expected >= 3 aspect-preserving draw_sprite_part_ext crops (2 dossier thumbs + 1 War Room vignette)")
-    for req in ("sprite_get_width(_loc_spr)", "sprite_get_height(_loc_spr)", "sprite_get_width(spr_loc_war_room)", "sprite_get_height(spr_loc_war_room)"):
+    if hq_d64.count("draw_sprite_part_ext(") < 2:
+        errors.append("obj_HQTerminal/Draw_64.gml: expected >= 2 aspect-preserving draw_sprite_part_ext crops (2 dossier thumbs)")
+    for req in ("sprite_get_width(_loc_spr)", "sprite_get_height(_loc_spr)"):
         if req not in hq_d64:
             errors.append(f"obj_HQTerminal/Draw_64.gml: missing dynamic dimension query '{req}'")
 

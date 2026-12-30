@@ -7500,6 +7500,7 @@ battle_cinematic = {
     def_anim_timer: 0,
     def_dash_x: 0.0,
     counter_weapon_class: "BALLISTIC",
+    twin_entry_mode: "EARLY_GROUND",
     muzzle_flash_timer: 0,
     muzzle_x: 0,
     muzzle_y: 0,
@@ -8284,6 +8285,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.def_dash_x = 0.0;
     battle_cinematic.atk_entry_mode = resolve_unit_entry_choreography(_atk);
     battle_cinematic.def_entry_mode = resolve_unit_entry_choreography(_def);
+    battle_cinematic.twin_entry_mode = (_is_twin_exec && !is_undefined(_twin_wing)) ? resolve_unit_entry_choreography(_twin_wing) : battle_cinematic.atk_entry_mode;
     battle_cinematic.atk_entry_x = -220.0;
     battle_cinematic.def_entry_x = 0.0;
     battle_cinematic.atk_entry_y = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT" && !_is_air_atk) ? -55.0 : 0.0;
@@ -9303,7 +9305,7 @@ step_battle_cinematic_tick = function() {
     // --- PHASE 4: Counter-Attack Salvo (Reverse 3-Cut Sequence: Frames 145 to 225) ---
     if (battle_cinematic.has_counter && _t > 145 && _t <= 225) {
         battle_cinematic.phase = 4;
-        var _is_cnt_melee = (battle_cinematic.counter_weapon_class == "MELEE" || battle_cinematic.weapon_class == "MELEE");
+        var _is_cnt_melee = (battle_cinematic.counter_weapon_class == "MELEE");
 
         if (_t == 146) {
             battle_cinematic.projectiles = [];
@@ -10170,7 +10172,7 @@ draw_battle_cinematic_stage = function() {
     var _sh_base_a = (_d_th == "DEEP_SPACE") ? 0.25 : 0.45;
     var _shot_t = battle_cinematic.timer;
     var _is_melee_shot = (battle_cinematic.weapon_class == "MELEE");
-    var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == "MELEE" || _is_melee_shot);
+    var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == "MELEE");
 
     // 1. CUT 1: SOLO ATTACKER (LEFT 430, FACING RIGHT, DEFENDER NOT DRAWN)
     if (_cut == "CUT_ATK") {
@@ -10242,15 +10244,19 @@ draw_battle_cinematic_stage = function() {
 
         if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
             var _tw_u = battle_cinematic.twin_wingman;
-            var _tw_x = 265 + battle_cinematic.twin_recoil_x + _shake_x + battle_cinematic.twin_dash_x;
-            var _tw_y = (_base_ground_y - 54) + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
-            var _tw_sub = (battle_cinematic.twin_anim_state == "idle") ? -1 : floor(battle_cinematic.twin_anim_timer / 8);
-            var _tw_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 54 + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_tw_y + 2);
+            var _tw_x = 265 + battle_cinematic.atk_entry_x + battle_cinematic.twin_recoil_x + _shake_x + battle_cinematic.twin_dash_x;
+            var _tw_y = (_base_ground_y - 54) + battle_cinematic.atk_entry_y + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _tw_entry_mode = battle_cinematic[$ "twin_entry_mode"] ?? battle_cinematic.atk_entry_mode;
+            var _tw_draw_st = (battle_cinematic.timer <= 14)
+                ? ((_tw_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
+                : battle_cinematic.twin_anim_state;
+            var _tw_sub = (_tw_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.twin_anim_timer / 8));
+            var _tw_sh_y = (_base_ground_y - 54) + _shake_y + (battle_cinematic.is_water ? 12 : 0) + (battle_cinematic.is_air_atk ? 0 : 2);
             draw_set_color(_sh_col);
             draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
             draw_ellipse(_tw_x - 68, _tw_sh_y - 14, _tw_x + 68, _tw_sh_y + 14, false);
             draw_set_alpha(1.0);
-            scr_draw_animated_mobile_suit(_tw_u, _tw_x, _tw_y, _wing_scale, 1, battle_cinematic.twin_anim_state, _tw_sub, _tw_u.image_blend, "front");
+            scr_draw_animated_mobile_suit(_tw_u, _tw_x, _tw_y, _wing_scale, 1, _tw_draw_st, _tw_sub, _tw_u.image_blend, "front");
             if (battle_cinematic.twin_muzzle_flash_timer > 0) {
                 var _tmf_t = battle_cinematic.twin_muzzle_flash_timer / 8.0;
                 var _tmfx = battle_cinematic.twin_muzzle_x + battle_cinematic.twin_recoil_x + _shake_x;
@@ -10270,9 +10276,9 @@ draw_battle_cinematic_stage = function() {
 
         if (_atk.squad_type == "PLATOON_3") {
             if (_atk.squad_members_count >= 2) {
-                var _w1x = 250 + battle_cinematic.atk_wing1_recoil_x + _shake_x;
-                var _w1y = _base_ground_y - 64 + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
-                var _w1_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 64 + (battle_cinematic.is_water ? 10 : 0)) : (_w1y + 2);
+                var _w1x = 250 + battle_cinematic.atk_entry_x + battle_cinematic.atk_wing1_recoil_x + _shake_x;
+                var _w1y = _base_ground_y - 64 + battle_cinematic.atk_entry_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
+                var _w1_sh_y = _base_ground_y - 64 + _shake_y + (battle_cinematic.is_water ? 10 : 0) + (battle_cinematic.is_air_atk ? 0 : 2);
                 draw_set_color(_sh_col);
                 draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
                 draw_ellipse(_w1x - 62, _w1_sh_y - 13, _w1x + 62, _w1_sh_y + 13, false);
@@ -10280,9 +10286,9 @@ draw_battle_cinematic_stage = function() {
                 scr_draw_animated_mobile_suit(_atk, _w1x, _w1y, _wing_scale, 1, _atk_draw_st, _atk_sub, _atk.image_blend, "front");
             }
             if (_atk.squad_members_count >= 3) {
-                var _w2x = 205 + battle_cinematic.atk_wing2_recoil_x + _shake_x;
-                var _w2y = _base_ground_y + 26 + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
-                var _w2_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y + 26 + (battle_cinematic.is_water ? 10 : 0)) : (_w2y + 2);
+                var _w2x = 205 + battle_cinematic.atk_entry_x + battle_cinematic.atk_wing2_recoil_x + _shake_x;
+                var _w2y = _base_ground_y + 26 + battle_cinematic.atk_entry_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
+                var _w2_sh_y = _base_ground_y + 26 + _shake_y + (battle_cinematic.is_water ? 10 : 0) + (battle_cinematic.is_air_atk ? 0 : 2);
                 draw_set_color(_sh_col);
                 draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
                 draw_ellipse(_w2x - 62, _w2_sh_y - 13, _w2x + 62, _w2_sh_y + 13, false);
@@ -10335,10 +10341,8 @@ draw_battle_cinematic_stage = function() {
         if (battle_cinematic.is_air_def) _dy -= (48 + sin(current_time * 0.004 + 1.2) * 6);
         if (battle_cinematic.is_water) _dy += 12;
 
-        var _def_draw_st = (battle_cinematic.timer <= 14)
-            ? ((battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
-            : battle_cinematic.def_anim_state;
-        var _def_sub = (_def_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.def_anim_timer / 8));
+        var _def_draw_st = battle_cinematic.def_anim_state;
+        var _def_sub = (_def_draw_st == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
 
         var _dsh_y = _base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2;
         var _dsh_rx = battle_cinematic.is_air_def ? 68 : 88;

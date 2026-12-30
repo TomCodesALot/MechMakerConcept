@@ -385,8 +385,8 @@ def test_r1_doctrine_academy(errors):
     ew_ping_fn = extract_gml_function_body(bm_c, "unit_has_ew_ping") or ""
     if "doc_ew_t1" not in ew_ping_fn and "has_ew_doctrine" not in ew_ping_fn:
         errors.append("R1: unit_has_ew_ping() must unlock [EW PING] for doc_ew_t1")
-    if "doc_interceptor_t3" not in bm_s and "doc_fatigue_reduction" not in bm_s:
-        errors.append("R1: obj_BattleManager/Step_0.gml AAR must apply doc_interceptor_t3 sortie fatigue reduction (-5)")
+    if "doc_interceptor_t3" not in bm_c and "doc_fatigue_reduction" not in bm_c:
+        errors.append("R1: obj_BattleManager/Create_0.gml post-prune sortie fatigue must apply doc_interceptor_t3 reduction (-5)")
     if "1.65" not in bm_c or "0.80" not in bm_c:
         errors.append("R1: Sniper T3 crit mult (1.65) or Breacher T2 armor ignore (0.80) missing in BattleManager/Create_0.gml")
 
