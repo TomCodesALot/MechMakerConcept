@@ -1995,6 +1995,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_aegis_visor_attack_ace",
+        "path": "sprites/spr_ms_pmc_aegis_visor_attack_ace/spr_ms_pmc_aegis_visor_attack_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_aegis_visor_attack_melee",
         "path": "sprites/spr_ms_pmc_aegis_visor_attack_melee/spr_ms_pmc_aegis_visor_attack_melee.yy"
       }
@@ -2015,6 +2021,12 @@
       "id": {
         "name": "spr_ms_pmc_aegis_visor_destroyed",
         "path": "sprites/spr_ms_pmc_aegis_visor_destroyed/spr_ms_pmc_aegis_visor_destroyed.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_aegis_visor_entry_charge",
+        "path": "sprites/spr_ms_pmc_aegis_visor_entry_charge/spr_ms_pmc_aegis_visor_entry_charge.yy"
       }
     },
     {
@@ -2043,6 +2055,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_colossus_forge_attack_ace",
+        "path": "sprites/spr_ms_pmc_colossus_forge_attack_ace/spr_ms_pmc_colossus_forge_attack_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_colossus_forge_attack_melee",
         "path": "sprites/spr_ms_pmc_colossus_forge_attack_melee/spr_ms_pmc_colossus_forge_attack_melee.yy"
       }
@@ -2063,6 +2081,12 @@
       "id": {
         "name": "spr_ms_pmc_colossus_forge_destroyed",
         "path": "sprites/spr_ms_pmc_colossus_forge_destroyed/spr_ms_pmc_colossus_forge_destroyed.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_colossus_forge_entry_charge",
+        "path": "sprites/spr_ms_pmc_colossus_forge_entry_charge/spr_ms_pmc_colossus_forge_entry_charge.yy"
       }
     },
     {
@@ -2091,6 +2115,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_stratos_vector_attack_ace",
+        "path": "sprites/spr_ms_pmc_stratos_vector_attack_ace/spr_ms_pmc_stratos_vector_attack_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_stratos_vector_attack_melee",
         "path": "sprites/spr_ms_pmc_stratos_vector_attack_melee/spr_ms_pmc_stratos_vector_attack_melee.yy"
       }
@@ -2111,6 +2141,12 @@
       "id": {
         "name": "spr_ms_pmc_stratos_vector_destroyed",
         "path": "sprites/spr_ms_pmc_stratos_vector_destroyed/spr_ms_pmc_stratos_vector_destroyed.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_stratos_vector_entry_flight",
+        "path": "sprites/spr_ms_pmc_stratos_vector_entry_flight/spr_ms_pmc_stratos_vector_entry_flight.yy"
       }
     },
     {
