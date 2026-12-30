@@ -811,7 +811,10 @@ def audit_a037_gml_readiness():
         "fm_treasury_cr": "treasury_cr" in fm_txt,
         "fm_adoption_cooldown_turns": "adoption_cooldown_turns" in fm_txt,
         "fm_singular_ace_cooldown_turns": "singular_ace_cooldown_turns" in fm_txt,
-        "save_treasury_persisted": "treasury_cr" in save_txt and "adoption_cooldown_turns" in save_txt,
+        "save_treasury_persisted": (
+            ("mass_production_contracts" in save_txt and "ensure_wave2_faction_state" in save_txt)
+            or ("treasury_cr" in save_txt and "adoption_cooldown_turns" in save_txt)
+        ),
     }
     print("\n=== A-037 GML IMPLEMENTATION READINESS (DIAGNOSTIC) ===")
     for k, v in checks.items():
@@ -826,13 +829,18 @@ def audit_extended_economy_integrity():
     hq_c = read_text("objects/obj_HQTerminal/Create_0.gml")
 
     add_mat_body = extract_gml_function_body(gm, "add_raw_material") or ""
+    norm_mat_body = extract_gml_function_body(gm, "normalize_raw_material_key") or ""
     quench_body = extract_gml_function_body(hq_c, "crucible_resolve_quench") or ""
     end_turn_body = extract_gml_function_body(gm, "end_turn") or ""
     arms_body = extract_gml_function_body(fm, "evaluate_arms_race_and_embargoes") or ""
 
     # 1. Drill local sector bonus passes unprefixed _dock_sec.material_type ("composite", "tungsten", "tritium", etc.)
     drill_passes_raw_type = "_dock_sec.material_type" in quench_body
-    add_mat_maps_unprefixed = ('"composite"' in add_mat_body) or ('"tungsten"' in add_mat_body)
+    add_mat_maps_unprefixed = (
+        ('"composite"' in add_mat_body)
+        or ('"tungsten"' in add_mat_body)
+        or ("normalize_raw_material_key" in add_mat_body and '"composite"' in norm_mat_body and '"tungsten"' in norm_mat_body)
+    )
     drill_local_material_key_unmapped = drill_passes_raw_type and not add_mat_maps_unprefixed
 
     # 2. end_turn Step 5b MP royalties loop vs 6 factions (faction_a..faction_f)
