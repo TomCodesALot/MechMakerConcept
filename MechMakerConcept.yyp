@@ -849,6 +849,18 @@
     },
     {
       "id": {
+        "name": "spr_cutin_jin",
+        "path": "sprites/spr_cutin_jin/spr_cutin_jin.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_cutin_kuroda",
+        "path": "sprites/spr_cutin_kuroda/spr_cutin_kuroda.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_cutin_nadia",
         "path": "sprites/spr_cutin_nadia/spr_cutin_nadia.yy"
       }
