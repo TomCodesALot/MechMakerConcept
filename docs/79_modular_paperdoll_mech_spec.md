@@ -65,3 +65,20 @@ Modeled directly on GBA *Super Robot Wars Original Generation / OG2 / R* sprite 
 1. **Modular Limb-Piece Sheets:** Rather than redrawing full-body poses from scratch, author one crisp **base body** plus **separate moving limb/thruster/weapon pieces** (arms, legs, boosters, shields, rifles/blades) so animations stay 100% proportion-locked.
 2. **Dramatic Model Close-Ups (`Cut 1` / `Cut 3` Finishers):** Long-term, high-tier Signature / Ace / X-Tier attacks should pair the modular paper-doll with **dedicated upper-body / torso-and-head close-up sprites** (dynamic 3/4 chest/shoulder/visor framing, speed-lines, energy charge glow, and dramatic recoil) — replicating the iconic GBA *SRW* close-up flair before cutting to the projectile pan and target impact.
 3. **Canvas Size vs. GBA Discipline (`160x160` Locked):** Keep the `160x160` sprite canvas (do NOT shrink down to `64x64`, which crushes AI-generated `#1C181A` linework and 6-10px joint overlap tabs on downsample); achieve the crisp GBA *SRW OG2* look through **16-24 color vintage cel palettes**, **2-tone flat shading**, and **snappy 2-4 frame timing (`8-12 FPS`)**.
+
+---
+
+## 6. Cohesive Alloy-to-Paper-Doll Visual Mapping (Lineage + Grade + Alloy Archetype)
+To make every alloy visibly shape the final Mobile Suit without visual clutter:
+1. **Torso & Head (`Layer 5 + Layer 6`) = Cosmetic Lineage x Alloy Grade (`C` vs `B` vs `A/S/X`):**
+   - **Lineage** (`Aegis Visor`, `Colossus Forge`, `Stratos Vector`) sets the family design language.
+   - **Alloy Grade** upgrades the **chassis tier** (and Forge grading should make `B/A/S` harder to earn so `C` is the common grounded baseline):
+     - **`C-Tier` (Industrial):** Grounded, stripped-down workhorse hull (flat riveted plates, basic visor, zero fins).
+     - **`B-Tier` (Mil-Spec):** Reinforced ERA armor blocks, cleaner bevels, compact comms antenna.
+     - **`A / S / X-Tier` (Hero / Apex):** Distinct special-unit silhouette (layered angular chest cowlings, high-output shoulder thruster fins, swept command crest — 100% Gate 5 IP-original).
+2. **Arms & Legs (`Layer 2, 4, 8`) = Alloy Archetype (`HEAVY` / `LIGHT` / `ENERGY` / `STANDARD`):**
+   - **Heavy / High-Density Alloys** (`Adamantine`, `Chobham`, `Actinide`) -> **Heavy Slab Arms & Stomper Legs**.
+   - **Lightweight / Vacuum Alloys** (`Aerosteel`, `Aerogel`, `Nanoweave`) -> **Slim Vernier Arms & Thruster-Vented Legs**.
+   - **Superconductor / Energy Alloys** (`Hyperion`, `Tachyon`, `Sol-Flux`) -> **Conduit-Ribbed Arms & Cooling-Fin Legs**.
+   - **Standard Alloys** (`Vanguard`, `Scrapper`) -> **Balanced Mil-Spec Arms & Legs**.
+3. **Color Finish & Weapon (`Layer 7`):** The alloy's synthesized color tints all armor layers, while researched/equipped weapons (`90mm MG`, `120mm Rifle`, `Autocannon`, `Beam Carbine`, `Heat Axe`) swap cleanly in `Layer 7` during attack cuts.
