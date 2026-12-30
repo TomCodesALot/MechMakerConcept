@@ -4183,7 +4183,7 @@ trigger_unit_destruction_fx = function(_u) {
             var _is_def_c = (!is_undefined(battle_cinematic.defender) && battle_cinematic.defender == _u);
             var _is_atk_c = (!is_undefined(battle_cinematic.attacker) && battle_cinematic.attacker == _u);
             if (_is_def_c || _is_atk_c) {
-                var _cx = _is_def_c ? 1026 : (340 + battle_cinematic.atk_dash_x);
+                var _cx = 936;
                 var _cy = 445;
                 var _c_off = [
                     { dx: 0, dy: 0, f: 0.0, sc: 1.9 },
@@ -7384,6 +7384,11 @@ battle_cinematic = {
     stage_zoom: 1.0,
     stage_focus_x: 683.0,
     stage_focus_y: 420.0,
+    duel_cut: "CUT_ATK",
+    pan_scroll_x: 0.0,
+    fast_forward_2x: false,
+    crit_chance: 0,
+    counter_crit_chance: 0,
     atk_entry_mode: "EARLY_GROUND",
     def_entry_mode: "EARLY_GROUND",
     atk_entry_x: 0.0,
@@ -7573,7 +7578,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
 
     // Trigger SRW-style Cut-In Flash strictly for Rival / Named Ace / Boss clashes (regular grunts stay portrait-free)
     if (!_is_twin_exec && is_struct(_atk)) {
-        var _is_ace_atk = (variable_struct_get(_atk, "is_pilot_ace") ?? false) || (variable_struct_get(_atk, "is_custom_ace") ?? false) || (_atk.squad_type == "SUPER_ACE");
+        var _is_ace_atk = (variable_struct_get(_atk, "is_pilot_ace") ?? false) || (variable_struct_get(_atk, "is_custom_ace") ?? false) || ((_atk[$ "will"] ?? 100) >= 130) || ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0);
         var _is_rival_atk = (variable_struct_get(_atk, "is_named_rival") ?? false) || (variable_struct_get(_atk, "is_nemesis") ?? false);
         var _is_boss_atk = (variable_struct_get(_atk, "is_boss") ?? false);
         if (_is_ace_atk || _is_rival_atk || _is_boss_atk) {
@@ -8184,15 +8189,19 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.def_recoil_x = 0;
     battle_cinematic.def_recoil_y = 0;
     battle_cinematic.def_recoil_vel = 0.0;
-    battle_cinematic.stage_zoom = 1.48;
-    battle_cinematic.stage_focus_x = 390.0;
-    battle_cinematic.stage_focus_y = 415.0;
+    battle_cinematic.stage_zoom = 1.0;
     battle_cinematic.stage_focus_x = 683.0;
     battle_cinematic.stage_focus_y = 420.0;
+    battle_cinematic.duel_cut = "CUT_ATK";
+    battle_cinematic.pan_scroll_x = 0.0;
+    battle_cinematic.fast_forward_2x = false;
+    battle_cinematic.crit_chance = clamp(_crit_chance, 0, 100);
+    battle_cinematic.counter_crit_chance = _has_counter ? 5 : 0;
+    battle_cinematic.def_dash_x = 0.0;
     battle_cinematic.atk_entry_mode = resolve_unit_entry_choreography(_atk);
     battle_cinematic.def_entry_mode = resolve_unit_entry_choreography(_def);
-    battle_cinematic.atk_entry_x = -180.0;
-    battle_cinematic.def_entry_x = 180.0;
+    battle_cinematic.atk_entry_x = -220.0;
+    battle_cinematic.def_entry_x = 0.0;
     battle_cinematic.atk_entry_y = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT" && !_is_air_atk) ? -55.0 : 0.0;
     battle_cinematic.def_entry_y = (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT" && !_is_air_def) ? -55.0 : 0.0;
     battle_cinematic.atk_entry_tilt = 0.0;
@@ -8273,10 +8282,19 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
 update_battle_cinematic = function() {
     if (!battle_cinematic.active) return;
 
-    // Fast-Forward / Skip Input Check (Space, Enter, or Click)
-    if (keyboard_check_pressed(vk_space) || keyboard_check_pressed(vk_enter) || mouse_check_button_pressed(mb_left)) {
+    // [ENTER / ESC] skips immediately; [SPACE / CLICK] toggles 2x fast-forward first, second press skips
+    if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_escape)) {
         skip_battle_cinematic();
         return;
+    }
+    if (keyboard_check_pressed(vk_space) || mouse_check_button_pressed(mb_left)) {
+        if (!(battle_cinematic[$ "fast_forward_2x"] ?? false)) {
+            battle_cinematic.fast_forward_2x = true;
+            scr_audio_play_ui("select");
+        } else {
+            skip_battle_cinematic();
+            return;
+        }
     }
 
     // Tactile Juice: Impact Hitstop Freeze (3 frames normal, 6 frames crit/kill)
@@ -8286,10 +8304,11 @@ update_battle_cinematic = function() {
     }
 
     var _spd = variable_instance_exists(id, "combat_speed") ? clamp(combat_speed, 1.0, 2.0) : 1.0;
+    var _ff_mult = (battle_cinematic[$ "fast_forward_2x"] ?? false) ? 2.0 : 1.0;
     var _is_cond = (variable_struct_exists(battle_cinematic, "is_condensed") && battle_cinematic.is_condensed);
     var _cond_wcls = variable_struct_exists(battle_cinematic, "weapon_class") ? battle_cinematic.weapon_class : "";
     var _cond_mult = _is_cond ? ((_cond_wcls == "MELEE") ? 1.4 : 2.0) : 1.0;
-    var _step_rate = _spd * _cond_mult;
+    var _step_rate = max(_spd * _cond_mult, _ff_mult * _cond_mult);
     if (!variable_instance_exists(id, "cinematic_speed_accum")) cinematic_speed_accum = 0.0;
     cinematic_speed_accum += _step_rate;
 
@@ -8433,55 +8452,23 @@ step_battle_cinematic_tick = function() {
     battle_cinematic.def_wing1_recoil_x *= 0.88;
     battle_cinematic.def_wing2_recoil_x *= 0.88;
 
-    // GBA SRW OG1 True Separate-Screen Shot-Reverse-Shot Camera (Solo Attacker -> Projectile Pan -> Solo Defender -> Counter)
-    var _target_szoom = 1.48;
-    var _target_fx = 390.0;
-    var _target_fy = 415.0;
-    var _hard_cut = (_t <= 1 || _t == 45 || _t == 69 || _t == 146 || _t == 165 || _t == 175);
+    // GBA SRW OG1 True 3-Scene Separate-Screen Cut Progression (Cut 1 Solo Attacker -> Cut 2 Pan -> Cut 3 Solo Defender -> Counter 3-Cut)
     if (_t <= 44) {
-        // Beat 1: Solo Attacker Close-Up (1.48x) on L side
-        _target_szoom = 1.48;
-        _target_fx = (battle_cinematic.weapon_class == "MELEE" && _t >= 28) ? lerp(390.0, 820.0, clamp((_t - 28) / 16.0, 0.0, 1.0)) : 390.0;
-        _target_fy = 415.0;
-    } else if (_t <= 68) {
-        // Beat 2: Fast Horizontal Pan across stage tracking projectile/dash (no stationary opponent on screen)
-        var _pan_p = clamp((_t - 44) / 24.0, 0.0, 1.0);
-        _target_szoom = 1.26;
-        _target_fx = lerp(390.0, 975.0, _pan_p);
-        _target_fy = 418.0;
+        battle_cinematic.duel_cut = "CUT_ATK";
+    } else if (_t <= 66) {
+        battle_cinematic.duel_cut = "CUT_PAN";
+        battle_cinematic.pan_scroll_x += 42.0;
     } else if (_t <= 145) {
-        // Beat 3: Solo Defender Reaction Close-Up (1.48x) on R side
-        _target_szoom = 1.48;
-        _target_fx = 975.0;
-        _target_fy = 415.0;
-    } else if (battle_cinematic.has_counter && _t <= 205) {
-        // Beat 4: Counter Reverse Shot (Solo Defender fires -> Pan -> Solo Attacker reacts)
-        if (_t <= 164) {
-            _target_szoom = 1.48;
-            _target_fx = 975.0;
-            _target_fy = 415.0;
-        } else if (_t <= 174) {
-            var _cpan_p = clamp((_t - 164) / 10.0, 0.0, 1.0);
-            _target_szoom = 1.26;
-            _target_fx = lerp(975.0, 390.0, _cpan_p);
-            _target_fy = 418.0;
-        } else {
-            _target_szoom = 1.48;
-            _target_fx = 390.0;
-            _target_fy = 415.0;
-        }
+        battle_cinematic.duel_cut = "CUT_DEF";
+    } else if (battle_cinematic.has_counter && _t <= 170) {
+        battle_cinematic.duel_cut = "CUT_CTR_ATK";
+    } else if (battle_cinematic.has_counter && _t <= 186) {
+        battle_cinematic.duel_cut = "CUT_CTR_PAN";
+        battle_cinematic.pan_scroll_x += 42.0;
+    } else if (battle_cinematic.has_counter) {
+        battle_cinematic.duel_cut = "CUT_CTR_DEF";
     } else {
-        _target_szoom = 1.48;
-        _target_fx = battle_cinematic.has_counter ? 390.0 : 975.0;
-    }
-    if (_hard_cut) {
-        battle_cinematic.stage_zoom = _target_szoom;
-        battle_cinematic.stage_focus_x = _target_fx;
-        battle_cinematic.stage_focus_y = _target_fy;
-    } else {
-        battle_cinematic.stage_zoom = lerp(battle_cinematic.stage_zoom, _target_szoom, 0.35);
-        battle_cinematic.stage_focus_x = lerp(battle_cinematic.stage_focus_x, _target_fx, 0.42);
-        battle_cinematic.stage_focus_y = lerp(battle_cinematic.stage_focus_y, _target_fy, 0.35);
+        battle_cinematic.duel_cut = "CUT_DEF";
     }
 
     var _twin_wcls = "BALLISTIC";
@@ -8495,18 +8482,18 @@ step_battle_cinematic_tick = function() {
     // --- PHASE 0: Letterbox In, Entry Choreography & Weapon Raise Windup (Frames 0 to 20) ---
     if (_t <= 20) {
         battle_cinematic.phase = 0;
-        battle_cinematic.shutter_y = min(115.0, (_t / 20.0) * 115.0);
+        battle_cinematic.shutter_y = min(115.0, (_t / 8.0) * 115.0);
         if (_t <= 14) {
             var _ep = clamp(_t / 14.0, 0.0, 1.0);
             var _ease = 1.0 - power(1.0 - _ep, 3);
-            battle_cinematic.atk_entry_x = lerp(-180.0, 0.0, _ease);
-            battle_cinematic.def_entry_x = lerp(180.0, 0.0, _ease);
+            battle_cinematic.atk_entry_x = lerp(-220.0, 0.0, _ease);
+            battle_cinematic.def_entry_x = 0.0;
             if (battle_cinematic.atk_entry_mode == "EARLY_GROUND") {
                 battle_cinematic.atk_entry_y = 0.0;
                 battle_cinematic.atk_entry_tilt = -6.0 * (1.0 - _ep);
                 if (_t mod 3 == 0) {
-                    var _adx = 340 + battle_cinematic.atk_entry_x;
-                    array_push(battle_cinematic.entry_dust_puffs, { x: _adx - 18, y: 478, vx: -1.6, vy: -0.6, r: 8.0, alpha: 0.8, life: 16, max_life: 16 });
+                    var _adx = 430 + battle_cinematic.atk_entry_x;
+                    array_push(battle_cinematic.entry_dust_puffs, { x: _adx - 24, y: 546, vx: -1.8, vy: -0.7, r: 10.0, alpha: 0.8, life: 16, max_life: 16 });
                 }
             } else {
                 battle_cinematic.atk_entry_y = battle_cinematic.is_air_atk ? 0.0 : lerp(-55.0, 0.0, _ease);
@@ -8514,14 +8501,10 @@ step_battle_cinematic_tick = function() {
             }
             if (battle_cinematic.def_entry_mode == "EARLY_GROUND") {
                 battle_cinematic.def_entry_y = 0.0;
-                battle_cinematic.def_entry_tilt = 6.0 * (1.0 - _ep);
-                if (_t mod 3 == 0) {
-                    var _ddx = 1026 + battle_cinematic.def_entry_x;
-                    array_push(battle_cinematic.entry_dust_puffs, { x: _ddx + 18, y: 478, vx: 1.6, vy: -0.6, r: 8.0, alpha: 0.8, life: 16, max_life: 16 });
-                }
+                battle_cinematic.def_entry_tilt = 0.0;
             } else {
-                battle_cinematic.def_entry_y = battle_cinematic.is_air_def ? 0.0 : lerp(-55.0, 0.0, _ease);
-                battle_cinematic.def_entry_tilt = 4.0 * (1.0 - _ep);
+                battle_cinematic.def_entry_y = 0.0;
+                battle_cinematic.def_entry_tilt = 0.0;
             }
         }
         if (_t == 14 && !battle_cinematic.atk_entry_done) {
@@ -8539,11 +8522,6 @@ step_battle_cinematic_tick = function() {
             } else {
                 scr_audio_play_sfx(snd_mech_boost, 0.78, 0.05);
             }
-            if (battle_cinematic.def_entry_mode == "EARLY_GROUND") {
-                scr_audio_play_sfx(snd_mech_step, 0.70, 0.06);
-            } else {
-                scr_audio_play_sfx(snd_mech_boost, 0.65, 0.06);
-            }
         }
         if (_t == 15) {
             battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : ((battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire");
@@ -8557,17 +8535,17 @@ step_battle_cinematic_tick = function() {
         return;
     }
 
-    // --- PHASE 1: Attacker Salvo Initiation (Frames 21 to 65) ---
-    if (_t > 20 && _t <= 65) {
-        battle_cinematic.phase = 1;
+    // --- PHASE 1: Cut 1 Solo Attacker Salvo / Boost-Off & Cut 2 Transit Pan (Frames 21 to 66) ---
+    if (_t > 20 && _t <= 66) {
+        battle_cinematic.phase = (_t <= 44) ? 1 : 2;
         battle_cinematic.shutter_y = 115.0;
 
-        // Frame 21: Frame 1 Muzzle Blast & Projectile Launch (after Frame 0 raise/aim windup)
+        // Frame 21: Solo Attacker (Left 430, 548 @ 2.15x) Muzzle Blast & Projectile Launch
         if (_t == 21) {
-            battle_cinematic.atk_recoil_x = -12;
-            battle_cinematic.atk_recoil_vel = -10.5;
+            battle_cinematic.atk_recoil_x = -14;
+            battle_cinematic.atk_recoil_vel = -11.0;
             battle_cinematic.atk_recoil_y = -4;
-            battle_cinematic.speedlines_alpha = battle_cinematic.is_ace_signature ? 0.90 : 0.65;
+            battle_cinematic.speedlines_alpha = battle_cinematic.is_ace_signature ? 0.92 : 0.72;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
 
             if (!(battle_cinematic.attacker[$ "pilot_is_player"] ?? false)) {
@@ -8582,31 +8560,28 @@ step_battle_cinematic_tick = function() {
                 }
             }
 
-            // Eject Spent Shell Casing & Resolve Exact Barrel Socket (matching draw_battle_cinematic_stage)
-            var _atk_sy_off = (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-            var _def_sy_off = (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-            var _bm_sock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480 + _atk_sy_off, 1.30, 1);
+            var _atk_sy_off = (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _bm_sock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 430, 548 + _atk_sy_off, 2.15, 1);
             if (battle_cinematic.weapon_class == "BALLISTIC") {
                 array_push(battle_cinematic.casings, {
-                    x: _bm_sock.eject_x, y: _bm_sock.eject_y, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
-                    floor_y: 482 + _atk_sy_off, angle: irandom(360), spin: random_range(-18, 18), life: 36
+                    x: _bm_sock.eject_x, y: _bm_sock.eject_y, vx: random_range(-2.6, -1.2), vy: random_range(-4.5, -2.2),
+                    floor_y: 550 + _atk_sy_off, angle: irandom(360), spin: random_range(-18, 18), life: 24
                 });
             }
 
-            // Spawn Projectile / Energy Beam / Missile Salvo + Barrel-Aligned Muzzle Flash (J4)
             if (battle_cinematic.weapon_class != "MELEE") {
-                battle_cinematic.muzzle_flash_timer = 7;
+                battle_cinematic.muzzle_flash_timer = 8;
                 battle_cinematic.muzzle_x = _bm_sock.muzzle_x;
                 battle_cinematic.muzzle_y = _bm_sock.muzzle_y;
                 battle_cinematic.muzzle_col = (battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(80, 240, 255) : ((battle_cinematic.weapon_class == "ORDNANCE") ? make_color_rgb(255, 165, 65) : make_color_rgb(255, 235, 120));
                 array_push(battle_cinematic.particles, {
                     sprite: spr_fx_spark, x: _bm_sock.muzzle_x, y: _bm_sock.muzzle_y,
-                    frame: 0.0, speed: 0.45, scale: 1.5, alpha: 1.0
+                    frame: 0.0, speed: 0.45, scale: 1.9, alpha: 1.0
                 });
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.weapon.proj_type,
-                    x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: 1010, y2: 465 + _def_sy_off,
-                    cur_x: _bm_sock.muzzle_x, cur_y: _bm_sock.muzzle_y, t: 0.0, speed: (battle_cinematic.weapon_class == "ENERGY" ? 0.065 : 0.038),
+                    x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: 1440, y2: _bm_sock.muzzle_y - 12,
+                    cur_x: _bm_sock.muzzle_x, cur_y: _bm_sock.muzzle_y, t: 0.0, speed: (battle_cinematic.weapon_class == "ENERGY" ? 0.11 : 0.085),
                     trail: battle_cinematic.weapon.proj_type
                 });
             }
@@ -8616,162 +8591,134 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.twin_recoil_x = -14;
                 battle_cinematic.twin_recoil_y = -3;
                 scr_audio_play_weapon(battle_cinematic.twin_weapon.short_name);
-                var _tw_sock = scr_get_mech_barrel_socket(battle_cinematic.twin_wingman, 215, 432 + _atk_sy_off, 1.18, 1);
+                var _tw_sock = scr_get_mech_barrel_socket(battle_cinematic.twin_wingman, 265, 494 + _atk_sy_off, 1.85, 1);
                 if (_twin_wcls != "MELEE") {
-                    battle_cinematic.twin_muzzle_flash_timer = 7;
+                    battle_cinematic.twin_muzzle_flash_timer = 8;
                     battle_cinematic.twin_muzzle_x = _tw_sock.muzzle_x;
                     battle_cinematic.twin_muzzle_y = _tw_sock.muzzle_y;
                     battle_cinematic.twin_muzzle_col = (_twin_wcls == "ENERGY") ? make_color_rgb(80, 240, 255) : ((_twin_wcls == "ORDNANCE") ? make_color_rgb(255, 165, 65) : make_color_rgb(255, 235, 120));
                     array_push(battle_cinematic.particles, {
                         sprite: spr_fx_spark, x: _tw_sock.muzzle_x, y: _tw_sock.muzzle_y,
-                        frame: 0.0, speed: 0.45, scale: 1.4, alpha: 1.0
+                        frame: 0.0, speed: 0.45, scale: 1.7, alpha: 1.0
                     });
                     array_push(battle_cinematic.projectiles, {
                         type: battle_cinematic.twin_weapon.proj_type,
-                        x1: _tw_sock.muzzle_x, y1: _tw_sock.muzzle_y, x2: 1010, y2: 445 + _def_sy_off,
-                        cur_x: _tw_sock.muzzle_x, cur_y: _tw_sock.muzzle_y, t: 0.0, speed: (_twin_wcls == "ENERGY" ? 0.065 : 0.038),
+                        x1: _tw_sock.muzzle_x, y1: _tw_sock.muzzle_y, x2: 1440, y2: _tw_sock.muzzle_y - 10,
+                        cur_x: _tw_sock.muzzle_x, cur_y: _tw_sock.muzzle_y, t: 0.0, speed: (_twin_wcls == "ENERGY" ? 0.11 : 0.085),
                         trail: battle_cinematic.twin_weapon.proj_type
                     });
                 }
             }
         }
 
-        // Twin Wingman Melee Dash Thrust
-        if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
-            if (_t >= 21 && _t <= 38) {
-                battle_cinematic.twin_dash_x = lerp(battle_cinematic.twin_dash_x, 680.0, 0.22);
-            } else if (_t == 39) {
-                battle_cinematic.melee_cleave_timer = 24;
-                battle_cinematic.melee_cleave_target = 1;
-                battle_cinematic.melee_cleave_x = 1026;
-                battle_cinematic.melee_cleave_y = 435;
-                array_push(battle_cinematic.impact_rings, {
-                    x: 1026, y: 420, radius: 12, grow: 7.0, life: 16, max_life: 16,
-                    alpha: 1.0, col: make_color_rgb(255, 220, 75), width: 4.0
-                });
-                array_push(battle_cinematic.particles, {
-                    sprite: spr_fx_spark, x: 1026, y: 420, frame: 0.0, speed: 0.40, scale: 1.8, alpha: 1.0
-                });
-            } else if (_t > 45 && _t <= 65) {
-                battle_cinematic.twin_dash_x = lerp(battle_cinematic.twin_dash_x, 0.0, 0.16);
+        // Cut 1 Melee Boost-Off-Right (Attacker launches off right edge of frame)
+        if (_t <= 44 && battle_cinematic.weapon_class == "MELEE") {
+            if (_t >= 26) {
+                battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 1180.0, 0.16);
+                battle_cinematic.speedlines_alpha = 0.90;
+                if (_t == 27) scr_audio_play_sfx(snd_mech_boost, 0.85, 0.05);
+            }
+        }
+        if (_t <= 44 && battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
+            if (_t >= 26) {
+                battle_cinematic.twin_dash_x = lerp(battle_cinematic.twin_dash_x, 1220.0, 0.16);
             }
         }
 
-        // Melee High-Speed Dash Thrust
-        if (battle_cinematic.weapon_class == "MELEE") {
-            if (_t >= 21 && _t <= 38) {
-                battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 645.0, 0.24);
-                battle_cinematic.speedlines_alpha = 0.85;
-            } else if (_t == 39) {
-                battle_cinematic.melee_cleave_timer = 24;
-                battle_cinematic.melee_cleave_target = 1;
-                battle_cinematic.melee_cleave_x = 1026;
-                battle_cinematic.melee_cleave_y = 435;
-                battle_cinematic.screen_shake = 22.0;
-                battle_cinematic.flash_alpha = 0.50;
-                battle_cinematic.hitstop_frames = 4;
-                array_push(battle_cinematic.impact_rings, {
-                    x: 1026, y: 440, radius: 14, grow: 7.5, life: 16, max_life: 16,
-                    alpha: 1.0, col: make_color_rgb(80, 245, 255), width: 4.5
-                });
-                scr_audio_play_impact("kinetic", true);
-                array_push(battle_cinematic.particles, {
-                    sprite: spr_fx_spark, x: 1026, y: 440, frame: 0.0, speed: 0.40, scale: 2.0, alpha: 1.0
-                });
-            } else if (_t > 45 && _t <= 65) {
-                battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 0.0, 0.16);
-            }
-        }
-
-        // Frame 26: Wingman 1 Synchronized Salvo (if present in Platoon)
+        // Wingman 1 & 2 Synchronized Salvo in Cut 1
         if (_t == 26 && battle_cinematic.attacker.squad_type == "PLATOON_3" && battle_cinematic.attacker.squad_members_count >= 2) {
             battle_cinematic.atk_wing1_recoil_x = -12;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
-            if (battle_cinematic.weapon_class == "BALLISTIC") {
-                array_push(battle_cinematic.casings, {
-                    x: 210, y: 420, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
-                    floor_y: 422, angle: irandom(360), spin: random_range(-18, 18), life: 36
-                });
-            }
             array_push(battle_cinematic.projectiles, {
                 type: battle_cinematic.weapon.proj_type,
-                x1: 245, y1: 410, x2: 990, y2: 450,
-                cur_x: 245, cur_y: 410, t: 0.0, speed: 0.038,
+                x1: 310, y1: 340, x2: 1440, y2: 332,
+                cur_x: 310, cur_y: 340, t: 0.0, speed: 0.09,
                 trail: battle_cinematic.weapon.proj_type
             });
         }
-
-        // Frame 31: Wingman 2 Synchronized Salvo
         if (_t == 31 && battle_cinematic.attacker.squad_type == "PLATOON_3" && battle_cinematic.attacker.squad_members_count >= 3) {
             battle_cinematic.atk_wing2_recoil_x = -12;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
-            if (battle_cinematic.weapon_class == "BALLISTIC") {
-                array_push(battle_cinematic.casings, {
-                    x: 170, y: 510, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
-                    floor_y: 525, angle: irandom(360), spin: random_range(-18, 18), life: 36
-                });
-            }
             array_push(battle_cinematic.projectiles, {
                 type: battle_cinematic.weapon.proj_type,
-                x1: 205, y1: 505, x2: 1025, y2: 480,
-                cur_x: 205, cur_y: 505, t: 0.0, speed: 0.038,
+                x1: 270, y1: 425, x2: 1440, y2: 418,
+                cur_x: 270, cur_y: 425, t: 0.0, speed: 0.09,
                 trail: battle_cinematic.weapon.proj_type
             });
         }
 
-        // Staggered Firing for 6-Unit Battlegroup Stack (skip during Twin Attack where wingman slot is used instead)
-        if (!battle_cinematic.is_twin_attack && variable_struct_exists(battle_cinematic, "attacker_stack") && array_length(battle_cinematic.attacker_stack) > 1) {
-            var _stk_atk = battle_cinematic.attacker_stack;
-            var _fire_frames = [21, 25, 29, 33, 37, 41];
-            for (var sf = 1; sf < min(6, array_length(_stk_atk)); sf++) {
-                if (_t == _fire_frames[sf] && !_stk_atk[sf].is_destroyed) {
-                    scr_audio_play_weapon(battle_cinematic.weapon.short_name);
-                    var _fx_slot = variable_struct_exists(_stk_atk[sf], "formation_slot") ? _stk_atk[sf].formation_slot : sf;
-                    var _src_x = (_fx_slot < 3) ? 310 : 160;
-                    var _src_y = 470 + ((_fx_slot % 3 == 1) ? -40 : ((_fx_slot % 3 == 2) ? 40 : 0));
-                    if (battle_cinematic.weapon_class == "BALLISTIC") {
-                        array_push(battle_cinematic.casings, {
-                            x: _src_x, y: _src_y - 60, vx: random_range(-2.2, -1.0), vy: random_range(-4.0, -2.0),
-                            floor_y: _src_y + 10, angle: irandom(360), spin: random_range(-18, 18), life: 36
-                        });
-                    }
-                    array_push(battle_cinematic.projectiles, {
-                        type: battle_cinematic.weapon.proj_type,
-                        x1: _src_x + 30, y1: _src_y - 60, x2: 1010 + irandom_range(-25, 25), y2: 465 + irandom_range(-25, 25),
-                        cur_x: _src_x + 30, cur_y: _src_y - 60, t: 0.0, speed: 0.038,
-                        trail: battle_cinematic.weapon.proj_type
-                    });
-                }
-            }
-        }
-
-        // Rapid Vulcan Multi-Bullet Stream
-        if (battle_cinematic.weapon.proj_type == "ROTARY_VULCAN" && (_t == 25 || _t == 29 || _t == 34 || _t == 39)) {
+        // Rapid Vulcan Multi-Bullet Stream in Cut 1
+        if (_t <= 44 && battle_cinematic.weapon.proj_type == "ROTARY_VULCAN" && (_t == 25 || _t == 29 || _t == 34 || _t == 39)) {
             battle_cinematic.atk_recoil_x = -8;
             scr_audio_play_weapon(battle_cinematic.weapon.short_name);
-            var _v_sy_off = (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-            var _v_def_off = (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-            var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 340, 480 + _v_sy_off, 1.30, 1);
+            var _v_sy_off = (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _bm_vsock = scr_get_mech_barrel_socket(battle_cinematic.attacker, 430, 548 + _v_sy_off, 2.15, 1);
             battle_cinematic.muzzle_flash_timer = 4;
             battle_cinematic.muzzle_x = _bm_vsock.muzzle_x;
             battle_cinematic.muzzle_y = _bm_vsock.muzzle_y;
             battle_cinematic.muzzle_col = make_color_rgb(255, 235, 130);
             array_push(battle_cinematic.projectiles, {
                 type: "ROTARY_VULCAN",
-                x1: _bm_vsock.muzzle_x, y1: _bm_vsock.muzzle_y + irandom_range(-6, 6), x2: 1010, y2: 460 + _v_def_off + irandom_range(-15, 15),
-                cur_x: _bm_vsock.muzzle_x, cur_y: _bm_vsock.muzzle_y, t: 0.0, speed: 0.065, trail: "tracer"
+                x1: _bm_vsock.muzzle_x, y1: _bm_vsock.muzzle_y + irandom_range(-6, 6), x2: 1440, y2: _bm_vsock.muzzle_y + irandom_range(-12, 12),
+                cur_x: _bm_vsock.muzzle_x, cur_y: _bm_vsock.muzzle_y, t: 0.0, speed: 0.11, trail: "tracer"
             });
         }
 
-        // Recover to idle after full 6-frame action (30 ticks @ 12 FPS); melee waits for cleave completion
+        // Cut 2 Transition (_t == 45): Clear Cut 1 debris and launch Cut 2 Projectile/Dash Pan (~0.35s)
+        if (_t == 45) {
+            battle_cinematic.projectiles = [];
+            battle_cinematic.casings = [];
+            battle_cinematic.entry_dust_puffs = [];
+            battle_cinematic.muzzle_flash_timer = 0;
+            battle_cinematic.twin_muzzle_flash_timer = 0;
+            battle_cinematic.speedlines_alpha = 0.92;
+            if (battle_cinematic.weapon_class == "MELEE") {
+                battle_cinematic.atk_dash_x = -620.0;
+                battle_cinematic.twin_dash_x = -760.0;
+                scr_audio_play_sfx(snd_mech_boost, 0.85, 0.04);
+            } else {
+                battle_cinematic.atk_anim_state = "idle";
+                if (battle_cinematic.is_twin_attack) battle_cinematic.twin_anim_state = "idle";
+                array_push(battle_cinematic.projectiles, {
+                    type: battle_cinematic.weapon.proj_type,
+                    x1: -40, y1: 386, x2: 1420, y2: 386,
+                    cur_x: -40, cur_y: 386, t: 0.0, speed: 0.055,
+                    trail: battle_cinematic.weapon.proj_type
+                });
+                if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_weapon)) {
+                    array_push(battle_cinematic.projectiles, {
+                        type: battle_cinematic.twin_weapon.proj_type,
+                        x1: -80, y1: 342, x2: 1420, y2: 342,
+                        cur_x: -80, cur_y: 342, t: 0.0, speed: 0.055,
+                        trail: battle_cinematic.twin_weapon.proj_type
+                    });
+                }
+            }
+        }
+        if (_t >= 45 && _t <= 66) {
+            battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.85);
+            if (battle_cinematic.weapon_class == "MELEE") {
+                battle_cinematic.atk_dash_x = lerp(-620.0, 1180.0, clamp((_t - 45) / 21.0, 0.0, 1.0));
+                if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
+                    battle_cinematic.twin_dash_x = lerp(-760.0, 1120.0, clamp((_t - 45) / 21.0, 0.0, 1.0));
+                }
+            } else if ((_t == 49 || _t == 54) && (battle_cinematic.weapon.proj_type == "ROTARY_VULCAN" || battle_cinematic.attacker.squad_type == "PLATOON_3")) {
+                array_push(battle_cinematic.projectiles, {
+                    type: battle_cinematic.weapon.proj_type,
+                    x1: -40, y1: 386 + ((_t == 49) ? -28 : 28), x2: 1420, y2: 386 + ((_t == 49) ? -28 : 28),
+                    cur_x: -40, cur_y: 386, t: 0.0, speed: 0.068,
+                    trail: battle_cinematic.weapon.proj_type
+                });
+            }
+        }
         if (_t == 56) {
             if (battle_cinematic.weapon_class != "MELEE") battle_cinematic.atk_anim_state = "idle";
             if (battle_cinematic.is_twin_attack && _twin_wcls != "MELEE") battle_cinematic.twin_anim_state = "idle";
         }
     }
 
-    // Bounded post-cleave melee recovery (Phase 1/2 only, preserves Phase 4 counter-attacks at _t 150..185)
-    if (_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0) {
+    // Bounded post-cleave melee recovery (Phase 1/2 only, preserves Phase 4 counter-attacks at _t 146+)
+    if (_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0 && battle_cinematic.weapon_class != "MELEE") {
         if (battle_cinematic.atk_anim_state == "melee" || battle_cinematic.atk_anim_state == "attack_ace") battle_cinematic.atk_anim_state = "idle";
         if (battle_cinematic.is_twin_attack && battle_cinematic.twin_anim_state == "melee") battle_cinematic.twin_anim_state = "idle";
     }
@@ -8781,9 +8728,9 @@ step_battle_cinematic_tick = function() {
         var _pj = battle_cinematic.projectiles[i];
         _pj.t += _pj.speed;
         _pj.cur_x = lerp(_pj.x1, _pj.x2, _pj.t);
-        
+
         if (_pj.type == "KINETIC_CANNON" || _pj.type == "MICRO_MISSILE") {
-            _pj.cur_y = lerp(_pj.y1, _pj.y2, _pj.t) - sin(_pj.t * pi) * 28.0;
+            _pj.cur_y = lerp(_pj.y1, _pj.y2, _pj.t) - sin(_pj.t * pi) * 24.0;
         } else {
             _pj.cur_y = lerp(_pj.y1, _pj.y2, _pj.t);
         }
@@ -8793,25 +8740,79 @@ step_battle_cinematic_tick = function() {
         }
     }
 
-    // --- PHASE 2: Projectile Transit & Defender Reaction (Frames 65 to 85) ---
+    // --- PHASE 2: Cut 3 Entry Setup & Defender Reaction (Frames 66 to 85) ---
     if (_t > 65) {
-        if (abs(battle_cinematic.atk_dash_x) > 0.5) {
-            battle_cinematic.atk_dash_x = (abs(battle_cinematic.atk_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.atk_dash_x, 0.0, 0.28);
-        }
-        if (abs(battle_cinematic.twin_dash_x) > 0.5) {
-            battle_cinematic.twin_dash_x = (abs(battle_cinematic.twin_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.twin_dash_x, 0.0, 0.28);
+        if (_t >= 98 || battle_cinematic.weapon_class != "MELEE") {
+            if (abs(battle_cinematic.atk_dash_x) > 0.5) {
+                battle_cinematic.atk_dash_x = (abs(battle_cinematic.atk_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.atk_dash_x, 0.0, 0.28);
+            }
+            if (abs(battle_cinematic.twin_dash_x) > 0.5) {
+                battle_cinematic.twin_dash_x = (abs(battle_cinematic.twin_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.twin_dash_x, 0.0, 0.28);
+            }
         }
     }
     if (_t > 65 && _t <= 85) {
         battle_cinematic.phase = 2;
+
+        // Cut 3 Start (_t == 67): Incoming projectile or melee dash from left onto Solo Defender (Right 936, 548)
+        if (_t == 67) {
+            battle_cinematic.projectiles = [];
+            var _c3_def_sy = (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            if (battle_cinematic.weapon_class == "MELEE") {
+                battle_cinematic.atk_dash_x = -620.0;
+                battle_cinematic.twin_dash_x = -760.0;
+            } else {
+                battle_cinematic.atk_dash_x = 0.0;
+                battle_cinematic.twin_dash_x = 0.0;
+                array_push(battle_cinematic.projectiles, {
+                    type: battle_cinematic.weapon.proj_type,
+                    x1: -60, y1: 448 + _c3_def_sy, x2: 920, y2: 454 + _c3_def_sy,
+                    cur_x: -60, cur_y: 448 + _c3_def_sy, t: 0.0, speed: 0.056,
+                    trail: battle_cinematic.weapon.proj_type
+                });
+                if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_weapon)) {
+                    array_push(battle_cinematic.projectiles, {
+                        type: battle_cinematic.twin_weapon.proj_type,
+                        x1: -110, y1: 416 + _c3_def_sy, x2: 920, y2: 430 + _c3_def_sy,
+                        cur_x: -110, cur_y: 416 + _c3_def_sy, t: 0.0, speed: 0.056,
+                        trail: battle_cinematic.twin_weapon.proj_type
+                    });
+                }
+            }
+        }
+        if (_t >= 68 && _t <= 84 && battle_cinematic.weapon_class == "MELEE") {
+            battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 310.0, 0.24);
+            if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
+                battle_cinematic.twin_dash_x = lerp(battle_cinematic.twin_dash_x, 320.0, 0.22);
+            }
+        }
+        if (_t == 85 && (battle_cinematic.weapon_class == "MELEE" || (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE"))) {
+            battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : "melee";
+            battle_cinematic.atk_anim_timer = 0;
+            battle_cinematic.melee_cleave_timer = 24;
+            battle_cinematic.melee_cleave_target = 1;
+            battle_cinematic.melee_cleave_x = 936;
+            battle_cinematic.melee_cleave_y = 450;
+            battle_cinematic.screen_shake = 22.0;
+            battle_cinematic.flash_alpha = 0.50;
+            battle_cinematic.hitstop_frames = 4;
+            array_push(battle_cinematic.impact_rings, {
+                x: 936, y: 450, radius: 16, grow: 8.5, life: 16, max_life: 16,
+                alpha: 1.0, col: make_color_rgb(80, 245, 255), width: 4.5
+            });
+            scr_audio_play_impact("kinetic", true);
+            array_push(battle_cinematic.particles, {
+                sprite: spr_fx_spark, x: 936, y: 450, frame: 0.0, speed: 0.40, scale: 2.2, alpha: 1.0
+            });
+        }
 
         // Defender Reaction Beat: Guard Brace / Evasive Thruster Dodge
         if (_t == 72) {
             if (!battle_cinematic.is_hit) {
                 battle_cinematic.def_anim_state = "evade";
                 battle_cinematic.def_anim_timer = 0;
-                battle_cinematic.def_recoil_x = 28;
-                battle_cinematic.def_recoil_vel = 12.0;
+                battle_cinematic.def_recoil_x = 34;
+                battle_cinematic.def_recoil_vel = 13.0;
                 battle_cinematic.evade_ghost_timer = 22;
                 battle_cinematic.speedlines_alpha = 0.45;
                 battle_cinematic.def_expr = "EVADED";
@@ -8825,8 +8826,8 @@ step_battle_cinematic_tick = function() {
                 scr_audio_play_sfx(snd_mech_boost, 1.0, 0.05);
                 array_push(battle_cinematic.popups, {
                     text: "EVADED // +5 WILL",
-                    x: 1026, y: 430, color: make_color_rgb(80, 240, 255),
-                    scale: 1.1, alpha: 1.0, timer: 50
+                    x: 936, y: 410, color: make_color_rgb(80, 240, 255),
+                    scale: 1.15, alpha: 1.0, timer: 50
                 });
             } else if ((battle_cinematic[$ "is_ricochet"] ?? false) || (is_struct(battle_cinematic.defender) && (battle_cinematic.defender[$ "braced"] ?? false))) {
                 battle_cinematic.def_anim_state = "guard";
@@ -8851,19 +8852,19 @@ step_battle_cinematic_tick = function() {
             var _def_braced = (is_struct(_def) && (_def[$ "braced"] ?? false));
 
             if (battle_cinematic.is_hit && (battle_cinematic[$ "is_ricochet"] ?? false)) {
-                // CLANG! Armor Ricochet -- Guard pose + angled ricochet tracers & metallic deflection spark streaks (35-65 deg upward/backward)!
+                // CLANG! Armor Ricochet -- Guard pose + angled ricochet tracers & metallic deflection spark streaks!
                 battle_cinematic.screen_shake = 6.0;
-                battle_cinematic.def_recoil_x = 6;
+                battle_cinematic.def_recoil_x = 8;
                 battle_cinematic.hitstop_frames = 4;
                 battle_cinematic.def_anim_state = "guard";
                 battle_cinematic.def_anim_timer = 0;
                 if (is_struct(_def)) _def.anim_state = "guard";
 
-                var _ric_sy_off = (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-                var _ric_x = 996;
-                var _ric_y = 434 + _ric_sy_off;
+                var _ric_sy_off = (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+                var _ric_x = 890;
+                var _ric_y = 450 + _ric_sy_off;
                 array_push(battle_cinematic.impact_rings, {
-                    x: _ric_x, y: _ric_y, radius: 10, grow: 5.5, life: 14, max_life: 14,
+                    x: _ric_x, y: _ric_y, radius: 12, grow: 6.5, life: 14, max_life: 14,
                     alpha: 1.0, col: make_color_rgb(100, 245, 255), width: 3.5
                 });
                 scr_audio_play_sfx(snd_impact_armor, 1.0, 0.08);
@@ -8887,7 +8888,7 @@ step_battle_cinematic_tick = function() {
                         sprite: -1, is_streak: true, no_gravity: true,
                         x: _ric_x + irandom_range(-4, 4), y: _ric_y + irandom_range(-8, 8),
                         vx: lengthdir_x(_s_spd, _s_ang), vy: lengthdir_y(_s_spd, _s_ang),
-                        len: random_range(16, 30),
+                        len: random_range(18, 32),
                         col: ((_rsk % 3) == 0) ? c_white : (((_rsk % 2) == 0) ? make_color_rgb(255, 225, 110) : make_color_rgb(100, 245, 255)),
                         frame: 0.0, speed: 0.0, scale: 1.0, alpha: 1.0,
                         life: irandom_range(10, 16), max_life: 16
@@ -8895,7 +8896,7 @@ step_battle_cinematic_tick = function() {
                 }
                 array_push(battle_cinematic.popups, {
                     text: "* ARMOR RICOCHET! 0 DMG! *",
-                    x: 1026, y: 410, color: make_color_rgb(100, 240, 255),
+                    x: 936, y: 410, color: make_color_rgb(100, 240, 255),
                     scale: 1.30, alpha: 1.0, timer: 68
                 });
                 var _rx_hex = iso_to_screen_x(_def.grid_c, _def.grid_r, _def.elev, cam_x, cam_y, zoom);
@@ -8914,8 +8915,8 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.def_anim_timer = 0;
                 if (is_struct(_def)) _def.anim_state = _def_braced ? "guard" : "hit";
                 battle_cinematic.def_expr = _def_braced ? "DEFENDING" : "TAKING_HIT";
-                battle_cinematic.def_recoil_x = _def_braced ? 10 : 22;
-                battle_cinematic.def_recoil_vel = _def_braced ? 7.5 : 14.5;
+                battle_cinematic.def_recoil_x = _def_braced ? 12 : 26;
+                battle_cinematic.def_recoil_vel = _def_braced ? 8.0 : 15.0;
                 battle_cinematic.def_recoil_y = _def_braced ? -2 : -7;
                 battle_cinematic.limb_flash_part = _part;
                 battle_cinematic.limb_flash_timer = 24;
@@ -8926,11 +8927,11 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.72);
                 var _imp_col = (_is_kill_hit || battle_cinematic.is_crushing) ? make_color_rgb(255, 230, 80) : ((battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(80, 240, 255) : make_color_rgb(255, 145, 65));
                 array_push(battle_cinematic.impact_rings, {
-                    x: 1026, y: 445, radius: 16, grow: (_is_kill_hit ? 9.5 : 6.8), life: 18, max_life: 18,
+                    x: 936, y: 450, radius: 18, grow: (_is_kill_hit ? 10.5 : 7.5), life: 18, max_life: 18,
                     alpha: 1.0, col: _imp_col, width: (_is_kill_hit ? 5.5 : 3.5)
                 });
                 array_push(battle_cinematic.impact_rings, {
-                    x: 1026, y: 445, radius: 6, grow: 4.0, life: 12, max_life: 12,
+                    x: 936, y: 450, radius: 8, grow: 4.5, life: 12, max_life: 12,
                     alpha: 1.0, col: c_white, width: 2.5
                 });
 
@@ -8940,17 +8941,17 @@ step_battle_cinematic_tick = function() {
                 var _b_note = (variable_struct_exists(_def, "braced") && _def.braced) ? " [BRACED -40%]" : "";
                 array_push(battle_cinematic.popups, {
                     text: "-" + string(_dmg) + " DMG [" + _wcls + "]" + _b_note,
-                    x: 1026, y: 422, color: _dtag_col,
+                    x: 936, y: 422, color: _dtag_col,
                     scale: 1.15, alpha: 1.0, timer: 55
                 });
                 if (battle_cinematic.is_twin_attack) {
                     array_push(battle_cinematic.impact_rings, {
-                        x: 1026, y: 445, radius: 10, grow: 8.2, life: 20, max_life: 20,
+                        x: 936, y: 450, radius: 12, grow: 8.8, life: 20, max_life: 20,
                         alpha: 1.0, col: make_color_rgb(255, 220, 75), width: 4.5
                     });
                     array_push(battle_cinematic.popups, {
                         text: "TWIN COMBO! 1.65x",
-                        x: 1026, y: 366, color: make_color_rgb(255, 220, 75),
+                        x: 936, y: 366, color: make_color_rgb(255, 220, 75),
                         scale: 1.25, alpha: 1.0, timer: 62
                     });
                 }
@@ -8965,7 +8966,7 @@ step_battle_cinematic_tick = function() {
                     battle_cinematic.mitigated_dmg = _dmg;
                     array_push(battle_cinematic.popups, {
                         text: "[PHASE BARRIER -" + string(_absorbed) + "]",
-                        x: 1026, y: 368, color: make_color_rgb(80, 220, 255),
+                        x: 936, y: 368, color: make_color_rgb(80, 220, 255),
                         scale: 1.15, alpha: 1.0, timer: 60
                     });
                     add_log("[BARRIER ABSORB] Ouroboros Prime Phase Barrier absorbed " + string(_absorbed) + " damage! (" + string(_def.barrier_cur) + " remaining)");
@@ -8999,7 +9000,7 @@ step_battle_cinematic_tick = function() {
                     add_log("[STACK SPLASH] Salvo splashed " + string(_spl_hits) + " stacked unit(s) for -" + string(_spl_dmg) + " HULL each" + (_spl_kills > 0 ? (" (" + string(_spl_kills) + " DESTROYED!)") : "!") );
                     array_push(battle_cinematic.popups, {
                         text: "SPLASH x" + string(_spl_hits) + " (-" + string(_spl_dmg) + ")",
-                        x: 1026, y: 394, color: make_color_rgb(255, 200, 75),
+                        x: 936, y: 394, color: make_color_rgb(255, 200, 75),
                         scale: 1.05, alpha: 1.0, timer: 55
                     });
                 }
@@ -9020,35 +9021,34 @@ step_battle_cinematic_tick = function() {
                     if (!(_def[$ "pilot_is_player"] ?? false)) {
                         battle_cinematic.def_radio_bark = "Warning! " + string_upper(_limb.name) + " destroyed!";
                     }
-                    
-                    // Burst of socket explosions & sparks (clean VFX; never spawn spr_ms_* chassis sprites as debris!)
+
+                    // Burst of socket explosions & sparks
                     array_push(battle_cinematic.particles, {
-                        sprite: spr_fx_explosion, x: 1026 + irandom_range(-12, 12), y: 448 + irandom_range(-14, 14),
-                        frame: 0.0, speed: 0.32, scale: 1.45, alpha: 1.0
+                        sprite: spr_fx_explosion, x: 936 + irandom_range(-16, 16), y: 455 + irandom_range(-16, 16),
+                        frame: 0.0, speed: 0.32, scale: 1.85, alpha: 1.0
                     });
                     array_push(battle_cinematic.particles, {
-                        sprite: spr_fx_explosion, x: 1026 + irandom_range(-24, 24), y: 432 + irandom_range(-18, 12),
-                        frame: -1.0, speed: 0.30, scale: 1.25, alpha: 1.0
+                        sprite: spr_fx_explosion, x: 936 + irandom_range(-28, 28), y: 432 + irandom_range(-20, 14),
+                        frame: -1.0, speed: 0.30, scale: 1.55, alpha: 1.0
                     });
 
                     // Burst of socket sparks
                     for (var sk = 0; sk < 3; sk++) {
                         array_push(battle_cinematic.particles, {
-                            sprite: spr_fx_spark, x: 1026 + irandom_range(-15, 15), y: 450 + irandom_range(-20, 20),
-                            frame: 0.0, speed: 0.35, scale: 1.6, alpha: 1.0
+                            sprite: spr_fx_spark, x: 936 + irandom_range(-18, 18), y: 455 + irandom_range(-22, 22),
+                            frame: 0.0, speed: 0.35, scale: 1.9, alpha: 1.0
                         });
                     }
 
                     array_push(battle_cinematic.popups, {
                         text: "[HULL DESTROYED!]",
-                        x: 1026, y: 338, color: make_color_rgb(255, 60, 60),
+                        x: 936, y: 338, color: make_color_rgb(255, 60, 60),
                         scale: 1.25, alpha: 1.0, timer: 70
                     });
 
                     // Catastrophic Kill Check
                     if (_part == "torso") {
                         trigger_unit_destruction_fx(_def);
-                        // SRW Pilot Will Surge (+10 Will on Kill!)
                         if (is_struct(_atk)) {
                             var _prev_w = variable_struct_get(_atk, "will") ?? 100;
                             _atk.will = clamp(_prev_w + 10, 50, 150);
@@ -9057,19 +9057,16 @@ step_battle_cinematic_tick = function() {
                             }
                         }
                         add_log("[CATASTROPHIC KILL] " + _def.callsign + " REACTOR BREACH! Unit neutralized.");
-                        // Shocked Observer Intercom on First Trial Kill!
                         var _is_tr_k = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
                         if (_is_tr_k && _atk.team == "ALLIED" && !trial_bark_kill) {
                             trial_bark_kill = true;
                             scr_vn_trigger_combat_intercom("DIR. KURODA [ZAIBATSU OBSERVER]", spr_portrait_kuroda, "Unbelievable! One salvo vaporized the target wing... Every conventional tank in our fleet is now obsolete. Prepare a blank check!", 230, make_color_rgb(205, 155, 255));
                         }
 
-                        // 1. Tactical Battlefield Wreckage Cover (+20% cover on tile, 220 HP)
                         grid_cover[_def.grid_c][_def.grid_r] = 2;
                         grid_cover_hp[_def.grid_c][_def.grid_r] = 220;
                         add_log("[FIELD WRECKAGE] Smoldering chassis created tactical cover on tile (" + string(_def.grid_c) + ", " + string(_def.grid_r) + ")");
 
-                        // 2. Pilot Ejection Survival Roll, Psychological Trauma & Battlefield POW Capture (Doc 51 + Wave 2 Pass L/N)
                         var _ej_roll = irandom_range(1, 100);
                         if (variable_struct_exists(_atk, "kills")) _atk.kills++; else _atk.kills = 1;
 
@@ -9081,7 +9078,6 @@ step_battle_cinematic_tick = function() {
                                 add_log("[RANK UP!] " + _atk.pilot_name + " promoted to " + string_upper(_xp_res_u.new_rank) + "!");
                             }
                         }
-                        // Milestone 56: Ace Predator Kill Count Milestone (5+ Kills)
                         if (_atk.team == "ALLIED" && instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager.facilities, "roster_pilots")) {
                             for (var ap = 0; ap < array_length(obj_GameManager.facilities.roster_pilots); ap++) {
                                 var _aplt = obj_GameManager.facilities.roster_pilots[ap];
@@ -9137,7 +9133,6 @@ step_battle_cinematic_tick = function() {
                             else add_log("[KIA] Catastrophic cockpit breach; pilot lost in action.");
                         }
 
-                        // 3. Nemesis Incarceration & Named Rival Scarred Retreat / Grudge Escalation
                         if (variable_struct_get(_def, "is_named_rival") ?? false) {
                             var _atk_pid_rv = variable_struct_get(_atk, "character_id") ?? (variable_struct_get(_atk, "id") ?? "");
                             var _atk_pnm_rv = variable_struct_get(_atk, "pilot_name") ?? _atk.callsign;
@@ -9173,7 +9168,6 @@ step_battle_cinematic_tick = function() {
                             scr_research_award_salvage_intel("WEAPONS", 25);
                         }
 
-                        // 3b. Pillar 1 + Pass N SCARCITY_PROTOCOL + Pass M TOTAL_LIQUIDATION: Battlefield Salvage -> Raw Scrap & Foreign Chassis Reverse-Engineering
                         if (_def.team == "HOSTILE" && instance_exists(obj_GameManager)) {
                             var _scarcity_pk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
                             var _liq_pk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
@@ -9191,7 +9185,6 @@ step_battle_cinematic_tick = function() {
                             }
                         }
 
-                        // 4. Boss Defeat & Victory Path 4 Trigger (Goal G)
                         if (variable_struct_exists(_def, "is_boss") && _def.is_boss && ((variable_instance_exists(id, "is_crisis_boss_battle") && is_crisis_boss_battle) || _def.id == "BOSS_OUROBOROS")) {
                             crisis_defeated = true;
                             if (instance_exists(obj_GameManager)) {
@@ -9209,70 +9202,129 @@ step_battle_cinematic_tick = function() {
 
                 // Explosions on Defender Lead
                 array_push(battle_cinematic.particles, {
-                    sprite: spr_fx_explosion, x: 1026 + irandom_range(-15, 15), y: 465 + irandom_range(-20, 20),
-                    frame: 0.0, speed: 0.35, scale: 1.6, alpha: 1.0
+                    sprite: spr_fx_explosion, x: 936 + irandom_range(-16, 16), y: 455 + irandom_range(-20, 20),
+                    frame: 0.0, speed: 0.35, scale: 1.95, alpha: 1.0
                 });
 
                 // Damage Popup
                 array_push(battle_cinematic.popups, {
                     text: "-" + string(_dmg) + (battle_cinematic.is_crushing ? " CRIT!" : " HULL"),
-                    x: 1026, y: 452, color: battle_cinematic.is_crushing ? make_color_rgb(255, 220, 50) : make_color_rgb(255, 120, 80),
+                    x: 936, y: 452, color: battle_cinematic.is_crushing ? make_color_rgb(255, 220, 50) : make_color_rgb(255, 120, 80),
                     scale: battle_cinematic.is_crushing ? 1.35 : 1.15, alpha: 1.0, timer: 65
                 });
             }
         }
     }
 
-    // --- PHASE 4: Counter-Attack Salvo (Frames 145 to 205) ---
-    if (_t > 145 && _t <= 205) {
+    // --- PHASE 4: Counter-Attack Salvo (Reverse 3-Cut Sequence: Frames 145 to 225) ---
+    if (battle_cinematic.has_counter && _t > 145 && _t <= 225) {
         battle_cinematic.phase = 4;
+        var _is_cnt_melee = (battle_cinematic.counter_weapon_class == "MELEE" || battle_cinematic.weapon_class == "MELEE");
 
-        if (battle_cinematic.has_counter && _t == 150 && !battle_cinematic.applied_counter) {
+        if (_t == 146) {
+            battle_cinematic.projectiles = [];
+            battle_cinematic.casings = [];
+            battle_cinematic.def_anim_state = "idle";
+            battle_cinematic.def_anim_timer = 0;
+            battle_cinematic.def_recoil_x = 0.0;
+            battle_cinematic.def_dash_x = 0.0;
+            battle_cinematic.atk_anim_state = "idle";
+            battle_cinematic.atk_recoil_x = 0.0;
+        }
+
+        // Counter Cut 1 (_t == 150): Counter Attacker on LEFT (430, 548 @ 2.15x, facing RIGHT) fires/charges
+        if (_t == 150 && !battle_cinematic.applied_counter) {
             battle_cinematic.applied_counter = true;
             battle_cinematic.def_anim_timer = 0;
-            var _is_cnt_melee = (battle_cinematic.counter_weapon_class == "MELEE" || battle_cinematic.weapon_class == "MELEE");
             if (_is_cnt_melee) {
                 battle_cinematic.def_anim_state = "melee";
                 scr_audio_play_weapon("blade");
             } else {
                 battle_cinematic.def_anim_state = "fire";
-                battle_cinematic.def_recoil_x = 16;
+                battle_cinematic.def_recoil_x = -14;
                 scr_audio_play_weapon(battle_cinematic.counter_weapon.short_name);
 
-                // Spawn Counter Projectile & Barrel-Aligned Muzzle Flash towards Attacker (matching draw_battle_cinematic_stage)
-                var _c_def_sy = 480 + (battle_cinematic.is_air_def ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-                var _c_atk_sy = 430 + (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-                var _def_sock = scr_get_mech_barrel_socket(battle_cinematic.defender, 1026, _c_def_sy, 1.30, -1);
+                var _c_def_sy = (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+                var _def_sock = scr_get_mech_barrel_socket(battle_cinematic.defender, 430, 548 + _c_def_sy, 2.15, 1);
+                battle_cinematic.muzzle_flash_timer = 7;
+                battle_cinematic.muzzle_x = _def_sock.muzzle_x;
+                battle_cinematic.muzzle_y = _def_sock.muzzle_y;
+                battle_cinematic.muzzle_col = (battle_cinematic.counter_weapon_class == "ENERGY") ? make_color_rgb(80, 240, 255) : make_color_rgb(255, 220, 110);
                 array_push(battle_cinematic.particles, {
                     sprite: spr_fx_spark, x: _def_sock.muzzle_x, y: _def_sock.muzzle_y,
-                    frame: 0.0, speed: 0.45, scale: 1.4, alpha: 1.0
+                    frame: 0.0, speed: 0.45, scale: 1.8, alpha: 1.0
                 });
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.counter_weapon.proj_type,
-                    x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 350, y2: _c_atk_sy,
-                    cur_x: _def_sock.muzzle_x, cur_y: _def_sock.muzzle_y, t: 0.0, speed: 0.045,
+                    x1: _def_sock.muzzle_x, y1: _def_sock.muzzle_y, x2: 1440, y2: _def_sock.muzzle_y - 10,
+                    cur_x: _def_sock.muzzle_x, cur_y: _def_sock.muzzle_y, t: 0.0, speed: 0.09,
                     trail: battle_cinematic.counter_weapon.proj_type
                 });
             }
         }
+        if (_t >= 154 && _t <= 170 && _is_cnt_melee) {
+            battle_cinematic.def_dash_x = lerp(battle_cinematic.def_dash_x, 1180.0, 0.18);
+            battle_cinematic.speedlines_alpha = 0.85;
+        }
 
-        // Melee Counter Impact (no dash/charge needed -- defender retaliates in place)
-        if (battle_cinematic.has_counter && (battle_cinematic.counter_weapon_class == "MELEE" || battle_cinematic.weapon_class == "MELEE")) {
-            if (_t == 169) {
-                battle_cinematic.melee_cleave_timer = 24;
-                battle_cinematic.melee_cleave_target = 0;
-                battle_cinematic.melee_cleave_x = 340 + battle_cinematic.atk_dash_x;
-                battle_cinematic.melee_cleave_y = 435;
-                battle_cinematic.screen_shake = 18.0;
-                scr_audio_play_impact("kinetic", true);
+        // Counter Cut 2 (_t == 171..186): Counter Projectile / Dash Pan
+        if (_t == 171) {
+            battle_cinematic.projectiles = [];
+            battle_cinematic.muzzle_flash_timer = 0;
+            battle_cinematic.speedlines_alpha = 0.90;
+            if (_is_cnt_melee) {
+                battle_cinematic.def_dash_x = -620.0;
+                scr_audio_play_sfx(snd_mech_boost, 0.85, 0.04);
+            } else {
+                battle_cinematic.def_anim_state = "idle";
+                array_push(battle_cinematic.projectiles, {
+                    type: battle_cinematic.counter_weapon.proj_type,
+                    x1: -40, y1: 386, x2: 1420, y2: 386,
+                    cur_x: -40, cur_y: 386, t: 0.0, speed: 0.072,
+                    trail: battle_cinematic.counter_weapon.proj_type
+                });
             }
         }
-        if (_t == 185 && battle_cinematic.def_anim_state != "idle") {
+        if (_t >= 171 && _t <= 186) {
+            battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.85);
+            if (_is_cnt_melee) {
+                battle_cinematic.def_dash_x = lerp(-620.0, 1180.0, clamp((_t - 171) / 15.0, 0.0, 1.0));
+            }
+        }
+
+        // Counter Cut 3 (_t == 187..225): Counter Defender (_atk) on RIGHT (936, 548 @ 2.15x, facing LEFT)
+        if (_t == 187) {
+            battle_cinematic.projectiles = [];
+            var _c3_atk_sy = (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            if (_is_cnt_melee) {
+                battle_cinematic.def_dash_x = -620.0;
+            } else {
+                battle_cinematic.def_dash_x = 0.0;
+                array_push(battle_cinematic.projectiles, {
+                    type: battle_cinematic.counter_weapon.proj_type,
+                    x1: -60, y1: 448 + _c3_atk_sy, x2: 920, y2: 454 + _c3_atk_sy,
+                    cur_x: -60, cur_y: 448 + _c3_atk_sy, t: 0.0, speed: 0.125,
+                    trail: battle_cinematic.counter_weapon.proj_type
+                });
+            }
+        }
+        if (_t >= 188 && _t <= 194 && _is_cnt_melee) {
+            battle_cinematic.def_dash_x = lerp(battle_cinematic.def_dash_x, 310.0, 0.32);
+        }
+        if (_is_cnt_melee && _t == 194) {
+            battle_cinematic.melee_cleave_timer = 24;
+            battle_cinematic.melee_cleave_target = 0;
+            battle_cinematic.melee_cleave_x = 936;
+            battle_cinematic.melee_cleave_y = 450;
+            battle_cinematic.screen_shake = 18.0;
+            scr_audio_play_impact("kinetic", true);
+        }
+        if (_t == 212 && battle_cinematic.def_anim_state != "idle") {
             battle_cinematic.def_anim_state = "idle";
         }
 
-        // Counter Impact at frame 175
-        if (battle_cinematic.has_counter && _t == 175) {
+        // Counter Impact at frame 195
+        if (_t == 195) {
             var _atk = battle_cinematic.attacker;
             var _atk_braced = (is_struct(_atk) && (_atk[$ "braced"] ?? false));
             if (battle_cinematic.counter_is_hit) {
@@ -9280,8 +9332,8 @@ step_battle_cinematic_tick = function() {
                 battle_cinematic.atk_anim_timer = 0;
                 if (is_struct(_atk)) _atk.anim_state = _atk_braced ? "guard" : "hit";
                 battle_cinematic.atk_expr = _atk_braced ? "DEFENDING" : "TAKING_HIT";
-                battle_cinematic.atk_recoil_x = _atk_braced ? -7 : -14;
-                battle_cinematic.atk_recoil_vel = _atk_braced ? -5.0 : -10.0;
+                battle_cinematic.atk_recoil_x = _atk_braced ? 10 : 22;
+                battle_cinematic.atk_recoil_vel = _atk_braced ? 7.0 : 13.0;
                 battle_cinematic.screen_shake = settings_screen_shake ? (_atk_braced ? 7.0 : 12.0) : 0.0;
                 battle_cinematic.hitstop_frames = _atk_braced ? 3 : 4;
                 battle_cinematic.hit_flash_atk = 4;
@@ -9305,35 +9357,35 @@ step_battle_cinematic_tick = function() {
                     }
                 }
 
-                var _hit_atk_x = 340 + battle_cinematic.atk_dash_x;
                 array_push(battle_cinematic.particles, {
-                    sprite: spr_fx_explosion, x: _hit_atk_x + irandom_range(-15, 15), y: 465 + irandom_range(-20, 20),
-                    frame: 0.0, speed: 0.35, scale: 1.4, alpha: 1.0
+                    sprite: spr_fx_explosion, x: 936 + irandom_range(-16, 16), y: 455 + irandom_range(-20, 20),
+                    frame: 0.0, speed: 0.35, scale: 1.85, alpha: 1.0
                 });
                 array_push(battle_cinematic.popups, {
                     text: "[COUNTER] -" + string(_cdmg) + " HULL",
-                    x: _hit_atk_x, y: 435, color: make_color_rgb(255, 120, 80),
-                    scale: 1.1, alpha: 1.0, timer: 55
+                    x: 936, y: 422, color: make_color_rgb(255, 120, 80),
+                    scale: 1.15, alpha: 1.0, timer: 55
                 });
             } else {
                 battle_cinematic.atk_anim_state = "evade";
                 battle_cinematic.atk_anim_timer = 0;
                 battle_cinematic.atk_evade_ghost_timer = 22;
-                battle_cinematic.atk_recoil_x = -26;
-                battle_cinematic.atk_recoil_vel = -11.0;
+                battle_cinematic.atk_recoil_x = 32;
+                battle_cinematic.atk_recoil_vel = 12.0;
                 if (is_struct(_atk)) _atk.anim_state = "evade";
                 scr_audio_play_sfx(snd_mech_boost, 1.0, 0.05);
             }
         }
     }
 
-    // --- PHASE 5: Shutter Retraction & Exit to Isometric Map (Frames 205 to 230) ---
-    if (_t > 205) {
+    // --- PHASE 5: Shutter Retraction & Exit to Isometric Map ---
+    var _p5_start = battle_cinematic.has_counter ? 225 : 145;
+    if (_t > _p5_start) {
         battle_cinematic.phase = 5;
-        var _out_t = (_t - 205) / 25.0;
+        var _out_t = (_t - _p5_start) / 20.0;
         battle_cinematic.shutter_y = max(0.0, (1.0 - _out_t) * 115.0);
 
-        if (_t >= 230) {
+        if (_t >= _p5_start + 20) {
             skip_battle_cinematic();
         }
     }
@@ -9865,7 +9917,7 @@ process_flagship_siege_turn_step = function() {
     return false;
 };
 
-// 4. Draw Battle Cinematic Stage (Widescreen 2.39:1 Cutscene)
+// 4. Draw Battle Cinematic Stage (True 3-Scene GBA SRW OG1 Full-Screen Duel)
 draw_battle_cinematic_stage = function() {
     if (!battle_cinematic.active) return;
 
@@ -9881,18 +9933,11 @@ draw_battle_cinematic_stage = function() {
     var _shake_x = (battle_cinematic.screen_shake > 0) ? random_range(-battle_cinematic.screen_shake, battle_cinematic.screen_shake) : 0;
     var _shake_y = (battle_cinematic.screen_shake > 0) ? random_range(-battle_cinematic.screen_shake, battle_cinematic.screen_shake) : 0;
 
-    // 2D Duel-Stage Camera Zoom Transform (1.0x -> 1.45x; NEVER mutates tactical hex-grid zoom!)
-    var _prev_world_mat = matrix_get(matrix_world);
-    var _sz = clamp(variable_struct_exists(battle_cinematic, "stage_zoom") ? battle_cinematic.stage_zoom : 1.0, 1.0, 1.45);
-    var _sfx = variable_struct_exists(battle_cinematic, "stage_focus_x") ? battle_cinematic.stage_focus_x : (_gw * 0.5);
-    var _sfy = variable_struct_exists(battle_cinematic, "stage_focus_y") ? battle_cinematic.stage_focus_y : 420.0;
-    if (_sz > 1.001) {
-        var _zoom_mat = matrix_build(_sfx * (1.0 - _sz), _sfy * (1.0 - _sz), 0, 0, 0, 0, _sz, _sz, 1.0);
-        matrix_set(matrix_world, matrix_multiply(_zoom_mat, _prev_world_mat));
-    }
+    var _cut = battle_cinematic[$ "duel_cut"] ?? "CUT_ATK";
+    var _is_pan_cut = (_cut == "CUT_PAN" || _cut == "CUT_CTR_PAN");
 
     // ---------------------------------------------------------------------
-    // A. PANORAMIC ENVIRONMENTAL BACKDROP
+    // A. PANORAMIC ENVIRONMENTAL BACKDROP (CRISP 1:1 FULL-SCREEN, SCROLLS IN PAN CUTS)
     // ---------------------------------------------------------------------
     var _d_th = variable_struct_exists(battle_cinematic, "duel_theater") ? battle_cinematic.duel_theater : (battle_cinematic.is_space ? "DEEP_SPACE" : (battle_cinematic.is_water ? "COASTAL_WATER" : (battle_cinematic.is_slag ? "MARS_SLAG" : "EARTH_BADLANDS")));
     var _d_spr = spr_bg_duel_earth_badlands;
@@ -9913,18 +9958,25 @@ draw_battle_cinematic_stage = function() {
 
     var _has_duel_spr = sprite_exists(_d_spr);
     if (_has_duel_spr) {
-        draw_sprite_stretched_ext(_d_spr, 0, -16 + _shake_x, -16 + _shake_y, _gw + 32, _gh + 32, c_white, 1.0);
+        if (_is_pan_cut) {
+            var _pan_x = -((battle_cinematic[$ "pan_scroll_x"] ?? 0.0) mod _gw);
+            draw_sprite_stretched_ext(_d_spr, 0, _pan_x + _shake_x, -16 + _shake_y, _gw + 2, _gh + 32, c_white, 1.0);
+            draw_sprite_stretched_ext(_d_spr, 0, _pan_x + _gw + _shake_x, -16 + _shake_y, _gw + 2, _gh + 32, c_white, 1.0);
+        } else {
+            draw_sprite_stretched_ext(_d_spr, 0, -16 + _shake_x, -16 + _shake_y, _gw + 32, _gh + 32, c_white, 1.0);
+        }
     } else if (_d_th == "COASTAL_WATER") {
         draw_set_color(make_color_rgb(18, 55, 92));
-        draw_rectangle(0, 500, _gw, _bot_y, false);
+        draw_rectangle(0, 520, _gw, _bot_y, false);
     } else if (_d_th != "DEEP_SPACE" && _d_th != "HEPHAESTUS_HULL") {
         draw_set_color((_d_th == "MARS_SLAG") ? make_color_rgb(44, 22, 18) : make_color_rgb(38, 28, 36));
-        draw_rectangle(0, 480, _gw, _bot_y, false);
+        draw_rectangle(0, 515, _gw, _bot_y, false);
     }
 
-    // Subtle Per-Theater GML Ambient FX
+    // Subtle Per-Theater GML Ambient FX (with horizontal streak scroll in Pan Cuts)
+    var _pan_fx_off = _is_pan_cut ? (-(battle_cinematic[$ "pan_scroll_x"] ?? 0.0) * 1.4) : 0.0;
     if (_d_th == "DEEP_SPACE" || _d_th == "HEPHAESTUS_HULL") {
-        if (!_has_duel_spr && _d_th == "DEEP_SPACE") {
+        if (!_has_duel_spr && _d_th == "DEEP_SPACE" && !_is_pan_cut) {
             draw_set_color(make_color_rgb(10, 36, 70));
             draw_circle(_gw * 0.72, _gh * 1.05, 420, false);
             draw_set_color(make_color_rgb(50, 160, 255));
@@ -9933,17 +9985,21 @@ draw_battle_cinematic_stage = function() {
             draw_circle(_gw * 0.72, _gh * 1.05, 432, true);
             draw_set_alpha(1.0);
         }
-        var _d_star_lim = (_d_th == "HEPHAESTUS_HULL") ? 392 : _bot_y;
+        var _d_star_lim = (_d_th == "HEPHAESTUS_HULL" && !_is_pan_cut) ? 392 : _bot_y;
         for (var _dsi = 0; _dsi < 70; _dsi++) {
-            var _dsx = ((_dsi * 197 + 53 + floor(_shake_x * 0.5)) % _gw + _gw) % _gw;
+            var _dsx = ((_dsi * 197 + 53 + floor(_shake_x * 0.5 + _pan_fx_off)) % _gw + _gw) % _gw;
             var _dsy = _top_y + ((_dsi * 131 + 29) % max(1, _d_star_lim - _top_y));
             var _dtw = 0.30 + 0.60 * abs(sin((current_time * 0.002) + _dsi));
             draw_set_color((_dsi % 5 == 0) ? make_color_rgb(160, 220, 255) : c_white);
             draw_set_alpha(_has_duel_spr ? (_dtw * 0.65) : _dtw);
-            draw_point(_dsx, _dsy);
-            if (_dsi % 6 == 0) draw_circle(_dsx, _dsy, 1.1, false);
+            if (_is_pan_cut) {
+                draw_line_width(_dsx, _dsy, _dsx + 28 + (_dsi mod 3) * 14, _dsy, 1.5);
+            } else {
+                draw_point(_dsx, _dsy);
+                if (_dsi % 6 == 0) draw_circle(_dsx, _dsy, 1.1, false);
+            }
         }
-        if (_d_th == "HEPHAESTUS_HULL") {
+        if (_d_th == "HEPHAESTUS_HULL" && !_is_pan_cut) {
             for (var _dbi = 0; _dbi < 6; _dbi++) {
                 var _dbx = 130 + _dbi * 220 + _shake_x;
                 var _dby = 404 + _shake_y;
@@ -9960,7 +10016,7 @@ draw_battle_cinematic_stage = function() {
         for (var _mei = 0; _mei < 28; _mei++) {
             var _me_spd = 18.0 + (_mei % 5) * 6.0;
             var _me_prog = ((current_time * 0.001 * _me_spd) + _mei * 37) % 340;
-            var _mex = ((_mei * 173 + 41) % _gw) + sin(current_time * 0.002 + _mei) * 14.0 + _shake_x;
+            var _mex = (((_mei * 173 + 41 + floor(_pan_fx_off)) % _gw) + _gw) % _gw + sin(current_time * 0.002 + _mei) * 14.0 + _shake_x;
             var _mey = _bot_y - _me_prog + _shake_y;
             if (_mey > _top_y && _mey < _bot_y) {
                 var _me_a = clamp(1.0 - (_me_prog / 340.0), 0.10, 0.85) * 0.72;
@@ -9972,10 +10028,10 @@ draw_battle_cinematic_stage = function() {
         draw_set_alpha(1.0);
     } else if (_d_th == "COASTAL_WATER") {
         for (var _wri = 0; _wri < 18; _wri++) {
-            var _wry = 418 + (_wri * 13) + _shake_y;
+            var _wry = 450 + (_wri * 11) + _shake_y;
             if (_wry < _bot_y) {
-                var _wrx = ((_wri * 223 + floor(current_time * 0.045 * ((_wri % 2 == 0) ? 1 : -1))) % _gw + _gw) % _gw;
-                var _wrw = 24 + (_wri % 4) * 14;
+                var _wrx = ((_wri * 223 + floor(_pan_fx_off + current_time * 0.045 * ((_wri % 2 == 0) ? 1 : -1))) % _gw + _gw) % _gw;
+                var _wrw = (_is_pan_cut ? 56 : 24) + (_wri % 4) * 14;
                 var _wra = 0.14 + 0.16 * abs(sin(current_time * 0.003 + _wri * 0.8));
                 draw_set_alpha(_wra);
                 draw_set_color(make_color_rgb(130, 215, 255));
@@ -9985,12 +10041,12 @@ draw_battle_cinematic_stage = function() {
         draw_set_alpha(1.0);
     } else {
         for (var _edi = 0; _edi < 22; _edi++) {
-            var _edx = ((_edi * 211 + floor(current_time * 0.025 * (1 + (_edi % 3)))) % _gw) + _shake_x;
+            var _edx = (((_edi * 211 + floor(_pan_fx_off + current_time * 0.025 * (1 + (_edi % 3)))) % _gw) + _gw) % _gw + _shake_x;
             var _edy = _top_y + 30 + ((_edi * 97) % max(40, _bot_y - _top_y - 60)) + sin(current_time * 0.0018 + _edi) * 6.0;
             var _eda = 0.14 + 0.16 * abs(sin(current_time * 0.002 + _edi * 0.9));
             draw_set_alpha(_eda);
             draw_set_color((_edi % 3 == 0) ? make_color_rgb(215, 190, 150) : make_color_rgb(165, 150, 135));
-            draw_line_width(_edx, _edy, _edx + 10 + (_edi % 3) * 6, _edy, 1.2);
+            draw_line_width(_edx, _edy, _edx + (_is_pan_cut ? 46 : 10) + (_edi % 3) * 6, _edy, 1.2);
         }
         draw_set_alpha(1.0);
     }
@@ -10000,16 +10056,18 @@ draw_battle_cinematic_stage = function() {
         draw_sprite_tiled_ext(spr_snes_crt_scanline, 0, 0, _top_y, 1.0, 1.0, c_white, 0.12);
     }
 
-    // 1979-Anime Diagonal & Horizontal Speed-Lines (Salvo / Melee Dash / Impact Momentum)
-    if (battle_cinematic.speedlines_alpha > 0.02) {
+    // 1979-Anime Horizontal & Diagonal Speed-Lines (Intensified in Cut 2 Pan & Salvo/Impact Beats)
+    var _sl_eff_a = _is_pan_cut ? max(battle_cinematic.speedlines_alpha, 0.85) : battle_cinematic.speedlines_alpha;
+    if (_sl_eff_a > 0.02) {
         var _sl_col = (battle_cinematic.weapon_class == "ENERGY") ? make_color_rgb(90, 240, 255) : ((battle_cinematic.weapon_class == "MELEE") ? make_color_rgb(255, 235, 120) : make_color_rgb(255, 200, 120));
-        var _sl_scroll = (current_time * 1.4) % _gw;
-        for (var _sli = 0; _sli < 16; _sli++) {
-            var _sly = _top_y + 22 + ((_sli * 37) % max(40, (_bot_y - _top_y - 44)));
-            var _slx = ((_sli * 241 + _sl_scroll) % (_gw + 260)) - 260;
-            var _sllen = 110 + ((_sli * 47) % 160);
-            var _sl_dy = -14 - ((_sli mod 3) * 8);
-            draw_set_alpha(battle_cinematic.speedlines_alpha * (0.28 + 0.18 * ((_sli % 3) / 2.0)));
+        var _sl_scroll = (_is_pan_cut ? (current_time * 2.8) : (current_time * 1.4)) % _gw;
+        var _sl_cnt = _is_pan_cut ? 26 : 16;
+        for (var _sli = 0; _sli < _sl_cnt; _sli++) {
+            var _sly = _top_y + 20 + ((_sli * 31) % max(40, (_bot_y - _top_y - 40)));
+            var _slx = ((_sli * 241 + _sl_scroll) % (_gw + 320)) - 320;
+            var _sllen = (_is_pan_cut ? 220 : 110) + ((_sli * 47) % 180);
+            var _sl_dy = _is_pan_cut ? 0 : (-14 - ((_sli mod 3) * 8));
+            draw_set_alpha(_sl_eff_a * (0.30 + 0.22 * ((_sli % 3) / 2.0)));
             draw_set_color((_sli % 4 == 0) ? c_white : _sl_col);
             draw_line_width(_slx, _sly, _slx + _sllen, _sly + _sl_dy, (_sli % 3 == 0) ? 2.5 : 1.5);
         }
@@ -10017,257 +10075,313 @@ draw_battle_cinematic_stage = function() {
     }
 
     // ---------------------------------------------------------------------
-    // B. MOBILE SUIT UNITS RENDERING
+    // B. MOBILE SUIT UNITS RENDERING (3-SCENE SEPARATE-SCREEN FRAMING @ 2.15x)
     // ---------------------------------------------------------------------
     var _atk = battle_cinematic.attacker;
     var _def = battle_cinematic.defender;
-    var _base_ground_y = 480;
+    var _ms_scale = 2.15;
+    var _wing_scale = 1.85;
+    var _base_ground_y = 548;
     var _sh_col = make_color_rgb(6, 10, 16);
     var _sh_base_a = (_d_th == "DEEP_SPACE") ? 0.25 : 0.45;
     var _shot_t = battle_cinematic.timer;
     var _is_melee_shot = (battle_cinematic.weapon_class == "MELEE");
-    var _draw_atk = (_shot_t <= 44) || (_is_melee_shot && _shot_t <= 145) || (battle_cinematic.has_counter && _shot_t >= 175);
-    var _draw_def = (_shot_t >= 69 && _shot_t <= 164) || (!battle_cinematic.has_counter && _shot_t > 145);
+    var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == "MELEE" || _is_melee_shot);
 
-    // 1. ATTACKER FORMATION (LEFT SIDE, FACING RIGHT -- SOLO SHOT IN BEAT 1 & COUNTER)
-    if (_draw_atk) {
-    var _atk_dying = (battle_cinematic.atk_death_timer > 0);
-    var _ax = 340 + battle_cinematic.atk_entry_x + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x + (_atk_dying ? random_range(-5, 5) : 0);
-    var _ay = _base_ground_y + battle_cinematic.atk_entry_y + battle_cinematic.atk_recoil_y + _shake_y + (_atk_dying ? random_range(-3, 3) : 0);
-    if (battle_cinematic.is_air_atk) _ay -= (65 + sin(current_time * 0.004) * 6);
-    if (battle_cinematic.is_water) _ay += 12;
+    // 1. CUT 1: SOLO ATTACKER (LEFT 430, FACING RIGHT, DEFENDER NOT DRAWN)
+    if (_cut == "CUT_ATK") {
+        var _atk_dying = (battle_cinematic.atk_death_timer > 0);
+        var _ax = 430 + battle_cinematic.atk_entry_x + battle_cinematic.atk_recoil_x + _shake_x + battle_cinematic.atk_dash_x + (_atk_dying ? random_range(-5, 5) : 0);
+        var _ay = _base_ground_y + battle_cinematic.atk_entry_y + battle_cinematic.atk_recoil_y + _shake_y + (_atk_dying ? random_range(-3, 3) : 0);
+        if (battle_cinematic.is_air_atk) _ay -= (48 + sin(current_time * 0.004) * 6);
+        if (battle_cinematic.is_water) _ay += 12;
 
-    var _atk_draw_st = (battle_cinematic.timer <= 14)
-        ? ((battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
-        : battle_cinematic.atk_anim_state;
-    var _atk_sub = (_atk_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.atk_anim_timer / 8));
+        var _atk_draw_st = (battle_cinematic.timer <= 14)
+            ? ((battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
+            : ((_is_melee_shot && _shot_t >= 26) ? "entry_flight" : battle_cinematic.atk_anim_state);
+        var _atk_sub = (_atk_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.atk_anim_timer / 8));
 
-    // Grounded Contact Shadow beneath Attacker Lead
-    var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2);
-    var _ash_rx = battle_cinematic.is_air_atk ? 44 : 56;
-    var _ash_ry = battle_cinematic.is_air_atk ? 10 : 13;
-    draw_set_color(_sh_col);
-    draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
-    draw_ellipse(_ax - _ash_rx, _ash_y - _ash_ry, _ax + _ash_rx, _ash_y + _ash_ry, false);
-    if (_d_th == "COASTAL_WATER" && !battle_cinematic.is_air_atk) {
-        draw_set_color(make_color_rgb(110, 200, 245));
-        draw_set_alpha(0.28 * battle_cinematic.atk_death_alpha);
-        draw_ellipse(_ax - _ash_rx - 4, _ash_y - _ash_ry - 1, _ax + _ash_rx + 4, _ash_y + _ash_ry + 1, true);
-    }
-    draw_set_alpha(1.0);
-
-    // ADVANCED_FLIGHT Entry Choreography: 3 Translucent Afterimages & Vernier Thruster Cones
-    if (battle_cinematic.timer <= 14 && battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
-        gpu_set_blendmode(bm_add);
-        for (var _agi = 3; _agi >= 1; _agi--) {
-            draw_set_alpha(0.32 - (_agi * 0.07));
-            scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 32), _ay - (_agi * 6), 1.30, 1, "entry_flight", _atk_sub, make_color_rgb(70, 225, 255), "front");
-        }
-        draw_set_alpha(0.80);
-        draw_set_color(make_color_rgb(90, 235, 255));
-        draw_triangle(_ax - 30, _ay - 70, _ax - 110, _ay - 62, _ax - 30, _ay - 54, false);
-        draw_set_color(c_white);
-        draw_triangle(_ax - 30, _ay - 66, _ax - 78, _ay - 62, _ax - 30, _ay - 58, false);
-        gpu_set_blendmode(bm_normal);
-        draw_set_alpha(1.0);
-    }
-
-    // EARLY_GROUND Cotton-Cloud Dust Puffs (Flat-Shaded 1979 Anime Puffs)
-    for (var _dpi = 0; _dpi < array_length(battle_cinematic.entry_dust_puffs); _dpi++) {
-        var _dp_d = battle_cinematic.entry_dust_puffs[_dpi];
-        draw_set_alpha(_dp_d.alpha);
-        draw_set_color(make_color_rgb(185, 178, 165));
-        draw_circle(_dp_d.x + _shake_x, _dp_d.y + _shake_y, _dp_d.r, false);
-        draw_set_color(make_color_rgb(235, 228, 215));
-        draw_circle(_dp_d.x - 2 + _shake_x, _dp_d.y - 2 + _shake_y, _dp_d.r * 0.60, false);
-    }
-    draw_set_alpha(1.0);
-
-    // GBA-SRW Melee Dash Vernier Afterimages + Thruster Plume (active forward lunge only)
-    if (battle_cinematic.atk_dash_x > 18 && battle_cinematic.timer <= 48) {
-        gpu_set_blendmode(bm_add);
-        for (var _gi = 3; _gi >= 1; _gi--) {
-            var _gx = _ax - (_gi * 38);
-            draw_set_alpha(0.32 - (_gi * 0.08));
-            scr_draw_animated_mobile_suit(_atk, _gx, _ay, 1.30, 1, battle_cinematic.atk_anim_state, _atk_sub, make_color_rgb(70, 225, 255), "front");
-        }
-        draw_set_alpha(0.75);
-        draw_set_color(make_color_rgb(90, 235, 255));
-        draw_triangle(_ax - 35, _ay - 72, _ax - 125, _ay - 62, _ax - 35, _ay - 52, false);
-        draw_set_color(c_white);
-        draw_triangle(_ax - 35, _ay - 67, _ax - 92, _ay - 62, _ax - 35, _ay - 57, false);
-        gpu_set_blendmode(bm_normal);
-        draw_set_alpha(1.0);
-    }
-
-    // GBA-SRW Attacker Vernier Evade Afterimage Ghost (Beat 4 counter-evade)
-    if (battle_cinematic.atk_evade_ghost_timer > 0) {
-        var _aeg_a = (battle_cinematic.atk_evade_ghost_timer / 22.0) * 0.48;
-        gpu_set_blendmode(bm_add);
-        draw_set_alpha(_aeg_a);
-        scr_draw_animated_mobile_suit(_atk, 340 + _shake_x, _ay, 1.30, 1, "idle", -1, make_color_rgb(80, 240, 255), "front");
-        gpu_set_blendmode(bm_normal);
-        draw_set_alpha(1.0);
-    }
-
-    var _atk_tint_d = _atk_dying ? merge_color(_atk.image_blend, ((battle_cinematic.atk_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _atk.image_blend;
-    scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, _atk_tint_d, "front");
-    if (battle_cinematic.hit_flash_atk > 0 || (_atk_dying && (battle_cinematic.atk_death_timer mod 6) < 3)) {
-        gpu_set_blendmode(bm_add);
-        scr_draw_animated_mobile_suit(_atk, _ax, _ay, 1.30, 1, _atk_draw_st, _atk_sub, c_white, "front");
-        gpu_set_blendmode(bm_normal);
-    }
-
-    if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
-        var _tw_u = battle_cinematic.twin_wingman;
-        var _tw_x = 215 + battle_cinematic.twin_recoil_x + _shake_x + battle_cinematic.twin_dash_x;
-        var _tw_y = (_base_ground_y - 48) + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -65 : 0) + (battle_cinematic.is_water ? 12 : 0);
-        var _tw_sub = (battle_cinematic.twin_anim_state == "idle") ? -1 : floor(battle_cinematic.twin_anim_timer / 8);
-        var _tw_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 48 + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_tw_y + 2);
+        var _ash_y = battle_cinematic.is_air_atk ? (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2);
+        var _ash_rx = battle_cinematic.is_air_atk ? 68 : 88;
+        var _ash_ry = battle_cinematic.is_air_atk ? 14 : 18;
         draw_set_color(_sh_col);
-        draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
-        draw_ellipse(_tw_x - 48, _tw_sh_y - 11, _tw_x + 48, _tw_sh_y + 11, false);
+        draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
+        draw_ellipse(_ax - _ash_rx, _ash_y - _ash_ry, _ax + _ash_rx, _ash_y + _ash_ry, false);
+        if (_d_th == "COASTAL_WATER" && !battle_cinematic.is_air_atk) {
+            draw_set_color(make_color_rgb(110, 200, 245));
+            draw_set_alpha(0.28 * battle_cinematic.atk_death_alpha);
+            draw_ellipse(_ax - _ash_rx - 6, _ash_y - _ash_ry - 2, _ax + _ash_rx + 6, _ash_y + _ash_ry + 2, true);
+        }
         draw_set_alpha(1.0);
-        scr_draw_animated_mobile_suit(_tw_u, _tw_x, _tw_y, 1.18, 1, battle_cinematic.twin_anim_state, _tw_sub, _tw_u.image_blend, "front");
-        if (battle_cinematic.twin_muzzle_flash_timer > 0) {
-            var _tmf_t = battle_cinematic.twin_muzzle_flash_timer / 7.0;
-            var _tmfx = battle_cinematic.twin_muzzle_x + battle_cinematic.twin_recoil_x + _shake_x;
-            var _tmfy = battle_cinematic.twin_muzzle_y + battle_cinematic.twin_recoil_y + _shake_y;
-            var _tmfr = 14 + (_tmf_t * 20);
+
+        if (battle_cinematic.timer <= 14 && battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
             gpu_set_blendmode(bm_add);
-            draw_set_alpha(_tmf_t * 0.9);
-            draw_set_color(battle_cinematic.twin_muzzle_col);
-            draw_circle(_tmfx, _tmfy, _tmfr * 0.55, false);
-            draw_triangle(_tmfx - 4, _tmfy - _tmfr * 0.45, _tmfx + _tmfr * 1.7, _tmfy, _tmfx - 4, _tmfy + _tmfr * 0.45, false);
+            for (var _agi = 3; _agi >= 1; _agi--) {
+                draw_set_alpha(0.32 - (_agi * 0.07));
+                scr_draw_animated_mobile_suit(_atk, _ax - (_agi * 44), _ay - (_agi * 8), _ms_scale, 1, "entry_flight", _atk_sub, make_color_rgb(70, 225, 255), "front");
+            }
+            draw_set_alpha(0.80);
+            draw_set_color(make_color_rgb(90, 235, 255));
+            draw_triangle(_ax - 44, _ay - 115, _ax - 150, _ay - 102, _ax - 44, _ay - 89, false);
             draw_set_color(c_white);
-            draw_circle(_tmfx + 4, _tmfy, _tmfr * 0.28, false);
+            draw_triangle(_ax - 44, _ay - 108, _ax - 108, _ay - 102, _ax - 44, _ay - 96, false);
             gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
         }
-    }
 
-    if (_atk.squad_type == "PLATOON_3") {
-        if (_atk.squad_members_count >= 2) {
-            var _w1x = 210 + battle_cinematic.atk_wing1_recoil_x + _shake_x;
-            var _w1y = _base_ground_y - 60 + (battle_cinematic.is_air_atk ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
-            var _w1_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 60 + (battle_cinematic.is_water ? 10 : 0)) : (_w1y + 2);
-            draw_set_color(_sh_col);
-            draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
-            draw_ellipse(_w1x - 44, _w1_sh_y - 10, _w1x + 44, _w1_sh_y + 10, false);
-            draw_set_alpha(1.0);
-            scr_draw_animated_mobile_suit(_atk, _w1x, _w1y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
+        for (var _dpi = 0; _dpi < array_length(battle_cinematic.entry_dust_puffs); _dpi++) {
+            var _dp_d = battle_cinematic.entry_dust_puffs[_dpi];
+            draw_set_alpha(_dp_d.alpha);
+            draw_set_color(make_color_rgb(185, 178, 165));
+            draw_circle(_dp_d.x + _shake_x, _dp_d.y + _shake_y, _dp_d.r * 1.4, false);
+            draw_set_color(make_color_rgb(235, 228, 215));
+            draw_circle(_dp_d.x - 2 + _shake_x, _dp_d.y - 2 + _shake_y, _dp_d.r * 0.85, false);
         }
-        if (_atk.squad_members_count >= 3) {
-            var _w2x = 170 + battle_cinematic.atk_wing2_recoil_x + _shake_x;
-            var _w2y = _base_ground_y + 45 + (battle_cinematic.is_air_atk ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
-            var _w2_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y + 45 + (battle_cinematic.is_water ? 10 : 0)) : (_w2y + 2);
-            draw_set_color(_sh_col);
-            draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
-            draw_ellipse(_w2x - 44, _w2_sh_y - 10, _w2x + 44, _w2_sh_y + 10, false);
+        draw_set_alpha(1.0);
+
+        if (battle_cinematic.atk_dash_x > 24 && _is_melee_shot) {
+            gpu_set_blendmode(bm_add);
+            for (var _gi = 3; _gi >= 1; _gi--) {
+                draw_set_alpha(0.32 - (_gi * 0.08));
+                scr_draw_animated_mobile_suit(_atk, _ax - (_gi * 52), _ay, _ms_scale, 1, "entry_flight", _atk_sub, make_color_rgb(70, 225, 255), "front");
+            }
+            draw_set_alpha(0.78);
+            draw_set_color(make_color_rgb(90, 235, 255));
+            draw_triangle(_ax - 46, _ay - 115, _ax - 170, _ay - 102, _ax - 46, _ay - 89, false);
+            draw_set_color(c_white);
+            draw_triangle(_ax - 46, _ay - 108, _ax - 122, _ay - 102, _ax - 46, _ay - 96, false);
+            gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
-            scr_draw_animated_mobile_suit(_atk, _w2x, _w2y, 1.08, 1, battle_cinematic.atk_anim_state, _atk_sub, _atk.image_blend, "front");
+        }
+
+        scr_draw_animated_mobile_suit(_atk, _ax, _ay, _ms_scale, 1, _atk_draw_st, _atk_sub, _atk.image_blend, "front");
+
+        if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
+            var _tw_u = battle_cinematic.twin_wingman;
+            var _tw_x = 265 + battle_cinematic.twin_recoil_x + _shake_x + battle_cinematic.twin_dash_x;
+            var _tw_y = (_base_ground_y - 54) + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            var _tw_sub = (battle_cinematic.twin_anim_state == "idle") ? -1 : floor(battle_cinematic.twin_anim_timer / 8);
+            var _tw_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 54 + _shake_y + (battle_cinematic.is_water ? 12 : 0)) : (_tw_y + 2);
+            draw_set_color(_sh_col);
+            draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
+            draw_ellipse(_tw_x - 68, _tw_sh_y - 14, _tw_x + 68, _tw_sh_y + 14, false);
+            draw_set_alpha(1.0);
+            scr_draw_animated_mobile_suit(_tw_u, _tw_x, _tw_y, _wing_scale, 1, battle_cinematic.twin_anim_state, _tw_sub, _tw_u.image_blend, "front");
+            if (battle_cinematic.twin_muzzle_flash_timer > 0) {
+                var _tmf_t = battle_cinematic.twin_muzzle_flash_timer / 8.0;
+                var _tmfx = battle_cinematic.twin_muzzle_x + battle_cinematic.twin_recoil_x + _shake_x;
+                var _tmfy = battle_cinematic.twin_muzzle_y + battle_cinematic.twin_recoil_y + _shake_y;
+                var _tmfr = 20 + (_tmf_t * 28);
+                gpu_set_blendmode(bm_add);
+                draw_set_alpha(_tmf_t * 0.9);
+                draw_set_color(battle_cinematic.twin_muzzle_col);
+                draw_circle(_tmfx, _tmfy, _tmfr * 0.55, false);
+                draw_triangle(_tmfx - 4, _tmfy - _tmfr * 0.45, _tmfx + _tmfr * 1.8, _tmfy, _tmfx - 4, _tmfy + _tmfr * 0.45, false);
+                draw_set_color(c_white);
+                draw_circle(_tmfx + 4, _tmfy, _tmfr * 0.28, false);
+                gpu_set_blendmode(bm_normal);
+                draw_set_alpha(1.0);
+            }
+        }
+
+        if (_atk.squad_type == "PLATOON_3") {
+            if (_atk.squad_members_count >= 2) {
+                var _w1x = 250 + battle_cinematic.atk_wing1_recoil_x + _shake_x;
+                var _w1y = _base_ground_y - 64 + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
+                var _w1_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y - 64 + (battle_cinematic.is_water ? 10 : 0)) : (_w1y + 2);
+                draw_set_color(_sh_col);
+                draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
+                draw_ellipse(_w1x - 62, _w1_sh_y - 13, _w1x + 62, _w1_sh_y + 13, false);
+                draw_set_alpha(1.0);
+                scr_draw_animated_mobile_suit(_atk, _w1x, _w1y, _wing_scale, 1, _atk_draw_st, _atk_sub, _atk.image_blend, "front");
+            }
+            if (_atk.squad_members_count >= 3) {
+                var _w2x = 205 + battle_cinematic.atk_wing2_recoil_x + _shake_x;
+                var _w2y = _base_ground_y + 26 + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
+                var _w2_sh_y = battle_cinematic.is_air_atk ? (_base_ground_y + 26 + (battle_cinematic.is_water ? 10 : 0)) : (_w2y + 2);
+                draw_set_color(_sh_col);
+                draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
+                draw_ellipse(_w2x - 62, _w2_sh_y - 13, _w2x + 62, _w2_sh_y + 13, false);
+                draw_set_alpha(1.0);
+                scr_draw_animated_mobile_suit(_atk, _w2x, _w2y, _wing_scale, 1, _atk_draw_st, _atk_sub, _atk.image_blend, "front");
+            }
         }
     }
-    } // end _draw_atk
 
-    // 2. DEFENDER FORMATION (RIGHT SIDE, FACING LEFT -- SOLO SHOT IN BEAT 3 & COUNTER FIRE)
-    var _dx = 1026;
-    var _dy = _base_ground_y;
-    if (_draw_def) {
-    var _def_dying = (battle_cinematic.def_death_timer > 0);
-    _dx = 1026 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + battle_cinematic.def_dash_x + (_def_dying ? random_range(-5, 5) : 0);
-    _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-3, 3) : 0);
-    if (battle_cinematic.is_air_def) _dy -= (65 + sin(current_time * 0.004 + 1.2) * 6);
-    if (battle_cinematic.is_water) _dy += 12;
-
-    var _def_draw_st = (battle_cinematic.timer <= 14)
-        ? ((battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
-        : battle_cinematic.def_anim_state;
-    var _def_sub = (_def_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.def_anim_timer / 8));
-
-    // Grounded Contact Shadow beneath Defender Lead
-    var _dsh_y = _base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2;
-    var _dsh_rx = battle_cinematic.is_air_def ? 44 : 56;
-    var _dsh_ry = battle_cinematic.is_air_def ? 10 : 13;
-    draw_set_color(_sh_col);
-    draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
-    draw_ellipse(_dx - _dsh_rx, _dsh_y - _dsh_ry, _dx + _dsh_rx, _dsh_y + _dsh_ry, false);
-    if (_d_th == "COASTAL_WATER" && !battle_cinematic.is_air_def) {
-        draw_set_color(make_color_rgb(110, 200, 245));
-        draw_set_alpha(0.28 * battle_cinematic.def_death_alpha);
-        draw_ellipse(_dx - _dsh_rx - 4, _dsh_y - _dsh_ry - 1, _dx + _dsh_rx + 4, _dsh_y + _dsh_ry + 1, true);
-    }
-    draw_set_alpha(1.0);
-
-    // ADVANCED_FLIGHT Entry Choreography (Defender): 3 Translucent Afterimages & Vernier Cones
-    if (battle_cinematic.timer <= 14 && battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") {
+    // 2. CUT 2 & COUNTER CUT 2: PROJECTILE / DASH TRAVEL PAN (NO STATIONARY UNITS)
+    if (_cut == "CUT_PAN" && _is_melee_shot) {
+        var _px_m = 430 + battle_cinematic.atk_dash_x + _shake_x;
+        var _py_m = 490 + _shake_y + (battle_cinematic.is_air_atk ? -42 : 0);
         gpu_set_blendmode(bm_add);
-        for (var _dgi = 3; _dgi >= 1; _dgi--) {
-            draw_set_alpha(0.32 - (_dgi * 0.07));
-            scr_draw_animated_mobile_suit(_def, _dx + (_dgi * 32), _dy - (_dgi * 6), 1.30, -1, "entry_flight", _def_sub, make_color_rgb(255, 165, 70), "front");
+        for (var _pgi = 3; _pgi >= 1; _pgi--) {
+            draw_set_alpha(0.35 - (_pgi * 0.08));
+            scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), make_color_rgb(70, 225, 255), "front");
         }
-        draw_set_alpha(0.80);
-        draw_set_color(make_color_rgb(255, 180, 80));
-        draw_triangle(_dx + 30, _dy - 70, _dx + 110, _dy - 62, _dx + 30, _dy - 54, false);
+        draw_set_alpha(0.85);
+        draw_set_color(make_color_rgb(90, 235, 255));
+        draw_triangle(_px_m - 44, _py_m - 110, _px_m - 185, _py_m - 96, _px_m - 44, _py_m - 82, false);
         draw_set_color(c_white);
-        draw_triangle(_dx + 30, _dy - 66, _dx + 78, _dy - 62, _dx + 30, _dy - 58, false);
+        draw_triangle(_px_m - 44, _py_m - 103, _px_m - 132, _py_m - 96, _px_m - 44, _py_m - 89, false);
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
-    }
-
-    // GBA-SRW Defender Vernier Evade Afterimage Ghost
-    if (battle_cinematic.evade_ghost_timer > 0) {
-        var _eg_a = (battle_cinematic.evade_ghost_timer / 22.0) * 0.48;
+        scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), _atk.image_blend, "front");
+        if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
+            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, 430 + battle_cinematic.twin_dash_x + _shake_x, _py_m - 64, 1.80, 1, "entry_flight", floor(_shot_t / 4), battle_cinematic.twin_wingman.image_blend, "front");
+        }
+    } else if (_cut == "CUT_CTR_PAN" && _is_cnt_melee_d) {
+        var _cpx_m = 430 + battle_cinematic.def_dash_x + _shake_x;
+        var _cpy_m = 490 + _shake_y + (battle_cinematic.is_air_def ? -42 : 0);
         gpu_set_blendmode(bm_add);
-        draw_set_alpha(_eg_a);
-        scr_draw_animated_mobile_suit(_def, 1026 + _shake_x, _dy, 1.30, -1, "idle", -1, make_color_rgb(80, 240, 255), "front");
+        for (var _cpgi = 3; _cpgi >= 1; _cpgi--) {
+            draw_set_alpha(0.35 - (_cpgi * 0.08));
+            scr_draw_animated_mobile_suit(_def, _cpx_m - (_cpgi * 58), _cpy_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), make_color_rgb(255, 165, 70), "front");
+        }
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
+        scr_draw_animated_mobile_suit(_def, _cpx_m, _cpy_m, 2.05, 1, "entry_flight", floor(_shot_t / 4), _def.image_blend, "front");
     }
 
-    var _def_tint_d = _def_dying ? merge_color(_def.image_blend, ((battle_cinematic.def_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _def.image_blend;
-    scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, _def_tint_d, "front");
-    if (battle_cinematic.hit_flash_def > 0 || (_def_dying && (battle_cinematic.def_death_timer mod 6) < 3)) {
-        gpu_set_blendmode(bm_add);
-        scr_draw_animated_mobile_suit(_def, _dx, _dy, 1.30, -1, _def_draw_st, _def_sub, c_white, "front");
-        gpu_set_blendmode(bm_normal);
-    }
+    // 3. CUT 3: SOLO DEFENDER (RIGHT 936, FACING LEFT; MELEE ATTACKER DASHES IN FROM LEFT TO SLASH)
+    var _dx = 936;
+    var _dy = _base_ground_y;
+    if (_cut == "CUT_DEF") {
+        var _def_dying = (battle_cinematic.def_death_timer > 0);
+        _dx = 936 + battle_cinematic.def_entry_x + battle_cinematic.def_recoil_x + _shake_x + (_def_dying ? random_range(-6, 6) : 0);
+        _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-4, 4) : 0);
+        if (battle_cinematic.is_air_def) _dy -= (48 + sin(current_time * 0.004 + 1.2) * 6);
+        if (battle_cinematic.is_water) _dy += 12;
 
-    if (_def.squad_type == "PLATOON_3") {
-        if (_def.squad_members_count >= 2) {
-            var _dw1x = 1156 + battle_cinematic.def_wing1_recoil_x + _shake_x;
-            var _dw1y = _base_ground_y - 60 + (battle_cinematic.is_air_def ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
-            var _dw1_sh_y = battle_cinematic.is_air_def ? (_base_ground_y - 60 + (battle_cinematic.is_water ? 10 : 0)) : (_dw1y + 2);
-            draw_set_color(_sh_col);
-            draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
-            draw_ellipse(_dw1x - 44, _dw1_sh_y - 10, _dw1x + 44, _dw1_sh_y + 10, false);
-            draw_set_alpha(1.0);
-            scr_draw_animated_mobile_suit(_def, _dw1x, _dw1y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
+        var _def_draw_st = (battle_cinematic.timer <= 14)
+            ? ((battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge")
+            : battle_cinematic.def_anim_state;
+        var _def_sub = (_def_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.def_anim_timer / 8));
+
+        var _dsh_y = _base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2;
+        var _dsh_rx = battle_cinematic.is_air_def ? 68 : 88;
+        var _dsh_ry = battle_cinematic.is_air_def ? 14 : 18;
+        draw_set_color(_sh_col);
+        draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
+        draw_ellipse(_dx - _dsh_rx, _dsh_y - _dsh_ry, _dx + _dsh_rx, _dsh_y + _dsh_ry, false);
+        if (_d_th == "COASTAL_WATER" && !battle_cinematic.is_air_def) {
+            draw_set_color(make_color_rgb(110, 200, 245));
+            draw_set_alpha(0.28 * battle_cinematic.def_death_alpha);
+            draw_ellipse(_dx - _dsh_rx - 6, _dsh_y - _dsh_ry - 2, _dx + _dsh_rx + 6, _dsh_y + _dsh_ry + 2, true);
         }
-        if (_def.squad_members_count >= 3) {
-            var _dw2x = 1196 + battle_cinematic.def_wing2_recoil_x + _shake_x;
-            var _dw2y = _base_ground_y + 45 + (battle_cinematic.is_air_def ? -60 : 0) + (battle_cinematic.is_water ? 10 : 0);
-            var _dw2_sh_y = battle_cinematic.is_air_def ? (_base_ground_y + 45 + (battle_cinematic.is_water ? 10 : 0)) : (_dw2y + 2);
-            draw_set_color(_sh_col);
-            draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
-            draw_ellipse(_dw2x - 44, _dw2_sh_y - 10, _dw2x + 44, _dw2_sh_y + 10, false);
+        draw_set_alpha(1.0);
+
+        if (battle_cinematic.evade_ghost_timer > 0) {
+            var _eg_a = (battle_cinematic.evade_ghost_timer / 22.0) * 0.48;
+            gpu_set_blendmode(bm_add);
+            draw_set_alpha(_eg_a);
+            scr_draw_animated_mobile_suit(_def, 936 + _shake_x, _dy, _ms_scale, -1, "idle", -1, make_color_rgb(80, 240, 255), "front");
+            gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
-            scr_draw_animated_mobile_suit(_def, _dw2x, _dw2y, 1.08, -1, battle_cinematic.def_anim_state, -1, _def.image_blend, "front");
+        }
+
+        var _def_tint_d = _def_dying ? merge_color(_def.image_blend, ((battle_cinematic.def_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _def.image_blend;
+        scr_draw_animated_mobile_suit(_def, _dx, _dy, _ms_scale, -1, _def_draw_st, _def_sub, _def_tint_d, "front");
+        if (battle_cinematic.hit_flash_def > 0 || (_def_dying && (battle_cinematic.def_death_timer mod 6) < 3)) {
+            gpu_set_blendmode(bm_add);
+            scr_draw_animated_mobile_suit(_def, _dx, _dy, _ms_scale, -1, _def_draw_st, _def_sub, c_white, "front");
+            gpu_set_blendmode(bm_normal);
+        }
+
+        if (_def.squad_type == "PLATOON_3") {
+            if (_def.squad_members_count >= 2) {
+                var _dw1x = 1116 + battle_cinematic.def_wing1_recoil_x + _shake_x;
+                var _dw1y = _base_ground_y - 64 + (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
+                var _dw1_sh_y = battle_cinematic.is_air_def ? (_base_ground_y - 64 + (battle_cinematic.is_water ? 10 : 0)) : (_dw1y + 2);
+                draw_set_color(_sh_col);
+                draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
+                draw_ellipse(_dw1x - 62, _dw1_sh_y - 13, _dw1x + 62, _dw1_sh_y + 13, false);
+                draw_set_alpha(1.0);
+                scr_draw_animated_mobile_suit(_def, _dw1x, _dw1y, _wing_scale, -1, _def_draw_st, _def_sub, _def.image_blend, "front");
+            }
+            if (_def.squad_members_count >= 3) {
+                var _dw2x = 1166 + battle_cinematic.def_wing2_recoil_x + _shake_x;
+                var _dw2y = _base_ground_y + 26 + (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 10 : 0);
+                var _dw2_sh_y = battle_cinematic.is_air_def ? (_base_ground_y + 26 + (battle_cinematic.is_water ? 10 : 0)) : (_dw2y + 2);
+                draw_set_color(_sh_col);
+                draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
+                draw_ellipse(_dw2x - 62, _dw2_sh_y - 13, _dw2x + 62, _dw2_sh_y + 13, false);
+                draw_set_alpha(1.0);
+                scr_draw_animated_mobile_suit(_def, _dw2x, _dw2y, _wing_scale, -1, _def_draw_st, _def_sub, _def.image_blend, "front");
+            }
+        }
+
+        // Melee Only: Attacker dashes in from left to deliver slash on Solo Defender Cut
+        if (_is_melee_shot && _shot_t >= 67 && _shot_t <= 112) {
+            var _m_ax = 430 + battle_cinematic.atk_dash_x + _shake_x;
+            var _m_ay = _base_ground_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            if (_m_ax > -180) {
+                var _m_st = (_shot_t >= 85) ? (battle_cinematic.is_ace_signature ? "attack_ace" : "melee") : "entry_flight";
+                var _m_sub = floor(battle_cinematic.atk_anim_timer / 6);
+                scr_draw_animated_mobile_suit(_atk, _m_ax, _m_ay, _ms_scale, 1, _m_st, _m_sub, _atk.image_blend, "front");
+            }
         }
     }
-    } // end _draw_def
 
-    // GBA-SRW Directional Starburst Muzzle Flash (Aligned to Barrel Socket)
-    if (battle_cinematic.muzzle_flash_timer > 0) {
-        var _mf_t = battle_cinematic.muzzle_flash_timer / 7.0;
-        var _mfx = battle_cinematic.muzzle_x + battle_cinematic.atk_recoil_x + _shake_x;
-        var _mfy = battle_cinematic.muzzle_y + battle_cinematic.atk_recoil_y + _shake_y;
-        var _mfr = 16 + (_mf_t * 24);
+    // 4. COUNTER CUT 1: COUNTER ATTACKER (_def) ON LEFT (430, FACING RIGHT, xscale = 1)
+    if (_cut == "CUT_CTR_ATK") {
+        var _cax = 430 + battle_cinematic.def_recoil_x + battle_cinematic.def_dash_x + _shake_x;
+        var _cay = _base_ground_y + battle_cinematic.def_recoil_y + _shake_y + (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+        var _ca_st = (_is_cnt_melee_d && _shot_t >= 154) ? "entry_flight" : battle_cinematic.def_anim_state;
+        var _ca_sub = (_ca_st == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
+        draw_set_color(_sh_col);
+        draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
+        draw_ellipse(_cax - 88, _base_ground_y + _shake_y - 16, _cax + 88, _base_ground_y + _shake_y + 18, false);
+        draw_set_alpha(1.0);
+        scr_draw_animated_mobile_suit(_def, _cax, _cay, _ms_scale, 1, _ca_st, _ca_sub, _def.image_blend, "front");
+    }
+
+    // 5. COUNTER CUT 3: COUNTER DEFENDER (_atk) ON RIGHT (936, FACING LEFT, xscale = -1)
+    if (_cut == "CUT_CTR_DEF") {
+        var _catk_dying = (battle_cinematic.atk_death_timer > 0);
+        var _cdx = 936 + battle_cinematic.atk_recoil_x + _shake_x + (_catk_dying ? random_range(-6, 6) : 0);
+        var _cdy = _base_ground_y + battle_cinematic.atk_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0) + (_catk_dying ? random_range(-4, 4) : 0);
+        var _cd_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
+        draw_set_color(_sh_col);
+        draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
+        draw_ellipse(_cdx - 88, _base_ground_y + _shake_y - 16, _cdx + 88, _base_ground_y + _shake_y + 18, false);
+        draw_set_alpha(1.0);
+
+        if (battle_cinematic.atk_evade_ghost_timer > 0) {
+            var _ceg_a = (battle_cinematic.atk_evade_ghost_timer / 22.0) * 0.48;
+            gpu_set_blendmode(bm_add);
+            draw_set_alpha(_ceg_a);
+            scr_draw_animated_mobile_suit(_atk, 936 + _shake_x, _cdy, _ms_scale, -1, "idle", -1, make_color_rgb(80, 240, 255), "front");
+            gpu_set_blendmode(bm_normal);
+            draw_set_alpha(1.0);
+        }
+
+        var _catk_tint = _catk_dying ? merge_color(_atk.image_blend, ((battle_cinematic.atk_death_timer mod 6) < 3) ? c_white : make_color_rgb(255, 140, 40), 0.72) : _atk.image_blend;
+        scr_draw_animated_mobile_suit(_atk, _cdx, _cdy, _ms_scale, -1, battle_cinematic.atk_anim_state, _cd_sub, _catk_tint, "front");
+        if (battle_cinematic.hit_flash_atk > 0 || (_catk_dying && (battle_cinematic.atk_death_timer mod 6) < 3)) {
+            gpu_set_blendmode(bm_add);
+            scr_draw_animated_mobile_suit(_atk, _cdx, _cdy, _ms_scale, -1, battle_cinematic.atk_anim_state, _cd_sub, c_white, "front");
+            gpu_set_blendmode(bm_normal);
+        }
+
+        if (_is_cnt_melee_d && _shot_t >= 187 && _shot_t <= 214) {
+            var _cm_x = 430 + battle_cinematic.def_dash_x + _shake_x;
+            var _cm_y = _base_ground_y + _shake_y + (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            if (_cm_x > -180) {
+                scr_draw_animated_mobile_suit(_def, _cm_x, _cm_y, _ms_scale, 1, (_shot_t >= 194) ? "melee" : "entry_flight", floor(battle_cinematic.def_anim_timer / 6), _def.image_blend, "front");
+            }
+        }
+    }
+
+    // GBA-SRW Directional Starburst Muzzle Flash (Cut 1 & Counter Cut 1)
+    if (battle_cinematic.muzzle_flash_timer > 0 && (_cut == "CUT_ATK" || _cut == "CUT_CTR_ATK")) {
+        var _mf_t = battle_cinematic.muzzle_flash_timer / 8.0;
+        var _mfx = battle_cinematic.muzzle_x + ((_cut == "CUT_CTR_ATK") ? battle_cinematic.def_recoil_x : battle_cinematic.atk_recoil_x) + _shake_x;
+        var _mfy = battle_cinematic.muzzle_y + ((_cut == "CUT_CTR_ATK") ? battle_cinematic.def_recoil_y : battle_cinematic.atk_recoil_y) + _shake_y;
+        var _mfr = 22 + (_mf_t * 32);
         gpu_set_blendmode(bm_add);
         draw_set_alpha(_mf_t * 0.9);
         draw_set_color(battle_cinematic.muzzle_col);
         draw_circle(_mfx, _mfy, _mfr * 0.55, false);
-        draw_triangle(_mfx - 4, _mfy - _mfr * 0.45, _mfx + _mfr * 1.8, _mfy, _mfx - 4, _mfy + _mfr * 0.45, false);
+        draw_triangle(_mfx - 4, _mfy - _mfr * 0.45, _mfx + _mfr * 1.9, _mfy, _mfx - 4, _mfy + _mfr * 0.45, false);
         draw_line_width(_mfx - _mfr * 0.6, _mfy - _mfr * 0.6, _mfx + _mfr * 0.6, _mfy + _mfr * 0.6, 3.0);
         draw_line_width(_mfx - _mfr * 0.6, _mfy + _mfr * 0.6, _mfx + _mfr * 0.6, _mfy - _mfr * 0.6, 3.0);
         draw_set_color(c_white);
@@ -10276,20 +10390,20 @@ draw_battle_cinematic_stage = function() {
         draw_set_alpha(1.0);
     }
 
-    // Dynamic GBA-SRW Twin-Arc Cross-Cleave Plasma Slash
+    // Dynamic GBA-SRW Twin-Arc Cross-Cleave Plasma Slash (Cut 3 & Counter Cut 3)
     if (battle_cinematic.melee_cleave_timer > 0) {
         var _cleave_a = battle_cinematic.melee_cleave_timer / 24.0;
-        var _cx = (((battle_cinematic[$ "melee_cleave_target"] ?? 1) == 0) ? (340 + battle_cinematic.atk_dash_x) : (battle_cinematic[$ "melee_cleave_x"] ?? 1026)) + _shake_x;
-        var _cy = (battle_cinematic[$ "melee_cleave_y"] ?? 435) + _shake_y;
-        var _span = 58 + (1.0 - _cleave_a) * 28;
+        var _cx = (((battle_cinematic[$ "melee_cleave_target"] ?? 1) == 0) ? (battle_cinematic[$ "melee_cleave_x"] ?? 936) : (battle_cinematic[$ "melee_cleave_x"] ?? 936)) + _shake_x;
+        var _cy = (battle_cinematic[$ "melee_cleave_y"] ?? 450) + _shake_y;
+        var _span = 88 + (1.0 - _cleave_a) * 38;
         gpu_set_blendmode(bm_add);
         draw_set_alpha(_cleave_a);
         draw_set_color(make_color_rgb(0, 240, 255));
-        draw_line_width(_cx - _span, _cy - _span * 0.9, _cx + _span, _cy + _span * 0.9, 10.0 * _cleave_a + 2.0);
-        draw_line_width(_cx + _span * 0.7, _cy - _span * 0.8, _cx - _span * 0.7, _cy + _span * 0.6, 5.5 * _cleave_a + 1.5);
+        draw_line_width(_cx - _span, _cy - _span * 0.9, _cx + _span, _cy + _span * 0.9, 12.0 * _cleave_a + 2.5);
+        draw_line_width(_cx + _span * 0.7, _cy - _span * 0.8, _cx - _span * 0.7, _cy + _span * 0.6, 6.5 * _cleave_a + 2.0);
         draw_set_color(c_white);
-        draw_line_width(_cx - _span * 0.9, _cy - _span * 0.8, _cx + _span * 0.9, _cy + _span * 0.8, 4.0 * _cleave_a + 1.0);
-        draw_circle(_cx, _cy, 14 * _cleave_a, false);
+        draw_line_width(_cx - _span * 0.9, _cy - _span * 0.8, _cx + _span * 0.9, _cy + _span * 0.8, 4.5 * _cleave_a + 1.5);
+        draw_circle(_cx, _cy, 18 * _cleave_a, false);
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1.0);
     }
@@ -10314,45 +10428,46 @@ draw_battle_cinematic_stage = function() {
         var _cs = battle_cinematic.casings[i];
         draw_set_alpha(clamp(_cs.life / 12.0, 0.0, 0.9));
         draw_set_color(make_color_rgb(205, 165, 55));
-        draw_line_width(_cs.x, _cs.y, _cs.x + lengthdir_x(4.5, _cs.angle), _cs.y + lengthdir_y(4.5, _cs.angle), 2.0);
+        draw_line_width(_cs.x, _cs.y, _cs.x + lengthdir_x(5.5, _cs.angle), _cs.y + lengthdir_y(5.5, _cs.angle), 2.5);
     }
     draw_set_alpha(1.0);
 
     // --- 4. DRAW IN-FLIGHT PROJECTILES & TRACERS ---
+    var _pj_scale = _is_pan_cut ? 2.1 : 1.75;
     for (var i = 0; i < array_length(battle_cinematic.projectiles); i++) {
         var _pj = battle_cinematic.projectiles[i];
         if (_pj.type == "RICOCHET_TRACER") {
             var _rt_dir = point_direction(_pj.x1, _pj.y1, _pj.x2, _pj.y2);
-            var _rt_tx = _pj.cur_x - lengthdir_x(26, _rt_dir);
-            var _rt_ty = _pj.cur_y - lengthdir_y(26, _rt_dir);
+            var _rt_tx = _pj.cur_x - lengthdir_x(34, _rt_dir);
+            var _rt_ty = _pj.cur_y - lengthdir_y(34, _rt_dir);
             gpu_set_blendmode(bm_add);
             draw_set_color(make_color_rgb(255, 220, 95));
-            draw_line_width(_rt_tx, _rt_ty, _pj.cur_x, _pj.cur_y, 3.5);
+            draw_line_width(_rt_tx, _rt_ty, _pj.cur_x, _pj.cur_y, 4.0);
             draw_set_color(c_white);
-            draw_line_width(_pj.cur_x - lengthdir_x(12, _rt_dir), _pj.cur_y - lengthdir_y(12, _rt_dir), _pj.cur_x, _pj.cur_y, 1.8);
+            draw_line_width(_pj.cur_x - lengthdir_x(16, _rt_dir), _pj.cur_y - lengthdir_y(16, _rt_dir), _pj.cur_x, _pj.cur_y, 2.2);
             gpu_set_blendmode(bm_normal);
         } else if (_pj.type == "ROTARY_VULCAN") {
             draw_set_color(make_color_rgb(255, 240, 140));
-            draw_line_width(_pj.cur_x - 18, _pj.cur_y, _pj.cur_x + 18, _pj.cur_y, 3.0);
+            draw_line_width(_pj.cur_x - 26, _pj.cur_y, _pj.cur_x + 26, _pj.cur_y, 4.0);
             draw_set_color(c_white);
-            draw_line_width(_pj.cur_x - 8, _pj.cur_y, _pj.cur_x + 8, _pj.cur_y, 1.5);
+            draw_line_width(_pj.cur_x - 12, _pj.cur_y, _pj.cur_x + 12, _pj.cur_y, 2.0);
         } else if (_pj.type == "BEAM_PULSE" || string_pos("BEAM", _pj.type) > 0) {
             draw_set_color(make_color_rgb(0, 220, 255));
-            draw_line_width(_pj.cur_x - 35, _pj.cur_y, _pj.cur_x + 35, _pj.cur_y, 6.0);
+            draw_line_width(_pj.cur_x - 54, _pj.cur_y, _pj.cur_x + 54, _pj.cur_y, 8.0);
             draw_set_color(c_white);
-            draw_line_width(_pj.cur_x - 25, _pj.cur_y, _pj.cur_x + 25, _pj.cur_y, 2.5);
+            draw_line_width(_pj.cur_x - 38, _pj.cur_y, _pj.cur_x + 38, _pj.cur_y, 3.5);
         } else if (_pj.type == "MICRO_MISSILE") {
             draw_set_color(make_color_rgb(220, 225, 235));
             draw_set_alpha(0.5);
-            draw_circle(_pj.cur_x - 12, _pj.cur_y, 5.0, false);
-            draw_circle(_pj.cur_x - 22, _pj.cur_y, 7.0, false);
+            draw_circle(_pj.cur_x - 16, _pj.cur_y, 6.5, false);
+            draw_circle(_pj.cur_x - 30, _pj.cur_y, 9.0, false);
             draw_set_alpha(1.0);
             if (sprite_exists(spr_proj_missile)) {
-                draw_sprite_ext(spr_proj_missile, 0, _pj.cur_x, _pj.cur_y, 1.4, 1.4, point_direction(_pj.x1, _pj.y1, _pj.x2, _pj.y2), c_white, 1.0);
+                draw_sprite_ext(spr_proj_missile, 0, _pj.cur_x, _pj.cur_y, _pj_scale, _pj_scale, point_direction(_pj.x1, _pj.y1, _pj.x2, _pj.y2), c_white, 1.0);
             }
         } else {
             if (sprite_exists(spr_proj_cannon_120mm)) {
-                draw_sprite_ext(spr_proj_cannon_120mm, 0, _pj.cur_x, _pj.cur_y, 1.5, 1.5, point_direction(_pj.x1, _pj.y1, _pj.x2, _pj.y2), c_white, 1.0);
+                draw_sprite_ext(spr_proj_cannon_120mm, 0, _pj.cur_x, _pj.cur_y, _pj_scale, _pj_scale, point_direction(_pj.x1, _pj.y1, _pj.x2, _pj.y2), c_white, 1.0);
             }
         }
     }
@@ -10363,7 +10478,7 @@ draw_battle_cinematic_stage = function() {
         if (_pt[$ "is_streak"] ?? false) {
             var _st_a = clamp((_pt[$ "life"] ?? 1) / max(1, (_pt[$ "max_life"] ?? 12)), 0.0, 1.0);
             var _st_dir = point_direction(0, 0, _pt.vx, _pt.vy);
-            var _st_len = _pt[$ "len"] ?? 18;
+            var _st_len = _pt[$ "len"] ?? 20;
             var _sx0 = _pt.x + _shake_x;
             var _sy0 = _pt.y + _shake_y;
             var _sx1 = _sx0 - lengthdir_x(_st_len, _st_dir);
@@ -10371,9 +10486,9 @@ draw_battle_cinematic_stage = function() {
             gpu_set_blendmode(bm_add);
             draw_set_alpha(_st_a);
             draw_set_color(_pt[$ "col"] ?? make_color_rgb(255, 225, 110));
-            draw_line_width(_sx1, _sy1, _sx0, _sy0, 2.5);
+            draw_line_width(_sx1, _sy1, _sx0, _sy0, 2.8);
             draw_set_color(c_white);
-            draw_line_width(_sx0 - lengthdir_x(_st_len * 0.45, _st_dir), _sy0 - lengthdir_y(_st_len * 0.45, _st_dir), _sx0, _sy0, 1.2);
+            draw_line_width(_sx0 - lengthdir_x(_st_len * 0.45, _st_dir), _sy0 - lengthdir_y(_st_len * 0.45, _st_dir), _sx0, _sy0, 1.4);
             gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
         } else if (_pt.frame >= 0 && is_numeric(_pt.sprite) && _pt.sprite != noone && sprite_exists(_pt.sprite)) {
@@ -10381,22 +10496,7 @@ draw_battle_cinematic_stage = function() {
         }
     }
 
-    // --- 6. TARGET ACQUISITION RETICLE (PHASE 0, only when defender is on screen) ---
-    if (_draw_def && battle_cinematic.phase == 0) {
-        var _pulse = 0.8 + 0.2 * sin(current_time * 0.01);
-        draw_set_color(make_color_rgb(255, 60, 60));
-        draw_set_alpha(_pulse);
-        draw_circle(_dx, _dy - 65, 55, true);
-        draw_line_width(_dx - 70, _dy - 65, _dx - 40, _dy - 65, 2.0);
-        draw_line_width(_dx + 40, _dy - 65, _dx + 70, _dy - 65, 2.0);
-        draw_line_width(_dx, _dy - 135, _dx, _dy - 105, 2.0);
-        draw_line_width(_dx, _dy - 25, _dx, _dy + 5, 2.0);
-        draw_set_color(make_color_rgb(255, 120, 120));
-        draw_text(_dx - 60, _dy - 150, "TARGET ACQUIRED // LOCK");
-        draw_set_alpha(1.0);
-    }
-
-    // --- 7. FLOATING DAMAGE POPUPS ---
+    // --- 6. FLOATING DAMAGE POPUPS ---
     draw_set_halign(fa_center);
     for (var i = 0; i < array_length(battle_cinematic.popups); i++) {
         var _pop = battle_cinematic.popups[i];
@@ -10409,13 +10509,9 @@ draw_battle_cinematic_stage = function() {
     }
     draw_set_halign(fa_left);
 
-    // Restore World Matrix before drawing clipped shutters, screen flash, and cockpit HUD!
-    matrix_set(matrix_world, _prev_world_mat);
-
     // ---------------------------------------------------------------------
-    // C. DIEGETIC RETRO COCKPIT TELEMETRY HUD (BOTTOM LETTERBOX SHUTTER)
+    // C. CLASSIC GBA SRW DUEL HUD (TOP WEAPON BANNER & BOTTOM TELEMETRY)
     // ---------------------------------------------------------------------
-    // Fullscreen Screen Flash
     if (battle_cinematic.flash_alpha > 0) {
         draw_set_color(c_white);
         draw_set_alpha(battle_cinematic.flash_alpha);
@@ -10429,12 +10525,48 @@ draw_battle_cinematic_stage = function() {
     draw_set_color(make_color_rgb(0, 200, 255));
     draw_line_width(0, _shut, _gw, _shut, 2.0);
 
-    // Top Ribbon Header Information
+    // Top GBA SRW Weapon-Name Banner + Cut & Hit%/Crit% Telemetry
+    var _is_ctr_cut = (_cut == "CUT_CTR_ATK" || _cut == "CUT_CTR_PAN" || _cut == "CUT_CTR_DEF");
+    var _hud_wpn = (_is_ctr_cut && is_struct(battle_cinematic.counter_weapon)) ? battle_cinematic.counter_weapon : battle_cinematic.weapon;
+    var _hud_wpn_nm = (is_struct(_hud_wpn) && variable_struct_exists(_hud_wpn, "name")) ? string_upper(_hud_wpn.name) : "MAIN WEAPON";
+    var _hud_hit_v = _is_ctr_cut ? battle_cinematic.counter_hit_chance : battle_cinematic.hit_chance;
+    var _hud_crit_v = _is_ctr_cut ? (battle_cinematic[$ "counter_crit_chance"] ?? 5) : (battle_cinematic[$ "crit_chance"] ?? 5);
     if (_shut >= 40) {
+        var _cut_lbl = "CUT 1/3 // ATTACKER";
+        if (_cut == "CUT_PAN") _cut_lbl = "CUT 2/3 // TRANSIT";
+        else if (_cut == "CUT_DEF") _cut_lbl = "CUT 3/3 // DEFENDER";
+        else if (_cut == "CUT_CTR_ATK") _cut_lbl = "COUNTER 1/3 // ATTACK";
+        else if (_cut == "CUT_CTR_PAN") _cut_lbl = "COUNTER 2/3 // TRANSIT";
+        else if (_cut == "CUT_CTR_DEF") _cut_lbl = "COUNTER 3/3 // IMPACT";
+
         draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text(24, _shut - 28, "THEATER: " + string_upper(battle_cinematic.theater) + " // ENGAGEMENT GRID: CLASH DUEL");
-        draw_set_color(make_color_rgb(255, 215, 80));
-        draw_text(_gw / 2 - 120, _shut - 28, "TACTICAL COMBAT CLASH // PHASE: " + string(battle_cinematic.phase));
+        draw_text_transformed(20, max(8, _shut - 34), "THEATER: " + string_upper(battle_cinematic.theater) + " // " + _cut_lbl, 0.84, 0.84, 0);
+
+        // Centered SRW Gold-Framed Weapon-Name Banner
+        var _wb_w = 500;
+        var _wb_x = floor((_gw - _wb_w) * 0.5);
+        var _wb_y = max(6, _shut - 52);
+        var _wb_h = 42;
+        if (_shut >= 64) {
+            draw_set_color(make_color_rgb(12, 20, 34));
+            draw_rectangle(_wb_x, _wb_y, _wb_x + _wb_w, _wb_y + _wb_h, false);
+            draw_set_color(_is_ctr_cut ? make_color_rgb(255, 110, 80) : make_color_rgb(255, 215, 80));
+            draw_rectangle(_wb_x, _wb_y, _wb_x + _wb_w, _wb_y + _wb_h, true);
+            draw_set_halign(fa_center);
+            var _wb_title = (_is_ctr_cut ? "COUNTER: " : (battle_cinematic.is_twin_attack ? "TWIN COMBO: " : "WEAPON: ")) + _hud_wpn_nm;
+            var _wb_sc = min(0.95, (_wb_w - 24) / max(1, string_width(_wb_title)));
+            draw_set_color(c_white);
+            draw_text_transformed(_gw * 0.5, _wb_y + 5, _wb_title, _wb_sc, _wb_sc, 0);
+            draw_set_color(make_color_rgb(110, 235, 255));
+            draw_text_transformed(_gw * 0.5, _wb_y + 24, "HIT: " + string(_hud_hit_v) + "%   |   CRIT: " + string(_hud_crit_v) + "%", 0.78, 0.78, 0);
+            draw_set_halign(fa_left);
+        }
+
+        var _ff_active = (battle_cinematic[$ "fast_forward_2x"] ?? false);
+        draw_set_halign(fa_right);
+        draw_set_color(_ff_active ? make_color_rgb(255, 220, 75) : make_color_rgb(160, 215, 245));
+        draw_text_transformed(_gw - 20, max(8, _shut - 34), _ff_active ? "[2x SPEED] SPACE/CLICK: SKIP >>" : "[SPACE/CLICK] 2x  |  [ENTER] SKIP", 0.80, 0.80, 0);
+        draw_set_halign(fa_left);
     }
 
     // Bottom Letterbox Shutter
@@ -10449,7 +10581,6 @@ draw_battle_cinematic_stage = function() {
         var _hud_y = _bot_y + 8;
         var _cursor = ((current_time / 250) % 2 >= 1) ? "_" : " ";
 
-        // Helper: Resolve human-readable unit display name (never show raw IDs like VEH_SYNDICATE_TECHNICAL)
         var _fmt_clash_unit_name = function(_u_st) {
             var _raw = string(variable_struct_get(_u_st, "mech_type") ?? "");
             var _db_u = scr_ms_db_get_unit(_raw);
@@ -10485,7 +10616,8 @@ draw_battle_cinematic_stage = function() {
         scr_draw_snes_panel(16, _hud_y, _atk_panel_w, _hud_h, "", -1, false, 0.04);
 
         if (is_numeric(battle_cinematic.atk_portrait) && battle_cinematic.atk_portrait != noone && sprite_exists(battle_cinematic.atk_portrait)) {
-            draw_sprite_ext(battle_cinematic.atk_portrait, 0, 24, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
+            var _ap_fr = floor(current_time / 150) mod max(1, sprite_get_number(battle_cinematic.atk_portrait));
+            draw_sprite_ext(battle_cinematic.atk_portrait, _ap_fr, 24, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
             draw_set_color(make_color_rgb(0, 200, 255));
             draw_rectangle(24, _hud_y + 10, 24 + 80, _hud_y + 10 + 80, true);
         }
@@ -10493,7 +10625,6 @@ draw_battle_cinematic_stage = function() {
         var _atk_txt_x = 112;
         var _atk_txt_max_w = max(120, (16 + _atk_panel_w - 10) - _atk_txt_x);
 
-        // Attacker Pilot & Expression Badge
         var _expr_col = (battle_cinematic.atk_expr == "CRITICAL_SUCCESS") ? make_color_rgb(255, 220, 60) : ((battle_cinematic.atk_expr == "TAKING_HIT") ? make_color_rgb(255, 80, 80) : make_color_rgb(60, 240, 120));
         var _atk_hdr = "[" + battle_cinematic.atk_expr + "] " + _atk.pilot_name;
         var _atk_hdr_sc = min(0.90, _atk_txt_max_w / max(1, string_width(_atk_hdr)));
@@ -10506,7 +10637,6 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(180, 210, 240));
         draw_text_transformed(_atk_txt_x, _hud_y + 21, _atk_sub_txt, _atk_sub_sc, _atk_sub_sc, 0);
 
-        // Radio Bark Ticker (Silent Protagonist suppresses spoken quotes for pilot_is_player == true)
         var _atk_bark_txt = ((_atk[$ "pilot_is_player"] ?? false) || battle_cinematic.atk_radio_bark == "")
             ? "> [SILENT // TELEMETRY LOCKED]"
             : ("> " + chr(34) + battle_cinematic.atk_radio_bark + _cursor + chr(34));
@@ -10517,24 +10647,38 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(60, 240, 120));
         draw_text_ext_transformed(_atk_txt_x, _hud_y + 37, _atk_bark_txt, 14, floor(_atk_txt_max_w / _atk_bark_sc), _atk_bark_sc, _atk_bark_sc, 0);
 
-        // Unified Single Hull HP Bar (Attacker)
+        // Unified Single Hull HP + EN Bars (Attacker)
         var _atk_hp_c = max(0, floor(_atk.components.torso.cur));
         var _atk_hp_m = max(1, floor(_atk.components.torso.max));
         var _atk_ratio = clamp(_atk_hp_c / _atk_hp_m, 0.0, 1.0);
+        var _atk_en_c = max(0, floor(variable_struct_get(_atk, "current_ap") ?? 0));
+        var _atk_en_m = max(1, floor(variable_struct_get(_atk, "max_ap") ?? 6));
+        var _atk_en_r = clamp(_atk_en_c / _atk_en_m, 0.0, 1.0);
         var _atk_bx = 112;
         var _atk_by = _hud_y + 66;
-        var _atk_bw = 332;
+        var _atk_hp_w = 216;
+        var _atk_en_x = _atk_bx + _atk_hp_w + 10;
+        var _atk_en_w = 106;
         var _atk_bcol = (_atk_ratio > 0.6) ? make_color_rgb(60, 240, 100) : ((_atk_ratio > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
         if (_atk_hp_c <= 0) _atk_bcol = make_color_rgb(80, 80, 80);
 
         draw_set_color(make_color_rgb(185, 215, 245));
         draw_text_transformed(_atk_bx, _atk_by, "HP: " + string(_atk_hp_c) + " / " + string(_atk_hp_m), 0.78, 0.78, 0);
         draw_set_color(make_color_rgb(20, 28, 40));
-        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + _atk_bw, _atk_by + 25, false);
+        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + _atk_hp_w, _atk_by + 25, false);
         draw_set_color(_atk_bcol);
-        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + (_atk_bw * _atk_ratio), _atk_by + 25, false);
+        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + (_atk_hp_w * _atk_ratio), _atk_by + 25, false);
         draw_set_color(make_color_rgb(60, 80, 110));
-        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + _atk_bw, _atk_by + 25, true);
+        draw_rectangle(_atk_bx, _atk_by + 15, _atk_bx + _atk_hp_w, _atk_by + 25, true);
+
+        draw_set_color(make_color_rgb(100, 225, 255));
+        draw_text_transformed(_atk_en_x, _atk_by, "EN: " + string(_atk_en_c) + "/" + string(_atk_en_m), 0.74, 0.74, 0);
+        draw_set_color(make_color_rgb(20, 28, 40));
+        draw_rectangle(_atk_en_x, _atk_by + 15, _atk_en_x + _atk_en_w, _atk_by + 25, false);
+        draw_set_color(make_color_rgb(65, 205, 255));
+        draw_rectangle(_atk_en_x, _atk_by + 15, _atk_en_x + (_atk_en_w * _atk_en_r), _atk_by + 25, false);
+        draw_set_color(make_color_rgb(60, 80, 110));
+        draw_rectangle(_atk_en_x, _atk_by + 15, _atk_en_x + _atk_en_w, _atk_by + 25, true);
 
         // 2. RIGHT COCKPIT (DEFENDER)
         var _def_panel_w = 460;
@@ -10543,7 +10687,8 @@ draw_battle_cinematic_stage = function() {
         scr_draw_snes_panel(_def_px, _hud_y, _def_panel_w, _hud_h, "", -1, false, 0.04);
 
         if (is_numeric(battle_cinematic.def_portrait) && battle_cinematic.def_portrait != noone && sprite_exists(battle_cinematic.def_portrait)) {
-            draw_sprite_ext(battle_cinematic.def_portrait, 0, _portrait_x, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
+            var _dp_fr = floor(current_time / 150) mod max(1, sprite_get_number(battle_cinematic.def_portrait));
+            draw_sprite_ext(battle_cinematic.def_portrait, _dp_fr, _portrait_x, _hud_y + 10, 0.40, 0.40, 0, c_white, 1.0);
             draw_set_color(make_color_rgb(255, 80, 80));
             draw_rectangle(_portrait_x, _hud_y + 10, _portrait_x + 80, _hud_y + 10 + 80, true);
         }
@@ -10573,13 +10718,18 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(255, 180, 60));
         draw_text_ext_transformed(_def_txt_x, _hud_y + 37, _def_bark_txt, 14, floor(_def_txt_max_w / _def_bark_sc), _def_bark_sc, _def_bark_sc, 0);
 
-        // Unified Single Hull HP Bar (Defender)
+        // Unified Single Hull HP + EN Bars (Defender)
         var _def_hp_c = max(0, floor(_def.components.torso.cur));
         var _def_hp_m = max(1, floor(_def.components.torso.max));
         var _def_ratio = clamp(_def_hp_c / _def_hp_m, 0.0, 1.0);
+        var _def_en_c = max(0, floor(variable_struct_get(_def, "current_ap") ?? 0));
+        var _def_en_m = max(1, floor(variable_struct_get(_def, "max_ap") ?? 6));
+        var _def_en_r = clamp(_def_en_c / _def_en_m, 0.0, 1.0);
         var _def_bx = _def_px + 14;
         var _def_by = _hud_y + 66;
-        var _def_bw = 332;
+        var _def_hp_w = 216;
+        var _def_en_x = _def_bx + _def_hp_w + 10;
+        var _def_en_w = 106;
         var _def_bcol = (_def_ratio > 0.6) ? make_color_rgb(60, 240, 100) : ((_def_ratio > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
         if (_def_hp_c <= 0) _def_bcol = make_color_rgb(80, 80, 80);
         if (battle_cinematic.limb_flash_timer > 0) {
@@ -10589,11 +10739,20 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(185, 215, 245));
         draw_text_transformed(_def_bx, _def_by, "HP: " + string(_def_hp_c) + " / " + string(_def_hp_m), 0.78, 0.78, 0);
         draw_set_color(make_color_rgb(20, 28, 40));
-        draw_rectangle(_def_bx, _def_by + 15, _def_bx + _def_bw, _def_by + 25, false);
+        draw_rectangle(_def_bx, _def_by + 15, _def_bx + _def_hp_w, _def_by + 25, false);
         draw_set_color(_def_bcol);
-        draw_rectangle(_def_bx, _def_by + 15, _def_bx + (_def_bw * _def_ratio), _def_by + 25, false);
+        draw_rectangle(_def_bx, _def_by + 15, _def_bx + (_def_hp_w * _def_ratio), _def_by + 25, false);
         draw_set_color(make_color_rgb(60, 80, 110));
-        draw_rectangle(_def_bx, _def_by + 15, _def_bx + _def_bw, _def_by + 25, true);
+        draw_rectangle(_def_bx, _def_by + 15, _def_bx + _def_hp_w, _def_by + 25, true);
+
+        draw_set_color(make_color_rgb(100, 225, 255));
+        draw_text_transformed(_def_en_x, _def_by, "EN: " + string(_def_en_c) + "/" + string(_def_en_m), 0.74, 0.74, 0);
+        draw_set_color(make_color_rgb(20, 28, 40));
+        draw_rectangle(_def_en_x, _def_by + 15, _def_en_x + _def_en_w, _def_by + 25, false);
+        draw_set_color(make_color_rgb(65, 205, 255));
+        draw_rectangle(_def_en_x, _def_by + 15, _def_en_x + (_def_en_w * _def_en_r), _def_by + 25, false);
+        draw_set_color(make_color_rgb(60, 80, 110));
+        draw_rectangle(_def_en_x, _def_by + 15, _def_en_x + _def_en_w, _def_by + 25, true);
 
         // 3. CENTER COMBAT COMPUTER TERMINAL
         var _cen_x = 484;
@@ -10601,12 +10760,12 @@ draw_battle_cinematic_stage = function() {
         var _cen_txt_max_w = max(120, _cen_w - 24);
         scr_draw_snes_panel(_cen_x, _hud_y, _cen_w, _hud_h, "TACTICAL TELEMETRY", make_color_rgb(0, 200, 255), false);
 
-        var _ord_txt = "ORDNANCE: " + battle_cinematic.weapon.name;
+        var _ord_txt = "ORDNANCE: " + _hud_wpn_nm;
         var _ord_sc = min(0.86, _cen_txt_max_w / max(1, string_width(_ord_txt)));
         draw_set_color(make_color_rgb(255, 215, 80));
         draw_text_transformed(_cen_x + 12, _hud_y + 34, _ord_txt, _ord_sc, _ord_sc, 0);
 
-        var _hit_txt = "HIT: " + string(battle_cinematic.hit_chance) + "% | EVADE: " + string(_def.evasion) + "%";
+        var _hit_txt = "HIT: " + string(_hud_hit_v) + "% | CRIT: " + string(_hud_crit_v) + "% | EVA: " + string(_def.evasion) + "%";
         var _hit_sc = min(0.84, _cen_txt_max_w / max(1, string_width(_hit_txt)));
         draw_set_color(make_color_rgb(160, 200, 240));
         draw_text_transformed(_cen_x + 12, _hud_y + 50, _hit_txt, _hit_sc, _hit_sc, 0);
@@ -10616,11 +10775,10 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(80, 240, 120));
         draw_text_transformed(_cen_x + 12, _hud_y + 66, _dmg_txt, _dmg_sc, _dmg_sc, 0);
 
-        // Fast-Forward Key hint
         var _sk_pulse = 0.7 + 0.3 * sin(current_time * 0.008);
         draw_set_color(make_color_rgb(0, 210, 255));
         draw_set_alpha(_sk_pulse);
-        draw_text_transformed(_cen_x + 12, _hud_y + 82, "[SPACE / CLICK] FAST-FORWARD >>", 0.80, 0.80, 0);
+        draw_text_transformed(_cen_x + 12, _hud_y + 82, "[SPACE / CLICK] FAST-FORWARD 2x / SKIP >>", 0.78, 0.78, 0);
         draw_set_alpha(1.0);
     }
 };

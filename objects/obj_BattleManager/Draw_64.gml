@@ -36,8 +36,8 @@ if (battle_cinematic.active) {
     var _ca_u = battle_cinematic.attacker;
     var _cd_u = battle_cinematic.defender;
     var _allow_duel_cutin = battle_cinematic.is_twin_attack
-        || (is_struct(_ca_u) && ((_ca_u[$ "is_named_rival"] ?? false) || (_ca_u[$ "is_nemesis"] ?? false) || (_ca_u[$ "is_pilot_ace"] ?? false) || (_ca_u[$ "is_custom_ace"] ?? false) || (_ca_u[$ "is_boss"] ?? false) || (_ca_u[$ "squad_type"] == "SUPER_ACE")))
-        || (is_struct(_cd_u) && ((_cd_u[$ "is_named_rival"] ?? false) || (_cd_u[$ "is_nemesis"] ?? false) || (_cd_u[$ "is_pilot_ace"] ?? false) || (_cd_u[$ "is_custom_ace"] ?? false) || (_cd_u[$ "is_boss"] ?? false) || (_cd_u[$ "squad_type"] == "SUPER_ACE")));
+        || (is_struct(_ca_u) && ((_ca_u[$ "is_named_rival"] ?? false) || (_ca_u[$ "is_nemesis"] ?? false) || (_ca_u[$ "is_pilot_ace"] ?? false) || (_ca_u[$ "is_custom_ace"] ?? false) || (_ca_u[$ "is_boss"] ?? false) || ((_ca_u[$ "will"] ?? 100) >= 130) || ((_ca_u[$ "ace_overdrive_turns"] ?? 0) > 0)))
+        || (is_struct(_cd_u) && ((_cd_u[$ "is_named_rival"] ?? false) || (_cd_u[$ "is_nemesis"] ?? false) || (_cd_u[$ "is_pilot_ace"] ?? false) || (_cd_u[$ "is_custom_ace"] ?? false) || (_cd_u[$ "is_boss"] ?? false) || ((_cd_u[$ "will"] ?? 100) >= 130) || ((_cd_u[$ "ace_overdrive_turns"] ?? 0) > 0)));
     if (_allow_duel_cutin) {
         draw_srw_cutin_banner();
     }

@@ -466,13 +466,13 @@ def verify_gate2_challenger_regressions():
         assert field in bc_init, f"battle_cinematic struct init missing '{field}'"
 
     tick_fn = slice_between(bm_create, "step_battle_cinematic_tick = function()", "skip_battle_cinematic = function()")
-    p4_blk = slice_between(tick_fn, "// --- PHASE 4: Counter-Attack Salvo", "// Counter Impact at frame 175")
-    assert "_t == 169" in p4_blk, "Phase 4 melee counter missing _t == 169 cleave block"
+    p4_blk = slice_between(tick_fn, "// --- PHASE 4: Counter-Attack Salvo", "// Counter Impact at frame 195")
+    assert "_t == 194" in p4_blk, "Phase 4 melee counter missing _t == 194 cleave block"
     assert "battle_cinematic.melee_cleave_target = 0;" in p4_blk, (
-        "Phase 4 counter (_t == 169) must set battle_cinematic.melee_cleave_target = 0;"
+        "Phase 4 counter (_t == 194) must set battle_cinematic.melee_cleave_target = 0;"
     )
-    assert "battle_cinematic.melee_cleave_x = 340 + battle_cinematic.atk_dash_x;" in p4_blk, (
-        "Phase 4 counter (_t == 169) must anchor melee_cleave_x to attacker (340 + atk_dash_x)"
+    assert "battle_cinematic.melee_cleave_x = 936;" in p4_blk, (
+        "Phase 4 counter (_t == 194) must anchor melee_cleave_x to right-side Counter Defender (936)"
     )
 
     duel_fn = slice_between(bm_create, "draw_battle_cinematic_stage = function()", "apply_formation_modifiers = function(")

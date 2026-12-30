@@ -510,6 +510,7 @@ var _w2_audit_open = (instance_exists(obj_GameManager) && variable_instance_exis
 var _w2_peace_open = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference);
 var _w2_crisis_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis));
 var _w2_raid_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid));
+var _w2_sdef_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense));
 var _evt_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup));
 var _poach_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer));
 var _ult_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && is_struct(obj_GameManager.pending_ultimatum));
@@ -537,6 +538,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || _w2_peace_open
     || _w2_crisis_open
     || _w2_raid_open
+    || _w2_sdef_open
     || _siege_modal_open
     || _game_over_open
     || showing_victory_modal
@@ -710,7 +712,6 @@ if (keyboard_check_pressed(vk_escape)) {
         showing_retire_modal = false;
         if (instance_exists(obj_GameManager)) {
             obj_GameManager.career_summary = undefined;
-            obj_GameManager.pending_raid = undefined;
         }
         combat_modal_active = false;
         order_modal_active = false;
@@ -746,7 +747,7 @@ if (keyboard_check_pressed(vk_escape)) {
         scr_audio_play_ui("cancel");
         scr_audio_play_location_bgm("hq");
         _esc_handled = true;
-    } else if (!title_screen_active && !_evt_modal_open && !_poach_modal_open && !_ult_modal_open && !_w2_audit_open && !_w2_peace_open && !_w2_crisis_open && !_w2_raid_open && !showing_victory_modal) {
+    } else if (!title_screen_active && !_evt_modal_open && !_poach_modal_open && !_ult_modal_open && !_w2_audit_open && !_w2_peace_open && !_w2_crisis_open && !_w2_raid_open && !_w2_sdef_open && !showing_victory_modal) {
         show_settings_modal = true;
         scr_audio_play_ui("click");
         _esc_handled = true;
@@ -756,7 +757,6 @@ if (keyboard_check_pressed(vk_escape)) {
         showing_retire_modal = false;
         if (instance_exists(obj_GameManager)) {
             obj_GameManager.career_summary = undefined;
-            obj_GameManager.pending_raid = undefined;
         }
         combat_modal_active = false;
         order_modal_active = false;
@@ -797,7 +797,8 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || weld_active
     || quench_active
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
-    || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)));
+    || _w2_raid_open
+    || _w2_sdef_open);
 if (!_hq_modal_blocked) {
     if (keyboard_check_pressed(ord("1"))) {
         if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_tutorial) obj_GameManager.ensure_empty_hangar_starter();

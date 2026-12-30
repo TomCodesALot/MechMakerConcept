@@ -318,7 +318,7 @@ def test_fix_15_srw_duel_choreography():
         assert ci in yyp, f"Cut-in sprite {ci} missing in MechMakerConcept.yyp"
 
     assert 'asset_get_index("spr_cutin_" + _slug)' in bm_c
-    assert "stage_zoom" in bm_c and "1.45" in bm_c
+    assert "duel_cut" in bm_c and "2.15" in bm_c
     assert "speedlines_alpha" in bm_c
     assert "hitstop_frames" in bm_c
     assert "atk_recoil_x" in bm_c and "def_recoil_x" in bm_c
