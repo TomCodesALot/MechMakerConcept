@@ -574,6 +574,34 @@ get_owned_periodic_elements = function() {
     }
     return _out;
 };
+
+/// @function sync_trial_adopted_mpc_fields(_fid, _ts_src, _fallback_lbl)
+/// @description Copies full sprite, alloy, tier, and weapon/part metadata onto an adopting faction's contract entry.
+sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
+    var _lbl = _fallback_lbl;
+    if (!instance_exists(obj_FactionManager) || !variable_instance_exists(obj_FactionManager, "mass_production_contracts")) return _lbl;
+    if (!variable_struct_exists(obj_FactionManager.mass_production_contracts, _fid)) return _lbl;
+    var _mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fid);
+    if (!is_struct(_mpc)) return _lbl;
+    _mpc.sprite_asset = _ts_src.mech_spr;
+    _mpc.exported_sprite_asset = _ts_src.mech_spr;
+    var _aid = string(variable_struct_get(_ts_src, "alloy_id") ?? "alloy_vanguard_comp");
+    var _grd = string(variable_struct_get(_ts_src, "mech_grade") ?? (variable_struct_get(_ts_src, "quality_grade") ?? "C"));
+    var _wpn = variable_struct_get(_ts_src, "weapons") ?? [];
+    var _pcp = variable_struct_get(_ts_src, "part_composition");
+    _mpc.alloy_id = _aid;
+    _mpc.exported_alloy_id = _aid;
+    _mpc.quality_grade = _grd;
+    _mpc.exported_quality_grade = _grd;
+    _mpc.weapons = _wpn;
+    _mpc.exported_weapons = _wpn;
+    _mpc.part_composition = _pcp;
+    _mpc.exported_part_composition = _pcp;
+    _mpc.is_player_custom = true;
+    var _rname = string(variable_struct_get(_mpc, "replacement_name") ?? "");
+    if (_rname != "") _lbl = _rname;
+    return _lbl;
+};
 quench_active = false;
 quench_mode = "QUENCH"; // "QUENCH", "DRILL", "CENTRIFUGE"
 quench_cursor = 0.0;
@@ -1693,6 +1721,11 @@ trial_showcase = {
     rival_name: "GHA-07 IRONCLAD",
     rival_corp: "Vanguard Heavy Ind.",
     rival_spr: spr_veh_terran_mammoth_idle,
+    rival_alloy_id: "",
+    rival_quality_grade: "",
+    rival_weapons: [],
+    rival_part_composition: undefined,
+    rival_is_player_custom: false,
     rival_is_conv: true,
     rival_trash_talk: "A walking tin can will never replace 80 tons of Mammoth steel!",
     rival_score: 78,
@@ -1709,6 +1742,7 @@ trial_showcase = {
     source_mech_id: "",
     source_blueprint_id: "",
     alloy_id: "alloy_vanguard_comp",
+    power_output: 14,
     trial_result: undefined,
     intended_role: "MASS PRODUCTION CONTRACT",
     order_mode: "MASS_PROD",
@@ -1884,6 +1918,11 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     var _is_blk_upg = false;
     var _blk_bump = 0;
     var _riv_col = c_white;
+    var _riv_alloy = "";
+    var _riv_qgrade = "";
+    var _riv_wpns = [];
+    var _riv_pcomp = undefined;
+    var _riv_is_pc = false;
     if (_cur_era >= 1 && instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "mass_production_contracts") && variable_struct_exists(obj_FactionManager.mass_production_contracts, _fac_id)) {
         var _cur_mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fac_id);
         if (_cur_mpc.replaced) {
@@ -1896,6 +1935,11 @@ start_military_trial_showcase = function(_fac_id, _sm) {
             var _inc_spr = variable_struct_get(_cur_mpc, "exported_sprite_asset") ?? (variable_struct_get(_cur_mpc, "sprite_asset") ?? -1);
             if (_inc_spr != -1 && sprite_exists(_inc_spr)) _riv_spr = _inc_spr;
             _riv_col = variable_struct_get(_cur_mpc, "exported_livery_col") ?? scr_faction_get_livery_color(_fac_id);
+            _riv_alloy = string(variable_struct_get(_cur_mpc, "exported_alloy_id") ?? (variable_struct_get(_cur_mpc, "alloy_id") ?? ""));
+            _riv_qgrade = string(variable_struct_get(_cur_mpc, "exported_quality_grade") ?? (variable_struct_get(_cur_mpc, "exported_grade") ?? ""));
+            _riv_wpns = variable_struct_get(_cur_mpc, "exported_weapons") ?? (variable_struct_get(_cur_mpc, "weapons") ?? []);
+            _riv_pcomp = variable_struct_get(_cur_mpc, "exported_part_composition") ?? variable_struct_get(_cur_mpc, "part_composition");
+            _riv_is_pc = ((variable_struct_get(_cur_mpc, "is_player_custom") == true) || (_riv_alloy != "") || is_struct(_riv_pcomp));
             _riv_trash = "\"Show us this Block-" + string(_cur_blk + 1) + " upgrade actually beats our current " + string(_cur_mpc.replacement_name) + "!\"";
         }
     }
@@ -1977,6 +2021,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.weapons = variable_struct_get(_sm, "weapons") ?? [];
     trial_showcase.part_composition = variable_struct_get(_sm, "part_composition");
     trial_showcase.is_player_custom = true;
+    trial_showcase.power_output = variable_struct_get(_sm, "power_output") ?? 14;
     trial_showcase.alloy_name = string(variable_struct_get(_sm, "alloy_name") ?? "Custom Alloy");
     trial_showcase.final_hull = _fh;
     trial_showcase.final_spd = _fs;
@@ -1992,6 +2037,11 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.rival_corp = _riv_corp;
     trial_showcase.rival_spr = _riv_spr;
     trial_showcase.rival_col = _riv_col;
+    trial_showcase.rival_alloy_id = _riv_alloy;
+    trial_showcase.rival_quality_grade = _riv_qgrade;
+    trial_showcase.rival_weapons = _riv_wpns;
+    trial_showcase.rival_part_composition = _riv_pcomp;
+    trial_showcase.rival_is_player_custom = _riv_is_pc;
     trial_showcase.rival_is_conv = _riv_conv;
     trial_showcase.rival_trash_talk = _riv_trash;
     trial_showcase.rival_score = _riv_tot;
@@ -3086,4 +3136,32 @@ ace_get_banter_entries = function(_char_id) {
         });
     }
     return _out;
+};
+
+/// @function sync_trial_adopted_mpc_fields(_fid, _ts_src, _fallback_lbl)
+/// @description Copies full sprite, alloy, tier, and weapon/part metadata onto an adopting faction's contract entry.
+sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
+    var _lbl = _fallback_lbl;
+    if (!instance_exists(obj_FactionManager) || !variable_instance_exists(obj_FactionManager, "mass_production_contracts")) return _lbl;
+    if (!variable_struct_exists(obj_FactionManager.mass_production_contracts, _fid)) return _lbl;
+    var _mpc = variable_struct_get(obj_FactionManager.mass_production_contracts, _fid);
+    if (!is_struct(_mpc)) return _lbl;
+    _mpc.sprite_asset = _ts_src.mech_spr;
+    _mpc.exported_sprite_asset = _ts_src.mech_spr;
+    var _aid = string(variable_struct_get(_ts_src, "alloy_id") ?? "alloy_vanguard_comp");
+    var _grd = string(variable_struct_get(_ts_src, "mech_grade") ?? (variable_struct_get(_ts_src, "quality_grade") ?? "C"));
+    var _wpn = variable_struct_get(_ts_src, "weapons") ?? [];
+    var _pcp = variable_struct_get(_ts_src, "part_composition");
+    _mpc.alloy_id = _aid;
+    _mpc.exported_alloy_id = _aid;
+    _mpc.quality_grade = _grd;
+    _mpc.exported_quality_grade = _grd;
+    _mpc.weapons = _wpn;
+    _mpc.exported_weapons = _wpn;
+    _mpc.part_composition = _pcp;
+    _mpc.exported_part_composition = _pcp;
+    _mpc.is_player_custom = true;
+    var _rname = string(variable_struct_get(_mpc, "replacement_name") ?? "");
+    if (_rname != "") _lbl = _rname;
+    return _lbl;
 };

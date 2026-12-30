@@ -5591,7 +5591,7 @@ ensure_suit_exclusivity_fields = function(_item, _is_bp = false) {
     }
 };
 
-apply_suit_exclusivity_lock = function(_mech_id, _bp_id, _fid, _turns = 8) {
+apply_suit_exclusivity_lock = function(_mech_id, _bp_id, _fid, _turns = 8, _deliver_physical = true) {
     var _lock_turns = max(1, _turns);
     var _bp_match_ok = (_bp_id != "" && _bp_id != "bp_player_custom");
     if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
@@ -5603,9 +5603,15 @@ apply_suit_exclusivity_lock = function(_mech_id, _bp_id, _fid, _turns = 8) {
             var _mid = variable_struct_get(_m, "id") ?? "";
             var _mbp = variable_struct_get(_m, "blueprint_id") ?? "";
             if ((_mech_id != "" && _mid == _mech_id) || (_bp_match_ok && _mbp == _bp_id)) {
-                // Physical prototype is delivered to the adopting faction and removed from player Hangar (tradeoff!)
-                array_delete(inventory.deployable_mechs, _mi, 1);
-                _removed_adopted = true;
+                if (_deliver_physical) {
+                    // Physical prototype is delivered to the adopting faction and removed from player Hangar (tradeoff!)
+                    array_delete(inventory.deployable_mechs, _mi, 1);
+                    _removed_adopted = true;
+                } else {
+                    // Digital 0-Bay Blueprint License retains the physical unit in Hangar with 8T exclusivity lock
+                    _m.exclusive_faction_id = _fid;
+                    _m.exclusivity_turns_left = _lock_turns;
+                }
             }
         }
         if (_removed_adopted) sync_sortie_ids();

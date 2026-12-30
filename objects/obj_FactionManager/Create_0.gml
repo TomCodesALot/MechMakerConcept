@@ -2613,6 +2613,11 @@ get_incumbent_specs = function(_faction_id) {
             var _ad_cr = variable_struct_get(_mpc_ad, "exported_combat_rating") ?? _base.combat_rating;
             var _ad_spr = variable_struct_get(_mpc_ad, "exported_sprite_asset") ?? -1;
             var _ad_col = variable_struct_get(_mpc_ad, "exported_livery_col") ?? scr_faction_get_livery_color(_faction_id);
+            var _ad_aid = string(variable_struct_get(_mpc_ad, "exported_alloy_id") ?? (variable_struct_get(_mpc_ad, "alloy_id") ?? ""));
+            var _ad_qg  = string(variable_struct_get(_mpc_ad, "exported_quality_grade") ?? (variable_struct_get(_mpc_ad, "exported_grade") ?? ""));
+            var _ad_wpn = variable_struct_get(_mpc_ad, "exported_weapons") ?? (variable_struct_get(_mpc_ad, "weapons") ?? []);
+            var _ad_pc  = variable_struct_get(_mpc_ad, "exported_part_composition") ?? variable_struct_get(_mpc_ad, "part_composition");
+            var _ad_ipc = ((variable_struct_get(_mpc_ad, "is_player_custom") == true) || (_ad_aid != "") || is_struct(_ad_pc));
             return {
                 id: (_ad_bp != "") ? _ad_bp : _base.id,
                 name: _ad_name,
@@ -2625,6 +2630,11 @@ get_incumbent_specs = function(_faction_id) {
                 combat_rating: _ad_cr,
                 sprite_asset: _ad_spr,
                 livery_col: _ad_col,
+                alloy_id: _ad_aid,
+                quality_grade: _ad_qg,
+                weapons: _ad_wpn,
+                part_composition: _ad_pc,
+                is_player_custom: _ad_ipc,
                 weights: _base.weights,
                 doctrine_focus: _base.doctrine_focus,
                 evaluator: _base.evaluator
@@ -3164,7 +3174,18 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     _mp.source_player_name = _mech.name;
     _mp.replacement_name = _fac_desig;
     _mp.replacement_blueprint_id = (_bp_id != "") ? _bp_id : "bp_custom";
+    var _exp_w_src = variable_struct_get(_mech, "weapons") ?? (is_struct(_trial_result) ? (variable_struct_get(_trial_result, "weapons") ?? []) : []);
+    var _exp_pc_src = variable_struct_get(_mech, "part_composition") ?? (is_struct(_trial_result) ? variable_struct_get(_trial_result, "part_composition") : undefined);
     _mp.exported_grade = variable_struct_get(_mech, "locked_grade") ?? _q_grade;
+    _mp.exported_quality_grade = _mp.exported_grade;
+    _mp.exported_alloy_id = _alloy_id;
+    _mp.exported_weapons = _exp_w_src;
+    _mp.exported_part_composition = _exp_pc_src;
+    _mp.alloy_id = _alloy_id;
+    _mp.quality_grade = _mp.exported_grade;
+    _mp.weapons = _exp_w_src;
+    _mp.part_composition = _exp_pc_src;
+    _mp.is_player_custom = true;
     _mp.exported_sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
     _mp.exported_livery_col = _fac_livery;
     _mp.exported_armor = variable_struct_get(_mech, "armor_rating") ?? 700;
@@ -3206,9 +3227,9 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     var _grant_info = undefined;
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.funds += _bounty;
-        // Fix 14: 8-Turn Exclusivity Lockout on source suit & blueprint
+        // Fix 14: 8-Turn Exclusivity Lockout on source suit & blueprint (0-Bay License retains Hangar prototype)
         if (variable_instance_exists(obj_GameManager, "apply_suit_exclusivity_lock")) {
-            obj_GameManager.apply_suit_exclusivity_lock(_mech_id, _bp_id, _faction_id, 8);
+            obj_GameManager.apply_suit_exclusivity_lock(_mech_id, _bp_id, _faction_id, 8, !_is_license);
         }
         // Fix 13: Eager Faction Material Grants matching alloy & standing
         if (variable_instance_exists(obj_GameManager, "grant_faction_eager_materials")) {

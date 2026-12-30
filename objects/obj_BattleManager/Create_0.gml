@@ -3097,6 +3097,11 @@ if (instance_exists(obj_GameManager)) {
                 var _exp_spr = variable_struct_get(_mp, "exported_sprite_asset") ?? (variable_struct_get(_mp, "sprite_asset") ?? -1);
                 var _exp_liv = variable_struct_get(_mp, "exported_livery_col") ?? _opp_livery;
                 var _exp_g   = string_upper(string(variable_struct_get(_mp, "exported_grade") ?? "C"));
+                var _exp_al  = string(variable_struct_get(_mp, "exported_alloy_id") ?? (variable_struct_get(_mp, "alloy_id") ?? ""));
+                var _exp_qg  = string(variable_struct_get(_mp, "exported_quality_grade") ?? _exp_g);
+                var _exp_wpn = variable_struct_get(_mp, "exported_weapons") ?? (variable_struct_get(_mp, "weapons") ?? undefined);
+                var _exp_pc  = variable_struct_get(_mp, "exported_part_composition") ?? variable_struct_get(_mp, "part_composition");
+                var _exp_ipc = ((variable_struct_get(_mp, "is_player_custom") == true) || (_exp_al != "") || is_struct(_exp_pc));
                 var _exp_hp_b = (_exp_g == "S" || _exp_g == "S_GRADE_MASTERWORK") ? 1.25 : ((_exp_g == "A") ? 1.15 : ((_exp_g == "B") ? 1.08 : 1.0));
                 var _deployed_lic = 0;
                 for (var u = 0; u < array_length(units); u++) {
@@ -3108,6 +3113,11 @@ if (instance_exists(obj_GameManager)) {
                             units[u].sprite_asset = _exp_spr;
                             units[u].sprite_idle = _exp_spr;
                         }
+                        if (_exp_al != "") units[u].alloy_id = _exp_al;
+                        if (_exp_qg != "") units[u].quality_grade = _exp_qg;
+                        if (is_array(_exp_wpn) && array_length(_exp_wpn) > 0) units[u].raw_weapons_ids = _exp_wpn;
+                        if (is_struct(_exp_pc)) units[u].part_composition = _exp_pc;
+                        if (_exp_ipc) units[u].is_player_custom = true;
                         if (_exp_hp_b > 1.0 && variable_struct_exists(units[u], "components") && variable_struct_exists(units[u].components, "torso")) {
                             units[u].components.torso.max = floor(units[u].components.torso.max * _exp_hp_b);
                             units[u].components.torso.cur = units[u].components.torso.max;

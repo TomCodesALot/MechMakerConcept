@@ -15630,7 +15630,19 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         draw_set_color(make_color_rgb(255, 130, 100));
         draw_text_transformed(_rx_v + 16, _vy + 10, _ts.rival_is_conv ? "INCUMBENT CONVENTIONAL PLATFORM:" : "COMPETING RIVAL MOBILE SUIT:", 0.80, 0.80, 0);
         if (sprite_exists(_ts.rival_spr)) {
-            draw_sprite_ext(_ts.rival_spr, 0, _rx_v + 205, _vy + 204, -1.18, 1.18, 0, variable_struct_get(_ts, "rival_col") ?? c_white, 1.0);
+            if (variable_struct_get(_ts, "rival_is_player_custom") == true && !_ts.rival_is_conv) {
+                scr_draw_animated_mobile_suit({
+                    sprite_asset: _ts.rival_spr,
+                    name: _ts.rival_name,
+                    alloy_id: _ts[$ "rival_alloy_id"] ?? "",
+                    quality_grade: _ts[$ "rival_quality_grade"] ?? "",
+                    weapons: _ts[$ "rival_weapons"] ?? [],
+                    part_composition: _ts[$ "rival_part_composition"],
+                    is_player_custom: true
+                }, _rx_v + 205, _vy + 204, 1.18, -1, "idle", 0, variable_struct_get(_ts, "rival_col") ?? c_white, "front");
+            } else {
+                draw_sprite_ext(_ts.rival_spr, 0, _rx_v + 205, _vy + 204, -1.18, 1.18, 0, variable_struct_get(_ts, "rival_col") ?? c_white, 1.0);
+            }
         }
         draw_set_color(make_color_rgb(255, 185, 105));
         draw_text_transformed(_rx_v + 16, _vy + 220, string(_ts.rival_name) + " (BENCH: " + string(_ts.rival_score) + "/100)", min(0.80, 380 / max(1, string_width(string(_ts.rival_name) + " (BENCH: " + string(_ts.rival_score) + "/100)"))), 0.80, 0);
@@ -16010,14 +16022,32 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_alpha(1.0);
         }
 
-        // Draw YOUR EXACT BUILT MECH (with animated strip + brief white impact silhouette flash!)
+        // Draw YOUR EXACT BUILT MECH (with animated strip + alloy/tier/weapon overlays + brief white impact silhouette flash!)
         if (sprite_exists(_draw_ms_spr)) {
             var _m_off_x = (_ts.mech_fire_timer > 8) ? -7 : ((_ts.hit_flash > 4) ? -5 : 0);
             var _m_img = floor(_ts.timer * 0.22) mod max(1, sprite_get_number(_draw_ms_spr));
+            var _ts_draw_st = (_ts.stage == 1) ? "boost" : ((_ts.hit_flash > 0) ? "hit_kinetic" : ((_ts.mech_fire_timer > 0) ? "fire" : "idle"));
+            var _ts_ov = scr_resolve_equipped_weapon_overlays(_ts, _ts_draw_st);
+            if (_ts.hit_flash <= 5 && _ts_ov.secondary_spr != -1 && sprite_exists(_ts_ov.secondary_spr)) {
+                var _ts_sec_sub = _m_img mod max(1, sprite_get_number(_ts_ov.secondary_spr));
+                if (sprite_get_yoffset(_ts_ov.secondary_spr) == 80) {
+                    draw_sprite_ext(_ts_ov.secondary_spr, _ts_sec_sub, _mech_x + _m_off_x + (28 * 1.20), _mech_y + (-54 * 1.20), 0.50 * 1.20, 0.50 * 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
+                } else {
+                    draw_sprite_ext(_ts_ov.secondary_spr, _ts_sec_sub, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, c_white, 1.0);
+                }
+            }
             if (_ts.hit_flash > 5) gpu_set_fog(true, c_white, 0, 0);
             draw_sprite_ext(_draw_ms_spr, _m_img, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
             if (_ts.hit_flash <= 5) {
-                scr_draw_alloy_and_tier_overlays(_ts, _mech_x + _m_off_x, _mech_y, 1.20, 1, "idle", _draw_ms_ang, _ts.mech_col, 1.0, false);
+                scr_draw_alloy_and_tier_overlays(_ts, _mech_x + _m_off_x, _mech_y, 1.20, 1, _ts_draw_st, _draw_ms_ang, _ts.mech_col, 1.0, false);
+                if (_ts_draw_st != "hit_kinetic" && _ts_ov.primary_spr != -1 && sprite_exists(_ts_ov.primary_spr)) {
+                    var _ts_prim_sub = (string_pos("fire", _ts_draw_st) > 0) ? (3 mod max(1, sprite_get_number(_ts_ov.primary_spr))) : (_m_img mod max(1, sprite_get_number(_ts_ov.primary_spr)));
+                    if (sprite_get_yoffset(_ts_ov.primary_spr) == 80) {
+                        draw_sprite_ext(_ts_ov.primary_spr, _ts_prim_sub, _mech_x + _m_off_x + (-22 * 1.20), _mech_y + (-48 * 1.20), 0.52 * 1.20, 0.52 * 1.20, _draw_ms_ang, c_white, 1.0);
+                    } else {
+                        draw_sprite_ext(_ts_ov.primary_spr, _ts_prim_sub, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, c_white, 1.0);
+                    }
+                }
             }
             if (_ts.hit_flash > 5) gpu_set_fog(false, c_white, 0, 0);
         }
@@ -16240,7 +16270,19 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_color(make_color_rgb(240, 105, 85));
             draw_rectangle(_pip_x, _pip_y, _pip_x + _pip_w, _pip_y + _pip_h, true);
             if (sprite_exists(_ts.rival_spr)) {
-                draw_sprite_ext(_ts.rival_spr, 0, _pip_x + 34, _pip_y + 56, 0.36, 0.36, 0, variable_struct_get(_ts, "rival_col") ?? c_white, 1.0);
+                if (variable_struct_get(_ts, "rival_is_player_custom") == true && !_ts.rival_is_conv) {
+                    scr_draw_animated_mobile_suit({
+                        sprite_asset: _ts.rival_spr,
+                        name: _ts.rival_name,
+                        alloy_id: _ts[$ "rival_alloy_id"] ?? "",
+                        quality_grade: _ts[$ "rival_quality_grade"] ?? "",
+                        weapons: _ts[$ "rival_weapons"] ?? [],
+                        part_composition: _ts[$ "rival_part_composition"],
+                        is_player_custom: true
+                    }, _pip_x + 34, _pip_y + 56, 0.36, 1, "idle", 0, variable_struct_get(_ts, "rival_col") ?? c_white, "front");
+                } else {
+                    draw_sprite_ext(_ts.rival_spr, 0, _pip_x + 34, _pip_y + 56, 0.36, 0.36, 0, variable_struct_get(_ts, "rival_col") ?? c_white, 1.0);
+                }
             }
             var _my_st_sc = (_ts.stage == 0) ? _ts.score_armor : ((_ts.stage == 2) ? _ts.score_durab : _ts.score_combat);
             var _rv_st_sc = (_ts.stage == 0) ? _ts.rival_s_arm : ((_ts.stage == 2) ? _ts.rival_s_dur : _ts.rival_s_cmb);
@@ -16480,7 +16522,12 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 quality_grade: _ts.mech_grade,
                 locked_grade: _ts.mech_grade,
                 sprite_asset: _ts.mech_spr,
+                weapons: variable_struct_get(_ts, "weapons") ?? [],
+                part_composition: variable_struct_get(_ts, "part_composition"),
+                is_player_custom: true,
                 armor_rating: _ts.final_hull,
+                power_output: variable_struct_get(_ts, "power_output") ?? 14,
+                speed: _ts.final_spd,
                 combat_rating: _ts.final_score * 6,
                 cost_cr: 180000
             };
@@ -16500,12 +16547,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     var _adopted_lbl_ex = _desig_prev;
                     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "award_procurement_contract")) {
                         obj_FactionManager.award_procurement_contract(_ts.faction_id, _real_mech, _ts_tr, "CONTRACT");
-                        if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
-                            var _mpc_ex = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
-                            _mpc_ex.sprite_asset = _ts.mech_spr;
-                            _mpc_ex.exported_sprite_asset = _ts.mech_spr;
-                            _adopted_lbl_ex = string(_mpc_ex.replacement_name);
-                        }
+                        _adopted_lbl_ex = sync_trial_adopted_mpc_fields(_ts.faction_id, _ts, _adopted_lbl_ex);
                         obj_FactionManager.add_diplomatic_cable(
                             _ft.rival_sender,
                             "SOL INTELLIGENCE NETWORK",
@@ -16543,12 +16585,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                     var _adopted_lbl_op = _desig_prev;
                     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "sell_blueprint_license")) {
                         obj_FactionManager.sell_blueprint_license(_ts.faction_id, _real_mech, _ts_tr);
-                        if (variable_struct_exists(obj_FactionManager.mass_production_contracts, _ts.faction_id)) {
-                            var _mpc_op = variable_struct_get(obj_FactionManager.mass_production_contracts, _ts.faction_id);
-                            _mpc_op.sprite_asset = _ts.mech_spr;
-                            _mpc_op.exported_sprite_asset = _ts.mech_spr;
-                            _adopted_lbl_op = string(_mpc_op.replacement_name);
-                        }
+                        _adopted_lbl_op = sync_trial_adopted_mpc_fields(_ts.faction_id, _ts, _adopted_lbl_op);
                     } else if (instance_exists(obj_GameManager)) {
                         obj_GameManager.add_funds(_ts_lic_cr);
                     }
@@ -16580,10 +16617,11 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                         if (instance_exists(obj_FactionManager)) {
                             obj_FactionManager.modify_standing(_ts.faction_id, -30);
                             obj_FactionManager.modify_standing(_ts.spy_fac_id, 25);
-                            obj_FactionManager.sell_blueprint_license(_ts.spy_fac_id, _real_mech, { license_lump_sum_cr: _ts.spy_offer_pay, royalty_per_turn: _ts.spy_offer_royalty, source_mech_id: _real_mech.id, source_blueprint_id: _real_mech.blueprint_id, alloy_id: _real_mech.alloy_id });
+                            obj_FactionManager.sell_blueprint_license(_ts.spy_fac_id, _real_mech, { license_lump_sum_cr: _ts.spy_offer_pay, royalty_per_turn: _ts.spy_offer_royalty, source_mech_id: _real_mech.id, source_blueprint_id: _real_mech.blueprint_id, alloy_id: _real_mech.alloy_id, weapons: _real_mech.weapons, part_composition: _real_mech.part_composition });
+                            _spy_desig = sync_trial_adopted_mpc_fields(_ts.spy_fac_id, _ts, _spy_desig);
                             obj_FactionManager.add_diplomatic_cable(
                                 string(_ts.faction_name),
-                                "IRON VANGUARD PMC",
+                                _ts_pmc_name + " PMC",
                                 "DIPLOMATIC OUTRAGE: PROVING GROUNDS BETRAYAL!",
                                 "You used our proving grounds to stage a bidding war and licensed " + _spy_desig + " to " + string(_ts.spy_fac_name) + " right under our noses! (-30 Standing)",
                                 "URGENT",
@@ -16593,7 +16631,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                             obj_GameManager.add_funds(_ts.spy_offer_pay);
                         }
                         if (is_array(alerts_feed)) {
-                            var _wire_sp = "SCANDAL: IRON VANGUARD WALKS OUT ON " + string(_ts.faction_name) + " -- LICENSES " + _spy_desig + " TO " + string(_ts.spy_fac_name) + "!";
+                            var _wire_sp = "SCANDAL: " + _ts_pmc_name + " WALKS OUT ON " + string(_ts.faction_name) + " -- LICENSES " + _spy_desig + " TO " + string(_ts.spy_fac_name) + "!";
                             array_insert(alerts_feed, 0, _wire_sp);
                             if (array_length(alerts_feed) > 10) array_pop(alerts_feed);
                             alert_index = 0; alert_timer = 0;
@@ -16604,7 +16642,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                         show_toast("* SPY COUNTER-BID ACCEPTED! +" + string(_ts.spy_offer_pay) + " Cr FROM " + string(_ts.spy_fac_name) + " (-30 HOST REP)! *", make_color_rgb(255, 185, 65));
                     }
                 }
-                var _spy_lbl = _spy_locked ? ("SPY BID LOCKED\n" + string(_real_mech.exclusivity_turns_left) + "T Exclusivity") : ("* SPY BID: " + ((_ts.spy_fac_id == "faction_b") ? "COLONY" : "TERRAN") + "\n+" + string(_ts.spy_offer_pay) + " Cr (-30 Host)");
+                var _spy_tags = { faction_a: "TERRAN", faction_b: "COLONY", faction_c: "SYNDICATE", faction_d: "ZAIBATSU", faction_e: "ASTRAN", faction_f: "MARTIAN" };
+                var _spy_short = variable_struct_get(_spy_tags, _ts.spy_fac_id) ?? (instance_exists(obj_GameManager) ? string_upper(obj_GameManager.get_faction_label(_ts.spy_fac_id)) : string_upper(string(_ts.spy_fac_name)));
+                var _spy_lbl = _spy_locked ? ("SPY BID LOCKED\n" + string(_real_mech.exclusivity_turns_left) + "T Exclusivity") : ("* SPY BID: " + _spy_short + "\n+" + string(_ts.spy_offer_pay) + " Cr (-30 Host)");
                 scr_draw_snes_button(_next_x, _by_v, _b3_w, 74, _spy_lbl, _spy_hov, false, _spy_locked ? make_color_rgb(130, 80, 80) : make_color_rgb(255, 165, 60));
                 _next_x += _b3_w + _b_gap;
             }
