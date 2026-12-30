@@ -1911,6 +1911,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_martian_seeker_back_idle",
+        "path": "sprites/spr_ms_martian_seeker_back_idle/spr_ms_martian_seeker_back_idle.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_martian_seeker_fire",
         "path": "sprites/spr_ms_martian_seeker_fire/spr_ms_martian_seeker_fire.yy"
       }
