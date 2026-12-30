@@ -24,8 +24,8 @@ Every isolated part sprite is authored on a **`160x160` pure transparent RGBA ca
 4. **`Layer 4 — Legs & Pelvis`** (`spr_part_lg_<id>`): Grounded at `(80, 145)`, hip joint at `(0, -48)`.
 5. **`Layer 5 — Torso / Core`** (`spr_part_tr_<id>`): Sits cleanly on waist `(0, -56)` with neck collar at `(0, -90)`.
 6. **`Layer 6 — Head`** (`spr_part_hd_<id>`): Sits cleanly in neck collar `(0, -92)`.
-7. **`Layer 7 — Equipped Primary Weapon`** (`spr_part_wpn_<id>`): Held horizontally/3-4 front-right at hand grip `(+16, -54)` with **NO** extra mech arm baked onto the gun (or held cleanly between Front & Back Arm).
-8. **`Layer 8 — Front Arm (Right Shoulder + Forearm)`** (`spr_part_am_front_<id>`): Anchored at near shoulder `(-16, -78)`, overlapping the weapon grip cleanly.
+7. **`Layer 7 — Equipped Weapon (Drawn on Attack / Armed Preview Only)`** (`spr_part_wpn_<id>`): **Hidden during `idle`, `boost`, `evade`, `guard`, and `hit`** (authentic GBA *SRW* unarmed-ready stance!). Drawn when attacking (`fire_*` / `melee`) or when `[PREVIEW ARMED]` is toggled in Hangar, held at hand grip `(+16, -54)` with **NO** extra mech arm baked onto the gun.
+8. **`Layer 8 — Front Arm (Right Shoulder + Forearm)`** (`spr_part_am_front_<id>`): Anchored at near shoulder `(-16, -78)`, clenched/ready in `idle`, raised to aim/slash when drawing `Layer 7 Weapon` during `fire_*` / `melee`.
 
 ### 2.2 Art Rules for `[Machine-B]` (1979-1985 Okawara Cel + Gate 5)
 - **Strict Isolation:** Each part PNG contains **ONLY that single part** on pure transparent RGBA (`0` magenta `#FF00FF`, `0` halos, `0` floating debris).
@@ -40,13 +40,13 @@ To guarantee limbs **never** detach or float like Rayman:
 
 ---
 
-## 3. Procedural Pose Animation (`A-126` Socket Kinematics)
-Instead of regenerating full-body pose sheets, GML animates the 6-layer paper-doll in `scr_draw_modular_paperdoll_mech()` via crisp **keyframe socket offsets & rotations**:
-- **`idle`:** Subtle 2px torso/head breathing bob (`sin(t)`) + slight front-arm sway.
-- **`boost` / `evade`:** Torso/head lean (`-12 deg` / `+14 deg`), legs tucked, vernier plume behind `Layer 1 Booster`, and cyan afterimage ghosts on `evade`.
+## 3. Procedural Pose Animation (`A-126` Socket Kinematics — Unarmed Idle -> Draw-Weapon-on-Attack)
+Instead of regenerating full-body pose sheets, GML animates the paper-doll in `scr_draw_modular_paperdoll_mech()` via crisp **keyframe socket offsets & rotations** (mimicking GBA *SRW* where mechs stand unarmed in idle and draw their weapon during attack cuts):
+- **`idle`:** Unarmed combat-ready stance (Shield on Back Arm, clenched Front Arm, **primary weapon stowed/hidden**), subtle 2px torso/head breathing bob (`sin(t)`).
+- **`boost` / `evade`:** Unarmed aerodynamic lean (`-12 deg` / `+14 deg`), legs tucked, vernier plume behind `Layer 1 Booster`, cyan afterimage ghosts on `evade`.
 - **`guard`:** `Layer 2 Back Arm + Layer 3 Shield` swing forward (`x - 18, y - 6, rot +12 deg`) in front of Torso; Front Arm tucks back.
-- **`fire_rifle` / `fire_*`:** `Layer 7 Weapon + Layer 8 Front Arm` recoil back (`-6px, +4 deg`), `1979 cel starburst` muzzle flash at barrel tip, and spent brass ejection.
-- **`melee`:** Forward dash lunge, Front Arm + melee weapon (`Heat Axe` / `Plasma Saber`) arc (`+35 deg -> -45 deg`) with slash arc VFX.
+- **`fire_rifle` / `fire_*`:** `Layer 8 Front Arm` raises to aiming angle and **draws `Layer 7 Equipped Weapon`** (`90mm MG`, `120mm Rifle`, `Autocannon`, `Beam Carbine`), recoils (`-6px, +4 deg`), and fires `1979 cel starburst` muzzle flash + spent brass.
+- **`melee`:** Forward dash lunge; Front Arm **draws melee weapon** (`Heat Axe` / `Plasma Saber`) and arcs (`+35 deg -> -45 deg`) with slash VFX.
 - **`hit_kinetic`:** `4f` white flash + backward stagger (`-10 deg` tilt).
 
 ---
