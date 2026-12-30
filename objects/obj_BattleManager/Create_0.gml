@@ -3319,34 +3319,13 @@ if (instance_exists(obj_GameManager)) {
                 if (variable_struct_exists(_dm, "speed") && _dm.speed >= 70) {
                     _au.evasion = min(75, _au.evasion + floor((_dm.speed - 60) * 0.25));
                 }
-                // Game Master Wiring: Honor refitted _dm.weapons[] first, falling back to part_composition.weapon for custom parts
-                var _built_wpns = [];
+                // Game Master Wiring: Honor refitted _dm.weapons[] first, falling back to part_composition.weapon via shared helper
                 var _cw_part = (variable_struct_exists(_dm, "part_composition") && is_struct(_dm.part_composition) && variable_struct_exists(_dm.part_composition, "weapon") && is_struct(_dm.part_composition.weapon))
                     ? _dm.part_composition.weapon
                     : undefined;
-                if (variable_struct_exists(_dm, "weapons") && is_array(_dm.weapons) && array_length(_dm.weapons) > 0) {
-                    for (var bwi = 0; bwi < array_length(_dm.weapons); bwi++) {
-                        var _wid = _dm.weapons[bwi];
-                        if (is_struct(_wid)) {
-                            array_push(_built_wpns, _wid);
-                        } else if (is_string(_wid)) {
-                            var _resolved_w = scr_resolve_combat_weapon_entry(_wid, (bwi == 0) ? _cw_part : undefined);
-                            if (is_struct(_resolved_w)) array_push(_built_wpns, _resolved_w);
-                        }
-                    }
-                }
-                if (array_length(_built_wpns) == 0 && is_struct(_cw_part)) {
-                    var _cw_fallback = scr_resolve_combat_weapon_entry(variable_struct_get(_cw_part, "id") ?? "", _cw_part);
-                    if (is_struct(_cw_fallback)) array_push(_built_wpns, _cw_fallback);
-                }
+                var _raw_dm_wpns = (variable_struct_exists(_dm, "weapons") && is_array(_dm.weapons)) ? _dm.weapons : [];
+                var _built_wpns = scr_resolve_combat_weapons_list(_raw_dm_wpns, _cw_part, true);
                 if (array_length(_built_wpns) > 0) {
-                    var _has_melee_wpn = false;
-                    for (var mwi = 0; mwi < array_length(_built_wpns); mwi++) {
-                        if ((variable_struct_get(_built_wpns[mwi], "type") ?? "") == "MELEE") { _has_melee_wpn = true; break; }
-                    }
-                    if (!_has_melee_wpn && is_struct(_cw_part)) {
-                        array_push(_built_wpns, scr_resolve_combat_weapon_entry("wp_heat_hawk"));
-                    }
                     _au.weapons = _built_wpns;
                 }
 

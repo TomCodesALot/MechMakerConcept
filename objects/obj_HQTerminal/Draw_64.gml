@@ -6601,22 +6601,30 @@ else if (active_tab == 1) {
                     if (mech_paint_schemes[pt_i].id == _cur_pid) { _cur_pidx = pt_i; break; }
                 }
 
-                // Refit 1: Primary Weapon (guard non-ladder custom/fabricated weapons against overwrite!)
+                // Refit 1: Primary Weapon (guard custom/MAX/power budget)
                 var _rf1_x = _fl_rx + 22;
-                var _rf1_nxt = (_cur_pi + 1) mod 4;
-                var _rf1_cost = (!_prim_custom && _rf1_nxt > _cur_pi) ? 5000 : 0;
-                var _rf1_can = (!_prim_custom && (_rf1_cost == 0 || _gm.funds >= _rf1_cost));
+                var _prim_at_max = (!_prim_custom && _cur_pi >= array_length(_rf_prim_ids) - 1);
+                var _rf1_nxt = _prim_at_max ? _cur_pi : (_cur_pi + 1);
+                var _rf1_cost = (!_prim_custom && !_prim_at_max) ? 5000 : 0;
+                var _miss_mw = (!_prim_custom && !_prim_at_max) ? scr_refit_missing_mw(_sel_m, _rf_prim_ids[_cur_pi], _rf_prim_ids[_rf1_nxt]) : 0;
+                var _rf1_pwr_ok = (_miss_mw <= 0);
+                var _rf1_can = (!_prim_custom && !_prim_at_max && _rf1_pwr_ok && (_gm.funds >= _rf1_cost));
                 var _rf1_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf1_hov && _click) {
                     if (_prim_custom) {
                         show_toast("CUSTOM/FABRICATED PRIMARY WEAPON -- LADDER REFIT LOCKED", c_orange);
                         scr_audio_play_ui("cancel");
-                    } else if (_rf1_cost == 0 || _gm.spend_funds(_rf1_cost)) {
-                        var _prev_w0_p = _sel_m.weapons[0];
-                        var _prev_w1_p = _sel_m.weapons[1];
+                    } else if (_prim_at_max) {
+                        show_toast("PRIMARY WEAPON AT MAX TIER (" + string_upper(_rf_prim_lbl[_cur_pi]) + ")", c_aqua);
+                        scr_audio_play_ui("cancel");
+                    } else if (!_rf1_pwr_ok) {
+                        show_toast("REACTOR OVERLOAD: Need +" + string(_miss_mw) + " MW surplus for " + _rf_prim_lbl[_rf1_nxt] + "!", c_red);
+                        scr_audio_play_ui("cancel");
+                    } else if (_gm.spend_funds(_rf1_cost)) {
+                        var _pw0 = _sel_m.weapons[0]; var _pw1 = _sel_m.weapons[1];
                         _sel_m.weapons[0] = _rf_prim_ids[_rf1_nxt];
-                        scr_sync_mech_refit_fields(_sel_m, _prev_w0_p, _prev_w1_p);
-                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + (_rf1_cost > 0 ? " (-5,000 Cr)" : " (Reset Free)"), c_aqua);
+                        scr_sync_mech_refit_fields(_sel_m, _pw0, _pw1);
+                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + " (-5,000 Cr)", c_aqua);
                         scr_audio_play_sfx(snd_hydraulic_press, 0.75, 0.08);
                         for (var _ws = 0; _ws < 8; _ws++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
                     } else {
@@ -6624,25 +6632,29 @@ else if (active_tab == 1) {
                         scr_audio_play_ui("cancel");
                     }
                 }
-                var _rf1_lbl = _prim_custom ? "WPN: CUSTOM SPEC [LOCK]" : ("WPN: " + _rf_prim_lbl[_cur_pi] + (_rf1_cost > 0 ? " (+5k)" : " (MAX)"));
-                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, (_rf1_hov && !_prim_custom), false, _prim_custom ? make_color_rgb(120, 140, 160) : (_rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75)));
+                var _rf1_lbl = _prim_custom ? "WPN: CUSTOM SPEC [LOCK]" : ("WPN: " + _rf_prim_lbl[_cur_pi] + (_prim_at_max ? " (MAX)" : " (+5k)"));
+                var _rf1_col = _prim_custom ? make_color_rgb(120, 140, 160) : (_prim_at_max ? make_color_rgb(110, 210, 235) : (_rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75)));
+                scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, (_rf1_hov && !_prim_custom && !_prim_at_max), false, _rf1_col);
 
-                // Refit 2: Melee Weapon (guard non-ladder custom/fabricated melee against overwrite!)
+                // Refit 2: Melee Weapon (guard custom/MAX)
                 var _rf2_x = _rf1_x + _rf_w + 6;
-                var _rf2_nxt = (_cur_mi + 1) mod 4;
-                var _rf2_cost = (!_mel_custom && _rf2_nxt > _cur_mi) ? 4000 : 0;
-                var _rf2_can = (!_mel_custom && (_rf2_cost == 0 || _gm.funds >= _rf2_cost));
+                var _mel_at_max = (!_mel_custom && _cur_mi >= array_length(_rf_mel_ids) - 1);
+                var _rf2_nxt = _mel_at_max ? _cur_mi : (_cur_mi + 1);
+                var _rf2_cost = (!_mel_custom && !_mel_at_max) ? 4000 : 0;
+                var _rf2_can = (!_mel_custom && !_mel_at_max && (_gm.funds >= _rf2_cost));
                 var _rf2_hov = (_mx >= _rf2_x && _mx <= _rf2_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf2_hov && _click) {
                     if (_mel_custom) {
                         show_toast("CUSTOM/FABRICATED MELEE WEAPON -- LADDER REFIT LOCKED", c_orange);
                         scr_audio_play_ui("cancel");
-                    } else if (_rf2_cost == 0 || _gm.spend_funds(_rf2_cost)) {
-                        var _prev_w0_m = _sel_m.weapons[0];
-                        var _prev_w1_m = _sel_m.weapons[1];
+                    } else if (_mel_at_max) {
+                        show_toast("MELEE WEAPON AT MAX TIER (" + string_upper(_rf_mel_lbl[_cur_mi]) + ")", c_aqua);
+                        scr_audio_play_ui("cancel");
+                    } else if (_gm.spend_funds(_rf2_cost)) {
+                        var _mw0 = _sel_m.weapons[0]; var _mw1 = _sel_m.weapons[1];
                         _sel_m.weapons[1] = _rf_mel_ids[_rf2_nxt];
-                        scr_sync_mech_refit_fields(_sel_m, _prev_w0_m, _prev_w1_m);
-                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + (_rf2_cost > 0 ? " (-4,000 Cr)" : " (Reset Free)"), c_aqua);
+                        scr_sync_mech_refit_fields(_sel_m, _mw0, _mw1);
+                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + " (-4,000 Cr)", c_aqua);
                         scr_audio_play_sfx(snd_impact_armor, 0.72, 0.08);
                         for (var _ws2 = 0; _ws2 < 8; _ws2++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
                     } else {
@@ -6650,8 +6662,9 @@ else if (active_tab == 1) {
                         scr_audio_play_ui("cancel");
                     }
                 }
-                var _rf2_lbl = _mel_custom ? "MEL: CUSTOM SPEC [LOCK]" : ("MEL: " + _rf_mel_lbl[_cur_mi] + (_rf2_cost > 0 ? " (+4k)" : " (MAX)"));
-                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, _rf2_lbl, (_rf2_hov && !_mel_custom), false, _mel_custom ? make_color_rgb(120, 140, 160) : (_rf2_can ? make_color_rgb(130, 220, 255) : make_color_rgb(160, 75, 75)));
+                var _rf2_lbl = _mel_custom ? "MEL: CUSTOM SPEC [LOCK]" : ("MEL: " + _rf_mel_lbl[_cur_mi] + (_mel_at_max ? " (MAX)" : " (+4k)"));
+                var _rf2_col = _mel_custom ? make_color_rgb(120, 140, 160) : (_mel_at_max ? make_color_rgb(110, 210, 235) : (_rf2_can ? make_color_rgb(130, 220, 255) : make_color_rgb(160, 75, 75)));
+                scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, _rf2_lbl, (_rf2_hov && !_mel_custom && !_mel_at_max), false, _rf2_col);
 
                 // Refit 3: Custom Paint Scheme (Free instant repaint!)
                 var _rf3_x = _rf2_x + _rf_w + 6;
@@ -7076,11 +7089,15 @@ else if (active_tab == 1) {
                 if (_lv_bh && _click) { selected_certified_bp_idx = -1; scr_audio_play_ui("click"); }
                 scr_draw_snes_button(_lv_bx, _vp_y + 4, 54, 18, "[LIVE]", _lv_bh, false, make_color_rgb(100, 220, 255));
 
+                var _bp_acc_raw = variable_struct_get(_sel_bp, "alloy_accent_idx");
+                var _bp_cr_raw  = variable_struct_get(_sel_bp, "tier_crest_idx");
                 scr_draw_animated_mobile_suit({
                     sprite_asset: _bp_spr,
                     name: _sel_bp.name,
                     alloy_id: _bp_aid,
                     quality_grade: _sel_bp.grade,
+                    alloy_accent_idx: is_numeric(_bp_acc_raw) ? _bp_acc_raw : scr_resolve_alloy_accent_index(_bp_aid),
+                    tier_crest_idx: is_numeric(_bp_cr_raw) ? _bp_cr_raw : scr_resolve_quality_crest_index(string(_sel_bp.grade)),
                     weapons: [_bp_wpid, _bp_mid],
                     part_composition: variable_struct_get(_sel_bp, "part_composition"),
                     weapon_overlay_primary: variable_struct_get(_sel_bp, "weapon_overlay_primary") ?? "",
@@ -7104,13 +7121,24 @@ else if (active_tab == 1) {
                 var _vp_sub = "ALLOY: " + _cur_albl + " | WPN: " + _wp.name + " | MEL: " + _cur_mlbl;
                 var _vps_sc = min(0.72, (_vp_w - 20) / max(1, string_width(_vp_sub)));
                 draw_text_transformed(_vp_x + 10, _vp_y + 22, _vp_sub, _vps_sc, _vps_sc, 0);
+                var _live_ov = scr_resolve_equipped_weapon_overlays({
+                    alloy_id: _cur_aid,
+                    quality_grade: _prev_grade,
+                    weapons: [_wp.id, _cur_mid],
+                    part_composition: _prev_parts,
+                    is_player_custom: true
+                }, "idle");
                 scr_draw_animated_mobile_suit({
                     sprite_asset: _af_item.spr,
                     name: assembly_custom_name,
                     alloy_id: _cur_aid,
                     quality_grade: _prev_grade,
+                    alloy_accent_idx: scr_resolve_alloy_accent_index(_cur_aid),
+                    tier_crest_idx: scr_resolve_quality_crest_index(_prev_grade),
                     weapons: [_wp.id, _cur_mid],
                     part_composition: _prev_parts,
+                    weapon_overlay_primary: (_live_ov.primary_spr != -1 && sprite_exists(_live_ov.primary_spr)) ? sprite_get_name(_live_ov.primary_spr) : "",
+                    weapon_overlay_secondary: (_live_ov.secondary_spr != -1 && sprite_exists(_live_ov.secondary_spr)) ? sprite_get_name(_live_ov.secondary_spr) : "",
                     is_player_custom: true
                 }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
             }
@@ -7209,24 +7237,26 @@ else if (active_tab == 1) {
             draw_set_color((array_length(_ko_pool) > 0) ? make_color_rgb(255, 110, 80) : make_color_rgb(45, 80, 120));
             draw_rectangle(_vp_x, _sc_y, _vp_x + _vp_w, _sc_y + 58, true);
             draw_set_color(make_color_rgb(255, 205, 85));
-            var _sc_hdr_txt = "CARTEL SUBCONTRACTS: " + string(array_length(_sub_ords)) + " ACTIVE  |  +8 ARMS RACE/T  |  12% LEAK RISK";
-            var _sc_hdr_sc = min(0.68, (_vp_w - 16) / max(1, string_width(_sc_hdr_txt)));
+            var _sc_hdr_txt = "SUBCONTRACTS: " + string(array_length(_sub_ords)) + " ACT | +8 ARMS/T | 12% LEAK";
+            var _sc_hdr_sc = min(0.72, (_vp_w - 16) / max(1, string_width(_sc_hdr_txt)));
             draw_text_transformed(_vp_x + 8, _sc_y + 4, _sc_hdr_txt, _sc_hdr_sc, _sc_hdr_sc, 0);
             if (array_length(_sub_ords) > 0) {
                 var _so0 = _sub_ords[0];
                 draw_set_color(make_color_rgb(175, 225, 250));
                 var _so0_txt = "> " + string(_so0.unit_name) + " via " + format_display_label(_so0.faction_id) + " (" + string(_so0.days_remaining) + "T left)";
-                var _so0_sc = min(0.68, (_vp_w - 16) / max(1, string_width(_so0_txt)));
+                var _so0_sc = min(0.72, (_vp_w - 16) / max(1, string_width(_so0_txt)));
                 draw_text_transformed(_vp_x + 8, _sc_y + 22, _so0_txt, _so0_sc, _so0_sc, 0);
             } else {
                 draw_set_color(make_color_rgb(130, 155, 185));
-                var _so_hint_txt = "Click [OUTSOURCE] on a Certified Blueprint (+22% Cr, 50% build time).";
-                var _so_hint_sc = min(0.68, (_vp_w - 16) / max(1, string_width(_so_hint_txt)));
+                var _so_hint_txt = "Use [OUTSOURCE] on BP (+22% Cr, 50% time).";
+                var _so_hint_sc = min(0.72, (_vp_w - 16) / max(1, string_width(_so_hint_txt)));
                 draw_text_transformed(_vp_x + 8, _sc_y + 22, _so_hint_txt, _so_hint_sc, _so_hint_sc, 0);
             }
             if (array_length(_ko_pool) > 0) {
                 draw_set_color(make_color_rgb(255, 100, 90));
-                draw_text_transformed(_vp_x + 8, _sc_y + 39, "! KNOCKOFF INTEL LEAKED: " + string(array_length(_ko_pool)) + " frame(s) cloned by rivals!", 0.68, 0.68, 0);
+                var _ko_msg = "! LEAKED: " + string(array_length(_ko_pool)) + " knockoff frame(s)!";
+                var _ko_sc = min(0.72, (_vp_w - 16) / max(1, string_width(_ko_msg)));
+                draw_text_transformed(_vp_x + 8, _sc_y + 39, _ko_msg, _ko_sc, _ko_sc, 0);
             } else if (variable_instance_exists(_gm, "black_market_auction") && is_struct(_gm.black_market_auction)) {
                 var _auc_b2_x = _vp_x + _vp_w - 140;
                 var _auc_b2_h = (_mx >= _auc_b2_x && _mx <= _auc_b2_x + 132 && _my >= _sc_y + 35 && _my <= _sc_y + 55);
@@ -7431,6 +7461,10 @@ else if (active_tab == 1) {
             var _ml_grd = "B";
             var _ml_wpns = [];
             var _ml_parts = undefined;
+            var _ml_wov_p = "";
+            var _ml_wov_s = "";
+            var _ml_acc_i = undefined;
+            var _ml_cr_i  = undefined;
             if (build_mg_stage == 5 && is_struct(build_mg_summary)) {
                 var _sm_spr = variable_struct_get(build_mg_summary, "mech_spr") ?? -1;
                 if (_sm_spr != -1 && sprite_exists(_sm_spr)) _ml_spr = _sm_spr;
@@ -7440,11 +7474,19 @@ else if (active_tab == 1) {
                 _ml_grd = variable_struct_get(build_mg_summary, "grade") ?? _ml_grd;
                 _ml_wpns = variable_struct_get(build_mg_summary, "weapons") ?? [];
                 _ml_parts = variable_struct_get(build_mg_summary, "part_composition");
+                _ml_wov_p = string(variable_struct_get(build_mg_summary, "weapon_overlay_primary") ?? "");
+                _ml_wov_s = string(variable_struct_get(build_mg_summary, "weapon_overlay_secondary") ?? "");
+                _ml_acc_i = variable_struct_get(build_mg_summary, "alloy_accent_idx");
+                _ml_cr_i  = variable_struct_get(build_mg_summary, "tier_crest_idx");
             } else if (is_struct(pending_unified_prototype) && variable_struct_exists(pending_unified_prototype, "sprite_asset") && sprite_exists(pending_unified_prototype.sprite_asset)) {
                 _ml_spr = pending_unified_prototype.sprite_asset;
                 _ml_aid = variable_struct_get(pending_unified_prototype, "alloy_id") ?? _ml_aid;
                 _ml_wpns = [variable_struct_get(pending_unified_prototype, "primary_wpn_id") ?? "", variable_struct_get(pending_unified_prototype, "melee_wpn_id") ?? ""];
                 _ml_parts = variable_struct_get(pending_unified_prototype, "part_composition");
+                _ml_wov_p = string(variable_struct_get(pending_unified_prototype, "weapon_overlay_primary") ?? "");
+                _ml_wov_s = string(variable_struct_get(pending_unified_prototype, "weapon_overlay_secondary") ?? "");
+                _ml_acc_i = variable_struct_get(pending_unified_prototype, "alloy_accent_idx");
+                _ml_cr_i  = variable_struct_get(pending_unified_prototype, "tier_crest_idx");
                 var _pu_col = variable_struct_get(pending_unified_prototype, "custom_paint_color") ?? -1;
                 _ml_col = (_pu_col != -1) ? _pu_col : scr_get_alloy_procedural_color(_ml_aid);
             } else if (array_length(assembly_frame_catalog) > 0) {
@@ -7455,10 +7497,23 @@ else if (active_tab == 1) {
                 sprite_asset: _ml_spr,
                 alloy_id: _ml_aid,
                 quality_grade: _ml_grd,
+                alloy_accent_idx: is_numeric(_ml_acc_i) ? _ml_acc_i : scr_resolve_alloy_accent_index(_ml_aid),
+                tier_crest_idx: is_numeric(_ml_cr_i) ? _ml_cr_i : scr_resolve_quality_crest_index(_ml_grd),
                 weapons: _ml_wpns,
                 part_composition: _ml_parts,
+                weapon_overlay_primary: _ml_wov_p,
+                weapon_overlay_secondary: _ml_wov_s,
                 is_player_custom: true
             };
+            if (_cal_vis_suit.weapon_overlay_primary == "" || _cal_vis_suit.weapon_overlay_secondary == "") {
+                var _cal_ov = scr_resolve_equipped_weapon_overlays(_cal_vis_suit, "idle");
+                if (_cal_vis_suit.weapon_overlay_primary == "" && _cal_ov.primary_spr != -1 && sprite_exists(_cal_ov.primary_spr)) {
+                    _cal_vis_suit.weapon_overlay_primary = sprite_get_name(_cal_ov.primary_spr);
+                }
+                if (_cal_vis_suit.weapon_overlay_secondary == "" && _cal_ov.secondary_spr != -1 && sprite_exists(_cal_ov.secondary_spr)) {
+                    _cal_vis_suit.weapon_overlay_secondary = sprite_get_name(_cal_ov.secondary_spr);
+                }
+            }
 
             if (build_mg_stage == 0) {
                 // Stage 1: Contracting Arc-Weld Ring on 4 Chassis Seams!
@@ -7757,7 +7812,7 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(90, 245, 155));
                 draw_text_transformed(_mw_x + 20, _mw_y + 292, _tank_ratio + "x TERRAN TANK HULL", 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(160, 210, 240));
-                draw_text_transformed(_mw_x + 20, _mw_y + 310, (_fh >= 650) ? "ARMOR: SHELL RICOCHET" : "ARMOR: STANDARD PLATE", 0.66, 0.66, 0);
+                draw_text_transformed(_mw_x + 20, _mw_y + 310, (_fh >= 650) ? "ARMOR: RICOCHET" : "ARMOR: STANDARD", 0.72, 0.72, 0);
 
                 // Right Column: Real Combat Specs & HOI4 Capabilities Verdict
                 var _sx0 = _mw_x + 205;
@@ -7784,7 +7839,7 @@ else if (active_tab == 1) {
                 // HOI4-style plain-English capability verdict
                 var _verdict = (_fh >= 650 ? "120mm tank shells RICOCHET off armor" : "Light armor frame") + " | " + (_fs >= 60 ? "Outpaces assault choppers!" : "Heavy ground anchor");
                 draw_set_color(make_color_rgb(255, 225, 120));
-                draw_text_transformed(_sx0 + 10, _mw_y + 196, "FIELD VERDICT: " + _verdict, min(0.68, 440 / max(1, string_width("FIELD VERDICT: " + _verdict))), 0.68, 0);
+                draw_text_transformed(_sx0 + 10, _mw_y + 196, "FIELD VERDICT: " + _verdict, min(0.72, 440 / max(1, string_width("FIELD VERDICT: " + _verdict))), 0.72, 0);
 
                 // Gate Superpower Trial Submissions until AFTER the Maiden Pirate Boarding Defense (has_completed_prologue)!
                 var _pre_pirates = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 0 && !obj_GameManager.has_completed_prologue);
@@ -7796,7 +7851,7 @@ else if (active_tab == 1) {
                     draw_set_color(make_color_rgb(255, 195, 85));
                     draw_text_transformed(_sx0 + 10, _mw_y + 228, "PROXIMITY ALERT: 3 SYNDICATE PIRATES BREACHING OUTER APRON!", 0.72, 0.72, 0);
                     draw_set_color(c_white);
-                    draw_text_ext_transformed(_sx0 + 10, _mw_y + 248, "HEPHAESTUS FORGE OS: First bipedal Mobile Suit online. Nobody in Sol knows this technology exists yet -- deploy solo and shatter their Era-0 conventional raiders!", 20, 610, 0.70, 0.70, 0);
+                    draw_text_ext_transformed(_sx0 + 10, _mw_y + 248, "HEPHAESTUS FORGE OS: First bipedal Mobile Suit online. Nobody in Sol knows this technology exists yet -- deploy solo and shatter their Era-0 conventional raiders!", 18, floor(442 / 0.72), 0.72, 0.72, 0);
 
                     var _dep_hov = point_in_rectangle(_mx, _my, _mw_x + 205, _mw_y + 314, _mw_x + 662, _mw_y + 356);
                     if (_dep_hov && _w_click) {
@@ -16067,10 +16122,26 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             var _m_img = floor(_ts.timer * 0.22) mod max(1, sprite_get_number(_draw_ms_spr));
             var _ts_draw_st = (_ts.stage == 1) ? "boost" : ((_ts.hit_flash > 0) ? "hit_kinetic" : ((_ts.mech_fire_timer > 0) ? "fire" : "idle"));
             var _ts_ov = scr_resolve_equipped_weapon_overlays(_ts, _ts_draw_st);
+            var _ts_cos = dcos(_draw_ms_ang);
+            var _ts_sin = dsin(_draw_ms_ang);
+            var _ts_sh_ox = 28;
+            var _ts_sh_oy = -54;
+            if (variable_struct_exists(_ts, "overlay_shield_offset") && is_struct(_ts.overlay_shield_offset)) {
+                _ts_sh_ox = _ts.overlay_shield_offset.x;
+                _ts_sh_oy = _ts.overlay_shield_offset.y;
+            }
+            var _ts_pr_ox = -22;
+            var _ts_pr_oy = -48;
+            if (variable_struct_exists(_ts, "overlay_primary_offset") && is_struct(_ts.overlay_primary_offset)) {
+                _ts_pr_ox = _ts.overlay_primary_offset.x;
+                _ts_pr_oy = _ts.overlay_primary_offset.y;
+            }
             if (_ts.hit_flash <= 5 && _ts_ov.secondary_spr != -1 && sprite_exists(_ts_ov.secondary_spr)) {
                 var _ts_sec_sub = _m_img mod max(1, sprite_get_number(_ts_ov.secondary_spr));
                 if (sprite_get_yoffset(_ts_ov.secondary_spr) == 80) {
-                    draw_sprite_ext(_ts_ov.secondary_spr, _ts_sec_sub, _mech_x + _m_off_x + (28 * 1.20), _mech_y + (-54 * 1.20), 0.50 * 1.20, 0.50 * 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
+                    var _sh_rx = (_ts_sh_ox * 1.20) * _ts_cos + (_ts_sh_oy * 1.20) * _ts_sin;
+                    var _sh_ry = -(_ts_sh_ox * 1.20) * _ts_sin + (_ts_sh_oy * 1.20) * _ts_cos;
+                    draw_sprite_ext(_ts_ov.secondary_spr, _ts_sec_sub, _mech_x + _m_off_x + _sh_rx, _mech_y + _sh_ry, 0.50 * 1.20, 0.50 * 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
                 } else {
                     draw_sprite_ext(_ts_ov.secondary_spr, _ts_sec_sub, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, c_white, 1.0);
                 }
@@ -16082,7 +16153,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 if (_ts_draw_st != "hit_kinetic" && _ts_ov.primary_spr != -1 && sprite_exists(_ts_ov.primary_spr)) {
                     var _ts_prim_sub = (string_pos("fire", _ts_draw_st) > 0) ? (3 mod max(1, sprite_get_number(_ts_ov.primary_spr))) : (_m_img mod max(1, sprite_get_number(_ts_ov.primary_spr)));
                     if (sprite_get_yoffset(_ts_ov.primary_spr) == 80) {
-                        draw_sprite_ext(_ts_ov.primary_spr, _ts_prim_sub, _mech_x + _m_off_x + (-22 * 1.20), _mech_y + (-48 * 1.20), 0.52 * 1.20, 0.52 * 1.20, _draw_ms_ang, c_white, 1.0);
+                        var _pr_rx = (_ts_pr_ox * 1.20) * _ts_cos + (_ts_pr_oy * 1.20) * _ts_sin;
+                        var _pr_ry = -(_ts_pr_ox * 1.20) * _ts_sin + (_ts_pr_oy * 1.20) * _ts_cos;
+                        draw_sprite_ext(_ts_ov.primary_spr, _ts_prim_sub, _mech_x + _m_off_x + _pr_rx, _mech_y + _pr_ry, 0.52 * 1.20, 0.52 * 1.20, _draw_ms_ang, c_white, 1.0);
                     } else {
                         draw_sprite_ext(_ts_ov.primary_spr, _ts_prim_sub, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, c_white, 1.0);
                     }

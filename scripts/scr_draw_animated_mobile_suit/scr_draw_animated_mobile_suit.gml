@@ -483,8 +483,19 @@ function scr_resolve_combat_weapons_list(_raw_wpns, _cw_part = undefined, _ensur
     return _out;
 }
 
+/// @function scr_refit_missing_mw(_mech, _cur_wid, _nxt_wid)
+/// @description Returns extra MW required beyond _mech.power_output to equip _nxt_wid (0 if within budget).
+function scr_refit_missing_mw(_mech, _cur_wid, _nxt_wid) {
+    var _cp = scr_resolve_refit_weapon_part(_cur_wid);
+    var _np = scr_resolve_refit_weapon_part(_nxt_wid);
+    var _req = (is_struct(_np) ? (variable_struct_get(_np, "power_draw") ?? 0) : 0) - (is_struct(_cp) ? (variable_struct_get(_cp, "power_draw") ?? 0) : 0);
+    if (_req <= 0) return 0;
+    var _have = is_struct(_mech) ? (variable_struct_get(_mech, "power_output") ?? 14) : 14;
+    return max(0, _req - _have);
+}
+
 /// @function scr_sync_mech_refit_fields(_mech, _prev_prim_id, _prev_mel_id)
-/// @description Syncs part_composition.weapon, weapon_damage, combat_rating, and weapon_overlay_* after Hangar refit.
+/// @description Syncs part_composition.weapon, weapon_damage, power_output, weight_tonnes, speed, combat_rating, and weapon_overlay_* after Hangar refit.
 function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = "") {
     if (!is_struct(_mech)) return;
     if (!variable_struct_exists(_mech, "weapons") || !is_array(_mech.weapons) || array_length(_mech.weapons) < 2) return;
@@ -492,21 +503,26 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
     var _w1 = string(_mech.weapons[1]);
 
     var _old_prim_part = (_prev_prim_id != "") ? scr_resolve_refit_weapon_part(_prev_prim_id) : undefined;
+    var _has_pc = (variable_struct_exists(_mech, "part_composition") && is_struct(_mech.part_composition));
     var _old_prim_dmg = is_struct(_old_prim_part)
         ? _old_prim_part.damage
-        : ((variable_struct_exists(_mech, "part_composition") && is_struct(_mech.part_composition) && variable_struct_exists(_mech.part_composition, "weapon") && is_struct(_mech.part_composition.weapon))
+        : ((_has_pc && variable_struct_exists(_mech.part_composition, "weapon") && is_struct(_mech.part_composition.weapon))
             ? (variable_struct_get(_mech.part_composition.weapon, "damage") ?? (variable_struct_get(_mech, "weapon_damage") ?? 110))
             : (variable_struct_get(_mech, "weapon_damage") ?? 110));
+    var _old_pwr_draw = is_struct(_old_prim_part) ? (variable_struct_get(_old_prim_part, "power_draw") ?? 2) : 2;
+    var _old_mass = is_struct(_old_prim_part) ? (variable_struct_get(_old_prim_part, "mass") ?? 8) : 8;
     var _old_mel_entry = (_prev_mel_id != "") ? scr_resolve_combat_weapon_entry(_prev_mel_id) : undefined;
     var _old_mel_dmg = is_struct(_old_mel_entry) ? _old_mel_entry.damage : 65;
 
     var _new_prim_part = scr_resolve_refit_weapon_part(_w0);
     var _new_mel_entry = scr_resolve_combat_weapon_entry(_w1);
     var _new_prim_dmg = is_struct(_new_prim_part) ? _new_prim_part.damage : _old_prim_dmg;
+    var _new_pwr_draw = is_struct(_new_prim_part) ? (variable_struct_get(_new_prim_part, "power_draw") ?? _old_pwr_draw) : _old_pwr_draw;
+    var _new_mass = is_struct(_new_prim_part) ? (variable_struct_get(_new_prim_part, "mass") ?? _old_mass) : _old_mass;
     var _new_mel_dmg = is_struct(_new_mel_entry) ? _new_mel_entry.damage : _old_mel_dmg;
 
     if (is_struct(_new_prim_part)) {
-        if (variable_struct_exists(_mech, "part_composition") && is_struct(_mech.part_composition)) {
+        if (_has_pc) {
             _mech.part_composition.weapon = _new_prim_part;
         }
         _mech.weapon_damage = _new_prim_part.damage;
@@ -514,8 +530,27 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
     if (variable_struct_exists(_mech, "primary_wpn_id")) _mech.primary_wpn_id = _w0;
     if (variable_struct_exists(_mech, "melee_wpn_id")) _mech.melee_wpn_id = _w1;
 
+    var _pwr_delta = _old_pwr_draw - _new_pwr_draw;
+    var _mass_delta = _new_mass - _old_mass;
+    var _cur_pwr = variable_struct_get(_mech, "power_output") ?? 14;
+    _mech.power_output = max(0, _cur_pwr + _pwr_delta);
+    var _cur_mass = variable_struct_get(_mech, "weight_tonnes") ?? 75;
+    _mech.weight_tonnes = max(20, _cur_mass + _mass_delta);
+    var _cur_spd = variable_struct_get(_mech, "speed") ?? 55;
+    var _new_spd = _cur_spd;
+    if (_has_pc && variable_struct_exists(_mech.part_composition, "legs") && is_struct(_mech.part_composition.legs)
+        && variable_struct_exists(_mech.part_composition, "backpack") && is_struct(_mech.part_composition.backpack)) {
+        var _lg_b = variable_struct_get(_mech.part_composition.legs, "base_speed") ?? 65;
+        var _bp_b = variable_struct_get(_mech.part_composition.backpack, "boost_bonus") ?? 12;
+        _new_spd = max(20, floor(_lg_b * (1.0 - (_mech.weight_tonnes / 220.0)))) + _bp_b;
+    } else if (_mass_delta != 0) {
+        _new_spd = max(20, _cur_spd - round(_mass_delta * 0.4));
+    }
+    _mech.speed = _new_spd;
+    if (variable_struct_exists(_mech, "speed_rating")) _mech.speed_rating = _new_spd;
+
     var _cur_cr = variable_struct_get(_mech, "combat_rating") ?? 300;
-    var _cr_delta = (_new_prim_dmg - _old_prim_dmg) + floor((_new_mel_dmg - _old_mel_dmg) * 0.5);
+    var _cr_delta = (_new_prim_dmg - _old_prim_dmg) + floor((_new_mel_dmg - _old_mel_dmg) * 0.5) + (_pwr_delta * 3) + floor((_new_spd - _cur_spd) * 0.5);
     _mech.combat_rating = max(50, _cur_cr + _cr_delta);
 
     _mech.is_player_custom = true;

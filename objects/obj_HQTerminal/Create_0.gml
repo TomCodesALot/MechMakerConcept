@@ -1485,11 +1485,25 @@ weld_complete_calibration = function(_perfect) {
     var _col_sc  = clamp(42 + floor(_final_spd * 0.65) + _grd_bon, 40, 99);
     var _zai_sc  = clamp(44 + floor(_final_dmg * 0.30) + _grd_bon, 40, 99);
 
+    var _mg_acc_idx = scr_resolve_alloy_accent_index(_pending_aid);
+    var _mg_crest_idx = scr_resolve_quality_crest_index(_grade);
+    var _mg_ov = scr_resolve_equipped_weapon_overlays({
+        alloy_id: _pending_aid,
+        quality_grade: _grade,
+        weapons: _pending_wpns,
+        part_composition: _pending_parts,
+        is_player_custom: true
+    }, "idle");
+
     build_mg_summary = {
         mech_name: _built_name,
         grade: _grade,
         quality_grade: _grade,
         alloy_id: _pending_aid,
+        alloy_accent_idx: _mg_acc_idx,
+        tier_crest_idx: _mg_crest_idx,
+        weapon_overlay_primary: (_mg_ov.primary_spr != -1 && sprite_exists(_mg_ov.primary_spr)) ? sprite_get_name(_mg_ov.primary_spr) : "",
+        weapon_overlay_secondary: (_mg_ov.secondary_spr != -1 && sprite_exists(_mg_ov.secondary_spr)) ? sprite_get_name(_mg_ov.secondary_spr) : "",
         weapons: _pending_wpns,
         part_composition: _pending_parts,
         is_player_custom: true,
@@ -2046,6 +2060,8 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     var _sm_cr_raw  = variable_struct_get(_sm, "tier_crest_idx");
     trial_showcase.alloy_accent_idx = is_numeric(_sm_acc_raw) ? _sm_acc_raw : scr_resolve_alloy_accent_index(trial_showcase.alloy_id);
     trial_showcase.tier_crest_idx = is_numeric(_sm_cr_raw) ? _sm_cr_raw : scr_resolve_quality_crest_index(_gr);
+    trial_showcase.overlay_primary_offset = variable_struct_get(_sm, "overlay_primary_offset");
+    trial_showcase.overlay_shield_offset = variable_struct_get(_sm, "overlay_shield_offset");
     trial_showcase.is_player_custom = true;
     trial_showcase.power_output = variable_struct_get(_sm, "power_output") ?? 14;
     trial_showcase.alloy_name = string(variable_struct_get(_sm, "alloy_name") ?? "Custom Alloy");
@@ -2969,6 +2985,8 @@ build_trial_showcase_payload = function(_sel_m) {
         weapon_overlay_secondary: string(variable_struct_get(_sel_m, "weapon_overlay_secondary") ?? ""),
         alloy_accent_idx: is_numeric(variable_struct_get(_sel_m, "alloy_accent_idx")) ? _sel_m.alloy_accent_idx : scr_resolve_alloy_accent_index(_aid),
         tier_crest_idx: is_numeric(variable_struct_get(_sel_m, "tier_crest_idx")) ? _sel_m.tier_crest_idx : scr_resolve_quality_crest_index(string(variable_struct_get(_sel_m, "quality_grade") ?? (variable_struct_get(_sel_m, "locked_grade") ?? "B"))),
+        overlay_primary_offset: variable_struct_get(_sel_m, "overlay_primary_offset"),
+        overlay_shield_offset: variable_struct_get(_sel_m, "overlay_shield_offset"),
         is_player_custom: true,
         alloy_name: _al_name,
         final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),

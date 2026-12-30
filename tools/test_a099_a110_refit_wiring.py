@@ -104,10 +104,14 @@ def main():
     )
 
     sync_idx = ms_draw.index("function scr_sync_mech_refit_fields(")
-    sync_blk = ms_draw[sync_idx:sync_idx + 2600]
+    sync_end = ms_draw.index("\n/// @function scr_draw_alloy_and_tier_overlays", sync_idx)
+    sync_blk = ms_draw[sync_idx:sync_end]
     for req in (
         "_mech.part_composition.weapon = _new_prim_part",
         "_mech.weapon_damage = _new_prim_part.damage",
+        "_mech.power_output =",
+        "_mech.weight_tonnes =",
+        "_mech.speed =",
         "_mech.combat_rating =",
         "_mech.weapon_overlay_primary =",
         "scr_resolve_equipped_weapon_overlays(_mech, \"idle\")",
@@ -136,17 +140,23 @@ def main():
         "start_military_trial_showcase must populate trial_showcase.weapon_overlay_primary"
     )
 
-    # BattleManager/Create_0.gml honors _dm.weapons[] first
-    bm_wpn_idx = bm_c.index("var _built_wpns = [];")
-    bm_wpn_blk = bm_c[bm_wpn_idx:bm_wpn_idx + 1800]
-    assert "scr_resolve_combat_weapon_entry(" in bm_wpn_blk, (
-        "BattleManager unit weapon sync must use scr_resolve_combat_weapon_entry()"
+    # BattleManager/Create_0.gml honors _dm.weapons[] via scr_resolve_combat_weapons_list()
+    bm_wpn_idx = bm_c.index("var _raw_dm_wpns =")
+    bm_wpn_blk = bm_c[bm_wpn_idx:bm_wpn_idx + 600]
+    assert "scr_resolve_combat_weapons_list(_raw_dm_wpns, _cw_part, true)" in bm_wpn_blk, (
+        "BattleManager unit weapon sync must delegate to scr_resolve_combat_weapons_list()"
     )
     assert "\"Ace Beam Saber\"" not in bm_wpn_blk, (
         "BattleManager unit weapon sync still hardcodes Ace Beam Saber"
     )
-    assert bm_wpn_blk.index("_dm.weapons") < bm_wpn_blk.index("var _cw_fallback ="), (
-        "BattleManager must prioritize _dm.weapons[] before falling back to part_composition.weapon"
+    cw_list_idx = ms_draw.index("function scr_resolve_combat_weapons_list(")
+    cw_list_end = ms_draw.index("\n/// @function scr_sync_mech_refit_fields", cw_list_idx)
+    cw_list_blk = ms_draw[cw_list_idx:cw_list_end]
+    assert "scr_resolve_combat_weapon_entry(" in cw_list_blk, (
+        "scr_resolve_combat_weapons_list must use scr_resolve_combat_weapon_entry()"
+    )
+    assert cw_list_blk.index("is_array(_raw_wpns)") < cw_list_blk.index("var _fb = scr_resolve_combat_weapon_entry("), (
+        "scr_resolve_combat_weapons_list must prioritize _raw_wpns before falling back to part_composition.weapon"
     )
 
     print("PASS: A-099 & A-110 Hangar refit stats, combat/trial sync, and weapon overlay checks verified.")
