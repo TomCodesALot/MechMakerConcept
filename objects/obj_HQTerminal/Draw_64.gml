@@ -16421,11 +16421,11 @@ if (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_i
     var _h_msg = "OPERATOR LOG: While adrift for 50 years, HEPHAESTUS OS simulated 418,000 frame stress-cycles across 3 prototype lineages. Select your primary hull architecture below -- then load ore in the Crucible to cast its armor.";
     draw_text_ext_transformed(_flx0 + 88, _fly0 + 46, _h_msg, 20, floor((_flw - 114) / 0.78), 0.78, 0.78, 0);
 
-    // 3 Visual Lineage Cards
+    // 3 Visual Lineage Cards (Cosmetic Silhouette Only -- Stats Come From Alloy & Parts)
     var _lin_defs = [
-        { idx: 0, name: "AEGIS VISOR",    role: "BALANCED VANGUARD",  spr: spr_ms_pmc_aegis_visor,    col: make_color_rgb(95, 215, 255),  desc: "+10% Hull Armor  |  50-Yr Generalist" },
-        { idx: 1, name: "COLOSSUS FORGE", role: "HEAVY SIEGE BASTION", spr: spr_ms_pmc_colossus_forge, col: make_color_rgb(255, 195, 85), desc: "+18% Armor Mass  |  Heavy Shock Frame" },
-        { idx: 2, name: "STRATOS VECTOR", role: "HIGH-MOBILITY RECON", spr: spr_ms_pmc_stratos_vector, col: make_color_rgb(105, 245, 185), desc: "+12% Speed/Eva   |  High-Output Booster" }
+        { idx: 0, name: "AEGIS VISOR",    role: "COSMETIC CHASSIS STYLE", spr: spr_ms_pmc_aegis_visor,    col: make_color_rgb(95, 215, 255),  desc: "Cosmetic Only  |  Balanced Visor Frame" },
+        { idx: 1, name: "COLOSSUS FORGE", role: "COSMETIC CHASSIS STYLE", spr: spr_ms_pmc_colossus_forge, col: make_color_rgb(255, 195, 85), desc: "Cosmetic Only  |  Heavy Industrial Silhouette" },
+        { idx: 2, name: "STRATOS VECTOR", role: "COSMETIC CHASSIS STYLE", spr: spr_ms_pmc_stratos_vector, col: make_color_rgb(105, 245, 185), desc: "Cosmetic Only  |  Sleek Aerospace Silhouette" }
     ];
     var _cur_li = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) ? clamp(obj_GameManager.foundry_lineage, 0, 2) : 0;
     var _lc_w = 286; var _lc_h = 248; var _lc_gap = 18;

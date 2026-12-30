@@ -5183,14 +5183,15 @@ resolve_alloy_visual_spec = function(_alloy_id, _grade = "B", _primary_wpn_id = 
 };
 
 compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _prop_id) {
-    // Base stats strictly inherited from Prologue foundry_lineage (0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector)
+    // Lineages are 100% COSMETIC ONLY (0=Aegis Visor, 1=Colossus Forge, 2=Stratos Vector);
+    // identical baseline stats so alloys, parts & propulsion determine combat role.
     var _lin = clamp(foundry_lineage, 0, 2);
     var _lin_names = ["Aegis Visor", "Colossus Forge", "Stratos Vector"];
-    var _lin_classes = ["Balanced Tactical", "Heavy Dreadnought", "High-Mobility Recon"];
+    var _lin_classes = ["Cosmetic Frame", "Cosmetic Frame", "Cosmetic Frame"];
     var _lin_sprs = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, spr_ms_pmc_stratos_vector];
-    var _base_armor = (_lin == 1) ? 1050 : ((_lin == 2) ? 680 : 860);
-    var _base_power = (_lin == 1) ? 16 : ((_lin == 2) ? 15 : 14);
-    var _base_speed = (_lin == 1) ? 36 : ((_lin == 2) ? 68 : 50);
+    var _base_armor = 860;
+    var _base_power = 15;
+    var _base_speed = 50;
 
     // Component tier scaling (Tier 1..3)
     var _armor = _base_armor + (_tier_hyd - 1) * 140;
