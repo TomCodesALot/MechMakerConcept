@@ -3,6 +3,7 @@
   "framing": {
     "channel_header": "OUTER-RING ANNEX // ENCRYPTED INTERCOM",
     "quarantine_note": "Command Core frosted-glass bulkhead sealed. Pilot transmits from Annex Ready Room.",
+    "standby_note": "Daily intercom window logged. Pilot remains on Annex standby until next turn.",
     "close_label": "[ESC] CLOSE INTERCOM LINK"
   },
   "bond_rank_scenes": {
@@ -11,13 +12,13 @@
       "prompt": "Intercom chime clears. Audio-only link active from Bay 1 Annex.",
       "choices": [
         {
-          "label": "Confirm frame readiness and ammo telemetry.",
+          "label": "[Confirm Frame & Ammo Telemetry]",
           "reply": "Copy, Commander. Magazines are seated flush and gyros are zeroed. Point us at the sector.",
           "bond_delta": 1,
           "morale_delta": 3
         },
         {
-          "label": "Ask how the Annex quarters are holding up.",
+          "label": "[Check Annex Quarters]",
           "reply": "Cramped, noisy, and the coffee tastes like coolant--just how mercenaries like it. Appreciated.",
           "bond_delta": 2,
           "morale_delta": 5
@@ -29,19 +30,19 @@
       "prompt": "The pilot taps the frosted intercom housing before reporting in.",
       "choices": [
         {
-          "label": "Review their last sortie kill-box positioning.",
+          "label": "[Review Sortie Kill-Box]",
           "reply": "Saw your telemetry pings on my HUD mid-clash. Knowing you watch the flanks keeps me sharp.",
           "bond_delta": 2,
           "morale_delta": 4
         },
         {
-          "label": "Authorize extra Crucible alloy tuning for their rig.",
+          "label": "[Authorize Crucible Alloy Tuning]",
           "reply": "Now you're talking! Give my actuators ten percent more torque and I'll crack their vanguard.",
           "bond_delta": 2,
           "morale_delta": 6
         },
         {
-          "label": "Keep the channel strictly tactical.",
+          "label": "[Keep Channel Tactical]",
           "reply": "Understood, Boss. Strict radio discipline. Ready on standby.",
           "bond_delta": 1,
           "morale_delta": 2
@@ -53,13 +54,13 @@
       "prompt": "Static hums softly as the pilot leans close to the Annex mic.",
       "choices": [
         {
-          "label": "Praise their Wingman Duo synchronization.",
+          "label": "[Commend Wingman Duo Sync]",
           "reply": "When that Twin Attack lock lights up, nobody in Sol can outrun our crossfire. You built a real squad.",
           "bond_delta": 2,
           "morale_delta": 7
         },
         {
-          "label": "Ask if the Core Quarantine bothers the roster.",
+          "label": "[Ask About Core Quarantine]",
           "reply": "Half the rookies bet on what you look like behind that steel door. Me? Your orders keep us alive. Enough said.",
           "bond_delta": 3,
           "morale_delta": 5
@@ -71,13 +72,13 @@
       "prompt": "Encrypted priority line opens without delay.",
       "choices": [
         {
-          "label": "Share the next Theater offensive objective.",
+          "label": "[Transmit Theater Objective]",
           "reply": "Say the word and I'll lead the breach myself. Iron Ridge flies under one banner.",
           "bond_delta": 3,
           "morale_delta": 8
         },
         {
-          "label": "Check on pilot fatigue and trauma recovery.",
+          "label": "[Monitor Pilot Vitals]",
           "reply": "Doc cleared my vitals an hour ago. Thanks for checking in instead of treating us like expendable hulls.",
           "bond_delta": 3,
           "morale_delta": 9
@@ -89,13 +90,13 @@
       "prompt": "Direct Core-to-Cockpit umbilical channel locked. Zero latency.",
       "choices": [
         {
-          "label": "Initiate Ace Resonance sync check.",
+          "label": "[Run Ace Resonance Sync]",
           "reply": "Neural telemetry is green across the board, Boss. Behind the glass or in the trench, we finish this war together.",
           "bond_delta": 3,
           "morale_delta": 10
         },
         {
-          "label": "Grant full tactical autonomy on the next sortie.",
+          "label": "[Grant Tactical Autonomy]",
           "reply": "You trust me with the point slot? Watch me turn their Ace squadron into scrap.",
           "bond_delta": 2,
           "morale_delta": 10

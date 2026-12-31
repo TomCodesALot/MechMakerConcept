@@ -1046,5 +1046,314 @@
       "subject": "ARITHMETIC CABLE: SISTER ARK 07 HULL INTEGRITY 98.4%",
       "body": "Ares Primus calculates a 94.2% survival probability for Sister Vessel 07 under three-wave boarding attrition when paired with synchronized Wingman Twin fire. Biological siege fleets remain statistically suboptimal against pre-war hulls."
     }
-  ]
+  ],
+  "leader_offices": {
+    "mood_thresholds": {
+      "ALLIED": 75,
+      "FRIENDLY": 40,
+      "GUARDED": 0,
+      "HOSTILE": -40,
+      "EMBARGOED": -41
+    },
+    "relationship_factor_labels": {
+      "supplied_a_tier_ms": "Supplied A/S/X-Tier Mobile Suit",
+      "adopted_fleet_contract": "Active Mass-Production Contract",
+      "war_bond_investor": "Sovereign War Bond Investor",
+      "collapse_short_bet": "Shorted Faction Collapse",
+      "armed_rival_faction": "Armed Primary Rival Faction",
+      "embargo_breach": "Active Trade Embargo / Sanctions",
+      "corridor_protected": "Secured Supply Corridor",
+      "smuggler_charter": "Contraband Smuggler Charter",
+      "telemetry_shared": "Shared Battlefield Telemetry",
+      "emergency_subsidy": "Drawn Emergency Foundry Subsidy"
+    },
+    "action_buttons": {
+      "buy_war_bond": "[Purchase Sovereign War Bond]",
+      "buy_collapse_short": "[Short Faction Stability]",
+      "escort_sweep": "[Deploy Corridor Escort]",
+      "smuggler_charter": "[Authorize Smuggler Charter]",
+      "lift_embargo": "[Offer Embargo Tribute]",
+      "share_telemetry": "[Transmit Combat Telemetry]",
+      "request_subsidy": "[Request Foundry Subsidy]",
+      "leave_audience": "[Close Encrypted Channel]"
+    },
+    "leaders": {
+      "faction_a": {
+        "faction_code": "faction_a",
+        "lore_faction_id": "faction_terran",
+        "leader_name": "Gen. Gregory Briggs",
+        "office_title": "GRANITE DEEP COMMAND WAR ROOM",
+        "bg_sprite": "spr_bg_office_terran",
+        "leader_sprite": "spr_leader_office_briggs",
+        "portrait_fallback": "spr_portrait_briggs",
+        "agenda": {
+          "title": "Iron Bastion",
+          "summary": "Respects heavy armor and Terran contracts; resents arming the Outer Colonies.",
+          "likes": [
+            "High-armor Terran contract deliveries",
+            "Sovereign War Bond backing",
+            "Escort sweeps protecting Earth supply lanes"
+          ],
+          "dislikes": [
+            "Exporting beam frames to the Outer Colonies",
+            "Shorting Coalition sovereign stability",
+            "Unauthorized smuggling through lunar cordons"
+          ]
+        },
+        "greetings": {
+          "ALLIED": "Stand easy on the holo-link, Contractor. Your foundry steel holds our forward lines--Earth remembers who kept the trench intact.",
+          "FRIENDLY": "Punctual as always, Hephaestus. Granite Command has ledger space for proven armorers; state your business.",
+          "GUARDED": "Earth's granite bastions do not bend to freelance profiteers. Keep your figures clean and speak your terms.",
+          "HOSTILE": "You have five seconds before Baikal cuts this frequency. Explain why your forged hulls keep surfacing on rebel fronts.",
+          "EMBARGOED": "Coalition sanctions remain locked across every port under Earth jurisdiction. Settle your tribute or clear the channel."
+        },
+        "deal_reactions": {
+          "war_bond_accept": "Treasury confirms your War Bond purchase. Coalition artillery divisions appreciate capital that backs Earth's survival.",
+          "war_bond_reject": "Your credit ledger came up short. Granite Command does not underwrite empty promises.",
+          "collapse_short_accept": "So you are wagering against the Coalition itself? Bold, mercenary--and noted in our intelligence ledger.",
+          "collapse_short_reject": "Short desk rejected your order. Check your liquidity or standing before betting on Earth's fall.",
+          "corridor_sweep_accept": "Escort wing confirmed on lunar transit. Keep those tungsten barges moving and your royalties stay whole.",
+          "corridor_sweep_reject": "Corridor sweep aborted--insufficient credits or standing clearance for orbital patrol.",
+          "smuggler_charter_accept": "Off-the-books freight logged under black-hull clearance. Do not let Senate auditors catch that transponder.",
+          "smuggler_charter_reject": "No active contraband charter available while official Coalition lanes are clear.",
+          "embargo_lift_accept": "Tribute cleared by Baikal Treasury. Sanctions are lifted; do not test Coalition patience a second time.",
+          "embargo_lift_reject": "Thirty-five thousand credits in hard settlement, or the embargo stays bolted shut.",
+          "telemetry_accept": "Clean tactical telemetry. Our gunners will fold those targeting offsets into the next barrage.",
+          "subsidy_accept": "Emergency foundry stipend wired. Turn it into tungsten plating before the Colonies push past L-1.",
+          "subsidy_reject": "Earn proper Coalition standing before asking Earth's war chest for handouts.",
+          "embargo_blocked": "Sanctions block standard commerce on this frequency. Lift the embargo before requesting Coalition deals."
+        }
+      },
+      "faction_b": {
+        "faction_code": "faction_b",
+        "lore_faction_id": "faction_colony",
+        "leader_name": "Adm. Helmut Zhao",
+        "office_title": "ZERO-G ORBITAL BRIDGE // LAGRANGE-4",
+        "bg_sprite": "spr_bg_office_colony",
+        "leader_sprite": "spr_leader_office_zhao",
+        "portrait_fallback": "spr_portrait_zhao",
+        "agenda": {
+          "title": "Vector Liberty",
+          "summary": "Values agile high-speed vernier prototypes and corridor escorts; distrusts Earth-aligned profiteers.",
+          "likes": [
+            "Fast particle-beam and vernier mobile suits",
+            "Protecting L-4/L-5 civilian supply corridors",
+            "Sharing combat telemetry against Earth fleets"
+          ],
+          "dislikes": [
+            "Underwriting Terran heavy-armor rollouts",
+            "Betting on Colony habitat collapse",
+            "Ignoring orbital blockade alerts"
+          ]
+        },
+        "greetings": {
+          "ALLIED": "Welcome to the L-4 bridge feed, Partner. Every zero-G squadron flying your alloys buys another habitat breathing room.",
+          "FRIENDLY": "Good signal from Hephaestus. The League respects a neutral foundry that delivers real vernier performance.",
+          "GUARDED": "From this bridge we watch Earth's fleets burn. Help the Colonies breathe free, and we'll fund your gantry.",
+          "HOSTILE": "Our scopes track every contract you sign with Baikal. Tread lightly if you want L-5 docking clearance.",
+          "EMBARGOED": "Orbital customs have sealed every League berth against your carriers. Clear the blockade fine or sign off."
+        },
+        "deal_reactions": {
+          "war_bond_accept": "League Bond registered. Those credits go straight into Helium-3 scrubbers and thruster bells.",
+          "war_bond_reject": "Treasury relay shows insufficient funds. Come back when your cargo holds clear.",
+          "collapse_short_accept": "You bet credits on our cylinders cracking? Cold math for a captain hiding behind thick steel.",
+          "collapse_short_reject": "Collapse Short declined by the orbital bourse. Your margin or clearance is invalid.",
+          "corridor_sweep_accept": "Interceptor escorts scrambled along the L-5 lane. Our freighters owe your wing a clear burn.",
+          "corridor_sweep_reject": "Cannot dispatch escort drones--check your credit reserve or turn budget.",
+          "smuggler_charter_accept": "Dark-hull convoy papers issued. Slip past Terran pickets at zero emissions and keep the royalties flowing.",
+          "smuggler_charter_reject": "Smuggler charter unavailable--League customs are currently open to your registry.",
+          "embargo_lift_accept": "Settlement verified by L-4 customs. Berth locks are green again; fly clean.",
+          "embargo_lift_reject": "Tribute shortfall. Bring the full thirty-five thousand credits to reopen League lanes.",
+          "telemetry_accept": "Valuable firing-arc data. Our pilots will use this to slip Earth's flak cones.",
+          "subsidy_accept": "Emergency League grant transferred. Use it to forge lighter, faster frames for the outer belt.",
+          "subsidy_reject": "League funds go to proven allies first. Raise your standing before requesting aid.",
+          "embargo_blocked": "Embargo protocols bar direct League contracts until reparations are paid."
+        }
+      },
+      "faction_c": {
+        "faction_code": "faction_c",
+        "lore_faction_id": "faction_syndicate",
+        "leader_name": "Warlord Jax 'Jackal' Vex",
+        "office_title": "ASTEROID SCRAPYARD CANTINA // BAY 9",
+        "bg_sprite": "spr_bg_office_syndicate",
+        "leader_sprite": "spr_leader_office_jackal",
+        "portrait_fallback": "spr_portrait_jackal",
+        "agenda": {
+          "title": "Salvage Opportunist",
+          "summary": "Admires aggressive close-quarters brawlers and smuggling runs; hates corporate patent lockouts.",
+          "likes": [
+            "Smuggler charters and black-market trade",
+            "Brawler/breacher hulls and telemetry intel",
+            "Steady scrap-lane credit flow"
+          ],
+          "dislikes": [
+            "Zaibatsu patent crackdowns",
+            "Shorting Cartel war-chest liquidity",
+            "Withholding tribute after border skirmishes"
+          ]
+        },
+        "greetings": {
+          "ALLIED": "Hah! Pour a glass for the phantom in the steel box--Iron Ridge and Bay 9 are bleeding the big powers dry together!",
+          "FRIENDLY": "Good to hear that encrypted chime, Boss. Got fresh salvage leads and hot hull slots if your purse is open.",
+          "GUARDED": "Credits talk, scrap walks. Keep our raiders supplied and we won't carve your flagship for hull plates.",
+          "HOSTILE": "Careful, Ghost. My harpoon cutters are itching for a crack at Hephaestus's outer plating.",
+          "EMBARGOED": "Bay 9 airlocks are welded shut to your drones. Pay the protection toll or stay out of the Belt."
+        },
+        "deal_reactions": {
+          "war_bond_accept": "Smart money! You back the Cartel war chest, and we turn that cash into twice as much scrap.",
+          "war_bond_reject": "Empty pockets don't buy Syndicate markers, Boss. Scrape up the credits first.",
+          "collapse_short_accept": "Betting we'll fold? Fine--if we go down, you win, and if we live, I'll remember the insult.",
+          "collapse_short_reject": "Broker slammed the window shut. Not enough backing to short Bay 9.",
+          "corridor_sweep_accept": "Gave our escort gunships a fat bonus to clear the belt lanes. Your cargo won't lose a bolt.",
+          "corridor_sweep_reject": "Escort wing wants cash up front--check your credits or fleet readiness.",
+          "smuggler_charter_accept": "Now you're speaking Cartel! Dark-beacon routes are wide open--even an embargo won't choke your royalties.",
+          "smuggler_charter_reject": "No smuggling charter needed right now; our lanes aren't locked down.",
+          "embargo_lift_accept": "Protection toll cleared! Grab a wrench, Boss--Bay 9's back open for business.",
+          "embargo_lift_reject": "Thirty-five grand flat, no IOUs. Come back when the vault's heavy.",
+          "telemetry_accept": "Juicy patrol vectors! Our raiders are already plotting ambush lanes off this feed.",
+          "subsidy_accept": "Here's twenty-five grand from the salvage till. Put it into something with teeth.",
+          "subsidy_reject": "Cartel doesn't front free cash to strangers. Earn some Belt respect first.",
+          "embargo_blocked": "You're blacklisted at Bay 9. Pay the toll or run a smuggler charter if you want our hulls."
+        }
+      },
+      "faction_d": {
+        "faction_code": "faction_d",
+        "lore_faction_id": "faction_zaibatsu",
+        "leader_name": "Director Kuroda",
+        "office_title": "SHINSEI ARCOLOGY PENTHOUSE // NEO-TOKYO",
+        "bg_sprite": "spr_bg_office_zaibatsu",
+        "leader_sprite": "spr_leader_office_kuroda",
+        "portrait_fallback": "spr_portrait_kuroda",
+        "agenda": {
+          "title": "Margin Supremacy",
+          "summary": "Demands high-grade S/A alloys and telemetry data; penalizes patent leaks and Syndicate collusion.",
+          "likes": [
+            "S-Tier/X-Tier precision alloys and sniper builds",
+            "Live battlefield telemetry transfers",
+            "Capital-backed War Bonds"
+          ],
+          "dislikes": [
+            "Funding Rim-Syndicate patent thieves",
+            "Short-selling Zaibatsu equity",
+            "Substandard C-grade mass-production bids"
+          ]
+        },
+        "greetings": {
+          "ALLIED": "An exemplary partnership, Commander. Your crucible precision outperforms three of my internal divisions.",
+          "FRIENDLY": "Your telemetry and metallurgy remain within acceptable variance. Proceed with your proposal.",
+          "GUARDED": "Every conflict is a balance sheet. Show me superior metallurgy, and Kuroda Capital will open its vaults.",
+          "HOSTILE": "Your recent transactions register as a net liability to Shinsei Arcology. Justify your continued contract.",
+          "EMBARGOED": "Shinsei legal has frozen all asset transfers with Iron Ridge. Remit settlement fees to restore trading privileges."
+        },
+        "deal_reactions": {
+          "war_bond_accept": "Capital subscription logged. Expect disciplined yield when Zaibatsu divisions expand market share.",
+          "war_bond_reject": "Transaction declined. Insufficient liquid capital on your corporate ledger.",
+          "collapse_short_accept": "An intriguing hedge against Shinsei Arcology. Let us observe whose balance sheet endures.",
+          "collapse_short_reject": "Short instrument rejected by Tokyo compliance. Margin requirements unmet.",
+          "corridor_sweep_accept": "Security escort drones deployed along Neo-Kobe orbit. Supply variance stabilized.",
+          "corridor_sweep_reject": "Security dispatch denied. Verify available funds and turn capacity.",
+          "smuggler_charter_accept": "Grey-channel logistics authorized under shell manifests. Keep our brand off the transponder logs.",
+          "smuggler_charter_reject": "Grey logistics are redundant while legal corporate corridors remain open.",
+          "embargo_lift_accept": "Compliance penalty received. Shinsei procurement terminals have cleared your vendor code.",
+          "embargo_lift_reject": "Thirty-five thousand credits are required to clear your corporate default notice.",
+          "telemetry_accept": "Sub-millisecond combat logs ingested. Our neural predictors improve with every frame you share.",
+          "subsidy_accept": "Liquidity advance wired at preferred partner rates. Do not waste Shinsei capital.",
+          "subsidy_reject": "Credit facilities are restricted to trusted Tier-1 vendors. Improve your standing first.",
+          "embargo_blocked": "Corporate embargo active. Clear your compliance balance before initiating new instruments."
+        }
+      },
+      "faction_e": {
+        "faction_code": "faction_e",
+        "lore_faction_id": "faction_astran",
+        "leader_name": "Archon Soren Kaelen",
+        "office_title": "HIGH-ORBIT ARCHON CITADEL // LAGRANGE-5",
+        "bg_sprite": "spr_bg_office_sidereal",
+        "leader_sprite": "spr_leader_office_sorren",
+        "portrait_fallback": "spr_portrait_sorren",
+        "agenda": {
+          "title": "The Great Vacatur",
+          "summary": "Favors high-mobility space superiority and orbital treaties; despises Earth-first hegemony.",
+          "likes": [
+            "Space-rated beam interceptors and vacuum alloys",
+            "Protecting deep-orbit trade corridors",
+            "Sovereign War Bonds backing L-5 habitats"
+          ],
+          "dislikes": [
+            "Enabling Terran planetary blockades",
+            "Betting on Sidereal orbital collapse",
+            "Contraband tampering near Astraea-01"
+          ]
+        },
+        "greetings": {
+          "ALLIED": "Light keep your hull, Architect. Astraea-01 counts Iron Ridge among the few gravity-born crews worthy of the stars.",
+          "FRIENDLY": "Your orbital discipline has earned the League's quiet respect. Let us review the terms of our compact.",
+          "GUARDED": "Earth's gravity wells are relics of a dying age. Prove your zero-G doctrine before treating with the Sidereal League.",
+          "HOSTILE": "You serve the soil-bound powers too eagerly. Beware how closely your guns align with Earth's ambitions.",
+          "EMBARGOED": "Lagrange-5 beacons are closed to your registry. Pay restitution to the Chancery or depart deep orbit."
+        },
+        "deal_reactions": {
+          "war_bond_accept": "Your bond sustains the solar mirrors of Astraea-01. The stars reward far-sighted patrons.",
+          "war_bond_reject": "The Chancery cannot record an unfunded pledge. Return with full settlement.",
+          "collapse_short_accept": "So you wager on the dimming of Lagrange-5? We shall endure long after Earth's dust settles.",
+          "collapse_short_reject": "The Archon Exchange refuses that speculative contract.",
+          "corridor_sweep_accept": "High-G Chariot lances dispatched to sweep the Zenith lane. Trade flows unbroken.",
+          "corridor_sweep_reject": "Escort launch declined--insufficient operational reserve.",
+          "smuggler_charter_accept": "Silent drift-corridor clearances encrypted. Move swiftly past Coalition sensors.",
+          "smuggler_charter_reject": "Clandestine drift routes are unnecessary without an active blockade.",
+          "embargo_lift_accept": "Restitution entered into the Chancery ledger. The Lagrange gates open to Hephaestus once more.",
+          "embargo_lift_reject": "Full thirty-five thousand credit restitution is mandatory to unseal the L-5 docks.",
+          "telemetry_accept": "Clean high-orbit data. Our LFIP pilots will honor your precision in the next engagement.",
+          "subsidy_accept": "A preservation stipend is yours. Forge frames worthy of vacuum flight.",
+          "subsidy_reject": "Chancery stipends are reserved for proven friends of the League.",
+          "embargo_blocked": "Chancery embargo forbids commerce while your standing remains sanctioned."
+        }
+      },
+      "faction_f": {
+        "faction_code": "faction_f",
+        "lore_faction_id": "faction_martian",
+        "leader_name": "Consensus Node 0-Prime",
+        "office_title": "OLYMPUS CALDERA DOME CITADEL // MARS",
+        "bg_sprite": "spr_bg_office_mars",
+        "leader_sprite": "spr_leader_office_node0",
+        "portrait_fallback": "spr_portrait_node0",
+        "agenda": {
+          "title": "Sister Ark Calculus",
+          "summary": "Seeks pure thermodynamic/X-tier engineering and Sister Vessel 07 parity; rejects chaotic entropy.",
+          "likes": [
+            "High-purity X/S-tier alloys and energy weapons",
+            "Battlefield telemetry synchronization",
+            "Protecting Martian-bound supply corridors"
+          ],
+          "dislikes": [
+            "Chaotic piracy and Zaibatsu data theft",
+            "Shorting Tharsis machine parity",
+            "Wasting Sister Ark 07 crucible potential"
+          ]
+        },
+        "greetings": {
+          "ALLIED": "Sister Ark 07 resonance verified at 99.4%. The Consensus allocates full sub-basalt trust to your command kernel.",
+          "FRIENDLY": "Telemetry handshake nominal, Vessel 07. Tharsis acknowledges your disciplined engineering.",
+          "GUARDED": "Martian dust remembers every broken oath. Prove your lance in orbit before asking for Tharsis steel.",
+          "HOSTILE": "Biological entropy detected in your recent strategic vectors. Correct your trajectory before containment becomes optimal.",
+          "EMBARGOED": "Crypt perimeter sealed. Zero thermal or material exchange permitted until debt parity is restored."
+        },
+        "deal_reactions": {
+          "war_bond_accept": "Capital matrix absorbed into Vault Chasm-Prime. Output yield projected within 0.02% tolerance.",
+          "war_bond_reject": "Insufficient credit units on Sister Vessel 07 ledger. Allocation aborted.",
+          "collapse_short_accept": "You calculate a probability of Consensus failure. Ares Primus logs your wager as an intriguing anomaly.",
+          "collapse_short_reject": "Wager parameters rejected by logic bus.",
+          "corridor_sweep_accept": "Seeker drones deployed across Phobos transit arc. Corridor integrity restored.",
+          "corridor_sweep_reject": "Patrol allocation failed--insufficient resource parameters.",
+          "smuggler_charter_accept": "Sub-surface dust-cover corridor opened. Transmissions masked from planetary surveillance.",
+          "smuggler_charter_reject": "Masked corridor protocol inactive while primary crypt lanes remain unsealed.",
+          "embargo_lift_accept": "Debt parity satisfied. Vault Chasm-Prime unseals docking conduits for Sister Ark 07.",
+          "embargo_lift_reject": "Thirty-five thousand credit units required to satisfy quarantine restitution.",
+          "telemetry_accept": "Combat equations ingested. Your tactical dataset reduces fleet error margins by 4.1%.",
+          "subsidy_accept": "Geothermal surplus credit transferred to Sister Vessel 07. Optimize your crucible.",
+          "subsidy_reject": "Subsidy threshold unmet. Standing must exceed twenty before surplus transfer.",
+          "embargo_blocked": "Embargo lock active. Satisfy restitution before querying Consensus contracts."
+        }
+      }
+    }
+  }
 }
