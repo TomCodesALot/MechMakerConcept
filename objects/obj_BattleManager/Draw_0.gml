@@ -304,23 +304,46 @@ if (state == COMBAT_STATE.MOVE_MODE) {
         var _my_h = floor((_vt.row + (((_vt.col & 1) == 1) ? 0.5 : 0.0)) * _hex_dy + _cam_py);
         draw_hex_batch_fill_verts(_mx_h, _my_h, _mv_rad, _mv_fill, 0.34);
     }
-} else if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+} else if ((state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
-    if (selected_weapon < array_length(_cur_u.weapons)) {
-        var _w = _cur_u.weapons[selected_weapon];
-        var _atk_fill = make_color_rgb(255, 110, 40);
-        var _atk_rad = _hex_rad * 0.92;
-        var _tc0 = max(_c_min, _cur_u.grid_c - _w.range_max);
-        var _tc1 = min(_c_max, _cur_u.grid_c + _w.range_max);
-        var _tr0 = max(_r_min, _cur_u.grid_r - _w.range_max);
-        var _tr1 = min(_r_max, _cur_u.grid_r + _w.range_max);
-        for (var c = _tc0; c <= _tc1; c++) {
-            var _hx = floor(c * _hex_dx + _cam_px);
-            var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
-            for (var r = _tr0; r <= _tr1; r++) {
-                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
-                if (_d >= _w.range_min && _d <= _w.range_max) {
-                    draw_hex_batch_fill_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_fill, 0.24);
+    var _wp_idx = (state == COMBAT_STATE.WEAPON_PICKER && weapon_picker_hover >= 0 && weapon_picker_hover < array_length(_cur_u.weapons)) ? weapon_picker_hover : selected_weapon;
+    if (_wp_idx >= 0 && _wp_idx < array_length(_cur_u.weapons)) {
+        var _w = _cur_u.weapons[_wp_idx];
+        var _w_ok_draw = (state == COMBAT_STATE.TARGET_MODE) || can_unit_use_weapon(_cur_u, _w, -1, undefined, false).ok;
+        if (_w_ok_draw) {
+            var _atk_fill = make_color_rgb(220, 40, 45);
+            var _atk_rad = _hex_rad * 0.92;
+            var _max_box = _w.range_max + 4;
+            var _tc0 = max(_c_min, _cur_u.grid_c - _max_box);
+            var _tc1 = min(_c_max, _cur_u.grid_c + _max_box);
+            var _tr0 = max(_r_min, _cur_u.grid_r - _max_box);
+            var _tr1 = min(_r_max, _cur_u.grid_r + _max_box);
+            var _w_is_melee = ((_w[$ "proj_type"] ?? "") == "MELEE");
+            var _atk_is_air = (_cur_u[$ "is_aircraft"] ?? false);
+            for (var c = _tc0; c <= _tc1; c++) {
+                var _hx = floor(c * _hex_dx + _cam_px);
+                var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+                for (var r = _tr0; r <= _tr1; r++) {
+                    var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+                    var _eff_max = _w.range_max + max(0, _cur_u.elev - grid_elev[c][r]);
+                    if (_d >= _w.range_min && _d <= _eff_max) {
+                        var _melee_air_block = false;
+                        if (_w_is_melee && !_atk_is_air) {
+                            var _hg = false;
+                            var _ha = false;
+                            for (var _uh = 0; _uh < array_length(units); _uh++) {
+                                var _hu = units[_uh];
+                                if (_hu.team == "HOSTILE" && !_hu.is_destroyed && _hu.grid_c == c && _hu.grid_r == r) {
+                                    if ((_hu[$ "is_aircraft"] ?? false) || (_hu[$ "move_type"] ?? "") == "aero") _ha = true;
+                                    else _hg = true;
+                                }
+                            }
+                            if (_ha && !_hg) _melee_air_block = true;
+                        }
+                        if (!_melee_air_block) {
+                            draw_hex_batch_fill_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_fill, 0.30);
+                        }
+                    }
                 }
             }
         }
@@ -405,23 +428,46 @@ if (state == COMBAT_STATE.MOVE_MODE) {
         var _my_h = floor((_vt.row + (((_vt.col & 1) == 1) ? 0.5 : 0.0)) * _hex_dy + _cam_py);
         draw_hex_batch_line_verts(_mx_h, _my_h, _mv_rad, _mv_bd, 0.95);
     }
-} else if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+} else if ((state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
-    if (selected_weapon < array_length(_cur_u.weapons)) {
-        var _w = _cur_u.weapons[selected_weapon];
-        var _atk_bd = make_color_rgb(255, 175, 60);
-        var _atk_rad = _hex_rad * 0.92;
-        var _tc0 = max(_c_min, _cur_u.grid_c - _w.range_max);
-        var _tc1 = min(_c_max, _cur_u.grid_c + _w.range_max);
-        var _tr0 = max(_r_min, _cur_u.grid_r - _w.range_max);
-        var _tr1 = min(_r_max, _cur_u.grid_r + _w.range_max);
-        for (var c = _tc0; c <= _tc1; c++) {
-            var _hx = floor(c * _hex_dx + _cam_px);
-            var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
-            for (var r = _tr0; r <= _tr1; r++) {
-                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
-                if (_d >= _w.range_min && _d <= _w.range_max) {
-                    draw_hex_batch_line_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_bd, 0.75);
+    var _wp_idx2 = (state == COMBAT_STATE.WEAPON_PICKER && weapon_picker_hover >= 0 && weapon_picker_hover < array_length(_cur_u.weapons)) ? weapon_picker_hover : selected_weapon;
+    if (_wp_idx2 >= 0 && _wp_idx2 < array_length(_cur_u.weapons)) {
+        var _w = _cur_u.weapons[_wp_idx2];
+        var _w_ok_bd = (state == COMBAT_STATE.TARGET_MODE) || can_unit_use_weapon(_cur_u, _w, -1, undefined, false).ok;
+        if (_w_ok_bd) {
+            var _atk_bd = make_color_rgb(255, 90, 90);
+            var _atk_rad = _hex_rad * 0.92;
+            var _max_box2 = _w.range_max + 4;
+            var _tc0 = max(_c_min, _cur_u.grid_c - _max_box2);
+            var _tc1 = min(_c_max, _cur_u.grid_c + _max_box2);
+            var _tr0 = max(_r_min, _cur_u.grid_r - _max_box2);
+            var _tr1 = min(_r_max, _cur_u.grid_r + _max_box2);
+            var _w_is_melee2 = ((_w[$ "proj_type"] ?? "") == "MELEE");
+            var _atk_is_air2 = (_cur_u[$ "is_aircraft"] ?? false);
+            for (var c = _tc0; c <= _tc1; c++) {
+                var _hx = floor(c * _hex_dx + _cam_px);
+                var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+                for (var r = _tr0; r <= _tr1; r++) {
+                    var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+                    var _eff_max = _w.range_max + max(0, _cur_u.elev - grid_elev[c][r]);
+                    if (_d >= _w.range_min && _d <= _eff_max) {
+                        var _melee_air_block2 = false;
+                        if (_w_is_melee2 && !_atk_is_air2) {
+                            var _hg2 = false;
+                            var _ha2 = false;
+                            for (var _uh2 = 0; _uh2 < array_length(units); _uh2++) {
+                                var _hu2 = units[_uh2];
+                                if (_hu2.team == "HOSTILE" && !_hu2.is_destroyed && _hu2.grid_c == c && _hu2.grid_r == r) {
+                                    if ((_hu2[$ "is_aircraft"] ?? false) || (_hu2[$ "move_type"] ?? "") == "aero") _ha2 = true;
+                                    else _hg2 = true;
+                                }
+                            }
+                            if (_ha2 && !_hg2) _melee_air_block2 = true;
+                        }
+                        if (!_melee_air_block2) {
+                            draw_hex_batch_line_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_bd, 0.88);
+                        }
+                    }
                 }
             }
         }
@@ -721,8 +767,8 @@ for (var i = 0; i < _len; i++) {
             draw_hex_polygon(_vx, _vy, (_tok_rad + 5 * zoom) * _spulse, make_color_rgb(255, 235, 90), 0.85, true);
         }
 
-        // Darken exhausted units (0 AP left) for instant SRW-style turn readability!
-        var _is_exhausted = (_u.current_ap <= 0);
+        // Darken exhausted units (Action expended) for instant SRW-style turn readability!
+        var _is_exhausted = (_u[$ "has_acted"] ?? false);
         var _plate_bg = _is_exhausted ? merge_color(_tok_bg, c_black, 0.55) : _tok_bg;
         var _plate_bd = _is_exhausted ? merge_color(_tok_bd, c_dkgray, 0.60) : _tok_bd;
         var _spr_tint = _is_exhausted ? merge_color(_u.image_blend, make_color_rgb(70, 75, 85), 0.65) : _u.image_blend;

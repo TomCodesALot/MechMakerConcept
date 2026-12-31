@@ -109,7 +109,7 @@ def main():
     assert 'if (_t >= 98 || _twin_wcls != "MELEE")' in tick_blk, (
         "A-137: twin_dash_x decay must gate on _twin_wcls != MELEE, not lead weapon_class"
     )
-    assert 'if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {\n                battle_cinematic.twin_dash_x = lerp(-760.0, 1120.0' in tick_blk, (
+    assert 'if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {\n                battle_cinematic.twin_dash_x = lerp(-760.0 * _fdir, 1120.0 * _fdir' in tick_blk, (
         "A-137: CUT_PAN twin_dash_x lerp must run independently of lead weapon_class"
     )
 

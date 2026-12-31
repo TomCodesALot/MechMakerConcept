@@ -332,20 +332,22 @@ def test_r1_doctrine_academy(errors):
     if bm_c.count("scr_pilot_get_doctrine_bonuses(") < 2 or "pilot_perks_applied" not in bm_c:
         errors.append("R1: Section 5c & 5a-ii must apply scr_pilot_get_doctrine_bonuses() guarded by pilot_perks_applied")
 
-    # Quick Draw (+1 Turn 1 AP) must not be clobbered by Section 5c-0
+    # Quick Draw (+1 Turn 1 Move) must be preserved in apply_pilot_combat_perks_and_doctrines & recalculate_moves (and not clobbered by Section 5c-0)
     m_5c0 = re.search(r"//\s*5c-0\..*?(?=//\s*5c-1\.)", bm_c, re.S)
     perks_fn = extract_gml_function_body(bm_c, "apply_pilot_combat_perks_and_doctrines") or ""
+    recalc_fn = extract_gml_function_body(bm_c, "recalculate_moves") or ""
     if not m_5c0:
         errors.append("R1 Regression: Could not locate Section 5c-0 in obj_BattleManager/Create_0.gml")
     else:
         sec_5c0 = m_5c0.group(0)
         if re.search(r"\bcurrent_ap\s*=\s*units\[u\]\.max_ap\s*;", sec_5c0):
-            errors.append("R1 Regression: Section 5c-0 raw-overwrites current_ap = units[u].max_ap, clobbering Quick Draw Turn-1 AP")
-        preserves_t1 = ("turn1_bonus_ap" in sec_5c0 and "turn1_bonus_ap" in perks_fn)
-        if not preserves_t1 and "+= _ap_bonus" not in sec_5c0 and "max(" not in sec_5c0:
-            errors.append("R1 Regression: Section 5c-0 must preserve turn1_bonus_ap or increment current_ap without clobbering Quick Draw Turn-1 AP")
-    if "Quick Draw" not in perks_fn or "current_ap += 1" not in perks_fn:
-        errors.append("R1 Regression: apply_pilot_combat_perks_and_doctrines() must preserve Quick Draw (+1 Turn-1 AP)")
+            errors.append("R1 Regression: Section 5c-0 raw-overwrites current_ap = units[u].max_ap, clobbering Quick Draw Turn-1 Move")
+        if re.search(r"\bturn1_bonus_move\s*=\s*0\b", sec_5c0) or re.search(r"\bmove_range\s*=\s*[^+]", sec_5c0):
+            errors.append("R1 Regression: Section 5c-0 clobbers move_range/turn1_bonus_move for Quick Draw Turn-1 Move")
+    if "turn_number == 1" not in recalc_fn or "turn1_bonus_move" not in recalc_fn:
+        errors.append("R1 Regression: recalculate_moves() must add turn1_bonus_move on turn_number == 1 for Quick Draw")
+    if "Quick Draw" not in perks_fn or "turn1_bonus_move" not in perks_fn:
+        errors.append("R1 Regression: apply_pilot_combat_perks_and_doctrines() must preserve Quick Draw (+1 Turn-1 Move)")
 
     # 5. Shared try_apply_breacher_endure helper & all 5 torso-damage sites
     endure_body = extract_gml_function_body(bm_c, "try_apply_breacher_endure")

@@ -112,10 +112,10 @@ def main():
     assert "var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == \"MELEE\");" in bm_c, (
         "A-128: draw_battle_cinematic_stage must check strictly counter_weapon_class == MELEE"
     )
-    assert "twin_entry_mode" in bm_c and "265 + battle_cinematic.atk_entry_x" in bm_c, (
+    assert "twin_entry_mode" in bm_c and "((_atk_side > 0) ? 1101 : 265) + battle_cinematic.atk_entry_x" in bm_c, (
         "A-128: twin_wingman must sync atk_entry_x/atk_entry_y and entry pose during CUT_ATK"
     )
-    assert "250 + battle_cinematic.atk_entry_x" in bm_c and "205 + battle_cinematic.atk_entry_x" in bm_c, (
+    assert "((_atk_side > 0) ? 1116 : 250) + battle_cinematic.atk_entry_x" in bm_c and "((_atk_side > 0) ? 1161 : 205) + battle_cinematic.atk_entry_x" in bm_c, (
         "A-128: PLATOON_3 wingmen must sync atk_entry_x/atk_entry_y during CUT_ATK"
     )
     cut_def_idx = stage_blk.find('if (_cut == "CUT_DEF")')

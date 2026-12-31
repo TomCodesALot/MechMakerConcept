@@ -4,21 +4,6 @@
 
 var _gw = display_get_gui_width();
 var _gh = display_get_gui_height();
-var _mx = device_mouse_x_to_gui(0);
-var _my = device_mouse_y_to_gui(0);
-var _click = mouse_check_button_pressed(mb_left);
-var _hud_modal_open = show_settings_modal || show_help_modal || deployment_deck_active || (state == COMBAT_STATE.CLASH_PROMPT) || (state == COMBAT_STATE.VICTORY_AAR) || (state == COMBAT_STATE.DEFEAT_AAR) || (state == COMBAT_STATE.NEMESIS_INCURSION) || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
-var _hud_click = _click && !_hud_modal_open;
-
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
-draw_set_alpha(1.0);
-
-var _cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
-var _pmc_prof = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) ? obj_GameManager.ensure_pmc_profile() : undefined;
-var _pmc_banner_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "banner_color")) ? _pmc_prof.banner_color : make_color_rgb(0, 220, 255);
-var _pmc_callsign = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "callsign") && _pmc_prof.callsign != "") ? string_upper(_pmc_prof.callsign) : "IRON_RIDGE";
-var _pmc_pill_txt = "[PMC: " + _pmc_callsign + "]";
 
 // -------------------------------------------------------------------------
 // GIHREN'S GREED + FRONT MISSION 2-TIER CINEMATIC BATTLE CLASH OVERLAY
@@ -43,6 +28,22 @@ if (battle_cinematic.active) {
     }
     exit;
 }
+
+var _mx = device_mouse_x_to_gui(0);
+var _my = device_mouse_y_to_gui(0);
+var _click = mouse_check_button_pressed(mb_left);
+var _hud_modal_open = show_settings_modal || show_help_modal || deployment_deck_active || battle_forecast.active || (state == COMBAT_STATE.WEAPON_PICKER) || (state == COMBAT_STATE.BATTLE_FORECAST) || (state == COMBAT_STATE.CLASH_PROMPT) || (state == COMBAT_STATE.VICTORY_AAR) || (state == COMBAT_STATE.DEFEAT_AAR) || (state == COMBAT_STATE.NEMESIS_INCURSION) || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
+var _hud_click = _click && !_hud_modal_open;
+
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+draw_set_alpha(1.0);
+
+var _cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+var _pmc_prof = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) ? obj_GameManager.ensure_pmc_profile() : undefined;
+var _pmc_banner_col = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "banner_color")) ? _pmc_prof.banner_color : make_color_rgb(0, 220, 255);
+var _pmc_callsign = (is_struct(_pmc_prof) && variable_struct_exists(_pmc_prof, "callsign") && _pmc_prof.callsign != "") ? string_upper(_pmc_prof.callsign) : "IRON_RIDGE";
+var _pmc_pill_txt = "[PMC: " + _pmc_callsign + "]";
 
 // =========================================================================
 // 1. TOP SECTOR TELEMETRY RIBBON (y: 0 to 48) - 16-Bit Front Mission Steel
@@ -93,9 +94,15 @@ if (state == COMBAT_STATE.AI_PHASE) {
 } else if (state == COMBAT_STATE.MOVE_MODE) {
     _phase_str = (split_mode_active ? "SPLIT MOVE - CLICK A BLUE HEX" : "MOVE MODE - CLICK A BLUE HEX");
     _phase_col = make_color_rgb(100, 220, 255);
+} else if (state == COMBAT_STATE.WEAPON_PICKER) {
+    _phase_str = "WEAPON PICKER - SELECT WEAPON [1-4]";
+    _phase_col = make_color_rgb(255, 210, 75);
 } else if (state == COMBAT_STATE.TARGET_MODE) {
     _phase_str = "ATTACK MODE - CLICK A RED ENEMY";
     _phase_col = make_color_rgb(255, 200, 80);
+} else if (state == COMBAT_STATE.BATTLE_FORECAST) {
+    _phase_str = battle_forecast.is_enemy_phase ? "INCOMING STRIKE - CHOOSE DEFENSE" : "PRE-BATTLE FORECAST - CONFIRM";
+    _phase_col = make_color_rgb(255, 130, 90);
 } else if (state == COMBAT_STATE.EW_PING_MODE) {
     _phase_str = "EW PING MODE - CLICK ENEMY (LOCK-ON) OR HEX (ECM CHAFF)";
     _phase_col = make_color_rgb(90, 245, 255);
@@ -357,36 +364,41 @@ if (_cur_u != undefined) {
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_txt_x, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
-    // AP Battery Pips (compact stride; bonus AP over max_ap shown cleanly as +N & gold pips)
+    // SRW Action Economy Readiness Badges (MOVE / ACT)
     var _ap_y = _stat_y + 8;
-    var _ap_bonus = max(0, _cur_u.current_ap - _cur_u.max_ap);
-    var _ap_str = (_ap_bonus > 0) ? ("AP: " + string(_cur_u.max_ap) + " (+" + string(_ap_bonus) + ")") : ("AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap));
-    draw_set_color((_ap_bonus > 0) ? make_color_rgb(255, 225, 90) : c_white);
-    draw_text(_ap_x, _ap_y, _ap_str);
-    var _tot_pips = max(_cur_u.max_ap, _cur_u.current_ap);
-    var _pip_stride = (_tot_pips > 10) ? 10 : 13;
-    var _pip_w = (_tot_pips > 10) ? 8 : 10;
-    for (var p = 0; p < _tot_pips; p++) {
-        var _px = _ap_x + p * _pip_stride;
-        var _py = _ap_y + 18;
-        var _is_bonus_pip = (p >= _cur_u.max_ap);
-        var _has_ap = (p < _cur_u.current_ap);
-        draw_set_color(_is_bonus_pip ? make_color_rgb(255, 215, 70) : (_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(26, 38, 30)));
-        draw_rectangle(_px, _py, _px + _pip_w, _py + 10, false);
-        draw_set_color(_is_bonus_pip ? make_color_rgb(255, 245, 160) : make_color_rgb(80, 255, 140));
-        draw_rectangle(_px, _py, _px + _pip_w, _py + 10, true);
-    }
+    var _mv_ready = !(_cur_u[$ "has_moved"] ?? false) && !(_cur_u[$ "has_acted"] ?? false);
+    var _act_ready = !(_cur_u[$ "has_acted"] ?? false);
+    var _mv_pool = max(1, (_cur_u[$ "move_range"] ?? 5) + ((turn_number == 1) ? (_cur_u[$ "turn1_bonus_move"] ?? 0) : 0) - (_cur_u[$ "suppression_move_pen"] ?? 0) + ((_cur_u[$ "spirit_accelerate"] ?? false) ? 3 : 0));
+    draw_set_color(make_color_rgb(160, 195, 225));
+    draw_text_transformed(_ap_x, _ap_y, "MV:" + string(_mv_pool) + "  TURN READY:", 0.80, 0.80, 0);
 
-    // Heat Gauge & Hull HP Bar
-    var _heat_x = _ap_x + 142;
-    var _heat_y = _stat_y + 8;
-    var _h_norm = clamp(_cur_u.current_heat / max(1, _cur_u.max_heat), 0, 1);
-    var _h_col = (_h_norm > 0.8) ? c_red : ((_h_norm > 0.5) ? c_orange : make_color_rgb(100, 200, 255));
+    var _bdg_y = _ap_y + 18;
+    draw_set_color(_mv_ready ? make_color_rgb(20, 70, 45) : make_color_rgb(28, 34, 42));
+    draw_rectangle(_ap_x, _bdg_y, _ap_x + 58, _bdg_y + 14, false);
+    draw_set_color(_mv_ready ? make_color_rgb(80, 245, 140) : make_color_rgb(80, 95, 110));
+    draw_rectangle(_ap_x, _bdg_y, _ap_x + 58, _bdg_y + 14, true);
+    draw_set_color(_mv_ready ? make_color_rgb(150, 255, 180) : make_color_rgb(115, 130, 145));
+    draw_text_transformed(_ap_x + 4, _bdg_y + 1, _mv_ready ? "MOVE" : "MOVED", 0.72, 0.72, 0);
+
+    draw_set_color(_act_ready ? make_color_rgb(20, 60, 82) : make_color_rgb(28, 34, 42));
+    draw_rectangle(_ap_x + 64, _bdg_y, _ap_x + 124, _bdg_y + 14, false);
+    draw_set_color(_act_ready ? make_color_rgb(90, 230, 255) : make_color_rgb(80, 95, 110));
+    draw_rectangle(_ap_x + 64, _bdg_y, _ap_x + 124, _bdg_y + 14, true);
+    draw_set_color(_act_ready ? make_color_rgb(175, 245, 255) : make_color_rgb(115, 130, 145));
+    draw_text_transformed(_ap_x + 68, _bdg_y + 1, _act_ready ? "ACT" : "ACTED", 0.72, 0.72, 0);
+
+    // Reactor EN Gauge
+    var _en_x = _ap_x + 136;
+    var _en_y = _stat_y + 8;
+    var _en_cur = floor(_cur_u[$ "en"] ?? 140);
+    var _en_max = max(1, floor(_cur_u[$ "max_en"] ?? 140));
+    var _en_norm = clamp(_en_cur / _en_max, 0, 1);
+    var _en_col = (_en_norm < 0.25) ? make_color_rgb(255, 95, 70) : ((_en_norm < 0.50) ? make_color_rgb(255, 210, 75) : make_color_rgb(80, 225, 255));
     draw_set_color(c_white);
-    draw_text(_heat_x, _heat_y, "HEAT: " + string(floor(_h_norm * 100)) + "%");
-    scr_draw_snes_gauge(_heat_x, _heat_y + 18, 118, 12, _cur_u.current_heat, max(1, _cur_u.max_heat), _h_col);
+    draw_text_transformed(_en_x, _en_y, "EN: " + string(_en_cur) + "/" + string(_en_max), 0.84, 0.84, 0);
+    scr_draw_snes_gauge(_en_x, _en_y + 18, 122, 12, _en_cur, _en_max, _en_col);
 
-    var _tr_x = _heat_x + 128;
+    var _tr_x = _en_x + 132;
     var _tr_max_w = max(80, (_stat_x + _stat_w - 10) - _tr_x);
     var _cur_aura = get_unit_ace_aura_mods(_cur_u);
     var _aura_friendly_on = (is_struct(_cur_aura) && _cur_aura.friendly_active);
@@ -416,12 +428,13 @@ if (_cur_u != undefined) {
     var _u_pace = (variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? "[ACE PILOT] | " : (_u_prank != "" ? ("[" + string_upper(_u_prank) + "] | ") : "");
     var _u_leg = ((variable_struct_get(_cur_u, "legacy_pilot_name") ?? "") != "") ? "[LEGACY] | " : "";
     var _u_braced = (variable_struct_exists(_cur_u, "braced") && _cur_u.braced) ? " | [DEFEND]" : "";
-    var _u_overheat = (variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? " | [OVERHEAT!]" : "";
     var _u_sp_tags = "";
-    if (variable_struct_get(_cur_u, "spirit_bullseye") ?? false) _u_sp_tags += " [BULLSEYE]";
-    if (variable_struct_get(_cur_u, "spirit_mirage") ?? false) _u_sp_tags += " [MIRAGE]";
-    if (variable_struct_get(_cur_u, "spirit_valor") ?? false) _u_sp_tags += " [VALOR]";
-    var _tr_full = _u_aura_tag + _u_leg + _u_pace + _u_ace + "[" + _u_trait + "]" + _u_braced + _u_overheat + _u_sp_tags;
+    if ((_cur_u[$ "spirit_strike"] ?? false) || (_cur_u[$ "spirit_bullseye"] ?? false)) _u_sp_tags += " [STRIKE]";
+    if ((_cur_u[$ "spirit_flash"] ?? false) || (_cur_u[$ "spirit_mirage"] ?? false)) _u_sp_tags += " [FLASH]";
+    if (_cur_u[$ "spirit_valor"] ?? false) _u_sp_tags += " [VALOR]";
+    if (_cur_u[$ "spirit_iron_wall"] ?? false) _u_sp_tags += " [IRON WALL]";
+    if (_cur_u[$ "spirit_accelerate"] ?? false) _u_sp_tags += " [ACCEL]";
+    var _tr_full = _u_aura_tag + _u_leg + _u_pace + _u_ace + "[" + _u_trait + "]" + _u_braced + _u_sp_tags;
     if (string_width(_tr_full) * 0.72 > _tr_max_w) {
         var _c_aura = (_aura_friendly_on && !_aura_pill_room) ? "[AURA] " : "";
         var _c_leg = (_u_leg != "") ? "[LEG] " : "";
@@ -434,18 +447,19 @@ if (_cur_u != undefined) {
         _c_tr = string_replace_all(_c_tr, "THERMAL_SINK", "THERM SINK");
         _c_tr = string_replace_all(_c_tr, "STEALTH_RAM", "STEALTH");
         var _c_br = (_u_braced != "") ? " [DEF]" : "";
-        var _c_oh = (_u_overheat != "") ? " [HEAT]" : "";
         var _c_sp = "";
-        if (variable_struct_get(_cur_u, "spirit_bullseye") ?? false) _c_sp += " [BUL]";
-        if (variable_struct_get(_cur_u, "spirit_mirage") ?? false) _c_sp += " [MIR]";
-        if (variable_struct_get(_cur_u, "spirit_valor") ?? false) _c_sp += " [VAL]";
-        _tr_full = _c_aura + _c_leg + _c_pace + _c_ace + "[" + _c_tr + "]" + _c_br + _c_oh + _c_sp;
+        if ((_cur_u[$ "spirit_strike"] ?? false) || (_cur_u[$ "spirit_bullseye"] ?? false)) _c_sp += " [STR]";
+        if ((_cur_u[$ "spirit_flash"] ?? false) || (_cur_u[$ "spirit_mirage"] ?? false)) _c_sp += " [FLS]";
+        if (_cur_u[$ "spirit_valor"] ?? false) _c_sp += " [VAL]";
+        if (_cur_u[$ "spirit_iron_wall"] ?? false) _c_sp += " [IRN]";
+        if (_cur_u[$ "spirit_accelerate"] ?? false) _c_sp += " [ACC]";
+        _tr_full = _c_aura + _c_leg + _c_pace + _c_ace + "[" + _c_tr + "]" + _c_br + _c_sp;
         while (string_width(_tr_full) * 0.72 > _tr_max_w && string_length(_tr_full) > 12) {
             _tr_full = string_copy(_tr_full, 1, string_length(_tr_full) - 4) + "..";
         }
     }
     var _tr_sc = clamp(_tr_max_w / max(1, string_width(_tr_full)), 0.72, 0.76);
-    draw_set_color((variable_struct_exists(_cur_u, "is_overheated") && _cur_u.is_overheated) ? make_color_rgb(255, 110, 60) : ((variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? make_color_rgb(255, 220, 80) : make_color_rgb(100, 240, 160)));
+    draw_set_color((variable_struct_exists(_cur_u, "is_pilot_ace") && _cur_u.is_pilot_ace) ? make_color_rgb(255, 220, 80) : make_color_rgb(100, 240, 160));
     draw_text_transformed(_tr_x, _stat_y + 6, _tr_full, _tr_sc, _tr_sc, 0);
     var _hp_c = floor(_cur_u.components.torso.cur);
     var _hp_m = max(1, floor(_cur_u.components.torso.max));
@@ -496,7 +510,7 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
 
         var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist);
         draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text_transformed(_fc_x + 12, _fc_y + 114, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK TARGET TO CHOOSE STANCE]", 0.84, 0.84, 0);
+        draw_text_transformed(_fc_x + 12, _fc_y + 114, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK RED TARGET] | [W] WEAPONS", 0.80, 0.80, 0);
 
         // Goal F: Vector, High Ground & Cover HUD (Auto-scaled to fit _fc_w)
         var _elev_delta = _cur_u.elev - _target_u.elev;
@@ -538,6 +552,129 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
         draw_text(_fc_x + 12, _fc_y + 68, "All units in battlegroup with range");
         draw_text(_fc_x + 12, _fc_y + 86, "will auto-fire maximum damage weapons!");
     }
+}
+
+// =========================================================================
+// 3B. SRW WEAPON PICKER PANEL (When in WEAPON_PICKER)
+// =========================================================================
+if (state == COMBAT_STATE.WEAPON_PICKER && _cur_u != undefined) {
+    var _wp_blocked = show_settings_modal || show_help_modal || deployment_deck_active || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
+    var _wp_x = 20;
+    var _wp_y = _has_top_ribbon ? 132 : 108;
+    var _wp_w = clamp(floor(stack_drawer_x - 36), 540, 720);
+    var _wp_cnt = is_array(_cur_u.weapons) ? array_length(_cur_u.weapons) : 0;
+    var _wp_row_h = 34;
+    var _wp_h = 98 + max(1, _wp_cnt) * _wp_row_h;
+
+    scr_draw_snes_panel(_wp_x, _wp_y, _wp_w, _wp_h, "WEAPON PICKER // " + string_upper(_cur_u.callsign), make_color_rgb(255, 200, 75), true, 0.05);
+
+    var _col_idx = _wp_x + 12;
+    var _col_p   = _wp_x + 36;
+    var _col_nm  = _wp_x + 68;
+    var _col_dmg = _wp_x + floor(_wp_w * 0.44);
+    var _col_rng = _wp_x + floor(_wp_w * 0.54);
+    var _col_res = _wp_x + floor(_wp_w * 0.64);
+    var _col_wil = _wp_x + floor(_wp_w * 0.78);
+    var _col_st  = _wp_x + floor(_wp_w * 0.86);
+
+    draw_set_color(make_color_rgb(155, 195, 230));
+    draw_text_transformed(_col_idx, _wp_y + 34, "#", 0.78, 0.78, 0);
+    draw_text_transformed(_col_p,   _wp_y + 34, "[P]", 0.78, 0.78, 0);
+    draw_text_transformed(_col_nm,  _wp_y + 34, "WEAPON NAME", 0.78, 0.78, 0);
+    draw_text_transformed(_col_dmg, _wp_y + 34, "DMG", 0.78, 0.78, 0);
+    draw_text_transformed(_col_rng, _wp_y + 34, "RNG", 0.78, 0.78, 0);
+    draw_text_transformed(_col_res, _wp_y + 34, "EN / AMMO", 0.78, 0.78, 0);
+    draw_text_transformed(_col_wil, _wp_y + 34, "WILL", 0.78, 0.78, 0);
+    draw_text_transformed(_col_st,  _wp_y + 34, "STATUS", 0.78, 0.78, 0);
+
+    draw_set_color(make_color_rgb(65, 95, 130));
+    draw_line(_wp_x + 10, _wp_y + 52, _wp_x + _wp_w - 10, _wp_y + 52);
+
+    var _wp_hov_any = -1;
+    for (var _wi = 0; _wi < _wp_cnt; _wi++) {
+        var _w = _cur_u.weapons[_wi];
+        var _ry = _wp_y + 58 + _wi * _wp_row_h;
+        var _rx = _wp_x + 10;
+        var _rw = _wp_w - 20;
+        var _rh = _wp_row_h - 4;
+        var _wchk = can_unit_use_weapon(_cur_u, _w, -1, undefined, false);
+        var _rhov = (!_wp_blocked && _mx >= _rx && _mx <= _rx + _rw && _my >= _ry && _my <= _ry + _rh);
+        if (_rhov) _wp_hov_any = _wi;
+        var _is_sel_w = (_wi == selected_weapon);
+
+        draw_set_color(_wchk.ok ? ((_rhov || _is_sel_w) ? make_color_rgb(38, 56, 78) : make_color_rgb(16, 24, 34)) : make_color_rgb(28, 16, 20));
+        draw_rectangle(_rx, _ry, _rx + _rw, _ry + _rh, false);
+        draw_set_color(_wchk.ok ? ((_rhov || _is_sel_w) ? make_color_rgb(255, 210, 75) : make_color_rgb(60, 90, 120)) : make_color_rgb(150, 50, 55));
+        draw_rectangle(_rx, _ry, _rx + _rw, _ry + _rh, true);
+
+        draw_set_color(make_color_rgb(200, 220, 240));
+        draw_text_transformed(_col_idx, _ry + 6, string(_wi + 1), 0.80, 0.80, 0);
+
+        var _is_pm = (_w[$ "post_move"] ?? true);
+        draw_set_color(_is_pm ? make_color_rgb(80, 245, 130) : make_color_rgb(95, 105, 120));
+        draw_text_transformed(_col_p, _ry + 6, _is_pm ? "[P]" : "--", 0.78, 0.78, 0);
+
+        var _wnm_str = string_upper(_w.name);
+        var _wnm_max = max(90, _col_dmg - _col_nm - 8);
+        var _wnm_sc = min(0.80, _wnm_max / max(1, string_width(_wnm_str)));
+        draw_set_color(_wchk.ok ? c_white : make_color_rgb(160, 110, 115));
+        draw_text_transformed(_col_nm, _ry + 6, _wnm_str, _wnm_sc, _wnm_sc, 0);
+
+        draw_set_color(_wchk.ok ? make_color_rgb(255, 220, 100) : make_color_rgb(150, 110, 115));
+        draw_text_transformed(_col_dmg, _ry + 6, string(_w.damage), 0.80, 0.80, 0);
+
+        draw_set_color(_wchk.ok ? make_color_rgb(140, 220, 255) : make_color_rgb(140, 110, 115));
+        draw_text_transformed(_col_rng, _ry + 6, string(_w.range_min) + "-" + string(_w.range_max), 0.80, 0.80, 0);
+
+        var _res_str = ((_w[$ "max_ammo"] ?? 0) > 0) ? (string(_w[$ "ammo"] ?? 0) + "/" + string(_w.max_ammo) + " AM") : (string(_w[$ "en_cost"] ?? 0) + " EN");
+        draw_set_color(_wchk.ok ? make_color_rgb(175, 235, 210) : make_color_rgb(220, 110, 110));
+        draw_text_transformed(_col_res, _ry + 6, _res_str, 0.76, 0.76, 0);
+
+        var _w_req_v = _w[$ "will_req"] ?? 0;
+        draw_set_color((_w_req_v > 0 && (_cur_u[$ "will"] ?? 100) < _w_req_v) ? make_color_rgb(255, 95, 95) : make_color_rgb(200, 215, 235));
+        draw_text_transformed(_col_wil, _ry + 6, (_w_req_v > 0) ? string(_w_req_v) : "---", 0.78, 0.78, 0);
+
+        var _st_str = "READY";
+        if (!_wchk.ok) {
+            if ((_cur_u[$ "has_moved"] ?? false) && !(_w[$ "post_move"] ?? true)) _st_str = "NO [P]";
+            else if ((_cur_u[$ "en"] ?? 0) < (_w[$ "en_cost"] ?? 0)) _st_str = "LOW EN";
+            else if ((_w[$ "max_ammo"] ?? 0) > 0 && (_w[$ "ammo"] ?? 0) <= 0) _st_str = "NO AMMO";
+            else if ((_cur_u[$ "will"] ?? 100) < _w_req_v) _st_str = "WILL < " + string(_w_req_v);
+            else _st_str = _wchk.reason;
+        }
+        var _st_max = max(48, (_wp_x + _wp_w - 16) - _col_st);
+        var _st_row_sc = min(0.76, _st_max / max(1, string_width(_st_str)));
+        draw_set_color(_wchk.ok ? make_color_rgb(80, 245, 140) : make_color_rgb(255, 85, 85));
+        draw_text_transformed(_col_st, _ry + 6, _st_str, _st_row_sc, _st_row_sc, 0);
+
+        if (_rhov && _click && !_wp_blocked) {
+            if (_wchk.ok) {
+                selected_weapon = _wi;
+                weapon_picker_hover = -1;
+                state = COMBAT_STATE.TARGET_MODE;
+                scr_audio_play_ui("confirm");
+                add_log("[WEAPON SELECTED] " + _w.short_name + " locked - click a RED target hex!");
+            } else {
+                scr_audio_play_ui("cancel");
+                add_log("[WEAPON LOCKED: " + _wchk.reason + "] " + _w.short_name + " unavailable!");
+            }
+        }
+    }
+    weapon_picker_hover = _wp_hov_any;
+
+    var _wpc_w = 136;
+    var _wpc_h = 26;
+    var _wpc_x = _wp_x + _wp_w - _wpc_w - 12;
+    var _wpc_y = _wp_y + _wp_h - 32;
+    var _wpc_hov = (!_wp_blocked && _mx >= _wpc_x && _mx <= _wpc_x + _wpc_w && _my >= _wpc_y && _my <= _wpc_y + _wpc_h);
+    if (_wpc_hov && _click && !_wp_blocked) {
+        weapon_picker_hover = -1;
+        state = COMBAT_STATE.PLAYER_PHASE;
+        scr_audio_play_ui("cancel");
+    }
+    scr_draw_snes_button(_wpc_x, _wpc_y, _wpc_w, _wpc_h, "[ESC] CANCEL", _wpc_hov, false, make_color_rgb(210, 95, 95));
+    draw_set_color(make_color_rgb(155, 185, 215));
+    draw_text_transformed(_wp_x + 12, _wpc_y + 5, "CLICK OR PRESS [1-4] TO LOCK WEAPON  |  [P] = USABLE AFTER MOVE", 0.76, 0.76, 0);
 }
 
 
@@ -661,22 +798,18 @@ if (_dr_x < _gw - 30) {
             draw_set_color(c_white);
             draw_text_transformed(_card_x + 172, _card_y + 41, string(_hp_cur) + "/" + string(_hp_max), 0.70, 0.70, 0);
 
-            // AP Pips
-            draw_set_color(make_color_rgb(120, 150, 180));
-            draw_text_transformed(_card_x + 64, _card_y + 60, "AP:", 0.80, 0.80, 0);
-            var _su_tot_ap = max(_su.max_ap, _su.current_ap);
-            var _su_ap_stride = (_su_tot_ap > 10) ? 9 : 11;
-            var _su_ap_w = (_su_tot_ap > 10) ? 6 : 8;
-            for (var ap = 0; ap < _su_tot_ap; ap++) {
-                var _apx = _card_x + 88 + ap * _su_ap_stride;
-                var _apy = _card_y + 62;
-                var _su_bonus_ap = (ap >= _su.max_ap);
-                var _has_ap = (ap < _su.current_ap);
-                draw_set_color(_su_bonus_ap ? make_color_rgb(255, 215, 70) : (_has_ap ? make_color_rgb(60, 240, 100) : make_color_rgb(24, 34, 28)));
-                draw_rectangle(_apx, _apy, _apx + _su_ap_w, _apy + 7, false);
-                draw_set_color(_su_bonus_ap ? make_color_rgb(255, 245, 160) : make_color_rgb(60, 180, 100));
-                draw_rectangle(_apx, _apy, _apx + _su_ap_w, _apy + 7, true);
-            }
+            // SRW Move / Act & EN Readiness Readout
+            var _su_mv_ok = !(_su[$ "has_moved"] ?? false) && !(_su[$ "has_acted"] ?? false);
+            var _su_ac_ok = !(_su[$ "has_acted"] ?? false);
+            var _su_en_c = floor(_su[$ "en"] ?? 140);
+            var _su_en_m = max(1, floor(_su[$ "max_en"] ?? 140));
+            var _su_will = floor(_su[$ "will"] ?? 100);
+            draw_set_color(_su_mv_ok ? make_color_rgb(80, 240, 140) : make_color_rgb(110, 125, 140));
+            draw_text_transformed(_card_x + 64, _card_y + 60, _su_mv_ok ? "[MV]" : "[--]", 0.70, 0.70, 0);
+            draw_set_color(_su_ac_ok ? make_color_rgb(90, 225, 255) : make_color_rgb(110, 125, 140));
+            draw_text_transformed(_card_x + 98, _card_y + 60, _su_ac_ok ? "[ACT]" : "[DONE]", 0.70, 0.70, 0);
+            draw_set_color(make_color_rgb(140, 215, 250));
+            draw_text_transformed(_card_x + 144, _card_y + 60, "EN:" + string(_su_en_c) + "/" + string(_su_en_m) + " W:" + string(_su_will), 0.68, 0.68, 0);
 
             // Detach / Split Button
             if (split_mode_active) {
@@ -759,27 +892,28 @@ var _act_y = _gh - _act_h - 10;
 var _act_w = min(1016, stack_drawer_x - 32);
 
 // Plain-English Context Help Strip (positioned cleanly above open drawers)
-var _help_txt = "HOW TO PLAY: [M] Move to blue hex  |  [A] Click a RED enemy to Attack  |  [X] Switch Stance  |  [V] Mute  |  [SPACE] End Turn";
+var _help_txt = "HOW TO PLAY: [M] Move  |  [A] Weapon Picker  |  [X] Auto-Counter  |  [K] Spirit  |  [SPACE] End Turn";
 var _any_btn_hov = false;
 if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles E+ give +10% Hit & +15% DMG)";
-else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to fire immediately! (Hits splash ALL units stacked on that hex!)";
-else if (state == COMBAT_STATE.EW_PING_MODE) _help_txt = "EW PING [2 AP / +10 Heat]: Click a RED enemy for Sensor Lock (+15% Acc/+10% Crit) or an empty hex for ECM Chaff [2T]!";
+else if (state == COMBAT_STATE.WEAPON_PICKER) _help_txt = "WEAPON PICKER: Click a weapon or press [1-4]. [P] weapons fire after moving; hover to preview RED hex range.";
+else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to preview combat forecast! ([W] Switch Weapon)";
+else if (state == COMBAT_STATE.EW_PING_MODE) _help_txt = "EW PING [10 EN]: Click a RED enemy for Sensor Lock (+15% Acc/+10% Crit) or an empty hex for ECM Chaff [2T]!";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
-// Core 5 everyday actions + [+ TACTICS] drawer toggle (UI Redesign Pass 3: Average-user clarity)
+// Core everyday actions + [AUTO-COUNTER] + [+ TACTICS] drawer toggle
 var _ace_od_ready = (_cur_u != undefined && _cur_u.team == "ALLIED" && is_ace_overdrive_ready(_cur_u));
 var _tact_has_active = (split_mode_active || auto_combat_enabled || (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) || (variable_instance_exists(id, "active_squad_formation") && active_squad_formation != "NONE") || _ace_od_ready);
 var _tact_lbl = combat_tactics_open ? "[- TACTICS]" : (_tact_has_active ? "[+ TACTICS *]" : "[+ TACTICS]");
-var _st_col = (selected_combat_stance == "CHARGE") ? make_color_rgb(255, 110, 80) : ((selected_combat_stance == "DEFEND") ? make_color_rgb(80, 225, 165) : make_color_rgb(100, 210, 255));
+var _ac_col = auto_counter_enabled ? make_color_rgb(80, 240, 150) : make_color_rgb(130, 185, 235);
 var _cmd_buttons = [
-    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn.", w_weight: 0.92 },
-    { label: "[A] ATTACK", mode: COMBAT_STATE.TARGET_MODE, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Click a red enemy to fire immediately in your active stance!", w_weight: 0.98 },
-    { label: "[X] " + selected_combat_stance, stance_cycle: true, col: _st_col, tip: "STANCE [X]: VOLLEY (Balanced) | CHARGE (+20% DMG/+10% Hit) | DEFEND (-35% Counter DMG).", w_weight: 0.98 },
-    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Spend 2 AP to take -40% damage, gain +35% Evasion, and cool 25% Heat.", w_weight: 0.96 },
-    { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Bullseye, Mirage, Valor, Coolant).", w_weight: 0.96 },
-    { label: _tact_lbl, tactics_toggle: true, col: _ace_od_ready ? make_color_rgb(255, 220, 75) : make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Formation, EW Ping, CIWS, Orbital, Ace Overdrive).", w_weight: 1.05 },
-    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn so the enemy responds and your mechs cool down.", w_weight: 1.15 }
+    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn.", w_weight: 0.88 },
+    { label: "[A] ATTACK", mode: COMBAT_STATE.WEAPON_PICKER, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Open Weapon Picker -> select RED target -> Pre-Battle Forecast!", w_weight: 0.94 },
+    { label: "AUTO-COUNTER: " + (auto_counter_enabled ? "ON" : "OFF"), auto_counter_toggle: true, col: _ac_col, tip: "AUTO-COUNTER [X]: ON auto-counters on Enemy Phase; OFF pauses for COUNTER/EVADE/DEFEND Forecast.", w_weight: 1.24 },
+    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Brace for 0.60x incoming DMG, +35% Evasion, and +20% max EN.", w_weight: 0.92 },
+    { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Strike, Flash, Valor, Iron Wall, Trust, Accelerate).", w_weight: 0.92 },
+    { label: _tact_lbl, tactics_toggle: true, col: _ace_od_ready ? make_color_rgb(255, 220, 75) : make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Formation, EW Ping, CIWS, Orbital, Ace Overdrive).", w_weight: 1.00 },
+    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn, trigger EN regen, and start Enemy Phase.", w_weight: 1.10 }
 ];
 
 var _num_btns = array_length(_cmd_buttons);
@@ -807,30 +941,41 @@ for (var b = 0; b < _num_btns; b++) {
             combat_tactics_open = !combat_tactics_open;
             if (combat_tactics_open) spirit_tray_open = false;
             scr_audio_play_ui("tab");
-        } else if (variable_struct_exists(_cmd, "stance_cycle")) {
-            if (selected_combat_stance == "VOLLEY") selected_combat_stance = "CHARGE";
-            else if (selected_combat_stance == "CHARGE") selected_combat_stance = "DEFEND";
-            else selected_combat_stance = "VOLLEY";
+        } else if (variable_struct_exists(_cmd, "auto_counter_toggle")) {
+            auto_counter_enabled = !auto_counter_enabled;
             scr_audio_play_ui("tab");
-            add_log("[STANCE] Combat Stance switched to: " + selected_combat_stance);
-        } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) {
+            add_log("[AUTO-COUNTER] Automatic Defensive Counterattack: " + (auto_counter_enabled ? "ON" : "OFF"));
+        } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) {
             if (variable_struct_exists(_cmd, "mode")) {
-                if (_cmd.mode == COMBAT_STATE.MOVE_MODE) recalculate_moves();
-                state = _cmd.mode;
-                scr_audio_play_ui("click");
-            } else if (variable_struct_exists(_cmd, "brace")) {
-                if (_cur_u != undefined && _cur_u.current_ap >= 2) {
-                    _cur_u.current_ap -= 2;
-                    _cur_u.braced = true;
-                    _cur_u.current_heat = max(0, _cur_u.current_heat - 25);
-                    if ((_cur_u[$ "is_overheated"] ?? false) && _cur_u.current_heat < (_cur_u[$ "max_heat"] ?? 100) * 0.75) {
-                        _cur_u.is_overheated = false;
+                if (_cmd.mode == COMBAT_STATE.MOVE_MODE) {
+                    if (_cur_u != undefined && !(_cur_u[$ "has_moved"] ?? false) && !(_cur_u[$ "has_acted"] ?? false)) {
+                        recalculate_moves();
+                        state = COMBAT_STATE.MOVE_MODE;
+                        scr_audio_play_ui("click");
+                    } else {
+                        scr_audio_play_ui("cancel");
+                        add_log("[MOVE EXPENDED] Unit has already moved or acted this turn!");
                     }
+                } else if (_cmd.mode == COMBAT_STATE.WEAPON_PICKER) {
+                    open_weapon_picker();
+                } else {
+                    state = _cmd.mode;
+                    scr_audio_play_ui("click");
+                }
+            } else if (variable_struct_exists(_cmd, "brace")) {
+                if (_cur_u != undefined && !(_cur_u[$ "has_acted"] ?? false)) {
+                    _cur_u.braced = true;
+                    _cur_u.has_acted = true;
+                    var _m_en_def = _cur_u[$ "max_en"] ?? 140;
+                    var _en_gain_def = max(10, floor(_m_en_def * 0.20));
+                    _cur_u.en = min(_m_en_def, (_cur_u[$ "en"] ?? _m_en_def) + _en_gain_def);
+                    recalculate_moves();
                     state = COMBAT_STATE.PLAYER_PHASE;
-                    add_log("[DEFEND] " + _cur_u.callsign + " braced! -40% DMG, +35% Evasion, -25% Heat.");
+                    scr_audio_play_ui("confirm");
+                    add_log("[DEFEND] " + _cur_u.callsign + " braced! 0.60x DMG, +35% Evasion, +" + string(_en_gain_def) + " EN!");
                 } else {
                     scr_audio_play_ui("cancel");
-                    add_log("[DEFEND] Need at least 2 AP to Defend this turn!");
+                    add_log("[DEFEND] Unit has already acted this turn!");
                 }
             } else if (variable_struct_exists(_cmd, "pilot_skill")) {
                 spirit_tray_open = !spirit_tray_open;
@@ -843,7 +988,8 @@ for (var b = 0; b < _num_btns; b++) {
     }
 
     var _is_cmd_act = false;
-    if (variable_struct_exists(_cmd, "mode") && state == _cmd.mode) _is_cmd_act = true;
+    if (variable_struct_exists(_cmd, "mode") && (state == _cmd.mode || (_cmd.mode == COMBAT_STATE.WEAPON_PICKER && state == COMBAT_STATE.TARGET_MODE))) _is_cmd_act = true;
+    if (variable_struct_exists(_cmd, "auto_counter_toggle") && auto_counter_enabled) _is_cmd_act = true;
     if (variable_struct_exists(_cmd, "tactics_toggle") && combat_tactics_open) _is_cmd_act = true;
     if (variable_struct_exists(_cmd, "pilot_skill") && spirit_tray_open) _is_cmd_act = true;
 
@@ -854,11 +1000,11 @@ for (var b = 0; b < _num_btns; b++) {
     }
 }
 
-// Collapsible SRW Spirit Command Tray (4-Button Tray toggled by [K] SPIRIT)
+// Collapsible SRW Spirit Command Tray (6 Spirit Commands + Pilot Skill toggled by [K] SPIRIT)
 if (spirit_tray_open && _cur_u != undefined) {
     var _st_y = _act_y - 68;
     var _st_h = 40;
-    var _st_w = min(720, _act_w);
+    var _st_w = min(980, _act_w);
     var _st_x = _act_x;
     scr_draw_snes_panel(_st_x, _st_y, _st_w, _st_h, "", make_color_rgb(200, 140, 255), false, 0.04);
 
@@ -866,17 +1012,19 @@ if (spirit_tray_open && _cur_u != undefined) {
     var _sig_used = (_cur_u[$ "skill_used"] ?? false);
     var _sig_name = get_unit_pilot_skill_name(_cur_u);
     var _sp_cmds = [
-        { id: "BULLSEYE", label: "[1] BULLSEYE (15)", cost: 15, active: (variable_struct_get(_cur_u, "spirit_bullseye") ?? false), tip: "BULLSEYE (15 SP): Your next attack is a guaranteed 100% HIT." },
-        { id: "MIRAGE",   label: "[2] MIRAGE (20)",   cost: 20, active: (variable_struct_get(_cur_u, "spirit_mirage") ?? false),   tip: "MIRAGE (20 SP): Automatically DODGE the next incoming attack." },
-        { id: "VALOR",    label: "[3] VALOR (30)",    cost: 30, active: (variable_struct_get(_cur_u, "spirit_valor") ?? false),    tip: "VALOR (30 SP): Your next attack deals 1.5x DAMAGE!" },
-        { id: "COOLANT",  label: "[4] COOLANT (15)",  cost: 15, active: false,                                                     tip: "COOLANT (15 SP): Vent -40 Heat immediately & gain +2 AP." },
-        { id: "SIG_SKILL", label: _sig_used ? "[5] USED" : "[5] " + _sig_name, cost: 0, active: _sig_used,                         tip: _sig_name + " (2 AP, 1/battle): Activate pilot's unique tactical skill." }
+        { id: "STRIKE",     label: "[1] STRIKE (15)",    cost: 15, active: ((_cur_u[$ "spirit_strike"] ?? false) || (_cur_u[$ "spirit_bullseye"] ?? false)), tip: "STRIKE (15 SP): Guaranteed 100% HIT on next attack." },
+        { id: "FLASH",      label: "[2] FLASH (15)",     cost: 15, active: ((_cur_u[$ "spirit_flash"] ?? false) || (_cur_u[$ "spirit_mirage"] ?? false)),   tip: "FLASH (15 SP): Auto-dodge next incoming enemy attack." },
+        { id: "VALOR",      label: "[3] VALOR (30)",     cost: 30, active: (_cur_u[$ "spirit_valor"] ?? false),                                              tip: "VALOR (30 SP): Next strike deals 2.0x DAMAGE!" },
+        { id: "IRON_WALL",  label: "[4] IRON WALL (20)", cost: 20, active: (_cur_u[$ "spirit_iron_wall"] ?? false),                                          tip: "IRON WALL (20 SP): Incoming damage halved (0.5x) this enemy turn." },
+        { id: "TRUST",      label: "[5] TRUST (20)",     cost: 20, active: false,                                                                            tip: "Restore +40% Hull HP (min 150) to wounded ally." },
+        { id: "ACCELERATE", label: "[6] ACCEL (10)",     cost: 10, active: (_cur_u[$ "spirit_accelerate"] ?? false),                                         tip: "ACCELERATE (10 SP): +3 Move Range until next move." },
+        { id: "SIG_SKILL",  label: _sig_used ? "[7] USED" : "[7] " + _sig_name, cost: 0, active: _sig_used,                                                  tip: _sig_name + " (Free, 1/battle): Pilot signature tactical skill." }
     ];
     var _sn = array_length(_sp_cmds);
-    var _sb_w = floor((_st_w - 20 - (_sn - 1) * 6) / _sn);
+    var _sb_w = floor((_st_w - 20 - (_sn - 1) * 5) / _sn);
     for (var sb = 0; sb < _sn; sb++) {
         var _scmd = _sp_cmds[sb];
-        var _sbx = _st_x + 10 + sb * (_sb_w + 6);
+        var _sbx = _st_x + 10 + sb * (_sb_w + 5);
         var _sby = _st_y + 6;
         var _shov = (!_hud_modal_open && _mx >= _sbx && _mx <= _sbx + _sb_w && _my >= _sby && _my <= _sby + 28);
         if (_shov) {
@@ -890,7 +1038,8 @@ if (spirit_tray_open && _cur_u != undefined) {
                 cast_spirit_command(_cur_u, _scmd.id);
             }
         }
-        var _can_sp = (_scmd.id == "SIG_SKILL") ? (!_sig_used && _cur_u.current_ap >= 2) : ((_sp_avail >= _scmd.cost) && !_scmd.active);
+        var _eff_sp_c = (_scmd.id == "SIG_SKILL") ? 0 : max(5, _scmd.cost - (_cur_u[$ "spirit_discount"] ?? 0));
+        var _can_sp = (_scmd.id == "SIG_SKILL") ? (!_sig_used) : ((_sp_avail >= _eff_sp_c) && !_scmd.active);
         var _scol = (_scmd.id == "SIG_SKILL") ? (_can_sp ? make_color_rgb(90, 235, 210) : make_color_rgb(100, 110, 125)) : (_scmd.active ? make_color_rgb(255, 220, 75) : (_can_sp ? make_color_rgb(200, 150, 255) : make_color_rgb(100, 110, 125)));
         scr_draw_snes_button(_sbx, _sby, _sb_w, 28, _scmd.label, _shov, _scmd.active, _scol);
     }
@@ -909,7 +1058,7 @@ if (combat_tactics_open) {
     var _ciws_ok = (orbital_support_in_range && orbital_charges_left > 0 && carrier_overwatch_turns == 0 && _ciws_def_t >= 2);
     var _ciws_lbl = (carrier_overwatch_turns > 0) ? ("[CIWS: " + string(carrier_overwatch_turns) + "T]") : ((_ciws_def_t < 2) ? "[CIWS T2 REQ]" : "[OVERWATCH CIWS]");
     var _form_lbl = "FORM: " + ((active_squad_formation == "SPEARHEAD_WEDGE") ? "WEDGE" : ((active_squad_formation == "AEGIS_PHALANX") ? "PHALANX" : ((active_squad_formation == "SKIRMISH_ECW") ? "ECW" : "STD")));
-    var _ew_btn_ok = (_cur_u != undefined && unit_has_ew_ping(_cur_u) && _cur_u.current_ap >= 2);
+    var _ew_btn_ok = (_cur_u != undefined && unit_has_ew_ping(_cur_u) && !(_cur_u[$ "has_acted"] ?? false) && (_cur_u[$ "en"] ?? 0) >= 10);
     var _ace_od_ok = (_cur_u != undefined && _cur_u.team == "ALLIED" && is_ace_overdrive_ready(_cur_u));
     var _ace_od_lbl = _ace_od_ok ? "[ACE OVERDRIVE]" : ((_cur_u != undefined && (_cur_u[$ "ace_skill_used"] ?? false)) ? "[ACE OD: USED]" : "[ACE OVERDRIVE]");
     var _ace_od_tip = "ACE OVERDRIVE: Activate Personal Ace Skill (Requires Ace Pilot at Will >= 120 or HP <= 40%, 1/Battle).";
@@ -922,8 +1071,8 @@ if (combat_tactics_open) {
     var _adv_cmds = [
         { label: "[S] SPLIT", split_toggle: true, tip: "SPLIT [S]: Peel individual mechs out of a stacked hex." },
         { label: "[R] REORDER", reorg_action: true, tip: "REORDER [R]: Swap front-row Vanguard (1-3) and back-row Support (4-6)." },
-        { label: _form_lbl, form_cycle: true, tip: "FORMATION (2 AP): Cycle Standard -> Wedge (+DMG/+Crit) -> Phalanx (+Armor) -> ECW (+Eva/+EW)." },
-        { label: _ew_btn_ok ? "[E] EW PING" : "[E] EW (REQ)", ew_ping_btn: true, tip: "EW PING [E] (2 AP, +10 Heat, Recon/EW): Lock-On enemy (+15% Acc/+10% Crit) or deploy 2T ECM Chaff (-20% Hit)." },
+        { label: _form_lbl, form_cycle: true, tip: "FORMATION: Cycle Standard -> Wedge (+DMG/+Crit) -> Phalanx (+Armor) -> ECW (+Eva/+EW)." },
+        { label: _ew_btn_ok ? "[E] EW PING" : "[E] EW (REQ)", ew_ping_btn: true, tip: "EW PING [E] (10 EN, Recon/EW): Lock-On enemy (+15% Acc/+10% Crit) or deploy 2T ECM Chaff (-20% Hit)." },
         { label: _ciws_lbl, ciws_btn: true, tip: "OVERWATCH CIWS (1 Charge, Def Tier 2+): 2T Missile Defense (-45% Missile DMG, -20% Drop-Pod HP)." },
         { label: _orb_lbl, orbital_strike: true, tip: "ORBITAL [O]: Fire Hephaestus 600mm Mass-Driver at targeted enemy (Ship <=1 hop on War Map)." },
         { label: _ace_od_lbl, ace_overdrive: true, tip: _ace_od_tip },
@@ -956,7 +1105,7 @@ if (combat_tactics_open) {
                     scr_audio_play_ui("click");
                 } else {
                     scr_audio_play_ui("cancel");
-                    add_log("[EW PING] Requires Recon/EW unit with >= 2 AP!");
+                    add_log("[EW PING] Requires Recon/EW unit with >= 10 EN & Ready Act!");
                 }
             } else if (variable_struct_exists(_ac, "ciws_btn") && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
                 activate_carrier_overwatch();
@@ -1021,12 +1170,12 @@ if (_cur_u != undefined && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBA
             if (twin_attack_armed) {
                 if (is_array(_cur_u.weapons) && array_length(_cur_u.weapons) > 0) {
                     var _tw_cur_wb = (selected_weapon >= 0 && selected_weapon < array_length(_cur_u.weapons)) ? _cur_u.weapons[selected_weapon] : undefined;
-                    if (is_undefined(_tw_cur_wb) || _cur_u.current_ap < _tw_cur_wb.ap_cost) {
+                    if (is_undefined(_tw_cur_wb) || !can_unit_use_weapon(_cur_u, _tw_cur_wb, -1, undefined, false).ok) {
                         var _best_bw = -1;
                         var _best_bd = -1;
                         for (var _bwi = 0; _bwi < array_length(_cur_u.weapons); _bwi++) {
                             var _cbw = _cur_u.weapons[_bwi];
-                            if (is_struct(_cbw) && _cur_u.current_ap >= _cbw.ap_cost && _cbw.damage > _best_bd) {
+                            if (is_struct(_cbw) && can_unit_use_weapon(_cur_u, _cbw, -1, undefined, false).ok && _cbw.damage > _best_bd) {
                                 _best_bd = _cbw.damage;
                                 _best_bw = _bwi;
                             }
@@ -2015,18 +2164,18 @@ if (deployment_deck_active) {
     var _sp_sc2 = min(0.90, _spec_max_w / max(1, string_width(_sp_l2)));
     draw_text_transformed(_col2_x + 16, _spec_y + 54, _sp_l2, _sp_sc2, 0.90, 0);
 
-    var _sp_l3 = "AP CAPACITY: " + string(_cur_slot_u.max_ap) + " AP | MAX THERMAL LIMIT: " + string(_cur_slot_u.max_heat) + " C";
+    var _sp_l3 = "MOVE RANGE: " + string(_cur_slot_u[$ "move_range"] ?? 5) + " HEX | REACTOR EN: " + string(_cur_slot_u[$ "max_en"] ?? 140) + " EN";
     var _sp_sc3 = min(0.90, _spec_max_w / max(1, string_width(_sp_l3)));
     draw_text_transformed(_col2_x + 16, _spec_y + 72, _sp_l3, _sp_sc3, 0.90, 0);
 
     draw_set_color(make_color_rgb(240, 210, 120));
-    var _sp_l4 = "TERRAIN EFFICIENCY: Road (1 AP) | Rubble (" + string(get_terrain_move_cost(_cur_slot_u, 0, 0, 1, 0)) + " AP) | Water (" + string(get_terrain_move_cost(_cur_slot_u, 0, 0, 2, 0)) + " AP)";
+    var _sp_l4 = "TERRAIN EFFICIENCY: Road (1 MV) | Rubble (" + string(get_terrain_move_cost(_cur_slot_u, 0, 0, 1, 0)) + " MV) | Water (" + string(get_terrain_move_cost(_cur_slot_u, 0, 0, 2, 0)) + " MV)";
     var _sp_sc4 = min(0.90, _spec_max_w / max(1, string_width(_sp_l4)));
     draw_text_transformed(_col2_x + 16, _spec_y + 90, _sp_l4, _sp_sc4, 0.90, 0);
 
     if (variable_struct_exists(_cur_slot_u, "has_affinity_match") && _cur_slot_u.has_affinity_match) {
         draw_set_color(make_color_rgb(255, 215, 80));
-        var _sp_l5 = "[FRAME AFFINITY: RESONANCE (+8% ACC/EVA, +1 AP)]";
+        var _sp_l5 = "[FRAME AFFINITY: RESONANCE (+8% ACC/EVA, +1 MOVE)]";
         var _sp_sc5 = min(0.90, _spec_max_w / max(1, string_width(_sp_l5)));
         draw_text_transformed(_col2_x + 16, _spec_y + 108, _sp_l5, _sp_sc5, 0.90, 0);
     }
@@ -2143,62 +2292,284 @@ if (deployment_deck_active) {
 
 
 // =========================================================================
-// 7B. PRE-CLASH TACTICAL COMMAND MENU (Gihren's Greed Stance Prompt - rendered under Settings)
+// 7B. SRW SPLIT-SCREEN PRE-BATTLE FORECAST SCREEN (Player & Enemy Phase)
 // =========================================================================
-if (state == COMBAT_STATE.CLASH_PROMPT && clash_prompt.active && !is_undefined(clash_prompt.attacker) && !is_undefined(clash_prompt.defender)) {
-    var _cp_blocked = show_settings_modal || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
-    var _cp_click = _click && !_cp_blocked;
+if (state == COMBAT_STATE.BATTLE_FORECAST && battle_forecast.active && !is_undefined(battle_forecast.attacker) && !is_undefined(battle_forecast.defender)) {
+    var _bf_blocked = show_settings_modal || show_help_modal || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
+    var _bf_click = _click && !_bf_blocked;
+    var _bf_skip = (variable_struct_exists(battle_forecast, "just_opened") && battle_forecast.just_opened);
 
-    draw_set_alpha(0.68);
+    draw_set_alpha(0.74);
     draw_set_color(c_black);
     draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    var _pa = clash_prompt.attacker;
-    var _pd = clash_prompt.defender;
-    var _pw = clash_prompt.weapon;
-    var _p_hit = calculate_hit_chance(_pa, _pd, clash_prompt.dist, _pw);
-    var _cp_twin = get_twin_attack_partner(_pa, _pd);
+    var _is_ep = battle_forecast.is_enemy_phase;
+    var _fa = battle_forecast.attacker;
+    var _fd = battle_forecast.defender;
+    var _fw = battle_forecast.weapon;
+    var _fdist = battle_forecast.dist;
+    var _cnt_opts = battle_forecast.counter_options;
+    var _cnt_idx = battle_forecast.counter_sel_idx;
+    var _cnt_w = (_cnt_idx >= 0 && _cnt_idx < array_length(_cnt_opts)) ? _cnt_opts[_cnt_idx] : undefined;
 
-    var _pm_w = 580;
-    var _pm_h = _cp_twin.eligible ? 388 : 334;
-    var _pm_x = floor((_gw - _pm_w) / 2);
-    var _pm_y = floor((_gh - _pm_h) / 2);
+    var _left_u  = _is_ep ? _fa : _fd; // ENEMY (Left)
+    var _right_u = _is_ep ? _fd : _fa; // PLAYER (Right)
 
-    scr_draw_snes_panel(_pm_x, _pm_y, _pm_w, _pm_h, "PRE-CLASH TACTICAL COMMAND // SELECT DOCTRINE", make_color_rgb(255, 210, 70), true, 0.05);
+    var _fm_w = min(940, _gw - 60);
+    var _fm_h = 446;
+    var _fm_x = floor((_gw - _fm_w) * 0.5);
+    var _fm_y = floor((_gh - _fm_h) * 0.5);
+    var _card_w = floor((_fm_w - 64) * 0.5);
+    var _card_h = 286;
+    var _lx = _fm_x + 20;
+    var _rx = _fm_x + _fm_w - _card_w - 20;
+    var _cy = _fm_y + 42;
+    var _act_by = _cy + _card_h + 16;
 
-    draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text(_pm_x + 20, _pm_y + 38, "STRIKE LEAD: " + string_upper(_pa.callsign) + "  [" + string(array_length(clash_prompt.atk_stack)) + " UNIT STACK]");
-    draw_set_color(make_color_rgb(255, 100, 90));
-    draw_text(_pm_x + 20, _pm_y + 58, "TARGET LOCK: " + string_upper(_pd.callsign) + "  |  RANGE: " + string(clash_prompt.dist) + " HEX  |  BASE HIT: " + string(_p_hit) + "%");
-    draw_set_color(make_color_rgb(180, 200, 220));
-    draw_text(_pm_x + 20, _pm_y + 78, "PRIMARY WEAPON: " + string_upper(_pw.name) + " (DMG " + string(_pw.damage) + " / AP " + string(_pw.ap_cost) + ")");
-
-    var _stances = [
-        { id: "CHARGE",  lbl: "[1] CHARGE ASSAULT",  desc: "+20% DMG, +10% HIT | +15% Counter DMG taken", col: make_color_rgb(255, 95, 80) },
-        { id: "VOLLEY",  lbl: "[2] TACTICAL VOLLEY", desc: "Balanced standard doctrine (100% DMG / 100% DEF)", col: make_color_rgb(60, 240, 140) },
-        { id: "DEFEND",  lbl: "[3] EVASIVE DEFEND",  desc: "-20% DMG | -35% Counter DMG, -15% Enemy Counter Hit", col: make_color_rgb(90, 210, 255) },
-        { id: "RETREAT", lbl: "[4] ABORT / RETREAT", desc: "Cancel engagement and retain full AP", col: make_color_rgb(180, 180, 195) }
-    ];
-    if (_cp_twin.eligible && !is_undefined(_cp_twin.partner)) {
-        var _cp_tw_sp = _cp_twin.sp_cost;
-        array_push(_stances, { id: "TWIN", lbl: "[T] TWIN ATTACK (-" + string(_cp_tw_sp) + " SP)", desc: "Sync w/ " + _cp_twin.partner.callsign + " (1.65x DMG, Ignore 35% Armor)", col: make_color_rgb(255, 215, 70) });
+    // Dynamically preview hovered reaction button on Enemy Phase (COUNTER / EVADE / DEFEND)
+    var _preview_react = _is_ep ? battle_forecast.reaction_mode : "COUNTER";
+    if (_is_ep && !_bf_blocked) {
+        var _has_cnt_hov = (array_length(_cnt_opts) > 0);
+        var _hx_c = _fm_x + 20;
+        var _hx_e = _hx_c + 190 + 14;
+        var _hx_d = _hx_e + 215 + 14;
+        if (_has_cnt_hov && _mx >= _hx_c && _mx <= _hx_c + 190 && _my >= _act_by && _my <= _act_by + 42) _preview_react = "COUNTER";
+        else if (_mx >= _hx_e && _mx <= _hx_e + 215 && _my >= _act_by && _my <= _act_by + 42) _preview_react = "EVADE";
+        else if (_mx >= _hx_d && _mx <= _hx_d + 220 && _my >= _act_by && _my <= _act_by + 42) _preview_react = "DEFEND";
     }
 
-    var _cp_skip = (variable_struct_exists(clash_prompt, "just_opened") && clash_prompt.just_opened);
-    for (var si = 0; si < array_length(_stances); si++) {
-        var _st = _stances[si];
-        var _sb_x = _pm_x + 20;
-        var _sb_y = _pm_y + 108 + si * 50;
-        var _sb_w = _pm_w - 40;
-        var _sb_h = 42;
-        var _sb_hov = (!_cp_blocked && _mx >= _sb_x && _mx <= _sb_x + _sb_w && _my >= _sb_y && _my <= _sb_y + _sb_h);
-        if (!_cp_skip && _sb_hov && _cp_click) {
-            resolve_clash_prompt(_st.id);
+    var _atk_pv = calc_forecast_preview(_fa, _fd, _fw, _fdist, false, _preview_react);
+    var _cnt_pv = is_struct(_cnt_w) ? calc_forecast_preview(_fd, _fa, _cnt_w, _fdist, false, "COUNTER") : { hit_pct: 0, crit_pct: 0, dmg: 0 };
+
+    var _enemy_wpn  = _is_ep ? _fw : _cnt_w;
+    var _player_wpn = _is_ep ? _cnt_w : _fw;
+    var _enemy_pv   = _is_ep ? _atk_pv : _cnt_pv;
+    var _player_pv  = _is_ep ? _cnt_pv : _atk_pv;
+    var _enemy_inc  = _is_ep ? (is_struct(_cnt_w) && _preview_react == "COUNTER" ? _cnt_pv.dmg : 0) : _atk_pv.dmg;
+    var _player_inc = _is_ep ? _atk_pv.dmg : (is_struct(_cnt_w) ? _cnt_pv.dmg : 0);
+
+    var _fm_title = _is_ep ? "PRE-BATTLE FORECAST // ENEMY PHASE DEFENSE" : "PRE-BATTLE FORECAST // PLAYER ATTACK CONFIRMATION";
+    scr_draw_snes_panel(_fm_x, _fm_y, _fm_w, _fm_h, _fm_title, _is_ep ? make_color_rgb(255, 95, 95) : make_color_rgb(90, 225, 255), true, 0.05);
+
+    var _pulse_a = 0.45 + 0.45 * sin(current_time * 0.012);
+
+    // --- LEFT CARD: ENEMY ---
+    draw_set_color(make_color_rgb(28, 16, 20));
+    draw_rectangle(_lx, _cy, _lx + _card_w, _cy + _card_h, false);
+    draw_set_color(make_color_rgb(235, 75, 80));
+    draw_rectangle(_lx, _cy, _lx + _card_w, _cy + _card_h, true);
+    draw_set_color(make_color_rgb(255, 110, 110));
+    draw_text_transformed(_lx + 12, _cy + 8, "ENEMY // " + string_upper(_left_u.callsign), 0.90, 0.90, 0);
+    draw_set_color(make_color_rgb(210, 175, 180));
+    draw_text_transformed(_lx + 12, _cy + 28, "PILOT: " + _left_u.pilot_name + "  |  WILL: " + string(_left_u[$ "will"] ?? 100) + "  |  EN: " + string(floor(_left_u[$ "en"] ?? 140)), 0.76, 0.76, 0);
+
+    var _l_spr = get_unit_sprite(_left_u);
+    if (is_numeric(_l_spr) && _l_spr != noone && sprite_exists(_l_spr)) {
+        draw_sprite_ext(_l_spr, 0, _lx + _card_w - 58, _cy + 104, 0.55, 0.55, 0, _left_u.image_blend, 1.0);
+    }
+
+    var _lhp_cur = max(0, floor(_left_u.components.torso.cur));
+    var _lhp_max = max(1, floor(_left_u.components.torso.max));
+    var _lhp_after = max(0, _lhp_cur - _enemy_inc);
+    var _lbar_w = _card_w - 130;
+    draw_set_color(c_white);
+    draw_text_transformed(_lx + 12, _cy + 52, "HP: " + string(_lhp_cur) + " -> " + string(_lhp_after) + " / " + string(_lhp_max), 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(18, 22, 28));
+    draw_rectangle(_lx + 12, _cy + 70, _lx + 12 + _lbar_w, _cy + 84, false);
+    draw_set_color(make_color_rgb(65, 225, 110));
+    draw_rectangle(_lx + 12, _cy + 70, _lx + 12 + floor(_lbar_w * (_lhp_after / _lhp_max)), _cy + 84, false);
+    if (_enemy_inc > 0 && _lhp_cur > _lhp_after) {
+        draw_set_alpha(_pulse_a);
+        draw_set_color(make_color_rgb(255, 70, 65));
+        draw_rectangle(_lx + 12 + floor(_lbar_w * (_lhp_after / _lhp_max)), _cy + 70, _lx + 12 + floor(_lbar_w * (_lhp_cur / _lhp_max)), _cy + 84, false);
+        draw_set_alpha(1.0);
+    }
+    draw_set_color(make_color_rgb(180, 90, 95));
+    draw_rectangle(_lx + 12, _cy + 70, _lx + 12 + _lbar_w, _cy + 84, true);
+
+    draw_set_color(make_color_rgb(255, 210, 110));
+    if (is_struct(_enemy_wpn)) {
+        var _ew_pm = (_enemy_wpn[$ "post_move"] ?? true) ? " [P]" : "";
+        draw_text_transformed(_lx + 12, _cy + 114, (_is_ep ? "ATTACK: " : "PLANNED COUNTER: ") + string_upper(_enemy_wpn.short_name) + _ew_pm, 0.80, 0.80, 0);
+        draw_set_color(make_color_rgb(245, 230, 235));
+        draw_text_transformed(_lx + 12, _cy + 140, "HIT:  " + string(_enemy_pv.hit_pct) + "%", 0.90, 0.90, 0);
+        draw_text_transformed(_lx + 12, _cy + 162, "CRIT: " + string(_enemy_pv.crit_pct) + "%", 0.90, 0.90, 0);
+        draw_set_color(make_color_rgb(255, 130, 110));
+        draw_text_transformed(_lx + 12, _cy + 184, "DAMAGE: " + string(_enemy_pv.dmg), 0.92, 0.92, 0);
+    } else {
+        var _no_cnt_reason = "OUT OF RANGE / CANNOT COUNTER";
+        if (is_array(_left_u.weapons) && array_length(_left_u.weapons) > 0) {
+            var _chk_f = can_unit_use_weapon(_left_u, _left_u.weapons[0], _fdist, _right_u, true);
+            if (!_chk_f.ok) _no_cnt_reason = _chk_f.reason;
         }
-        scr_draw_snes_button(_sb_x, _sb_y, _sb_w, _sb_h, _st.lbl + "  -  " + _st.desc, _sb_hov, false, _st.col);
+        draw_text_transformed(_lx + 12, _cy + 114, "PLANNED COUNTER: NONE", 0.82, 0.82, 0);
+        draw_set_color(make_color_rgb(175, 145, 150));
+        draw_text_transformed(_lx + 12, _cy + 142, "STATUS: " + _no_cnt_reason, 0.78, 0.78, 0);
+        draw_text_transformed(_lx + 12, _cy + 168, "HIT: --%   CRIT: --%   DMG: --", 0.78, 0.78, 0);
     }
-    if (_cp_skip && !_cp_blocked) clash_prompt.just_opened = false;
+    var _l_cov = grid_cover[_left_u.grid_c][_left_u.grid_r];
+    draw_set_color(make_color_rgb(175, 195, 215));
+    draw_text_transformed(_lx + 12, _cy + 230, "TERRAIN: ELEV " + string(_left_u.elev) + (_l_cov == 2 ? " | HEAVY COVER" : (_l_cov == 1 ? " | LIGHT COVER" : " | OPEN")), 0.74, 0.74, 0);
+    draw_text_transformed(_lx + 12, _cy + 252, "RANGE: " + string(_fdist) + " HEX" + ((_left_u[$ "braced"] ?? false) ? " | BRACED (0.60x)" : ""), 0.74, 0.74, 0);
+
+    // --- RIGHT CARD: PLAYER ---
+    draw_set_color(make_color_rgb(14, 24, 36));
+    draw_rectangle(_rx, _cy, _rx + _card_w, _cy + _card_h, false);
+    draw_set_color(make_color_rgb(80, 215, 255));
+    draw_rectangle(_rx, _cy, _rx + _card_w, _cy + _card_h, true);
+    draw_set_color(make_color_rgb(100, 230, 255));
+    draw_text_transformed(_rx + 12, _cy + 8, "PLAYER // " + string_upper(_right_u.callsign), 0.90, 0.90, 0);
+    draw_set_color(make_color_rgb(175, 210, 235));
+    draw_text_transformed(_rx + 12, _cy + 28, "PILOT: " + _right_u.pilot_name + "  |  WILL: " + string(_right_u[$ "will"] ?? 100) + "  |  EN: " + string(floor(_right_u[$ "en"] ?? 140)), 0.76, 0.76, 0);
+
+    var _r_spr = get_unit_sprite(_right_u);
+    if (is_numeric(_r_spr) && _r_spr != noone && sprite_exists(_r_spr)) {
+        draw_sprite_ext(_r_spr, 0, _rx + _card_w - 58, _cy + 104, -0.55, 0.55, 0, _right_u.image_blend, 1.0);
+    }
+
+    var _rhp_cur = max(0, floor(_right_u.components.torso.cur));
+    var _rhp_max = max(1, floor(_right_u.components.torso.max));
+    var _rhp_after = max(0, _rhp_cur - _player_inc);
+    var _rbar_w = _card_w - 130;
+    draw_set_color(c_white);
+    draw_text_transformed(_rx + 12, _cy + 52, "HP: " + string(_rhp_cur) + " -> " + string(_rhp_after) + " / " + string(_rhp_max), 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(18, 22, 28));
+    draw_rectangle(_rx + 12, _cy + 70, _rx + 12 + _rbar_w, _cy + 84, false);
+    draw_set_color(make_color_rgb(65, 225, 110));
+    draw_rectangle(_rx + 12, _cy + 70, _rx + 12 + floor(_rbar_w * (_rhp_after / _rhp_max)), _cy + 84, false);
+    if (_player_inc > 0 && _rhp_cur > _rhp_after) {
+        draw_set_alpha(_pulse_a);
+        draw_set_color(make_color_rgb(255, 70, 65));
+        draw_rectangle(_rx + 12 + floor(_rbar_w * (_rhp_after / _rhp_max)), _cy + 70, _rx + 12 + floor(_rbar_w * (_rhp_cur / _rhp_max)), _cy + 84, false);
+        draw_set_alpha(1.0);
+    }
+    draw_set_color(make_color_rgb(80, 180, 220));
+    draw_rectangle(_rx + 12, _cy + 70, _rx + 12 + _rbar_w, _cy + 84, true);
+
+    draw_set_color(make_color_rgb(255, 220, 90));
+    if (_is_ep) {
+        if (_preview_react == "COUNTER" && is_struct(_player_wpn)) {
+            var _pw_pm = (_player_wpn[$ "post_move"] ?? true) ? " [P]" : "";
+            draw_text_transformed(_rx + 12, _cy + 114, "COUNTER: " + string_upper(_player_wpn.short_name) + _pw_pm, 0.80, 0.80, 0);
+            draw_set_color(make_color_rgb(225, 245, 255));
+            draw_text_transformed(_rx + 12, _cy + 140, "HIT:  " + string(_player_pv.hit_pct) + "%", 0.90, 0.90, 0);
+            draw_text_transformed(_rx + 12, _cy + 162, "CRIT: " + string(_player_pv.crit_pct) + "%", 0.90, 0.90, 0);
+            draw_set_color(make_color_rgb(90, 245, 160));
+            draw_text_transformed(_rx + 12, _cy + 184, "DAMAGE: " + string(_player_pv.dmg), 0.92, 0.92, 0);
+        } else if (_preview_react == "EVADE") {
+            draw_text_transformed(_rx + 12, _cy + 114, "REACTION: EVADE (0.50x ENEMY HIT%)", 0.80, 0.80, 0);
+            draw_set_color(make_color_rgb(130, 225, 255));
+            draw_text_transformed(_rx + 12, _cy + 144, "NO COUNTER (EVADE) - thruster dodge.", 0.78, 0.78, 0);
+        } else {
+            draw_text_transformed(_rx + 12, _cy + 114, "REACTION: DEFEND (0.50x ENEMY DMG)", 0.80, 0.80, 0);
+            draw_set_color(make_color_rgb(130, 240, 190));
+            draw_text_transformed(_rx + 12, _cy + 144, "NO COUNTER (DEFEND) - shield brace.", 0.78, 0.78, 0);
+        }
+    } else {
+        var _pw_pm2 = (_player_wpn[$ "post_move"] ?? true) ? " [P]" : "";
+        draw_text_transformed(_rx + 12, _cy + 114, "WEAPON: " + string_upper(_player_wpn.short_name) + _pw_pm2, 0.80, 0.80, 0);
+        draw_set_color(make_color_rgb(225, 245, 255));
+        draw_text_transformed(_rx + 12, _cy + 140, "HIT:  " + string(_player_pv.hit_pct) + "%", 0.90, 0.90, 0);
+        draw_text_transformed(_rx + 12, _cy + 162, "CRIT: " + string(_player_pv.crit_pct) + "%", 0.90, 0.90, 0);
+        draw_set_color(make_color_rgb(90, 245, 160));
+        draw_text_transformed(_rx + 12, _cy + 184, "DAMAGE: " + string(_player_pv.dmg), 0.92, 0.92, 0);
+    }
+    var _r_cov = grid_cover[_right_u.grid_c][_right_u.grid_r];
+    var _sup_cnt = max(0, is_array(battle_forecast.atk_stack) ? array_length(battle_forecast.atk_stack) - 1 : 0);
+    draw_set_color(make_color_rgb(175, 210, 235));
+    draw_text_transformed(_rx + 12, _cy + 230, "TERRAIN: ELEV " + string(_right_u.elev) + (_r_cov == 2 ? " | HEAVY COVER" : (_r_cov == 1 ? " | LIGHT COVER" : " | OPEN")), 0.74, 0.74, 0);
+    draw_text_transformed(_rx + 12, _cy + 252, "SUPPORT: " + (_sup_cnt > 0 ? (string(_sup_cnt) + " STACK WINGMEN") : "SOLO UNIT"), 0.74, 0.74, 0);
+
+    // --- BOTTOM ACTION STRIP ---
+    if (!_is_ep) {
+        var _cp_twin_f = get_twin_attack_partner(_fa, _fd);
+        var _show_tw = (_cp_twin_f.eligible && !is_undefined(_cp_twin_f.partner));
+        var _pbtns = [
+            { id: "START", lbl: "START BATTLE [ENTER]", col: make_color_rgb(75, 240, 140), w: 220 },
+            { id: "ANIM",  lbl: "ANIMATION: " + (cinematic_combat_enabled ? "ON" : "OFF"), col: make_color_rgb(100, 210, 255), w: 200 },
+            { id: "CANCEL",lbl: "CANCEL [ESC]", col: make_color_rgb(220, 95, 95), w: 170 }
+        ];
+        if (_show_tw) {
+            array_insert(_pbtns, 1, { id: "TWIN", lbl: "[T] TWIN ATTACK (-" + string(_cp_twin_f.sp_cost) + " SP)", col: make_color_rgb(255, 215, 75), w: 230 });
+        }
+        var _tot_bw = 0;
+        for (var _bi = 0; _bi < array_length(_pbtns); _bi++) _tot_bw += _pbtns[_bi].w;
+        _tot_bw += (array_length(_pbtns) - 1) * 14;
+        var _bx0 = _fm_x + floor((_fm_w - _tot_bw) * 0.5);
+        for (var _bi2 = 0; _bi2 < array_length(_pbtns); _bi2++) {
+            var _pb = _pbtns[_bi2];
+            var _pbh = (!_bf_blocked && _mx >= _bx0 && _mx <= _bx0 + _pb.w && _my >= _act_by && _my <= _act_by + 42);
+            if (!_bf_skip && _pbh && _bf_click) {
+                if (_pb.id == "ANIM") {
+                    cinematic_combat_enabled = !cinematic_combat_enabled;
+                    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
+                    scr_audio_play_ui("tab");
+                } else {
+                    resolve_battle_forecast(_pb.id);
+                }
+            }
+            scr_draw_snes_button(_bx0, _act_by, _pb.w, 42, _pb.lbl, _pbh, false, _pb.col);
+            _bx0 += _pb.w + 14;
+        }
+        draw_set_halign(fa_center);
+        draw_set_color(make_color_rgb(160, 185, 210));
+        draw_text_transformed(_fm_x + floor(_fm_w * 0.5), _act_by + 56, "[ENTER] START BATTLE  |  [C] TOGGLE ANIMATION  |  [ESC / R-CLICK] CANCEL", 0.76, 0.76, 0);
+        draw_set_halign(fa_left);
+    } else {
+        // Enemy Phase Defense Strip: COUNTER (< weapon >), EVADE, DEFEND, ANIMATION: ON/OFF (NO CANCEL)
+        var _has_cnt_opt = (array_length(_cnt_opts) > 0);
+        var _cnt_y = _act_by;
+        if (_has_cnt_opt && array_length(_cnt_opts) > 1) {
+            var _prev_x = _fm_x + 20;
+            var _next_x = _fm_x + 220;
+            var _phov = (!_bf_blocked && _mx >= _prev_x && _mx <= _prev_x + 32 && _my >= _cnt_y - 34 && _my <= _cnt_y - 6);
+            var _nhov = (!_bf_blocked && _mx >= _next_x && _mx <= _next_x + 32 && _my >= _cnt_y - 34 && _my <= _cnt_y - 6);
+            if (!_bf_skip && _phov && _bf_click) {
+                battle_forecast.counter_sel_idx = (_cnt_idx - 1 + array_length(_cnt_opts)) % array_length(_cnt_opts);
+                battle_forecast.reaction_mode = "COUNTER";
+                scr_audio_play_ui("tab");
+            }
+            if (!_bf_skip && _nhov && _bf_click) {
+                battle_forecast.counter_sel_idx = (_cnt_idx + 1) % array_length(_cnt_opts);
+                battle_forecast.reaction_mode = "COUNTER";
+                scr_audio_play_ui("tab");
+            }
+            scr_draw_snes_button(_prev_x, _cnt_y - 34, 32, 26, "<", _phov, false, make_color_rgb(120, 210, 255));
+            draw_set_color(make_color_rgb(255, 220, 100));
+            draw_text_transformed(_prev_x + 40, _cnt_y - 28, "WPN " + string(_cnt_idx + 1) + "/" + string(array_length(_cnt_opts)), 0.78, 0.78, 0);
+            scr_draw_snes_button(_next_x, _cnt_y - 34, 32, 26, ">", _nhov, false, make_color_rgb(120, 210, 255));
+        }
+        var _ebtns = [
+            { id: "COUNTER", lbl: _has_cnt_opt ? "[1] COUNTER" : "[1] NO COUNTER", enabled: _has_cnt_opt, col: _has_cnt_opt ? make_color_rgb(255, 195, 70) : make_color_rgb(95, 100, 110), w: 190 },
+            { id: "EVADE",   lbl: "[2] EVADE (0.5x HIT)", enabled: true, col: make_color_rgb(85, 220, 255), w: 215 },
+            { id: "DEFEND",  lbl: "[3] DEFEND (0.5x DMG)", enabled: true, col: make_color_rgb(85, 235, 165), w: 220 },
+            { id: "ANIM",    lbl: "ANIMATION: " + (cinematic_combat_enabled ? "ON" : "OFF"), enabled: true, col: make_color_rgb(160, 200, 240), w: 200 }
+        ];
+        var _ebx = _fm_x + 20;
+        for (var _ei = 0; _ei < array_length(_ebtns); _ei++) {
+            var _eb = _ebtns[_ei];
+            var _ebh = (_eb.enabled && !_bf_blocked && _mx >= _ebx && _mx <= _ebx + _eb.w && _my >= _act_by && _my <= _act_by + 42);
+            if (!_bf_skip && _ebh && _bf_click) {
+                if (_eb.id == "ANIM") {
+                    cinematic_combat_enabled = !cinematic_combat_enabled;
+                    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
+                    scr_audio_play_ui("tab");
+                } else {
+                    battle_forecast.reaction_mode = _eb.id;
+                    resolve_battle_forecast(_eb.id);
+                }
+            }
+            var _e_act = (battle_forecast.reaction_mode == _eb.id);
+            scr_draw_snes_button(_ebx, _act_by, _eb.w, 42, _eb.lbl, _ebh, _e_act, _eb.col);
+            _ebx += _eb.w + 14;
+        }
+        draw_set_halign(fa_center);
+        draw_set_color(make_color_rgb(230, 175, 175));
+        draw_text_transformed(_fm_x + floor(_fm_w * 0.5), _act_by + 56, "[1] COUNTER (< / > CYCLE WEAPON)  |  [2] EVADE  |  [3] DEFEND  |  [C] ANIMATION", 0.76, 0.76, 0);
+        draw_set_halign(fa_left);
+    }
+    if (_bf_skip && !_bf_blocked) battle_forecast.just_opened = false;
 }
 
 
@@ -2575,10 +2946,10 @@ if (show_settings_modal) {
         var _cp_tog_w = 260;
         var _cp_tog_hov = (_mx >= _cp_tog_x && _mx <= _cp_tog_x + _cp_tog_w && _my >= _dsp_y + 38 && _my <= _dsp_y + 68);
         if (_cp_tog_hov && _click) {
-            clash_prompt_enabled = !clash_prompt_enabled;
+            auto_counter_enabled = !auto_counter_enabled;
             scr_audio_play_ui("click");
         }
-        scr_draw_snes_button(_cp_tog_x, _dsp_y + 38, _cp_tog_w, 30, clash_prompt_enabled ? "CLASH PROMPT: ON" : "CLASH PROMPT: OFF", _cp_tog_hov, clash_prompt_enabled, clash_prompt_enabled ? make_color_rgb(0, 240, 140) : make_color_rgb(160, 200, 240));
+        scr_draw_snes_button(_cp_tog_x, _dsp_y + 38, _cp_tog_w, 30, auto_counter_enabled ? "AUTO-COUNTER: ON" : "AUTO-COUNTER: OFF", _cp_tog_hov, auto_counter_enabled, auto_counter_enabled ? make_color_rgb(0, 240, 140) : make_color_rgb(160, 200, 240));
 
         // Row 2: Fullscreen, Combat Speed, 2D Duel Clashes (Persisted in settings.json)
         var _r2_y = _dsp_y + 76;
@@ -2823,17 +3194,17 @@ if (show_help_modal && !show_settings_modal) {
 
     var _help_keys = [
         { k: "[M]",       d: "Move Mode - highlight blue hexes" },
-        { k: "[A]",       d: "Attack Mode - click red enemy to fire" },
+        { k: "[A]",       d: "Weapon Picker -> Target RED enemy" },
         { k: "[T]",       d: "Twin Attack (-35 SP, bonded wingman)" },
-        { k: "[B]",       d: "Brace (2 AP): -40% DMG, -25% Heat" },
+        { k: "[B]",       d: "Defend: 0.60x DMG, +35% Eva, +20% EN" },
         { k: "[O]",       d: "Orbital Strike (Ship <= 1 hop away)" },
         { k: "[U]",       d: "Toggle Autonomous Auto-Battle" },
         { k: "[G]",       d: "Trigger Ace Overdrive (when Ready)" },
         { k: "[Z]/[HOME]",d: "Recenter camera on selected unit" },
         { k: "[R]",       d: "Swap Vanguard and Support stack rows" },
-        { k: "[K] / [X]", d: "Spirit Command Tray / Cycle Stance" },
+        { k: "[K] / [X]", d: "Spirit Tray (6 Cmds) / Auto-Counter" },
         { k: "[H] / [D]", d: "Deployment Deck / Stack Drawer" },
-        { k: "[F1]/[ESC]",d: "Toggle Help / Cancel or Retreat HQ" }
+        { k: "[F1]/[ESC]",d: "Toggle Help / Cancel or Settings" }
     ];
     var _hk_col_w = floor((_hm_w - 72) * 0.5);
     var _hk_key_w = 92;
@@ -2884,9 +3255,9 @@ if (show_help_modal && !show_settings_modal) {
     scr_draw_snes_button(_hcb_x, _hcb_y, _hcb_w, _hcb_h, ">> CLOSE HELP [F1] <<", _hcb_hov, false, make_color_rgb(80, 240, 180));
 }
 
-// 10. Tactical Radio Comms Intercom Overlay (Doc 52 -- hidden while Settings modal or SRW Cut-In is open)
-var _srw_active_now = (variable_instance_exists(id, "srw_cutin") && srw_cutin.active && !show_settings_modal && !(variable_instance_exists(id, "clash_prompt") && clash_prompt.active));
-if (!show_settings_modal && !_srw_active_now) scr_vn_draw_combat_intercom();
+// 10. Tactical Radio Comms Intercom Overlay (Doc 52 -- hidden while Settings modal, Forecast, or SRW Cut-In is open)
+var _srw_active_now = (variable_instance_exists(id, "srw_cutin") && srw_cutin.active && !show_settings_modal && !(variable_instance_exists(id, "battle_forecast") && battle_forecast.active) && !(variable_instance_exists(id, "clash_prompt") && clash_prompt.active));
+if (!show_settings_modal && !_srw_active_now && !(variable_instance_exists(id, "battle_forecast") && battle_forecast.active)) scr_vn_draw_combat_intercom();
 
 // 11. Super Robot Taisen (SRW) Style Pilot Cut-In Flash Banner (Stage 2 & Twin Combo)
 if (_srw_active_now) {

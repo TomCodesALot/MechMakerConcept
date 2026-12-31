@@ -25,13 +25,15 @@ def test_goal_f():
     assert "_base += 30;" in bm_create, "+30% hit on rear ambush missing!"
     assert "_base += 15;" in bm_create, "+15% hit on flank angle missing!"
     assert "_cov = floor(_cov * 0.50);" in bm_create, "50% cover penetration for heavy ordnance missing!"
-    assert "(_elev_diff > 0) ? (_elev_diff * 10) : (_elev_diff * 15);" in bm_create, "High ground vs uphill hit modifiers missing!"
+    assert '(_elev_diff > 0) ? (_elev_diff * 10 + (_atk[$ "doc_high_ground_hit_pct"] ?? 0)) : (_elev_diff * 15);' in bm_create, "High ground vs uphill hit modifiers missing!"
 
-    # Movement Penalty
-    assert "_ap_pool = max(1, _ap_pool - 1);" in bm_create, "Suppressed unit move penalty missing in recalculate_moves!"
+    # Movement Penalty & Turn Refresh Suppression Recovery
+    assert '_move_pool -= (_sel[$ "suppression_move_pen"] ?? 0);' in bm_create and "_move_pool = max(1, _move_pool);" in bm_create, "Suppressed unit move penalty missing in recalculate_moves!"
+    assert "hits_taken_this_turn = 0;" in bm_create, "hits_taken_this_turn reset missing in turn refresh!"
+    assert "_u.suppression_move_pen = 2;" in bm_create, "-2 move suppression penalty missing in turn refresh!"
 
-    # High Ground Effective Range in Firepower Forecast
-    assert "max(0, _au.elev - _def_target.elev)" in bm_create, "High ground weapon range bonus missing in get_stack_max_firepower!"
+    # High Ground Effective Range in can_unit_use_weapon (shared by get_stack_max_firepower & targeting)
+    assert '(_w[$ "range_max"] ?? 1) + max(0, _u_el - _t_el)' in bm_create, "High ground weapon range bonus missing in can_unit_use_weapon!"
 
     # Damage Multipliers in Cinematic & Impact
     assert "REAR CORE HIT +40%" in bm_create, "Rear core strike +40% damage missing!"
@@ -40,8 +42,8 @@ def test_goal_f():
     assert "UPHILL -15% KINETIC" in bm_create, "Uphill kinetic mitigation missing!"
 
     # Cover Degradation
-    assert "BASTION CRACKED -> RUBBLE" in bm_create, "Bastion cover degradation missing!"
-    assert "COVER DESTROYED" in bm_create, "Rubble cover annihilation missing!"
+    assert "COVER DEGRADED" in bm_create, "Heavy cover degradation to Light Cover missing!"
+    assert "COVER CRATERED" in bm_create, "Cover crater annihilation missing!"
 
     print("[PASS] obj_BattleManager Create_0.gml core combat formulas, suppression & cover verified.")
 
@@ -56,37 +58,33 @@ def test_goal_f():
     assert "_ai_role = \"SNIPER\";" in bm_step, "SNIPER AI role missing!"
     assert "_ai_role = \"FLANKER\";" in bm_step, "FLANKER AI role missing!"
     assert "_ai_role = \"VANGUARD\";" in bm_step, "VANGUARD AI role missing!"
-    assert "hits_taken_this_turn > 0" in bm_step, "Vanguard focus-fire suppression logic missing!"
+    assert 'variable_struct_get(_allied_chk, "hits_taken_this_turn")' in bm_step and "_hits_t * 35" in bm_step, "Vanguard focus-fire suppression scoring missing!"
 
-    # Turn Refresh & Suppression Recovery
-    assert "hits_taken_this_turn = 0;" in bm_step, "hits_taken_this_turn reset missing in turn refresh!"
-    assert "_u.current_ap = max(1, _u.current_ap - 2);" in bm_step, "-2 AP suppression penalty missing in turn refresh!"
-
-    print("[PASS] obj_BattleManager Step_0.gml AI Platoon roles, high-ground range & turn refresh verified.")
+    print("[PASS] obj_BattleManager Step_0.gml AI Platoon roles & high-ground range verified.")
 
     # 3. Verify obj_BattleManager Draw_64.gml Forecast Panel
     with open("objects/obj_BattleManager/Draw_64.gml", "r") as f:
         bm_draw64 = f.read()
 
-    assert "VECTOR:" in bm_draw64, "VECTOR line missing in forecast HUD!"
-    assert "REAR AMBUSH (+40% CORE DMG / +30% HIT)" in bm_draw64, "Rear ambush indicator missing in forecast HUD!"
-    assert "FLANKING ANGLE (+20% DMG / +15% HIT)" in bm_draw64, "Flank angle indicator missing in forecast HUD!"
+    assert "ANGLE:" in bm_draw64, "ANGLE line missing in forecast HUD!"
+    assert "REAR AMBUSH (+40% DMG / +30% HIT)" in bm_draw64, "Rear ambush indicator missing in forecast HUD!"
+    assert "FLANKING (+20% DMG / +15% HIT)" in bm_draw64, "Flank angle indicator missing in forecast HUD!"
     assert "TERRAIN:" in bm_draw64, "TERRAIN line missing in forecast HUD!"
-    assert "HIGH GROUND +" in bm_draw64, "High ground velocity indicator missing in forecast HUD!"
+    assert "HIGH GROUND (+" in bm_draw64, "High ground velocity indicator missing in forecast HUD!"
     assert "DEFENSE:" in bm_draw64, "DEFENSE cover/suppression breakdown missing in forecast HUD!"
 
     print("[PASS] obj_BattleManager Draw_64.gml Tactical Forecast HUD verified.")
 
-    # 4. Verify obj_BattleManager Draw_0.gml Overhead Badges & Cover Visuals
+    # 4. Verify obj_BattleManager Draw_0.gml / Draw_64.gml Map Indicators & Cover Visuals
     with open("objects/obj_BattleManager/Draw_0.gml", "r") as f:
         bm_draw0 = f.read()
 
-    assert "[! PINNED !]" in bm_draw0, "[! PINNED !] overhead badge missing in Draw_0!"
-    assert "\"^\" + string(_u.elev)" in bm_draw0, "Elevation indicator missing in Draw_0!"
-    assert "[BASTION]" in bm_draw0 and "[RUBBLE]" in bm_draw0, "Cover badges missing in Draw_0!"
-    assert "_is_bastion ? \"BASTION\" : \"RUBBLE\"" in bm_draw0, "Dynamic cover visual degradation missing in Draw_0!"
+    assert "[TARGET PINNED]" in bm_draw64, "[TARGET PINNED] forecast status indicator missing in Draw_64!"
+    assert '"E+" + string(grid_elev[c][r])' in bm_draw0, "Elevation indicator missing in Draw_0!"
+    assert "[HEAVY BASTION: 40% COV]" in bm_draw64 and "[LIGHT RUBBLE: 25% COV]" in bm_draw64, "Cover forecast labels missing in Draw_64!"
+    assert 'var _lbl = "COVER";' in bm_draw0 and '"CRATER"' in bm_draw0, "Map cover & crater hazard labels missing in Draw_0!"
 
-    print("[PASS] obj_BattleManager Draw_0.gml overhead badges and dynamic cover rendering verified.")
+    print("[PASS] obj_BattleManager Draw_0.gml / Draw_64.gml elevation, pinned, and cover indicators verified.")
 
     # 5. Math Simulation of Flanking and Elevation
     def sim_hit(base_acc, def_eva, cov, dist, elev_diff, is_rear, is_flank, is_supp, heavy_ord):

@@ -13,7 +13,7 @@ print("[PASS] 1. Vanguard Screening & Support Line Interception implemented.")
 
 # 2. Defensive Brace
 assert "floor(_mitigated_dmg * 0.60)" in create_gml, "Brace 40% damage reduction missing"
-assert "!_is_braced && array_length(_def.weapons) > 0" in create_gml, "Braced units counter-attack check missing"
+assert '!(_def[$ "braced"] ?? false)' in create_gml and "get_valid_counter_options" in create_gml, "Braced units counter-attack check missing"
 print("[PASS] 2. Tactical Brace Stance (40% damage reduction + counter forfeit) implemented.")
 
 # 3. Dynamic Pacing
@@ -60,7 +60,7 @@ print("[PASS] 7. Research Loadouts, War Ops, Save/Load, 5-Stage Assembly, Revers
 
 # 8. Active Heat Overheat, Pilot Skills, Mission Objectives & Remaining Research Hooks
 assert "ship_ambush_def" in create_gml and "anti_ship_dmg" in create_gml, "Remaining research node hooks missing in BattleManager"
-assert "is_overheated" in create_gml and "is_overheated" in bm_step_gml, "Active heat overheat threshold missing"
+assert "en_regen" in create_gml and "can_unit_use_weapon" in create_gml and "is_overheated" not in bm_step_gml, "SRW EN / can_unit_use_weapon replacement for legacy overheat missing"
 assert "trigger_unit_pilot_skill" in create_gml and "trigger_unit_pilot_skill" in draw64_gml, "Pilot active skills missing"
 assert "mission_objective_type" in create_gml and "HOLD_LINE" in create_gml and "DEMOLITION" in create_gml and "ESCORT" in create_gml, "Mission objective variety missing"
 assert "campaign_victory_shown" in hq_draw_gml and "mission_objective: _ctx_obj" in hq_draw_gml, "Contract->Objective bridge or Campaign Victory modal missing"
@@ -274,11 +274,11 @@ assert prox_banter_body is not None and "<= 3" in prox_banter_body and "check_pr
 boss_setup_body = _extract_gml_fn(create_gml, "setup_apex_crisis_boss")
 assert boss_setup_body is not None, "Ace Fantasy: setup_apex_crisis_boss() missing in obj_BattleManager/Create_0.gml"
 required_boss_fields = [
-    "braced", "is_overheated", "sprite_asset", "support_fire_used", "support_def_used",
+    "braced", "sprite_asset", "support_fire_used", "support_def_used",
     "ew_lock_stacks", "hits_taken_this_turn", "ace_skill_used", "ace_perfect_evade_turns",
     "ace_character_id", "visual_x", "visual_y", "recoil_x", "recoil_y", "recoil_shake",
-    "anim_state", "anim_timer", "anim_frame", "anim_speed", "current_heat", "max_heat",
-    "heat_dissipation", "image_blend", "mech_type",
+    "anim_state", "anim_timer", "anim_frame", "anim_speed", "will", "max_will",
+    "sp_cur", "image_blend", "mech_type",
 ]
 for _bf in required_boss_fields:
     assert re.search(rf'\b{re.escape(_bf)}\s*:', boss_setup_body) is not None, (
@@ -353,30 +353,31 @@ assert rci_body is not None
 for _r_tok in ("1.85", "0.40", "ricochet_bonus", "beam_dmg_bonus", "spirit_valor", "1.15"):
     assert _r_tok in rci_body, f"A-007: resolve_combat_impact() missing parity modifier '{_r_tok}'"
 
-# A-008 & A-010: Twin Attack wingman AP >= 2, heat deduction, weapon auto-select, Clash log
-assert '(_wing[$ "current_ap"] ?? 0) < 2' in twin_fn_body and "is_overheated" in twin_fn_body, (
-    "A-008/A-010: get_twin_attack_partner() must enforce wingman current_ap >= 2 and !is_overheated"
+# A-008 & A-010: Twin Attack wingman action/weapon readiness, resource deduction, weapon auto-select, Clash log
+assert '_wing[$ "has_acted"] ?? false' in twin_fn_body and "can_unit_use_weapon(_wing" in twin_fn_body, (
+    "A-008/A-010: get_twin_attack_partner() must enforce wingman !has_acted and can_unit_use_weapon()"
 )
-assert "_twin_wing.current_ap = max(0," in start_body and "_twin_wing.current_heat" in start_body, (
-    "A-008/A-010: start_battle_cinematic() must deduct wingman AP and heat"
+assert "consume_unit_weapon_resources(_twin_wing, _twin_wpn);" in start_body and "_twin_wing.has_acted = true;" in start_body, (
+    "A-008/A-010: start_battle_cinematic() must deduct wingman weapon resources and set has_acted = true"
 )
 assert 'Unavailable: " + _tw_fail_msg' in rcp_body and 'Unavailable: " + (_twin_chk.reason' not in rcp_body, (
     "A-010: resolve_clash_prompt('TWIN') must never print 'Unavailable: READY.'"
 )
-assert "twin_attack_armed" in bm_step_gml and "ap_cost" in bm_step_gml, (
-    "A-010: obj_BattleManager/Step_0.gml must auto-select affordable/in-range weapon when Twin Attack arms/fires"
+assert "twin_attack_armed" in bm_step_gml and "can_unit_use_weapon" in bm_step_gml, (
+    "A-010: obj_BattleManager/Step_0.gml must auto-select affordable/in-range weapon via can_unit_use_weapon() when Twin Attack arms/fires"
 )
 
-# A-018: [R] solely reorganizes stack; Reset Camera moved to [Z]/vk_home; clash_prompt_enabled toggle
+# A-018: [R] solely reorganizes stack; Reset Camera moved to [Z]/vk_home; BATTLE_FORECAST / AUTO-COUNTER replaces CLASH_PROMPT
 cam_reset_m = re.search(r'if\s*\([^\n]*ord\("Z"\)[^\n]*vk_home[^\n]*\)\s*\{[^}]*select_unit\(', bm_step_gml, re.DOTALL)
 assert cam_reset_m is not None, "A-018: Camera reset must be bound to ord('Z') / vk_home"
 r_reorg_m = re.search(r'keyboard_check_pressed\(ord\("R"\)\)[^\n]*reorganize_stack\(', bm_step_gml)
 assert r_reorg_m is not None and "ord(\"R\")" not in bm_step_gml[:bm_step_gml.find("case COMBAT_STATE.PLAYER_PHASE:")], (
     "A-018: [R] must solely invoke reorganize_stack() and must not reset camera"
 )
-assert "clash_prompt_enabled = false;" in create_gml, "A-018: clash_prompt_enabled must default to false in Create_0.gml"
-assert "clash_prompt_enabled) {" in bm_step_gml, "A-018: Step_0.gml must gate COMBAT_STATE.CLASH_PROMPT on clash_prompt_enabled"
-assert "CLASH PROMPT:" in draw64_gml, "A-018: Settings Tab 1 must expose CLASH PROMPT toggle"
+assert "auto_counter_enabled" in create_gml and "COMBAT_STATE.BATTLE_FORECAST" in bm_step_gml, (
+    "A-018/A-142: BATTLE_FORECAST and auto_counter_enabled must be wired in BattleManager"
+)
+assert "AUTO-COUNTER:" in draw64_gml, "A-018/A-142: HUD/Settings must expose AUTO-COUNTER toggle"
 
 # A-021: Ace Overdrive [G] hotkey, gated badge, and Step_0 twin_ui_hovered computation
 assert 'ord("G")' in bm_step_gml and "trigger_ace_active_skill" in bm_step_gml, (

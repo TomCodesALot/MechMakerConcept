@@ -307,7 +307,7 @@ hover_r = screen_to_iso_row(_raw_mx, _raw_my, cam_x, cam_y, zoom);
 var _cur_gh = display_get_gui_height();
 twin_ui_hovered = false;
 var _step_cur_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
-var _step_modal_open = show_settings_modal || show_help_modal || deployment_deck_active || (state == COMBAT_STATE.CLASH_PROMPT) || (state == COMBAT_STATE.VICTORY_AAR) || (state == COMBAT_STATE.DEFEAT_AAR) || (state == COMBAT_STATE.NEMESIS_INCURSION) || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
+var _step_modal_open = show_settings_modal || show_help_modal || deployment_deck_active || battle_forecast.active || (state == COMBAT_STATE.WEAPON_PICKER) || (state == COMBAT_STATE.BATTLE_FORECAST) || (state == COMBAT_STATE.CLASH_PROMPT) || (state == COMBAT_STATE.VICTORY_AAR) || (state == COMBAT_STATE.DEFEAT_AAR) || (state == COMBAT_STATE.NEMESIS_INCURSION) || (instance_exists(obj_DebugManager) && obj_DebugManager.is_open);
 if (!_step_modal_open && _step_cur_u != undefined && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
     var _step_act_x = 20;
     var _step_act_y = _cur_gh - 60;
@@ -335,7 +335,7 @@ var _bot_guard = (combat_tactics_open || spirit_tray_open) ? 156 : 88;
 var _hud_blocked = (_gui_my < 130) || (_gui_my >= _cur_gh - _bot_guard) || (_gui_mx >= stack_drawer_x - 24) || twin_ui_hovered;
 
 // Direct [O] Orbital Fire Support Hotkey (Single modal-gated handler after hover_c/hover_r computation)
-if (keyboard_check_pressed(ord("O")) && !show_settings_modal && !show_help_modal && !deployment_deck_active && !(instance_exists(obj_DebugManager) && obj_DebugManager.is_open) && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
+if (keyboard_check_pressed(ord("O")) && !show_settings_modal && !show_help_modal && !deployment_deck_active && !battle_forecast.active && !(instance_exists(obj_DebugManager) && obj_DebugManager.is_open) && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
     if (hover_c >= 0 && hover_r >= 0 && array_length(get_stack_at_tile(hover_c, hover_r, "HOSTILE")) > 0) {
         call_flagship_orbital_strike(hover_c, hover_r);
     } else if (target_unit_idx >= 0 && target_unit_idx < array_length(units) && !units[target_unit_idx].is_destroyed) {
@@ -347,17 +347,15 @@ if (keyboard_check_pressed(ord("O")) && !show_settings_modal && !show_help_modal
     exit;
 }
 
-// Snappy 1-Click Combat Stance Hotkey [X] (cycles VOLLEY -> CHARGE -> DEFEND)
-if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("X"))) {
-    if (selected_combat_stance == "VOLLEY") selected_combat_stance = "CHARGE";
-    else if (selected_combat_stance == "CHARGE") selected_combat_stance = "DEFEND";
-    else selected_combat_stance = "VOLLEY";
+// SRW Auto-Counter Toggle Hotkey [X]
+if (!battle_forecast.active && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("X"))) {
+    auto_counter_enabled = !auto_counter_enabled;
     scr_audio_play_ui("tab");
-    add_log("[STANCE] Combat Stance switched to: " + selected_combat_stance);
+    add_log("[AUTO-COUNTER] Automatic Defensive Counterattack: " + (auto_counter_enabled ? "ON" : "OFF"));
 }
 
 // SRW Twin / Combo Team Attack Hotkey [T]
-if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("T"))) {
+if (!show_settings_modal && !show_help_modal && !battle_forecast.active && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("T"))) {
     var _tw_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
     var _tw_res = (!is_undefined(_tw_u)) ? get_twin_attack_partner(_tw_u) : { eligible: false, partner: undefined, reason: "No active unit" };
     if (_tw_res.eligible) {
@@ -365,12 +363,12 @@ if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PH
         if (twin_attack_armed) {
             if (is_array(_tw_u.weapons) && array_length(_tw_u.weapons) > 0) {
                 var _tw_cur_w = (selected_weapon >= 0 && selected_weapon < array_length(_tw_u.weapons)) ? _tw_u.weapons[selected_weapon] : undefined;
-                if (is_undefined(_tw_cur_w) || _tw_u.current_ap < _tw_cur_w.ap_cost) {
+                if (!can_unit_use_weapon(_tw_u, _tw_cur_w, -1, undefined, false).ok) {
                     var _best_arm_wi = -1;
                     var _best_arm_dmg = -1;
                     for (var _awi = 0; _awi < array_length(_tw_u.weapons); _awi++) {
                         var _cand_aw = _tw_u.weapons[_awi];
-                        if (is_struct(_cand_aw) && _tw_u.current_ap >= _cand_aw.ap_cost && _cand_aw.damage > _best_arm_dmg) {
+                        if (is_struct(_cand_aw) && can_unit_use_weapon(_tw_u, _cand_aw, -1, undefined, false).ok && _cand_aw.damage > _best_arm_dmg) {
                             _best_arm_dmg = _cand_aw.damage;
                             _best_arm_wi = _awi;
                         }
@@ -393,7 +391,7 @@ if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PH
 }
 
 // Direct Ace Overdrive Hotkey [G]
-if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("G"))) {
+if (!show_settings_modal && !show_help_modal && !battle_forecast.active && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("G"))) {
     var _od_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
     if (!is_undefined(_od_u) && _od_u.team == "ALLIED" && is_ace_overdrive_ready(_od_u)) {
         trigger_ace_active_skill(_od_u);
@@ -406,14 +404,16 @@ if (!show_settings_modal && !show_help_modal && (state == COMBAT_STATE.PLAYER_PH
     }
 }
 
-// SRW Spirit Command Tray Hotkeys [1-4] when Tray is Open
+// SRW Spirit Command Tray Hotkeys [1-6] & Pilot Skill [7] when Tray is Open
 if (spirit_tray_open && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE)) {
     var _sp_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
-    if (keyboard_check_pressed(ord("1"))) { cast_spirit_command(_sp_u, "BULLSEYE"); exit; }
-    if (keyboard_check_pressed(ord("2"))) { cast_spirit_command(_sp_u, "MIRAGE");   exit; }
-    if (keyboard_check_pressed(ord("3"))) { cast_spirit_command(_sp_u, "VALOR");    exit; }
-    if (keyboard_check_pressed(ord("4"))) { cast_spirit_command(_sp_u, "COOLANT");  exit; }
-    if (keyboard_check_pressed(ord("5"))) { if (trigger_unit_pilot_skill(_sp_u)) spirit_tray_open = false; exit; }
+    if (keyboard_check_pressed(ord("1"))) { cast_spirit_command(_sp_u, "STRIKE");     exit; }
+    if (keyboard_check_pressed(ord("2"))) { cast_spirit_command(_sp_u, "FLASH");      exit; }
+    if (keyboard_check_pressed(ord("3"))) { cast_spirit_command(_sp_u, "VALOR");      exit; }
+    if (keyboard_check_pressed(ord("4"))) { cast_spirit_command(_sp_u, "IRON_WALL");  exit; }
+    if (keyboard_check_pressed(ord("5"))) { cast_spirit_command(_sp_u, "TRUST");      exit; }
+    if (keyboard_check_pressed(ord("6"))) { cast_spirit_command(_sp_u, "ACCELERATE"); exit; }
+    if (keyboard_check_pressed(ord("7"))) { if (trigger_unit_pilot_skill(_sp_u)) spirit_tray_open = false; exit; }
 }
 
 // =========================================================================
@@ -484,11 +484,37 @@ switch (state) {
         if (keyboard_check_pressed(ord("D"))) { stack_drawer_open = !stack_drawer_open; scr_audio_play_ui("click"); }
         if (keyboard_check_pressed(ord("S"))) { split_mode_active = !split_mode_active; scr_audio_play_ui("click"); add_log("[SPLIT MODE] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged.")); }
         if (keyboard_check_pressed(ord("R"))) { var _u_sel = units[selected_unit_idx]; if (_u_sel != undefined) reorganize_stack(_u_sel.grid_c, _u_sel.grid_r, _u_sel.team); }
-        if (keyboard_check_pressed(ord("M"))) { twin_attack_armed = false; recalculate_moves(); state = COMBAT_STATE.MOVE_MODE; }
-        if (keyboard_check_pressed(ord("1"))) { selected_weapon = 0; state = COMBAT_STATE.TARGET_MODE; }
-        if (keyboard_check_pressed(ord("2"))) { selected_weapon = 1; state = COMBAT_STATE.TARGET_MODE; }
-        if (keyboard_check_pressed(ord("3"))) { selected_weapon = 2; state = COMBAT_STATE.TARGET_MODE; }
-        if (keyboard_check_pressed(ord("4"))) { selected_weapon = 3; state = COMBAT_STATE.TARGET_MODE; }
+        if (keyboard_check_pressed(ord("M"))) {
+            var _mv_u = units[selected_unit_idx];
+            if ((_mv_u[$ "has_moved"] ?? false) || (_mv_u[$ "has_acted"] ?? false)) {
+                scr_audio_play_ui("cancel");
+                add_log("[MOVE EXPENDED] " + _mv_u.callsign + " has already moved or acted this turn!");
+            } else {
+                twin_attack_armed = false;
+                recalculate_moves();
+                state = COMBAT_STATE.MOVE_MODE;
+            }
+        }
+        if (keyboard_check_pressed(ord("1"))) {
+            var _wu1 = units[selected_unit_idx];
+            if (array_length(_wu1.weapons) > 0 && can_unit_use_weapon(_wu1, _wu1.weapons[0], -1, undefined, false).ok) { selected_weapon = 0; state = COMBAT_STATE.TARGET_MODE; }
+            else open_weapon_picker();
+        }
+        if (keyboard_check_pressed(ord("2"))) {
+            var _wu2 = units[selected_unit_idx];
+            if (array_length(_wu2.weapons) > 1 && can_unit_use_weapon(_wu2, _wu2.weapons[1], -1, undefined, false).ok) { selected_weapon = 1; state = COMBAT_STATE.TARGET_MODE; }
+            else open_weapon_picker();
+        }
+        if (keyboard_check_pressed(ord("3"))) {
+            var _wu3 = units[selected_unit_idx];
+            if (array_length(_wu3.weapons) > 2 && can_unit_use_weapon(_wu3, _wu3.weapons[2], -1, undefined, false).ok) { selected_weapon = 2; state = COMBAT_STATE.TARGET_MODE; }
+            else open_weapon_picker();
+        }
+        if (keyboard_check_pressed(ord("4"))) {
+            var _wu4 = units[selected_unit_idx];
+            if (array_length(_wu4.weapons) > 3 && can_unit_use_weapon(_wu4, _wu4.weapons[3], -1, undefined, false).ok) { selected_weapon = 3; state = COMBAT_STATE.TARGET_MODE; }
+            else open_weapon_picker();
+        }
         if (keyboard_check_pressed(ord("N")) && state == COMBAT_STATE.PLAYER_PHASE) {
             if (evaluate_nemesis_incursion()) {
                 state = COMBAT_STATE.NEMESIS_INCURSION;
@@ -499,15 +525,18 @@ switch (state) {
         }
         if (keyboard_check_pressed(ord("B"))) {
             var _cur_u = units[selected_unit_idx];
-            if (_cur_u.current_ap >= 2) {
-                _cur_u.current_ap -= 2;
+            if (!(_cur_u[$ "has_acted"] ?? false)) {
                 _cur_u.braced = true;
-                _cur_u.current_heat = max(0, _cur_u.current_heat - 25);
-                if ((_cur_u[$ "is_overheated"] ?? false) && _cur_u.current_heat < (_cur_u[$ "max_heat"] ?? 100) * 0.75) {
-                    _cur_u.is_overheated = false;
-                    add_log("[COOLING COMPLETE] " + _cur_u.callsign + " reactor stabilized!");
-                }
-                add_log("[TACTICAL DEFENSE] " + _cur_u.callsign + " braced! +35% Evasion, -25% Heat vented.");
+                _cur_u.has_acted = true;
+                var _m_en_b = _cur_u[$ "max_en"] ?? 160;
+                var _en_rec = max(10, floor(_m_en_b * 0.20));
+                _cur_u.en = min(_m_en_b, (_cur_u[$ "en"] ?? _m_en_b) + _en_rec);
+                recalculate_moves();
+                scr_audio_play_ui("confirm");
+                add_log("[TACTICAL DEFEND] " + _cur_u.callsign + " braced! +35% Evasion, 0.60x DMG, +" + string(_en_rec) + " EN!");
+            } else {
+                scr_audio_play_ui("cancel");
+                add_log("[DEFEND] " + _cur_u.callsign + " has already acted this turn!");
             }
         }
         if (keyboard_check_pressed(ord("K"))) {
@@ -519,19 +548,17 @@ switch (state) {
             begin_turn_execution();
         }
         if (keyboard_check_pressed(ord("A"))) {
-            state = COMBAT_STATE.TARGET_MODE;
-            scr_audio_play_ui("click");
-            add_log("[TARGET LOCK] Select an enemy hex within weapon range to engage.");
+            open_weapon_picker();
         }
         if (keyboard_check_pressed(ord("E"))) {
             var _ew_sel = units[selected_unit_idx];
-            if (unit_has_ew_ping(_ew_sel) && _ew_sel.current_ap >= 2) {
+            if (unit_has_ew_ping(_ew_sel) && !(_ew_sel[$ "has_acted"] ?? false) && (_ew_sel[$ "en"] ?? 0) >= 10) {
                 state = COMBAT_STATE.EW_PING_MODE;
                 scr_audio_play_ui("click");
                 add_log("[EW PING] Click a hostile unit (Lock-On) or hex (ECM Chaff Cloud) within range.");
             } else {
                 scr_audio_play_ui("cancel");
-                add_log("[EW PING] Requires Recon/EW unit with >= 2 AP!");
+                add_log("[EW PING] Requires ready Recon/EW unit with >= 10 EN!");
             }
         }
         if (keyboard_check_pressed(ord("U"))) {
@@ -567,8 +594,7 @@ switch (state) {
     // ---------------------------------------------------------------------
     case COMBAT_STATE.MOVE_MODE:
         if (keyboard_check_pressed(ord("A"))) {
-            state = COMBAT_STATE.TARGET_MODE;
-            scr_audio_play_ui("click");
+            open_weapon_picker();
             exit;
         }
         if (keyboard_check_pressed(vk_space)) {
@@ -620,13 +646,15 @@ switch (state) {
                         _mu_u.grid_c = hover_c;
                         _mu_u.grid_r = hover_r;
                         _mu_u.elev = grid_elev[hover_c][hover_r];
-                        _mu_u.current_ap -= min(_mu_u.current_ap, _tile.cost);
+                        _mu_u.has_moved = true;
+                        _mu_u.spirit_accelerate = false;
                         _mu_u.anim_state = (_mu_u.mech_type == "hyena") ? "walk" : ((_mu_u.mech_type == "aether") ? "boost" : "idle");
                         _mu_u.anim_timer = 20;
                     }
+                    recalculate_moves();
 
                     scr_audio_play_sfx(snd_mech_step, 0.85, 0.08);
-                    add_log("[TACTICAL MARCH] Battlegroup (" + string(array_length(_moving_units)) + " units) moved to (" + string(hover_c) + ", " + string(hover_r) + ") [- " + string(_tile.cost) + " AP]");
+                    add_log("[TACTICAL MARCH] Battlegroup (" + string(array_length(_moving_units)) + " units) moved to (" + string(hover_c) + ", " + string(hover_r) + ") [Cost " + string(_tile.cost) + "]");
                     if (array_length(_moving_units) > 0) check_base_capture(_moving_units[0]);
                     // High-Speed Vernier Zoom-Past Observer Shock during Live Military Adoption Trials!
                     var _is_tr_mv = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_combat_context") && !is_undefined(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_proving_trial"] ?? false));
@@ -646,6 +674,59 @@ switch (state) {
         break;
 
     // ---------------------------------------------------------------------
+    // C0. WEAPON PICKER: Choose Affordable Arsenal Before Target Selection
+    // ---------------------------------------------------------------------
+    case COMBAT_STATE.WEAPON_PICKER:
+        if (_rclick || keyboard_check_pressed(vk_escape)) {
+            weapon_picker_hover = -1;
+            state = COMBAT_STATE.PLAYER_PHASE;
+            scr_audio_play_ui("cancel");
+            exit;
+        }
+        var _wp_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+        if (!is_struct(_wp_u) || (_wp_u[$ "is_destroyed"] ?? false)) {
+            weapon_picker_hover = -1;
+            state = COMBAT_STATE.PLAYER_PHASE;
+            exit;
+        }
+        if (keyboard_check_pressed(vk_up) && array_length(_wp_u.weapons) > 0) {
+            selected_weapon = (selected_weapon - 1 + array_length(_wp_u.weapons)) % array_length(_wp_u.weapons);
+            scr_audio_play_ui("tab");
+        }
+        if (keyboard_check_pressed(vk_down) && array_length(_wp_u.weapons) > 0) {
+            selected_weapon = (selected_weapon + 1) % array_length(_wp_u.weapons);
+            scr_audio_play_ui("tab");
+        }
+        for (var _wk = 0; _wk < 4; _wk++) {
+            if (keyboard_check_pressed(ord(string(_wk + 1))) && _wk < array_length(_wp_u.weapons)) {
+                var _wchk_k = can_unit_use_weapon(_wp_u, _wp_u.weapons[_wk], -1, undefined, false);
+                if (_wchk_k.ok) {
+                    selected_weapon = _wk;
+                    weapon_picker_hover = -1;
+                    state = COMBAT_STATE.TARGET_MODE;
+                    scr_audio_play_ui("confirm");
+                    add_log("[WEAPON SELECTED] " + _wp_u.weapons[_wk].short_name + " locked - click a RED target hex!");
+                } else {
+                    scr_audio_play_ui("cancel");
+                    add_log("[WEAPON LOCKED: " + _wchk_k.reason + "] " + _wp_u.weapons[_wk].short_name + " unavailable!");
+                }
+                exit;
+            }
+        }
+        if ((keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) && selected_weapon >= 0 && selected_weapon < array_length(_wp_u.weapons)) {
+            var _wchk_e = can_unit_use_weapon(_wp_u, _wp_u.weapons[selected_weapon], -1, undefined, false);
+            if (_wchk_e.ok) {
+                weapon_picker_hover = -1;
+                state = COMBAT_STATE.TARGET_MODE;
+                scr_audio_play_ui("confirm");
+            } else {
+                scr_audio_play_ui("cancel");
+            }
+            exit;
+        }
+        break;
+
+    // ---------------------------------------------------------------------
     // C. TARGET MODE: Selecting Enemy Target Within Weapon Range
     // ---------------------------------------------------------------------
     case COMBAT_STATE.TARGET_MODE:
@@ -653,6 +734,25 @@ switch (state) {
             twin_attack_armed = false;
             state = COMBAT_STATE.PLAYER_PHASE;
             exit;
+        }
+        if (!spirit_tray_open) {
+            var _tm_u = units[selected_unit_idx];
+            if (keyboard_check_pressed(ord("W"))) {
+                open_weapon_picker();
+                exit;
+            }
+            for (var _tmk = 0; _tmk < 4; _tmk++) {
+                if (keyboard_check_pressed(ord(string(_tmk + 1))) && _tmk < array_length(_tm_u.weapons)) {
+                    var _tm_chk = can_unit_use_weapon(_tm_u, _tm_u.weapons[_tmk], -1, undefined, false);
+                    if (_tm_chk.ok) {
+                        selected_weapon = _tmk;
+                        scr_audio_play_ui("tab");
+                    } else {
+                        scr_audio_play_ui("cancel");
+                        add_log("[WEAPON LOCKED: " + _tm_chk.reason + "] " + _tm_u.weapons[_tmk].short_name + " unavailable!");
+                    }
+                }
+            }
         }
 
         var _cur_u = units[selected_unit_idx];
@@ -678,19 +778,13 @@ switch (state) {
                 if (_target.team == "HOSTILE" && !_target.is_destroyed && _target.grid_c == hover_c && _target.grid_r == hover_r) {
                     var _dist = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, _target.grid_c, _target.grid_r);
                     if (twin_attack_armed) {
-                        var _cur_eff_max = _w.range_max + max(0, _cur_u.elev - _target.elev);
-                        var _tgt_is_air_tw = (variable_struct_exists(_target, "is_aircraft") && _target.is_aircraft) || (variable_struct_get(_target, "move_type") == "aero");
-                        var _atk_is_air_tw = (variable_struct_exists(_cur_u, "is_aircraft") && _cur_u.is_aircraft) || (variable_struct_get(_cur_u, "move_type") == "aero");
-                        var _cur_air_bad = (_w.proj_type == "MELEE" && _tgt_is_air_tw && !_atk_is_air_tw);
-                        if (_dist < _w.range_min || _dist > _cur_eff_max || _cur_u.current_ap < _w.ap_cost || _cur_air_bad) {
+                        var _tw_wchk_s = can_unit_use_weapon(_cur_u, _w, _dist, _target, false);
+                        if (!_tw_wchk_s.ok) {
                             var _best_tw_wi = -1;
                             var _best_tw_dmg = -1;
                             for (var _tw_wi = 0; _tw_wi < array_length(_cur_u.weapons); _tw_wi++) {
                                 var _cw_tw = _cur_u.weapons[_tw_wi];
-                                if (!is_struct(_cw_tw) || _cur_u.current_ap < _cw_tw.ap_cost) continue;
-                                if (_cw_tw.proj_type == "MELEE" && _tgt_is_air_tw && !_atk_is_air_tw) continue;
-                                var _cw_max = _cw_tw.range_max + max(0, _cur_u.elev - _target.elev);
-                                if (_dist >= _cw_tw.range_min && _dist <= _cw_max && _cw_tw.damage > _best_tw_dmg) {
+                                if (is_struct(_cw_tw) && can_unit_use_weapon(_cur_u, _cw_tw, _dist, _target, false).ok && _cw_tw.damage > _best_tw_dmg) {
                                     _best_tw_dmg = _cw_tw.damage;
                                     _best_tw_wi = _tw_wi;
                                 }
@@ -711,29 +805,96 @@ switch (state) {
                             exit;
                         }
 
-                        // Traditional Snappy 1-Click Direct Attack (or auto-resolve TWIN when armed!)
+                        // Open SRW Split-Screen Pre-Battle Forecast (or fast TWIN resolve when Twin is armed!)
                         var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
                         if (twin_attack_armed && get_twin_attack_partner(_cur_u, _target).eligible) {
-                            open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
-                            resolve_clash_prompt("TWIN");
+                            open_player_forecast(_cur_u, _target, _w, _dist, _friendly_stack);
+                            resolve_battle_forecast("TWIN");
                             twin_attack_armed = false;
                             exit;
                         }
-                        if (array_length(_friendly_stack) == 1 && _cur_u.current_ap < _w.ap_cost) {
-                            add_log("[INSUFFICIENT AP] Need " + string(_w.ap_cost) + " AP to fire " + _w.short_name + "!");
-                            scr_audio_play_ui("cancel");
-                            exit;
+                        if (array_length(_friendly_stack) == 1) {
+                            var _w_use_chk = can_unit_use_weapon(_cur_u, _w, _dist, _target, false);
+                            if (!_w_use_chk.ok) {
+                                add_log("[WEAPON LOCKED: " + _w_use_chk.reason + "] Cannot fire " + _w.short_name + "!");
+                                scr_audio_play_ui("cancel");
+                                exit;
+                            }
                         }
-                        open_clash_prompt(_cur_u, _target, _w, _dist, _friendly_stack);
-                        if (variable_instance_exists(id, "clash_prompt_enabled") && clash_prompt_enabled) {
-                            clash_prompt.just_opened = true;
-                            state = COMBAT_STATE.CLASH_PROMPT;
-                        } else {
-                            resolve_clash_prompt(selected_combat_stance);
-                        }
+                        open_player_forecast(_cur_u, _target, _w, _dist, _friendly_stack);
                         exit;
                     }
                 }
+            }
+        }
+        break;
+
+    // ---------------------------------------------------------------------
+    // C1. SPLIT-SCREEN PRE-BATTLE FORECAST (Player & Enemy Phase)
+    // ---------------------------------------------------------------------
+    case COMBAT_STATE.BATTLE_FORECAST:
+        if (!battle_forecast.active) {
+            state = battle_forecast.is_enemy_phase ? COMBAT_STATE.AI_PHASE : COMBAT_STATE.PLAYER_PHASE;
+            exit;
+        }
+        if (keyboard_check_pressed(ord("C"))) {
+            toggle_duel_animations();
+            exit;
+        }
+        if (battle_forecast.is_enemy_phase) {
+            // Enemy Phase Defense: NO cancel/abort allowed! Player picks COUNTER / EVADE / DEFEND.
+            if (_rclick || keyboard_check_pressed(vk_escape)) {
+                scr_audio_play_ui("cancel");
+                exit;
+            }
+            if ((keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("Q"))) && array_length(battle_forecast.counter_options) > 1) {
+                var _nc_l = array_length(battle_forecast.counter_options);
+                battle_forecast.counter_sel_idx = (battle_forecast.counter_sel_idx - 1 + _nc_l) % _nc_l;
+                scr_audio_play_ui("tab");
+            }
+            if ((keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("E"))) && array_length(battle_forecast.counter_options) > 1) {
+                var _nc_r = array_length(battle_forecast.counter_options);
+                battle_forecast.counter_sel_idx = (battle_forecast.counter_sel_idx + 1) % _nc_r;
+                scr_audio_play_ui("tab");
+            }
+            if (keyboard_check_pressed(ord("1"))) {
+                if (array_length(battle_forecast.counter_options) > 0) {
+                    battle_forecast.reaction_mode = "COUNTER";
+                    resolve_battle_forecast("COUNTER");
+                } else {
+                    scr_audio_play_ui("cancel");
+                }
+                exit;
+            }
+            if (keyboard_check_pressed(ord("2"))) {
+                battle_forecast.reaction_mode = "EVADE";
+                resolve_battle_forecast("EVADE");
+                exit;
+            }
+            if (keyboard_check_pressed(ord("3"))) {
+                battle_forecast.reaction_mode = "DEFEND";
+                resolve_battle_forecast("DEFEND");
+                exit;
+            }
+            if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) {
+                resolve_battle_forecast(battle_forecast.reaction_mode);
+                exit;
+            }
+        } else {
+            // Player Phase Attack Forecast: START BATTLE / TWIN / CANCEL
+            if (_rclick || keyboard_check_pressed(vk_escape)) {
+                resolve_battle_forecast("CANCEL");
+                exit;
+            }
+            if (keyboard_check_pressed(ord("T"))) {
+                if (get_twin_attack_partner(battle_forecast.attacker, battle_forecast.defender).eligible) {
+                    resolve_battle_forecast("TWIN");
+                    exit;
+                }
+            }
+            if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || keyboard_check_pressed(ord("1"))) {
+                resolve_battle_forecast("START");
+                exit;
             }
         }
         break;
@@ -796,11 +957,11 @@ switch (state) {
         if (ai_action_timer >= 28) {
             ai_action_timer = 0;
 
-            // Find next active hostile unit with actions
+            // Find next active hostile unit that has not acted
             var _found_actor = false;
             while (ai_unit_index < array_length(units)) {
                 var _ai_u = units[ai_unit_index];
-                if (_ai_u.team == "HOSTILE" && !_ai_u.is_destroyed && _ai_u.current_ap >= 2) {
+                if (_ai_u.team == "HOSTILE" && !_ai_u.is_destroyed && !(_ai_u[$ "has_acted"] ?? false)) {
                     _found_actor = true;
                     break;
                 }
@@ -817,8 +978,6 @@ switch (state) {
                         exit;
                     }
                 }
-
-                var _ap_before = _ai_u.current_ap;
 
                 // Find closest living allied unit (or Nemesis Priority Target)
                 var _best_target = undefined;
@@ -849,7 +1008,6 @@ switch (state) {
                 // Module 3 + Pass F: Faction AI Quirks with Fair-Play Spread-Pressure Guardrail
                 var _f_doc = variable_instance_exists(id, "enemy_ai_doctrine") ? enemy_ai_doctrine : "SWARM";
                 if (_best_target == undefined) {
-                    // Pass F: Spread pressure -- prefer targets not yet hit this turn and above 30% HP so 1HP units aren't 4v1'd
                     var _best_score = -999999;
                     for (var u = 0; u < array_length(units); u++) {
                         var _allied_chk = units[u];
@@ -872,92 +1030,208 @@ switch (state) {
                     }
                 }
 
+                var _fired = false;
                 if (_best_target != undefined) {
-                    // Try to fire weapon
-                    var _fired = false;
+                    // Step 1: Stationary Fire (can use non-[P] heavy / long-range weapons if not moved yet)
+                    var _best_ai_w = undefined;
+                    var _best_ai_wdmg = -1;
                     for (var w = 0; w < array_length(_ai_u.weapons); w++) {
                         var _ai_w = _ai_u.weapons[w];
-                        var _ai_eff_max_range = _ai_w.range_max + max(0, _ai_u.elev - _best_target.elev);
-                        if (_best_dist >= _ai_w.range_min && _best_dist <= _ai_eff_max_range && _ai_u.current_ap >= _ai_w.ap_cost) {
-                            _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _best_target.grid_c, _best_target.grid_r);
-                            _ai_u.current_ap -= _ai_w.ap_cost;
-                            _ai_u.current_heat += _ai_w.heat_cost;
-                            _ai_u.anim_state = _ai_w.anim_state;
-                            _ai_u.anim_timer = 28;
-                            _ai_u.recoil_x = (_ai_u.facing == 0 || _ai_u.facing == 2) ? -12 : 12;
-
-                            spawn_combat_projectile(_ai_u, _best_target, _ai_w);
-                            add_log("[HOSTILE ENGAGEMENT] " + _ai_u.callsign + " fires " + _ai_w.name + " at " + _best_target.callsign + "!");
-                            state = COMBAT_STATE.ATTACK_EXECUTION;
-                            state_timer = 1;
-                            _fired = true;
-                            break;
+                        if (can_unit_use_weapon(_ai_u, _ai_w, _best_dist, _best_target, false).ok) {
+                            if ((_ai_w[$ "damage"] ?? 0) > _best_ai_wdmg) {
+                                _best_ai_wdmg = _ai_w[$ "damage"] ?? 0;
+                                _best_ai_w = _ai_w;
+                            }
                         }
                     }
 
-                    // Smart AI Tactical Brace (Faction Doctrine tuned: Terran Phalanx braces <55% HP, Syndicate Swarm never braces!)
-                    var _ai_hp_pct = (_ai_u.components.torso.max > 0) ? (_ai_u.components.torso.cur / _ai_u.components.torso.max) : 1.0;
-                    var _brace_thresh = (_f_doc == "PHALANX") ? 0.55 : ((_f_doc == "SWARM") ? 0.0 : 0.40);
-                    if (!_fired && ((_brace_thresh > 0 && _ai_hp_pct < _brace_thresh) || ((_ai_role == "SNIPER" || _f_doc == "SNIPER") && _best_dist <= _max_w_range))) {
-                        _ai_u.braced = true;
-                        _ai_u.current_ap = 0;
-                        add_log("[AI TACTIC // " + _f_doc + "] " + _ai_u.callsign + " assumes BRACE STANCE (-40% incoming DMG)!");
+                    if (!is_undefined(_best_ai_w)) {
+                        var _used_dt_s = (_ai_u[$ "ace_double_turn_ready"] ?? false);
+                        if (_used_dt_s) {
+                            _ai_u.ace_double_turn_ready = false;
+                            _ai_u.has_moved = false;
+                            _ai_u.has_acted = false;
+                        } else {
+                            _ai_u.has_acted = true;
+                            ai_unit_index++;
+                        }
+                        if (!auto_counter_enabled && state != COMBAT_STATE.AUTO_SIM && _best_target.team == "ALLIED") {
+                            open_enemy_phase_forecast(_ai_u, _best_target, _best_ai_w, _best_dist);
+                            exit;
+                        }
+                        _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _best_target.grid_c, _best_target.grid_r);
+                        _ai_u.anim_state = _best_ai_w.anim_state;
+                        _ai_u.anim_timer = 28;
+                        _ai_u.recoil_x = (_ai_u.facing == 0 || _ai_u.facing == 2) ? -12 : 12;
+
+                        if (!cinematic_combat_enabled) {
+                            consume_unit_weapon_resources(_ai_u, _best_ai_w);
+                        }
+                        spawn_combat_projectile(_ai_u, _best_target, _best_ai_w);
+                        if (_used_dt_s && battle_cinematic.active) {
+                            battle_cinematic.preserve_atk_action = true;
+                        }
+                        add_log("[HOSTILE ENGAGEMENT] " + _ai_u.callsign + " fires " + _best_ai_w.name + " at " + _best_target.callsign + "!");
+                        state = COMBAT_STATE.ATTACK_EXECUTION;
+                        state_timer = 1;
                         _fired = true;
                     }
 
-                    // If couldn't fire, advance closer
-                    if (!_fired && _ai_u.current_ap >= 2 && _ai_u.components.legs.intact) {
-                        var _step_c = sign(_best_target.grid_c - _ai_u.grid_c);
-                        var _step_r = sign(_best_target.grid_r - _ai_u.grid_r);
-
-                        // Candidate moves: diagonal first, then horizontal, then vertical
-                        var _cand_steps = [
-                            [_ai_u.grid_c + _step_c, _ai_u.grid_r + _step_r],
-                            [_ai_u.grid_c + _step_c, _ai_u.grid_r],
-                            [_ai_u.grid_c, _ai_u.grid_r + _step_r]
-                        ];
-
-                        for (var s = 0; s < array_length(_cand_steps); s++) {
-                            var _nc = clamp(_cand_steps[s][0], 0, grid_cols - 1);
-                            var _nr = clamp(_cand_steps[s][1], 0, grid_rows - 1);
-                            if (_nc == _ai_u.grid_c && _nr == _ai_u.grid_r) continue;
-
-                            // Check tile occupancy (allow friendly stack up to 6, block enemies)
-                            var _is_occ = false;
-                            var _ai_stack_cnt = 0;
-                            for (var ou = 0; ou < array_length(units); ou++) {
-                                var _ou_chk = units[ou];
-                                if (!_ou_chk.is_destroyed && _ou_chk != _ai_u && _ou_chk.grid_c == _nc && _ou_chk.grid_r == _nr) {
-                                    if (_ou_chk.team != _ai_u.team) {
-                                        _is_occ = true;
+                    // Step 2: Multi-Tile BFS Move + [P] Post-Movement Weapon Fire
+                    if (!_fired && !(_ai_u[$ "has_moved"] ?? false) && _ai_u.components.legs.intact) {
+                        var _ai_move_pool = max(1, (_ai_u[$ "move_range"] ?? 5) + ((turn_number == 1) ? (_ai_u[$ "turn1_bonus_move"] ?? 0) : 0) - (_ai_u[$ "suppression_move_pen"] ?? 0) + ((_ai_u[$ "spirit_accelerate"] ?? false) ? 3 : 0));
+                        var _bfs_cost = array_create(grid_cols);
+                        for (var _bc = 0; _bc < grid_cols; _bc++) _bfs_cost[_bc] = array_create(grid_rows, 999999);
+                        _bfs_cost[_ai_u.grid_c][_ai_u.grid_r] = 0;
+                        var _bfs_q = [{ col: _ai_u.grid_c, row: _ai_u.grid_r, cost: 0 }];
+                        var _bfs_h = 0;
+                        while (_bfs_h < array_length(_bfs_q)) {
+                            var _bcur = _bfs_q[_bfs_h];
+                            _bfs_h++;
+                            if (_bcur.cost > _bfs_cost[_bcur.col][_bcur.row]) continue;
+                            var _bnbrs = hex_get_neighbors(_bcur.col, _bcur.row);
+                            for (var _bn = 0; _bn < 6; _bn++) {
+                                var _nc = _bnbrs[_bn][0];
+                                var _nr = _bnbrs[_bn][1];
+                                if (_nc < 0 || _nc >= grid_cols || _nr < 0 || _nr >= grid_rows) continue;
+                                var _hostile_blk = false;
+                                for (var _ou = 0; _ou < array_length(units); _ou++) {
+                                    var _ochk = units[_ou];
+                                    if (!_ochk.is_destroyed && _ochk.team != _ai_u.team && _ochk.grid_c == _nc && _ochk.grid_r == _nr) {
+                                        _hostile_blk = true;
                                         break;
-                                    } else {
-                                        _ai_stack_cnt++;
+                                    }
+                                }
+                                if (_hostile_blk) continue;
+                                var _scost = get_terrain_move_cost(_ai_u, _bcur.col, _bcur.row, _nc, _nr);
+                                if (_scost >= 999) continue;
+                                var _ncost = _bcur.cost + _scost;
+                                if (_ncost <= _ai_move_pool && _ncost < _bfs_cost[_nc][_nr]) {
+                                    _bfs_cost[_nc][_nr] = _ncost;
+                                    array_push(_bfs_q, { col: _nc, row: _nr, cost: _ncost });
+                                }
+                            }
+                        }
+
+                        var _best_mc = _ai_u.grid_c;
+                        var _best_mr = _ai_u.grid_r;
+                        var _best_mscore = -999999;
+                        var _saved_moved = _ai_u[$ "has_moved"] ?? false;
+                        var _saved_elev = _ai_u.elev;
+                        _ai_u.has_moved = true;
+
+                        for (var _mc = 0; _mc < grid_cols; _mc++) {
+                            for (var _mr = 0; _mr < grid_rows; _mr++) {
+                                if (_bfs_cost[_mc][_mr] <= 0 || _bfs_cost[_mc][_mr] > _ai_move_pool) continue;
+                                var _tile_occ = false;
+                                var _fstack = 0;
+                                for (var _ou2 = 0; _ou2 < array_length(units); _ou2++) {
+                                    var _ochk2 = units[_ou2];
+                                    if (!_ochk2.is_destroyed && _ochk2 != _ai_u && _ochk2.grid_c == _mc && _ochk2.grid_r == _mr) {
+                                        if (_ochk2.team != _ai_u.team) { _tile_occ = true; break; }
+                                        else _fstack++;
+                                    }
+                                }
+                                if (_tile_occ || _fstack >= 6) continue;
+
+                                var _cand_dist = calculate_distance(_mc, _mr, _best_target.grid_c, _best_target.grid_r);
+                                _ai_u.elev = grid_elev[_mc][_mr];
+                                var _p_best_dmg = 0;
+                                for (var _pw_i = 0; _pw_i < array_length(_ai_u.weapons); _pw_i++) {
+                                    var _pw_c = _ai_u.weapons[_pw_i];
+                                    if ((_pw_c[$ "post_move"] ?? true) && can_unit_use_weapon(_ai_u, _pw_c, _cand_dist, _best_target, false).ok) {
+                                        _p_best_dmg = max(_p_best_dmg, _pw_c[$ "damage"] ?? 0);
+                                    }
+                                }
+                                var _cov_val = (grid_cover[_mc][_mr] == 2) ? 20 : ((grid_cover[_mc][_mr] == 1) ? 10 : 0);
+                                var _mscore = (_p_best_dmg > 0 ? (10000 + _p_best_dmg) : 0) - (_cand_dist * 45) + _cov_val + (_ai_u.elev * 12) - (_fstack * 8);
+                                if (_mscore > _best_mscore) {
+                                    _best_mscore = _mscore;
+                                    _best_mc = _mc;
+                                    _best_mr = _mr;
+                                }
+                            }
+                        }
+                        _ai_u.has_moved = _saved_moved;
+                        _ai_u.elev = _saved_elev;
+
+                        if (_best_mc != _ai_u.grid_c || _best_mr != _ai_u.grid_r) {
+                            _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _best_mc, _best_mr);
+                            _ai_u.grid_c = _best_mc;
+                            _ai_u.grid_r = _best_mr;
+                            _ai_u.elev = grid_elev[_best_mc][_best_mr];
+                            _ai_u.has_moved = true;
+                            _ai_u.spirit_accelerate = false;
+                            add_log("[HOSTILE ADVANCE] " + _ai_u.callsign + " maneuvers to (" + string(_best_mc) + ", " + string(_best_mr) + ")!");
+                            scr_audio_play_sfx(snd_mech_step, 0.75, 0.10);
+                            check_proximity_cross_banter();
+
+                            // Attempt post-movement [P] weapon fire
+                            var _post_dist = calculate_distance(_ai_u.grid_c, _ai_u.grid_r, _best_target.grid_c, _best_target.grid_r);
+                            var _best_p_w = undefined;
+                            var _best_p_dmg = -1;
+                            for (var _pw2 = 0; _pw2 < array_length(_ai_u.weapons); _pw2++) {
+                                var _ai_pw = _ai_u.weapons[_pw2];
+                                if ((_ai_pw[$ "post_move"] ?? true) && can_unit_use_weapon(_ai_u, _ai_pw, _post_dist, _best_target, false).ok) {
+                                    if ((_ai_pw[$ "damage"] ?? 0) > _best_p_dmg) {
+                                        _best_p_dmg = _ai_pw[$ "damage"] ?? 0;
+                                        _best_p_w = _ai_pw;
                                     }
                                 }
                             }
-                            if (_is_occ || _ai_stack_cnt >= 6) continue;
+                            if (!is_undefined(_best_p_w)) {
+                                var _used_dt_p = (_ai_u[$ "ace_double_turn_ready"] ?? false);
+                                if (_used_dt_p) {
+                                    _ai_u.ace_double_turn_ready = false;
+                                    _ai_u.has_moved = false;
+                                    _ai_u.has_acted = false;
+                                } else {
+                                    _ai_u.has_acted = true;
+                                    ai_unit_index++;
+                                }
+                                if (!auto_counter_enabled && state != COMBAT_STATE.AUTO_SIM && _best_target.team == "ALLIED") {
+                                    open_enemy_phase_forecast(_ai_u, _best_target, _best_p_w, _post_dist);
+                                    exit;
+                                }
+                                _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _best_target.grid_c, _best_target.grid_r);
+                                _ai_u.anim_state = _best_p_w.anim_state;
+                                _ai_u.anim_timer = 28;
+                                _ai_u.recoil_x = (_ai_u.facing == 0 || _ai_u.facing == 2) ? -12 : 12;
 
-                            // Check movement cost and passability across terrain
-                            var _m_cost = get_terrain_move_cost(_ai_u, _ai_u.grid_c, _ai_u.grid_r, _nc, _nr);
-                            if (_m_cost < 999 && abs(grid_elev[_nc][_nr] - _ai_u.elev) <= 1) {
-                                _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _nc, _nr);
-                                _ai_u.grid_c = _nc;
-                                _ai_u.grid_r = _nr;
-                                _ai_u.elev = grid_elev[_nc][_nr];
-                                _ai_u.current_ap -= min(_ai_u.current_ap, max(1, _m_cost));
-                                add_log("[HOSTILE ADVANCE] " + _ai_u.callsign + " maneuvers across terrain!");
-                                scr_audio_play_sfx(snd_mech_step, 0.75, 0.10);
-                                check_proximity_cross_banter();
-                                break;
+                                if (!cinematic_combat_enabled) {
+                                    consume_unit_weapon_resources(_ai_u, _best_p_w);
+                                }
+                                spawn_combat_projectile(_ai_u, _best_target, _best_p_w);
+                                if (_used_dt_p && battle_cinematic.active) {
+                                    battle_cinematic.preserve_atk_action = true;
+                                }
+                                add_log("[HOSTILE [P] STRIKE] " + _ai_u.callsign + " fires " + _best_p_w.name + " on the move at " + _best_target.callsign + "!");
+                                state = COMBAT_STATE.ATTACK_EXECUTION;
+                                state_timer = 1;
+                                _fired = true;
                             }
                         }
                     }
-                }
 
-                if ((_ai_u[$ "ace_double_turn_ready"] ?? false) && _ap_before > _ai_u.current_ap && _ai_u.current_ap >= 2 && !_ai_u.is_destroyed && (state == COMBAT_STATE.AI_PHASE || state == COMBAT_STATE.ATTACK_EXECUTION)) {
-                    // Keep ai_unit_index on _ai_u for DOUBLE_TURN_OVERDRIVE bonus action
+                    // Step 3: Fallback Brace / End Action
+                    if (!_fired) {
+                        var _ai_hp_pct = (_ai_u.components.torso.max > 0) ? (_ai_u.components.torso.cur / _ai_u.components.torso.max) : 1.0;
+                        var _brace_thresh = (_f_doc == "PHALANX") ? 0.55 : ((_f_doc == "SWARM") ? 0.0 : 0.40);
+                        if ((_brace_thresh > 0 && _ai_hp_pct < _brace_thresh) || ((_ai_role == "SNIPER" || _f_doc == "SNIPER") && _best_dist <= _max_w_range)) {
+                            _ai_u.braced = true;
+                            add_log("[AI TACTIC // " + _f_doc + "] " + _ai_u.callsign + " assumes BRACE STANCE (-40% incoming DMG)!");
+                        }
+                        if (_ai_u[$ "ace_double_turn_ready"] ?? false) {
+                            _ai_u.ace_double_turn_ready = false;
+                            _ai_u.has_moved = false;
+                            _ai_u.has_acted = false;
+                        } else {
+                            _ai_u.has_acted = true;
+                            ai_unit_index++;
+                        }
+                    }
                 } else {
+                    _ai_u.has_acted = true;
                     ai_unit_index++;
                 }
             } else {
@@ -976,14 +1250,16 @@ switch (state) {
                         var _bhp_pct = _u.components.torso.cur / max(1, _u.components.torso.max);
                         if (boss_phase == 1 && _bhp_pct < 0.66) {
                             boss_phase = 2;
-                            _u.max_ap += 1;
-                            _u.current_ap = _u.max_ap;
+                            _u.max_en = (_u[$ "max_en"] ?? 180) + 30;
+                            _u.en = _u.max_en;
+                            _u.has_moved = false;
+                            _u.has_acted = false;
                             trigger_srw_cutin(_u, "PHASE II // ARCHEO OVERDRIVE", "SANCTION PROTOCOL ESCALATED - DEPLOYING INTERCEPTOR DRONES!");
-                            add_log("[BOSS PHASE II] Ouroboros Prime enters OVERDRIVE (+1 AP & +2 Archeo Drones)!");
+                            add_log("[BOSS PHASE II] Ouroboros Prime enters OVERDRIVE (+30 EN & +2 Archeo Drones)!");
                             for (var _dr = 0; _dr < 2; _dr++) {
                                 var _dc = clamp(_u.grid_c + ((_dr == 0) ? -1 : 1), 1, grid_cols - 2);
                                 var _drr = clamp(_u.grid_r + 1, 1, grid_rows - 2);
-                                array_push(units, {
+                                var _drone_u = {
                                     id: "ARCHEO_DRONE_" + string(_dr + 1),
                                     callsign: "Archeo Drone #" + string(_dr + 1),
                                     pilot_name: "Autonomous Sub-Core",
@@ -996,9 +1272,9 @@ switch (state) {
                                     visual_y: iso_to_screen_y(_dc, _drr, grid_elev[_dc][_drr], cam_x, cam_y, zoom),
                                     recoil_x: 0, recoil_y: 0, recoil_shake: 0, facing: 3, anim_state: "idle", anim_frame: 0, anim_speed: 0.18, anim_timer: 0,
                                     image_blend: make_color_rgb(255, 110, 140),
-                                    max_ap: 4, current_ap: 4, move_range: 4, accuracy: 86, evasion: 30,
+                                    max_ap: 4, current_ap: 4, move_range: 5, accuracy: 86, evasion: 30,
                                     current_heat: 0, max_heat: 100, heat_dissipation: 25,
-                                    is_destroyed: false, braced: false, is_aimed_shot: false, is_overheated: false,
+                                    is_destroyed: false, braced: false, is_aimed_shot: false,
                                     support_fire_used: false, support_def_used: false,
                                     ew_lock_stacks: 0, hits_taken_this_turn: 0,
                                     skill_acc_buff: 0, skill_dmg_buff: 0, skill_eva_buff: 0,
@@ -1009,16 +1285,18 @@ switch (state) {
                                     ace_overdrive_turns: 0, ace_overdrive_dmg_mult: 1.0, ace_overdrive_crit_pct: 0, ace_overdrive_evasion_pct: 0,
                                     ace_armor_shred_pct: 0, ace_salvage_bonus_pct: 0,
                                     components: {
-                                        torso: { cur: 140, max: 140, armor: 18, intact: true },
-                                        arm_left: { cur: 80, max: 80, armor: 12, intact: true },
-                                        arm_right: { cur: 80, max: 80, armor: 12, intact: true },
-                                        legs: { cur: 90, max: 90, armor: 12, intact: true },
-                                        head: { cur: 70, max: 70, armor: 10, intact: true }
+                                        torso: { name: "Core", cur: 140, max: 140, armor: 18, intact: true },
+                                        arm_left: { name: "Left Arm", cur: 80, max: 80, armor: 12, intact: true },
+                                        arm_right: { name: "Right Arm", cur: 80, max: 80, armor: 12, intact: true },
+                                        legs: { name: "Legs", cur: 90, max: 90, armor: 12, intact: true },
+                                        head: { name: "Head", cur: 70, max: 70, armor: 10, intact: true }
                                     },
                                     weapons: [
                                         { name: "Archeo Pulse Laser", short_name: "Pulse Laser", proj_type: "BEAM_PULSE", dmg_type: "ENERGY", type: "ENERGY", anim_state: "fire_beam", damage: 68, range_min: 1, range_max: 4, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 88 }
                                     ]
-                                });
+                                };
+                                ensure_srw_unit_fields(_drone_u);
+                                array_push(units, _drone_u);
                             }
                         } else if (boss_phase < 3 && _bhp_pct < 0.33) {
                             boss_phase = 3;
@@ -1185,7 +1463,6 @@ switch (state) {
                     evasion: 55,
                     braced: false,
                     is_aimed_shot: false,
-                    is_overheated: false,
                     support_fire_used: false,
                     support_def_used: false,
                     ew_lock_stacks: 0,
@@ -1227,6 +1504,7 @@ switch (state) {
                 };
 
                 init_unit_ace_fantasy(_nem_u);
+                ensure_srw_unit_fields(_nem_u);
 
                 if (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) {
                     _nem_u.components.torso.cur = floor(_nem_u.components.torso.max * 0.80);
@@ -1343,11 +1621,8 @@ if (state == COMBAT_STATE.VICTORY_AAR && !victory_trauma_checked) {
 }
 
 // Combat Audio & Settings Shortcuts
-if (keyboard_check_pressed(ord("C"))) {
-    cinematic_combat_enabled = !cinematic_combat_enabled;
-    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
-    scr_audio_play_ui("confirm");
-    add_log("[CONFIG] Gihren's Greed Duel Cutscenes: " + (cinematic_combat_enabled ? "ON" : "OFF"));
+if (!battle_forecast.active && state != COMBAT_STATE.BATTLE_FORECAST && keyboard_check_pressed(ord("C"))) {
+    toggle_duel_animations();
 }
 
 if (keyboard_check_pressed(ord("V"))) {

@@ -43,7 +43,7 @@ with open('objects/obj_BattleManager/Create_0.gml', 'r') as f:
     bm_code = f.read()
 
 assert 'supply_starvation' in bm_code, "supply_starvation check missing in BattleManager"
-assert 'units[i].max_ap = max(1, units[i].max_ap - 2)' in bm_code, "Starvation AP debuff missing"
+assert 'units[i].move_range = max(2, (units[i][$ "move_range"] ?? 5) - 1)' in bm_code, "Starvation Move Range debuff missing"
 assert 'units[i].evasion = max(0, units[i].evasion - 25)' in bm_code, "Starvation evasion debuff missing"
 assert '_matched_p.fatigue >= 3' in bm_code, "Pilot fatigue check missing in BattleManager"
 assert 'Quick Draw' in bm_code, "Quick Draw bonus missing in BattleManager"

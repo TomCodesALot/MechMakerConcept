@@ -32,14 +32,15 @@ required_step = [
     'stack_drawer_open',
     'reorganize_stack',
     'get_stack_at_tile',
-    'execute_stack_volley',
+    'COMBAT_STATE.WEAPON_PICKER',
+    'COMBAT_STATE.BATTLE_FORECAST',
     'split_mode_active',
     '_offsets_x = [0, -14, 14, -20, 0, 20]',
     '_offsets_y = [0, -8, -8, 6, 12, 6]',
 ]
 for item in required_step:
     assert item in step_gml, f"Missing in Step_0: {item}"
-print("[PASS] Step_0.gml contains echelon offsets, drawer hotkeys, and stack volley execution")
+print("[PASS] Step_0.gml contains echelon offsets, drawer hotkeys, and SRW combat states")
 
 # 3. Verify BattleManager Draw_0
 with open('objects/obj_BattleManager/Draw_0.gml') as f:
@@ -47,7 +48,8 @@ with open('objects/obj_BattleManager/Draw_0.gml') as f:
 
 required_draw0 = [
     '1B. GROUND-LEVEL TACTICAL VECTOR MARCH PATH',
-    "Stack Overhead Badge [x2]..[x6]",
+    'Crisp Stack / Ace Badge at Top of Counter',
+    '("x" + string(_stk_cnt))',
     '7B. FLOATING MARCH TELEMETRY CHIP & TARGETING BRACKETS',
     'MARCH AP: -',
     'SALVO: ',
@@ -65,9 +67,10 @@ required_draw64 = [
     '3. TARGETING FORECAST & COMBAT TELEMETRY',
     '4. RIGHT BATTLEGROUP STACK DRAWER',
     '5. BOTTOM COMMAND RIBBON',
-    'AUTOMATED MAXIMUM FIREPOWER',
-    'VANGUARD (FRONTLINE 1–3)',
-    'SUPPORT (REARGUARD 4–6)',
+    'WEAPON PICKER',
+    'PRE-BATTLE FORECAST',
+    'VANGUARD (FRONTLINE 1-3)',
+    'SUPPORT (REARGUARD 4-6)',
 ]
 for item in required_draw64:
     assert item in draw64_gml, f"Missing in Draw_64: {item}"

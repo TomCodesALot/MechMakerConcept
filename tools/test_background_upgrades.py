@@ -471,8 +471,8 @@ def verify_gate2_challenger_regressions():
     assert "battle_cinematic.melee_cleave_target = 0;" in p4_blk, (
         "Phase 4 counter (_t == 194) must set battle_cinematic.melee_cleave_target = 0;"
     )
-    assert "battle_cinematic.melee_cleave_x = 936;" in p4_blk, (
-        "Phase 4 counter (_t == 194) must anchor melee_cleave_x to right-side Counter Defender (936)"
+    assert "battle_cinematic.melee_cleave_x = _atk_home_x;" in p4_blk, (
+        "Phase 4 counter (_t == 194) must anchor melee_cleave_x to _atk_home_x (430 Enemy Left or 936 Player Right)"
     )
 
     duel_fn = slice_between(bm_create, "draw_battle_cinematic_stage = function()", "apply_formation_modifiers = function(")
