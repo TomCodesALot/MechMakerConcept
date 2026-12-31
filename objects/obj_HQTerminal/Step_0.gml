@@ -612,7 +612,7 @@ if (keyboard_check_pressed(ord("L"))) {
     if (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) {
         war_ledger_open = false;
         scr_audio_play_ui("cancel");
-    } else if (show_turn_briefing_modal) {
+    } else if (show_turn_briefing_modal && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal && !(variable_instance_exists(id, "field_guide_open") && field_guide_open) && active_tutorial_modal == "" && !(variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active) && !(variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "")) {
         show_turn_briefing_modal = false;
         scr_audio_play_ui("cancel");
     } else if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "field_guide_open") && field_guide_open) && active_tutorial_modal == "") {

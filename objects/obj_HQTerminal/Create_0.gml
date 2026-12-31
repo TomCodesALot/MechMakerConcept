@@ -606,6 +606,7 @@ sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
     if (!is_struct(_mpc)) return _lbl;
     _mpc.sprite_asset = _ts_src.mech_spr;
     _mpc.exported_sprite_asset = _ts_src.mech_spr;
+    _mpc.replacement_sprite_asset = _ts_src.mech_spr;
     var _aid = string(variable_struct_get(_ts_src, "alloy_id") ?? "alloy_vanguard_comp");
     var _grd = string(variable_struct_get(_ts_src, "mech_grade") ?? (variable_struct_get(_ts_src, "quality_grade") ?? "C"));
     var _wpn = variable_struct_get(_ts_src, "weapons") ?? [];
@@ -2269,7 +2270,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
             _riv_name = string(_cur_mpc.replacement_name) + " (BLK-" + string(_cur_blk) + ")";
             _riv_corp = string(_fn) + " Arsenal Line";
             _riv_conv = false;
-            var _inc_spr = variable_struct_get(_cur_mpc, "exported_sprite_asset") ?? (variable_struct_get(_cur_mpc, "sprite_asset") ?? -1);
+            var _inc_spr = variable_struct_get(_cur_mpc, "exported_sprite_asset") ?? (variable_struct_get(_cur_mpc, "replacement_sprite_asset") ?? (variable_struct_get(_cur_mpc, "sprite_asset") ?? -1));
             if (_inc_spr != -1 && sprite_exists(_inc_spr)) _riv_spr = _inc_spr;
             _riv_col = variable_struct_get(_cur_mpc, "exported_livery_col") ?? scr_faction_get_livery_color(_fac_id);
             _riv_alloy = string(variable_struct_get(_cur_mpc, "exported_alloy_id") ?? (variable_struct_get(_cur_mpc, "alloy_id") ?? ""));
@@ -3591,6 +3592,7 @@ sync_trial_adopted_mpc_fields = function(_fid, _ts_src, _fallback_lbl = "") {
     if (!is_struct(_mpc)) return _lbl;
     _mpc.sprite_asset = _ts_src.mech_spr;
     _mpc.exported_sprite_asset = _ts_src.mech_spr;
+    _mpc.replacement_sprite_asset = _ts_src.mech_spr;
     var _aid = string(variable_struct_get(_ts_src, "alloy_id") ?? "alloy_vanguard_comp");
     var _grd = string(variable_struct_get(_ts_src, "mech_grade") ?? (variable_struct_get(_ts_src, "quality_grade") ?? "C"));
     var _wpn = variable_struct_get(_ts_src, "weapons") ?? [];

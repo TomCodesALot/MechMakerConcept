@@ -12887,7 +12887,15 @@ if (!title_screen_active && !_siege_modal_open && !_game_over_open && !scr_vn_is
 // =========================================================================
 // 8. CONSOLIDATED 1-SCREEN DAILY EXECUTIVE BRIEF MODAL (A-140 / docs/81)
 // =========================================================================
-if (show_turn_briefing_modal && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !scr_vn_is_active() && !showing_victory_modal && !showing_retire_modal) {
+var _brief_gm_modal = (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer))
+    || (variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit))
+    || (variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup))
+    || (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))
+    || (variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense))
+    || (variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum))
+    || (variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal)))
+    || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference);
+if (show_turn_briefing_modal && !title_screen_active && !intro_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !scr_vn_is_active() && !showing_victory_modal && !showing_retire_modal && !field_guide_open && !war_ledger_open && active_tutorial_modal == "" && !trial_showcase.active && !forge_lineage_intro_modal && !is_struct(alloy_spec_modal) && !salvager_intro_active && !patron_summons_modal && audience_faction_id == "" && !stronghold_defeat_modal_open && !debrief_modal_open && !auction_drawer_open && subcontract_modal_bp_id < 0 && hq_strike_modal_corp_id == "" && trial_picker_mech_idx < 0 && !_brief_gm_modal) {
     draw_set_alpha(0.85);
     draw_set_color(c_black);
     draw_rectangle(0, 0, _gw, _gh, false);
@@ -12919,6 +12927,7 @@ if (show_turn_briefing_modal && !title_screen_active && !show_settings_modal && 
     var _cl_hov = (_mx >= _mx0 + _mw - _cl_w - 20 && _mx <= _mx0 + _mw - 20 && _my >= _my0 + 14 && _my <= _my0 + 42);
     if ((_cl_hov && _raw_click) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter)) {
         show_turn_briefing_modal = false;
+        if (_cl_hov && _raw_click) { _raw_click = false; _click = false; }
         scr_audio_play_ui("confirm");
     }
     scr_draw_snes_button(_mx0 + _mw - _cl_w - 20, _my0 + 14, _cl_w, 28, "[X CLOSE (ESC)]", _cl_hov, false, make_color_rgb(220, 85, 85));
@@ -13009,6 +13018,8 @@ if (show_turn_briefing_modal && !title_screen_active && !show_settings_modal && 
     var _ack_hov = (_mx >= _ack_x && _mx <= _ack_x + _ack_w && _my >= _ack_y && _my <= _ack_y + _ack_h);
     if (_ack_hov && _raw_click) {
         show_turn_briefing_modal = false;
+        _raw_click = false;
+        _click = false;
         scr_audio_play_ui("confirm");
     }
     scr_draw_snes_button(_ack_x, _ack_y, _ack_w, _ack_h, "[ACKNOWLEDGE & CONTINUE]", _ack_hov, false, make_color_rgb(70, 235, 145));

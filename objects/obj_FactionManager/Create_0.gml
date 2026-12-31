@@ -2191,6 +2191,70 @@ pitch_mass_production_replacement = function(_faction_id, _blueprint_id, _custom
     _mp.replacement_name = scr_faction_generate_adopted_designation(_faction_id, _raw_pname, 1);
     _mp.exported_livery_col = scr_faction_get_livery_color(_faction_id);
 
+    // A-059: Snapshot adopted prototype stats & sprite onto _mp so subsequent Trials/Patrols use the adopted suit
+    var _pm_src = undefined;
+    if (instance_exists(obj_GameManager) && variable_struct_exists(obj_GameManager, "inventory")) {
+        var _pm_bps = variable_struct_get(obj_GameManager.inventory, "certified_blueprints") ?? [];
+        for (var _pbi = 0; _pbi < array_length(_pm_bps); _pbi++) {
+            var _pb = _pm_bps[_pbi];
+            if (is_struct(_pb) && string(variable_struct_get(_pb, "blueprint_id") ?? (variable_struct_get(_pb, "id") ?? "")) == string(_blueprint_id)) {
+                _pm_src = _pb;
+                break;
+            }
+        }
+        if (!is_struct(_pm_src)) {
+            var _pm_dms = variable_struct_get(obj_GameManager.inventory, "deployable_mechs") ?? [];
+            for (var _pmi = 0; _pmi < array_length(_pm_dms); _pmi++) {
+                var _pdm = _pm_dms[_pmi];
+                if (is_struct(_pdm) && string(variable_struct_get(_pdm, "blueprint_id") ?? "") == string(_blueprint_id)) {
+                    _pm_src = _pdm;
+                    break;
+                }
+            }
+            if (!is_struct(_pm_src) && array_length(_pm_dms) > 0) _pm_src = _pm_dms[0];
+        }
+    }
+    if (is_struct(_pm_src)) {
+        var _pms_spr = variable_struct_get(_pm_src, "sprite_asset") ?? -1;
+        var _pms_aid = string(variable_struct_get(_pm_src, "alloy_id") ?? "alloy_vanguard_comp");
+        var _pms_grd = string(variable_struct_get(_pm_src, "locked_grade") ?? (variable_struct_get(_pm_src, "quality_grade") ?? "C"));
+        var _pms_wpn = variable_struct_get(_pm_src, "weapons") ?? [];
+        var _pms_pc  = variable_struct_get(_pm_src, "part_composition");
+        var _pms_arm = variable_struct_get(_pm_src, "armor_rating") ?? 700;
+        var _pms_pwr = variable_struct_get(_pm_src, "power_output") ?? (variable_struct_get(_pm_src, "net_power") ?? 14);
+        var _pms_spd = variable_struct_get(_pm_src, "speed") ?? (variable_struct_get(_pm_src, "boost_speed") ?? 65);
+        var _pms_cr  = variable_struct_get(_pm_src, "combat_rating") ?? 500;
+        var _pms_cid = string(variable_struct_get(_pm_src, "chassis_id") ?? (variable_struct_get(_pm_src, "mech_type") ?? _blueprint_id));
+        _mp.sprite_asset = _pms_spr;
+        _mp.exported_sprite_asset = _pms_spr;
+        _mp.replacement_sprite_asset = _pms_spr;
+        _mp.exported_armor = _pms_arm;
+        _mp.replacement_armor = _pms_arm;
+        _mp.exported_power = _pms_pwr;
+        _mp.replacement_power = _pms_pwr;
+        _mp.exported_speed = _pms_spd;
+        _mp.replacement_speed = _pms_spd;
+        _mp.exported_combat_rating = _pms_cr;
+        _mp.replacement_combat_rating = _pms_cr;
+        _mp.replacement_chassis_id = _pms_cid;
+        _mp.exported_grade = _pms_grd;
+        _mp.exported_quality_grade = _pms_grd;
+        _mp.quality_grade = _pms_grd;
+        _mp.exported_alloy_id = _pms_aid;
+        _mp.alloy_id = _pms_aid;
+        _mp.exported_weapons = _pms_wpn;
+        _mp.weapons = _pms_wpn;
+        _mp.exported_part_composition = _pms_pc;
+        _mp.part_composition = _pms_pc;
+        _mp.is_player_custom = true;
+        _mp.weapon_overlay_primary = string(variable_struct_get(_pm_src, "weapon_overlay_primary") ?? "");
+        _mp.weapon_overlay_secondary = string(variable_struct_get(_pm_src, "weapon_overlay_secondary") ?? "");
+        var _pms_acc = variable_struct_get(_pm_src, "alloy_accent_idx");
+        var _pms_cr_i = variable_struct_get(_pm_src, "tier_crest_idx");
+        _mp.alloy_accent_idx = is_numeric(_pms_acc) ? _pms_acc : scr_resolve_alloy_accent_index(_pms_aid);
+        _mp.tier_crest_idx = is_numeric(_pms_cr_i) ? _pms_cr_i : scr_resolve_quality_crest_index(_pms_grd);
+    }
+
     if (instance_exists(obj_GameManager)) {
         obj_GameManager.add_funds(_mp.licensing_bounty);
     }
@@ -2606,12 +2670,12 @@ get_incumbent_specs = function(_faction_id) {
         var _mpc_ad = variable_struct_get(mass_production_contracts, _faction_id);
         if (is_struct(_mpc_ad) && (variable_struct_get(_mpc_ad, "replaced") == true)) {
             var _ad_name = string(variable_struct_get(_mpc_ad, "replacement_name") ?? _base.name);
-            var _ad_bp = string(variable_struct_get(_mpc_ad, "replacement_blueprint_id") ?? _base.id);
-            var _ad_arm = variable_struct_get(_mpc_ad, "exported_armor") ?? _base.armor;
-            var _ad_pwr = variable_struct_get(_mpc_ad, "exported_power") ?? _base.power;
-            var _ad_spd = variable_struct_get(_mpc_ad, "exported_speed") ?? _base.speed;
-            var _ad_cr = variable_struct_get(_mpc_ad, "exported_combat_rating") ?? _base.combat_rating;
-            var _ad_spr = variable_struct_get(_mpc_ad, "exported_sprite_asset") ?? -1;
+            var _ad_bp = string(variable_struct_get(_mpc_ad, "replacement_chassis_id") ?? (variable_struct_get(_mpc_ad, "replacement_blueprint_id") ?? _base.id));
+            var _ad_arm = variable_struct_get(_mpc_ad, "exported_armor") ?? (variable_struct_get(_mpc_ad, "replacement_armor") ?? _base.armor);
+            var _ad_pwr = variable_struct_get(_mpc_ad, "exported_power") ?? (variable_struct_get(_mpc_ad, "replacement_power") ?? _base.power);
+            var _ad_spd = variable_struct_get(_mpc_ad, "exported_speed") ?? (variable_struct_get(_mpc_ad, "replacement_speed") ?? _base.speed);
+            var _ad_cr = variable_struct_get(_mpc_ad, "exported_combat_rating") ?? (variable_struct_get(_mpc_ad, "replacement_combat_rating") ?? _base.combat_rating);
+            var _ad_spr = variable_struct_get(_mpc_ad, "exported_sprite_asset") ?? (variable_struct_get(_mpc_ad, "replacement_sprite_asset") ?? (variable_struct_get(_mpc_ad, "sprite_asset") ?? -1));
             var _ad_col = variable_struct_get(_mpc_ad, "exported_livery_col") ?? scr_faction_get_livery_color(_faction_id);
             var _ad_aid = string(variable_struct_get(_mpc_ad, "exported_alloy_id") ?? (variable_struct_get(_mpc_ad, "alloy_id") ?? ""));
             var _ad_qg  = string(variable_struct_get(_mpc_ad, "exported_quality_grade") ?? (variable_struct_get(_mpc_ad, "exported_grade") ?? ""));
@@ -3204,12 +3268,19 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     _mp.weapon_overlay_secondary = _exp_wov_s;
     _mp.alloy_accent_idx = is_numeric(_exp_acc_raw) ? _exp_acc_raw : scr_resolve_alloy_accent_index(_alloy_id);
     _mp.tier_crest_idx = is_numeric(_exp_cr_raw) ? _exp_cr_raw : scr_resolve_quality_crest_index(_mp.exported_grade);
-    _mp.exported_sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
+    _mp.sprite_asset = variable_struct_get(_mech, "sprite_asset") ?? -1;
+    _mp.exported_sprite_asset = _mp.sprite_asset;
+    _mp.replacement_sprite_asset = _mp.sprite_asset;
     _mp.exported_livery_col = _fac_livery;
     _mp.exported_armor = variable_struct_get(_mech, "armor_rating") ?? 700;
+    _mp.replacement_armor = _mp.exported_armor;
     _mp.exported_power = variable_struct_get(_mech, "power_output") ?? (variable_struct_get(_mech, "net_power") ?? 14);
+    _mp.replacement_power = _mp.exported_power;
     _mp.exported_speed = variable_struct_get(_mech, "speed") ?? (variable_struct_get(_mech, "boost_speed") ?? 65);
+    _mp.replacement_speed = _mp.exported_speed;
     _mp.exported_combat_rating = variable_struct_get(_mech, "combat_rating") ?? 500;
+    _mp.replacement_combat_rating = _mp.exported_combat_rating;
+    _mp.replacement_chassis_id = string(variable_struct_get(_mech, "chassis_id") ?? (variable_struct_get(_mech, "mech_type") ?? _mp.replacement_blueprint_id));
     _mp.combat_bonus = max(_is_upgrade ? _mp.combat_bonus + 4 : 18, floor(_comp_score / 5));
     _mp.adoption_stage = "TOOLING";
     _mp.tooling_turns_remaining = 2;
@@ -3882,7 +3953,8 @@ get_faction_patrol_squad = function(_faction_id) {
     if (is_undefined(_chassis)) return [];
     var _spr = spr_ms_ironclad_idle;
     if (variable_struct_exists(mass_production_contracts, _faction_id)) {
-        _spr = variable_struct_get(variable_struct_get(mass_production_contracts, _faction_id), "sprite_asset") ?? _spr;
+        var _mp_p = variable_struct_get(mass_production_contracts, _faction_id);
+        _spr = variable_struct_get(_mp_p, "exported_sprite_asset") ?? (variable_struct_get(_mp_p, "replacement_sprite_asset") ?? (variable_struct_get(_mp_p, "sprite_asset") ?? _spr));
     }
     var _squad = [];
     for (var u = 0; u < 4; u++) {

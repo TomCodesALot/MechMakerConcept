@@ -7989,6 +7989,14 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist, _pref_unit = und
     battle_cinematic.def_reaction = (_def_target[$ "braced"] ?? false) ? "DEFEND" : "COUNTER";
     battle_cinematic.counter_weapon_override = undefined;
     var _play_sv_duel = should_play_srw_duel(_lead_u, _def_target, false);
+    if (!_play_sv_duel) {
+        for (var _svi = 0; _svi < array_length(_fp.plan); _svi++) {
+            if (should_play_srw_duel(_fp.plan[_svi].unit, _def_target, false)) {
+                _play_sv_duel = true;
+                break;
+            }
+        }
+    }
     if (cinematic_combat_enabled) {
         if (_play_sv_duel) {
             start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.PLAYER_PHASE, _atk_stack, _def_stk, _fp.plan);
@@ -8837,16 +8845,6 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         }
     }
 
-    // Trigger SRW-style Cut-In Flash strictly for Rival / Named Ace / Boss clashes (regular grunts stay portrait-free)
-    if (!_is_twin_exec && is_struct(_atk)) {
-        var _is_ace_atk = (variable_struct_get(_atk, "is_pilot_ace") ?? false) || (variable_struct_get(_atk, "is_custom_ace") ?? false) || ((_atk[$ "will"] ?? 100) >= 130) || ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0);
-        var _is_rival_atk = (variable_struct_get(_atk, "is_named_rival") ?? false) || (variable_struct_get(_atk, "is_nemesis") ?? false);
-        var _is_boss_atk = (variable_struct_get(_atk, "is_boss") ?? false);
-        if (_is_ace_atk || _is_rival_atk || _is_boss_atk) {
-            var _ci_tag = _is_boss_atk ? "BOSS ENGAGEMENT" : (_is_rival_atk ? "NEMESIS RIVAL" : "ACE CUT-IN");
-            trigger_srw_cutin(_atk, _ci_tag, "");
-        }
-    }
     if (!cinematic_combat_enabled) {
         if (_is_twin_exec && !is_undefined(_twin_wing) && !is_undefined(_twin_wpn)) {
             var _dist_nd = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
@@ -8895,7 +8893,24 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         battle_cinematic.counter_weapon_override = undefined;
         return;
     }
-    if (!should_play_srw_duel(_atk, _def, _is_twin_exec)) {
+    var _should_duel_sc = should_play_srw_duel(_atk, _def, _is_twin_exec);
+    if (!_should_duel_sc && is_array(_atk_plan_override)) {
+        for (var _dpi = 0; _dpi < array_length(_atk_plan_override); _dpi++) {
+            var _dpu = _atk_plan_override[_dpi].unit;
+            if (should_play_srw_duel(_dpu, _def, _is_twin_exec)) {
+                _should_duel_sc = true;
+                break;
+            }
+        }
+    } else if (!_should_duel_sc && is_array(_atk_stack_override)) {
+        for (var _dsi = 0; _dsi < array_length(_atk_stack_override); _dsi++) {
+            if (should_play_srw_duel(_atk_stack_override[_dsi], _def, _is_twin_exec)) {
+                _should_duel_sc = true;
+                break;
+            }
+        }
+    }
+    if (!_should_duel_sc) {
         if (is_array(_atk_stack_override) && array_length(_atk_stack_override) > 1) {
             var _dist_nd2 = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
             var _spawned_lead_nd2 = false;
@@ -8916,6 +8931,17 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         battle_cinematic.def_reaction = "COUNTER";
         battle_cinematic.counter_weapon_override = undefined;
         return;
+    }
+
+    // Trigger SRW-style Cut-In Flash strictly for Rival / Named Ace / Boss clashes (regular grunts stay portrait-free)
+    if (!_is_twin_exec && is_struct(_atk)) {
+        var _is_ace_atk = (variable_struct_get(_atk, "is_pilot_ace") ?? false) || (variable_struct_get(_atk, "is_custom_ace") ?? false) || ((_atk[$ "will"] ?? 100) >= 130) || ((_atk[$ "ace_overdrive_turns"] ?? 0) > 0);
+        var _is_rival_atk = (variable_struct_get(_atk, "is_named_rival") ?? false) || (variable_struct_get(_atk, "is_nemesis") ?? false);
+        var _is_boss_atk = (variable_struct_get(_atk, "is_boss") ?? false);
+        if (_is_ace_atk || _is_rival_atk || _is_boss_atk) {
+            var _ci_tag = _is_boss_atk ? "BOSS ENGAGEMENT" : (_is_rival_atk ? "NEMESIS RIVAL" : "ACE CUT-IN");
+            trigger_srw_cutin(_atk, _ci_tag, "");
+        }
     }
 
     var _dist = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);

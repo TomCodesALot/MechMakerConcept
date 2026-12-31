@@ -1686,7 +1686,7 @@ if (state == COMBAT_STATE.VICTORY_AAR && !victory_trauma_checked) {
 }
 
 // Combat Audio & Settings Shortcuts
-if (!battle_forecast.active && state != COMBAT_STATE.BATTLE_FORECAST && keyboard_check_pressed(ord("C"))) {
+if (!_step_modal_open && !battle_forecast.active && state != COMBAT_STATE.BATTLE_FORECAST && keyboard_check_pressed(ord("C"))) {
     toggle_duel_animations();
 }
 

@@ -4294,8 +4294,6 @@ end_turn = function() {
 
     // Goal D: 4 Campaign Victory Paths Evaluation
     evaluate_campaign_victory();
-    // Module 5: Automatic background turn autosave
-    scr_save_game("pmc_autosave.json", true);
 
     // Goal E: Corporate Espionage, Shadow Raids & Nemesis Ace Retaliation
     if (instance_exists(obj_NemesisManager)) {
@@ -4316,7 +4314,7 @@ end_turn = function() {
         }
         if (string_pos("RIVAL", _bu) > 0 || string_pos("CORP", _bu) > 0 || string_pos("ESPIONAGE", _bu) > 0 || string_pos("SCANDAL", _bu) > 0 || string_pos("EMBARGO", _bu) > 0 || string_pos("BLACK MARKET", _bu) > 0 || string_pos("TAKEOVER", _bu) > 0 || string_pos("UNDERCUT", _bu) > 0 || string_pos("SCARCITY", _bu) > 0 || string_pos("ARMS REPLICATION", _bu) > 0 || string_pos("TIMELINE", _bu) > 0 || string_pos("NEW CONTACT", _bu) > 0 || string_pos("RED CRYPT", _bu) > 0 || string_pos("SABOTAGE", _bu) > 0) {
             array_push(_brief_rivals, _bev);
-        } else if (string_pos("MINING", _bu) > 0 || string_pos("WAR SHIFT", _bu) > 0 || string_pos("GARRISON", _bu) > 0 || string_pos("CONSCRIPTION", _bu) > 0 || string_pos("CAPITULATION", _bu) > 0 || string_pos("DOMINION", _bu) > 0 || string_pos("TERRITORY", _bu) > 0 || string_pos("SECTOR", _bu) > 0 || string_pos("COUNTER-OFFENSIVE", _bu) > 0 || string_pos("SMUGGLER", _bu) > 0 || string_pos("PIRATE", _bu) > 0 || string_pos("HOSTILE ORBIT", _bu) > 0 || string_pos("BLOCKADE", _bu) > 0 || string_pos("COUNTER-HEGEMONY", _bu) > 0 || string_pos("DUAL-THEATER", _bu) > 0 || string_pos("RED ALERT", _bu) > 0 || string_pos("WAR CASUALTY", _bu) > 0 || string_pos("ROLLOUT", _bu) > 0) {
+        } else if (string_pos("MINING", _bu) > 0 || string_pos("WAR SHIFT", _bu) > 0 || string_pos("GARRISON", _bu) > 0 || string_pos("CONSCRIPTION", _bu) > 0 || string_pos("CAPITULATION", _bu) > 0 || string_pos("DOMINION", _bu) > 0 || string_pos("TERRITORY", _bu) > 0 || string_pos("SECTOR", _bu) > 0 || string_pos("COUNTER-OFFENSIVE", _bu) > 0 || string_pos("SMUGGLER", _bu) > 0 || string_pos("PIRATE", _bu) > 0 || string_pos("HOSTILE ORBIT", _bu) > 0 || string_pos("BLOCKADE", _bu) > 0 || string_pos("COUNTER-HEGEMONY", _bu) > 0 || string_pos("DUAL-THEATER", _bu) > 0 || string_pos("RED ALERT", _bu) > 0 || string_pos("WAR CASUALTY", _bu) > 0 || string_pos("DOCTRINE ROLLOUT", _bu) > 0 || string_pos("FRONTLINE ROLLOUT", _bu) > 0) {
             array_push(_brief_war, _bev);
         } else {
             array_push(_brief_foundry, _bev);
@@ -4333,6 +4331,8 @@ end_turn = function() {
         rival_corp_moves: _brief_rivals,
         alerts: _brief_alerts
     };
+    // Module 5: Automatic background turn autosave (after espionage & Daily Executive Brief finalization)
+    scr_save_game("pmc_autosave.json", true);
 
     // Compact End-of-Turn Digest: collapse routine '* ' lines if > 2 while keeping urgent '! '/'* ' alerts standalone
     var _urgent_ev = [];

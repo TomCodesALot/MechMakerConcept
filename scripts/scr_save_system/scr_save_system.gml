@@ -115,7 +115,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 player_rd_freeze_turns: (variable_instance_exists(obj_GameManager, "player_rd_freeze_turns") ? obj_GameManager.player_rd_freeze_turns : 0),
                 player_market_edge_vs: (variable_instance_exists(obj_GameManager, "player_market_edge_vs") ? obj_GameManager.player_market_edge_vs : {}),
                 player_contract_undercut_turns: (variable_instance_exists(obj_GameManager, "player_contract_undercut_turns") ? obj_GameManager.player_contract_undercut_turns : 0),
-                resource_scarcity_surcharges: (variable_instance_exists(obj_GameManager, "resource_scarcity_surcharges") ? obj_GameManager.resource_scarcity_surcharges : { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 })
+                resource_scarcity_surcharges: (variable_instance_exists(obj_GameManager, "resource_scarcity_surcharges") ? obj_GameManager.resource_scarcity_surcharges : { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 }),
+                daily_executive_brief: (variable_instance_exists(obj_GameManager, "daily_executive_brief") ? obj_GameManager.daily_executive_brief : undefined)
             };
         }
 
@@ -646,6 +647,11 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             } else {
                 obj_GameManager.show_campaign_victory_modal = false;
             }
+            if (variable_struct_exists(_gs, "daily_executive_brief") && is_struct(_gs.daily_executive_brief)) {
+                obj_GameManager.daily_executive_brief = _gs.daily_executive_brief;
+            } else {
+                obj_GameManager.daily_executive_brief = undefined;
+            }
             if (variable_struct_exists(_gs, "rival_corporations") && is_struct(_gs.rival_corporations)) {
                 obj_GameManager.rival_corporations = _gs.rival_corporations;
             } else if (variable_instance_exists(obj_GameManager, "reset_rival_corporations_baseline")) {
@@ -964,6 +970,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             obj_HQTerminal.alloy_rename_active = false;
             obj_HQTerminal.crucible_repeat_queue = 0;
             obj_HQTerminal.trial_picker_mech_idx = -1;
+            obj_HQTerminal.show_turn_briefing_modal = false;
             if (variable_instance_exists(obj_HQTerminal, "trial_showcase") && is_struct(obj_HQTerminal.trial_showcase)) {
                 obj_HQTerminal.trial_showcase.active = false;
             }
