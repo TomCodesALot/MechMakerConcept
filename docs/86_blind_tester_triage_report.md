@@ -4,7 +4,9 @@
 
 ## Primary Stress-Test Focus (User-Requested)
 1. **Forge, Alloy Crucible & Economy Exploits:** Infinite ore/credit loops, Purge/Re-cook/Repeat-Cook exploits, War Bonds & Collapse Shorts abuse, Blueprint Licensing & Royalty loopholes, Mining Extraction double-dips, and Fabrication Bay cap bypasses.
-2. **General Live Playtest Checks:** Runtime Code Errors, UI overlaps/clipping, ESC/modal click-throughs, and visual/animation glitches.
+2. **General Headless/Static/Sim Playtest Checks:** Runtime/QA regressions, UI overlaps/clipping (`sim_ui_layout_audit.py --strict`), ESC/modal click-throughs, Save/Load state leaks, and sprite/socket audits (live Proton `Runner.exe` playtests are handled interactively on the workbench).
+
+> **Triage Status (`2026-12-31 18:52 ET`):** All 14 findings below from runs `aba6f6af` & `0034baf5` have been `/grill-me` reviewed and queued into `docs/73_autonomous_polish_backlog.md` as **`A-211` (P1)**, **`A-212` (P1)**, **`A-213` (P1)**, and **`A-214` (P2)** (`colossus` Wave 5 sockets already cleared in `A-207`). Future `:50` runs: do NOT re-log these 14 triaged items; append only **newly discovered** issues below.
 
 ---
 
