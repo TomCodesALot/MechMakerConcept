@@ -84,6 +84,11 @@ function scr_research_get_system() {
             }
         }
         _sys.active_category = scr_research_normalize_ui_tab(variable_struct_get(_sys, "active_category") ?? "ARMAMENTS");
+        var _rdb = scr_research_get_tech_db();
+        var _sel_t = string(variable_struct_get(_sys, "selected_tech_id") ?? "");
+        if (_sel_t == "" || !variable_struct_exists(_rdb, _sel_t)) {
+            _sys.selected_tech_id = "tech_arm_ripper_claw";
+        }
     }
     return _sys;
 }

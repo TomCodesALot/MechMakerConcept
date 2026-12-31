@@ -110,7 +110,7 @@ def test_game_over_persistence_and_resets():
 
     # Persistence + safe load fallback defaults
     assert "flagship_captured_game_over" in save_code, "flagship_captured_game_over missing from scr_save_system.gml"
-    load_fn = slice_between(save_code, "function scr_load_game(", "function scr_get_save_slot_info(", span=25000)
+    load_fn = slice_between(save_code, "function scr_load_game(", "function scr_save_get_slot_meta(", span=60000)
     for req in [
         'if (!variable_struct_exists(obj_GameManager.flagship, "under_siege")) obj_GameManager.flagship.under_siege = false;',
         'if (!variable_struct_exists(obj_GameManager.flagship, "siege_attacker")) obj_GameManager.flagship.siege_attacker = "";',

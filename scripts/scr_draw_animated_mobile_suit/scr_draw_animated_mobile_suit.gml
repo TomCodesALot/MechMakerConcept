@@ -110,8 +110,15 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     var _ex_off = 20;
     var _ey_off = -88;
 
+    // Exotic Alloy SD Chassis (evaluated before generic lineage/mech_type prefixes so spr_ms_alloy_* is never shadowed)
+    if (string_pos("alloy_adamantine", _sid) > 0 || string_pos("alloy_chobham", _sid) > 0 || string_pos("alloy_actinide", _sid) > 0) {
+        _mx_off = 52; _my_off = -68; _ex_off = 18; _ey_off = -74;
+    } else if (string_pos("alloy_hyperion", _sid) > 0 || string_pos("alloy_solar", _sid) > 0 || string_pos("alloy_tachyon", _sid) > 0) {
+        _mx_off = 50; _my_off = -74; _ex_off = 16; _ey_off = -78;
+    } else if (string_pos("alloy_lunar", _sid) > 0 || string_pos("alloy_damascus", _sid) > 0) {
+        _mx_off = 51; _my_off = -72; _ex_off = 18; _ey_off = -76;
     // Era-0 Conventional Vehicles (measured directly on 160x160 sprites relative to origin 80,145)
-    if (string_pos("terran_mammoth", _sid) > 0 || string_pos("mammoth", _sid) > 0) {
+    } else if (string_pos("terran_mammoth", _sid) > 0 || string_pos("mammoth", _sid) > 0) {
         _mx_off = 65; _my_off = -63; _ex_off = 8; _ey_off = -79;
     } else if (string_pos("terran_skyhammer", _sid) > 0 || string_pos("skyhammer", _sid) > 0) {
         _mx_off = 64; _my_off = -19; _ex_off = 42; _ey_off = -30;
@@ -195,12 +202,6 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 54; _my_off = -70; _ex_off = 8; _ey_off = -73;
     } else if (string_pos("takahashi", _sid) > 0) {
         _mx_off = 56; _my_off = -71; _ex_off = 30; _ey_off = -71;
-    } else if (string_pos("alloy_adamantine", _sid) > 0 || string_pos("alloy_chobham", _sid) > 0 || string_pos("alloy_actinide", _sid) > 0) {
-        _mx_off = 52; _my_off = -68; _ex_off = 18; _ey_off = -74;
-    } else if (string_pos("alloy_hyperion", _sid) > 0 || string_pos("alloy_solar", _sid) > 0 || string_pos("alloy_tachyon", _sid) > 0) {
-        _mx_off = 50; _my_off = -74; _ex_off = 16; _ey_off = -78;
-    } else if (string_pos("alloy_lunar", _sid) > 0 || string_pos("alloy_damascus", _sid) > 0) {
-        _mx_off = 51; _my_off = -72; _ex_off = 18; _ey_off = -76;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {
@@ -432,6 +433,7 @@ function scr_resolve_refit_weapon_part(_wid) {
     if (_w == "wp_tachyon_lance" || _w == "wp_tachyon_05") {
         return { id: _w, name: "Tachyon Beam Cannon", slot: "weapons", armor: 90, mass: 10, power_draw: 12, damage: 365, bonus: "Mega Particle", cost_cr: 32000 };
     }
+    if (_w == "wp_beam_lance")          return { id: "wp_beam_lance",          name: "Plasma Beam Lance",     slot: "weapons", armor: 95,  mass: 11, power_draw: 9,  damage: 260, bonus: "Focused Beam",      cost_cr: 24000 };
     if (_w == "wp_singularity_funnels") return { id: "wp_singularity_funnels", name: "Singularity Funnels",   slot: "weapons", armor: 110, mass: 8,  power_draw: 14, damage: 420, bonus: "Remote Bit Pods",   cost_cr: 52000 };
     if (_w == "wp_nova_obliterator")    return { id: "wp_nova_obliterator",    name: "Nova Obliterator",      slot: "weapons", armor: 140, mass: 16, power_draw: 16, damage: 495, bonus: "Era-5 Singularity", cost_cr: 64000 };
     return undefined;
@@ -450,9 +452,9 @@ function scr_resolve_refit_melee_trial_bonus(_mel_id) {
     return 0;
 }
 
-/// @function scr_resolve_combat_weapon_entry(_wid, _cw_fallback)
+/// @function scr_resolve_combat_weapon_entry(_wid, _cw_fallback, _slot_role)
 /// @description Maps weapon ID (or fallback part_composition.weapon struct) to a live combat weapon struct.
-function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined) {
+function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined, _slot_role = "AUTO") {
     var _w = string(_wid);
     if (_w == "wp_starter_mg_90")       return { name: "90mm Machine Gun",       short_name: "90mm MG",      proj_type: "ROTARY_VULCAN",  dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 84 };
     if (_w == "wp_kinetic_rifle")       return { name: "120mm Battle Rifle",     short_name: "120mm Rifle",  proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 86 };
@@ -475,7 +477,12 @@ function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined) {
     if (_w == "wp_heavy_axe")           return { name: "Alloy Thermal Cleaver",  short_name: "Heavy Axe",    proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 122, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
     if (_w == "wp_beam_saber")          return { name: "Beam Saber",             short_name: "Beam Saber",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 94 };
     if (_w == "wp_ripper_claw")         return { name: "Pneumatic Ripper Claws", short_name: "Ripper Claw",  proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 148, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 95 };
-    if (_w == "wp_beam_lance")          return { name: "Thermal Beam Lance",     short_name: "Beam Lance",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 162, range_min: 1, range_max: 2, ap_cost: 2, heat: 15, heat_cost: 15, accuracy: 95 };
+    if (_w == "wp_beam_lance") {
+        if (_slot_role == "PRIMARY" || (_slot_role == "AUTO" && is_struct(_cw_fallback))) {
+            return { name: "Plasma Beam Lance", short_name: "Beam Lance", proj_type: "BEAM_PULSE", dmg_type: "ENERGY", type: "ENERGY", anim_state: "fire_beam", damage: 155, range_min: 1, range_max: 4, ap_cost: 2, heat: 16, heat_cost: 16, accuracy: 93 };
+        }
+        return { name: "Thermal Beam Lance", short_name: "Beam Lance", proj_type: "MELEE", dmg_type: "ENERGY_MELEE", type: "MELEE", anim_state: "melee", damage: 162, range_min: 1, range_max: 2, ap_cost: 2, heat: 15, heat_cost: 15, accuracy: 95 };
+    }
     if (string_copy(string_lower(_w), 1, 4) == "sld_") return undefined;
     if (is_struct(_cw_fallback)) {
         var _cw_name = string(variable_struct_get(_cw_fallback, "name") ?? "Custom Ace Cannon");
@@ -497,13 +504,13 @@ function scr_resolve_combat_weapons_list(_raw_wpns, _cw_part = undefined, _ensur
             if (is_struct(_w)) {
                 array_push(_out, _w);
             } else if (is_string(_w)) {
-                var _rw = scr_resolve_combat_weapon_entry(_w, (_i == 0) ? _cw_part : undefined);
+                var _rw = scr_resolve_combat_weapon_entry(_w, (_i == 0) ? _cw_part : undefined, (_i == 0) ? "PRIMARY" : "MELEE");
                 if (is_struct(_rw)) array_push(_out, _rw);
             }
         }
     }
     if (array_length(_out) == 0 && is_struct(_cw_part)) {
-        var _fb = scr_resolve_combat_weapon_entry(variable_struct_get(_cw_part, "id") ?? "", _cw_part);
+        var _fb = scr_resolve_combat_weapon_entry(variable_struct_get(_cw_part, "id") ?? "", _cw_part, "PRIMARY");
         if (is_struct(_fb)) array_push(_out, _fb);
     }
     if (_ensure_melee && array_length(_out) > 0) {
@@ -726,7 +733,7 @@ function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
         } else {
             _res_spr = _pick_sd(_slug, ["mk1_ripper_claw", "breacher"]);
         }
-    } else if (string_pos("lance", _mel) > 0 || _mel == "wp_beam_lance") {
+    } else if (string_pos("lance", _mel) > 0 || _mel == "wp_beam_lance" || _prim == "wp_beam_lance" || string_pos("beam_lance", _prim) > 0) {
         _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk2_beam_lancer", "mk4_sovereign"] : ["mk2_beam_lancer", "mk3_tactical_ace"]);
         if (_res_spr == -1 && sprite_exists(spr_ms_colossus_mk2_beam_lancer)) _res_spr = spr_ms_colossus_mk2_beam_lancer;
     } else if (string_pos("shotgun", _prim) > 0 || string_pos("breacher", _prim) > 0) {

@@ -438,34 +438,61 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_GameManager.recompute_fab_bays_used();
             }
             if (is_struct(obj_GameManager.research_system)) {
-                obj_GameManager.research_system.max_slots = 1;
-                if (!variable_struct_exists(obj_GameManager.research_system, "active_slots") || !is_array(obj_GameManager.research_system.active_slots) || array_length(obj_GameManager.research_system.active_slots) == 0) {
-                    obj_GameManager.research_system.active_slots = [{ tech_id: undefined, progress: 0, total_turns: 0 }];
-                } else if (array_length(obj_GameManager.research_system.active_slots) > 1) {
-                    var _kept_s = obj_GameManager.research_system.active_slots[0];
-                    for (var _rsi = 0; _rsi < array_length(obj_GameManager.research_system.active_slots); _rsi++) {
-                        var _rs_it = obj_GameManager.research_system.active_slots[_rsi];
-                        if (is_struct(_rs_it) && !is_undefined(_rs_it.tech_id) && _rs_it.tech_id != "") {
-                            _kept_s = _rs_it;
-                            break;
+                var _rs = obj_GameManager.research_system;
+                var _rdb = scr_research_get_tech_db();
+                _rs.max_slots = 1;
+                if (!variable_struct_exists(_rs, "slots") || !is_array(_rs.slots) || array_length(_rs.slots) == 0) {
+                    _rs.slots = [{ id: 0, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 }];
+                } else {
+                    var _kept_s = _rs.slots[0];
+                    for (var _rsi = 0; _rsi < array_length(_rs.slots); _rsi++) {
+                        var _rs_it = _rs.slots[_rsi];
+                        if (is_struct(_rs_it) && (variable_struct_get(_rs_it, "status") ?? "") == "RESEARCHING") {
+                            var _rs_tid = string(variable_struct_get(_rs_it, "tech_id") ?? "");
+                            if (_rs_tid != "" && variable_struct_exists(_rdb, _rs_tid)) {
+                                _kept_s = _rs_it;
+                                break;
+                            }
                         }
                     }
-                    obj_GameManager.research_system.active_slots = [_kept_s];
+                    if (!is_struct(_kept_s)) {
+                        _kept_s = { id: 0, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 };
+                    } else {
+                        var _ktid = string(variable_struct_get(_kept_s, "tech_id") ?? "");
+                        var _kst = string(variable_struct_get(_kept_s, "status") ?? "EMPTY");
+                        if (_kst == "RESEARCHING" && (_ktid == "" || !variable_struct_exists(_rdb, _ktid))) {
+                            _kst = "EMPTY";
+                            _ktid = "";
+                        }
+                        _kept_s = {
+                            id: 0,
+                            status: _kst,
+                            tech_id: _ktid,
+                            progress_turns: (_kst == "RESEARCHING") ? (variable_struct_get(_kept_s, "progress_turns") ?? 0) : 0,
+                            total_turns: (_kst == "RESEARCHING") ? max(1, (variable_struct_get(_kept_s, "total_turns") ?? 2)) : 0,
+                            alloy_id: string(variable_struct_get(_kept_s, "alloy_id") ?? ""),
+                            alloy_cost: variable_struct_get(_kept_s, "alloy_cost") ?? 0
+                        };
+                    }
+                    _rs.slots = [_kept_s];
                 }
-                if (variable_struct_exists(obj_GameManager.research_system, "selected_category")) {
-                    obj_GameManager.research_system.selected_category = scr_research_normalize_ui_tab(obj_GameManager.research_system.selected_category);
-                } else {
-                    obj_GameManager.research_system.selected_category = "ARMAMENTS";
+                var _raw_cat = variable_struct_exists(_rs, "active_category")
+                    ? _rs.active_category
+                    : (variable_struct_exists(_rs, "selected_category") ? _rs.selected_category : "ARMAMENTS");
+                _rs.active_category = scr_research_normalize_ui_tab(_raw_cat);
+                var _sel_tid = string(variable_struct_get(_rs, "selected_tech_id") ?? "");
+                if (_sel_tid == "" || !variable_struct_exists(_rdb, _sel_tid)) {
+                    _rs.selected_tech_id = "tech_arm_ripper_claw";
                 }
-                if (!variable_struct_exists(obj_GameManager.research_system, "unlocked_techs") || !is_struct(obj_GameManager.research_system.unlocked_techs)) {
-                    obj_GameManager.research_system.unlocked_techs = {};
+                if (!variable_struct_exists(_rs, "dossier_tech_id") || !is_string(_rs.dossier_tech_id)) _rs.dossier_tech_id = "";
+                if (!variable_struct_exists(_rs, "unlocked_techs") || !is_struct(_rs.unlocked_techs)) _rs.unlocked_techs = {};
+                if (!variable_struct_exists(_rs, "abandoned_techs") || !is_struct(_rs.abandoned_techs)) _rs.abandoned_techs = {};
+                if (!variable_struct_exists(_rs, "eureka_boosts") || !is_struct(_rs.eureka_boosts)) _rs.eureka_boosts = {};
+                if (!variable_struct_exists(_rs, "total_techs_researched") || !is_numeric(_rs.total_techs_researched)) {
+                    _rs.total_techs_researched = array_length(variable_struct_get_names(_rs.unlocked_techs));
                 }
-                if (!variable_struct_exists(obj_GameManager.research_system, "abandoned_techs") || !is_struct(obj_GameManager.research_system.abandoned_techs)) {
-                    obj_GameManager.research_system.abandoned_techs = {};
-                }
-                if (!variable_struct_exists(obj_GameManager.research_system, "eureka_boosts") || !is_struct(obj_GameManager.research_system.eureka_boosts)) {
-                    obj_GameManager.research_system.eureka_boosts = {};
-                }
+                if (!variable_struct_exists(_rs, "scroll_x") || !is_numeric(_rs.scroll_x)) _rs.scroll_x = 0;
+                if (!variable_struct_exists(_rs, "scroll_y") || !is_numeric(_rs.scroll_y)) _rs.scroll_y = 0;
             }
             if (variable_struct_exists(_gs, "has_seen_syndicate_standdown")) obj_GameManager.has_seen_syndicate_standdown = _gs.has_seen_syndicate_standdown;
             if (variable_struct_exists(_gs, "has_completed_dossier")) obj_GameManager.has_completed_dossier = _gs.has_completed_dossier;

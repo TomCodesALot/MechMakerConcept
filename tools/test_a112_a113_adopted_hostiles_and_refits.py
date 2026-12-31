@@ -151,7 +151,8 @@ def main():
         assert req in sel_vis_blk, f"_sel_vis missing {req}"
 
     refit_idx = hq_d.index("var _rf_prim_ids =")
-    refit_blk = hq_d[refit_idx:refit_idx + 5000]
+    refit_end = hq_d.index("// 1-Click Submit Selected Fleet Mech", refit_idx)
+    refit_blk = hq_d[refit_idx:refit_end]
     assert "var _raw_pi = array_get_index(_rf_prim_ids, _sel_m.weapons[0]);" in refit_blk
     assert "var _raw_mi = array_get_index(_rf_mel_ids, _sel_m.weapons[1]);" in refit_blk
     assert "var _prim_custom = (_raw_pi < 0);" in refit_blk
