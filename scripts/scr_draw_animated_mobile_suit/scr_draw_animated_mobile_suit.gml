@@ -743,7 +743,9 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
     // 7b. Pass 1b: Alloy Silhouette Accents, Quality Tier Crests & Equipped Weapon Overlay
     var _ov_suit = is_struct(_suit_data) ? _suit_data : { alloy_id: _torso_alloy, is_player_custom: true };
     scr_draw_alloy_and_tier_overlays(_ov_suit, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _primary_color, 1.0, _is_back);
-    if (!_is_back && _state != "destroyed" && _state != "defeat" && _state != "hit" && _c_ov.primary_spr != -1) {
+    var _c_base_nm = sprite_exists(_base_spr) ? string_lower(sprite_get_name(_base_spr)) : "";
+    var _c_unarmed_sock = (string_pos("spr_ms_custom_", _c_base_nm) > 0);
+    if (!_is_back && _c_unarmed_sock && _state != "destroyed" && _state != "defeat" && _state != "hit" && _c_ov.primary_spr != -1) {
         var _c_pr_sub = _sub % max(1, sprite_get_number(_c_ov.primary_spr));
         draw_sprite_ext(_c_ov.primary_spr, _c_pr_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, 1.0);
     }
