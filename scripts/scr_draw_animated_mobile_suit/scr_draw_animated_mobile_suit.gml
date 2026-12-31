@@ -625,7 +625,8 @@ function scr_draw_modular_paperdoll_mech(_suit_data, _x, _y, _scale, _facing, _s
 
     // Soften alloy tint over neutral-grey B-024 cel plates so colors read vibrant and never murky
     var _armor_col = (_tint == c_white) ? c_white : merge_color(c_white, _tint, 0.72);
-    var _bob = sin(current_time * 0.0045) * 2.0 * _scale;
+    // Giant steel mecha stand rock-solid in idle -- ZERO squishy breathing bob!
+    var _bob = 0;
     var _body_ang = _draw_angle;
     var _body_ox = 0;
     var _body_oy = 0;
@@ -686,9 +687,14 @@ function scr_draw_modular_paperdoll_mech(_suit_data, _x, _y, _scale, _facing, _s
     // Layer 4: Legs & Pelvis (grounded at origin 80,145)
     draw_sprite_ext(_p_lg, 0, _bx, _by, _scale * _facing, _scale, _body_ang * 0.35, _armor_col, _u_alpha);
     // Layer 5: Torso / Core
-    draw_sprite_ext(_p_tr, 0, _bx, _by + _bob, _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
-    // Layer 6: Head
-    draw_sprite_ext(_p_hd, 0, _bx, _by + _bob, _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
+    draw_sprite_ext(_p_tr, 0, _bx, _by, _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
+    // Mechanical neck collar behind head so zero Rayman gap ever appears
+    draw_set_color(make_color_rgb(28, 24, 26));
+    draw_set_alpha(_u_alpha);
+    draw_rectangle(_bx - (6 * _scale), _by - (97 * _scale), _bx + (6 * _scale), _by - (86 * _scale), false);
+    draw_set_alpha(1.0);
+    // Layer 6: Head (seated +4px firmly into torso neck collar -- zero floating gap!)
+    draw_sprite_ext(_p_hd, 0, _bx, _by + (4 * _scale), _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
     // Layer 7: Equipped Weapon (Drawn ONLY on attack / armed preview -- GBA SRW Unarmed-Idle!)
     if (_show_wpn && _wpn_spr != -1 && sprite_exists(_wpn_spr)) {
         draw_sprite_ext(_wpn_spr, 0, _bx + _arm_ox, _by + _bob + _arm_oy, _scale * _facing, _scale, _body_ang + _arm_ang, c_white, _u_alpha);
