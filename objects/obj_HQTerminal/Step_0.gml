@@ -264,6 +264,10 @@ var _step_quench_blocked = (title_screen_active || intro_active
         || (variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
         || (variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid))
         || (variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense))))
+    || (variable_instance_exists(id, "show_title_load_modal") && show_title_load_modal)
+    || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active)
+    || (variable_instance_exists(id, "alloy_rename_active") && alloy_rename_active)
+    || (variable_instance_exists(id, "mech_name_edit_active") && mech_name_edit_active)
     || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference));
 if (!_step_quench_blocked) {
 if (quench_active) {
@@ -284,7 +288,6 @@ if (quench_active) {
         crucible_resolve_quench();
         exit;
     }
-}
 }
 
 // 5-Stage Fantasy Life Mech Assembly Minigame Step (Overhauled Skill Arcade Suite!)
@@ -512,6 +515,7 @@ if (weld_active && build_mg_stage < 5) {
 if (weld_active && build_mg_stage >= 5) {
     exit;
 }
+}
 
 // Prompt Operator to calibrate USN-X Hephaestus lineage after prologue
 if (!weld_active && !quench_active) {
@@ -709,12 +713,27 @@ if (keyboard_check_pressed(vk_escape)) {
         scr_audio_play_ui("cancel");
         _esc_handled = true;
     } else if (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active) {
-        if (trial_showcase.stage == 4 && instance_exists(obj_GameManager)) {
-            obj_GameManager.add_funds(trial_showcase.won_flyoff ? 25000 : 15000);
+        var _ts_vt = variable_struct_exists(trial_showcase, "verdict_timer") ? trial_showcase.verdict_timer : 12;
+        if (trial_showcase.stage == 4) {
+            if (_ts_vt >= 6) {
+                if (instance_exists(obj_GameManager)) {
+                    obj_GameManager.add_funds(trial_showcase.won_flyoff ? 25000 : 15000);
+                }
+                if (trial_showcase.won_flyoff) {
+                    show_toast("DECLINED CONTRACT -- KEPT " + string(trial_showcase.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(180, 210, 240));
+                } else {
+                    show_toast("TRIAL REJECTED -- +15,000 Cr TELEMETRY LOGGED. REFIT IN HANGAR & RETRY!", make_color_rgb(255, 175, 85));
+                }
+                trial_showcase.active = false;
+                scr_audio_play_ui("cancel");
+                scr_audio_play_location_bgm("hq");
+            }
+        } else {
+            trial_showcase.active = false;
+            scr_audio_play_ui("cancel");
+            scr_audio_play_location_bgm("hq");
+            show_toast("TRIAL CANCELLED -- RETURNED TO HANGAR.", c_orange);
         }
-        trial_showcase.active = false;
-        scr_audio_play_ui("cancel");
-        scr_audio_play_location_bgm("hq");
         _esc_handled = true;
     } else if (scr_research_get_system() != undefined && variable_struct_exists(scr_research_get_system(), "dossier_tech_id") && scr_research_get_system().dossier_tech_id != "") {
         scr_research_get_system().dossier_tech_id = "";
@@ -783,6 +802,8 @@ if (keyboard_check_pressed(vk_escape)) {
     } else if (!title_screen_active && !_evt_modal_open && !_poach_modal_open && !_ult_modal_open && !_w2_audit_open && !_w2_peace_open && !_w2_crisis_open && !_w2_raid_open && !_w2_sdef_open && !showing_victory_modal) {
         show_settings_modal = true;
         scr_audio_play_ui("click");
+        _esc_handled = true;
+    } else if (title_screen_active) {
         _esc_handled = true;
     } else {
         active_tutorial_modal = "";

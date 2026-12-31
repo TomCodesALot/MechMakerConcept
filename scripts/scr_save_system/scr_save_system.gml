@@ -914,6 +914,18 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_HQTerminal.showing_victory_modal = (obj_GameManager.pending_victory_modal && obj_GameManager.campaign_won && is_struct(obj_GameManager.campaign_victory_data));
             }
             obj_HQTerminal.hq_strike_modal_corp_id = "";
+            obj_HQTerminal.weld_active = false;
+            obj_HQTerminal.quench_active = false;
+            obj_HQTerminal.pending_unified_prototype = undefined;
+            obj_HQTerminal.build_mg_react_charging = false;
+            obj_HQTerminal.alloy_spec_modal = undefined;
+            obj_HQTerminal.pending_alloy_spec_modal = undefined;
+            obj_HQTerminal.alloy_rename_active = false;
+            obj_HQTerminal.crucible_repeat_queue = 0;
+            obj_HQTerminal.trial_picker_mech_idx = -1;
+            if (variable_instance_exists(obj_HQTerminal, "trial_showcase") && is_struct(obj_HQTerminal.trial_showcase)) {
+                obj_HQTerminal.trial_showcase.active = false;
+            }
         }
 
         if (instance_exists(obj_GameManager) && is_struct(variable_struct_get(_save_data, "game_state"))) {

@@ -15833,11 +15833,14 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         var _v_title = string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "-TIER]";
         draw_text_transformed(_vx + 14, _vy + 220, _v_title, min(0.80, 282 / max(1, string_width(_v_title))), 0.80, 0);
         draw_set_color(make_color_rgb(155, 225, 255));
-        draw_text_transformed(_vx + 14, _vy + 240, "ALLOY: " + string(_ts.alloy_name), min(0.70, 282 / max(1, string_width("ALLOY: " + string(_ts.alloy_name)))), 0.70, 0);
+        var _v_al_txt = "ALLOY: " + string(_ts.alloy_name);
+        draw_text_transformed(_vx + 14, _vy + 240, _v_al_txt, min(0.72, 282 / max(1, string_width(_v_al_txt))), 0.72, 0);
         draw_set_color(c_lime);
-        draw_text_transformed(_vx + 14, _vy + 258, "HULL: " + string(_ts.final_hull) + " | SPD: " + string(_ts.final_spd) + " | DMG: " + string(_ts.final_dmg), 0.66, 0.66, 0);
+        var _v_st_txt = "HULL: " + string(_ts.final_hull) + " | SPD: " + string(_ts.final_spd) + " | DMG: " + string(_ts.final_dmg);
+        draw_text_transformed(_vx + 14, _vy + 258, _v_st_txt, min(0.72, 282 / max(1, string_width(_v_st_txt))), 0.72, 0);
         draw_set_color(make_color_rgb(100, 240, 255));
-        draw_text_transformed(_vx + 14, _vy + 271, "PILOT: " + string(_ts.test_pilot_name) + " (+40 XP, +" + string(_ts.test_pilot_bonus) + " PTS)", min(0.62, 282 / max(1, string_width("PILOT: " + string(_ts.test_pilot_name) + " (+40 XP, +" + string(_ts.test_pilot_bonus) + " PTS)"))), 0.62, 0);
+        var _v_pl_txt = "PILOT: " + string(_ts.test_pilot_name) + " (+" + string(_ts.test_pilot_bonus) + " PTS)";
+        draw_text_transformed(_vx + 14, _vy + 271, _v_pl_txt, min(0.72, 282 / max(1, string_width(_v_pl_txt))), 0.72, 0);
 
         // Fixed top-left portrait bezel inside card (_vy + 286 .. 348)
         var _vp_x = _vx + 14; var _vp_y = _vy + 286; var _vp_s = 60;
@@ -15851,10 +15854,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         draw_rectangle(_vp_x, _vp_y, _vp_x + _vp_s, _vp_y + _vp_s, true);
 
         draw_set_color(_acc);
-        draw_text_transformed(_vx + 86, _vy + 282, string(_ts.observer_name), 0.72, 0.72, 0);
+        draw_text_transformed(_vx + 86, _vy + 284, string(_ts.observer_name), 0.72, 0.72, 0);
         var _vq = (_ts.final_score >= 90) ? _ft.verdict_s : ((_ts.final_score >= 78) ? _ft.verdict_a : _ft.verdict_b);
         draw_set_color(c_white);
-        draw_text_ext_transformed(_vx + 86, _vy + 300, "\"" + _vq + "\"", 20, 315, 0.66, 0.66, 0);
+        draw_text_ext_transformed(_vx + 86, _vy + 302, "\"" + _vq + "\"", 18, 295, 0.72, 0.72, 0);
 
         // Right Card: Head-to-Head Rival Fly-Off Scorecard + Doctrine Weights
         var _rx = _vx + 326;
@@ -15869,7 +15872,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         var _desig_prev = string(_ts.desig_prefix) + " \"" + string_upper(_ts.mech_name) + "\"";
         draw_set_color(make_color_rgb(125, 240, 195));
         var _doc_line = string(_ts.doctrine_tag) + ((_ts.pedigree_bonus > 0) ? (" | +" + string(_ts.pedigree_bonus) + " PEDIGREE") : "");
-        draw_text_transformed(_rx + 18, _vy + 30, _doc_line, min(0.68, (_rw - 36) / max(1, string_width(_doc_line))), 0.68, 0);
+        draw_text_transformed(_rx + 18, _vy + 30, _doc_line, min(0.72, (_rw - 36) / max(1, string_width(_doc_line))), 0.72, 0);
 
         var _cat_labels = ["1. BALLISTIC ARMOR TRIAL", "2. HIGH-SPEED VERNIER SPRINT", "3. DURABILITY & THERMAL STRESS", "4. AUTOMATED LIVE-FIRE COMBAT"];
         var _cat_scores = [_ts.score_armor, _ts.score_speed, _ts.score_durab, _ts.score_combat];
@@ -15932,20 +15935,21 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             var _v_win = "FLY-OFF VICTORY: " + string(_ts.final_score) + " vs " + string(_ts.rival_score) + " [" + _ts_role + "]";
             draw_text_transformed(_rx + 28, _vy + 262, _v_win, min(0.78, (_rw - 56) / max(1, string_width(_v_win))), 0.78, 0);
             draw_set_color(c_lime);
-            var _v_sch = "CONTRACT: " + _ts_sched + " | BAYS: " + string(_ts_fb.used) + "/" + string(_ts_fb.max) + " (Req " + string(_ts_bays) + ") | +" + string(_ts_up_cr) + " Cr";
-            draw_text_transformed(_rx + 28, _vy + 284, _v_sch, min(0.68, (_rw - 56) / max(1, string_width(_v_sch))), 0.68, 0);
-            draw_set_color(make_color_rgb(130, 220, 255));
-            var _v_lic = (_ts_react != "") ? _ts_react : ("SELL LICENSE (0 BAYS): +" + string(_ts_lic_cr) + " Cr | +" + string(_ts.open_royalty) + " Cr/Turn | 8T Exclusivity");
-            draw_text_transformed(_rx + 28, _vy + 306, _v_lic, min(0.66, (_rw - 56) / max(1, string_width(_v_lic))), 0.66, 0);
+            var _v_sch = "1. CONTRACT: " + _ts_sched + " | BAYS: " + string(_ts_fb.used) + "/" + string(_ts_fb.max) + " (Req " + string(_ts_bays) + ") | +" + string(_ts_up_cr) + " Cr";
+            draw_text_transformed(_rx + 28, _vy + 284, _v_sch, min(0.72, (_rw - 56) / max(1, string_width(_v_sch))), 0.72, 0);
             draw_set_color(make_color_rgb(255, 200, 120));
-            draw_text_transformed(_rx + 28, _vy + 324, "2. SELL BLUEPRINT LICENSE: +" + string(_ts_lic_cr) + " Cr lump sum + +" + string(_ts.open_royalty) + " Cr/T (0 Fab Bays)", 0.64, 0.64, 0);
+            var _v_lic_ln = "2. SELL BLUEPRINT LICENSE: +" + string(_ts_lic_cr) + " Cr | +" + string(_ts.open_royalty) + " Cr/T (0 Fab Bays, 8T Exclusivity)";
+            draw_text_transformed(_rx + 28, _vy + 304, _v_lic_ln, min(0.72, (_rw - 56) / max(1, string_width(_v_lic_ln))), 0.72, 0);
+            draw_set_color(make_color_rgb(130, 220, 255));
+            var _v_note_ln = (_ts_react != "") ? ("BOARD NOTE: " + _ts_react) : "3. KEEP PRIVATE [ESC]: +25,000 Cr Telemetry Bonus (No Exclusivity)";
+            draw_text_transformed(_rx + 28, _vy + 324, _v_note_ln, min(0.72, (_rw - 56) / max(1, string_width(_v_note_ln))), 0.72, 0);
         } else {
             draw_set_color(make_color_rgb(255, 110, 95));
             draw_text_transformed(_rx + 28, _vy + 268, "BID REJECTED -- TRAILED " + string(_ts.rival_name) + " (" + string(_ts.final_score) + " vs " + string(_ts.rival_score) + ")", 0.82, 0.82, 0);
             draw_set_color(make_color_rgb(235, 200, 185));
             draw_text_transformed(_rx + 28, _vy + 298, "Refit armor, thrusters, or weapons to match " + string(_ts.faction_name) + " doctrine & retry!", 0.72, 0.72, 0);
             draw_set_color(make_color_rgb(130, 225, 255));
-            draw_text_transformed(_rx + 28, _vy + 320, "You keep your prototype + receive +15,000 Cr Proving Grounds Telemetry.", 0.70, 0.70, 0);
+            draw_text_transformed(_rx + 28, _vy + 320, "You keep your prototype + receive +15,000 Cr Proving Grounds Telemetry.", 0.72, 0.72, 0);
         }
 
         // Angled Military Rubber-Stamp Seal Slam-In Animation (Pure GML)
