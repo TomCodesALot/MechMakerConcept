@@ -484,11 +484,17 @@ switch (state) {
         if (keyboard_check_pressed(ord("D"))) { stack_drawer_open = !stack_drawer_open; scr_audio_play_ui("click"); }
         if (keyboard_check_pressed(ord("S"))) { split_mode_active = !split_mode_active; scr_audio_play_ui("click"); add_log("[SPLIT MODE] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged.")); }
         if (keyboard_check_pressed(ord("R"))) { var _u_sel = units[selected_unit_idx]; if (_u_sel != undefined) reorganize_stack(_u_sel.grid_c, _u_sel.grid_r, _u_sel.team); }
+        if (keyboard_check_pressed(ord("Z"))) {
+            var _zu = units[selected_unit_idx];
+            if (_zu != undefined && !undo_unit_move(_zu)) {
+                scr_audio_play_ui("cancel");
+            }
+        }
         if (keyboard_check_pressed(ord("M"))) {
             var _mv_u = units[selected_unit_idx];
-            if ((_mv_u[$ "has_moved"] ?? false) || (_mv_u[$ "has_acted"] ?? false)) {
+            if (_mv_u.current_ap <= 0 || (_mv_u[$ "has_acted"] ?? false)) {
                 scr_audio_play_ui("cancel");
-                add_log("[MOVE EXPENDED] " + _mv_u.callsign + " has already moved or acted this turn!");
+                add_log("[NO AP LEFT] " + _mv_u.callsign + " has 0 AP or already acted! Press [Z] to Undo Move before attacking.");
             } else {
                 twin_attack_armed = false;
                 recalculate_moves();
@@ -642,10 +648,16 @@ switch (state) {
 
                     for (var mu = 0; mu < array_length(_moving_units); mu++) {
                         var _mu_u = _moving_units[mu];
+                        if ((_mu_u[$ "move_undo_c"] ?? -1) < 0) {
+                            _mu_u.move_undo_c = _mu_u.grid_c;
+                            _mu_u.move_undo_r = _mu_u.grid_r;
+                            _mu_u.move_undo_ap = _mu_u.current_ap;
+                        }
                         _mu_u.facing = iso_get_facing(_mu_u.grid_c, _mu_u.grid_r, hover_c, hover_r);
                         _mu_u.grid_c = hover_c;
                         _mu_u.grid_r = hover_r;
                         _mu_u.elev = grid_elev[hover_c][hover_r];
+                        _mu_u.current_ap = max(0, _mu_u.current_ap - max(1, _tile.cost));
                         _mu_u.has_moved = true;
                         _mu_u.spirit_accelerate = false;
                         _mu_u.anim_state = (_mu_u.mech_type == "hyena") ? "walk" : ((_mu_u.mech_type == "aether") ? "boost" : "idle");
@@ -1253,6 +1265,8 @@ switch (state) {
                             _u.max_en = (_u[$ "max_en"] ?? 180) + 30;
                             _u.en = _u.max_en;
                             _u.has_moved = false;
+                            _u.move_undo_c = -1;
+                            _u.move_undo_r = -1;
                             _u.has_acted = false;
                             trigger_srw_cutin(_u, "PHASE II // ARCHEO OVERDRIVE", "SANCTION PROTOCOL ESCALATED - DEPLOYING INTERCEPTOR DRONES!");
                             add_log("[BOSS PHASE II] Ouroboros Prime enters OVERDRIVE (+30 EN & +2 Archeo Drones)!");

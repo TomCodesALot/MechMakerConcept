@@ -364,28 +364,34 @@ if (_cur_u != undefined) {
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_txt_x, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
-    // SRW Action Economy Readiness Badges (MOVE / ACT)
+    // AP Movement Meter + [Z] UNDO MOVE Button (restored per live playtest!)
     var _ap_y = _stat_y + 8;
-    var _mv_ready = !(_cur_u[$ "has_moved"] ?? false) && !(_cur_u[$ "has_acted"] ?? false);
-    var _act_ready = !(_cur_u[$ "has_acted"] ?? false);
-    var _mv_pool = max(1, (_cur_u[$ "move_range"] ?? 5) + ((turn_number == 1) ? (_cur_u[$ "turn1_bonus_move"] ?? 0) : 0) - (_cur_u[$ "suppression_move_pen"] ?? 0) + ((_cur_u[$ "spirit_accelerate"] ?? false) ? 3 : 0));
-    draw_set_color(make_color_rgb(160, 195, 225));
-    draw_text_transformed(_ap_x, _ap_y, "MV:" + string(_mv_pool) + "  TURN READY:", 0.80, 0.80, 0);
-
+    var _mv_ready = (_cur_u.current_ap > 0) && !(_cur_u[$ "has_acted"] ?? false);
+    var _can_undo = ((_cur_u[$ "move_undo_c"] ?? -1) >= 0) && !(_cur_u[$ "has_acted"] ?? false);
+    draw_set_color(c_white);
+    draw_text_transformed(_ap_x, _ap_y, "AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap), 0.84, 0.84, 0);
+    if (_can_undo) {
+        var _ux0 = _ap_x + 76; var _uy0 = _ap_y - 1;
+        var _u_hov = point_in_rectangle(_mx, _my, _ux0, _uy0, _ux0 + 54, _uy0 + 16);
+        draw_set_color(_u_hov ? make_color_rgb(95, 65, 25) : make_color_rgb(45, 34, 18));
+        draw_rectangle(_ux0, _uy0, _ux0 + 54, _uy0 + 16, false);
+        draw_set_color(make_color_rgb(255, 200, 80));
+        draw_rectangle(_ux0, _uy0, _ux0 + 54, _uy0 + 16, true);
+        draw_text_transformed(_ux0 + 4, _uy0 + 2, "[Z]UNDO", 0.66, 0.66, 0);
+        if (_u_hov && mouse_check_button_pressed(mb_left)) {
+            undo_unit_move(_cur_u);
+        }
+    }
     var _bdg_y = _ap_y + 18;
-    draw_set_color(_mv_ready ? make_color_rgb(20, 70, 45) : make_color_rgb(28, 34, 42));
-    draw_rectangle(_ap_x, _bdg_y, _ap_x + 58, _bdg_y + 14, false);
-    draw_set_color(_mv_ready ? make_color_rgb(80, 245, 140) : make_color_rgb(80, 95, 110));
-    draw_rectangle(_ap_x, _bdg_y, _ap_x + 58, _bdg_y + 14, true);
-    draw_set_color(_mv_ready ? make_color_rgb(150, 255, 180) : make_color_rgb(115, 130, 145));
-    draw_text_transformed(_ap_x + 4, _bdg_y + 1, _mv_ready ? "MOVE" : "MOVED", 0.72, 0.72, 0);
-
-    draw_set_color(_act_ready ? make_color_rgb(20, 60, 82) : make_color_rgb(28, 34, 42));
-    draw_rectangle(_ap_x + 64, _bdg_y, _ap_x + 124, _bdg_y + 14, false);
-    draw_set_color(_act_ready ? make_color_rgb(90, 230, 255) : make_color_rgb(80, 95, 110));
-    draw_rectangle(_ap_x + 64, _bdg_y, _ap_x + 124, _bdg_y + 14, true);
-    draw_set_color(_act_ready ? make_color_rgb(175, 245, 255) : make_color_rgb(115, 130, 145));
-    draw_text_transformed(_ap_x + 68, _bdg_y + 1, _act_ready ? "ACT" : "ACTED", 0.72, 0.72, 0);
+    var _ap_pips = clamp(_cur_u.max_ap, 1, 10);
+    for (var _ap_i = 0; _ap_i < _ap_pips; _ap_i++) {
+        var _px = _ap_x + (_ap_i * 12);
+        var _filled = (_ap_i < _cur_u.current_ap);
+        draw_set_color(_filled ? make_color_rgb(80, 245, 140) : make_color_rgb(30, 40, 52));
+        draw_rectangle(_px, _bdg_y, _px + 9, _bdg_y + 12, false);
+        draw_set_color(_filled ? make_color_rgb(160, 255, 195) : make_color_rgb(65, 80, 95));
+        draw_rectangle(_px, _bdg_y, _px + 9, _bdg_y + 12, true);
+    }
 
     // Reactor EN Gauge
     var _en_x = _ap_x + 136;
@@ -799,7 +805,7 @@ if (_dr_x < _gw - 30) {
             draw_text_transformed(_card_x + 172, _card_y + 41, string(_hp_cur) + "/" + string(_hp_max), 0.70, 0.70, 0);
 
             // SRW Move / Act & EN Readiness Readout
-            var _su_mv_ok = !(_su[$ "has_moved"] ?? false) && !(_su[$ "has_acted"] ?? false);
+            var _su_mv_ok = (_su.current_ap > 0) && !(_su[$ "has_acted"] ?? false);
             var _su_ac_ok = !(_su[$ "has_acted"] ?? false);
             var _su_en_c = floor(_su[$ "en"] ?? 140);
             var _su_en_m = max(1, floor(_su[$ "max_en"] ?? 140));
@@ -948,7 +954,7 @@ for (var b = 0; b < _num_btns; b++) {
         } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) {
             if (variable_struct_exists(_cmd, "mode")) {
                 if (_cmd.mode == COMBAT_STATE.MOVE_MODE) {
-                    if (_cur_u != undefined && !(_cur_u[$ "has_moved"] ?? false) && !(_cur_u[$ "has_acted"] ?? false)) {
+                    if (_cur_u != undefined && _cur_u.current_ap > 0 && !(_cur_u[$ "has_acted"] ?? false)) {
                         recalculate_moves();
                         state = COMBAT_STATE.MOVE_MODE;
                         scr_audio_play_ui("click");

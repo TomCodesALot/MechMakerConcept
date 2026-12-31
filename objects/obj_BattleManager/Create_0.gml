@@ -5338,6 +5338,8 @@ advance_combat_turn_timers = function(_tick_all_ace = false) {
     for (var u = 0; u < array_length(units); u++) {
         var _u = units[u];
         _u.has_moved = false;
+        _u.move_undo_c = -1;
+        _u.move_undo_r = -1;
         _u.has_acted = false;
         _u.current_ap = _u.max_ap;
         _u.spirit_iron_wall = false;
@@ -5701,6 +5703,8 @@ trigger_ace_active_skill = function(_u, _target_override = undefined) {
         var _od_t = max(1, _params[$ "turns"] ?? 1);
         _u.ace_double_turn_ready = true;
         _u.has_moved = false;
+        _u.move_undo_c = -1;
+        _u.move_undo_r = -1;
         _u.has_acted = false;
         var _u_men_dt = _u[$ "max_en"] ?? 160;
         _u.en = min(_u_men_dt, (_u[$ "en"] ?? _u_men_dt) + 30);
@@ -6116,12 +6120,29 @@ get_terrain_move_cost = function(_u, _from_c, _from_r, _to_c, _to_r) {
     return 1;
 };
 
+undo_unit_move = function(_u) {
+    if (!is_struct(_u) || _u.is_destroyed) return false;
+    if ((_u[$ "has_acted"] ?? false) || (_u[$ "move_undo_c"] ?? -1) < 0) return false;
+    _u.grid_c = _u.move_undo_c;
+    _u.grid_r = _u.move_undo_r;
+    _u.elev = grid_elev[_u.grid_c][_u.grid_r];
+    _u.current_ap = _u[$ "move_undo_ap"] ?? _u.max_ap;
+    _u.has_moved = false;
+    _u.move_undo_c = -1;
+    _u.move_undo_r = -1;
+    recalculate_moves();
+    state = COMBAT_STATE.MOVE_MODE;
+    scr_audio_play_ui("cancel");
+    add_log("[UNDO MOVE] " + _u.callsign + " returned to (" + string(_u.grid_c) + ", " + string(_u.grid_r) + ") [AP " + string(_u.current_ap) + "/" + string(_u.max_ap) + "]");
+    return true;
+};
+
 recalculate_moves = function() {
     valid_move_tiles = [];
     if (selected_unit_idx < 0 || selected_unit_idx >= array_length(units)) return;
     var _sel = units[selected_unit_idx];
-    if ((_sel[$ "has_moved"] ?? false) || (_sel[$ "has_acted"] ?? false) || _sel.is_destroyed) return;
-    var _move_pool = _sel.components.legs.intact ? (_sel[$ "move_range"] ?? 5) : 1;
+    if (_sel.current_ap <= 0 || (_sel[$ "has_acted"] ?? false) || _sel.is_destroyed) return;
+    var _move_pool = _sel.components.legs.intact ? _sel.current_ap : 1;
     if (_sel.team == "ALLIED") {
         _move_pool += floor(scr_research_get_bonus("move_range"));
         if (variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "AEGIS_PHALANX") {
@@ -6131,7 +6152,7 @@ recalculate_moves = function() {
     if (_sel[$ "spirit_accelerate"] ?? false) {
         _move_pool += 3;
     }
-    if (turn_number == 1) {
+    if (turn_number == 1 && !(_sel[$ "has_moved"] ?? false)) {
         _move_pool += (_sel[$ "turn1_bonus_move"] ?? 0);
     }
     _move_pool -= (_sel[$ "suppression_move_pen"] ?? 0);
