@@ -5789,13 +5789,17 @@ get_terrain_move_cost = function(_u, _from_c, _from_r, _to_c, _to_r) {
     }
 
     if (map_definitions[current_map_id].theater == "SPACE" && _m_type != "aero" && !_sp_adapt) {
-        _base_cost += 1;
+        // Prologue tutorial skirmish never stalls the player in open space
+        var _is_prologue_skirmish = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "is_tutorial_pirate_battle") && obj_GameManager.is_tutorial_pirate_battle) || (current_map_id == 0);
+        if (!_is_prologue_skirmish) {
+            _base_cost += 1;
+        }
     }
 
     var _dest_rank = get_unit_tile_terrain_rank(_u, _to_c, _to_r);
     if (_dest_rank == "S" && _base_cost > 1) _base_cost = max(1, _base_cost - 1);
-    else if (_dest_rank == "C") _base_cost += 1;
-    else if (_dest_rank == "D") _base_cost += 2;
+    else if (_dest_rank == "C" && map_definitions[current_map_id].theater != "SPACE") _base_cost += 1;
+    else if (_dest_rank == "D" && map_definitions[current_map_id].theater != "SPACE") _base_cost += 2;
 
     return _base_cost;
 };
