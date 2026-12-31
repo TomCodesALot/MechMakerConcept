@@ -608,26 +608,20 @@ function scr_has_modular_paperdoll_parts(_suit_data, _base_spr) {
         if (string_pos("pmc_aegis_visor", _mt) > 0) _is_aegis = true;
     }
     if (!_is_aegis) return false;
-    var _p_hd = asset_get_index("spr_part_hd_vanguard_01");
-    var _p_tr = asset_get_index("spr_part_tr_aegis_03");
-    var _p_lg = asset_get_index("spr_part_lg_vanguard_01");
-    var _p_af = asset_get_index("spr_part_am_vanguard_front");
-    var _p_ab = asset_get_index("spr_part_am_vanguard_back");
-    var _p_bp = asset_get_index("spr_part_bp_std_01");
-    return (_p_hd != -1 && sprite_exists(_p_hd) && _p_tr != -1 && sprite_exists(_p_tr) && _p_lg != -1 && sprite_exists(_p_lg) && _p_af != -1 && sprite_exists(_p_af) && _p_ab != -1 && sprite_exists(_p_ab) && _p_bp != -1 && sprite_exists(_p_bp));
+    return (sprite_exists(spr_part_hd_vanguard_01) && sprite_exists(spr_part_tr_aegis_03) && sprite_exists(spr_part_lg_vanguard_01) && sprite_exists(spr_part_am_vanguard_front) && sprite_exists(spr_part_am_vanguard_back) && sprite_exists(spr_part_bp_std_01));
 }
 
 function scr_draw_modular_paperdoll_mech(_suit_data, _x, _y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha = 1.0, _armed_preview = false) {
     // Document 79 (A-126 + B-024): 8-Layer GBA SRW Unarmed-Idle -> Draw-Weapon-on-Attack Paper-Doll
-    var _p_bp = asset_get_index("spr_part_bp_std_01");
-    var _p_ab = asset_get_index("spr_part_am_vanguard_back");
-    var _p_sl = asset_get_index("spr_part_sld_buckler_01");
-    var _p_lg = asset_get_index("spr_part_lg_vanguard_01");
-    var _p_tr = asset_get_index("spr_part_tr_aegis_03");
-    var _p_hd = asset_get_index("spr_part_hd_vanguard_01");
-    var _p_af = asset_get_index("spr_part_am_vanguard_front");
-    var _p_mg = asset_get_index("spr_part_wpn_mg_90");
-    var _p_rf = asset_get_index("spr_part_wpn_rifle_120");
+    var _p_bp = spr_part_bp_std_01;
+    var _p_ab = spr_part_am_vanguard_back;
+    var _p_sl = spr_part_sld_buckler_01;
+    var _p_lg = spr_part_lg_vanguard_01;
+    var _p_tr = spr_part_tr_aegis_03;
+    var _p_hd = spr_part_hd_vanguard_01;
+    var _p_af = spr_part_am_vanguard_front;
+    var _p_mg = spr_part_wpn_mg_90;
+    var _p_rf = spr_part_wpn_rifle_120;
 
     // Soften alloy tint over neutral-grey B-024 cel plates so colors read vibrant and never murky
     var _armor_col = (_tint == c_white) ? c_white : merge_color(c_white, _tint, 0.72);
