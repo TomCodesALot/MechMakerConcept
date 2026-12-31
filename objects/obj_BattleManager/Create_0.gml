@@ -2851,14 +2851,16 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         is_destroyed: false
     });
 
-    // Hostile 0: Era 0 Conventional Rim-Syndicate Armored Technical (NO Enemy Mobile Suits in Era 0!)
+    // Hostile 0: Era 0 Space-Capable Rim-Syndicate Pirate Interceptor (NO Ground Trucks or Enemy MS in Space Era 0!)
     array_push(units, {
         id: "HOSTILE_0",
-        callsign: "Raider-01 'RUSTFANG TECH'",
-        pilot_name: "Hyena Gunner Crew",
+        callsign: "Raider-01 'SKULL DART'",
+        pilot_name: "Hyena Space Raider",
         team: "HOSTILE",
-        mech_type: "veh_syndicate_technical",
-        sprite_asset: spr_veh_syndicate_technical_idle,
+        mech_type: "veh_colony_dart",
+        sprite_asset: spr_veh_colony_dart_idle,
+        move_type: "aero",
+        space_adapted: true,
         grid_c: 7, grid_r: 3, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 3,
@@ -2867,23 +2869,25 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         accuracy: 66, evasion: 42, braced: false,
         components: _create_components(260, 120, 200, 80, 100, 12),
         weapons: [
-            { name: "30mm Pintle Autocannon", short_name: "30mm AUTO", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 65, anim_state: "fire_rifle", desc: "Conventional armored gun-truck burst." },
-            { name: "Harpoon Tow-Rocket", short_name: "TOW ROCKET", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 12, range_min: 1, range_max: 4, damage: 85, anim_state: "fire_rifle", desc: "Conventional anti-armor rocket." }
+            { name: "30mm Nose Autocannon", short_name: "30mm AUTO", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 65, anim_state: "fire_rifle", desc: "Zero-G interceptor rotary burst." },
+            { name: "Micro-Rocket Salvo", short_name: "MICRO-RKT", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 12, range_min: 1, range_max: 4, damage: 85, anim_state: "fire_rifle", desc: "Conventional space anti-armor rocket." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.16,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(255, 165, 130),
+        image_blend: make_color_rgb(255, 155, 120),
         is_destroyed: false
     });
 
-    // Hostile 1: Era 0 Conventional Rim-Syndicate Buzzsaw Assault Chopper
+    // Hostile 1: Era 0 Space-Capable Rim-Syndicate Boarding Gunship (NO Atmospheric Choppers in Space!)
     array_push(units, {
         id: "HOSTILE_1",
-        callsign: "Raider-02 'BUZZSAW CHOPPER'",
-        pilot_name: "Hyena Rotor Pilot",
+        callsign: "Raider-02 'VULTURE GUNSHIP'",
+        pilot_name: "Hyena Gunship Pilot",
         team: "HOSTILE",
-        mech_type: "veh_syndicate_chopper",
-        sprite_asset: spr_veh_syndicate_chopper_idle,
+        mech_type: "veh_colony_gunship",
+        sprite_asset: spr_veh_colony_gunship_idle,
+        move_type: "aero",
+        space_adapted: true,
         grid_c: 8, grid_r: 4, elev: 0,
         visual_x: 0, visual_y: 0,
         facing: 3,
@@ -2892,12 +2896,12 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         accuracy: 68, evasion: 50, braced: false,
         components: _create_components(240, 120, 200, 80, 100, 12),
         weapons: [
-            { name: "Door-Mounted Twin Autocannons", short_name: "TWIN 25mm", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 70, anim_state: "fire_rifle", desc: "Gunship strafing burst." },
+            { name: "Twin 25mm Pod Autocannons", short_name: "TWIN 25mm", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 70, anim_state: "fire_rifle", desc: "Zero-G gunship strafing burst." },
             { name: "Unguided Rocket Pod", short_name: "ROCKET POD", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 14, range_min: 2, range_max: 5, damage: 85, anim_state: "fire_rifle", desc: "Conventional rocket pod salvo." }
         ],
         anim_state: "idle", anim_timer: 0, anim_frame: 0.0, anim_speed: 0.16,
         recoil_x: 0, recoil_y: 0, recoil_shake: 0,
-        image_blend: make_color_rgb(255, 170, 130),
+        image_blend: make_color_rgb(255, 165, 125),
         is_destroyed: false
     });
 
@@ -3400,7 +3404,12 @@ if (instance_exists(obj_GameManager)) {
             var _mp_deployed = (_mp.replaced && (_mp_stage == "ROLLOUT" || _mp_stage == "FRONTLINE" || _mp_stage == "MATURE"));
             var _opp_has_ms = (_era >= 2 || _re_prog >= 100 || _mp_deployed);
             if (!_is_prol_chk && !_opp_has_ms) {
-                var _conv_pool = [
+                var _is_space_conv = (map_definitions[current_map_id].theater == "SPACE");
+                var _conv_pool = _is_space_conv ? [
+                    { mtype: "veh_colony_dart",      spr: spr_veh_colony_dart_idle,      cname: "RS-D01 Skull Dart Fighter" },
+                    { mtype: "veh_colony_gunship",   spr: spr_veh_colony_gunship_idle,   cname: "RS-G09 Vulture Gunship" },
+                    { mtype: "veh_syndicate_bomber", spr: spr_veh_syndicate_bomber_idle, cname: "Scrap Strike Bomber" }
+                ] : [
                     { mtype: "veh_syndicate_technical", spr: spr_veh_syndicate_technical_idle, cname: "SCR-T01 Rustfang Technical" },
                     { mtype: "veh_syndicate_chopper",   spr: spr_veh_syndicate_chopper_idle,   cname: "H-09 Buzzsaw Chopper" },
                     { mtype: "veh_syndicate_bomber",    spr: spr_veh_syndicate_bomber_idle,    cname: "Scrap Strike Bomber" }

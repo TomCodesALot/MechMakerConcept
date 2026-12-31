@@ -1276,10 +1276,37 @@ crucible_execute_synthesis = function() {
     }
 };
 
+starter_precharged_forge = false;
+
+crucible_preload_starter_xtier = function() {
+    // 50-year adrift furnace already holds the stabilized Apex X-TIER starter batch (zero extra ore clicks needed!)
+    crucible_batch.mat_tungsten = 3;
+    crucible_batch.mat_silica_carb = 2;
+    crucible_batch.mat_tritium = 1;
+    crucible_batch.mat_syn_flux = 1;
+    crucible_dopant_id = "";
+    crucible_dopant_label = "";
+    crucible_temp_c = 3875.0;
+    crucible_pressure_psi = 4325.0;
+    volatility_meter = 12.0;
+    chamber_glow_alpha = 0.85;
+    crucible_recompute_volatility_cause();
+    starter_precharged_forge = true;
+};
+
 crucible_start_quench_cook = function() {
     var _tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_syn_flux + crucible_batch.mat_tritium;
     if (_tot <= 0) {
         show_toast("LOAD MATERIALS INTO HOPPER FIRST!", c_orange);
+        return;
+    }
+    // Starter Mech Onboarding: 50-year pre-charged X-TIER batch immediately completes on Forge click!
+    if (variable_instance_exists(id, "starter_precharged_forge") && starter_precharged_forge) {
+        starter_precharged_forge = false;
+        quench_active = false;
+        quench_last_grade = "X";
+        quench_bonus_yield = 2;
+        crucible_execute_synthesis();
         return;
     }
     quench_active = true;
@@ -1511,6 +1538,12 @@ weld_start_calibration = function(_vidx) {
     weld_variant_idx = _vidx;
     build_mg_stage = 0;
     build_mg_results = [0, 0, 0, 0, 0];
+    // Starter Mech Onboarding: Skip the 5 calibration minigames ONLY for the player's very first mech!
+    if (instance_exists(obj_GameManager) && array_length(obj_GameManager.inventory.deployable_mechs) == 0) {
+        build_mg_results = [2, 2, 2, 2, 2];
+        weld_complete_calibration(true);
+        return;
+    }
     build_mg_cursor = 0.0;
     build_mg_dir = 1;
     build_mg_eye_phase = 0.0;

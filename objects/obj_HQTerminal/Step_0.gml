@@ -676,6 +676,7 @@ if (keyboard_check_pressed(vk_escape)) {
         forge_lineage_intro_modal = false;
         forge_lineage_intro_seen = true;
         legacy_xtier_hint_seen = true;
+        crucible_preload_starter_xtier();
         scr_audio_play_ui("select");
         _esc_handled = true;
     } else if (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) {
@@ -927,6 +928,7 @@ if (!title_screen_active && !show_settings_modal && variable_instance_exists(id,
         forge_lineage_intro_modal = false;
         forge_lineage_intro_seen = true;
         legacy_xtier_hint_seen = true;
+        crucible_preload_starter_xtier();
         scr_audio_play_ui("confirm");
     }
 }

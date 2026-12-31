@@ -16461,7 +16461,9 @@ if (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_i
         draw_rectangle(_lcx, _lc_y, _lcx + _lc_w, _lc_y + _lc_h, false);
         draw_set_color(_lc_sel ? make_color_rgb(255, 222, 115) : (_lc_hov ? _ld.col : make_color_rgb(55, 85, 120)));
         draw_rectangle(_lcx, _lc_y, _lcx + _lc_w, _lc_y + _lc_h, true);
-        if (sprite_exists(_ld.spr)) {
+        if (_ld.idx == 0 && scr_has_modular_paperdoll_parts({ mech_type: "pmc_aegis_visor" }, _ld.spr)) {
+            scr_draw_modular_paperdoll_mech({ mech_type: "pmc_aegis_visor" }, _lcx + floor(_lc_w * 0.5), _lc_y + 150, 0.78, 1, "idle", 0, c_white, 1.0, false);
+        } else if (sprite_exists(_ld.spr)) {
             draw_sprite_ext(_ld.spr, 0, _lcx + floor(_lc_w * 0.5), _lc_y + 150, 0.72, 0.72, 0, c_white, 1.0);
         }
         draw_set_color(_ld.col);
@@ -16481,9 +16483,9 @@ if (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_i
     draw_rectangle(_flx0 + 23, _xh_y, _flx0 + _flw - 23, _xh_y + 108, true);
     if (!legacy_xtier_hint_seen) {
         draw_set_color(make_color_rgb(255, 222, 115));
-        draw_text_transformed(_flx0 + 37, _xh_y + 10, "RECOVERED 50-YEAR BLACKBOX NOTE (ONE-SHOT HINT // MEMORIZE NOW):", 0.78, 0.78, 0);
+        draw_text_transformed(_flx0 + 37, _xh_y + 10, "50-YEAR PRE-CHARGED APEX CRUCIBLE READY:", 0.78, 0.78, 0);
         draw_set_color(make_color_rgb(245, 240, 220));
-        var _xt_hint = "To forge the 1.50x APEX X-TIER alloy [HEPHAESTUS GENESIS-X]: Charge EXACTLY 3 Tungsten + 2 Silica Carbide + 1 Tritium Core + 1 Synthetic Flux, stabilize Heat at 3800-3950 C & Pressure at 4200-4450 PSI, and hit GREEN-ZONE QUENCH. Any safe mix still yields C-S ingots!";
+        var _xt_hint = "HEPHAESTUS OS already loaded and stabilized the 50-year [HEPHAESTUS GENESIS-X] batch inside the Crucible (3875 C / 4325 PSI). Just click [COOK & QUENCH ALLOY] to cast your X-TIER starter armor -- then assemble your starting mech immediately!";
         draw_text_ext_transformed(_flx0 + 37, _xh_y + 32, _xt_hint, 19, floor((_flw - 74) / 0.74), 0.74, 0.74, 0);
     } else {
         draw_set_color(make_color_rgb(255, 200, 100));
@@ -16497,12 +16499,13 @@ if (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_i
         forge_lineage_intro_modal = false;
         forge_lineage_intro_seen = true;
         legacy_xtier_hint_seen = true;
+        crucible_preload_starter_xtier();
         active_tab = 0;
         rd_subtab = 0;
         crucible_subview = 0;
         scr_audio_play_ui("confirm");
     }
-    scr_draw_snes_button(_flx0 + 23, _fly0 + _flh - 62, _flw - 46, 44, ">> ENTER ALLOY CRUCIBLE & LOAD STARTER ORE << [ENTER]", _fl_go_hov, false, make_color_rgb(255, 215, 85));
+    scr_draw_snes_button(_flx0 + 23, _fly0 + _flh - 62, _flw - 46, 44, ">> ENTER ALLOY CRUCIBLE (X-TIER BATCH READY) << [ENTER]", _fl_go_hov, false, make_color_rgb(255, 215, 85));
 }
 
 // =========================================================================

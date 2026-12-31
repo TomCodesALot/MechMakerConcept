@@ -599,6 +599,110 @@ function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, 
 
 /// @function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale, _facing, _state, _subimg_override, _custom_blend, _perspective)
 /// @description Multi-pass depth-sorted composite renderer for player-forged custom mobile suits with metallurgy alloy finishes.
+function scr_has_modular_paperdoll_parts(_suit_data, _base_spr) {
+    if (!sprite_exists(_base_spr)) return false;
+    var _sn = string_lower(sprite_get_name(_base_spr));
+    var _is_aegis = (string_pos("spr_ms_pmc_aegis_visor", _sn) > 0);
+    if (!_is_aegis && is_struct(_suit_data)) {
+        var _mt = string_lower(string(variable_struct_get(_suit_data, "mech_type") ?? variable_struct_get(_suit_data, "chassis_type") ?? ""));
+        if (string_pos("pmc_aegis_visor", _mt) > 0) _is_aegis = true;
+    }
+    if (!_is_aegis) return false;
+    var _p_hd = asset_get_index("spr_part_hd_vanguard_01");
+    var _p_tr = asset_get_index("spr_part_tr_aegis_03");
+    var _p_lg = asset_get_index("spr_part_lg_vanguard_01");
+    var _p_af = asset_get_index("spr_part_am_vanguard_front");
+    var _p_ab = asset_get_index("spr_part_am_vanguard_back");
+    var _p_bp = asset_get_index("spr_part_bp_std_01");
+    return (_p_hd != -1 && sprite_exists(_p_hd) && _p_tr != -1 && sprite_exists(_p_tr) && _p_lg != -1 && sprite_exists(_p_lg) && _p_af != -1 && sprite_exists(_p_af) && _p_ab != -1 && sprite_exists(_p_ab) && _p_bp != -1 && sprite_exists(_p_bp));
+}
+
+function scr_draw_modular_paperdoll_mech(_suit_data, _x, _y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha = 1.0, _armed_preview = false) {
+    // Document 79 (A-126 + B-024): 8-Layer GBA SRW Unarmed-Idle -> Draw-Weapon-on-Attack Paper-Doll
+    var _p_bp = asset_get_index("spr_part_bp_std_01");
+    var _p_ab = asset_get_index("spr_part_am_vanguard_back");
+    var _p_sl = asset_get_index("spr_part_sld_buckler_01");
+    var _p_lg = asset_get_index("spr_part_lg_vanguard_01");
+    var _p_tr = asset_get_index("spr_part_tr_aegis_03");
+    var _p_hd = asset_get_index("spr_part_hd_vanguard_01");
+    var _p_af = asset_get_index("spr_part_am_vanguard_front");
+    var _p_mg = asset_get_index("spr_part_wpn_mg_90");
+    var _p_rf = asset_get_index("spr_part_wpn_rifle_120");
+
+    // Soften alloy tint over neutral-grey B-024 cel plates so colors read vibrant and never murky
+    var _armor_col = (_tint == c_white) ? c_white : merge_color(c_white, _tint, 0.72);
+    var _bob = sin(current_time * 0.0045) * 2.0 * _scale;
+    var _body_ang = _draw_angle;
+    var _body_ox = 0;
+    var _body_oy = 0;
+    var _sh_ox = 0;
+    var _sh_oy = 0;
+    var _sh_ang = 0;
+    var _arm_ox = 0;
+    var _arm_oy = 0;
+    var _arm_ang = 0;
+    var _show_wpn = _armed_preview;
+
+    var _st = string_lower(string(_state));
+    if (_st == "evade" || _st == "dodge" || _st == "boost" || _st == "entry_flight") {
+        _body_ang += (-12 * _facing);
+        _body_ox -= 4 * _facing * _scale;
+        _body_oy -= 4 * _scale;
+        _bob = 0;
+        // Cyan vernier afterimage ghost behind evade/flight
+        draw_sprite_ext(_p_tr, 0, _x - (16 * _facing * _scale), _y + _body_oy, _scale * _facing, _scale, _body_ang, make_color_rgb(90, 235, 255), 0.28 * _u_alpha);
+    } else if (_st == "guard" || _st == "block") {
+        _sh_ox = 14 * _facing * _scale;
+        _sh_oy = -4 * _scale;
+        _sh_ang = 10 * _facing;
+        _arm_ox = -6 * _facing * _scale;
+        _bob = 0;
+    } else if (string_pos("fire", _st) > 0 || _st == "melee" || _st == "attack_ace" || _st == "_attack_ace") {
+        _show_wpn = true;
+        var _rec = sin(current_time * 0.05) * 3.0 * _scale;
+        _arm_ox = -_rec * _facing;
+        _arm_ang = (_st == "melee" || _st == "attack_ace" || _st == "_attack_ace") ? (-18 * _facing) : (4 * _facing);
+        _bob = 0;
+    } else if (_st == "hit" || _st == "hit_kinetic" || _st == "damaged") {
+        _body_ang += (-9 * _facing);
+        _body_ox -= 5 * _facing * _scale;
+        _bob = 0;
+    }
+
+    // Select Layer 7 Weapon Sprite based on equipped primary weapon
+    var _wpn_spr = _p_mg;
+    if (is_struct(_suit_data)) {
+        var _pw = string_lower(string(variable_struct_get(_suit_data, "primary_weapon") ?? ""));
+        if (string_pos("rifle", _pw) > 0 || string_pos("sniper", _pw) > 0 || string_pos("rail", _pw) > 0 || string_pos("beam", _pw) > 0 || string_pos("cannon", _pw) > 0) {
+            if (_p_rf != -1 && sprite_exists(_p_rf)) _wpn_spr = _p_rf;
+        }
+    }
+
+    var _bx = _x + _body_ox;
+    var _by = _y + _body_oy;
+
+    // Layer 1: Booster / Backpack
+    draw_sprite_ext(_p_bp, 0, _bx, _by + _bob, _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
+    // Layer 2: Back Arm (Left Arm)
+    draw_sprite_ext(_p_ab, 0, _bx + _sh_ox * 0.5, _by + _bob + _sh_oy * 0.5, _scale * _facing, _scale, _body_ang + _sh_ang * 0.5, _armor_col, _u_alpha);
+    // Layer 3: Shield (Buckler on Back Arm)
+    if (_p_sl != -1 && sprite_exists(_p_sl)) {
+        draw_sprite_ext(_p_sl, 0, _bx + _sh_ox, _by + _bob + _sh_oy, _scale * _facing, _scale, _body_ang + _sh_ang, _armor_col, _u_alpha);
+    }
+    // Layer 4: Legs & Pelvis (grounded at origin 80,145)
+    draw_sprite_ext(_p_lg, 0, _bx, _by, _scale * _facing, _scale, _body_ang * 0.35, _armor_col, _u_alpha);
+    // Layer 5: Torso / Core
+    draw_sprite_ext(_p_tr, 0, _bx, _by + _bob, _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
+    // Layer 6: Head
+    draw_sprite_ext(_p_hd, 0, _bx, _by + _bob, _scale * _facing, _scale, _body_ang, _armor_col, _u_alpha);
+    // Layer 7: Equipped Weapon (Drawn ONLY on attack / armed preview -- GBA SRW Unarmed-Idle!)
+    if (_show_wpn && _wpn_spr != -1 && sprite_exists(_wpn_spr)) {
+        draw_sprite_ext(_wpn_spr, 0, _bx + _arm_ox, _by + _bob + _arm_oy, _scale * _facing, _scale, _body_ang + _arm_ang, c_white, _u_alpha);
+    }
+    // Layer 8: Front Arm (Right Shoulder + Forearm)
+    draw_sprite_ext(_p_af, 0, _bx + _arm_ox, _by + _bob + _arm_oy, _scale * _facing, _scale, _body_ang + _arm_ang, _armor_col, _u_alpha);
+}
+
 function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing = 1, _state = "idle", _subimg_override = -1, _custom_blend = c_white, _perspective = "front") {
     var _is_back = (_perspective == "back" || _perspective == "rear");
     if (is_string(_x)) _x = real(_x) ?? 0;
@@ -735,8 +839,10 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
         draw_sprite_ext(_c_ov.secondary_spr, _c_sec_sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, c_white, 1.0);
     }
 
-    // 7. Pass 1: Render Base Chassis Frame with Metallurgy Alloy Tint
-    if (sprite_exists(_base_spr)) {
+    // 7. Pass 1: Render Base Chassis Frame with Metallurgy Alloy Tint (A-126 Modular Paper-Doll when available)
+    if (!_is_back && _state != "destroyed" && _state != "defeat" && scr_has_modular_paperdoll_parts(_suit_data, _base_spr)) {
+        scr_draw_modular_paperdoll_mech(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _primary_color, 1.0, false);
+    } else if (sprite_exists(_base_spr)) {
         draw_sprite_ext(_base_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _primary_color, 1.0);
     }
 
@@ -1408,8 +1514,12 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         }
     }
 
-    // 9. Render Main 2D Base Chassis Frame
-    if (sprite_exists(_spr)) {
+    // 9. Render Main 2D Base Chassis Frame (A-126 Modular Paper-Doll when available)
+    var _used_paperdoll = false;
+    if (!_is_back && _state != "destroyed" && _state != "defeat" && scr_has_modular_paperdoll_parts(_suit_id, _spr)) {
+        scr_draw_modular_paperdoll_mech(_suit_id, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, false);
+        _used_paperdoll = true;
+    } else if (sprite_exists(_spr)) {
         draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _tint, _u_alpha);
     }
 
