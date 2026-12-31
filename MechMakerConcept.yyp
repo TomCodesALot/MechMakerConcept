@@ -753,6 +753,18 @@
     },
     {
       "id": {
+        "name": "spr_bg_office_colony",
+        "path": "sprites/spr_bg_office_colony/spr_bg_office_colony.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_bg_office_terran",
+        "path": "sprites/spr_bg_office_terran/spr_bg_office_terran.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_bg_trial_colony",
         "path": "sprites/spr_bg_trial_colony/spr_bg_trial_colony.yy"
       }
