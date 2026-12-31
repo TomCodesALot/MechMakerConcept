@@ -803,12 +803,23 @@ evaluate_nemesis_incursion = function() {
     incursion_data.pod_altitude = 650.0;
     incursion_data.impact_fx_played = false;
 
-    // Resolve portrait asset
+    // Resolve portrait asset via candidate record / nemesis resolver before faction fallback (A-159)
     var _port = spr_portrait_cruz;
-    if (incursion_data.faction_id == "faction_terran") _port = spr_portrait_vance;
-    else if (incursion_data.faction_id == "faction_colony") _port = spr_portrait_cassian;
-    else if (incursion_data.faction_id == "faction_zaibatsu") _port = spr_portrait_null07;
-    else if (string_pos("jackal", incursion_data.nemesis_id) > 0) _port = spr_portrait_cruz;
+    var _cand_nm = string(_candidate[$ "name"] ?? (_candidate[$ "callsign"] ?? ""));
+    var _cand_port = scr_nemesis_resolve_portrait_sprite(_candidate, false);
+    var _used_cand_port = (is_numeric(_cand_port) && _cand_port != noone && _cand_port != -1 && sprite_exists(_cand_port));
+    if (_used_cand_port && (_cand_port != spr_portrait_cole || string_pos("cole", string_lower(_cand_nm)) > 0)) {
+        _port = _cand_port;
+    } else if (variable_instance_exists(id, "resolve_unit_pilot_portrait")) {
+        var _u_port = resolve_unit_pilot_portrait(_cand_nm, _candidate);
+        if (is_numeric(_u_port) && _u_port != noone && _u_port != -1 && sprite_exists(_u_port) && _u_port != spr_portrait_commander_male) {
+            _port = _u_port;
+        } else if (_used_cand_port) {
+            _port = _cand_port;
+        }
+    } else if (_used_cand_port) {
+        _port = _cand_port;
+    }
     incursion_data.portrait_asset = _port;
 
     // Contextual dialogue bark
@@ -6014,6 +6025,38 @@ trigger_ace_active_skill = function(_u, _target_override = undefined) {
     return true;
 };
 
+resolve_banter_pilot_portrait = function(_ux, _ux_name, _cx_res, _is_plr) {
+    if (_is_plr) {
+        return (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    }
+    if (is_struct(_ux)) {
+        var _p_cand = _ux[$ "portrait"];
+        if (!is_undefined(_p_cand) && is_numeric(_p_cand) && _p_cand != noone && sprite_exists(_p_cand)) {
+            return _p_cand;
+        }
+    }
+    if (_cx_res != "") {
+        var _prof = scr_ace_get_profile(_cx_res);
+        var _p_str = is_struct(_prof) ? string(_prof[$ "portrait_asset"] ?? "") : "";
+        var _p_idx = (_p_str != "") ? asset_get_index(_p_str) : -1;
+        if (is_numeric(_p_idx) && _p_idx != -1 && sprite_exists(_p_idx)) {
+            return _p_idx;
+        }
+    }
+    if (variable_instance_exists(id, "resolve_unit_pilot_portrait")) {
+        var _up_res = resolve_unit_pilot_portrait(_ux_name, _ux);
+        if (is_numeric(_up_res) && _up_res != noone && _up_res != -1 && sprite_exists(_up_res) && _up_res != spr_portrait_commander_male) {
+            return _up_res;
+        }
+    }
+    var _nem_ref = (_cx_res != "") ? _cx_res : _ux;
+    var _nem_res = scr_nemesis_resolve_portrait_sprite(_nem_ref, false);
+    if (is_numeric(_nem_res) && _nem_res != noone && _nem_res != -1 && sprite_exists(_nem_res)) {
+        return _nem_res;
+    }
+    return spr_portrait_commander_male;
+};
+
 try_trigger_cross_character_banter = function(_ua, _ub, _force_override = false) {
     if (!is_struct(_ua) || !is_struct(_ub) || _ua == _ub) return false;
     if ((_ua[$ "is_destroyed"] ?? false) || (_ub[$ "is_destroyed"] ?? false)) return false;
@@ -6045,39 +6088,11 @@ try_trigger_cross_character_banter = function(_ua, _ub, _force_override = false)
     var _ub_name = string(_ub[$ "pilot_name"] ?? _ub.callsign);
     var _combined = _line_1 + ((!_ub_plr && _line_2 != "") ? ("  //  " + _ub_name + ": " + _line_2) : "");
 
-    var _ua_port = (_ua[$ "pilot_is_player"] ?? false) ? ((instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette) : spr_portrait_commander_male;
-    if (!_ua_plr) {
-        var _p_cand = _ua[$ "portrait"];
-        if (!is_undefined(_p_cand) && is_numeric(_p_cand) && _p_cand != noone && sprite_exists(_p_cand)) {
-            _ua_port = _p_cand;
-        } else {
-            var _prof_a = scr_ace_get_profile(_ca_res);
-            var _pa_str = is_struct(_prof_a) ? string(_prof_a[$ "portrait_asset"] ?? "") : "";
-            var _pa_idx = (_pa_str != "") ? asset_get_index(_pa_str) : -1;
-            if (is_numeric(_pa_idx) && _pa_idx != -1 && sprite_exists(_pa_idx)) {
-                _ua_port = _pa_idx;
-            } else if (variable_struct_exists(_ua, "sprite_asset") && is_numeric(_ua.sprite_asset) && _ua.sprite_asset != noone && sprite_exists(_ua.sprite_asset)) {
-                _ua_port = _ua.sprite_asset;
-            }
-        }
-    }
+    var _ua_port = resolve_banter_pilot_portrait(_ua, _ua_name, _ca_res, _ua_plr);
 
     if (_ua_plr) {
         if (_line_2 == "") return false;
-        var _ub_port = spr_portrait_commander_male;
-        var _pb_cand = _ub[$ "portrait"];
-        if (!is_undefined(_pb_cand) && is_numeric(_pb_cand) && _pb_cand != noone && sprite_exists(_pb_cand)) {
-            _ub_port = _pb_cand;
-        } else {
-            var _prof_b = scr_ace_get_profile(_cb_res);
-            var _pb_str = is_struct(_prof_b) ? string(_prof_b[$ "portrait_asset"] ?? "") : "";
-            var _pb_idx = (_pb_str != "") ? asset_get_index(_pb_str) : -1;
-            if (is_numeric(_pb_idx) && _pb_idx != -1 && sprite_exists(_pb_idx)) {
-                _ub_port = _pb_idx;
-            } else if (variable_struct_exists(_ub, "sprite_asset") && is_numeric(_ub.sprite_asset) && _ub.sprite_asset != noone && sprite_exists(_ub.sprite_asset)) {
-                _ub_port = _ub.sprite_asset;
-            }
-        }
+        var _ub_port = resolve_banter_pilot_portrait(_ub, _ub_name, _cb_res, _ub_plr);
         var _ub_col = (_ub.team == "ALLIED") ? make_color_rgb(100, 225, 255) : make_color_rgb(255, 110, 95);
         scr_vn_trigger_combat_intercom(_ub_name + " [" + _ub.callsign + "]", _ub_port, _line_2, 220, _ub_col, undefined, false);
         add_log("[CROSS BANTER // " + string(_b[$ "relationship_tag"] ?? "RIVALRY") + "] " + _ub_name + " -> " + _ua_name);

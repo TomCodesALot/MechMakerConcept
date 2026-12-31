@@ -59,7 +59,20 @@ academy_pair_target_idx = 0;
 academy_pilot_page = 0;
 pmc_callsign_edit_active = false;
 pmc_callsign_edit_buf = "";
+title_pmc_callsign = "IRON_RIDGE";
+title_pmc_banner_id = "COBALT_CYAN";
+title_pmc_emblem_id = "SHIELD";
 pmc_callsign_presets = ["IRON_RIDGE", "VANGUARD", "AEGIS_CORPS", "HEPHAESTUS", "VALKYRIE", "BLACK_LANCE", "RED_COMET", "TITAN_FORGE"];
+pmc_emblem_presets = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_emblem_catalog"))
+    ? obj_GameManager.get_pmc_emblem_catalog()
+    : [
+        { id: "SHIELD",    label: "AEGIS SHIELD",   short: "SHIELD" },
+        { id: "WING",      label: "VALKYRIE WING",  short: "WING" },
+        { id: "GEAR",      label: "FORGE GEAR",     short: "GEAR" },
+        { id: "CROSSHAIR", label: "TARGET RETICLE", short: "TARGET" },
+        { id: "BLADE",     label: "LANCE BLADE",    short: "BLADE" },
+        { id: "PHOENIX",   label: "SOLAR PHOENIX",  short: "PHOENIX" }
+    ];
 pmc_banner_presets = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_banner_palettes"))
     ? obj_GameManager.get_pmc_banner_palettes()
     : [
@@ -3599,6 +3612,9 @@ reset_hq_ui_state = function() {
 
     pmc_callsign_edit_active = false;
     pmc_callsign_edit_buf = "";
+    title_pmc_callsign = "IRON_RIDGE";
+    title_pmc_banner_id = "COBALT_CYAN";
+    title_pmc_emblem_id = "SHIELD";
     alloy_rename_active = false;
     alloy_rename_buf = "";
     mech_name_edit_active = false;

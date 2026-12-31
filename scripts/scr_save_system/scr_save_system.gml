@@ -312,6 +312,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                     obj_GameManager.pmc_profile.banner_color_id = "COBALT_CYAN";
                     obj_GameManager.pmc_profile.banner_color_hex = "#00DCFF";
                     obj_GameManager.pmc_profile.banner_color = make_color_rgb(0, 220, 255);
+                    obj_GameManager.pmc_profile.emblem_id = "SHIELD";
                 }
                 if (variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) obj_GameManager.ensure_pmc_profile();
             }

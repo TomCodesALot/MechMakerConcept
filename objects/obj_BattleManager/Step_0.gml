@@ -1508,6 +1508,7 @@ switch (state) {
                     nemesis_target_id: "ALLIED_0",
                     character_id: incursion_data.nemesis_id,
                     faction_id: incursion_data.faction_id,
+                    portrait: incursion_data.portrait_asset,
                     mech_type: _type,
                     squad_type: "SUPER_ACE",
                     squad_members_count: 1,

@@ -1589,8 +1589,20 @@ pmc_profile = {
     banner_color: make_color_rgb(0, 220, 255),
     banner_color_hex: "#00DCFF",
     banner_color_id: "COBALT_CYAN",
+    emblem_id: "SHIELD",
     license_tier: 2,
     tier_label: "Tier-2 Mercenary Guild Standard"
+};
+
+get_pmc_emblem_catalog = function() {
+    return [
+        { id: "SHIELD",    label: "AEGIS SHIELD",   short: "SHIELD" },
+        { id: "WING",      label: "VALKYRIE WING",  short: "WING" },
+        { id: "GEAR",      label: "FORGE GEAR",     short: "GEAR" },
+        { id: "CROSSHAIR", label: "TARGET RETICLE", short: "TARGET" },
+        { id: "BLADE",     label: "LANCE BLADE",    short: "BLADE" },
+        { id: "PHOENIX",   label: "SOLAR PHOENIX",  short: "PHOENIX" }
+    ];
 };
 
 get_pmc_banner_palettes = function() {
@@ -1614,6 +1626,7 @@ ensure_pmc_profile = function() {
             banner_color: make_color_rgb(0, 220, 255),
             banner_color_hex: "#00DCFF",
             banner_color_id: "COBALT_CYAN",
+            emblem_id: "SHIELD",
             license_tier: 2,
             tier_label: "Tier-2 Mercenary Guild Standard"
         };
@@ -1656,7 +1669,30 @@ ensure_pmc_profile = function() {
     pmc_profile.banner_color_id = _matched.id;
     pmc_profile.banner_color_hex = _matched.hex;
     pmc_profile.banner_color = scr_ace_parse_hex_color(_matched.hex);
+    var _em_cat = get_pmc_emblem_catalog();
+    var _cur_eid = variable_struct_exists(pmc_profile, "emblem_id") ? string_upper(string(pmc_profile.emblem_id)) : "";
+    var _em_ok = false;
+    for (var _ei = 0; _ei < array_length(_em_cat); _ei++) {
+        if (_em_cat[_ei].id == _cur_eid) {
+            _em_ok = true;
+            break;
+        }
+    }
+    pmc_profile.emblem_id = _em_ok ? _cur_eid : "SHIELD";
     return pmc_profile;
+};
+
+set_pmc_emblem = function(_emblem_id) {
+    ensure_pmc_profile();
+    var _em_cat = get_pmc_emblem_catalog();
+    var _eid = string_upper(string(_emblem_id ?? ""));
+    for (var _ei = 0; _ei < array_length(_em_cat); _ei++) {
+        if (_em_cat[_ei].id == _eid) {
+            pmc_profile.emblem_id = _em_cat[_ei].id;
+            return true;
+        }
+    }
+    return false;
 };
 
 set_pmc_banner_color = function(_palette_id) {
@@ -9437,6 +9473,7 @@ boarding_defense_pending = false;
     pmc_profile.banner_color_id = "COBALT_CYAN";
     pmc_profile.banner_color_hex = "#00DCFF";
     pmc_profile.banner_color = make_color_rgb(0, 220, 255);
+    pmc_profile.emblem_id = "SHIELD";
 
     if (is_struct(alloy_catalog)) {
         var _ac_keys = variable_struct_get_names(alloy_catalog);

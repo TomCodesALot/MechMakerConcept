@@ -334,12 +334,21 @@ if (_cur_u != undefined) {
         _hud_port_ref = _cur_u.pilot_struct;
     } else if ((_cur_u[$ "character_id"] ?? "") != "") {
         _hud_port_ref = _cur_u.character_id;
+    } else if ((_cur_u[$ "ace_character_id"] ?? "") != "") {
+        _hud_port_ref = _cur_u.ace_character_id;
     } else if (variable_struct_exists(_cur_u, "portrait") && is_numeric(_cur_u.portrait) && _cur_u.portrait != noone && sprite_exists(_cur_u.portrait)) {
         _hud_port_ref = { portrait: _cur_u.portrait, name: (_cur_u[$ "pilot_name"] ?? _cur_u.callsign) };
-    } else if (variable_struct_exists(_cur_u, "sprite_asset") && is_numeric(_cur_u.sprite_asset) && _cur_u.sprite_asset != noone && sprite_exists(_cur_u.sprite_asset)) {
-        _use_non_port_spr = true;
     } else {
-        _hud_port_ref = (_cur_u[$ "pilot_name"] ?? _cur_u.callsign);
+        var _hud_pname = string(_cur_u[$ "pilot_name"] ?? "");
+        var _hud_resolved = variable_instance_exists(id, "resolve_unit_pilot_portrait") ? resolve_unit_pilot_portrait(_hud_pname, _cur_u) : -1;
+        var _is_named_hud = (_cur_u[$ "is_pilot_ace"] ?? false) || (_cur_u[$ "is_boss"] ?? false) || (_cur_u[$ "is_rival"] ?? false) || (_cur_u[$ "is_nemesis"] ?? false) || (string_pos("Marcus Vance", _hud_pname) > 0) || (is_numeric(_hud_resolved) && _hud_resolved != -1 && _hud_resolved != spr_portrait_commander_male && sprite_exists(_hud_resolved));
+        if (_is_named_hud && is_numeric(_hud_resolved) && _hud_resolved != -1 && sprite_exists(_hud_resolved)) {
+            _hud_port_ref = { portrait: _hud_resolved, name: (_hud_pname != "" ? _hud_pname : _cur_u.callsign) };
+        } else if (variable_struct_exists(_cur_u, "sprite_asset") && is_numeric(_cur_u.sprite_asset) && _cur_u.sprite_asset != noone && sprite_exists(_cur_u.sprite_asset)) {
+            _use_non_port_spr = true;
+        } else {
+            _hud_port_ref = (_hud_pname != "" ? _hud_pname : _cur_u.callsign);
+        }
     }
 
     if (!_use_non_port_spr && !is_undefined(_hud_port_ref)) {
@@ -1908,7 +1917,13 @@ if (state == COMBAT_STATE.NEMESIS_INCURSION) {
         draw_rectangle(_port_x, _port_y, _port_x + 128, _port_y + 128, true);
 
         // Layered 5-Stack Procedural Portrait Compositor (Document 19, Phase 5)
-        scr_draw_composite_portrait(incursion_data.nemesis_id, _port_x, _port_y, 128, true, "enraged");
+        var _inc_port_ref = {
+            id: incursion_data.nemesis_id,
+            name: incursion_data.nemesis_name,
+            faction_id: incursion_data.faction_id,
+            portrait: incursion_data.portrait_asset
+        };
+        scr_draw_composite_portrait(_inc_port_ref, _port_x, _port_y, 128, true, "enraged");
 
         // Header Information
         var _info_x = _box_x + 168;
@@ -1969,9 +1984,9 @@ if (deployment_deck_active) {
     draw_circle(_dk_th_x + 18, _dk_th_y + 12, 3, false);
     draw_set_color(c_white);
     draw_circle(_dk_th_x + 18, _dk_th_y + 12, 1, false);
-    var _dk_pmc_x = _deck_x + _deck_w - 536;
+    var _dk_pmc_x = _deck_x + _deck_w - 552;
     var _dk_pmc_y = _dk_th_y + 2;
-    var _dk_pmc_w = 144;
+    var _dk_pmc_w = 160;
     var _dk_pmc_h = 20;
     var _dk_ttl = "PRE-BATTLE DEPLOYMENT DECK // HANGAR CHASSIS STAGING & THEATER SELECTOR";
     var _dk_ttl_sc = min(1.0, max(120, _dk_pmc_x - (_dk_th_x + 36)) / max(1, string_width(_dk_ttl)));
@@ -1980,8 +1995,10 @@ if (deployment_deck_active) {
     draw_rectangle(_dk_pmc_x, _dk_pmc_y, _dk_pmc_x + _dk_pmc_w, _dk_pmc_y + _dk_pmc_h, false);
     draw_set_color(_dk_pmc_col);
     draw_rectangle(_dk_pmc_x, _dk_pmc_y, _dk_pmc_x + _dk_pmc_w, _dk_pmc_y + _dk_pmc_h, true);
-    var _dk_pmc_sc = min(0.74, (_dk_pmc_w - 10) / max(1, string_width(_pmc_pill_txt)));
-    draw_text_transformed(_dk_pmc_x + 5, _dk_pmc_y + 3, _pmc_pill_txt, _dk_pmc_sc, _dk_pmc_sc, 0);
+    scr_draw_pmc_emblem(_dk_pmc_x + 3, _dk_pmc_y + 2, 16, _dk_pmc_col, _pmc_callsign);
+    var _dk_pmc_sc = min(0.74, (_dk_pmc_w - 28) / max(1, string_width(_pmc_pill_txt)));
+    draw_set_color(_dk_pmc_col);
+    draw_text_transformed(_dk_pmc_x + 22, _dk_pmc_y + 3, _pmc_pill_txt, _dk_pmc_sc, _dk_pmc_sc, 0);
     draw_set_color(make_color_rgb(85, 120, 155));
     draw_text(_deck_x + _deck_w - 384, _dk_th_y + 4, "TAC-COM // OK");
 

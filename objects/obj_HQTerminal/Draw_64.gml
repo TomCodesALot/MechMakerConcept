@@ -168,13 +168,8 @@ var _top_pmc_title = _top_pmc_cs + " PMC";
 draw_set_color(_top_pmc_col);
 draw_rectangle(16 + _sx, _top_y + _sy, 20 + _sx, _top_y + _top_h + _sy, false);
 
-// Small Banner Crest Swatch
-draw_set_color(make_color_rgb(10, 14, 22));
-draw_rectangle(142 + _sx, _top_y + 26 + _sy, 158 + _sx, _top_y + 42 + _sy, false);
-draw_set_color(_top_pmc_col);
-draw_rectangle(144 + _sx, _top_y + 28 + _sy, 156 + _sx, _top_y + 40 + _sy, false);
-draw_set_color(c_white);
-draw_rectangle(142 + _sx, _top_y + 26 + _sy, 158 + _sx, _top_y + 42 + _sy, true);
+// Small Banner Crest Swatch (Dynamic Player PMC Emblem + Initials)
+scr_draw_pmc_emblem(140 + _sx, _top_y + 24 + _sy, 18, _top_pmc_col, _top_pmc_cs);
 
 // PMC Title (click to open Command Deck Pilots & PMC Banner Studio)
 var _pmc_hdr_hov = (_mx >= 18 && _mx <= 162 && _my >= _top_y && _my <= _top_y + _top_h);
@@ -12296,13 +12291,24 @@ else if (active_tab == 5) {
         var _pa_palettes = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_banner_palettes"))
             ? obj_GameManager.get_pmc_banner_palettes()
             : pmc_banner_presets;
+        var _pa_emblems = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_emblem_catalog"))
+            ? obj_GameManager.get_pmc_emblem_catalog()
+            : pmc_emblem_presets;
         var _pa_prof_cur = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "ensure_pmc_profile"))
             ? obj_GameManager.ensure_pmc_profile()
-            : { callsign: "IRON_RIDGE", banner_color_id: "COBALT_CYAN", banner_color_hex: "#00DCFF", banner_color: _top_pmc_col };
+            : { callsign: "IRON_RIDGE", banner_color_id: "COBALT_CYAN", banner_color_hex: "#00DCFF", banner_color: _top_pmc_col, emblem_id: "SHIELD" };
+        var _pa_cur_eid = string(variable_struct_get(_pa_prof_cur, "emblem_id") ?? "SHIELD");
+        var _pa_cur_eshort = _pa_cur_eid;
+        for (var _aei = 0; _aei < array_length(_pa_emblems); _aei++) {
+            if (_pa_emblems[_aei].id == _pa_cur_eid) {
+                _pa_cur_eshort = _pa_emblems[_aei].short;
+                break;
+            }
+        }
 
-        // Left Half: Live Crest + 8 Banner Color Swatches
+        // Left Half: Live Crest + 8 Banner Color Swatches + 6 Crest Selector Buttons
         draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text_transformed(_pa_rx + 12, _p_by + 8, "== PMC BANNER CREST & LIVERY ==", 0.80, 0.80, 0);
+        draw_text_transformed(_pa_rx + 12, _p_by + 8, "== PMC BANNER CREST, COLOR & EMBLEM ==", 0.78, 0.78, 0);
 
         var _pa_cr_x = _pa_rx + 14;
         var _pa_cr_y = _p_by + 30;
@@ -12310,22 +12316,22 @@ else if (active_tab == 5) {
         var _pa_cr_h = 84;
         draw_set_color(make_color_rgb(10, 14, 22));
         draw_rectangle(_pa_cr_x, _pa_cr_y, _pa_cr_x + _pa_cr_w, _pa_cr_y + _pa_cr_h, false);
-        draw_set_color(_pa_prof_cur.banner_color);
-        draw_rectangle(_pa_cr_x + 8, _pa_cr_y + 8, _pa_cr_x + _pa_cr_w - 8, _pa_cr_y + 50, false);
+        scr_draw_pmc_emblem(_pa_cr_x + 17, _pa_cr_y + 6, 44, _pa_prof_cur.banner_color, _pa_prof_cur.callsign, _pa_cur_eid);
         draw_set_color(c_white);
         draw_rectangle(_pa_cr_x, _pa_cr_y, _pa_cr_x + _pa_cr_w, _pa_cr_y + _pa_cr_h, true);
         draw_set_color(_pa_prof_cur.banner_color);
-        var _pa_hex_sc = min(0.68, (_pa_cr_w - 8) / max(1, string_width(string(_pa_prof_cur.banner_color_hex))));
-        draw_text_transformed(_pa_cr_x + 6, _pa_cr_y + 56, string(_pa_prof_cur.banner_color_hex), _pa_hex_sc, _pa_hex_sc, 0);
-        draw_set_color(make_color_rgb(190, 210, 230));
-        draw_text_transformed(_pa_cr_x + 6, _pa_cr_y + 70, "CREST", 0.62, 0.62, 0);
+        var _pa_hex_sc = min(0.72, (_pa_cr_w - 8) / max(1, string_width(string(_pa_prof_cur.banner_color_hex))));
+        draw_text_transformed(_pa_cr_x + 6, _pa_cr_y + 54, string(_pa_prof_cur.banner_color_hex), _pa_hex_sc, _pa_hex_sc, 0);
+        draw_set_color(make_color_rgb(200, 225, 245));
+        var _pa_esh_sc = min(0.72, (_pa_cr_w - 8) / max(1, string_width(_pa_cur_eshort)));
+        draw_text_transformed(_pa_cr_x + 6, _pa_cr_y + 68, _pa_cur_eshort, _pa_esh_sc, _pa_esh_sc, 0);
 
         var _pa_pal_n = min(8, array_length(_pa_palettes));
         for (var _pa_si = 0; _pa_si < _pa_pal_n; _pa_si++) {
             var _pa_pal = _pa_palettes[_pa_si];
             var _pa_sc = _pa_si mod 4;
             var _pa_sr = _pa_si div 4;
-            var _pa_sw_x = _pa_rx + 104 + _pa_sc * 54;
+            var _pa_sw_x = _pa_rx + 102 + _pa_sc * 52;
             var _pa_sw_y = _p_by + 32 + _pa_sr * 32;
             var _pa_sw_w = 46;
             var _pa_sw_h = 24;
@@ -12344,8 +12350,33 @@ else if (active_tab == 5) {
                 draw_rectangle(_pa_sw_x - 1, _pa_sw_y - 1, _pa_sw_x + _pa_sw_w + 1, _pa_sw_y + _pa_sw_h + 1, true);
             }
         }
+
+        // 6-Crest Emblem Selector Grid (3x2 beside color swatches)
+        var _pa_em_n = min(6, array_length(_pa_emblems));
+        for (var _emi = 0; _emi < _pa_em_n; _emi++) {
+            var _em = _pa_emblems[_emi];
+            var _em_c = _emi mod 3;
+            var _em_r = _emi div 3;
+            var _em_x = _pa_rx + 318 + _em_c * 48;
+            var _em_y = _p_by + 31 + _em_r * 33;
+            var _em_w = 44;
+            var _em_h = 28;
+            var _em_act = (_em.id == _pa_cur_eid);
+            var _em_hov = (_mx >= _em_x && _mx <= _em_x + _em_w && _my >= _em_y && _my <= _em_y + _em_h);
+            if (_em_hov && _click && instance_exists(obj_GameManager)) {
+                obj_GameManager.set_pmc_emblem(_em.id);
+                show_toast("PMC EMBLEM CREST: " + string(_em.label), _pa_prof_cur.banner_color);
+                if (audio_exists(snd_ui_confirm)) scr_audio_play_ui("confirm");
+            }
+            draw_set_color(_em_act ? make_color_rgb(24, 46, 68) : make_color_rgb(12, 18, 28));
+            draw_rectangle(_em_x, _em_y, _em_x + _em_w, _em_y + _em_h, false);
+            draw_set_color(_em_act ? c_white : (_em_hov ? c_aqua : make_color_rgb(45, 70, 105)));
+            draw_rectangle(_em_x, _em_y, _em_x + _em_w, _em_y + _em_h, true);
+            scr_draw_pmc_emblem(_em_x + 13, _em_y + 5, 18, _pa_prof_cur.banner_color, _pa_prof_cur.callsign, _em.id);
+        }
+
         draw_set_color(make_color_rgb(155, 185, 215));
-        draw_text_transformed(_pa_rx + 104, _p_by + 98, "Applies to HQ Header, Deployment Deck & Combat HUD.", 0.68, 0.68, 0);
+        draw_text_transformed(_pa_rx + 102, _p_by + 98, "Applies to HQ Header, Trials, Combat HUD & AAR.", 0.72, 0.72, 0);
 
         // Vertical divider inside top strip
         draw_set_color(make_color_rgb(40, 70, 105));
@@ -12426,7 +12457,8 @@ else if (active_tab == 5) {
         scr_draw_snes_button(_pa_ed_x, _pa_cs_y, _pa_ed_w, 26, pmc_callsign_edit_active ? "[SAVE CALLSIGN]" : "[EDIT CALLSIGN]", _pa_ed_hov, pmc_callsign_edit_active, pmc_callsign_edit_active ? make_color_rgb(80, 240, 145) : c_aqua);
 
         draw_set_color(make_color_rgb(155, 185, 215));
-        draw_text_transformed(_pa_cs_x, _p_by + 66, pmc_callsign_edit_active ? "Type 2-16 ASCII chars. Press [ENTER] to save or [ESC] to cancel." : "Use < / > presets or [EDIT CALLSIGN] for custom ASCII callsign.", 0.68, 0.68, 0);
+        var _pa_hint_s = pmc_callsign_edit_active ? "Type 2-16 ASCII chars. Press [ENTER] to save or [ESC] to cancel." : "Use < / > presets or [EDIT CALLSIGN] for custom ASCII callsign.";
+        draw_text_transformed(_pa_cs_x, _p_by + 66, _pa_hint_s, min(0.72, (_pa_rx + _pa_rw - 12 - _pa_cs_x) / max(1, string_width(_pa_hint_s))), 0.72, 0);
 
         // Selected Pilot XP & PMC Treasury Credits Readout
         var _pa_stat_y = _p_by + 88;
@@ -13862,6 +13894,9 @@ if (title_screen_active) {
                 forge_lineage_intro_seen = false;
                 legacy_xtier_hint_seen = false;
                 if (instance_exists(obj_GameManager)) {
+                    var _ts_keep_cs = variable_instance_exists(id, "title_pmc_callsign") ? title_pmc_callsign : "IRON_RIDGE";
+                    var _ts_keep_bid = variable_instance_exists(id, "title_pmc_banner_id") ? title_pmc_banner_id : "COBALT_CYAN";
+                    var _ts_keep_eid = variable_instance_exists(id, "title_pmc_emblem_id") ? title_pmc_emblem_id : "SHIELD";
                     if (variable_instance_exists(obj_GameManager, "reset_campaign_state")) {
                         obj_GameManager.reset_campaign_state();
                     }
@@ -13869,6 +13904,9 @@ if (title_screen_active) {
                     if (variable_instance_exists(id, "reset_hq_ui_state")) {
                         reset_hq_ui_state();
                     }
+                    if (variable_instance_exists(obj_GameManager, "set_pmc_callsign")) obj_GameManager.set_pmc_callsign(_ts_keep_cs);
+                    if (variable_instance_exists(obj_GameManager, "set_pmc_banner_color")) obj_GameManager.set_pmc_banner_color(_ts_keep_bid);
+                    if (variable_instance_exists(obj_GameManager, "set_pmc_emblem")) obj_GameManager.set_pmc_emblem(_ts_keep_eid);
                     salvager_intro_active = true;
                     salvager_intro_slide = 0;
 
@@ -13939,6 +13977,95 @@ if (title_screen_active) {
         }
         scr_draw_snes_button(_bx, _by, _bw, _bh, _tb.lbl, _bhov, false, _tb.col);
     }
+
+    // A-123: Title Screen New-Campaign PMC Insignia, Color & Callsign Bar
+    var _ts_px = _tb_x + 60;
+    var _ts_py = _btn_y0 + 230;
+    var _ts_pw = _tb_w - 120;
+    var _ts_ph = 44;
+    var _ts_pals = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_banner_palettes"))
+        ? obj_GameManager.get_pmc_banner_palettes()
+        : pmc_banner_presets;
+    var _ts_ems = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_pmc_emblem_catalog"))
+        ? obj_GameManager.get_pmc_emblem_catalog()
+        : pmc_emblem_presets;
+    var _ts_cur_pi = 0;
+    for (var _tpi = 0; _tpi < array_length(_ts_pals); _tpi++) {
+        if (_ts_pals[_tpi].id == title_pmc_banner_id) { _ts_cur_pi = _tpi; break; }
+    }
+    var _ts_cur_ei = 0;
+    for (var _tei = 0; _tei < array_length(_ts_ems); _tei++) {
+        if (_ts_ems[_tei].id == title_pmc_emblem_id) { _ts_cur_ei = _tei; break; }
+    }
+    var _ts_cur_ci = max(0, array_get_index(pmc_callsign_presets, title_pmc_callsign));
+    var _ts_pcol = _ts_pals[_ts_cur_pi].color;
+    draw_set_color(make_color_rgb(12, 18, 28));
+    draw_rectangle(_ts_px, _ts_py, _ts_px + _ts_pw, _ts_py + _ts_ph, false);
+    draw_set_color(make_color_rgb(45, 78, 118));
+    draw_rectangle(_ts_px, _ts_py, _ts_px + _ts_pw, _ts_py + _ts_ph, true);
+    scr_draw_pmc_emblem(_ts_px + 10, _ts_py + 7, 30, _ts_pcol, title_pmc_callsign, title_pmc_emblem_id);
+
+    // Crest Cycler
+    var _te_x = _ts_px + 50;
+    var _te_w = 186;
+    var _te_l_hov = point_in_rectangle(_mx, _my, _te_x, _ts_py + 8, _te_x + 26, _ts_py + 36);
+    var _te_r_hov = point_in_rectangle(_mx, _my, _te_x + _te_w - 26, _ts_py + 8, _te_x + _te_w, _ts_py + 36);
+    if (_te_l_hov && _ts_click && array_length(_ts_ems) > 0) {
+        _ts_cur_ei = (_ts_cur_ei - 1 + array_length(_ts_ems)) % array_length(_ts_ems);
+        title_pmc_emblem_id = _ts_ems[_ts_cur_ei].id;
+        scr_audio_play_ui("click");
+    } else if (_te_r_hov && _ts_click && array_length(_ts_ems) > 0) {
+        _ts_cur_ei = (_ts_cur_ei + 1) % array_length(_ts_ems);
+        title_pmc_emblem_id = _ts_ems[_ts_cur_ei].id;
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_te_x, _ts_py + 8, 26, 28, "<", _te_l_hov, false, c_aqua);
+    scr_draw_snes_button(_te_x + _te_w - 26, _ts_py + 8, 26, 28, ">", _te_r_hov, false, c_aqua);
+    var _te_lbl = "CREST: " + string(_ts_ems[_ts_cur_ei].short);
+    draw_set_color(c_white);
+    draw_text_transformed(_te_x + 32, _ts_py + 14, _te_lbl, min(0.74, (_te_w - 64) / max(1, string_width(_te_lbl))), 0.74, 0);
+
+    // Banner Color Cycler
+    var _tc_x = _ts_px + 246;
+    var _tc_w = 220;
+    var _tc_l_hov = point_in_rectangle(_mx, _my, _tc_x, _ts_py + 8, _tc_x + 26, _ts_py + 36);
+    var _tc_r_hov = point_in_rectangle(_mx, _my, _tc_x + _tc_w - 26, _ts_py + 8, _tc_x + _tc_w, _ts_py + 36);
+    if (_tc_l_hov && _ts_click && array_length(_ts_pals) > 0) {
+        _ts_cur_pi = (_ts_cur_pi - 1 + array_length(_ts_pals)) % array_length(_ts_pals);
+        title_pmc_banner_id = _ts_pals[_ts_cur_pi].id;
+        _ts_pcol = _ts_pals[_ts_cur_pi].color;
+        scr_audio_play_ui("click");
+    } else if (_tc_r_hov && _ts_click && array_length(_ts_pals) > 0) {
+        _ts_cur_pi = (_ts_cur_pi + 1) % array_length(_ts_pals);
+        title_pmc_banner_id = _ts_pals[_ts_cur_pi].id;
+        _ts_pcol = _ts_pals[_ts_cur_pi].color;
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_tc_x, _ts_py + 8, 26, 28, "<", _tc_l_hov, false, c_aqua);
+    scr_draw_snes_button(_tc_x + _tc_w - 26, _ts_py + 8, 26, 28, ">", _tc_r_hov, false, c_aqua);
+    var _tc_lbl = string(_ts_pals[_ts_cur_pi].label);
+    draw_set_color(_ts_pcol);
+    draw_text_transformed(_tc_x + 32, _ts_py + 14, _tc_lbl, min(0.74, (_tc_w - 64) / max(1, string_width(_tc_lbl))), 0.74, 0);
+
+    // Callsign Preset Cycler
+    var _tn_x = _ts_px + 474;
+    var _tn_w = _ts_px + _ts_pw - 8 - _tn_x;
+    var _tn_l_hov = point_in_rectangle(_mx, _my, _tn_x, _ts_py + 8, _tn_x + 26, _ts_py + 36);
+    var _tn_r_hov = point_in_rectangle(_mx, _my, _tn_x + _tn_w - 26, _ts_py + 8, _tn_x + _tn_w, _ts_py + 36);
+    if (_tn_l_hov && _ts_click && array_length(pmc_callsign_presets) > 0) {
+        _ts_cur_ci = (_ts_cur_ci - 1 + array_length(pmc_callsign_presets)) % array_length(pmc_callsign_presets);
+        title_pmc_callsign = pmc_callsign_presets[_ts_cur_ci];
+        scr_audio_play_ui("click");
+    } else if (_tn_r_hov && _ts_click && array_length(pmc_callsign_presets) > 0) {
+        _ts_cur_ci = (_ts_cur_ci + 1) % array_length(pmc_callsign_presets);
+        title_pmc_callsign = pmc_callsign_presets[_ts_cur_ci];
+        scr_audio_play_ui("click");
+    }
+    scr_draw_snes_button(_tn_x, _ts_py + 8, 26, 28, "<", _tn_l_hov, false, c_aqua);
+    scr_draw_snes_button(_tn_x + _tn_w - 26, _ts_py + 8, 26, 28, ">", _tn_r_hov, false, c_aqua);
+    var _tn_lbl = string(title_pmc_callsign);
+    draw_set_color(_ts_pcol);
+    draw_text_transformed(_tn_x + 32, _ts_py + 14, _tn_lbl, min(0.74, (_tn_w - 64) / max(1, string_width(_tn_lbl))), 0.74, 0);
 
     if (scr_audio_is_muted()) {
         var _um_x = _tb_x + 110;

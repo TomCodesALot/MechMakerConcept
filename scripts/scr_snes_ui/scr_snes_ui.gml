@@ -439,43 +439,133 @@ function scr_faction_generate_adopted_designation(_faction_id, _base_name, _bloc
     return _pref + "-" + string(_num) + " " + _codename + _blk_suf;
 }
 
-/// @function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign)
-/// @description Draws a crisp geometric Player PMC Company shield crest badge.
-function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign = "IRON RIDGE") {
+/// @function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign, _emblem_id)
+/// @description Draws the Player PMC geometric crest badge (6 selectable shapes) with dynamic 2-letter callsign initials.
+function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign = "IRON RIDGE", _emblem_id = "") {
     var _s = max(14, _size);
     var _cx = _x + _s * 0.5;
-    var _top_h = floor(_s * 0.62);
+    var _cy = _y + _s * 0.5;
     var _bot_y = _y + _s;
     var _dark = make_color_rgb(12, 18, 28);
     var _trim = merge_color(_col, c_white, 0.45);
+    var _eid = string_upper(string(_emblem_id ?? ""));
+    if (_eid == "") {
+        if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.pmc_profile) && variable_struct_exists(obj_GameManager.pmc_profile, "emblem_id")) {
+            _eid = string_upper(string(obj_GameManager.pmc_profile.emblem_id));
+        }
+        if (_eid == "") _eid = "SHIELD";
+    }
 
-    // Outer metallic shield silhouette
     draw_set_alpha(1.0);
-    draw_set_color(_dark);
-    draw_rectangle(_x, _y, _x + _s, _y + _top_h, false);
-    draw_triangle(_x, _y + _top_h, _x + _s, _y + _top_h, _cx, _bot_y, false);
-
-    // Inner colored shield plate
     var _p = max(2, floor(_s * 0.12));
-    draw_set_color(_col);
-    draw_rectangle(_x + _p, _y + _p, _x + _s - _p, _y + _top_h, false);
-    draw_triangle(_x + _p, _y + _top_h, _x + _s - _p, _y + _top_h, _cx, _bot_y - _p, false);
+    var _lw = max(1, floor(_s * 0.08));
 
-    // Diagonal tactical chevron highlight
-    draw_set_color(_trim);
-    draw_line_width(_x + _p, _y + _p + 2, _cx, _y + _top_h - 1, max(1, floor(_s * 0.08)));
-    draw_line_width(_cx, _y + _top_h - 1, _x + _s - _p, _y + _p + 2, max(1, floor(_s * 0.08)));
+    if (_eid == "WING") {
+        // Swept Valkyrie Wing Emblem
+        draw_set_color(_dark);
+        draw_triangle(_x, _y + floor(_s * 0.18), _x + _s, _y + floor(_s * 0.18), _cx, _bot_y, false);
+        draw_triangle(_x, _y + floor(_s * 0.05), _cx, _y + floor(_s * 0.36), _x + floor(_s * 0.32), _y + floor(_s * 0.62), false);
+        draw_triangle(_x + _s, _y + floor(_s * 0.05), _cx, _y + floor(_s * 0.36), _x + floor(_s * 0.68), _y + floor(_s * 0.62), false);
+        draw_set_color(_col);
+        draw_triangle(_x + _p, _y + floor(_s * 0.22), _x + _s - _p, _y + floor(_s * 0.22), _cx, _bot_y - _p, false);
+        draw_set_color(_trim);
+        draw_line_width(_x + 1, _y + floor(_s * 0.14), _cx, _y + floor(_s * 0.48), _lw);
+        draw_line_width(_x + _s - 1, _y + floor(_s * 0.14), _cx, _y + floor(_s * 0.48), _lw);
+        draw_set_color(c_white);
+        draw_line(_x, _y + floor(_s * 0.14), _cx, _y + floor(_s * 0.28));
+        draw_line(_x + _s, _y + floor(_s * 0.14), _cx, _y + floor(_s * 0.28));
+        draw_line(_x, _y + floor(_s * 0.14), _cx, _bot_y);
+        draw_line(_x + _s, _y + floor(_s * 0.14), _cx, _bot_y);
+    } else if (_eid == "GEAR") {
+        // Forge Cogwheel Emblem
+        var _r_out = _s * 0.46;
+        var _r_in = _s * 0.34;
+        draw_set_color(_dark);
+        draw_circle(_cx, _cy, _r_out, false);
+        for (var _ti = 0; _ti < 6; _ti++) {
+            var _ang = _ti * 60;
+            var _tx = _cx + lengthdir_x(_r_out, _ang);
+            var _ty = _cy + lengthdir_y(_r_out, _ang);
+            draw_rectangle(_tx - _p, _ty - _p, _tx + _p, _ty + _p, false);
+        }
+        draw_set_color(_col);
+        draw_circle(_cx, _cy, _r_in, false);
+        draw_set_color(_trim);
+        draw_circle(_cx, _cy, max(2, _r_in * 0.72), true);
+        draw_set_color(c_white);
+        draw_circle(_cx, _cy, _r_out, true);
+    } else if (_eid == "CROSSHAIR") {
+        // Target Reticle Diamond Emblem
+        var _r_ret = _s * 0.44;
+        draw_set_color(_dark);
+        draw_circle(_cx, _cy, _r_ret, false);
+        draw_set_color(_col);
+        draw_circle(_cx, _cy, _r_ret - _p, false);
+        draw_set_color(_trim);
+        draw_line_width(_x, _cy, _x + _p + 2, _cy, _lw);
+        draw_line_width(_x + _s - _p - 2, _cy, _x + _s, _cy, _lw);
+        draw_line_width(_cx, _y, _cx, _y + _p + 2, _lw);
+        draw_line_width(_cx, _bot_y - _p - 2, _cx, _bot_y, _lw);
+        draw_set_color(c_white);
+        draw_circle(_cx, _cy, _r_ret, true);
+    } else if (_eid == "BLADE") {
+        // Lance Blade / Spearhead Emblem
+        var _mid_y = _y + floor(_s * 0.42);
+        draw_set_color(_dark);
+        draw_triangle(_cx, _y, _x + _s, _mid_y, _x, _mid_y, false);
+        draw_triangle(_x, _mid_y, _x + _s, _mid_y, _cx, _bot_y, false);
+        draw_set_color(_col);
+        draw_triangle(_cx, _y + _p, _x + _s - _p, _mid_y, _x + _p, _mid_y, false);
+        draw_triangle(_x + _p, _mid_y, _x + _s - _p, _mid_y, _cx, _bot_y - _p, false);
+        draw_set_color(_trim);
+        draw_line_width(_cx, _y + _p, _cx, _bot_y - _p, _lw);
+        draw_set_color(c_white);
+        draw_line(_cx, _y, _x + _s, _mid_y);
+        draw_line(_x + _s, _mid_y, _cx, _bot_y);
+        draw_line(_cx, _bot_y, _x, _mid_y);
+        draw_line(_x, _mid_y, _cx, _y);
+    } else if (_eid == "PHOENIX") {
+        // Solar Phoenix Crest Emblem
+        var _top_p = _y + floor(_s * 0.34);
+        draw_set_color(_dark);
+        draw_triangle(_x, _y + 1, _cx, _top_p, _x + floor(_s * 0.34), _bot_y - _p, false);
+        draw_triangle(_x + _s, _y + 1, _cx, _top_p, _x + floor(_s * 0.66), _bot_y - _p, false);
+        draw_triangle(_cx, _y, _x + _p, _y + floor(_s * 0.56), _x + _s - _p, _y + floor(_s * 0.56), false);
+        draw_triangle(_x + _p, _y + floor(_s * 0.56), _x + _s - _p, _y + floor(_s * 0.56), _cx, _bot_y, false);
+        draw_set_color(_col);
+        draw_triangle(_x + _p, _y + floor(_s * 0.14), _x + _s - _p, _y + floor(_s * 0.14), _cx, _bot_y - _p, false);
+        draw_set_color(_trim);
+        draw_line_width(_x + 1, _y + 2, _cx, _y + floor(_s * 0.48), _lw);
+        draw_line_width(_x + _s - 1, _y + 2, _cx, _y + floor(_s * 0.48), _lw);
+        draw_set_color(c_white);
+        draw_line(_cx, _y, _x + _s, _y + floor(_s * 0.20));
+        draw_line(_x + _s, _y + floor(_s * 0.20), _cx, _bot_y);
+        draw_line(_cx, _bot_y, _x, _y + floor(_s * 0.20));
+        draw_line(_x, _y + floor(_s * 0.20), _cx, _y);
+    } else {
+        // Default: Aegis Shield Crest
+        var _top_h = floor(_s * 0.62);
+        draw_set_color(_dark);
+        draw_rectangle(_x, _y, _x + _s, _y + _top_h, false);
+        draw_triangle(_x, _y + _top_h, _x + _s, _y + _top_h, _cx, _bot_y, false);
+        draw_set_color(_col);
+        draw_rectangle(_x + _p, _y + _p, _x + _s - _p, _y + _top_h, false);
+        draw_triangle(_x + _p, _y + _top_h, _x + _s - _p, _y + _top_h, _cx, _bot_y - _p, false);
+        draw_set_color(_trim);
+        draw_line_width(_x + _p, _y + _p + 2, _cx, _y + _top_h - 1, _lw);
+        draw_line_width(_cx, _y + _top_h - 1, _x + _s - _p, _y + _p + 2, _lw);
+        draw_set_color(c_white);
+        draw_line(_x, _y, _x + _s, _y);
+        draw_line(_x, _y, _x, _y + _top_h);
+        draw_line(_x + _s, _y, _x + _s, _y + _top_h);
+        draw_line(_x, _y + _top_h, _cx, _bot_y);
+        draw_line(_x + _s, _y + _top_h, _cx, _bot_y);
+    }
 
-    // Crisp outer border
-    draw_set_color(c_white);
-    draw_line(_x, _y, _x + _s, _y);
-    draw_line(_x, _y, _x, _y + _top_h);
-    draw_line(_x + _s, _y, _x + _s, _y + _top_h);
-    draw_line(_x, _y + _top_h, _cx, _bot_y);
-    draw_line(_x + _s, _y + _top_h, _cx, _bot_y);
-
-    // 2-letter PMC monogram inside shield
-    var _cs = string_replace_all(string_upper(string_trim(string(_callsign))), "_", " ");
+    // Dynamic 2-letter PMC monogram extracted from callsign
+    var _cs = string_replace_all(string_replace_all(string_upper(string_trim(string(_callsign))), "_", " "), "-", " ");
+    while (string_pos("  ", _cs) > 0) _cs = string_replace_all(_cs, "  ", " ");
+    _cs = string_trim(_cs);
     var _mono = "IR";
     if (string_length(_cs) >= 1) {
         var _c1 = string_char_at(_cs, 1);
@@ -487,11 +577,12 @@ function scr_draw_pmc_emblem(_x, _y, _size, _col, _callsign = "IRON RIDGE") {
     }
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_set_color(_dark);
+    var _ty_off = (_eid == "SHIELD") ? floor(_s * 0.44) : floor(_s * 0.50);
     var _tsc = clamp((_s - 4) / max(1, string_width(_mono)) * 0.72, 0.36, 0.85);
-    draw_text_transformed(_cx + 1, _y + floor(_s * 0.44) + 1, _mono, _tsc, _tsc, 0);
+    draw_set_color(_dark);
+    draw_text_transformed(_cx + 1, _y + _ty_off + 1, _mono, _tsc, _tsc, 0);
     draw_set_color(c_white);
-    draw_text_transformed(_cx, _y + floor(_s * 0.44), _mono, _tsc, _tsc, 0);
+    draw_text_transformed(_cx, _y + _ty_off, _mono, _tsc, _tsc, 0);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
