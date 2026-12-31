@@ -6537,6 +6537,7 @@ spawn_twin_non_duel_projectiles = function(_atk, _wing, _def, _wpn, _wing_wpn, _
 
 // 13. Resolve Impact, Front Mission Modular Limb Damage & Platoon Attrition
 resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_override = -1, _armor_mult = 1.0, _is_twin = false, _def_reaction = "COUNTER", _counter_wpn_override = undefined, _allow_counter = true) {
+    if (!is_struct(_def) || (_def[$ "is_destroyed"] ?? false)) return;
     var _used_bullseye_r = false;
     if (is_struct(_atk) && ((variable_struct_get(_atk, "spirit_bullseye") ?? false) || (variable_struct_get(_atk, "spirit_strike") ?? false))) {
         _hit_chance = 100;
@@ -7850,8 +7851,19 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist, _pref_unit = und
     add_log("[BATTLEGROUP SALVO] " + string(_fp.unit_count) + " unit(s) unleashed Automated Maximum Firepower against " + _def_target.callsign + "!");
 
     var _def_stk = get_stack_at_tile(_def_target.grid_c, _def_target.grid_r, _def_target.team);
-    start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.ATTACK_EXECUTION, _atk_stack, _def_stk);
-    battle_cinematic.ap_heat_prepaid = true;
+    if (cinematic_combat_enabled) {
+        start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.PLAYER_PHASE, _atk_stack, _def_stk);
+        battle_cinematic.ap_heat_prepaid = true;
+    } else {
+        var _sv_react = (_def_target[$ "braced"] ?? false) ? "DEFEND" : "COUNTER";
+        for (var _p2 = 0; _p2 < array_length(_fp.plan); _p2++) {
+            var _sp_it = _fp.plan[_p2];
+            legacy_spawn_combat_projectile(_sp_it.unit, _def_target, _sp_it.weapon, _sv_react, undefined, (_sp_it.unit == _lead_u));
+        }
+        battle_cinematic.clash_stance = "VOLLEY";
+        battle_cinematic.def_reaction = "COUNTER";
+        battle_cinematic.counter_weapon_override = undefined;
+    }
     state = (battle_cinematic.active || array_length(projectiles) > 0) ? COMBAT_STATE.ATTACK_EXECUTION : COMBAT_STATE.PLAYER_PHASE;
     return true;
 };
@@ -8271,8 +8283,7 @@ resolve_battle_forecast = function(_mode_override = "") {
         if (_twin_chk.eligible && _tw_wchk.ok) {
             battle_cinematic.clash_stance = "TWIN";
             _atk.facing = iso_get_facing(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
-            consume_unit_weapon_resources(_atk, _w);
-            _atk.has_acted = true;
+            consume_unit_weapon_resources(_atk, _w, false);
             _atk.anim_state = _w.anim_state;
             _atk.anim_timer = 28;
             _atk.recoil_x = (_atk.facing == 0 || _atk.facing == 2) ? -12 : 12;
@@ -8306,7 +8317,6 @@ resolve_battle_forecast = function(_mode_override = "") {
             state = COMBAT_STATE.PLAYER_PHASE;
             return;
         }
-        _atk.has_acted = true;
     }
 
     _atk.facing = iso_get_facing(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
@@ -8524,12 +8534,25 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
                 _comb_raw_nd = floor(_comb_raw_nd * (1.0 + _tw_bond_tier.twin_dmg_pct));
             }
             spawn_twin_non_duel_projectiles(_atk, _twin_wing, _def, _wpn, _twin_wpn, _hit_nd, _comb_raw_nd, _tw_sp_cost);
+        } else if (is_array(_atk_stack_override) && array_length(_atk_stack_override) > 1) {
+            var _dist_nd = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
+            var _spawned_lead_nd = false;
+            for (var _nsi = 0; _nsi < array_length(_atk_stack_override); _nsi++) {
+                var _ns_u = _atk_stack_override[_nsi];
+                if (!is_struct(_ns_u) || (_ns_u[$ "is_destroyed"] ?? false) || (_ns_u[$ "braced"] ?? false)) continue;
+                var _ns_w = (_ns_u == _atk) ? _wpn : select_smart_context_weapon(_ns_u, _def, _dist_nd, "AUTO");
+                if (is_struct(_ns_w) && (_ns_u == _atk || can_unit_use_weapon(_ns_u, _ns_w, _dist_nd, _def, false).ok)) {
+                    legacy_spawn_combat_projectile(_ns_u, _def, _ns_w, _def_reaction, _counter_wpn_ovr, (_ns_u == _atk));
+                    if (_ns_u == _atk) _spawned_lead_nd = true;
+                }
+            }
+            if (!_spawned_lead_nd) legacy_spawn_combat_projectile(_atk, _def, _wpn, _def_reaction, _counter_wpn_ovr, true);
         } else {
-            legacy_spawn_combat_projectile(_atk, _def, _wpn);
+            legacy_spawn_combat_projectile(_atk, _def, _wpn, _def_reaction, _counter_wpn_ovr, true);
         }
         battle_cinematic.clash_stance = "VOLLEY";
-    battle_cinematic.def_reaction = "COUNTER";
-    battle_cinematic.counter_weapon_override = undefined;
+        battle_cinematic.def_reaction = "COUNTER";
+        battle_cinematic.counter_weapon_override = undefined;
         return;
     }
 

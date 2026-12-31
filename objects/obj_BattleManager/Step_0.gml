@@ -1006,6 +1006,7 @@ switch (state) {
                 state = COMBAT_STATE.AI_PHASE;
             } else {
                 state = COMBAT_STATE.PLAYER_PHASE;
+                recalculate_moves();
             }
         }
         break;

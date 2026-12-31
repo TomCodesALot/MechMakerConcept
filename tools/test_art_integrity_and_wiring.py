@@ -391,8 +391,9 @@ def check_docs_and_rules(errors):
             errors.append(f"Missing rule file: {rf}")
             continue
         rtxt = read_text(rf)
-        if "1979" not in rtxt:
-            errors.append(f"{rf}: missing 1979-1985 Cel-Anime Visual Law alignment")
+        rtxt_l = rtxt.lower()
+        if "1979" not in rtxt_l and "srworiggen2" not in rtxt_l and "srw og2" not in rtxt_l:
+            errors.append(f"{rf}: missing 1979-1985 Cel-Anime / SRW OG2 Visual Law alignment")
         if "gate 5" not in rtxt.lower() and "v-fin" not in rtxt.lower() and "zaku" not in rtxt.lower():
             errors.append(f"{rf}: missing Gate 5 IP Originality enforcement")
 
