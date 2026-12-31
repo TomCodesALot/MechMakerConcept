@@ -943,10 +943,13 @@ crucible_vent = function(_heat_drop = 300.0) {
     crucible_temp_c = max(25.0, crucible_temp_c - max(0.0, _heat_drop));
     chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
     volatility_meter = max(0.0, volatility_meter - 45.0);
+    if (!variable_instance_exists(id, "crucible_vent_count")) crucible_vent_count = 0;
+    crucible_vent_count += 1;
+    refinery_purity_mult = max(0.50, refinery_purity_mult - 0.08);
     crucible_recompute_volatility_cause();
     scr_audio_play_sfx(snd_mech_boost, 0.75, 0.12);
     crucible_shake = 6.0;
-    show_toast("VENT VALVES OPENED: -800 PSI / -" + string(floor(_heat_drop)) + "C / -45% VOL (Cause: " + crucible_volatility_cause + ")", c_aqua);
+    show_toast("VENTED: -800 PSI, -" + string(floor(_heat_drop)) + "C, -45% VOL | -8% PURITY (" + string(round(refinery_purity_mult * 100)) + "%, Cause: " + crucible_volatility_cause + ")", c_aqua);
 };
 
 crucible_is_known_codex_batch = function() {
@@ -1361,13 +1364,13 @@ crucible_execute_synthesis = function() {
 
     // Quick-Match Canonical Master Recipes 2-8 (Aligned 100% with Live Plaque + Chamber Reset after pour!)
     var _canon_defs = [
-        { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    w: 1, c: 0, tr: 2, fx: 1, t0: 3950, t1: 4650, p0: 3800, p1: 10000, msg: "Tokamak Core (+15% Beam DMG)" },
-        { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     w: 0, c: 1, tr: 0, fx: 2, t0: 1800, t1: 2350, p0: 0,    p1: 1400,  msg: "Lightweight High-G (+1 Move)" },
-        { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", w: 3, c: 1, tr: 0, fx: 1, t0: 3000, t1: 3650, p0: 2800, p1: 10000, msg: "Superheavy AP Armor (-20% Ballistic)" },
-        { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  w: 3, c: 0, tr: 1, fx: 2, t0: 3300, t1: 3950, p0: 2300, p1: 10000, msg: "+35% Kinetic Deflection" },
-        { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     w: 1, c: 0, tr: 2, fx: 2, t0: 4400, t1: 5000, p0: 3800, p1: 10000, msg: "+1 AP Overdrive & +15% Energy" },
-        { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      w: 0, c: 3, tr: 0, fx: 2, t0: 1700, t1: 2250, p0: 0,    p1: 1000,  msg: "-40% Mass / Rapid Venting" },
-        { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        w: 3, c: 1, tr: 2, fx: 0, t0: 3950, t1: 4550, p0: 3200, p1: 10000, msg: "+45% Railgun Penetration" }
+        { id: "alloy_hyperion_matrix",    name: "Hyperion Matrix",    w: 1, c: 0, tr: 2, fx: 1, t0: 3950, t1: 4650, p0: 3800, p1: 7500, msg: "Tokamak Core (+15% Beam DMG)" },
+        { id: "alloy_aerosteel_flux",     name: "Aerosteel Flux",     w: 0, c: 1, tr: 0, fx: 2, t0: 1800, t1: 2350, p0: 100,  p1: 1400, msg: "Lightweight High-G (+1 Move)" },
+        { id: "alloy_adamantine_carbide", name: "Adamantine Carbide", w: 3, c: 1, tr: 0, fx: 1, t0: 3000, t1: 3650, p0: 2800, p1: 7500, msg: "Superheavy AP Armor (-20% Ballistic)" },
+        { id: "alloy_reactive_damascus",  name: "Reactive Damascus",  w: 3, c: 0, tr: 1, fx: 2, t0: 3300, t1: 3950, p0: 2300, p1: 7500, msg: "+35% Kinetic Deflection" },
+        { id: "alloy_tachyon_superalloy", name: "Tachyon Matrix",     w: 1, c: 0, tr: 2, fx: 2, t0: 4400, t1: 5000, p0: 3800, p1: 7500, msg: "+1 AP Overdrive & +15% Energy" },
+        { id: "alloy_lunar_aerogel",      name: "Lunar Aerogel",      w: 0, c: 3, tr: 0, fx: 2, t0: 1700, t1: 2250, p0: 100,  p1: 1000, msg: "-40% Mass / Rapid Venting" },
+        { id: "alloy_sol_ferrite",        name: "Sol Ferrite",        w: 3, c: 1, tr: 2, fx: 0, t0: 3950, t1: 4550, p0: 3200, p1: 7500, msg: "+45% Railgun Penetration" }
     ];
     for (var _ci = 0; _ci < array_length(_canon_defs); _ci++) {
         var _cd = _canon_defs[_ci];

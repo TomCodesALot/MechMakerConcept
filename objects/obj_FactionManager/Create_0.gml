@@ -2566,9 +2566,18 @@ get_relationship_breakdown = function(_fid) {
         array_push(_factors, { delta: -15, label: _get_lbl(_lbls, "embargo_breach", "Active Trade Embargo / Sanctions") });
     }
 
+    var _st_cur = get_standing(_fid);
     if (array_length(_factors) == 0) {
-        var _st_cur = get_standing(_fid);
         array_push(_factors, { delta: _st_cur, label: "Baseline Diplomatic Standing" });
+    } else {
+        var _factor_sum = 0;
+        for (var _fi = 0; _fi < array_length(_factors); _fi++) {
+            _factor_sum += _factors[_fi].delta;
+        }
+        var _hist_delta = _st_cur - _factor_sum;
+        if (_hist_delta != 0) {
+            array_push(_factors, { delta: _hist_delta, label: "Diplomatic & Battlefield History" });
+        }
     }
     return _factors;
 };

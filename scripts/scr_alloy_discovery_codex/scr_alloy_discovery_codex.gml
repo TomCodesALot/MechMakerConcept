@@ -576,7 +576,7 @@ function scr_alloy_get_target_window(_input_struct) {
         }
     }
     if (_only_base) {
-        if (_cw == 2 && _cc == 1 && _ctr == 0 && _cfx == 0) return { t_min: 2200, t_max: 2500, p_min: 200, p_max: 1150, t_opt: 2350, p_opt: 800 };
+        if (_cw == 2 && _cc == 1 && _ctr == 0 && _cfx == 0) return { t_min: 2200, t_max: 2500, p_min: 0, p_max: 1200, t_opt: 2350, p_opt: 800 };
         if (_cw == 1 && _cc == 0 && _ctr == 2 && _cfx == 1) return { t_min: 3950, t_max: 4650, p_min: 3800, p_max: 7500, t_opt: 4250, p_opt: 4200 };
         if (_cw == 0 && _cc == 1 && _ctr == 0 && _cfx == 2) return { t_min: 1800, t_max: 2350, p_min: 100, p_max: 1400, t_opt: 2100, p_opt: 900 };
         if (_cw == 3 && _cc == 1 && _ctr == 0 && _cfx == 1) return { t_min: 3000, t_max: 3650, p_min: 2800, p_max: 7500, t_opt: 3300, p_opt: 3200 };
