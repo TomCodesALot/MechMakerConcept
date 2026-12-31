@@ -1983,6 +1983,14 @@ enrich_srw_weapon_metadata = function(_wpn, _u = undefined) {
     var _pt = string_upper(string(_wpn[$ "proj_type"] ?? ""));
     var _wt = string_upper(string(_wpn[$ "type"] ?? (_wpn[$ "dmg_type"] ?? "")));
     var _rmax = _wpn[$ "range_max"] ?? 1;
+    // Authentic SRW 1-Action Power Fantasy Scaling: weapons were originally balanced for 3-4 AP shots/turn;
+    // under 1 Move + 1 Action, scale player MS weapons 2.2x (1-2 hit grunt kills) and hostile weapons 1.45x once.
+    if (!variable_struct_exists(_wpn, "srw_dmg_scaled") || !_wpn.srw_dmg_scaled) {
+        var _is_allied_u = (is_struct(_u) && (string(_u[$ "team"] ?? "") == "ALLIED"));
+        var _srw_mult = _is_allied_u ? 2.20 : 1.45;
+        _wpn.damage = max(25, floor((_wpn[$ "damage"] ?? 100) * _srw_mult));
+        _wpn.srw_dmg_scaled = true;
+    }
     var _dmg = _wpn[$ "damage"] ?? 100;
     var _is_melee = (_pt == "MELEE" || _wt == "MELEE" || string_pos("MELEE", _wt) > 0 || (_rmax <= 1 && string_pos("SABER", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("CLAW", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("KATANA", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("MACE", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("AXE", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("GLADIUS", _nm + " " + _sn) > 0));
     var _is_energy = (_wt == "ENERGY" || _wt == "BEAM" || _wt == "PLASMA" || string_pos("BEAM", _pt + " " + _nm) > 0 || string_pos("PLASMA", _pt + " " + _nm) > 0 || string_pos("LASER", _pt + " " + _nm) > 0 || string_pos("TACHYON", _pt + " " + _nm) > 0 || string_pos("RAILGUN", _pt + " " + _nm) > 0 || string_pos("Q-PULSE", _sn) > 0);
@@ -2867,7 +2875,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         max_ap: 6, current_ap: 6,
         current_heat: 0.0, max_heat: 75.0, heat_dissipation: 30.0,
         accuracy: 66, evasion: 42, braced: false,
-        components: _create_components(260, 120, 200, 80, 100, 12),
+        components: _create_components(185, 90, 150, 60, 80, 10),
         weapons: [
             { name: "30mm Nose Autocannon", short_name: "30mm AUTO", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 65, anim_state: "fire_rifle", desc: "Zero-G interceptor rotary burst." },
             { name: "Micro-Rocket Salvo", short_name: "MICRO-RKT", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 12, range_min: 1, range_max: 4, damage: 85, anim_state: "fire_rifle", desc: "Conventional space anti-armor rocket." }
@@ -2894,7 +2902,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         max_ap: 6, current_ap: 6,
         current_heat: 0.0, max_heat: 75.0, heat_dissipation: 30.0,
         accuracy: 68, evasion: 50, braced: false,
-        components: _create_components(240, 120, 200, 80, 100, 12),
+        components: _create_components(195, 95, 155, 65, 85, 10),
         weapons: [
             { name: "Twin 25mm Pod Autocannons", short_name: "TWIN 25mm", proj_type: "ROTARY_VULCAN", ap_cost: 2, heat_cost: 8, range_min: 1, range_max: 4, damage: 70, anim_state: "fire_rifle", desc: "Zero-G gunship strafing burst." },
             { name: "Unguided Rocket Pod", short_name: "ROCKET POD", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 14, range_min: 2, range_max: 5, damage: 85, anim_state: "fire_rifle", desc: "Conventional rocket pod salvo." }
@@ -2919,7 +2927,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         max_ap: 6, current_ap: 6,
         current_heat: 0.0, max_heat: 85.0, heat_dissipation: 28.0,
         accuracy: 72, evasion: 38, braced: false,
-        components: _create_components(400, 200, 340, 120, 160, 18),
+        components: _create_components(310, 150, 240, 95, 120, 14),
         weapons: [
             { name: "Heavy Nose Autocannon", short_name: "NOSE CANNON", proj_type: "KINETIC_CANNON", ap_cost: 3, heat_cost: 14, range_min: 1, range_max: 6, damage: 115, anim_state: "fire_rifle", desc: "Heavy conventional airframe cannon." },
             { name: "Dumb-Fire Torpedo Rack", short_name: "TORPEDO", proj_type: "MICRO_MISSILE", ap_cost: 3, heat_cost: 18, range_min: 2, range_max: 5, damage: 130, anim_state: "fire_rifle", desc: "Conventional anti-ship warhead." }

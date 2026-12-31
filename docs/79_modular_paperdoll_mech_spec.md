@@ -1,7 +1,13 @@
-# Document 79: Modular Paper-Doll Mech Assembly Spec (1979-1985 Okawara Cel + GBA SRW Socket Architecture)
-**Version:** 1.0.0 (2026-12-30)  
-**Owners:** `[Machine-B]` (Isolated Part Sprites & Visual Review) + `[Machine-A]` (GML 6-Layer Socket Renderer & Procedural Pose Animator)  
-**Backlog Tickets:** `[LANE-B]` **`B-024`** | `[LANE-A]` **`A-126`**
+# Document 79: Modular Paper-Doll Mech Assembly Spec (GBA *Super Robot Taisen: Original Generation 2* `srworiggen2` SD Proportions)
+**Version:** 2.0.0 (2026-12-30 — MANDATORY PIVOT TO GBA *SUPER ROBOT TAISEN OG2* `srworiggen2`)
+**Reference Target:** `https://www.spriters-resource.com/game_boy_advance/srworiggen2/`
+**Owners:** `[Machine-B]` (GBA *SRW OG2* SD Sprite Parts & Visual Review) + `[Machine-A]` (GML Socket Renderer)
+**Backlog Tickets:** `[LANE-B]` **`B-027`** (`[TOP P0]`) | `[LANE-A]` **`A-126`**
+
+> [!CAUTION]
+> **MANDATORY STYLE CORRECTION (2026-12-30 USER REJECTION OF TALL REALISTIC PROPORTIONS):**
+> - **STRICTLY REJECT** tall 5–6 head realistic *Halo / Front Mission* gritty military proportions (like the old `B-024` Aegis Visor), murky desaturated grey realism, squishy sine-wave robot breathing bobs, or floating Rayman heads/limbs!
+> - **REQUIRED FORMAT:** Authentic **Banpresto GBA *Super Robot Taisen: Original Generation 2* (`srworiggen2`)** **SD / Super-Deformed (~3.0 to 3.5 heads tall)** pixel-art proportions: larger expressive stylized head, bold chunky heroic chest & shoulder pauldrons, compact thick arms, foreshortened heroic boots, crisp 1px `#141822` pixel-art outlines, vibrant 16-bit 2-tone cel shading, and **rock-solid static grounded idle** (ZERO breathing bob!).
 
 ---
 
