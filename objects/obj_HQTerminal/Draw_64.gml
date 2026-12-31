@@ -6950,12 +6950,20 @@ else if (active_tab == 1) {
                 var _rf1_col = _prim_custom ? make_color_rgb(120, 140, 160) : (_prim_at_max ? make_color_rgb(110, 210, 235) : (_rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75)));
                 scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, (_rf1_hov && !_prim_custom && !_prim_at_max), false, _rf1_col);
 
-                // Refit 2: Melee Weapon (guard custom/MAX)
+                // Refit 2: Melee Weapon (guard custom/MAX/power budget, real pricing)
                 var _rf2_x = _rf1_x + _rf_w + 6;
                 var _mel_at_max = (!_mel_custom && _cur_mi >= array_length(_rf_mel_ids) - 1);
                 var _rf2_nxt = _mel_at_max ? _cur_mi : (_cur_mi + 1);
-                var _rf2_cost = (!_mel_custom && !_mel_at_max) ? 4000 : 0;
-                var _rf2_can = (!_mel_custom && !_mel_at_max && (_gm.funds >= _rf2_cost));
+                var _rf2_cur_part = (!_mel_custom) ? scr_resolve_refit_melee_part(_rf_mel_ids[_cur_mi]) : undefined;
+                var _rf2_nxt_part = (!_mel_custom && !_mel_at_max) ? scr_resolve_refit_melee_part(_rf_mel_ids[_rf2_nxt]) : undefined;
+                var _rf2_cur_c = is_struct(_rf2_cur_part) ? _rf2_cur_part.cost_cr : 4000;
+                var _rf2_nxt_c = is_struct(_rf2_nxt_part) ? _rf2_nxt_part.cost_cr : 4000;
+                var _rf2_nid = _rf_mel_ids[_rf2_nxt];
+                var _rf2_is_spec = (_rf2_nid == "wp_ripper_claw" || _rf2_nid == "wp_heavy_axe" || _rf2_nid == "wp_beam_lance");
+                var _rf2_cost = (!_mel_custom && !_mel_at_max) ? (_rf2_is_spec ? _rf2_nxt_c : max(4000, _rf2_nxt_c - _rf2_cur_c)) : 0;
+                var _miss_mw2 = (!_mel_custom && !_mel_at_max) ? scr_refit_missing_mw(_sel_m, _rf_mel_ids[_cur_mi], _rf_mel_ids[_rf2_nxt], true) : 0;
+                var _rf2_pwr_ok = (_miss_mw2 <= 0);
+                var _rf2_can = (!_mel_custom && !_mel_at_max && _rf2_pwr_ok && (_gm.funds >= _rf2_cost));
                 var _rf2_hov = (_mx >= _rf2_x && _mx <= _rf2_x + _rf_w && _my >= _rf_y && _my <= _rf_y + 24);
                 if (_rf2_hov && _click) {
                     if (_mel_custom) {
@@ -6964,19 +6972,23 @@ else if (active_tab == 1) {
                     } else if (_mel_at_max) {
                         show_toast("MELEE WEAPON AT MAX TIER (" + string_upper(_rf_mel_lbl[_cur_mi]) + ")", c_aqua);
                         scr_audio_play_ui("cancel");
+                    } else if (!_rf2_pwr_ok) {
+                        show_toast("REACTOR OVERLOAD: Need +" + string(_miss_mw2) + " MW surplus for " + _rf_mel_lbl[_rf2_nxt] + "!", c_red);
+                        scr_audio_play_ui("cancel");
                     } else if (_gm.spend_funds(_rf2_cost)) {
                         var _mw0 = _sel_m.weapons[0]; var _mw1 = _sel_m.weapons[1];
                         _sel_m.weapons[1] = _rf_mel_ids[_rf2_nxt];
                         scr_sync_mech_refit_fields(_sel_m, _mw0, _mw1);
-                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + " (-4,000 Cr)", c_aqua);
+                        show_toast("REFIT MELEE: " + _rf_mel_lbl[_rf2_nxt] + " (-" + string(_rf2_cost) + " Cr)", c_aqua);
                         scr_audio_play_sfx(snd_impact_armor, 0.72, 0.08);
                         for (var _ws2 = 0; _ws2 < 8; _ws2++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
                     } else {
-                        show_toast("NEED 4,000 Cr TO UPGRADE MELEE!", c_red);
+                        show_toast("NEED " + string(_rf2_cost) + " Cr TO UPGRADE MELEE!", c_red);
                         scr_audio_play_ui("cancel");
                     }
                 }
-                var _rf2_lbl = _mel_custom ? "MEL: CUSTOM SPEC [LOCK]" : ("MEL: " + _rf_mel_lbl[_cur_mi] + (_mel_at_max ? " (MAX)" : " (+4k)"));
+                var _rf2_k_tag = " (+" + string(_rf2_cost div 1000) + "k)";
+                var _rf2_lbl = _mel_custom ? "MEL: CUSTOM SPEC [LOCK]" : ("MEL: " + _rf_mel_lbl[_cur_mi] + (_mel_at_max ? " (MAX)" : _rf2_k_tag));
                 var _rf2_col = _mel_custom ? make_color_rgb(120, 140, 160) : (_mel_at_max ? make_color_rgb(110, 210, 235) : (_rf2_can ? make_color_rgb(130, 220, 255) : make_color_rgb(160, 75, 75)));
                 scr_draw_snes_button(_rf2_x, _rf_y, _rf_w, 24, _rf2_lbl, (_rf2_hov && !_mel_custom && !_mel_at_max), false, _rf2_col);
 
@@ -7276,6 +7288,10 @@ else if (active_tab == 1) {
             var _cur_mi_b = assembly_melee_idx mod array_length(_mel_ids);
             var _cur_mid = _mel_ids[_cur_mi_b];
             var _cur_mlbl = _mel_lbls[_cur_mi_b];
+            var _mel_item = _mel_list[_cur_mi_b];
+            var _mel_pwr  = variable_struct_get(_mel_item, "power_draw") ?? 2;
+            var _mel_mass = variable_struct_get(_mel_item, "mass") ?? 7;
+            var _mel_cost = variable_struct_get(_mel_item, "cost_cr") ?? 4000;
             var _have_al = _gm.get_alloy(_cur_aid);
             var _is_custom_al = ((assembly_alloy_idx mod array_length(_all_ids)) >= 13);
             var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid) || (_have_al > 0);
@@ -7283,9 +7299,9 @@ else if (active_tab == 1) {
 
             // Compute Live Engineering Calculus + Direct Pay-on-Build Cost
             var _total_armor = _hd.armor + _tr.armor + _am.armor + _lg.armor + _bp.armor + _wp.armor;
-            var _power_draw  = _hd.power_draw + _am.power_draw + _lg.power_draw + _bp.power_draw + _wp.power_draw;
+            var _power_draw  = _hd.power_draw + _am.power_draw + _lg.power_draw + _bp.power_draw + _wp.power_draw + _mel_pwr;
             var _net_power   = _tr.power_output - _power_draw;
-            var _total_mass  = _hd.mass + _tr.mass + _am.mass + _lg.mass + _bp.mass + _wp.mass;
+            var _total_mass  = _hd.mass + _tr.mass + _am.mass + _lg.mass + _bp.mass + _wp.mass + _mel_mass;
             var _walk_speed  = max(20, floor(_lg.base_speed * (1.0 - (_total_mass / 220.0))));
             var _boost_speed = _walk_speed + _bp.boost_bonus;
             var _combat_rating = floor((_total_armor / 5) + _wp.damage + (_boost_speed / 2) + (_net_power * 3));
@@ -7297,7 +7313,7 @@ else if (active_tab == 1) {
                 + (variable_struct_get(_lg, "cost_cr") ?? 10000)
                 + (variable_struct_get(_bp, "cost_cr") ?? 7000)
                 + (variable_struct_get(_wp, "cost_cr") ?? 6000)
-                + (assembly_melee_idx * 4000);
+                + _mel_cost;
 
             var _wclass = (_total_mass < 55) ? "LIGHT SKIRMISHER" : ((_total_mass < 85) ? "MEDIUM MAINSTAY" : ((_total_mass < 110) ? "HEAVY ASSAULT" : "SUPERHEAVY SIEGE"));
 

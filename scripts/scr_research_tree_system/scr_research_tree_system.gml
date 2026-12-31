@@ -1648,13 +1648,28 @@ function scr_research_resolve_node_sprite(_tech_or_spr_name, _lineage_idx = 0) {
     var _slug = _lin_slugs[_lin];
 
     if (_spr_s != "") {
+        // 0. Base PMC silhouette swap (e.g. spr_ms_pmc_aegis_visor on tech_evo_mk2_refit / fab_bay_expansion_1)
+        if (_spr_s == "spr_ms_pmc_aegis_visor" && _lin != 0) {
+            return _lin_bases[_lin];
+        }
         // 1. Try player's chosen lineage variant first (colossus / stratos / aegis)
         if (_lin != 0 && string_pos("spr_ms_aegis_", _spr_s) == 1) {
             var _lin_cand_s = string_replace(_spr_s, "spr_ms_aegis_", "spr_ms_" + _slug + "_");
             var _lin_cand_i = asset_get_index(_lin_cand_s);
             if (_lin_cand_i != -1 && sprite_exists(_lin_cand_i)) return _lin_cand_i;
-            if (_lin == 1 && string_pos("era5", _spr_s) > 0 && sprite_exists(spr_ms_colossus_era5_titan_singularity)) {
-                return spr_ms_colossus_era5_titan_singularity;
+            if (_lin == 1) {
+                if (string_pos("era5", _spr_s) > 0 && sprite_exists(spr_ms_colossus_era5_titan_singularity)) {
+                    return spr_ms_colossus_era5_titan_singularity;
+                }
+                if ((string_pos("mk4", _spr_s) > 0 || string_pos("sovereign", _spr_s) > 0) && sprite_exists(spr_ms_colossus_mk4_hyper_siege)) {
+                    return spr_ms_colossus_mk4_hyper_siege;
+                }
+                if (string_pos("cannon", _spr_s) > 0 && sprite_exists(spr_ms_colossus_mk1_siege_cannon)) {
+                    return spr_ms_colossus_mk1_siege_cannon;
+                }
+                if (string_pos("breacher", _spr_s) > 0 && sprite_exists(spr_ms_colossus_mk1_trench_sweeper)) {
+                    return spr_ms_colossus_mk1_trench_sweeper;
+                }
             }
         } else if (_lin == 0 && string_pos("spr_ms_colossus_", _spr_s) == 1) {
             var _ae_cand_s = string_replace(_spr_s, "spr_ms_colossus_", "spr_ms_aegis_");

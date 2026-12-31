@@ -168,6 +168,30 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 55; _my_off = -77; _ex_off = 24; _ey_off = -80;
     } else if (string_pos("muramasa", _sid) > 0) {
         _mx_off = 55; _my_off = -78; _ex_off = 16; _ey_off = -77;
+    } else if (string_pos("colossus_", _sid) > 0) {
+        _mx_off = 39; _my_off = -44; _ex_off = 38; _ey_off = -62;
+        var _col_socks = [
+            ["colossus_era5_titan_singularity", -6, -16, -18, -38],
+            ["colossus_mk4_hyper_siege",        45, -37,  16, -48],
+            ["colossus_mk3_siege_battery",      48, -35,  16, -46],
+            ["colossus_mk3_storm_breacher",     13, -21,  -6, -42],
+            ["colossus_mk3_heavy_refit",         6, -16, -10, -40],
+            ["colossus_mk2_riot_enforcer",       6, -44, -12, -52],
+            ["colossus_mk2_heavy_cannon",       14, -121, -8, -112],
+            ["colossus_mk2_beam_lancer",        27,  -4,   4, -28],
+            ["colossus_mk2_assault",             2, -13, -12, -38],
+            ["colossus_mk1_trench_sweeper",     19, -16,  -2, -40],
+            ["colossus_mk1_siege_cannon",       56, -116, 12, -108],
+            ["colossus_mk1_ripper_claw",        56, -45,  22, -68],
+            ["colossus_bastion",                -8, -28, -16, -44]
+        ];
+        for (var _ci = 0; _ci < array_length(_col_socks); _ci++) {
+            if (string_pos(_col_socks[_ci][0], _sid) > 0) {
+                _mx_off = _col_socks[_ci][1]; _my_off = _col_socks[_ci][2];
+                _ex_off = _col_socks[_ci][3]; _ey_off = _col_socks[_ci][4];
+                break;
+            }
+        }
     } else if (string_pos("colossus", _sid) > 0 || string_pos("pmc_02", _sid) > 0) {
         _mx_off = 39; _my_off = -44; _ex_off = 38; _ey_off = -62;
     } else if (string_pos("kepler", _sid) > 0) {
@@ -439,6 +463,20 @@ function scr_resolve_refit_weapon_part(_wid) {
     return undefined;
 }
 
+/// @function scr_resolve_refit_melee_part(_wid)
+/// @description Returns melee part metadata (mass, power_draw, damage, cost_cr) matching get_builder_melee_weapons().
+function scr_resolve_refit_melee_part(_wid) {
+    var _w = string(_wid);
+    if (_w == "wp_heat_hawk")       return { id: "wp_heat_hawk",       name: "Heat Axe",           slot: "melee", damage: 135, mass: 7,  power_draw: 2, cost_cr: 4000 };
+    if (_w == "wp_cyber_mace")      return { id: "wp_cyber_mace",      name: "Cyber Mace",         slot: "melee", damage: 155, mass: 9,  power_draw: 3, cost_cr: 8000 };
+    if (_w == "wp_thermal_gladius") return { id: "wp_thermal_gladius", name: "Thermal Gladius",    slot: "melee", damage: 175, mass: 6,  power_draw: 4, cost_cr: 12000 };
+    if (_w == "wp_beam_saber")      return { id: "wp_beam_saber",      name: "Beam Saber",         slot: "melee", damage: 210, mass: 5,  power_draw: 6, cost_cr: 16000 };
+    if (_w == "wp_ripper_claw")     return { id: "wp_ripper_claw",     name: "Ripper Heat Claw",   slot: "melee", damage: 225, mass: 6,  power_draw: 4, cost_cr: 15000 };
+    if (_w == "wp_heavy_axe")       return { id: "wp_heavy_axe",       name: "Colossus Heavy Axe", slot: "melee", damage: 245, mass: 12, power_draw: 5, cost_cr: 18000 };
+    if (_w == "wp_beam_lance")      return { id: "wp_beam_lance",      name: "Plasma Beam Lance",  slot: "melee", damage: 265, mass: 8,  power_draw: 7, cost_cr: 24000 };
+    return undefined;
+}
+
 /// @function scr_resolve_refit_melee_trial_bonus(_mel_id)
 /// @description Returns the trial firepower bonus contributed by the equipped melee refit tier.
 function scr_resolve_refit_melee_trial_bonus(_mel_id) {
@@ -525,11 +563,11 @@ function scr_resolve_combat_weapons_list(_raw_wpns, _cw_part = undefined, _ensur
     return _out;
 }
 
-/// @function scr_refit_missing_mw(_mech, _cur_wid, _nxt_wid)
+/// @function scr_refit_missing_mw(_mech, _cur_wid, _nxt_wid, _is_melee)
 /// @description Returns extra MW required beyond _mech.power_output to equip _nxt_wid (0 if within budget).
-function scr_refit_missing_mw(_mech, _cur_wid, _nxt_wid) {
-    var _cp = scr_resolve_refit_weapon_part(_cur_wid);
-    var _np = scr_resolve_refit_weapon_part(_nxt_wid);
+function scr_refit_missing_mw(_mech, _cur_wid, _nxt_wid, _is_melee = false) {
+    var _cp = _is_melee ? scr_resolve_refit_melee_part(_cur_wid) : scr_resolve_refit_weapon_part(_cur_wid);
+    var _np = _is_melee ? scr_resolve_refit_melee_part(_nxt_wid) : scr_resolve_refit_weapon_part(_nxt_wid);
     var _req = (is_struct(_np) ? (variable_struct_get(_np, "power_draw") ?? 0) : 0) - (is_struct(_cp) ? (variable_struct_get(_cp, "power_draw") ?? 0) : 0);
     if (_req <= 0) return 0;
     var _have = is_struct(_mech) ? (variable_struct_get(_mech, "power_output") ?? 14) : 14;
@@ -553,15 +591,19 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
             : (variable_struct_get(_mech, "weapon_damage") ?? 110));
     var _old_pwr_draw = is_struct(_old_prim_part) ? (variable_struct_get(_old_prim_part, "power_draw") ?? 2) : 2;
     var _old_mass = is_struct(_old_prim_part) ? (variable_struct_get(_old_prim_part, "mass") ?? 8) : 8;
-    var _old_mel_entry = (_prev_mel_id != "") ? scr_resolve_combat_weapon_entry(_prev_mel_id) : undefined;
+    var _old_mel_part = (_prev_mel_id != "") ? scr_resolve_refit_melee_part(_prev_mel_id) : undefined;
+    var _old_mel_entry = (_prev_mel_id != "") ? scr_resolve_combat_weapon_entry(_prev_mel_id, undefined, "MELEE") : undefined;
     var _old_mel_dmg = is_struct(_old_mel_entry) ? _old_mel_entry.damage : 65;
 
     var _new_prim_part = scr_resolve_refit_weapon_part(_w0);
-    var _new_mel_entry = scr_resolve_combat_weapon_entry(_w1);
+    var _new_mel_part  = scr_resolve_refit_melee_part(_w1);
+    var _new_mel_entry = scr_resolve_combat_weapon_entry(_w1, undefined, "MELEE");
     var _new_prim_dmg = is_struct(_new_prim_part) ? _new_prim_part.damage : _old_prim_dmg;
     var _new_pwr_draw = is_struct(_new_prim_part) ? (variable_struct_get(_new_prim_part, "power_draw") ?? _old_pwr_draw) : _old_pwr_draw;
     var _new_mass = is_struct(_new_prim_part) ? (variable_struct_get(_new_prim_part, "mass") ?? _old_mass) : _old_mass;
     var _new_mel_dmg = is_struct(_new_mel_entry) ? _new_mel_entry.damage : _old_mel_dmg;
+    var _mel_pwr_delta  = (is_struct(_old_mel_part) && is_struct(_new_mel_part)) ? (_old_mel_part.power_draw - _new_mel_part.power_draw) : 0;
+    var _mel_mass_delta = (is_struct(_old_mel_part) && is_struct(_new_mel_part)) ? (_new_mel_part.mass - _old_mel_part.mass) : 0;
 
     if (is_struct(_new_prim_part)) {
         if (_has_pc) {
@@ -572,8 +614,8 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
     if (variable_struct_exists(_mech, "primary_wpn_id")) _mech.primary_wpn_id = _w0;
     if (variable_struct_exists(_mech, "melee_wpn_id")) _mech.melee_wpn_id = _w1;
 
-    var _pwr_delta = _old_pwr_draw - _new_pwr_draw;
-    var _mass_delta = _new_mass - _old_mass;
+    var _pwr_delta = (_old_pwr_draw - _new_pwr_draw) + _mel_pwr_delta;
+    var _mass_delta = (_new_mass - _old_mass) + _mel_mass_delta;
     var _cur_pwr = variable_struct_get(_mech, "power_output") ?? 14;
     _mech.power_output = max(0, _cur_pwr + _pwr_delta);
     var _cur_mass = variable_struct_get(_mech, "weight_tonnes") ?? 75;
@@ -734,8 +776,14 @@ function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
             _res_spr = _pick_sd(_slug, ["mk1_ripper_claw", "breacher"]);
         }
     } else if (string_pos("lance", _mel) > 0 || _mel == "wp_beam_lance" || _prim == "wp_beam_lance" || string_pos("beam_lance", _prim) > 0) {
-        _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk2_beam_lancer", "mk4_sovereign"] : ["mk2_beam_lancer", "mk3_tactical_ace"]);
-        if (_res_spr == -1 && sprite_exists(spr_ms_colossus_mk2_beam_lancer)) _res_spr = spr_ms_colossus_mk2_beam_lancer;
+        var _lance_lin = asset_get_index("spr_ms_" + _slug + "_mk2_beam_lancer");
+        if (_lance_lin != -1 && sprite_exists(_lance_lin)) {
+            _res_spr = _lance_lin;
+        } else if (sprite_exists(spr_ms_colossus_mk2_beam_lancer)) {
+            _res_spr = spr_ms_colossus_mk2_beam_lancer;
+        } else {
+            _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk4_sovereign"] : ["mk3_tactical_ace"]);
+        }
     } else if (string_pos("shotgun", _prim) > 0 || string_pos("breacher", _prim) > 0) {
         var _sg_c = (_gen >= 4) ? ["mk4_scatter_lord", "mk3_storm_breacher", "mk2_riot_enforcer", "mk1_trench_sweeper"]
             : ((_gen == 3) ? ["mk3_storm_breacher", "mk2_riot_enforcer", "mk1_trench_sweeper"]
@@ -810,7 +858,10 @@ function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
         _res_spr = _pick_sd(_slug, _cmd_c);
     } else {
         if (_lin_idx == 1) {
-            _res_spr = (_gen >= 3 && sprite_exists(spr_ms_colossus_mk3_heavy_refit)) ? spr_ms_colossus_mk3_heavy_refit : spr_ms_pmc_colossus_forge;
+            if (_gen >= 4 && sprite_exists(spr_ms_colossus_mk4_hyper_siege)) _res_spr = spr_ms_colossus_mk4_hyper_siege;
+            else if (_gen >= 3 && sprite_exists(spr_ms_colossus_mk3_heavy_refit)) _res_spr = spr_ms_colossus_mk3_heavy_refit;
+            else if (_gen == 2 && sprite_exists(spr_ms_colossus_mk2_assault)) _res_spr = spr_ms_colossus_mk2_assault;
+            else _res_spr = spr_ms_pmc_colossus_forge;
         } else if (_lin_idx == 2) {
             _res_spr = _pick_sd("stratos", (_gen >= 4) ? ["mk4_phantom_aero"] : ((_gen == 3) ? ["mk3_high_mobility"] : ((_gen == 2) ? ["mk2_interceptor"] : [])));
             if (_res_spr == -1) _res_spr = spr_ms_pmc_stratos_vector;
