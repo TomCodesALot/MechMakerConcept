@@ -1845,6 +1845,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_mk1_siege_cannon",
+        "path": "sprites/spr_ms_colossus_mk1_siege_cannon/spr_ms_colossus_mk1_siege_cannon.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_mk2_beam_lancer",
         "path": "sprites/spr_ms_colossus_mk2_beam_lancer/spr_ms_colossus_mk2_beam_lancer.yy"
       }
