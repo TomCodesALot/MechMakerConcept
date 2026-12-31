@@ -257,6 +257,7 @@ last_turn_events = [];       // Historical log of transactions and developments 
 daily_executive_brief = undefined; // Consolidated 3-column Daily Executive Brief (A-140)
 daily_extractions_used = 0;        // A-183: 3/day base manual extraction cap
 daily_extractions_max = 3;
+last_extraction_report = undefined; // Detailed manifest of last manual node extraction
 show_turn_report = false;    // Modal toggle for turn transition summary
 time_speed = 0;              // Preserved as 0 (turn-based architecture)
 
@@ -4043,11 +4044,13 @@ end_turn = function() {
                     array_push(_licensed_factions, _fid);
                     var _stage = variable_struct_get(_mp, "adoption_stage") ?? "MATURE";
                     if (_stage == "TOOLING") {
+                        _mp.units_produced_last_turn = 0;
                         _mp.tooling_turns_remaining = max(0, (variable_struct_get(_mp, "tooling_turns_remaining") ?? 2) - 1);
                         if (_mp.tooling_turns_remaining == 0) {
                             _mp.adoption_stage = "ROLLOUT";
                             _mp.active_frontline_units = 50;
-                            array_push(last_turn_events, "! DOCTRINE ROLLOUT: " + _mp.faction_name + " finished shipyard tooling! 50 " + _mp.replacement_name + " units deployed to front lines!");
+                            _mp.units_produced_last_turn = 50;
+                            array_push(last_turn_events, "! DOCTRINE ROLLOUT: " + _mp.faction_name + " finished shipyard tooling! +50x " + _mp.replacement_name + " deployed to front lines (War Power +" + string((_mp.combat_bonus ?? 18) + 6) + ")!");
                             // Full Frontline Rollout: Update War Map territory_database garrisons for this superpower!
                             if (variable_instance_exists(_fm, "territory_database") && is_struct(_fm.territory_database)) {
                                 var _t_keys = variable_struct_get_names(_fm.territory_database);
@@ -4064,10 +4067,16 @@ end_turn = function() {
                                 obj_HQTerminal.alert_index = 0;
                             }
                         } else {
-                            array_push(last_turn_events, "* Factory Tooling (" + _mp.faction_name + "): " + string(_mp.tooling_turns_remaining) + " turn(s) remaining for " + _mp.replacement_name + " lines.");
+                            array_push(last_turn_events, "* Factory Tooling (" + _mp.faction_name + "): " + string(_mp.tooling_turns_remaining) + " turn(s) remaining for " + _mp.replacement_name + " lines (0 fielded yet).");
                         }
                     } else {
-                        _mp.active_frontline_units = min(250, (variable_struct_get(_mp, "active_frontline_units") ?? 50) + irandom_range(12, 22));
+                        var _prev_u = variable_struct_get(_mp, "active_frontline_units") ?? 50;
+                        var _new_u = min(250, _prev_u + irandom_range(12, 22));
+                        var _built_now = max(0, _new_u - _prev_u);
+                        _mp.active_frontline_units = _new_u;
+                        _mp.units_produced_last_turn = _built_now;
+                        var _war_pwr_boost = (_mp.combat_bonus ?? 18) + min(30, floor(_new_u / 8));
+                        array_push(last_turn_events, "* MS PRODUCTION (" + _mp.faction_name + "): " + (_built_now > 0 ? ("+" + string(_built_now) + "x ") : "MAX FLEET ") + _mp.replacement_name + " (" + string(_new_u) + "/250 fielded | War Power +" + string(_war_pwr_boost) + ")");
                         var _unit_multiplier = min(2.75, 1.0 + max(0, _mp.active_frontline_units - 50) / 115.0);
                         // Module 1: Scale royalties by Faction Territory Control % & Certified Blueprint Grade (C/B/A/S)
                         var _terr_pct = variable_struct_exists(_fm.territory_control, _t_pct_keys[fk]) ? variable_struct_get(_fm.territory_control, _t_pct_keys[fk]) : 25;
@@ -4170,11 +4179,21 @@ end_turn = function() {
         if (current_turn % 4 == 0) {
             obj_FactionManager.simulate_war_turn();
             array_push(last_turn_events, "* WAR SHIFT: " + obj_FactionManager.territory_control.last_shift_report);
-        } else if (current_turn >= 2 && current_turn % 2 == 0) {
-            // Living Galaxy: Background faction border skirmishes between major war shifts
-            var _sk_pairs = [["faction_a", "faction_b", "Orbital Corridor"], ["faction_a", "faction_c", "Asteroid Belt"], ["faction_b", "faction_d", "Jovian Rim"]];
-            var _sk = _sk_pairs[irandom(array_length(_sk_pairs) - 1)];
-            scr_pilot_simulate_ai_clash(_sk[0], _sk[1], (irandom(1) == 0), _sk[2]);
+        } else {
+            if (has_completed_prologue) {
+                var _daily_war_reps = scr_territory_resolve_ai_skirmishes();
+                if (is_array(_daily_war_reps)) {
+                    for (var _dwi = 0; _dwi < array_length(_daily_war_reps); _dwi++) {
+                        array_push(last_turn_events, _daily_war_reps[_dwi]);
+                    }
+                }
+            }
+            if (current_turn >= 2 && current_turn % 2 == 0) {
+                // Living Galaxy: Background faction border skirmishes between major war shifts
+                var _sk_pairs = [["faction_a", "faction_b", "Orbital Corridor"], ["faction_a", "faction_c", "Asteroid Belt"], ["faction_b", "faction_d", "Jovian Rim"]];
+                var _sk = _sk_pairs[irandom(array_length(_sk_pairs) - 1)];
+                scr_pilot_simulate_ai_clash(_sk[0], _sk[1], (irandom(1) == 0), _sk[2]);
+            }
         }
 
         // Dragon Force Flagship Brig Turn Tick (Loyalty decay + Prison Break escape risk)
@@ -4327,7 +4346,7 @@ end_turn = function() {
         }
         if (string_pos("RIVAL", _bu) > 0 || string_pos("CORP", _bu) > 0 || string_pos("ESPIONAGE", _bu) > 0 || string_pos("SCANDAL", _bu) > 0 || string_pos("EMBARGO", _bu) > 0 || string_pos("BLACK MARKET", _bu) > 0 || string_pos("TAKEOVER", _bu) > 0 || string_pos("UNDERCUT", _bu) > 0 || string_pos("SCARCITY", _bu) > 0 || string_pos("ARMS REPLICATION", _bu) > 0 || string_pos("TIMELINE", _bu) > 0 || string_pos("NEW CONTACT", _bu) > 0 || string_pos("RED CRYPT", _bu) > 0 || string_pos("SABOTAGE", _bu) > 0) {
             array_push(_brief_rivals, _bev);
-        } else if (string_pos("MINING", _bu) > 0 || string_pos("WAR SHIFT", _bu) > 0 || string_pos("GARRISON", _bu) > 0 || string_pos("CONSCRIPTION", _bu) > 0 || string_pos("CAPITULATION", _bu) > 0 || string_pos("DOMINION", _bu) > 0 || string_pos("TERRITORY", _bu) > 0 || string_pos("SECTOR", _bu) > 0 || string_pos("COUNTER-OFFENSIVE", _bu) > 0 || string_pos("SMUGGLER", _bu) > 0 || string_pos("PIRATE", _bu) > 0 || string_pos("HOSTILE ORBIT", _bu) > 0 || string_pos("BLOCKADE", _bu) > 0 || string_pos("COUNTER-HEGEMONY", _bu) > 0 || string_pos("DUAL-THEATER", _bu) > 0 || string_pos("RED ALERT", _bu) > 0 || string_pos("WAR CASUALTY", _bu) > 0 || string_pos("DOCTRINE ROLLOUT", _bu) > 0 || string_pos("FRONTLINE ROLLOUT", _bu) > 0) {
+        } else if (string_pos("MINING", _bu) > 0 || string_pos("WAR SHIFT", _bu) > 0 || string_pos("WAR SKIRMISH", _bu) > 0 || string_pos("SECTOR CAPTURED", _bu) > 0 || string_pos("MS PRODUCTION", _bu) > 0 || string_pos("FACTORY TOOLING", _bu) > 0 || string_pos("GARRISON", _bu) > 0 || string_pos("CONSCRIPTION", _bu) > 0 || string_pos("CAPITULATION", _bu) > 0 || string_pos("DOMINION", _bu) > 0 || string_pos("TERRITORY", _bu) > 0 || string_pos("SECTOR", _bu) > 0 || string_pos("COUNTER-OFFENSIVE", _bu) > 0 || string_pos("SMUGGLER", _bu) > 0 || string_pos("PIRATE", _bu) > 0 || string_pos("HOSTILE ORBIT", _bu) > 0 || string_pos("BLOCKADE", _bu) > 0 || string_pos("COUNTER-HEGEMONY", _bu) > 0 || string_pos("DUAL-THEATER", _bu) > 0 || string_pos("RED ALERT", _bu) > 0 || string_pos("WAR CASUALTY", _bu) > 0 || string_pos("DOCTRINE ROLLOUT", _bu) > 0 || string_pos("FRONTLINE ROLLOUT", _bu) > 0) {
             array_push(_brief_war, _bev);
         } else {
             array_push(_brief_foundry, _bev);
@@ -6151,6 +6170,33 @@ extract_node_storage = function(_node_idx) {
     var _node = nodes[_node_idx];
     var _has_escort = (_node.status == "ACTIVE_MINING" && variable_struct_exists(_node, "assigned_mech_id") && _node.assigned_mech_id != "Unassigned" && _node.assigned_mech_id != "");
     var _extracted_any = false;
+    var _ext_items = [];
+    var _ext_total = 0;
+
+    var _record_ext_item = function(_arr, _raw_key, _q, _is_bon) {
+        var _nk = normalize_raw_material_key(_raw_key);
+        var _lbl = _nk;
+        if (_nk == "mat_tungsten") _lbl = "Tungsten Ore (W)";
+        else if (_nk == "mat_silica_carb") _lbl = "Silica Carbide (C)";
+        else if (_nk == "mat_tritium") _lbl = "Tritium Core (Tr)";
+        else if (_nk == "mat_syn_flux") _lbl = "Synthetic Flux (Fx)";
+        else if (_nk == "item_slag") _lbl = "Refinery Slag";
+        else if (variable_instance_exists(id, "periodic_table_dict") && is_struct(periodic_table_dict) && variable_struct_exists(periodic_table_dict, _nk)) {
+            var _pm = variable_struct_get(periodic_table_dict, _nk);
+            if (is_struct(_pm) && variable_struct_exists(_pm, "name")) {
+                var _sym = variable_struct_exists(_pm, "symbol") ? (" (" + string(_pm.symbol) + ")") : "";
+                _lbl = string(_pm.name) + _sym;
+            }
+        }
+        for (var _ei = 0; _ei < array_length(_arr); _ei++) {
+            if (_arr[_ei].key == _nk && _arr[_ei].is_escort_bonus == _is_bon) {
+                _arr[_ei].qty += _q;
+                return;
+            }
+        }
+        array_push(_arr, { key: _nk, label: _lbl, qty: _q, is_escort_bonus: _is_bon });
+    };
+
     if (variable_struct_exists(_node, "current_storage") && is_struct(_node.current_storage)) {
         var _keys = variable_struct_get_names(_node.current_storage);
         for (var k = 0; k < array_length(_keys); k++) {
@@ -6159,6 +6205,8 @@ extract_node_storage = function(_node_idx) {
             if (_amt > 0) {
                 add_raw_material(_key, _amt);
                 variable_struct_set(_node.current_storage, _key, 0);
+                _record_ext_item(_ext_items, _key, _amt, false);
+                _ext_total += _amt;
                 _extracted_any = true;
             }
         }
@@ -6168,6 +6216,8 @@ extract_node_storage = function(_node_idx) {
         if (_has_escort && (variable_struct_get(_node, "primary_yield") ?? "none") != "none") {
             var _ebon = max(1, floor((variable_struct_get(_node, "yield_rate_primary") ?? 2) * 0.35));
             add_raw_material(_node.primary_yield, _ebon);
+            _record_ext_item(_ext_items, _node.primary_yield, _ebon, true);
+            _ext_total += _ebon;
         }
         if (_chk.is_escort_bonus) {
             _node.escort_bonus_used = true;
@@ -6179,11 +6229,18 @@ extract_node_storage = function(_node_idx) {
         if (_py == "none" || _py == "") _py = "mat_tungsten";
         var _bon_haul = max(1, floor((variable_struct_get(_node, "yield_rate_primary") ?? 2) * 0.50));
         add_raw_material(_py, _bon_haul);
+        _record_ext_item(_ext_items, _py, _bon_haul, true);
+        _ext_total += _bon_haul;
         _node.escort_bonus_used = true;
     } else {
         return false;
     }
 
+    last_extraction_report = {
+        node_name: _node.name,
+        items: _ext_items,
+        total_qty: _ext_total
+    };
     _node.extracted_today = true;
     return true;
 };

@@ -15,8 +15,8 @@ draw_set_alpha(1.0);
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _fl_intro_blk = (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal);
-var _quench_overlay_blocked = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)));
-var _modal_blocking = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)) || weld_active || quench_active);
+var _quench_overlay_blocked = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)));
+var _modal_blocking = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)) || weld_active || quench_active);
 var _click = _modal_blocking ? false : _raw_click;
 var _down = _modal_blocking ? false : _raw_down;
 
@@ -808,6 +808,9 @@ if (war_map_mode == 1) {
                 if (_gm_mn.extract_node_storage(_master_idx)) {
                     if (variable_instance_exists(_gm_mn, "tutorial_step") && _gm_mn.tutorial_step == 1) {
                         _gm_mn.advance_tutorial_step(2);
+                    }
+                    if (variable_instance_exists(_gm_mn, "last_extraction_report") && is_struct(_gm_mn.last_extraction_report)) {
+                        extraction_result_modal = _gm_mn.last_extraction_report;
                     }
                     show_toast("ORE EXTRACTED FROM " + _nd_m.name + "!", c_lime);
                     scr_audio_play_ui("confirm");
@@ -9299,8 +9302,10 @@ else if (active_tab == 2) {
                     scr_draw_snes_button(_col2_x + 24, _exp_btn_y, _exp_btn_w, _exp_btn_h, ">> EXPEDITE TOOLING (-40,000 Cr) // ADVANCE TIMELINE BY 1 TURN <<", _exp_hov, false, make_color_rgb(255, 200, 60));
                 } else {
                     // Fleet Rollout Metrics
+                    var _built_last = variable_struct_get(_cur_mp, "units_produced_last_turn") ?? 0;
+                    var _war_pwr_b = (_cur_mp.combat_bonus ?? 18) + min(30, floor(_units / 8));
                     draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_text(_col2_x + 24, _dash_y + 56, "Active Frontline Fleet: " + string(_units) + " / 250 Units in Combat Service");
+                    draw_text(_col2_x + 24, _dash_y + 56, "Active Frontline Fleet: " + string(_units) + " / 250 Units (+" + string(_built_last) + " last turn | War Power +" + string(_war_pwr_b) + ")");
                     scr_draw_snes_gauge(_col2_x + 24, _dash_y + 76, _col2_w - 48, 14, _units, 250, c_lime);
 
                     draw_set_color(make_color_rgb(180, 210, 240));
@@ -13249,6 +13254,100 @@ if (show_turn_briefing_modal && !title_screen_active && !intro_active && !show_s
         scr_audio_play_ui("confirm");
     }
     scr_draw_snes_button(_ack_x, _ack_y, _ack_w, _ack_h, "[ACKNOWLEDGE & CONTINUE]", _ack_hov, false, make_color_rgb(70, 235, 145));
+}
+
+// =========================================================================
+// 8b. ORE EXTRACTION MANIFEST POPUP (Icons + Quantities)
+// =========================================================================
+if (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal) && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !scr_vn_is_active()) {
+    draw_set_alpha(0.78);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _gw, _gh, false);
+    draw_set_alpha(1.0);
+
+    var _er = extraction_result_modal;
+    var _er_items = (variable_struct_exists(_er, "items") && is_array(_er.items)) ? _er.items : [];
+    var _er_rows = max(1, array_length(_er_items));
+    var _emw = 560;
+    var _emh = min(_gh - 80, 185 + _er_rows * 56);
+    var _emx0 = floor((_gw - _emw) * 0.5);
+    var _emy0 = floor((_gh - _emh) * 0.5);
+
+    draw_set_color(make_color_rgb(10, 16, 24));
+    draw_rectangle(_emx0, _emy0, _emx0 + _emw, _emy0 + _emh, false);
+    draw_set_color(make_color_rgb(80, 225, 145));
+    draw_rectangle(_emx0, _emy0, _emx0 + _emw, _emy0 + _emh, true);
+    draw_set_color(make_color_rgb(16, 28, 42));
+    draw_rectangle(_emx0 + 1, _emy0 + 1, _emx0 + _emw - 1, _emy0 + 40, false);
+
+    draw_set_color(make_color_rgb(110, 245, 165));
+    draw_text(_emx0 + 18, _emy0 + 12, "ORE EXTRACTION MANIFEST // " + string_upper(string(_er[$ "node_name"] ?? "MINING NODE")));
+
+    var _ecl_hov = (_mx >= _emx0 + _emw - 92 && _mx <= _emx0 + _emw - 14 && _my >= _emy0 + 8 && _my <= _emy0 + 34);
+    scr_draw_snes_button(_emx0 + _emw - 92, _emy0 + 8, 78, 26, "[X CLOSE]", _ecl_hov, false, make_color_rgb(220, 85, 85));
+
+    var _ry = _emy0 + 54;
+    if (array_length(_er_items) == 0) {
+        draw_set_color(make_color_rgb(180, 200, 220));
+        draw_text(_emx0 + 20, _ry + 10, "No extractable ore recorded.");
+    } else {
+        for (var _eri = 0; _eri < array_length(_er_items); _eri++) {
+            var _it = _er_items[_eri];
+            if (_ry + 48 > _emy0 + _emh - 62) break;
+            draw_set_color(make_color_rgb(14, 22, 34));
+            draw_rectangle(_emx0 + 18, _ry, _emx0 + _emw - 18, _ry + 48, false);
+            draw_set_color(make_color_rgb(42, 72, 104));
+            draw_rectangle(_emx0 + 18, _ry, _emx0 + _emw - 18, _ry + 48, true);
+
+            // Resolve Material Sprite Icon
+            var _mk = string(_it.key);
+            var _mspr = -1;
+            if (_mk == "mat_tungsten") _mspr = spr_icon_tungsten;
+            else if (_mk == "mat_silica_carb") _mspr = spr_icon_silica;
+            else if (_mk == "mat_tritium") _mspr = spr_icon_tritium;
+            else if (_mk == "mat_syn_flux") _mspr = spr_icon_flux;
+            else if (_mk == "item_slag") _mspr = spr_icon_slag;
+
+            if (_mspr != -1 && sprite_exists(_mspr)) {
+                var _sw = max(1, sprite_get_width(_mspr));
+                var _sh = max(1, sprite_get_height(_mspr));
+                var _isc = min(36 / _sw, 36 / _sh);
+                draw_sprite_ext(_mspr, 0, _emx0 + 26, _ry + 6, _isc, _isc, 0, c_white, 1);
+            } else {
+                draw_set_color(make_color_rgb(30, 52, 78));
+                draw_rectangle(_emx0 + 26, _ry + 6, _emx0 + 62, _ry + 42, false);
+                draw_set_color(make_color_rgb(100, 220, 255));
+                draw_rectangle(_emx0 + 26, _ry + 6, _emx0 + 62, _ry + 42, true);
+                draw_text_transformed(_emx0 + 32, _ry + 16, string_copy(string_upper(_it.label), 1, 2), 0.78, 0.78, 0);
+            }
+
+            draw_set_color(c_white);
+            var _lbl_txt = string(_it.label) + ((_it[$ "is_escort_bonus"] ?? false) ? " [ESCORT BONUS]" : "");
+            draw_text_transformed(_emx0 + 74, _ry + 8, _lbl_txt, 0.84, 0.84, 0);
+
+            var _owned_now = instance_exists(obj_GameManager) ? obj_GameManager.get_raw_material(_mk) : 0;
+            draw_set_color(make_color_rgb(150, 185, 215));
+            draw_text_transformed(_emx0 + 74, _ry + 27, "Warehouse Total: " + string(_owned_now) + "x", 0.72, 0.72, 0);
+
+            draw_set_color(make_color_rgb(105, 245, 145));
+            var _q_str = "+" + string(_it.qty) + "x";
+            draw_text_transformed(_emx0 + _emw - 30 - string_width(_q_str), _ry + 14, _q_str, 1.0, 1.0, 0);
+            _ry += 54;
+        }
+    }
+
+    var _eok_w = 240;
+    var _eok_h = 36;
+    var _eok_x = _emx0 + floor((_emw - _eok_w) * 0.5);
+    var _eok_y = _emy0 + _emh - _eok_h - 14;
+    var _eok_hov = (_mx >= _eok_x && _mx <= _eok_x + _eok_w && _my >= _eok_y && _my <= _eok_y + _eok_h);
+    if ((_eok_hov && _raw_click) || (_ecl_hov && _raw_click) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter)) {
+        extraction_result_modal = undefined;
+        _raw_click = false;
+        _click = false;
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_eok_x, _eok_y, _eok_w, _eok_h, "[OK // STORE IN HOLD]", _eok_hov, false, make_color_rgb(80, 225, 145));
 }
 
 // =========================================================================

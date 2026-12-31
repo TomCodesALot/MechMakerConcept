@@ -776,6 +776,7 @@ ensure_wave2_faction_state = function() {
                     if (!variable_struct_exists(_cmp, "last_order_role")) _cmp.last_order_role = "";
                     if (!variable_struct_exists(_cmp, "last_order_qty")) _cmp.last_order_qty = 0;
                     if (!variable_struct_exists(_cmp, "last_order_schedule")) _cmp.last_order_schedule = "";
+                    if (!variable_struct_exists(_cmp, "units_produced_last_turn")) _cmp.units_produced_last_turn = 0;
                 }
             }
         }
@@ -2049,10 +2050,19 @@ simulate_war_turn = function() {
         territory_control.last_shift_report = "SOL CHARTER TRUCE ACTIVE (" + string(counter_hegemony_bloc.peace_truce_turns_left) + " turns remaining) - Superpower-vs-PMC hostilities frozen.";
         return;
     }
-    var _t_bonus = (mass_production_contracts.faction_a.replaced) ? mass_production_contracts.faction_a.combat_bonus : 0;
-    var _c_bonus = (mass_production_contracts.faction_b.replaced) ? mass_production_contracts.faction_b.combat_bonus : 0;
-    var _s_bonus = (mass_production_contracts.faction_c.replaced) ? mass_production_contracts.faction_c.combat_bonus : 0;
-    var _z_bonus = (mass_production_contracts.faction_d.replaced) ? mass_production_contracts.faction_d.combat_bonus : 0;
+    var _mp_war_bonus = function(_fid) {
+        if (!variable_struct_exists(mass_production_contracts, _fid)) return 0;
+        var _mp = variable_struct_get(mass_production_contracts, _fid);
+        if (!is_struct(_mp) || !(variable_struct_get(_mp, "replaced") ?? false)) return 0;
+        if ((variable_struct_get(_mp, "adoption_stage") ?? "UNADOPTED") == "TOOLING") return 0;
+        var _u = variable_struct_get(_mp, "active_frontline_units") ?? 0;
+        if (_u <= 0) return 0;
+        return (variable_struct_get(_mp, "combat_bonus") ?? 18) + min(30, floor(_u / 8));
+    };
+    var _t_bonus = _mp_war_bonus("faction_a");
+    var _c_bonus = _mp_war_bonus("faction_b");
+    var _s_bonus = _mp_war_bonus("faction_c");
+    var _z_bonus = _mp_war_bonus("faction_d");
 
     // Check Alliance Defense Reinforcement (+12 power per active ally)
     var _allies_t = 0;
@@ -2086,6 +2096,9 @@ simulate_war_turn = function() {
     var _territory_clash_reports = scr_territory_simulate_faction_clash();
     for (var tcr = 0; tcr < array_length(_territory_clash_reports); tcr++) {
         array_push(_clash_reports, _territory_clash_reports[tcr]);
+        if (tcr > 0 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_turn_events")) {
+            array_push(obj_GameManager.last_turn_events, _territory_clash_reports[tcr]);
+        }
     }
 
     // Clash 1: Terran vs Colony (if at WAR)
@@ -3382,6 +3395,7 @@ award_procurement_contract = function(_faction_id, _mech, _trial_result, _contra
     _mp.adoption_stage = "TOOLING";
     _mp.tooling_turns_remaining = 2;
     _mp.active_frontline_units = 0;
+    _mp.units_produced_last_turn = 0;
     _mp.block_level = _next_blk;
     _mp.adoption_cooldown_turns = 8;
     _mp.last_audit_turn = (instance_exists(obj_GameManager) ? obj_GameManager.current_turn : 1);
@@ -4342,6 +4356,7 @@ reset_campaign_state = function() {
             _mp.adoption_stage = "INCUMBENT";
             _mp.tooling_turns_remaining = 2;
             _mp.active_frontline_units = 0;
+    _mp.units_produced_last_turn = 0;
             _mp.cumulative_royalties_paid = 0;
             _mp.block_level = 1;
             _mp.corridor_integrity = 100;

@@ -998,7 +998,7 @@ function scr_territory_launch_pmc_assault(_target_id, _squad_power, _pmc_investm
 // -----------------------------------------------------------------------------
 function scr_territory_resolve_ai_skirmishes() {
     var _fm = instance_exists(obj_FactionManager) ? instance_find(obj_FactionManager, 0) : noone;
-    if (_fm == noone || !variable_instance_exists(_fm, "territory_database")) return;
+    if (_fm == noone || !variable_instance_exists(_fm, "territory_database")) return [];
 
     var _sol_truce_active = (variable_instance_exists(_fm, "peace_annex_only") && _fm.peace_annex_only &&
                              variable_instance_exists(_fm, "counter_hegemony_bloc") && is_struct(_fm.counter_hegemony_bloc) &&
@@ -1023,41 +1023,94 @@ function scr_territory_resolve_ai_skirmishes() {
 
     if (array_length(_unlocked_keys) < 1) return [];
 
-    var _atk_key = _unlocked_keys[irandom(array_length(_unlocked_keys) - 1)];
-    var _atk_t = variable_struct_get(_fm.territory_database, _atk_key);
-
-    var _target_candidates = [];
-    for (var c = 0; c < array_length(_atk_t.connected_ids); c++) {
-        var _cand = scr_territory_get(_atk_t.connected_ids[c]);
-        if (is_undefined(_cand) || !_cand.is_unlocked) continue;
-        if (_cand.controlling_faction == "pmc") continue;
-        if (_sol_truce_active && (_cand.controlling_faction == "pmc" || _atk_t.controlling_faction == "pmc")) continue;
-        if (_cand.controlling_faction != _atk_t.controlling_faction) {
-            array_push(_target_candidates, _cand);
+    var _fac_label_fn = function(_fid) {
+        switch (_fid) {
+            case "faction_a": return "Terran Coalition";
+            case "faction_b": return "Outer Colonies";
+            case "faction_c": return "Syndicate Cartel";
+            case "faction_d": return "Apex Zaibatsu";
+            case "faction_e": return "Astran Republic";
+            case "faction_f": return "Martian Directorate";
+            case "pmc": return "Iron Ridge PMC";
         }
-    }
+        return string_upper(string(_fid));
+    };
 
-    if (array_length(_target_candidates) == 0) return;
+    var _reports = [];
+    var _skirmish_count = min(2, max(1, floor(array_length(_unlocked_keys) / 6)));
+    var _used_targets = [];
 
-    var _def_t = _target_candidates[irandom(array_length(_target_candidates) - 1)];
-    if (_sol_truce_active && _def_t.controlling_faction == "pmc") return [];
+    for (var _si = 0; _si < _skirmish_count; _si++) {
+        var _atk_key = _unlocked_keys[irandom(array_length(_unlocked_keys) - 1)];
+        var _atk_t = variable_struct_get(_fm.territory_database, _atk_key);
 
-    var _roll = irandom(100);
-    if (_roll > _def_t.defense_rating) {
+        var _target_candidates = [];
+        for (var c = 0; c < array_length(_atk_t.connected_ids); c++) {
+            var _cand = scr_territory_get(_atk_t.connected_ids[c]);
+            if (is_undefined(_cand) || !_cand.is_unlocked) continue;
+            if (_cand.controlling_faction == "pmc") continue;
+            if (_sol_truce_active && (_cand.controlling_faction == "pmc" || _atk_t.controlling_faction == "pmc")) continue;
+            if (_cand.controlling_faction != _atk_t.controlling_faction && array_get_index(_used_targets, _cand.id) == -1) {
+                array_push(_target_candidates, _cand);
+            }
+        }
+
+        if (array_length(_target_candidates) == 0) continue;
+
+        var _def_t = _target_candidates[irandom(array_length(_target_candidates) - 1)];
+        if (_sol_truce_active && _def_t.controlling_faction == "pmc") continue;
+        array_push(_used_targets, _def_t.id);
+
+        var _atk_fac = _atk_t.controlling_faction;
         var _prev_owner = _def_t.controlling_faction;
-        _def_t.controlling_faction = _atk_t.controlling_faction;
-        _def_t.defense_rating = max(30, _def_t.defense_rating - 15);
-        scr_territory_recalculate_control_percentages();
+        var _atk_name = _fac_label_fn(_atk_fac);
+        var _prev_name = _fac_label_fn(_prev_owner);
 
-        var _msg = "WAR UPDATE: " + _def_t.name + " CONQUERED BY " + string_upper(_atk_t.controlling_faction);
-        if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast(_msg);
+        // Adopted Player Mobile Suit War Impact (active fielded units boost attack & defense!)
+        var _atk_ms_bonus = 0;
+        var _atk_ms_tag = "";
+        var _def_ms_bonus = 0;
+        if (variable_instance_exists(_fm, "mass_production_contracts") && is_struct(_fm.mass_production_contracts)) {
+            if (variable_struct_exists(_fm.mass_production_contracts, _atk_fac)) {
+                var _amp = variable_struct_get(_fm.mass_production_contracts, _atk_fac);
+                if (is_struct(_amp) && (variable_struct_get(_amp, "replaced") ?? false) && (variable_struct_get(_amp, "adoption_stage") ?? "UNADOPTED") != "TOOLING") {
+                    var _au = variable_struct_get(_amp, "active_frontline_units") ?? 0;
+                    if (_au > 0) {
+                        _atk_ms_bonus = min(35, 10 + floor(_au / 8));
+                        _atk_ms_tag = " [" + string(variable_struct_get(_amp, "replacement_name") ?? "Custom MS") + " spearhead]";
+                    }
+                }
+            }
+            if (variable_struct_exists(_fm.mass_production_contracts, _prev_owner)) {
+                var _dmp = variable_struct_get(_fm.mass_production_contracts, _prev_owner);
+                if (is_struct(_dmp) && (variable_struct_get(_dmp, "replaced") ?? false) && (variable_struct_get(_dmp, "adoption_stage") ?? "UNADOPTED") != "TOOLING") {
+                    var _du = variable_struct_get(_dmp, "active_frontline_units") ?? 0;
+                    if (_du > 0) {
+                        _def_ms_bonus = min(25, 8 + floor(_du / 10));
+                    }
+                }
+            }
         }
-        return [_msg];
-    } else {
-        _def_t.defense_rating = max(20, _def_t.defense_rating - 4);
+
+        var _roll = irandom(100) + _atk_ms_bonus;
+        var _eff_def = _def_t.defense_rating + _def_ms_bonus;
+        if (_roll > _eff_def) {
+            _def_t.controlling_faction = _atk_fac;
+            _def_t.defense_rating = max(30, _def_t.defense_rating - 15);
+            scr_territory_recalculate_control_percentages();
+
+            var _msg = "! SECTOR CAPTURED: " + _atk_name + " seized " + _def_t.name + " from " + _prev_name + "!" + _atk_ms_tag;
+            array_push(_reports, _msg);
+            if (instance_exists(obj_HQTerminal)) {
+                obj_HQTerminal.show_toast(_msg);
+            }
+        } else {
+            _def_t.defense_rating = max(20, _def_t.defense_rating - 4);
+            var _rep_msg = "* WAR SKIRMISH: " + _atk_name + " attacked " + _def_t.name + " (" + _prev_name + ") -- garrison held (-4 DEF).";
+            array_push(_reports, _rep_msg);
+        }
     }
-    return [];
+    return _reports;
 }
 
 /// @function scr_territory_simulate_faction_clash()

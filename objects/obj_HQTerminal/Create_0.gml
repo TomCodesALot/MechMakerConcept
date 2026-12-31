@@ -472,6 +472,7 @@ alert_timer = 0;
 // 4. Modal Dialogs & In-Engine Tutorial Manual State
 active_tutorial_modal = "";        // "" = None, "PMC_MANUAL", "CRUCIBLE", "REACTOR", "HYDRAULIC", "THRUSTER"
 show_turn_briefing_modal = false; // Modal displaying last strategic turn's transaction ledger
+extraction_result_modal = undefined; // Modal displaying mined ore icons & quantities after Extract
 
 // 4b. Settings Modal & Tactical Audio State
 show_settings_modal = false;
