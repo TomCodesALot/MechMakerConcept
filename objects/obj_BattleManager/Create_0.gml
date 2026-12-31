@@ -4262,6 +4262,8 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         var _act_cands = [];
         if (_act_name == "attack_ace" || _act_name == "_attack_ace") {
             _act_cands = ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"];
+        } else if (_act_name == "fire_signature") {
+            _act_cands = ["_fire_signature", "_fire", "_fire_beam", "_fire_rifle", "_fire_plasma", "_fire_chaingun"];
         } else if (_act_name == "entry_flight" || _act_name == "entry_charge") {
             _act_cands = (_act_name == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"];
         } else if (_act_name == "guard" || _act_name == "block") {
@@ -4287,15 +4289,17 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             _act_cands = ["_destroyed", "_defeat"];
         }
         var _is_pmc_pose_act = (_act_name == "attack_ace" || _act_name == "_attack_ace"
+            || _act_name == "fire_signature"
             || _act_name == "entry_flight" || _act_name == "entry_charge"
             || _act_name == "guard" || _act_name == "block"
             || _act_name == "evade" || _act_name == "dodge");
         if (_is_pmc_pose_act) {
             var _direct_sufs = (_act_name == "attack_ace" || _act_name == "_attack_ace")
                 ? ["_attack_ace", "_fire_signature"]
+                : ((_act_name == "fire_signature") ? ["_fire_signature"]
                 : ((_act_name == "entry_flight") ? ["_entry_flight"]
                 : ((_act_name == "entry_charge") ? ["_entry_charge"]
-                : ((_act_name == "guard" || _act_name == "block") ? ["_guard"] : ["_evade"])));
+                : ((_act_name == "guard" || _act_name == "block") ? ["_guard"] : ["_evade"]))));
             for (var _di = 0; _di < array_length(_direct_sufs); _di++) {
                 var _d_idx = asset_get_index(_base_n + _direct_sufs[_di]);
                 if (_d_idx != -1 && sprite_exists(_d_idx)) return _d_idx;
@@ -4485,10 +4489,11 @@ get_unit_sprite = function(_u, _act_override = undefined) {
     } else {
         // FRONT PERSPECTIVE SPRITES (160x160, origin 80, 145)
         if (_act == "guard" || _act == "block" || _act == "evade" || _act == "dodge"
-            || _act == "attack_ace" || _act == "_attack_ace" || _act == "entry_flight" || _act == "entry_charge") {
+            || _act == "attack_ace" || _act == "_attack_ace" || _act == "fire_signature" || _act == "entry_flight" || _act == "entry_charge") {
             var _is_guard_act = (_act == "guard" || _act == "block");
             var _is_evade_act = (_act == "evade" || _act == "dodge");
             var _is_ace_act = (_act == "attack_ace" || _act == "_attack_ace");
+            var _is_fsig_act = (_act == "fire_signature");
             var _pmc_base = "";
             if (string_pos("aegis", _type_l) > 0 || _type_l == "pmc_01" || _type_l == "custom_biped" || _type_l == "vanguard_heavy" || _type_l == "bp_player_vanguard_heavy") {
                 _pmc_base = "spr_ms_pmc_aegis_visor";
@@ -4500,15 +4505,24 @@ get_unit_sprite = function(_u, _act_override = undefined) {
             var _pose_cands = _is_guard_act ? ["_guard", "_hit_kinetic", "_hit"]
                 : (_is_evade_act ? ["_evade", "_boost", "_sprint"]
                 : (_is_ace_act ? ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"]
-                : ((_act == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"])));
+                : (_is_fsig_act ? ["_fire_signature", "_fire", "_fire_beam", "_fire_rifle", "_fire_plasma"]
+                : ((_act == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"]))));
             if (_pmc_base != "") {
                 for (var _pci = 0; _pci < array_length(_pose_cands); _pci++) {
                     var _pmc_act_spr = asset_get_index(_pmc_base + _pose_cands[_pci]);
                     if (_pmc_act_spr != -1 && sprite_exists(_pmc_act_spr)) return _pmc_act_spr;
                 }
             }
+            var _type_spr_base = _type_l;
+            if (_type_l == "cassian") _type_spr_base = "cassian_custom";
+            else if (_type_l == "takahashi") _type_spr_base = "takahashi_custom";
+            else if (_type_l == "titan" || _type_l == "juggernaut") _type_spr_base = "titan_proto";
+            else if (_type_l == "sylph" || _type_l == "ms_colony_sylph_01") _type_spr_base = "zephyr";
+            else if (_type_l == "reaver") _type_spr_base = "iron_reaver";
+            else if (_type_l == "scrapper_01" || _type_l == "ms_syndicate_scrapper_01") _type_spr_base = "vandal";
+            else if (_type_l == "seeker") _type_spr_base = "martian_seeker";
             for (var _tci = 0; _tci < array_length(_pose_cands); _tci++) {
-                var _type_act_spr = asset_get_index("spr_ms_" + _type_l + _pose_cands[_tci]);
+                var _type_act_spr = asset_get_index("spr_ms_" + _type_spr_base + _pose_cands[_tci]);
                 if (_type_act_spr != -1 && sprite_exists(_type_act_spr)) return _type_act_spr;
             }
         }
@@ -4634,11 +4648,13 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         if ((_type == "martian_seeker" || _type == "seeker") && _act == "melee") return spr_ms_martian_seeker_attack_melee;
         if ((_type == "martian_seeker" || _type == "seeker") && (_act == "hit" || _act == "hit_kinetic")) return spr_ms_martian_seeker_hit_kinetic;
         if (_type == "cassian" || _type == "cassian_custom") {
+            if (_act == "attack_ace" || _act == "_attack_ace") return spr_ms_cassian_custom_attack_ace;
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_cassian_custom_hit_kinetic;
             if (_act == "melee") return spr_ms_cassian_custom_attack_melee;
             if (string_pos("fire", _act) > 0) return spr_ms_cassian_custom_fire;
         }
         if (_type == "takahashi" || _type == "takahashi_custom") {
+            if (_act == "attack_ace" || _act == "_attack_ace") return spr_ms_takahashi_custom_attack_ace;
             if (_act == "hit" || _act == "hit_kinetic") return spr_ms_takahashi_custom_hit_kinetic;
             if (_act == "melee") return spr_ms_takahashi_custom_attack_melee;
             if (string_pos("fire", _act) > 0) return spr_ms_takahashi_custom_fire;
@@ -8615,11 +8631,27 @@ step_battle_cinematic_tick = function() {
             }
         }
         if (_t == 15) {
-            battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : ((battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire");
+            var _atk_use_ace = false;
+            if (battle_cinematic.is_ace_signature) {
+                if (battle_cinematic.weapon_class == "MELEE") {
+                    _atk_use_ace = true;
+                } else {
+                    var _atk_sig_spr = get_unit_sprite(battle_cinematic.attacker, "fire_signature", "front");
+                    if (_atk_sig_spr != -1 && sprite_exists(_atk_sig_spr) && string_pos("_fire_signature", string_lower(sprite_get_name(_atk_sig_spr))) > 0) {
+                        _atk_use_ace = true;
+                    }
+                }
+            }
+            battle_cinematic.atk_anim_state = _atk_use_ace ? ((battle_cinematic.weapon_class == "MELEE") ? "attack_ace" : "fire_signature") : ((battle_cinematic.weapon_class == "MELEE") ? "melee" : "fire");
             battle_cinematic.atk_anim_timer = 0;
             battle_cinematic.atk_expr = "ATTACKING";
             if (battle_cinematic.is_twin_attack) {
-                battle_cinematic.twin_anim_state = (_twin_wcls == "MELEE") ? "melee" : "fire";
+                var _tw_use_ace = false;
+                if (_twin_wcls == "MELEE" && !is_undefined(battle_cinematic.twin_wingman)) {
+                    var _tw_u_chk = battle_cinematic.twin_wingman;
+                    _tw_use_ace = ((_tw_u_chk[$ "is_pilot_ace"] ?? false) || (_tw_u_chk[$ "is_custom_ace"] ?? false) || ((_tw_u_chk[$ "will"] ?? 100) >= 130) || ((_tw_u_chk[$ "ace_overdrive_turns"] ?? 0) > 0));
+                }
+                battle_cinematic.twin_anim_state = _tw_use_ace ? "attack_ace" : ((_twin_wcls == "MELEE") ? "melee" : "fire");
                 battle_cinematic.twin_anim_timer = 0;
             }
         }
@@ -8763,36 +8795,41 @@ step_battle_cinematic_tick = function() {
             battle_cinematic.muzzle_flash_timer = 0;
             battle_cinematic.twin_muzzle_flash_timer = 0;
             battle_cinematic.speedlines_alpha = 0.92;
+            var _pan_boost_sfx = false;
             if (battle_cinematic.weapon_class == "MELEE") {
                 battle_cinematic.atk_dash_x = -620.0;
-                battle_cinematic.twin_dash_x = -760.0;
-                scr_audio_play_sfx(snd_mech_boost, 0.85, 0.04);
+                _pan_boost_sfx = true;
             } else {
                 battle_cinematic.atk_anim_state = "idle";
-                if (battle_cinematic.is_twin_attack) battle_cinematic.twin_anim_state = "idle";
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.weapon.proj_type,
                     x1: -40, y1: 386, x2: 1420, y2: 386,
                     cur_x: -40, cur_y: 386, t: 0.0, speed: 0.055,
                     trail: battle_cinematic.weapon.proj_type
                 });
-                if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_weapon)) {
-                    array_push(battle_cinematic.projectiles, {
-                        type: battle_cinematic.twin_weapon.proj_type,
-                        x1: -80, y1: 342, x2: 1420, y2: 342,
-                        cur_x: -80, cur_y: 342, t: 0.0, speed: 0.055,
-                        trail: battle_cinematic.twin_weapon.proj_type
-                    });
+            }
+            if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
+                if (_twin_wcls == "MELEE") {
+                    battle_cinematic.twin_dash_x = -760.0;
+                    _pan_boost_sfx = true;
+                } else {
+                    battle_cinematic.twin_anim_state = "idle";
+                    if (!is_undefined(battle_cinematic.twin_weapon)) {
+                        array_push(battle_cinematic.projectiles, {
+                            type: battle_cinematic.twin_weapon.proj_type,
+                            x1: -80, y1: 342, x2: 1420, y2: 342,
+                            cur_x: -80, cur_y: 342, t: 0.0, speed: 0.055,
+                            trail: battle_cinematic.twin_weapon.proj_type
+                        });
+                    }
                 }
             }
+            if (_pan_boost_sfx) scr_audio_play_sfx(snd_mech_boost, 0.85, 0.04);
         }
         if (_t >= 45 && _t <= 66) {
             battle_cinematic.speedlines_alpha = max(battle_cinematic.speedlines_alpha, 0.85);
             if (battle_cinematic.weapon_class == "MELEE") {
                 battle_cinematic.atk_dash_x = lerp(-620.0, 1180.0, clamp((_t - 45) / 21.0, 0.0, 1.0));
-                if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
-                    battle_cinematic.twin_dash_x = lerp(-760.0, 1120.0, clamp((_t - 45) / 21.0, 0.0, 1.0));
-                }
             } else if ((_t == 49 || _t == 54) && (battle_cinematic.weapon.proj_type == "ROTARY_VULCAN" || battle_cinematic.attacker.squad_type == "PLATOON_3")) {
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.weapon.proj_type,
@@ -8800,6 +8837,9 @@ step_battle_cinematic_tick = function() {
                     cur_x: -40, cur_y: 386, t: 0.0, speed: 0.068,
                     trail: battle_cinematic.weapon.proj_type
                 });
+            }
+            if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
+                battle_cinematic.twin_dash_x = lerp(-760.0, 1120.0, clamp((_t - 45) / 21.0, 0.0, 1.0));
             }
         }
         if (_t == 56) {
@@ -8809,9 +8849,9 @@ step_battle_cinematic_tick = function() {
     }
 
     // Bounded post-cleave melee recovery (Phase 1/2 only, preserves Phase 4 counter-attacks at _t 146+)
-    if (_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0 && battle_cinematic.weapon_class != "MELEE") {
-        if (battle_cinematic.atk_anim_state == "melee" || battle_cinematic.atk_anim_state == "attack_ace") battle_cinematic.atk_anim_state = "idle";
-        if (battle_cinematic.is_twin_attack && battle_cinematic.twin_anim_state == "melee") battle_cinematic.twin_anim_state = "idle";
+    if (_t >= 65 && _t <= 85 && battle_cinematic.melee_cleave_timer <= 0) {
+        if (battle_cinematic.weapon_class != "MELEE" && (battle_cinematic.atk_anim_state == "melee" || battle_cinematic.atk_anim_state == "attack_ace")) battle_cinematic.atk_anim_state = "idle";
+        if (battle_cinematic.is_twin_attack && _twin_wcls != "MELEE" && (battle_cinematic.twin_anim_state == "melee" || battle_cinematic.twin_anim_state == "attack_ace")) battle_cinematic.twin_anim_state = "idle";
     }
 
     // --- Update In-Flight Projectiles ---
@@ -8837,6 +8877,8 @@ step_battle_cinematic_tick = function() {
             if (abs(battle_cinematic.atk_dash_x) > 0.5) {
                 battle_cinematic.atk_dash_x = (abs(battle_cinematic.atk_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.atk_dash_x, 0.0, 0.28);
             }
+        }
+        if (_t >= 98 || _twin_wcls != "MELEE") {
             if (abs(battle_cinematic.twin_dash_x) > 0.5) {
                 battle_cinematic.twin_dash_x = (abs(battle_cinematic.twin_dash_x) < 1.5) ? 0.0 : lerp(battle_cinematic.twin_dash_x, 0.0, 0.28);
             }
@@ -8851,38 +8893,52 @@ step_battle_cinematic_tick = function() {
             var _c3_def_sy = (battle_cinematic.is_air_def ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
             if (battle_cinematic.weapon_class == "MELEE") {
                 battle_cinematic.atk_dash_x = -620.0;
-                battle_cinematic.twin_dash_x = -760.0;
                 battle_cinematic.atk_anim_timer = 0;
-                if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") battle_cinematic.twin_anim_timer = 0;
             } else {
                 battle_cinematic.atk_dash_x = 0.0;
-                battle_cinematic.twin_dash_x = 0.0;
                 array_push(battle_cinematic.projectiles, {
                     type: battle_cinematic.weapon.proj_type,
                     x1: -60, y1: 448 + _c3_def_sy, x2: 920, y2: 454 + _c3_def_sy,
                     cur_x: -60, cur_y: 448 + _c3_def_sy, t: 0.0, speed: 0.056,
                     trail: battle_cinematic.weapon.proj_type
                 });
-                if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_weapon)) {
-                    array_push(battle_cinematic.projectiles, {
-                        type: battle_cinematic.twin_weapon.proj_type,
-                        x1: -110, y1: 416 + _c3_def_sy, x2: 920, y2: 430 + _c3_def_sy,
-                        cur_x: -110, cur_y: 416 + _c3_def_sy, t: 0.0, speed: 0.056,
-                        trail: battle_cinematic.twin_weapon.proj_type
-                    });
+            }
+            if (battle_cinematic.is_twin_attack) {
+                if (_twin_wcls == "MELEE") {
+                    battle_cinematic.twin_dash_x = -760.0;
+                    battle_cinematic.twin_anim_timer = 0;
+                } else {
+                    battle_cinematic.twin_dash_x = 0.0;
+                    if (!is_undefined(battle_cinematic.twin_weapon)) {
+                        array_push(battle_cinematic.projectiles, {
+                            type: battle_cinematic.twin_weapon.proj_type,
+                            x1: -110, y1: 416 + _c3_def_sy, x2: 920, y2: 430 + _c3_def_sy,
+                            cur_x: -110, cur_y: 416 + _c3_def_sy, t: 0.0, speed: 0.056,
+                            trail: battle_cinematic.twin_weapon.proj_type
+                        });
+                    }
                 }
             }
         }
-        if (_t >= 68 && _t <= 84 && battle_cinematic.weapon_class == "MELEE") {
-            battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 310.0, 0.24);
+        if (_t >= 68 && _t <= 84) {
+            if (battle_cinematic.weapon_class == "MELEE") {
+                battle_cinematic.atk_dash_x = lerp(battle_cinematic.atk_dash_x, 310.0, 0.24);
+            }
             if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
                 battle_cinematic.twin_dash_x = lerp(battle_cinematic.twin_dash_x, 320.0, 0.22);
             }
         }
         if (_t == 85 && (battle_cinematic.weapon_class == "MELEE" || (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE"))) {
-            battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : "melee";
-            battle_cinematic.atk_anim_timer = 0;
-            if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") battle_cinematic.twin_anim_timer = 0;
+            if (battle_cinematic.weapon_class == "MELEE") {
+                battle_cinematic.atk_anim_state = battle_cinematic.is_ace_signature ? "attack_ace" : "melee";
+                battle_cinematic.atk_anim_timer = 0;
+            }
+            if (battle_cinematic.is_twin_attack && _twin_wcls == "MELEE") {
+                var _tw_u_c3 = battle_cinematic.twin_wingman;
+                var _tw_ace_c3 = (is_struct(_tw_u_c3) && ((_tw_u_c3[$ "is_pilot_ace"] ?? false) || (_tw_u_c3[$ "is_custom_ace"] ?? false) || ((_tw_u_c3[$ "will"] ?? 100) >= 130) || ((_tw_u_c3[$ "ace_overdrive_turns"] ?? 0) > 0)));
+                battle_cinematic.twin_anim_state = _tw_ace_c3 ? "attack_ace" : "melee";
+                battle_cinematic.twin_anim_timer = 0;
+            }
             battle_cinematic.melee_cleave_timer = 24;
             battle_cinematic.melee_cleave_target = 1;
             battle_cinematic.melee_cleave_x = 936;
@@ -10183,6 +10239,13 @@ draw_battle_cinematic_stage = function() {
     var _sh_base_a = (_d_th == "DEEP_SPACE") ? 0.25 : 0.45;
     var _shot_t = battle_cinematic.timer;
     var _is_melee_shot = (battle_cinematic.weapon_class == "MELEE");
+    var _is_twin_melee = false;
+    if (battle_cinematic.is_twin_attack && is_struct(battle_cinematic.twin_weapon)) {
+        var _tw_pt_d = string_upper(string(variable_struct_get(battle_cinematic.twin_weapon, "proj_type") ?? ""));
+        if (string_pos("BLADE", _tw_pt_d) > 0 || string_pos("MELEE", _tw_pt_d) > 0 || string_pos("SABER", _tw_pt_d) > 0 || string_pos("CLAW", _tw_pt_d) > 0 || string_pos("PILE", _tw_pt_d) > 0) {
+            _is_twin_melee = true;
+        }
+    }
     var _is_cnt_melee_d = (battle_cinematic.counter_weapon_class == "MELEE");
     var _atk_entry_st = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge";
     var _def_entry_st = (battle_cinematic.def_entry_mode == "ADVANCED_FLIGHT") ? "entry_flight" : "entry_charge";
@@ -10266,8 +10329,8 @@ draw_battle_cinematic_stage = function() {
             var _tw_y = (_base_ground_y - 54) + battle_cinematic.atk_entry_y + battle_cinematic.twin_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
             var _tw_draw_st = (battle_cinematic.timer <= 14)
                 ? _tw_entry_st
-                : battle_cinematic.twin_anim_state;
-            var _tw_sub = (_tw_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.twin_anim_timer / 8));
+                : ((_is_twin_melee && _shot_t >= 26) ? _tw_entry_st : battle_cinematic.twin_anim_state);
+            var _tw_sub = (_tw_draw_st == "idle") ? -1 : ((battle_cinematic.timer <= 14 || (_is_twin_melee && _shot_t >= 26)) ? floor(battle_cinematic.timer / 4) : floor(battle_cinematic.twin_anim_timer / 8));
             var _tw_sh_y = (_base_ground_y - 54) + _shake_y + (battle_cinematic.is_water ? 12 : 0) + (battle_cinematic.is_air_atk ? 0 : 2);
             draw_set_color(_sh_col);
             draw_set_alpha(battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a);
@@ -10316,28 +10379,40 @@ draw_battle_cinematic_stage = function() {
     }
 
     // 2. CUT 2 & COUNTER CUT 2: PROJECTILE / DASH TRAVEL PAN (NO STATIONARY UNITS)
-    if (_cut == "CUT_PAN" && _is_melee_shot) {
+    if (_cut == "CUT_PAN" && (_is_melee_shot || (battle_cinematic.is_twin_attack && _is_twin_melee && !is_undefined(battle_cinematic.twin_wingman)))) {
         var _px_m = 430 + battle_cinematic.atk_dash_x + _shake_x;
         var _py_m = 490 + _shake_y + (battle_cinematic.is_air_atk ? -42 : 0);
-        var _pan_ghost_col = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(70, 225, 255) : make_color_rgb(200, 180, 145);
         var _pan_sub = floor((_shot_t - 45) / 4);
-        gpu_set_blendmode(bm_add);
-        for (var _pgi = 3; _pgi >= 1; _pgi--) {
-            draw_set_alpha(0.35 - (_pgi * 0.08));
-            scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, _atk_entry_st, _pan_sub, _pan_ghost_col, "front");
+        if (_is_melee_shot) {
+            var _pan_ghost_col = (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(70, 225, 255) : make_color_rgb(200, 180, 145);
+            gpu_set_blendmode(bm_add);
+            for (var _pgi = 3; _pgi >= 1; _pgi--) {
+                draw_set_alpha(0.35 - (_pgi * 0.08));
+                scr_draw_animated_mobile_suit(_atk, _px_m - (_pgi * 58), _py_m, 2.05, 1, _atk_entry_st, _pan_sub, _pan_ghost_col, "front");
+            }
+            if (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
+                draw_set_alpha(0.85);
+                draw_set_color(make_color_rgb(90, 235, 255));
+                draw_triangle(_px_m - 44, _py_m - 110, _px_m - 185, _py_m - 96, _px_m - 44, _py_m - 82, false);
+                draw_set_color(c_white);
+                draw_triangle(_px_m - 44, _py_m - 103, _px_m - 132, _py_m - 96, _px_m - 44, _py_m - 89, false);
+            }
+            gpu_set_blendmode(bm_normal);
+            draw_set_alpha(1.0);
+            scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, _atk_entry_st, _pan_sub, _atk.image_blend, "front");
         }
-        if (battle_cinematic.atk_entry_mode == "ADVANCED_FLIGHT") {
-            draw_set_alpha(0.85);
-            draw_set_color(make_color_rgb(90, 235, 255));
-            draw_triangle(_px_m - 44, _py_m - 110, _px_m - 185, _py_m - 96, _px_m - 44, _py_m - 82, false);
-            draw_set_color(c_white);
-            draw_triangle(_px_m - 44, _py_m - 103, _px_m - 132, _py_m - 96, _px_m - 44, _py_m - 89, false);
-        }
-        gpu_set_blendmode(bm_normal);
-        draw_set_alpha(1.0);
-        scr_draw_animated_mobile_suit(_atk, _px_m, _py_m, 2.05, 1, _atk_entry_st, _pan_sub, _atk.image_blend, "front");
-        if (battle_cinematic.is_twin_attack && !is_undefined(battle_cinematic.twin_wingman)) {
-            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, 430 + battle_cinematic.twin_dash_x + _shake_x, _py_m - 64, 1.80, 1, _tw_entry_st, _pan_sub, battle_cinematic.twin_wingman.image_blend, "front");
+        if (battle_cinematic.is_twin_attack && _is_twin_melee && !is_undefined(battle_cinematic.twin_wingman)) {
+            var _ptw_x = 430 + battle_cinematic.twin_dash_x + _shake_x;
+            var _ptw_y = _py_m - 64;
+            var _ptw_ghost_col = (_tw_entry_mode == "ADVANCED_FLIGHT") ? make_color_rgb(70, 225, 255) : make_color_rgb(200, 180, 145);
+            gpu_set_blendmode(bm_add);
+            for (var _tpgi = 2; _tpgi >= 1; _tpgi--) {
+                draw_set_alpha(0.30 - (_tpgi * 0.08));
+                scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, _ptw_x - (_tpgi * 52), _ptw_y, 1.80, 1, _tw_entry_st, _pan_sub, _ptw_ghost_col, "front");
+            }
+            gpu_set_blendmode(bm_normal);
+            draw_set_alpha(1.0);
+            scr_draw_animated_mobile_suit(battle_cinematic.twin_wingman, _ptw_x, _ptw_y, 1.80, 1, _tw_entry_st, _pan_sub, battle_cinematic.twin_wingman.image_blend, "front");
         }
     } else if (_cut == "CUT_CTR_PAN" && _is_cnt_melee_d) {
         var _cpx_m = 430 + battle_cinematic.def_dash_x + _shake_x;
@@ -10427,7 +10502,7 @@ draw_battle_cinematic_stage = function() {
             }
         }
 
-        // Melee Only: Attacker dashes in from left to deliver slash on Solo Defender Cut
+        // Melee Only: Attacker & Melee Twin Wingman dash in from left to deliver slash on Solo Defender Cut
         if (_is_melee_shot && _shot_t >= 67 && _shot_t <= 112) {
             var _m_ax = 430 + battle_cinematic.atk_dash_x + _shake_x;
             var _m_ay = _base_ground_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
@@ -10435,6 +10510,17 @@ draw_battle_cinematic_stage = function() {
                 var _m_st = (_shot_t >= 85) ? (battle_cinematic.is_ace_signature ? "attack_ace" : "melee") : _atk_entry_st;
                 var _m_sub = floor(battle_cinematic.atk_anim_timer / 6);
                 scr_draw_animated_mobile_suit(_atk, _m_ax, _m_ay, _ms_scale, 1, _m_st, _m_sub, _atk.image_blend, "front");
+            }
+        }
+        if (battle_cinematic.is_twin_attack && _is_twin_melee && !is_undefined(battle_cinematic.twin_wingman) && _shot_t >= 67 && _shot_t <= 112) {
+            var _tw_m_u = battle_cinematic.twin_wingman;
+            var _m_twx = (_is_melee_shot ? 340 : 410) + battle_cinematic.twin_dash_x + _shake_x;
+            var _m_twy = (_base_ground_y - 54) + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0);
+            if (_m_twx > -180) {
+                var _tw_ace_c = ((_tw_m_u[$ "is_pilot_ace"] ?? false) || (_tw_m_u[$ "is_custom_ace"] ?? false) || ((_tw_m_u[$ "will"] ?? 100) >= 130) || ((_tw_m_u[$ "ace_overdrive_turns"] ?? 0) > 0));
+                var _m_tw_st = (_shot_t >= 85) ? (_tw_ace_c ? "attack_ace" : "melee") : _tw_entry_st;
+                var _m_tw_sub = floor(battle_cinematic.twin_anim_timer / 6);
+                scr_draw_animated_mobile_suit(_tw_m_u, _m_twx, _m_twy, _wing_scale, 1, _m_tw_st, _m_tw_sub, _tw_m_u.image_blend, "front");
             }
         }
     }

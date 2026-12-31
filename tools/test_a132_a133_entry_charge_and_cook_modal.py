@@ -181,8 +181,8 @@ def main():
     ):
         assert tok in qb_blk, f"A-133: _step_quench_blocked missing '{tok}'"
 
-    assert "pending_alloy_spec_modal = undefined;" in hq_d, (
-        "A-133: [PURGE HOPPER] in Draw_64.gml must clear pending_alloy_spec_modal"
+    assert "promote_pending_alloy_spec_modal();" in hq_d and "pending_alloy_spec_modal = undefined;" in hq_d, (
+        "A-133/A-138: [PURGE HOPPER] in Draw_64.gml must promote pending_alloy_spec_modal on quench abort and clear when idle"
     )
 
     print("PASS: A-132 (EARLY_GROUND _entry_charge & Ace counterattack) and A-133 ([COOK xN] modal deferral & Step_0 quench guard) verified.")

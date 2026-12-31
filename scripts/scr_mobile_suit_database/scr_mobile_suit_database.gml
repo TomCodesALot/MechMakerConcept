@@ -311,7 +311,54 @@ function scr_ms_db_get_unit_sprite(_unit_or_id, _state = "idle", _perspective = 
             return _u.sprites.back_idle;
         }
 
+        var _resolve_db_pose_spr = function(_idle_spr, _sufs) {
+            if (!is_numeric(_idle_spr) || _idle_spr == -1 || !sprite_exists(_idle_spr)) return -1;
+            var _pref = sprite_get_name(_idle_spr);
+            var _idle_sufs = ["_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor"];
+            for (var _si = 0; _si < array_length(_idle_sufs); _si++) {
+                var _sf = _idle_sufs[_si];
+                var _sl = string_length(_sf);
+                if (string_length(_pref) > _sl && string_copy(_pref, string_length(_pref) - _sl + 1, _sl) == _sf) {
+                    _pref = string_copy(_pref, 1, string_length(_pref) - _sl);
+                    break;
+                }
+            }
+            for (var _ci = 0; _ci < array_length(_sufs); _ci++) {
+                var _cand_s = asset_get_index(_pref + _sufs[_ci]);
+                if (_cand_s != -1 && sprite_exists(_cand_s)) return _cand_s;
+            }
+            return -1;
+        };
+
         // Action States
+        if (_state == "attack_ace" || _state == "_attack_ace") {
+            var _ace_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_attack_ace", "_fire_signature"]);
+            if (_ace_db_spr != -1) return _ace_db_spr;
+            if (variable_struct_exists(_u.sprites, "melee") && _u.sprites.melee != -1 && _u.sprites.melee != _u.sprites.idle) return _u.sprites.melee;
+            if (variable_struct_exists(_u.sprites, "fire") && _u.sprites.fire != -1 && _u.sprites.fire != _u.sprites.idle) return _u.sprites.fire;
+            return _u.sprites.idle;
+        }
+        if (_state == "fire_signature") {
+            var _sig_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_fire_signature"]);
+            if (_sig_db_spr != -1) return _sig_db_spr;
+            return _u.sprites.fire;
+        }
+        if (_state == "entry_flight" || _state == "entry_charge") {
+            var _ent_cands = (_state == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"];
+            var _ent_db_spr = _resolve_db_pose_spr(_u.sprites.idle, _ent_cands);
+            if (_ent_db_spr != -1) return _ent_db_spr;
+            return (_u.sprites.boost != -1) ? _u.sprites.boost : _u.sprites.idle;
+        }
+        if (_state == "guard" || _state == "block") {
+            var _grd_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_guard", "_hit_kinetic", "_hit"]);
+            if (_grd_db_spr != -1) return _grd_db_spr;
+            return (_u.sprites.hit_kinetic != -1) ? _u.sprites.hit_kinetic : _u.sprites.idle;
+        }
+        if (_state == "evade" || _state == "dodge") {
+            var _evd_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_evade", "_boost", "_sprint"]);
+            if (_evd_db_spr != -1) return _evd_db_spr;
+            return (_u.sprites.boost != -1) ? _u.sprites.boost : _u.sprites.idle;
+        }
         if (_state == "boost" || _state == "sprint" || _state == "walk") {
             return _u.sprites.boost;
         }
@@ -326,7 +373,11 @@ function scr_ms_db_get_unit_sprite(_unit_or_id, _state = "idle", _perspective = 
             if (variable_struct_exists(_u.sprites, "damaged") && _u.sprites.damaged != -1) return _u.sprites.damaged;
             return _u.sprites.idle;
         }
-        if (_state == "damaged") {
+        if (_state == "damaged" || _state == "crippled") {
+            if (_state == "crippled") {
+                var _crp_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_crippled_idle", "_idle_critical", "_idle_damaged"]);
+                if (_crp_db_spr != -1) return _crp_db_spr;
+            }
             if (variable_struct_exists(_u.sprites, "damaged") && _u.sprites.damaged != -1) return _u.sprites.damaged;
             if (variable_struct_exists(_u.sprites, "hit_kinetic") && _u.sprites.hit_kinetic != -1) return _u.sprites.hit_kinetic;
             return _u.sprites.idle;

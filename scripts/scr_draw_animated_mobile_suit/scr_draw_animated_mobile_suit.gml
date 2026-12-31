@@ -1116,7 +1116,14 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             }
             // Firing actions
             else if (string_pos("fire", _state) > 0) {
-                if (_state == "fire_chaingun") {
+                if (_state == "fire_signature") {
+                    var _fsig = asset_get_index(_prefix + "_fire_signature");
+                    if (_fsig == -1 || !sprite_exists(_fsig)) {
+                        var _pmc_fsig_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
+                        if (_pmc_fsig_base != "") _fsig = asset_get_index(_pmc_fsig_base + "_fire_signature");
+                    }
+                    if (_fsig != -1 && sprite_exists(_fsig)) _action_spr = _fsig;
+                } else if (_state == "fire_chaingun") {
                     var _fc = asset_get_index(_prefix + "_fire_chaingun");
                     if (_fc != -1 && sprite_exists(_fc)) _action_spr = _fc;
                 } else if (_state == "fire_beam") {

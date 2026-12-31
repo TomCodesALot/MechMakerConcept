@@ -511,13 +511,15 @@ alloy_rename_buf = "";
 refinery_method_idx = 0;               // 0: Jaw Crusher (1.0x), 1: Acid Leach (1.12x), 2: Centrifuge Purity (1.25x)
 refinery_purity_mult = 1.0;
 
-crucible_load_dopant = function(_mat_id, _lbl, _col) {
+crucible_load_dopant = function(_mat_id, _lbl, _col, _silent = false) {
     if (!instance_exists(obj_GameManager)) return false;
     var _nk = variable_instance_exists(obj_GameManager, "normalize_raw_material_key") ? obj_GameManager.normalize_raw_material_key(_mat_id) : string_lower(string(_mat_id));
     var _have = obj_GameManager.get_raw_material(_nk);
     if (_have <= 0) {
-        show_toast("NO STOCK: Mine or unearth " + _lbl + " before loading as Dopant!", c_orange);
-        scr_audio_play_ui("cancel");
+        if (!_silent) {
+            show_toast("NO STOCK: Mine or unearth " + _lbl + " before loading as Dopant!", c_orange);
+            scr_audio_play_ui("cancel");
+        }
         return false;
     }
     if (crucible_dopant_id != "") {
@@ -527,8 +529,10 @@ crucible_load_dopant = function(_mat_id, _lbl, _col) {
     crucible_dopant_id = _nk;
     crucible_dopant_label = _lbl;
     crucible_dopant_col = _col;
-    scr_audio_play_ui("confirm");
-    show_toast("DOPANT LOADED: " + _lbl + " injected into Crucible Catalyst Socket!", c_aqua);
+    if (!_silent) {
+        scr_audio_play_ui("confirm");
+        show_toast("DOPANT LOADED: " + _lbl + " injected into Crucible Catalyst Socket!", c_aqua);
+    }
     return true;
 };
 
@@ -1482,7 +1486,7 @@ crucible_resolve_quench = function() {
                 for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2], true);
             }
             if (_prev_dopant_id != "") {
-                crucible_load_dopant(_prev_dopant_id, _prev_dopant_lbl, _prev_dopant_col);
+                crucible_load_dopant(_prev_dopant_id, _prev_dopant_lbl, _prev_dopant_col, true);
             }
             crucible_temp_c = clamp(_prev_temp_c, 25.0, 5000.0);
             crucible_pressure_psi = clamp(_prev_psi, 14.7, 10000.0);
