@@ -3698,6 +3698,7 @@ end_turn = function() {
     current_turn++;
     daily_extractions_used = 0;
     daily_extractions_max = 3;
+    last_extraction_report = undefined;
     current_cycle_day++;
     if (current_cycle_day > 365) {
         current_cycle_day = 1;
@@ -4178,7 +4179,12 @@ end_turn = function() {
         }
         if (current_turn % 4 == 0) {
             obj_FactionManager.simulate_war_turn();
-            array_push(last_turn_events, "* WAR SHIFT: " + obj_FactionManager.territory_control.last_shift_report);
+            var _shift_rep = string(obj_FactionManager.territory_control.last_shift_report);
+            if (string_copy(_shift_rep, 1, 2) == "! ") {
+                array_push(last_turn_events, _shift_rep);
+            } else {
+                array_push(last_turn_events, "* WAR SHIFT: " + _shift_rep);
+            }
         } else {
             if (has_completed_prologue) {
                 var _daily_war_reps = scr_territory_resolve_ai_skirmishes();
@@ -9912,6 +9918,7 @@ boarding_defense_pending = false;
 
     daily_extractions_used = 0;
     daily_extractions_max = 3;
+    last_extraction_report = undefined;
     if (is_array(nodes)) {
         var _seed_map = {
             node_earth_baikal: "corp_vhi",

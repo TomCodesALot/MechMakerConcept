@@ -980,6 +980,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             obj_HQTerminal.crucible_repeat_queue = 0;
             obj_HQTerminal.trial_picker_mech_idx = -1;
             obj_HQTerminal.show_turn_briefing_modal = false;
+            obj_HQTerminal.extraction_result_modal = undefined;
             if (variable_instance_exists(obj_HQTerminal, "trial_showcase") && is_struct(obj_HQTerminal.trial_showcase)) {
                 obj_HQTerminal.trial_showcase.active = false;
             }

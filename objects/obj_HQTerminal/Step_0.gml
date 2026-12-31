@@ -572,6 +572,7 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "")
     || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0)
     || show_turn_briefing_modal
+    || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal))
     || _evt_modal_open
     || _poach_modal_open
     || _ult_modal_open
@@ -670,6 +671,10 @@ if (keyboard_check_pressed(vk_escape)) {
         debrief_modal_open = false;
         debrief_report = undefined;
         scr_audio_play_ui("click");
+        _esc_handled = true;
+    } else if (!title_screen_active && !showing_victory_modal && !showing_retire_modal && variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) {
+        extraction_result_modal = undefined;
+        scr_audio_play_ui("cancel");
         _esc_handled = true;
     } else if (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) {
         if (salvager_intro_slide > 0) {
@@ -837,6 +842,7 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || (save_modal_mode != "")
     || (active_tutorial_modal != "")
     || show_turn_briefing_modal
+    || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal))
     || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open)
     || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open)
     || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal))

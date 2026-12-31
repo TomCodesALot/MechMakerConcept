@@ -1017,7 +1017,19 @@ function scr_territory_resolve_ai_skirmishes() {
                     continue;
                 }
             }
-            array_push(_unlocked_keys, _keys[i]);
+            var _has_hostile_nb = false;
+            if (is_array(_t.connected_ids)) {
+                for (var _nbi = 0; _nbi < array_length(_t.connected_ids); _nbi++) {
+                    var _nb = scr_territory_get(_t.connected_ids[_nbi]);
+                    if (!is_undefined(_nb) && _nb.is_unlocked && _nb.controlling_faction != "pmc" && _nb.controlling_faction != _owner_fac) {
+                        _has_hostile_nb = true;
+                        break;
+                    }
+                }
+            }
+            if (_has_hostile_nb) {
+                array_push(_unlocked_keys, _keys[i]);
+            }
         }
     }
 

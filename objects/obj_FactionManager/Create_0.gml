@@ -2063,12 +2063,16 @@ simulate_war_turn = function() {
     var _c_bonus = _mp_war_bonus("faction_b");
     var _s_bonus = _mp_war_bonus("faction_c");
     var _z_bonus = _mp_war_bonus("faction_d");
+    var _e_bonus = _mp_war_bonus("faction_e");
+    var _f_bonus = _mp_war_bonus("faction_f");
 
     // Check Alliance Defense Reinforcement (+12 power per active ally)
     var _allies_t = 0;
     var _allies_c = 0;
     var _allies_s = 0;
     var _allies_z = 0;
+    var _allies_e = 0;
+    var _allies_f = 0;
 
     var _keys = variable_struct_get_names(diplomatic_relations);
     for (var k = 0; k < array_length(_keys); k++) {
@@ -2078,6 +2082,8 @@ simulate_war_turn = function() {
             if (_r.faction_1 == "faction_b" || _r.faction_2 == "faction_b") _allies_c += 12;
             if (_r.faction_1 == "faction_c" || _r.faction_2 == "faction_c") _allies_s += 12;
             if (_r.faction_1 == "faction_d" || _r.faction_2 == "faction_d") _allies_z += 12;
+            if (_r.faction_1 == "faction_e" || _r.faction_2 == "faction_e") _allies_e += 12;
+            if (_r.faction_1 == "faction_f" || _r.faction_2 == "faction_f") _allies_f += 12;
         }
     }
 
@@ -2085,12 +2091,16 @@ simulate_war_turn = function() {
     var _colony_pwr    = factions.faction_b.military_strength_score + _c_bonus + _allies_c;
     var _syndicate_pwr = factions.faction_c.military_strength_score + _s_bonus + _allies_s;
     var _zaibatsu_pwr  = factions.faction_d.military_strength_score + _z_bonus + _allies_z;
+    var _astran_pwr    = factions.faction_e.military_strength_score + _e_bonus + _allies_e;
+    var _martian_pwr   = factions.faction_f.military_strength_score + _f_bonus + _allies_f;
 
     var _clash_reports = [];
     var _brk_a = ((variable_struct_get(factions.faction_a, "offensive_broken_turns") ?? 0) > 0);
     var _brk_b = ((variable_struct_get(factions.faction_b, "offensive_broken_turns") ?? 0) > 0);
     var _brk_c = ((variable_struct_get(factions.faction_c, "offensive_broken_turns") ?? 0) > 0);
     var _brk_d = ((variable_struct_get(factions.faction_d, "offensive_broken_turns") ?? 0) > 0);
+    var _brk_e = ((variable_struct_get(factions.faction_e, "offensive_broken_turns") ?? 0) > 0);
+    var _brk_f = ((variable_struct_get(factions.faction_f, "offensive_broken_turns") ?? 0) > 0);
 
     // Gundam-Style Planetary & Orbital Territory Clashes (Doc 39)
     var _territory_clash_reports = scr_territory_simulate_faction_clash();
@@ -2148,8 +2158,10 @@ simulate_war_turn = function() {
         }
     }
 
-    // Rebalance total percentages to ensure 100% total (accounting for PMC dominion)
-    var _total_factions = territory_control.terran_pct + territory_control.colony_pct + territory_control.syndicate_pct + territory_control.zaibatsu_pct;
+    // Rebalance total percentages to ensure 100% total (accounting for all 6 AI factions + PMC dominion)
+    var _astran_pct = variable_struct_exists(territory_control, "astran_pct") ? territory_control.astran_pct : 0;
+    var _martian_pct = variable_struct_exists(territory_control, "martian_pct") ? territory_control.martian_pct : 0;
+    var _total_factions = territory_control.terran_pct + territory_control.colony_pct + territory_control.syndicate_pct + territory_control.zaibatsu_pct + _astran_pct + _martian_pct;
     var _target_total = 100 - territory_control.pmc_pct;
     if (_total_factions != _target_total && _total_factions > 0) {
         var _diff = _target_total - _total_factions;
@@ -2157,9 +2169,20 @@ simulate_war_turn = function() {
     }
 
     if (array_length(_clash_reports) > 0) {
+        var _cap_toast = "";
+        for (var _ci = 0; _ci < array_length(_clash_reports); _ci++) {
+            if (string_copy(string(_clash_reports[_ci]), 1, 2) == "! ") {
+                _cap_toast = string(_clash_reports[_ci]);
+                break;
+            }
+        }
         territory_control.last_shift_report = _clash_reports[0];
         if (instance_exists(obj_HQTerminal)) {
-            obj_HQTerminal.show_toast("WAR INTEL: " + _clash_reports[0], c_yellow);
+            if (_cap_toast != "") {
+                obj_HQTerminal.show_toast(_cap_toast, c_orange);
+            } else {
+                obj_HQTerminal.show_toast("WAR INTEL: " + _clash_reports[0], c_yellow);
+            }
         }
     } else {
         territory_control.last_shift_report = "Frontlines static across Sol sectors. Defensive fortifications holding.";

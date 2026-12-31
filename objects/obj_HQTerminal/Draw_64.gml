@@ -811,6 +811,8 @@ if (war_map_mode == 1) {
                     }
                     if (variable_instance_exists(_gm_mn, "last_extraction_report") && is_struct(_gm_mn.last_extraction_report)) {
                         extraction_result_modal = _gm_mn.last_extraction_report;
+                        _raw_click = false;
+                        _click = false;
                     }
                     show_toast("ORE EXTRACTED FROM " + _nd_m.name + "!", c_lime);
                     scr_audio_play_ui("confirm");
@@ -13259,7 +13261,7 @@ if (show_turn_briefing_modal && !title_screen_active && !intro_active && !show_s
 // =========================================================================
 // 8b. ORE EXTRACTION MANIFEST POPUP (Icons + Quantities)
 // =========================================================================
-if (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal) && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !scr_vn_is_active()) {
+if (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal) && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !scr_vn_is_active() && !showing_victory_modal && !showing_retire_modal) {
     draw_set_alpha(0.78);
     draw_set_color(c_black);
     draw_rectangle(0, 0, _gw, _gh, false);
@@ -13281,7 +13283,16 @@ if (variable_instance_exists(id, "extraction_result_modal") && is_struct(extract
     draw_rectangle(_emx0 + 1, _emy0 + 1, _emx0 + _emw - 1, _emy0 + 40, false);
 
     draw_set_color(make_color_rgb(110, 245, 165));
-    draw_text(_emx0 + 18, _emy0 + 12, "ORE EXTRACTION MANIFEST // " + string_upper(string(_er[$ "node_name"] ?? "MINING NODE")));
+    var _hdr_txt = "ORE EXTRACTION MANIFEST // " + string_upper(string(_er[$ "node_name"] ?? "MINING NODE"));
+    var _hdr_max_w = _emw - 118;
+    var _hdr_sc = clamp(_hdr_max_w / max(1, string_width(_hdr_txt)), 0.72, 1.0);
+    if (string_width(_hdr_txt) * _hdr_sc > _hdr_max_w) {
+        while (string_width(_hdr_txt + "..") * _hdr_sc > _hdr_max_w && string_length(_hdr_txt) > 8) {
+            _hdr_txt = string_copy(_hdr_txt, 1, string_length(_hdr_txt) - 1);
+        }
+        _hdr_txt += "..";
+    }
+    draw_text_transformed(_emx0 + 18, _emy0 + 12, _hdr_txt, _hdr_sc, _hdr_sc, 0);
 
     var _ecl_hov = (_mx >= _emx0 + _emw - 92 && _mx <= _emx0 + _emw - 14 && _my >= _emy0 + 8 && _my <= _emy0 + 34);
     scr_draw_snes_button(_emx0 + _emw - 92, _emy0 + 8, 78, 26, "[X CLOSE]", _ecl_hov, false, make_color_rgb(220, 85, 85));
@@ -13321,17 +13332,28 @@ if (variable_instance_exists(id, "extraction_result_modal") && is_struct(extract
                 draw_text_transformed(_emx0 + 32, _ry + 16, string_copy(string_upper(_it.label), 1, 2), 0.78, 0.78, 0);
             }
 
+            draw_set_color(make_color_rgb(105, 245, 145));
+            var _q_str = "+" + string(_it.qty) + "x";
+            var _q_w = string_width(_q_str);
+
             draw_set_color(c_white);
             var _lbl_txt = string(_it.label) + ((_it[$ "is_escort_bonus"] ?? false) ? " [ESCORT BONUS]" : "");
-            draw_text_transformed(_emx0 + 74, _ry + 8, _lbl_txt, 0.84, 0.84, 0);
+            var _lbl_max_w = max(80, _emw - 116 - _q_w);
+            var _lbl_sc = clamp(_lbl_max_w / max(1, string_width(_lbl_txt)), 0.72, 0.84);
+            if (string_width(_lbl_txt) * _lbl_sc > _lbl_max_w) {
+                while (string_width(_lbl_txt + "..") * _lbl_sc > _lbl_max_w && string_length(_lbl_txt) > 4) {
+                    _lbl_txt = string_copy(_lbl_txt, 1, string_length(_lbl_txt) - 1);
+                }
+                _lbl_txt += "..";
+            }
+            draw_text_transformed(_emx0 + 74, _ry + 8, _lbl_txt, _lbl_sc, _lbl_sc, 0);
 
             var _owned_now = instance_exists(obj_GameManager) ? obj_GameManager.get_raw_material(_mk) : 0;
             draw_set_color(make_color_rgb(150, 185, 215));
             draw_text_transformed(_emx0 + 74, _ry + 27, "Warehouse Total: " + string(_owned_now) + "x", 0.72, 0.72, 0);
 
             draw_set_color(make_color_rgb(105, 245, 145));
-            var _q_str = "+" + string(_it.qty) + "x";
-            draw_text_transformed(_emx0 + _emw - 30 - string_width(_q_str), _ry + 14, _q_str, 1.0, 1.0, 0);
+            draw_text_transformed(_emx0 + _emw - 30 - _q_w, _ry + 14, _q_str, 1.0, 1.0, 0);
             _ry += 54;
         }
     }
@@ -13341,7 +13363,7 @@ if (variable_instance_exists(id, "extraction_result_modal") && is_struct(extract
     var _eok_x = _emx0 + floor((_emw - _eok_w) * 0.5);
     var _eok_y = _emy0 + _emh - _eok_h - 14;
     var _eok_hov = (_mx >= _eok_x && _mx <= _eok_x + _eok_w && _my >= _eok_y && _my <= _eok_y + _eok_h);
-    if ((_eok_hov && _raw_click) || (_ecl_hov && _raw_click) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter)) {
+    if ((_eok_hov && _raw_click) || (_ecl_hov && _raw_click) || keyboard_check_pressed(vk_enter)) {
         extraction_result_modal = undefined;
         _raw_click = false;
         _click = false;

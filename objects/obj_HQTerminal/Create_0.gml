@@ -3931,6 +3931,7 @@ reset_hq_ui_state = function() {
     save_modal_mode = "";
     active_tutorial_modal = "";
     show_turn_briefing_modal = false;
+    extraction_result_modal = undefined;
     patron_summons_modal = false;
     war_ledger_open = false;
     war_ledger_view = "LEDGER";
