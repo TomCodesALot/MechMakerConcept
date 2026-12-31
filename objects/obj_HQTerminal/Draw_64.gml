@@ -39,7 +39,11 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
         if ((variable_struct_get(_lbr, "is_boarding_defense") ?? false) || (variable_instance_exists(obj_GameManager, "boarding_defense_pending") && obj_GameManager.boarding_defense_pending) || (variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 0 && !obj_GameManager.has_completed_prologue)) {
             obj_GameManager.has_completed_prologue = true;
             obj_GameManager.boarding_defense_pending = false;
-            obj_GameManager.tutorial_step = max(1, obj_GameManager.tutorial_step);
+            if (array_length(obj_GameManager.inventory.deployable_mechs) >= 1 && obj_GameManager.tutorial_step >= 3) {
+                obj_GameManager.tutorial_step = max(4, obj_GameManager.tutorial_step);
+            } else {
+                obj_GameManager.tutorial_step = max(1, obj_GameManager.tutorial_step);
+            }
             obj_GameManager.tutorial_active = true;
             obj_GameManager.has_completed_tutorial = false;
             debrief_modal_open = false;
@@ -4096,7 +4100,7 @@ if (active_tab == 0) {
         var _psi_ok = (_batch_tot > 0 && crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
         var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
         var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
-        var _show_tgt_brackets = (_batch_tot > 0 || _starter_undisc);
+        var _show_tgt_brackets = (_batch_tot > 0);
 
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;
@@ -4497,14 +4501,14 @@ if (active_tab == 0) {
         draw_text_transformed(_rp_prev_x + 27, _rcat_y + 3, string(crucible_rack_page + 1) + "/" + string(_rack_pages), 0.72, 0.72, 0);
         scr_draw_snes_button(_rp_next_x, _rcat_y, 24, 18, ">", _rp_next_hov, false, make_color_rgb(120, 200, 255));
 
-        var _my_box = _hop_y + 38;
+        var _my_box = _hop_y + 37;
         if (_rack_cnt == 0) {
             draw_set_color(make_color_rgb(14, 20, 28));
-            draw_rectangle(_win_x, _my_box, _win_x + 590, _my_box + 54, false);
+            draw_rectangle(_win_x, _my_box, _win_x + 590, _my_box + 57, false);
             draw_set_color(make_color_rgb(45, 70, 100));
-            draw_rectangle(_win_x, _my_box, _win_x + 590, _my_box + 54, true);
+            draw_rectangle(_win_x, _my_box, _win_x + 590, _my_box + 57, true);
             draw_set_color(make_color_rgb(165, 195, 225));
-            draw_text_transformed(_win_x + 12, _my_box + 19, "No owned metals (qty > 0) in " + _rcat_labels[crucible_rack_cat_idx] + " -- Drill Ore or capture Mining Nodes.", 0.72, 0.72, 0);
+            draw_text_transformed(_win_x + 12, _my_box + 20, "No owned metals (qty > 0) in " + _rcat_labels[crucible_rack_cat_idx] + " -- Drill Ore or capture Mining Nodes.", 0.72, 0.72, 0);
         } else {
             var _rstart = crucible_rack_page * 4;
             for (var mi = 0; mi < 4; mi++) {
@@ -4514,17 +4518,17 @@ if (active_tab == 0) {
                 var _mx_box = _win_x + mi * 149;
 
                 draw_set_color(make_color_rgb(14, 20, 28));
-                draw_rectangle(_mx_box, _my_box, _mx_box + 143, _my_box + 54, false);
+                draw_rectangle(_mx_box, _my_box, _mx_box + 143, _my_box + 57, false);
                 draw_set_color(make_color_rgb(40, 65, 95));
-                draw_rectangle(_mx_box, _my_box, _mx_box + 143, _my_box + 54, true);
+                draw_rectangle(_mx_box, _my_box, _mx_box + 143, _my_box + 57, true);
 
                 // Element Swatch / Symbol
                 var _sym_col = scr_get_alloy_procedural_color(_rm.id);
                 draw_set_color(_sym_col);
-                draw_rectangle(_mx_box + 4, _my_box + 4, _mx_box + 26, _my_box + 22, false);
+                draw_rectangle(_mx_box + 4, _my_box + 3, _mx_box + 26, _my_box + 20, false);
                 draw_set_color(c_white);
-                draw_rectangle(_mx_box + 4, _my_box + 4, _mx_box + 26, _my_box + 22, true);
-                draw_text_transformed(_mx_box + 7, _my_box + 7, string_copy(_rm.symbol, 1, 2), 0.72, 0.72, 0);
+                draw_rectangle(_mx_box + 4, _my_box + 3, _mx_box + 26, _my_box + 20, true);
+                draw_text_transformed(_mx_box + 7, _my_box + 5, string_copy(_rm.symbol, 1, 2), 0.72, 0.72, 0);
 
                 var _mn_draw = _rm.name;
                 if (string_width(_mn_draw) * 0.72 > 108) {
@@ -4534,7 +4538,7 @@ if (active_tab == 0) {
                     _mn_draw += "..";
                 }
                 var _mn_sc = min(0.74, 108 / max(1, string_width(_mn_draw)));
-                draw_text_transformed(_mx_box + 30, _my_box + 3, _mn_draw, _mn_sc, _mn_sc, 0);
+                draw_text_transformed(_mx_box + 30, _my_box + 2, _mn_draw, _mn_sc, _mn_sc, 0);
                 var _io_own_s = (_rm.owned >= 100) ? "100+" : string(_rm.owned);
                 var _io_str = "IN:" + string(_rm.loaded) + " | OWN:" + _io_own_s;
                 if (string_width(_io_str) * 0.72 > 108) {
@@ -4542,7 +4546,7 @@ if (active_tab == 0) {
                 }
                 var _io_sc = 0.72;
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text_transformed(_mx_box + 30, _my_box + 15, _io_str, _io_sc, _io_sc, 0);
+                draw_text_transformed(_mx_box + 30, _my_box + 12, _io_str, _io_sc, _io_sc, 0);
 
                 // 1-line Stat Synergy Tag + [+1 LOAD] Button
                 draw_set_color(make_color_rgb(175, 210, 235));
@@ -4554,9 +4558,9 @@ if (active_tab == 0) {
                     _tag_draw += "..";
                 }
                 var _tag_sc = min(0.72, 134 / max(1, string_width(_tag_draw)));
-                draw_text_transformed(_mx_box + 5, _my_box + 26, _tag_draw, _tag_sc, _tag_sc, 0);
+                draw_text_transformed(_mx_box + 5, _my_box + 23, _tag_draw, _tag_sc, _tag_sc, 0);
 
-                var _lb_y = _my_box + 36;
+                var _lb_y = _my_box + 38;
                 var _lb_hov = (_mx >= _mx_box + 4 && _mx <= _mx_box + 139 && _my >= _lb_y && _my <= _lb_y + 16);
                 if (_lb_hov && _click) crucible_load_mat(_rm.id);
                 scr_draw_snes_button(_mx_box + 4, _lb_y, 135, 16, "[+1 LOAD]", _lb_hov, false, make_color_rgb(60, 200, 100));
@@ -7663,7 +7667,7 @@ else if (active_tab == 1) {
             if (_ib_btn_h && _click) {
                 if (_can_build) {
                     _gm.commission_unified_prototype(_proto_spec, "B", false, { hp_pct: 4, move_bonus: 0, acc_bonus: 0, ap_bonus: 0, dmg_pct: 0 });
-                    if (variable_instance_exists(_gm, "tutorial_step") && _gm.tutorial_step == 3 && _gm.has_completed_prologue) {
+                    if (variable_instance_exists(_gm, "tutorial_step") && _gm.tutorial_step == 3 && (_gm.has_completed_prologue || !(variable_instance_exists(_gm, "boarding_defense_pending") && _gm.boarding_defense_pending))) {
                         _gm.advance_tutorial_step(4);
                     }
                     if (!_gm.has_completed_prologue && variable_instance_exists(_gm, "boarding_defense_pending") && _gm.boarding_defense_pending) {
@@ -7758,6 +7762,7 @@ else if (active_tab == 1) {
             } else if (is_struct(pending_unified_prototype) && variable_struct_exists(pending_unified_prototype, "sprite_asset") && sprite_exists(pending_unified_prototype.sprite_asset)) {
                 _ml_spr = pending_unified_prototype.sprite_asset;
                 _ml_aid = variable_struct_get(pending_unified_prototype, "alloy_id") ?? _ml_aid;
+                if (_ml_aid == "alloy_hephaestus_apex") _ml_grd = "X";
                 _ml_wpns = [variable_struct_get(pending_unified_prototype, "primary_wpn_id") ?? "", variable_struct_get(pending_unified_prototype, "melee_wpn_id") ?? ""];
                 _ml_parts = variable_struct_get(pending_unified_prototype, "part_composition");
                 _ml_wov_p = string(variable_struct_get(pending_unified_prototype, "weapon_overlay_primary") ?? "");
@@ -8064,15 +8069,16 @@ else if (active_tab == 1) {
                 var _fmv = variable_struct_get(_sm, "final_mv") ?? 4;
                 var _facc = variable_struct_get(_sm, "final_acc") ?? 88;
                 var _tank_ratio = string_format(_fh / 240.0, 1, 1);
+                var _is_x_tier = (string(_sm.grade) == "X");
                 var _is_s_tier = (string(_sm.grade) == "S");
                 var _is_a_tier = (string(_sm.grade) == "A");
 
-                // Visual Tier Showcase Pedestal & Aura behind the Mech (S-Tier Gold Halo / A-Tier Cyan Halo)
+                // Visual Tier Showcase Pedestal & Aura behind the Mech (X-Tier Apex / S-Tier Gold / A-Tier Cyan Halo)
                 var _ped_x = _mw_x + 104;
                 var _ped_y = _mw_y + 195;
                 var _aura_p = 0.65 + 0.35 * sin(current_time * 0.008);
-                if (_is_s_tier || _is_a_tier) {
-                    var _au_col = _is_s_tier ? make_color_rgb(255, 215, 65) : make_color_rgb(70, 220, 255);
+                if (_is_x_tier || _is_s_tier || _is_a_tier) {
+                    var _au_col = _is_x_tier ? make_color_rgb(255, 222, 115) : (_is_s_tier ? make_color_rgb(255, 215, 65) : make_color_rgb(70, 220, 255));
                     draw_set_alpha(0.22 * _aura_p);
                     draw_set_color(_au_col);
                     draw_circle(_ped_x, _ped_y, 74, false);
@@ -8084,8 +8090,9 @@ else if (active_tab == 1) {
                 if (sprite_exists(_ml_spr)) scr_draw_animated_mobile_suit(_cal_vis_suit, _ped_x, _mw_y + 260, 1.0, 1, "idle", 0, _ml_col, "front");
 
                 // Left Tier Badge & Tank Benchmark
-                draw_set_color(_is_s_tier ? make_color_rgb(255, 225, 70) : (_is_a_tier ? make_color_rgb(90, 235, 255) : make_color_rgb(190, 210, 230)));
-                draw_text_transformed(_mw_x + 20, _mw_y + 272, _is_s_tier ? "* [S-TIER MASTERWORK] *" : ("GRADE: [" + string(_sm.grade) + "-TIER]"), 0.76, 0.76, 0);
+                draw_set_color(_is_x_tier ? make_color_rgb(255, 232, 120) : (_is_s_tier ? make_color_rgb(255, 225, 70) : (_is_a_tier ? make_color_rgb(90, 235, 255) : make_color_rgb(190, 210, 230))));
+                var _tier_badge_txt = _is_x_tier ? "* [X-TIER MASTERWORK] *" : (_is_s_tier ? "* [S-TIER MASTERWORK] *" : ("GRADE: [" + string(_sm.grade) + "-TIER]"));
+                draw_text_transformed(_mw_x + 20, _mw_y + 272, _tier_badge_txt, 0.76, 0.76, 0);
                 draw_set_color(make_color_rgb(90, 245, 155));
                 draw_text_transformed(_mw_x + 20, _mw_y + 292, _tank_ratio + "x TERRAN TANK HULL", 0.72, 0.72, 0);
                 draw_set_color(make_color_rgb(160, 210, 240));
@@ -8093,7 +8100,7 @@ else if (active_tab == 1) {
 
                 // Right Column: Real Combat Specs & HOI4 Capabilities Verdict
                 var _sx0 = _mw_x + 205;
-                draw_set_color(_is_s_tier ? make_color_rgb(255, 225, 80) : make_color_rgb(130, 235, 255));
+                draw_set_color((_is_x_tier || _is_s_tier) ? make_color_rgb(255, 225, 80) : make_color_rgb(130, 235, 255));
                 draw_text_transformed(_sx0, _mw_y + 94, "UNIT: " + string(_sm.mech_name), min(0.88, 455 / max(1, string_width("UNIT: " + string(_sm.mech_name)))), 0.88, 0);
                 draw_set_color(make_color_rgb(130, 225, 255));
                 var _al_line = "ALLOY: " + string(variable_struct_get(_sm, "alloy_name") ?? "Custom") + " [" + string(variable_struct_get(_sm, "alloy_trait") ?? "Sintered") + "]";
@@ -8101,7 +8108,7 @@ else if (active_tab == 1) {
 
                 draw_set_color(make_color_rgb(14, 22, 34));
                 draw_rectangle(_sx0, _mw_y + 130, _mw_x + 662, _mw_y + 216, false);
-                draw_set_color(_is_s_tier ? make_color_rgb(255, 205, 65) : make_color_rgb(55, 110, 165));
+                draw_set_color((_is_x_tier || _is_s_tier) ? make_color_rgb(255, 205, 65) : make_color_rgb(55, 110, 165));
                 draw_rectangle(_sx0, _mw_y + 130, _mw_x + 662, _mw_y + 216, true);
 
                 draw_set_color(c_lime);
@@ -17384,10 +17391,17 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
                 obj_GameManager.has_completed_tutorial = false;
                 obj_GameManager.tutorial_step = max(1, obj_GameManager.tutorial_step);
             }
-            active_tab = 3; // Open [1] WAR MAP for Step 1/4: Mine Ore
-            war_map_mode = 1;
-            scr_audio_play_ui("confirm");
-            show_toast("HEPHAESTUS OS: " + _pt.fac + " requested a NEW bespoke suit! Keep starter frame for defense/mining. Step 1/4: Mine Ore!", c_lime);
+            if (instance_exists(obj_GameManager) && obj_GameManager.tutorial_step >= 4) {
+                active_tab = 1; // Open [2] HANGAR -> [2. MECH BUILDER] for Step 4/4
+                factory_subtab = 1;
+                scr_audio_play_ui("confirm");
+                show_toast("HEPHAESTUS OS: " + _pt.fac + " requested a NEW bespoke suit! Keep Flagship in Slot 1 -- build a 2nd suit for Faction Trials!", c_lime);
+            } else {
+                active_tab = 3; // Open [1] WAR MAP for Step 1/4: Mine Ore
+                war_map_mode = 1;
+                scr_audio_play_ui("confirm");
+                show_toast("HEPHAESTUS OS: " + _pt.fac + " requested a NEW bespoke suit! Keep starter frame for defense/mining. Step 1/4: Mine Ore!", c_lime);
+            }
         }
         scr_draw_snes_button(_cx + 12, _cy + _ch - 42, _cw - 24, 34, _pt.btn, _ab_hov, false, _pt.col);
     }

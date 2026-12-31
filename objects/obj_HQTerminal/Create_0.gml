@@ -1953,18 +1953,22 @@ weld_complete_calibration = function(_perfect) {
     var _pending_wpns = [];
     var _pending_parts = undefined;
     var _commissioned_ok = false;
+    var _from_unified_proto = false;
+    var _proto_base_name = _built_name;
 
     if (!is_undefined(pending_unified_prototype)) {
+        _from_unified_proto = true;
+        _proto_base_name = string(variable_struct_get(pending_unified_prototype, "name") ?? "Prototype MS");
         _pending_spr = variable_struct_get(pending_unified_prototype, "sprite_asset") ?? -1;
         _pending_col = variable_struct_get(pending_unified_prototype, "custom_paint_color") ?? -1;
         _pending_aid = variable_struct_get(pending_unified_prototype, "alloy_id") ?? _pending_aid;
         _pending_wpns = [variable_struct_get(pending_unified_prototype, "primary_wpn_id") ?? "", variable_struct_get(pending_unified_prototype, "melee_wpn_id") ?? ""];
         _pending_parts = variable_struct_get(pending_unified_prototype, "part_composition");
-        // Unified Mech Builder: First-Time Prototype Minigame locks Grade (C/B/A/S) & saves Certified Blueprint!
+        // Unified Mech Builder: First-Time Prototype Minigame locks Grade (C/B/A/S/X) & saves Certified Blueprint!
         var _bon_struct = { hp_pct: _hp_pct, move_bonus: _mv_b, acc_bonus: _acc_b, ap_bonus: _ap_b, dmg_pct: _dmg_pct };
         _commissioned_ok = obj_GameManager.commission_unified_prototype(pending_unified_prototype, _grade, (_grade == "S"), _bon_struct);
         if (_commissioned_ok) {
-            _built_name = pending_unified_prototype.name + " [" + _grade + "]";
+            _built_name = _proto_base_name + " [" + _grade + "]";
         }
         pending_unified_prototype = undefined;
     } else if (obj_GameManager.fabricate_foundry_variant(weld_variant_idx, 1)) {
@@ -2009,6 +2013,22 @@ weld_complete_calibration = function(_perfect) {
     if (_commissioned_ok && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
         var _fm_last = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
         if (is_struct(_fm_last)) {
+            var _fm_grade = string(variable_struct_get(_fm_last, "quality_grade") ?? _grade);
+            if (_fm_grade != "") {
+                _grade = _fm_grade;
+                if (_from_unified_proto) {
+                    _built_name = _proto_base_name + " [" + _grade + "]";
+                }
+            }
+            _ap_b = variable_struct_get(_fm_last, "reactor_ap_bonus") ?? _ap_b;
+            _mv_b = variable_struct_get(_fm_last, "move_bonus") ?? _mv_b;
+            _acc_b = variable_struct_get(_fm_last, "sensor_acc_bonus") ?? _acc_b;
+            _final_ap = 8 + _ap_b;
+            _final_mv = 4 + _mv_b;
+            _final_acc = 84 + _acc_b;
+            if (variable_struct_exists(_fm_last, "wpn_dmg_bonus") && is_numeric(_fm_last.wpn_dmg_bonus)) {
+                _dmg_pct = round(_fm_last.wpn_dmg_bonus * 100.0);
+            }
             _fm_id      = string(variable_struct_get(_fm_last, "id") ?? "");
             _fm_bp_id   = string(variable_struct_get(_fm_last, "blueprint_id") ?? "");
             _fm_starter = (variable_struct_get(_fm_last, "is_starter_frame") == true);
@@ -2041,7 +2061,7 @@ weld_complete_calibration = function(_perfect) {
             }
         }
     }
-    var _grd_bon = (_grade == "S") ? 18 : ((_grade == "A") ? 12 : ((_grade == "B") ? 6 : 0));
+    var _grd_bon = (_grade == "X") ? 24 : ((_grade == "S") ? 18 : ((_grade == "A") ? 12 : ((_grade == "B") ? 6 : 0)));
     var _ter_sc  = clamp(45 + floor(_final_hull / 28) + _grd_bon, 40, 99);
     var _col_sc  = clamp(42 + floor(_final_spd * 0.65) + _grd_bon, 40, 99);
     var _zai_sc  = clamp(44 + floor(_final_dmg * 0.30) + _grd_bon, 40, 99);
@@ -2094,7 +2114,7 @@ weld_complete_calibration = function(_perfect) {
         col_score: _col_sc,
         zai_score: _zai_sc
     };
-    if (_commissioned_ok && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3 && obj_GameManager.has_completed_prologue) {
+    if (_commissioned_ok && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 3 && (obj_GameManager.has_completed_prologue || !(variable_instance_exists(obj_GameManager, "boarding_defense_pending") && obj_GameManager.boarding_defense_pending))) {
         obj_GameManager.advance_tutorial_step(4);
     }
     scr_audio_play_ui("confirm");
