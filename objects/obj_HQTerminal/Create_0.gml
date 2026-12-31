@@ -683,6 +683,13 @@ alloy_rename_active = false;
 alloy_rename_buf = "";
 refinery_method_idx = 0;               // 0: Jaw Crusher (1.0x), 1: Acid Leach (1.12x), 2: Centrifuge Purity (1.25x)
 refinery_purity_mult = 1.0;
+crucible_vent_count = 0;
+
+crucible_reset_batch_purity = function() {
+    var _rm_idx = variable_instance_exists(id, "refinery_method_idx") ? refinery_method_idx : 0;
+    refinery_purity_mult = (_rm_idx == 2) ? 1.25 : ((_rm_idx == 1) ? 1.12 : 1.0);
+    crucible_vent_count = 0;
+};
 
 crucible_load_dopant = function(_mat_id, _lbl, _col, _silent = false) {
     if (!instance_exists(obj_GameManager)) return false;
@@ -1103,6 +1110,7 @@ crucible_purge_hopper = function() {
     }
     volatility_meter = 0.0;
     crucible_recompute_volatility_cause();
+    crucible_reset_batch_purity();
     if ((_had_precharged || _pre_cleared_tot > 0) && _refund_tot == 0 && !_had_dop) {
         show_toast("PRE-CHARGED HOPPER PURGED: Starter batch cleared (no warehouse ore refunded).", c_yellow);
     } else {
@@ -1218,6 +1226,7 @@ crucible_execute_synthesis = function() {
         crucible_dopant_label = "";
         volatility_meter = 0.0;
         crucible_recompute_volatility_cause();
+        crucible_reset_batch_purity();
         obj_GameManager.add_raw_material("item_slag", 1);
         crucible_record_result(false, "", "CRITICALITY BREACH", 0, "F", "Criticality at " + _br_cause + "! All hopper items lost.");
         show_toast("CRITICALITY BREACH (" + _br_cause + ")! All hopper items lost!", c_red);
@@ -1255,6 +1264,7 @@ crucible_execute_synthesis = function() {
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         crucible_recompute_volatility_cause();
+        crucible_reset_batch_purity();
         chamber_glow_alpha = 0.0;
         var _was_new_x = !variable_struct_exists(discovered_master_alloys, "alloy_hephaestus_apex");
         variable_struct_set(discovered_master_alloys, "alloy_hephaestus_apex", true);
@@ -1306,6 +1316,9 @@ crucible_execute_synthesis = function() {
             crucible_clear_batch();
             starter_precharged_forge = false;
             starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
+            volatility_meter = 0.0;
+            crucible_recompute_volatility_cause();
+            crucible_reset_batch_purity();
             obj_GameManager.add_raw_material("item_slag", 1);
             crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550C -- carbon burned off!");
             show_toast("OVERHEAT FAILURE: Carbon burned off -> Contaminated into Slag!", c_red);
@@ -1325,6 +1338,7 @@ crucible_execute_synthesis = function() {
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         crucible_recompute_volatility_cause();
+        crucible_reset_batch_purity();
         chamber_glow_alpha = 0.0;
         var _was_new_m1 = !variable_struct_exists(discovered_master_alloys, "alloy_vanguard_comp");
         variable_struct_set(discovered_master_alloys, "alloy_vanguard_comp", true);
@@ -1392,6 +1406,7 @@ crucible_execute_synthesis = function() {
             crucible_pressure_psi = 14.7;
             volatility_meter = 0.0;
             crucible_recompute_volatility_cause();
+            crucible_reset_batch_purity();
             chamber_glow_alpha = 0.0;
             var _was_new_mc = !variable_struct_exists(discovered_master_alloys, _cd.id);
             variable_struct_set(discovered_master_alloys, _cd.id, true);
@@ -1458,6 +1473,7 @@ crucible_execute_synthesis = function() {
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         crucible_recompute_volatility_cause();
+        crucible_reset_batch_purity();
         chamber_glow_alpha = 0.0;
         var _was_new_mx = !variable_struct_exists(discovered_master_alloys, _mx_aid);
         variable_struct_set(discovered_master_alloys, _mx_aid, true);
@@ -1507,9 +1523,14 @@ crucible_execute_synthesis = function() {
     var _discovery = scr_alloy_discovery_analyze(crucible_batch, crucible_temp_c, crucible_pressure_psi, crucible_process_method, _pmult, crucible_dopant_id);
     if (_discovery.is_failure) {
         crucible_shake = 18.0;
-        crucible_purge_hopper();
+        crucible_clear_batch();
+        starter_precharged_forge = false;
+        starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_dopant_id = "";
         crucible_dopant_label = "";
+        volatility_meter = 0.0;
+        crucible_recompute_volatility_cause();
+        crucible_reset_batch_purity();
         obj_GameManager.add_raw_material("item_slag", 2);
         crucible_record_result(false, "", _discovery.name, 0, "F", _discovery.failure_reason);
         scr_audio_play_sfx(snd_ui_cancel, 0.90, 0.05, 0.85);
@@ -1535,6 +1556,7 @@ crucible_execute_synthesis = function() {
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
         crucible_recompute_volatility_cause();
+        crucible_reset_batch_purity();
         chamber_glow_alpha = 0.0;
         crucible_record_result(true, _discovery.code, _discovery.name, _yield_qty, _q_grd, _discovery.primary_trait + " | " + _discovery.field_verdict);
         if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2) {
@@ -3938,6 +3960,9 @@ reset_hq_ui_state = function() {
     crucible_dopant_label = "";
     crucible_process_method = "OIL_QUENCH";
     crucible_furnace_mode = "ARC_SMELT";
+    refinery_method_idx = 0;
+    refinery_purity_mult = 1.0;
+    crucible_vent_count = 0;
     crucible_overclock_enabled = false;
     crucible_advanced_open = false;
     crucible_repeat_queue = 0;

@@ -4535,8 +4535,12 @@ if (active_tab == 0) {
                 }
                 var _mn_sc = min(0.74, 108 / max(1, string_width(_mn_draw)));
                 draw_text_transformed(_mx_box + 30, _my_box + 3, _mn_draw, _mn_sc, _mn_sc, 0);
-                var _io_str = "IN:" + string(_rm.loaded) + " | OWN:" + string(_rm.owned);
-                var _io_sc = min(0.72, 108 / max(1, string_width(_io_str)));
+                var _io_own_s = (_rm.owned >= 100) ? "100+" : string(_rm.owned);
+                var _io_str = "IN:" + string(_rm.loaded) + " | OWN:" + _io_own_s;
+                if (string_width(_io_str) * 0.72 > 108) {
+                    _io_str = "IN:" + string(_rm.loaded) + "|OWN:" + _io_own_s;
+                }
+                var _io_sc = 0.72;
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text_transformed(_mx_box + 30, _my_box + 15, _io_str, _io_sc, _io_sc, 0);
 
@@ -17010,7 +17014,7 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
     scr_draw_snes_button(_vt2_x, _wly + 38, _vt2_w, 26, "[CAMPAIGN HORIZON]", _vt2_hov, (war_ledger_view == "HORIZON"), make_color_rgb(255, 215, 75));
 
     var _wcl_hov = point_in_rectangle(_mx, _my, _wlx + _wlw - 114, _wly + 38, _wlx + _wlw - 20, _wly + 64);
-    if (_wcl_hov && _raw_click) { war_ledger_open = false; scr_audio_play_ui("cancel"); }
+    if (_wcl_hov && _raw_click) { _raw_click = false; _click = false; war_ledger_open = false; scr_audio_play_ui("cancel"); }
     scr_draw_snes_button(_wlx + _wlw - 114, _wly + 38, 94, 26, "[CLOSE]", _wcl_hov, false, make_color_rgb(240, 95, 85));
 
     if (war_ledger_view == "HORIZON") {
@@ -17137,16 +17141,16 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         var _is_armed = (is_struct(_mp_row) && (_mp_row.replaced ?? false));
         if (_is_armed) {
             draw_set_color(make_color_rgb(90, 245, 150));
-            draw_text_transformed(_wlx + 280, _ry + 6, "* PMC ARMED", 0.70, 0.70, 0);
+            draw_text_transformed(_wlx + 280, _ry + 6, "* PMC ARMED", 0.72, 0.72, 0);
         }
         draw_set_color(_wd.conscription_lvl >= 3 ? make_color_rgb(255, 90, 80) : make_color_rgb(255, 210, 90));
-        draw_text_transformed(_wlx + 410, _ry + 6, "LAW: " + _fm_wl.get_conscription_label(_wd.conscription_lvl) + " | WAR SCORE: " + string(_wd.war_score) + "%", 0.70, 0.70, 0);
+        draw_text_transformed(_wlx + 410, _ry + 6, "LAW: " + _fm_wl.get_conscription_label(_wd.conscription_lvl) + " | WAR SCORE: " + string(_wd.war_score) + "%", 0.72, 0.72, 0);
 
         // Population, Manpower Bar, Casualties & Exhaustion
         draw_set_color(make_color_rgb(190, 220, 245));
-        draw_text_transformed(_wlx + 30, _ry + 24, "POP: " + _fm_wl.format_pop_m(_wd.pop_m), 0.70, 0.70, 0);
+        draw_text_transformed(_wlx + 30, _ry + 24, "POP: " + _fm_wl.format_pop_m(_wd.pop_m), 0.72, 0.72, 0);
         draw_set_color(make_color_rgb(120, 235, 255));
-        draw_text_transformed(_wlx + 142, _ry + 24, "MANPOWER: " + _fm_wl.format_pop_m(_wd.mp_m), 0.68, 0.68, 0);
+        draw_text_transformed(_wlx + 142, _ry + 24, "MANPOWER: " + _fm_wl.format_pop_m(_wd.mp_m), 0.72, 0.72, 0);
         var _mp_bx = _wlx + 282; var _mp_bw = 112;
         draw_set_color(make_color_rgb(20, 26, 36));
         draw_rectangle(_mp_bx, _ry + 27, _mp_bx + _mp_bw, _ry + 38, false);
@@ -17156,7 +17160,7 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         draw_rectangle(_mp_bx, _ry + 27, _mp_bx + _mp_bw, _ry + 38, true);
 
         draw_set_color(make_color_rgb(255, 135, 115));
-        draw_text_transformed(_wlx + 406, _ry + 24, "WAR EXH: " + string(floor(_wd.war_exhaustion)) + "%", 0.68, 0.68, 0);
+        draw_text_transformed(_wlx + 406, _ry + 24, "WAR EXH: " + string(floor(_wd.war_exhaustion)) + "%", 0.72, 0.72, 0);
 
         // Pass C & J: Arms Race, Corridor Integrity & Smuggler Charter
         var _ar_idx = 50; var _ar_emb = false;
@@ -17166,14 +17170,14 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
             _ar_emb = _ar_st.embargo;
         }
         draw_set_color(_ar_emb ? make_color_rgb(255, 90, 90) : make_color_rgb(255, 205, 95));
-        draw_text_transformed(_wlx + 530, _ry + 24, "ARMS RACE: " + string(_ar_idx) + "/100" + (_ar_emb ? " [EMBARGO]" : ""), 0.68, 0.68, 0);
+        draw_text_transformed(_wlx + 530, _ry + 24, "ARMS RACE: " + string(_ar_idx) + "/100" + (_ar_emb ? " [EMBARGO]" : ""), 0.72, 0.72, 0);
 
         // Pass J: Supply Corridor Integrity Bar + Escort Sweep + Smuggler Charter
         if (_is_armed && is_struct(_mp_row)) {
             var _corr_v = variable_struct_get(_mp_row, "corridor_integrity") ?? 100;
             var _corr_mult = clamp(_corr_v / 100.0, 0.35, 1.00);
             draw_set_color(make_color_rgb(120, 225, 255));
-            draw_text_transformed(_wlx + 30, _ry + 43, "CORRIDOR: " + string(_corr_v) + "% (Royalty x" + string_format(_corr_mult, 1, 2) + ")", 0.66, 0.66, 0);
+            draw_text_transformed(_wlx + 30, _ry + 43, "CORRIDOR: " + string(_corr_v) + "% (Royalty x" + string_format(_corr_mult, 1, 2) + ")", 0.72, 0.72, 0);
             var _cbx = _wlx + 265; var _cbw = 130;
             draw_set_color(make_color_rgb(16, 22, 30));
             draw_rectangle(_cbx, _ry + 46, _cbx + _cbw, _ry + 55, false);
@@ -17203,6 +17207,8 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         var _ab_x = _wlx + _wlw - 134; var _ab_y = _ry + 34;
         var _ab_hov = point_in_rectangle(_mx, _my, _ab_x, _ab_y, _ab_x + 106, _ab_y + 24);
         if (_ab_hov && _raw_click) {
+            _raw_click = false;
+            _click = false;
             audience_faction_id = _aud_fk;
             audience_last_fid = "";
             war_ledger_open = false;
@@ -17260,7 +17266,7 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         draw_set_color(make_color_rgb(190, 225, 250));
         draw_text_transformed(_wlx + 32, _bd_y + 72, _h_str, min(0.72, (_wlw - 64) / max(1, string_width(_h_str))), 0.72, 0);
         draw_set_color(make_color_rgb(155, 190, 220));
-        draw_text_transformed(_wlx + 32, _bd_y + 94, "Collapse Shorts pay 2.4x (72k Cr) if target capitulates within 6T. Corridor Sweep restores +30% Integrity.", 0.68, 0.68, 0);
+        draw_text_transformed(_wlx + 32, _bd_y + 94, "Collapse Shorts pay 2.4x (72k Cr) if target capitulates within 6T. Corridor Sweep restores +30% Integrity.", 0.72, 0.72, 0);
     }
     } // end else (war_ledger_view == "LEDGER")
 
@@ -17268,6 +17274,8 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
     draw_set_color(make_color_rgb(175, 210, 235));
     var _ref_note = (_fm_wl.global_casualties_m >= 50.0) ? "WAR REFUGEE SURGE ACTIVE: Displaced ace veterans flooding Hiring Board & Black-Market Salvage!" : "TIP: Extensive/Scraping-Barrel factions pay +25% to +50% more for your Mobile Suits; licensed suits cut their losses by -45%!";
     draw_text_transformed(_wlx + 22, _wly + _wlh - 32, _ref_note, 0.74, 0.74, 0);
+    _raw_click = false;
+    _click = false;
 }
 
 // =========================================================================
@@ -17362,9 +17370,9 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
         draw_set_color(_pt.col);
         draw_text_transformed(_cx + 12, _cy + 100, _pt.fac, 0.76, 0.76, 0);
         draw_set_color(c_white);
-        draw_text_transformed(_cx + 12, _cy + 116, _pt.name, 0.70, 0.70, 0);
+        draw_text_transformed(_cx + 12, _cy + 116, _pt.name, 0.72, 0.72, 0);
         draw_set_color(make_color_rgb(205, 222, 240));
-        draw_text_ext_transformed(_cx + 12, _cy + 136, _pt.msg, 19, floor((_cw - 28) / 0.66), 0.66, 0.66, 0);
+        draw_text_ext_transformed(_cx + 12, _cy + 136, _pt.msg, 19, floor((_cw - 28) / 0.72), 0.72, 0.72, 0);
 
         var _ab_hov = point_in_rectangle(_mx, _my, _cx + 12, _cy + _ch - 42, _cx + _cw - 12, _cy + _ch - 8);
         if (_ab_hov && _raw_click) {
@@ -17987,7 +17995,7 @@ if (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal
         draw_set_color(c_white);
         draw_text_transformed(_scx + 22, _scy + 44, "BLUEPRINT: " + string(_sc_bp.name) + " [" + string(_sc_bp.grade) + "]  |  FEE: " + string(_sc_cost) + " Cr (+22%) + " + string(_sc_al_req) + "x Alloy", 0.80, 0.80, 0);
         draw_set_color(make_color_rgb(255, 175, 90));
-        draw_text_transformed(_scx + 22, _scy + 66, "BUILD TIME: 2 TURNS (50% FASTER)  |  +8 ARMS RACE/T  |  12%/T ESPIONAGE LEAK RISK (KNOCKOFFS + WEAKNESS INTEL)", 0.70, 0.70, 0);
+        draw_text_transformed(_scx + 22, _scy + 66, "BUILD TIME: 2 TURNS (50% FASTER) | +8 ARMS RACE/T | 12%/T LEAK RISK (KNOCKOFFS + INTEL)", 0.72, 0.72, 0);
 
         var _sc_fids = ["faction_a", "faction_b", "faction_c", "faction_d", "faction_e", "faction_f"];
         var _sc_names = ["TERRAN COALITION", "OUTER COLONIES", "IRON SYNDICATE (CARTEL)", "APEX ZAIBATSU", "SIDEREAL LEAGUE", "RED MARS / THARSIS"];
@@ -18007,7 +18015,7 @@ if (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal
             draw_set_color(c_white);
             draw_text_transformed(_scx + 34, _sry + 6, _sc_names[_sfi] + " (Standing: " + string(_sstd) + (_semb ? " | EMBARGOED" : "") + ")", 0.78, 0.78, 0);
             draw_set_color(make_color_rgb(175, 210, 240));
-            draw_text_transformed(_scx + 34, _sry + 26, _spen + ((_sfk == "faction_c") ? " | Syndicate Cartel Eligible" : " | Req: Standing >= 15"), 0.70, 0.70, 0);
+            draw_text_transformed(_scx + 34, _sry + 26, _spen + ((_sfk == "faction_c") ? " | Syndicate Cartel Eligible" : " | Req: Standing >= 15"), 0.72, 0.72, 0);
 
             var _sbx = _scx + _scw - 210;
             var _sbhov = point_in_rectangle(_mx, _my, _sbx, _sry + 9, _sbx + 176, _sry + 41);
