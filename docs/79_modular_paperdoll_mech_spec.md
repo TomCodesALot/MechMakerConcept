@@ -1,13 +1,16 @@
-# Document 79: Modular Paper-Doll Mech Assembly Spec (GBA *Super Robot Taisen: Original Generation 2* `srworiggen2` SD Proportions)
-**Version:** 2.0.0 (2026-12-30 — MANDATORY PIVOT TO GBA *SUPER ROBOT TAISEN OG2* `srworiggen2`)
+# Document 79: GBA *Super Robot Taisen: Original Generation 2* (`srworiggen2`) Solid-Base + Weapon-Arm Spec
+**Version:** 3.0.0 (2026-12-30 — SIMPLIFIED TO AUTHENTIC BANPRESTO GBA *SRW OG2* SOLID-BASE + WEAPON-ARM FORMAT)
 **Reference Target:** `https://www.spriters-resource.com/game_boy_advance/srworiggen2/`
-**Owners:** `[Machine-B]` (GBA *SRW OG2* SD Sprite Parts & Visual Review) + `[Machine-A]` (GML Socket Renderer)
+**Owners:** `[Machine-B]` (GBA *SRW OG2* SD Solid-Base Sprites & Weapon Overlays) + `[Machine-A]` (GML Renderer)
 **Backlog Tickets:** `[LANE-B]` **`B-027`** (`[TOP P0]`) | `[LANE-A]` **`A-126`**
 
 > [!CAUTION]
-> **MANDATORY STYLE CORRECTION (2026-12-30 USER REJECTION OF TALL REALISTIC PROPORTIONS):**
-> - **STRICTLY REJECT** tall 5–6 head realistic *Halo / Front Mission* gritty military proportions (like the old `B-024` Aegis Visor), murky desaturated grey realism, squishy sine-wave robot breathing bobs, or floating Rayman heads/limbs!
-> - **REQUIRED FORMAT:** Authentic **Banpresto GBA *Super Robot Taisen: Original Generation 2* (`srworiggen2`)** **SD / Super-Deformed (~3.0 to 3.5 heads tall)** pixel-art proportions: larger expressive stylized head, bold chunky heroic chest & shoulder pauldrons, compact thick arms, foreshortened heroic boots, crisp 1px `#141822` pixel-art outlines, vibrant 16-bit 2-tone cel shading, and **rock-solid static grounded idle** (ZERO breathing bob!).
+> **MANDATORY ARCHITECTURE & STYLE LOCK (2026-12-30 USER DIRECTIVE — STOP 8-PIECE CHOPPING!):**
+> - **DO NOT chop mechs into 8 separate floating head/torso/leg/arm pieces!** That caused floating Rayman heads and wasted hours on seam alignment.
+> - **REQUIRED FORMAT (Authentic GBA *Super Robot Taisen OG2*):**
+>   1. **Solid Zero-Seam SD Base Body (`1` unified sprite per lineage):** Draw Head + Torso + Legs + Booster + Shield-Arm **together as ONE solid, proportion-locked GBA *SRW OG2* SD (~3.0–3.5 heads tall) sprite** (`160x160`, `origin=9 (80, 145)`, pure RGBA, crisp 1px `#141822` pixel-art outlines, vibrant 16-bit 2-tone cel shading, **rock-solid static idle with ZERO breathing bob**).
+>   2. **Swappable Weapon-Arm / Action Poses:** Keep only the **equipped weapon / firing arm** (or snappy 2–4f GBA *SRW OG2* `_fire`, `_melee`, `_guard`, `_evade`, `_attack_ace` poses) separate so weapons swap cleanly without ever breaking body/head anatomy!
+>   3. **STRICTLY REJECT** tall 5–6 head realistic *Halo / Front Mission* proportions, murky desaturated grey realism, squishy breathing bobs, or floating limbs/heads.
 
 ---
 

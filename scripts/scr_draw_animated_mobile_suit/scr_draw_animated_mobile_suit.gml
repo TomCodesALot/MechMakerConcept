@@ -600,15 +600,9 @@ function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, 
 /// @function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale, _facing, _state, _subimg_override, _custom_blend, _perspective)
 /// @description Multi-pass depth-sorted composite renderer for player-forged custom mobile suits with metallurgy alloy finishes.
 function scr_has_modular_paperdoll_parts(_suit_data, _base_spr) {
-    if (!sprite_exists(_base_spr)) return false;
-    var _sn = string_lower(sprite_get_name(_base_spr));
-    var _is_aegis = (string_pos("spr_ms_pmc_aegis_visor", _sn) > 0);
-    if (!_is_aegis && is_struct(_suit_data)) {
-        var _mt = string_lower(string(variable_struct_get(_suit_data, "mech_type") ?? variable_struct_get(_suit_data, "chassis_type") ?? ""));
-        if (string_pos("pmc_aegis_visor", _mt) > 0) _is_aegis = true;
-    }
-    if (!_is_aegis) return false;
-    return (sprite_exists(spr_part_hd_vanguard_01) && sprite_exists(spr_part_tr_aegis_03) && sprite_exists(spr_part_lg_vanguard_01) && sprite_exists(spr_part_am_vanguard_front) && sprite_exists(spr_part_am_vanguard_back) && sprite_exists(spr_part_bp_std_01));
+    // Document 79 v3.0.0: Retired 8-piece chopped paper-doll override in favor of
+    // solid zero-seam GBA SRW OG2 SD base sprites (B-027) so zero Rayman gaps occur.
+    return false;
 }
 
 function scr_draw_modular_paperdoll_mech(_suit_data, _x, _y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha = 1.0, _armed_preview = false) {
