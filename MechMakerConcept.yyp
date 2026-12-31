@@ -957,6 +957,18 @@
     },
     {
       "id": {
+        "name": "spr_emblem_pmc",
+        "path": "sprites/spr_emblem_pmc/spr_emblem_pmc.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_emblem_terran",
+        "path": "sprites/spr_emblem_terran/spr_emblem_terran.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_fx_explosion",
         "path": "sprites/spr_fx_explosion/spr_fx_explosion.yy"
       }
@@ -1163,6 +1175,18 @@
       "id": {
         "name": "spr_leader_office_kuroda",
         "path": "sprites/spr_leader_office_kuroda/spr_leader_office_kuroda.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_leader_office_node0",
+        "path": "sprites/spr_leader_office_node0/spr_leader_office_node0.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_leader_office_sorren",
+        "path": "sprites/spr_leader_office_sorren/spr_leader_office_sorren.yy"
       }
     },
     {
