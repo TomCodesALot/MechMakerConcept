@@ -1905,8 +1905,32 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_mk3_tactical_ace",
+        "path": "sprites/spr_ms_colossus_mk3_tactical_ace/spr_ms_colossus_mk3_tactical_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_mk4_hyper_siege",
         "path": "sprites/spr_ms_colossus_mk4_hyper_siege/spr_ms_colossus_mk4_hyper_siege.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk4_scatter_lord",
+        "path": "sprites/spr_ms_colossus_mk4_scatter_lord/spr_ms_colossus_mk4_scatter_lord.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk4_sovereign",
+        "path": "sprites/spr_ms_colossus_mk4_sovereign/spr_ms_colossus_mk4_sovereign.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_volt",
+        "path": "sprites/spr_ms_colossus_volt/spr_ms_colossus_volt.yy"
       }
     },
     {
