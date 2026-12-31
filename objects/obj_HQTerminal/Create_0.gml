@@ -526,6 +526,7 @@ crucible_load_dopant = function(_mat_id, _lbl, _col, _silent = false) {
         obj_GameManager.add_raw_material(crucible_dopant_id, 1);
     }
     obj_GameManager.spend_raw_material(_nk, 1);
+    starter_precharged_forge = false;
     crucible_dopant_id = _nk;
     crucible_dopant_label = _lbl;
     crucible_dopant_col = _col;
@@ -838,6 +839,7 @@ crucible_load_mat = function(_mat_id, _from_codex = false) {
     var _available = obj_GameManager.get_raw_material(_mat_id);
     if (_available > 0) {
         obj_GameManager.spend_raw_material(_mat_id, 1);
+        starter_precharged_forge = false;
         variable_struct_set(crucible_batch, _mat_id, (variable_struct_get(crucible_batch, _mat_id) ?? 0) + 1);
         var _new_tot = _cur_tot + 1;
         scr_audio_play_ui("click");
@@ -871,23 +873,44 @@ crucible_load_mat = function(_mat_id, _from_codex = false) {
 
 crucible_purge_hopper = function() {
     if (!instance_exists(obj_GameManager)) return;
+    var _had_precharged = (variable_instance_exists(id, "starter_precharged_forge") && starter_precharged_forge);
+    var _refund_tot = 0;
+    var _pre_cleared_tot = 0;
     var _keys = variable_struct_get_names(crucible_batch);
     for (var i = 0; i < array_length(_keys); i++) {
         var _k = _keys[i];
         var _amt = variable_struct_get(crucible_batch, _k);
+        var _pre_amt = (variable_instance_exists(id, "starter_precharged_batch") && is_struct(starter_precharged_batch) && variable_struct_exists(starter_precharged_batch, _k))
+            ? (variable_struct_get(starter_precharged_batch, _k) ?? 0)
+            : 0;
+        var _refund = max(0, _amt - _pre_amt);
         if (_amt > 0) {
-            obj_GameManager.add_raw_material(_k, _amt);
+            _pre_cleared_tot += min(_amt, _pre_amt);
+            if (_refund > 0) {
+                obj_GameManager.add_raw_material(_k, _refund);
+                _refund_tot += _refund;
+            }
             variable_struct_set(crucible_batch, _k, 0);
         }
+        if (variable_instance_exists(id, "starter_precharged_batch") && is_struct(starter_precharged_batch)) {
+            variable_struct_set(starter_precharged_batch, _k, 0);
+        }
     }
+    starter_precharged_forge = false;
+    var _had_dop = false;
     if (crucible_dopant_id != "") {
         obj_GameManager.add_raw_material(crucible_dopant_id, 1);
         crucible_dopant_id = "";
         crucible_dopant_label = "";
+        _had_dop = true;
     }
     volatility_meter = 0.0;
     crucible_recompute_volatility_cause();
-    show_toast("HOPPER PURGED: Materials & dopant returned to storage.", c_yellow);
+    if ((_had_precharged || _pre_cleared_tot > 0) && _refund_tot == 0 && !_had_dop) {
+        show_toast("PRE-CHARGED HOPPER PURGED: Starter batch cleared (no warehouse ore refunded).", c_yellow);
+    } else {
+        show_toast("HOPPER PURGED: Materials & dopant returned to storage.", c_yellow);
+    }
 };
 
 crucible_load_codex_recipe = function(_entry) {
@@ -993,6 +1016,8 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_silica_carb = 0;
         crucible_batch.mat_syn_flux = 0;
         crucible_batch.mat_tritium = 0;
+        starter_precharged_forge = false;
+        starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_dopant_id = "";
         crucible_dopant_label = "";
         volatility_meter = 0.0;
@@ -1031,6 +1056,8 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_silica_carb = 0;
         crucible_batch.mat_tritium = 0;
         crucible_batch.mat_syn_flux = 0;
+        starter_precharged_forge = false;
+        starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_temp_c = 25.0;
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
@@ -1085,6 +1112,8 @@ crucible_execute_synthesis = function() {
         if (crucible_temp_c > 2550.0) {
             crucible_batch.mat_tungsten = 0;
             crucible_batch.mat_silica_carb = 0;
+            starter_precharged_forge = false;
+            starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
             obj_GameManager.add_raw_material("item_slag", 1);
             crucible_record_result(false, "", "OVERHEATED TO SLAG", 0, "F", "Exceeded 2550C -- carbon burned off!");
             show_toast("OVERHEAT FAILURE: Carbon burned off -> Contaminated into Slag!", c_red);
@@ -1099,6 +1128,8 @@ crucible_execute_synthesis = function() {
         // Success! Reset chamber Temp/PSI/Volatility cleanly after pour
         crucible_batch.mat_tungsten = 0;
         crucible_batch.mat_silica_carb = 0;
+        starter_precharged_forge = false;
+        starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_temp_c = 25.0;
         crucible_pressure_psi = 14.7;
         volatility_meter = 0.0;
@@ -1167,6 +1198,8 @@ crucible_execute_synthesis = function() {
             crucible_batch.mat_silica_carb = 0;
             crucible_batch.mat_tritium = 0;
             crucible_batch.mat_syn_flux = 0;
+            starter_precharged_forge = false;
+            starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
             crucible_temp_c = 25.0;
             crucible_pressure_psi = 14.7;
             volatility_meter = 0.0;
@@ -1240,6 +1273,8 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_silica_carb = 0;
         crucible_batch.mat_syn_flux = 0;
         crucible_batch.mat_tritium = 0;
+        starter_precharged_forge = false;
+        starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_dopant_id = "";
         crucible_dopant_label = "";
         crucible_temp_c = 25.0;
@@ -1277,6 +1312,7 @@ crucible_execute_synthesis = function() {
 };
 
 starter_precharged_forge = false;
+starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
 
 crucible_preload_starter_xtier = function() {
     // 50-year adrift furnace already holds the stabilized Apex X-TIER starter batch (zero extra ore clicks needed!)
@@ -1284,6 +1320,7 @@ crucible_preload_starter_xtier = function() {
     crucible_batch.mat_silica_carb = 2;
     crucible_batch.mat_tritium = 1;
     crucible_batch.mat_syn_flux = 1;
+    starter_precharged_batch = { mat_tungsten: 3, mat_silica_carb: 2, mat_tritium: 1, mat_syn_flux: 1 };
     crucible_dopant_id = "";
     crucible_dopant_label = "";
     crucible_temp_c = 3875.0;
@@ -3534,6 +3571,8 @@ reset_hq_ui_state = function() {
     mech_name_edit_target = "assembly";
 
     crucible_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_syn_flux: 0, mat_tritium: 0 };
+    starter_precharged_forge = false;
+    starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
     crucible_temp_c = 25.0;
     crucible_pressure_psi = 14.7;
     volatility_meter = 0.0;

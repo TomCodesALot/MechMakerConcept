@@ -113,7 +113,7 @@ def main():
         "var _prev_dopant_id = crucible_dopant_id;",
         "var _synth_ok = crucible_execute_synthesis();",
         "if (!_synth_ok)",
-        "crucible_load_dopant(_prev_dopant_id, _prev_dopant_lbl, _prev_dopant_col);",
+        "crucible_load_dopant(_prev_dopant_id, _prev_dopant_lbl, _prev_dopant_col, true);",
         "crucible_temp_c = clamp(_prev_temp_c, 25.0, 5000.0);",
         "crucible_pressure_psi = clamp(_prev_psi, 14.7, 10000.0);",
     ):

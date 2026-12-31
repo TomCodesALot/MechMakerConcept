@@ -502,7 +502,8 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
 
     if (_target_u != undefined) {
         var _dist = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, _target_u.grid_c, _target_u.grid_r);
-        var _fp = get_stack_max_firepower(_friendly_stack, _target_u, _dist);
+        var _tm_wpn_sel = (is_array(_cur_u.weapons) && selected_weapon >= 0 && selected_weapon < array_length(_cur_u.weapons)) ? _cur_u.weapons[selected_weapon] : undefined;
+        var _fp = get_stack_max_firepower(_friendly_stack, _target_u, _dist, _cur_u, _tm_wpn_sel);
 
         draw_set_color(make_color_rgb(255, 90, 80));
         draw_text(_fc_x + 12, _fc_y + 38, "TARGET: " + string_upper(_target_u.callsign));
@@ -514,7 +515,7 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
         draw_set_color(make_color_rgb(60, 240, 140));
         draw_text(_fc_x + 12, _fc_y + 94, "ESTIMATED DAMAGE: " + string(_fp.min_dmg) + " - " + string(_fp.max_dmg) + " HP");
 
-        var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist);
+        var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist, _tm_wpn_sel);
         draw_set_color(make_color_rgb(100, 220, 255));
         draw_text_transformed(_fc_x + 12, _fc_y + 114, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK RED TARGET] | [W] WEAPONS", 0.80, 0.80, 0);
 
@@ -679,8 +680,11 @@ if (state == COMBAT_STATE.WEAPON_PICKER && _cur_u != undefined) {
         scr_audio_play_ui("cancel");
     }
     scr_draw_snes_button(_wpc_x, _wpc_y, _wpc_w, _wpc_h, "[ESC] CANCEL", _wpc_hov, false, make_color_rgb(210, 95, 95));
+    var _wp_ft_txt = "CLICK / [1-4] LOCK WEAPON  |  [P] POST-MOVE";
+    var _wp_ft_max = max(160, _wpc_x - (_wp_x + 12) - 10);
+    var _wp_ft_sc = min(0.76, _wp_ft_max / max(1, string_width(_wp_ft_txt)));
     draw_set_color(make_color_rgb(155, 185, 215));
-    draw_text_transformed(_wp_x + 12, _wpc_y + 5, "CLICK OR PRESS [1-4] TO LOCK WEAPON  |  [P] = USABLE AFTER MOVE", 0.76, 0.76, 0);
+    draw_text_transformed(_wp_x + 12, _wpc_y + 5, _wp_ft_txt, _wp_ft_sc, _wp_ft_sc, 0);
 }
 
 

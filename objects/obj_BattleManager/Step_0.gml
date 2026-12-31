@@ -613,7 +613,7 @@ switch (state) {
             scr_audio_play_ui("tab");
             exit;
         }
-        if (_rclick) {
+        if (_rclick || keyboard_check_pressed(vk_escape)) {
             // Milestone 55: Mid-Battle Tactical Radio Incursion
                 if (turn_number >= mid_battle_incursion_turn && !mid_battle_incursion_triggered) {
                     trigger_mid_battle_tactical_incursion();

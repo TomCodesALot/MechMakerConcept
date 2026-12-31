@@ -54,7 +54,7 @@ def main() -> None:
     assert "legacy_xtier_hint_seen = false;" in hq_c
     assert "HEPHAESTUS OS // 50-YEAR AUTOMATED HULL DESIGN ARCHIVE" in hq_d
     assert "AEGIS VISOR" in hq_d and "COLOSSUS FORGE" in hq_d and "STRATOS VECTOR" in hq_d
-    assert "3800-3950 C" in hq_d and "4200-4450 PSI" in hq_d and "legacy_xtier_hint_seen" in hq_d
+    assert "3875 C / 4325 PSI" in hq_d and "legacy_xtier_hint_seen" in hq_d
 
     # 3. A-121 Part 2: Strict X-TIER 1.50x Alloy, Crucible Fine Controls, Spec Modal Preservation
     assert "alloy_hephaestus_apex" in gm_c
@@ -68,7 +68,7 @@ def main() -> None:
     assert "+100" in hq_d and "-100" in hq_d and "+200" in hq_d and "-200" in hq_d
     assert "crucible_temp_c >= 3800.0 && crucible_temp_c <= 3950.0" in hq_c
     assert "crucible_pressure_psi >= 4200.0 && crucible_pressure_psi <= 4450.0" in hq_c
-    syn_m = re.search(r"crucible_execute_synthesis = function\(\).*?^crucible_start_quench_cook = function\(\)", hq_c, re.S | re.M)
+    syn_m = re.search(r"crucible_execute_synthesis = function\(\).*?^starter_precharged_forge = false;", hq_c, re.S | re.M)
     assert syn_m is not None
     syn_blk = syn_m.group(0)
     assert "alloy_spec_modal =" in syn_blk and "active_tab = 1" not in syn_blk

@@ -7659,7 +7659,7 @@ reorganize_stack = function(_c, _r, _team) {
     add_log("[FORMATION REORG] Battlegroup at (" + string(_c) + ", " + string(_r) + ") swapped Vanguard & Support rows!");
 };
 
-get_stack_max_firepower = function(_atk_stack, _def_target, _dist) {
+get_stack_max_firepower = function(_atk_stack, _def_target, _dist, _pref_unit = undefined, _pref_wpn = undefined) {
     var _firing_plan = [];
     var _total_min_dmg = 0;
     var _total_max_dmg = 0;
@@ -7672,7 +7672,13 @@ get_stack_max_firepower = function(_atk_stack, _def_target, _dist) {
         var _best_w = undefined;
         var _best_dmg = -1;
 
-        if (_has_manual) {
+        if (_au == _pref_unit && is_struct(_pref_wpn)) {
+            if (can_unit_use_weapon(_au, _pref_wpn, _dist, _def_target, false).ok) {
+                _best_w = _pref_wpn;
+            }
+        }
+
+        if (is_undefined(_best_w) && _has_manual) {
             var _mw = _au.weapons[_au.manual_weapon_idx];
             if (can_unit_use_weapon(_au, _mw, _dist, _def_target, false).ok) {
                 _best_w = _mw;
@@ -7708,8 +7714,8 @@ get_stack_max_firepower = function(_atk_stack, _def_target, _dist) {
     };
 };
 
-execute_stack_volley = function(_atk_stack, _def_target, _dist) {
-    var _fp = get_stack_max_firepower(_atk_stack, _def_target, _dist);
+execute_stack_volley = function(_atk_stack, _def_target, _dist, _pref_unit = undefined, _pref_wpn = undefined) {
+    var _fp = get_stack_max_firepower(_atk_stack, _def_target, _dist, _pref_unit, _pref_wpn);
     if (_fp.unit_count == 0) {
         add_log("[NO WEAPONS IN RANGE] No units in battlegroup can engage target at " + string(_dist) + " tiles!");
         scr_audio_play_ui("cancel");
@@ -7717,6 +7723,14 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist) {
     }
 
     var _lead_plan = _fp.plan[0];
+    if (!is_undefined(_pref_unit)) {
+        for (var lp = 0; lp < array_length(_fp.plan); lp++) {
+            if (_fp.plan[lp].unit == _pref_unit) {
+                _lead_plan = _fp.plan[lp];
+                break;
+            }
+        }
+    }
     var _lead_u = _lead_plan.unit;
     var _lead_w = _lead_plan.weapon;
 
@@ -7734,7 +7748,7 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist) {
     var _def_stk = get_stack_at_tile(_def_target.grid_c, _def_target.grid_r, _def_target.team);
     start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.ATTACK_EXECUTION, _atk_stack, _def_stk);
     battle_cinematic.ap_heat_prepaid = true;
-    state = COMBAT_STATE.ATTACK_EXECUTION;
+    state = (battle_cinematic.active || array_length(projectiles) > 0) ? COMBAT_STATE.ATTACK_EXECUTION : COMBAT_STATE.PLAYER_PHASE;
     return true;
 };
 
@@ -8104,7 +8118,7 @@ resolve_battle_forecast = function(_mode_override = "") {
             start_battle_cinematic(_atk, _def, _w, _ret_st);
             battle_cinematic.ap_heat_prepaid = true;
             add_log("[TWIN COMBO] " + _atk.callsign + " & " + _twin_chk.partner.callsign + " synchronized strike on " + _def.callsign + "!");
-            state = COMBAT_STATE.ATTACK_EXECUTION;
+            state = (battle_cinematic.active || array_length(projectiles) > 0) ? COMBAT_STATE.ATTACK_EXECUTION : _ret_st;
         } else {
             battle_cinematic.clash_stance = "VOLLEY";
             scr_audio_play_ui("cancel");
@@ -8117,7 +8131,7 @@ resolve_battle_forecast = function(_mode_override = "") {
     battle_cinematic.clash_stance = "VOLLEY";
 
     if (!_is_ep && is_array(_stk) && array_length(_stk) > 1) {
-        if (!execute_stack_volley(_stk, _def, _dist)) {
+        if (!execute_stack_volley(_stk, _def, _dist, _atk, _w)) {
             state = COMBAT_STATE.PLAYER_PHASE;
         }
         return;

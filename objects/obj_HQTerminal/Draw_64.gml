@@ -4498,28 +4498,33 @@ if (active_tab == 0) {
         var _ck3_w = 104;
         var _ck3_hov = (_mx >= _ck3_x && _mx <= _ck3_x + _ck3_w && _my >= _exec_y && _my <= _exec_y + 36);
         if (_ck3_hov && _click && !quench_active) {
-            var _ok_x3 = true;
-            if (instance_exists(obj_GameManager)) {
-                var _ck_keys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
-                var _tot_load = 0;
-                for (var cki = 0; cki < 4; cki++) {
-                    var _req_one = variable_struct_get(crucible_batch, _ck_keys[cki]);
-                    _tot_load += _req_one;
-                    if (_req_one > 0 && obj_GameManager.get_raw_material(_ck_keys[cki]) < _req_one * (_batch_cnt - 1)) {
+            if (variable_instance_exists(id, "starter_precharged_forge") && starter_precharged_forge) {
+                scr_audio_play_ui("cancel");
+                show_toast("PRE-CHARGED BATCH: Single Genesis-X cast only -- click [COOK & QUENCH]!", c_orange);
+            } else {
+                var _ok_x3 = true;
+                if (instance_exists(obj_GameManager)) {
+                    var _ck_keys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
+                    var _tot_load = 0;
+                    for (var cki = 0; cki < 4; cki++) {
+                        var _req_one = variable_struct_get(crucible_batch, _ck_keys[cki]);
+                        _tot_load += _req_one;
+                        if (_req_one > 0 && obj_GameManager.get_raw_material(_ck_keys[cki]) < _req_one * (_batch_cnt - 1)) {
+                            _ok_x3 = false;
+                        }
+                    }
+                    if (_tot_load <= 0) _ok_x3 = false;
+                    if (crucible_dopant_id != "" && obj_GameManager.get_raw_material(crucible_dopant_id) < (_batch_cnt - 1)) {
                         _ok_x3 = false;
                     }
                 }
-                if (_tot_load <= 0) _ok_x3 = false;
-                if (crucible_dopant_id != "" && obj_GameManager.get_raw_material(crucible_dopant_id) < (_batch_cnt - 1)) {
-                    _ok_x3 = false;
+                if (_ok_x3) {
+                    crucible_repeat_queue = _batch_cnt - 1;
+                    crucible_start_quench_cook();
+                    show_toast("CRUCIBLE AUTO-REPEAT: " + string(_batch_cnt) + "x Batch Sequence Started!", c_lime);
+                } else {
+                    show_toast("COOK x" + string(_batch_cnt) + ": Load hopper & ensure " + string(_batch_cnt) + "x raw ore stock!", c_orange);
                 }
-            }
-            if (_ok_x3) {
-                crucible_repeat_queue = _batch_cnt - 1;
-                crucible_start_quench_cook();
-                show_toast("CRUCIBLE AUTO-REPEAT: " + string(_batch_cnt) + "x Batch Sequence Started!", c_lime);
-            } else {
-                show_toast("COOK x" + string(_batch_cnt) + ": Load hopper & ensure " + string(_batch_cnt) + "x raw ore stock!", c_orange);
             }
         }
         scr_draw_snes_button(_ck3_x, _exec_y, _ck3_w, 36, (crucible_repeat_queue > 0) ? ("AUTO: +" + string(crucible_repeat_queue)) : ("[COOK x" + string(_batch_cnt) + "]"), _ck3_hov, (crucible_repeat_queue > 0), make_color_rgb(240, 180, 60));
