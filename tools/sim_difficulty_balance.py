@@ -214,12 +214,22 @@ def parse_gml_tuning_constants():
     for req_tok in ("1.85", "0.40", "ricochet_bonus", "beam_dmg_bonus", "spirit_valor", "1.15"):
         assert req_tok in rci_body, f"A-007: resolve_combat_impact() missing parity modifier '{req_tok}'"
     twin_body = extract_gml_function_body(bm_c_src, "get_twin_attack_partner") or ""
-    assert '(_wing[$ "current_ap"] ?? 0) < 2' in twin_body and "is_overheated" in twin_body, (
-        "A-008/A-010: get_twin_attack_partner() must require wingman current_ap >= 2 and !is_overheated"
+    has_srw_twin_chk = (
+        ('(_wing[$ "has_acted"] ?? false)' in twin_body or "_wing.has_acted" in twin_body)
+        and "can_unit_use_weapon(_wing" in twin_body
+    )
+    has_legacy_twin_chk = '(_wing[$ "current_ap"] ?? 0) < 2' in twin_body and "is_overheated" in twin_body
+    assert has_srw_twin_chk or has_legacy_twin_chk, (
+        "A-008/A-010/A-142: get_twin_attack_partner() must verify wingman action/weapon readiness"
     )
     sbc_body = extract_gml_function_body(bm_c_src, "start_battle_cinematic") or ""
-    assert "_twin_wing.current_ap = max(0," in sbc_body and "_twin_wing.current_heat" in sbc_body, (
-        "A-008/A-010: start_battle_cinematic() must deduct wingman AP and heat on Twin Attack"
+    has_srw_twin_deduct = (
+        "consume_unit_weapon_resources(_twin_wing" in sbc_body
+        and "_twin_wing.has_acted = true" in sbc_body
+    )
+    has_legacy_twin_deduct = "_twin_wing.current_ap = max(0," in sbc_body and "_twin_wing.current_heat" in sbc_body
+    assert has_srw_twin_deduct or has_legacy_twin_deduct, (
+        "A-008/A-010/A-142: start_battle_cinematic() must consume wingman resources/action on Twin Attack"
     )
     assert "siege_wave == 1 && turn_number >= 2" not in siege_step_body and "siege_wave == 2 && turn_number >= 3" not in siege_step_body, (
         "A-008/A-011: process_flagship_siege_turn_step() must not unconditionally stack waves on Turn 2/3"
@@ -912,11 +922,23 @@ def verify_rc2_combat_fixes():
     a007_rico = bool(re.search(r'variable_struct_get\(\s*_def\s*,\s*"ricochet_bonus"', imp_body)) or ("RICOCHET!" in imp_body) or ("_is_ricochet" in imp_body)
     a007_wpn_bonus = "wpn_dmg_bonus" in imp_body
 
-    # A-010: Twin Attack wingman AP/Heat check & deduction + multiplier
+    # A-010 / A-142: Twin Attack wingman readiness check & cost/action deduction + multiplier
     twin_partner_body = extract_gml_function_body(bm_src, "get_twin_attack_partner") or ""
     cin_body = extract_gml_function_body(bm_src, "start_battle_cinematic") or ""
-    a010_wing_ap_chk = bool(re.search(r'_wing\.current_ap|_wing\[\$\s*"current_ap"', twin_partner_body))
-    a010_wing_cost_deduct = bool(re.search(r'_twin_wing\.current_ap|_twin_wing\.current_heat', cin_body))
+    a010_wing_ap_chk = (
+        bool(re.search(r'_wing\.current_ap|_wing\[\$\s*"current_ap"', twin_partner_body))
+        or (
+            bool(re.search(r'_wing\.has_acted|_wing\[\$\s*"has_acted"', twin_partner_body))
+            and "can_unit_use_weapon(_wing" in twin_partner_body
+        )
+    )
+    a010_wing_cost_deduct = (
+        bool(re.search(r'_twin_wing\.current_ap|_twin_wing\.current_heat', cin_body))
+        or (
+            "consume_unit_weapon_resources(_twin_wing" in cin_body
+            and "_twin_wing.has_acted = true" in cin_body
+        )
+    )
     m_tm = re.search(r'_raw_dmg\s*=\s*floor\(\(_raw_dmg\s*\+\s*_wing_raw\)\s*\*\s*(\d+(?:\.\d+)?)\)', bm_src)
     twin_mult = float(m_tm.group(1)) if m_tm else 1.65
 
