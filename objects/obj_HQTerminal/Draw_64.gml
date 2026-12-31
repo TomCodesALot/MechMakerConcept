@@ -6915,11 +6915,15 @@ else if (active_tab == 1) {
                     if (mech_paint_schemes[pt_i].id == _cur_pid) { _cur_pidx = pt_i; break; }
                 }
 
-                // Refit 1: Primary Weapon (guard custom/MAX/power budget)
+                // Refit 1: Primary Weapon (guard custom/MAX/power budget, real delta pricing)
                 var _rf1_x = _fl_rx + 22;
                 var _prim_at_max = (!_prim_custom && _cur_pi >= array_length(_rf_prim_ids) - 1);
                 var _rf1_nxt = _prim_at_max ? _cur_pi : (_cur_pi + 1);
-                var _rf1_cost = (!_prim_custom && !_prim_at_max) ? 5000 : 0;
+                var _rf1_cur_part = (!_prim_custom) ? scr_resolve_refit_weapon_part(_rf_prim_ids[_cur_pi]) : undefined;
+                var _rf1_nxt_part = (!_prim_custom && !_prim_at_max) ? scr_resolve_refit_weapon_part(_rf_prim_ids[_rf1_nxt]) : undefined;
+                var _rf1_cur_c = is_struct(_rf1_cur_part) ? (variable_struct_get(_rf1_cur_part, "cost_cr") ?? 4000) : 4000;
+                var _rf1_nxt_c = is_struct(_rf1_nxt_part) ? (variable_struct_get(_rf1_nxt_part, "cost_cr") ?? 4000) : 4000;
+                var _rf1_cost = (!_prim_custom && !_prim_at_max) ? max(4000, _rf1_nxt_c - _rf1_cur_c) : 0;
                 var _miss_mw = (!_prim_custom && !_prim_at_max) ? scr_refit_missing_mw(_sel_m, _rf_prim_ids[_cur_pi], _rf_prim_ids[_rf1_nxt]) : 0;
                 var _rf1_pwr_ok = (_miss_mw <= 0);
                 var _rf1_can = (!_prim_custom && !_prim_at_max && _rf1_pwr_ok && (_gm.funds >= _rf1_cost));
@@ -6938,29 +6942,28 @@ else if (active_tab == 1) {
                         var _pw0 = _sel_m.weapons[0]; var _pw1 = _sel_m.weapons[1];
                         _sel_m.weapons[0] = _rf_prim_ids[_rf1_nxt];
                         scr_sync_mech_refit_fields(_sel_m, _pw0, _pw1);
-                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + " (-5,000 Cr)", c_aqua);
+                        show_toast("REFIT PRIMARY: " + _rf_prim_lbl[_rf1_nxt] + " (-" + string(_rf1_cost) + " Cr)", c_aqua);
                         scr_audio_play_sfx(snd_hydraulic_press, 0.75, 0.08);
                         for (var _ws = 0; _ws < 8; _ws++) array_push(spark_particles, { x: _fl_rx + floor(_fl_rw * 0.5) + irandom_range(-28, 28), y: _fl_y + 140 + irandom_range(-24, 24), vx: random_range(-3.2, 3.2), vy: random_range(-3.5, 0.5), life: 1.0 });
                     } else {
-                        show_toast("NEED 5,000 Cr TO UPGRADE WEAPON!", c_red);
+                        show_toast("NEED " + string(_rf1_cost) + " Cr TO UPGRADE WEAPON!", c_red);
                         scr_audio_play_ui("cancel");
                     }
                 }
-                var _rf1_lbl = _prim_custom ? "WPN: CUSTOM SPEC [LOCK]" : ("WPN: " + _rf_prim_lbl[_cur_pi] + (_prim_at_max ? " (MAX)" : " (+5k)"));
+                var _rf1_k_tag = " (+" + string(_rf1_cost div 1000) + "k)";
+                var _rf1_lbl = _prim_custom ? "WPN: CUSTOM SPEC [LOCK]" : ("WPN: " + _rf_prim_lbl[_cur_pi] + (_prim_at_max ? " (MAX)" : _rf1_k_tag));
                 var _rf1_col = _prim_custom ? make_color_rgb(120, 140, 160) : (_prim_at_max ? make_color_rgb(110, 210, 235) : (_rf1_can ? make_color_rgb(255, 195, 70) : make_color_rgb(160, 75, 75)));
                 scr_draw_snes_button(_rf1_x, _rf_y, _rf_w, 24, _rf1_lbl, (_rf1_hov && !_prim_custom && !_prim_at_max), false, _rf1_col);
 
-                // Refit 2: Melee Weapon (guard custom/MAX/power budget, real pricing)
+                // Refit 2: Melee Weapon (guard custom/MAX/power budget, real delta pricing)
                 var _rf2_x = _rf1_x + _rf_w + 6;
                 var _mel_at_max = (!_mel_custom && _cur_mi >= array_length(_rf_mel_ids) - 1);
                 var _rf2_nxt = _mel_at_max ? _cur_mi : (_cur_mi + 1);
                 var _rf2_cur_part = (!_mel_custom) ? scr_resolve_refit_melee_part(_rf_mel_ids[_cur_mi]) : undefined;
                 var _rf2_nxt_part = (!_mel_custom && !_mel_at_max) ? scr_resolve_refit_melee_part(_rf_mel_ids[_rf2_nxt]) : undefined;
-                var _rf2_cur_c = is_struct(_rf2_cur_part) ? _rf2_cur_part.cost_cr : 4000;
-                var _rf2_nxt_c = is_struct(_rf2_nxt_part) ? _rf2_nxt_part.cost_cr : 4000;
-                var _rf2_nid = _rf_mel_ids[_rf2_nxt];
-                var _rf2_is_spec = (_rf2_nid == "wp_ripper_claw" || _rf2_nid == "wp_heavy_axe" || _rf2_nid == "wp_beam_lance");
-                var _rf2_cost = (!_mel_custom && !_mel_at_max) ? (_rf2_is_spec ? _rf2_nxt_c : max(4000, _rf2_nxt_c - _rf2_cur_c)) : 0;
+                var _rf2_cur_c = is_struct(_rf2_cur_part) ? (variable_struct_get(_rf2_cur_part, "cost_cr") ?? 4000) : 4000;
+                var _rf2_nxt_c = is_struct(_rf2_nxt_part) ? (variable_struct_get(_rf2_nxt_part, "cost_cr") ?? 4000) : 4000;
+                var _rf2_cost = (!_mel_custom && !_mel_at_max) ? max(4000, _rf2_nxt_c - _rf2_cur_c) : 0;
                 var _miss_mw2 = (!_mel_custom && !_mel_at_max) ? scr_refit_missing_mw(_sel_m, _rf_mel_ids[_cur_mi], _rf_mel_ids[_rf2_nxt], true) : 0;
                 var _rf2_pwr_ok = (_miss_mw2 <= 0);
                 var _rf2_can = (!_mel_custom && !_mel_at_max && _rf2_pwr_ok && (_gm.funds >= _rf2_cost));

@@ -173,8 +173,11 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         var _col_socks = [
             ["colossus_era5_titan_singularity", -6, -16, -18, -38],
             ["colossus_mk4_hyper_siege",        45, -37,  16, -48],
+            ["colossus_mk4_sovereign",          12,  -7,  -6, -34],
+            ["colossus_mk4_scatter_lord",       -6, -10, -18, -36],
             ["colossus_mk3_siege_battery",      48, -35,  16, -46],
             ["colossus_mk3_storm_breacher",     13, -21,  -6, -42],
+            ["colossus_mk3_tactical_ace",        5, -13, -10, -38],
             ["colossus_mk3_heavy_refit",         6, -16, -10, -40],
             ["colossus_mk2_riot_enforcer",       6, -44, -12, -52],
             ["colossus_mk2_heavy_cannon",       14, -121, -8, -112],
@@ -183,6 +186,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
             ["colossus_mk1_trench_sweeper",     19, -16,  -2, -40],
             ["colossus_mk1_siege_cannon",       56, -116, 12, -108],
             ["colossus_mk1_ripper_claw",        56, -45,  22, -68],
+            ["colossus_volt",                    0, -14, -14, -38],
             ["colossus_bastion",                -8, -28, -16, -44]
         ];
         for (var _ci = 0; _ci < array_length(_col_socks); _ci++) {
@@ -422,7 +426,27 @@ function scr_resolve_equipped_weapon_overlays(_suit_data, _state = "idle") {
 function scr_resolve_refit_weapon_part(_wid) {
     var _w = string(_wid);
     if (_w == "") return undefined;
-    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "inventory")
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_builder_primary_weapons")) {
+        var _blist = obj_GameManager.get_builder_primary_weapons();
+        if (is_array(_blist)) {
+            for (var _bi = 0; _bi < array_length(_blist); _bi++) {
+                var _bpe = _blist[_bi];
+                if (is_struct(_bpe) && string(variable_struct_get(_bpe, "id") ?? "") == _w) {
+                    return {
+                        id: _bpe.id,
+                        name: string(variable_struct_get(_bpe, "name") ?? _w),
+                        slot: "weapons",
+                        armor: variable_struct_get(_bpe, "armor") ?? 60,
+                        mass: variable_struct_get(_bpe, "mass") ?? 8,
+                        power_draw: variable_struct_get(_bpe, "power_draw") ?? 2,
+                        damage: variable_struct_get(_bpe, "damage") ?? 110,
+                        bonus: string(variable_struct_get(_bpe, "bonus") ?? "Standard"),
+                        cost_cr: variable_struct_get(_bpe, "cost_cr") ?? 4000
+                    };
+                }
+            }
+        }
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "inventory")
         && is_struct(obj_GameManager.inventory) && variable_struct_exists(obj_GameManager.inventory, "parts")
         && is_struct(obj_GameManager.inventory.parts) && variable_struct_exists(obj_GameManager.inventory.parts, "weapons")
         && is_array(obj_GameManager.inventory.parts.weapons)) {
@@ -444,22 +468,22 @@ function scr_resolve_refit_weapon_part(_wid) {
             }
         }
     }
-    if (_w == "wp_starter_mg_90")       return { id: "wp_starter_mg_90",       name: "90mm Machine Gun",      slot: "weapons", armor: 60,  mass: 8,  power_draw: 2,  damage: 110, bonus: "Reliable Kinetic",  cost_cr: 4000 };
-    if (_w == "wp_kinetic_rifle")       return { id: "wp_kinetic_rifle",       name: "120mm Battle Rifle",    slot: "weapons", armor: 80,  mass: 10, power_draw: 3,  damage: 150, bonus: "Precision Kinetic", cost_cr: 8000 };
-    if (_w == "wp_heavy_autocannon")    return { id: "wp_heavy_autocannon",    name: "Heavy Autocannon",      slot: "weapons", armor: 100, mass: 14, power_draw: 4,  damage: 195, bonus: "Sustained Fire",    cost_cr: 14000 };
-    if (_w == "wp_beam_carbine")        return { id: "wp_beam_carbine",        name: "Particle Beam Carbine", slot: "weapons", armor: 80,  mass: 9,  power_draw: 10, damage: 245, bonus: "Armor Piercing",    cost_cr: 22000 };
-    if (_w == "wp_flak_shotgun")        return { id: "wp_flak_shotgun",        name: "12G Flak Breacher",     slot: "weapons", armor: 90,  mass: 11, power_draw: 2,  damage: 185, bonus: "Close Spread",      cost_cr: 11000 };
-    if (_w == "wp_siege_cannon")        return { id: "wp_siege_cannon",        name: "150mm Siege Howitzer",  slot: "weapons", armor: 120, mass: 18, power_draw: 5,  damage: 255, bonus: "Siege Artillery",   cost_cr: 18000 };
-    if (_w == "wp_swarm_missiles")      return { id: "wp_swarm_missiles",      name: "Micro-Missile Pods",    slot: "weapons", armor: 85,  mass: 12, power_draw: 4,  damage: 225, bonus: "Guided Salvo",      cost_cr: 16000 };
+    if (_w == "wp_starter_mg_90")       return { id: "wp_starter_mg_90",       name: "90mm Machine Gun",       slot: "weapons", armor: 60,  mass: 8,  power_draw: 2,  damage: 110, bonus: "Reliable Kinetic",    cost_cr: 4000 };
+    if (_w == "wp_kinetic_rifle")       return { id: "wp_kinetic_rifle",       name: "120mm Battle Rifle",     slot: "weapons", armor: 80,  mass: 10, power_draw: 3,  damage: 150, bonus: "Precision Kinetic",   cost_cr: 8000 };
+    if (_w == "wp_heavy_autocannon")    return { id: "wp_heavy_autocannon",    name: "Heavy Autocannon",       slot: "weapons", armor: 100, mass: 14, power_draw: 4,  damage: 195, bonus: "Sustained Fire",      cost_cr: 14000 };
+    if (_w == "wp_beam_carbine")        return { id: "wp_beam_carbine",        name: "Particle Beam Carbine",  slot: "weapons", armor: 80,  mass: 9,  power_draw: 10, damage: 245, bonus: "Armor Piercing",      cost_cr: 22000 };
+    if (_w == "wp_flak_shotgun")        return { id: "wp_flak_shotgun",        name: "M88 Trench Flak",        slot: "weapons", armor: 95,  mass: 13, power_draw: 4,  damage: 175, bonus: "Close Flak Blast",    cost_cr: 12000 };
+    if (_w == "wp_siege_cannon")        return { id: "wp_siege_cannon",        name: "150mm Siege Howitzer",   slot: "weapons", armor: 120, mass: 18, power_draw: 5,  damage: 235, bonus: "Armor-Breaker Shell", cost_cr: 19000 };
+    if (_w == "wp_swarm_missiles")      return { id: "wp_swarm_missiles",      name: "Multi-Tube Missile Pod", slot: "weapons", armor: 105, mass: 15, power_draw: 5,  damage: 215, bonus: "Saturation Salvo",    cost_cr: 21000 };
     if (_w == "wp_railgun_03" || _w == "wp_rail_03" || _w == "wp_sol_04") {
-        return { id: _w, name: "Hyper-Velocity Railgun", slot: "weapons", armor: 130, mass: 20, power_draw: 8, damage: 340, bonus: "Mach-8 Pierce", cost_cr: 28000 };
+        return { id: _w, name: "200mm Hyper Railgun", slot: "weapons", armor: 110, mass: 16, power_draw: 11, damage: 280, bonus: "Hypersonic AP", cost_cr: 26000 };
     }
     if (_w == "wp_tachyon_lance" || _w == "wp_tachyon_05") {
-        return { id: _w, name: "Tachyon Beam Cannon", slot: "weapons", armor: 90, mass: 10, power_draw: 12, damage: 365, bonus: "Mega Particle", cost_cr: 32000 };
+        return { id: _w, name: "Tachyon Hyper Lance", slot: "weapons", armor: 125, mass: 11, power_draw: 13, damage: 340, bonus: "FTL Intercept", cost_cr: 42000 };
     }
-    if (_w == "wp_beam_lance")          return { id: "wp_beam_lance",          name: "Plasma Beam Lance",     slot: "weapons", armor: 95,  mass: 11, power_draw: 9,  damage: 260, bonus: "Focused Beam",      cost_cr: 24000 };
-    if (_w == "wp_singularity_funnels") return { id: "wp_singularity_funnels", name: "Singularity Funnels",   slot: "weapons", armor: 110, mass: 8,  power_draw: 14, damage: 420, bonus: "Remote Bit Pods",   cost_cr: 52000 };
-    if (_w == "wp_nova_obliterator")    return { id: "wp_nova_obliterator",    name: "Nova Obliterator",      slot: "weapons", armor: 140, mass: 16, power_draw: 16, damage: 495, bonus: "Era-5 Singularity", cost_cr: 64000 };
+    if (_w == "wp_beam_lance")          return { id: "wp_beam_lance",          name: "Plasma Beam Lance",      slot: "weapons", armor: 95,  mass: 11, power_draw: 9,  damage: 260, bonus: "Focused Beam",        cost_cr: 24000 };
+    if (_w == "wp_singularity_funnels") return { id: "wp_singularity_funnels", name: "Singularity Funnel Bit", slot: "weapons", armor: 130, mass: 12, power_draw: 14, damage: 350, bonus: "All-Range Bits",      cost_cr: 44000 };
+    if (_w == "wp_nova_obliterator")    return { id: "wp_nova_obliterator",    name: "Nova Obliterator Cannon", slot: "weapons", armor: 150, mass: 20, power_draw: 16, damage: 390, bonus: "Era-5 Singularity",  cost_cr: 48000 };
     return undefined;
 }
 
@@ -776,14 +800,12 @@ function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
             _res_spr = _pick_sd(_slug, ["mk1_ripper_claw", "breacher"]);
         }
     } else if (string_pos("lance", _mel) > 0 || _mel == "wp_beam_lance" || _prim == "wp_beam_lance" || string_pos("beam_lance", _prim) > 0) {
-        var _lance_lin = asset_get_index("spr_ms_" + _slug + "_mk2_beam_lancer");
-        if (_lance_lin != -1 && sprite_exists(_lance_lin)) {
-            _res_spr = _lance_lin;
-        } else if (sprite_exists(spr_ms_colossus_mk2_beam_lancer)) {
-            _res_spr = spr_ms_colossus_mk2_beam_lancer;
-        } else {
-            _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk4_sovereign"] : ["mk3_tactical_ace"]);
-        }
+        var _lsov = (_gen >= 4) ? asset_get_index("spr_ms_" + _slug + "_mk4_sovereign") : -1;
+        var _llin = asset_get_index("spr_ms_" + _slug + "_mk2_beam_lancer");
+        if (_lsov != -1 && sprite_exists(_lsov)) _res_spr = _lsov;
+        else if (_llin != -1 && sprite_exists(_llin)) _res_spr = _llin;
+        else if (sprite_exists(spr_ms_colossus_mk2_beam_lancer)) _res_spr = spr_ms_colossus_mk2_beam_lancer;
+        else _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk4_sovereign"] : ["mk3_tactical_ace"]);
     } else if (string_pos("shotgun", _prim) > 0 || string_pos("breacher", _prim) > 0) {
         var _sg_c = (_gen >= 4) ? ["mk4_scatter_lord", "mk3_storm_breacher", "mk2_riot_enforcer", "mk1_trench_sweeper"]
             : ((_gen == 3) ? ["mk3_storm_breacher", "mk2_riot_enforcer", "mk1_trench_sweeper"]
