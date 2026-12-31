@@ -1839,8 +1839,26 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_commander",
+        "path": "sprites/spr_ms_colossus_commander/spr_ms_colossus_commander.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_era5_titan_singularity",
         "path": "sprites/spr_ms_colossus_era5_titan_singularity/spr_ms_colossus_era5_titan_singularity.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_ghost",
+        "path": "sprites/spr_ms_colossus_ghost/spr_ms_colossus_ghost.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_juggernaut",
+        "path": "sprites/spr_ms_colossus_juggernaut/spr_ms_colossus_juggernaut.yy"
       }
     },
     {
@@ -1943,6 +1961,12 @@
       "id": {
         "name": "spr_ms_colossus_mk4_spec_ops",
         "path": "sprites/spr_ms_colossus_mk4_spec_ops/spr_ms_colossus_mk4_spec_ops.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_recon",
+        "path": "sprites/spr_ms_colossus_recon/spr_ms_colossus_recon.yy"
       }
     },
     {
