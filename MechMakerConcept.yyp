@@ -1149,6 +1149,30 @@
     },
     {
       "id": {
+        "name": "spr_leader_office_briggs",
+        "path": "sprites/spr_leader_office_briggs/spr_leader_office_briggs.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_leader_office_jackal",
+        "path": "sprites/spr_leader_office_jackal/spr_leader_office_jackal.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_leader_office_kuroda",
+        "path": "sprites/spr_leader_office_kuroda/spr_leader_office_kuroda.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_leader_office_zhao",
+        "path": "sprites/spr_leader_office_zhao/spr_leader_office_zhao.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_loc_colony_cylinder",
         "path": "sprites/spr_loc_colony_cylinder/spr_loc_colony_cylinder.yy"
       }
