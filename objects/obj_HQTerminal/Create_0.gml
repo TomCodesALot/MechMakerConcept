@@ -1874,11 +1874,11 @@ trial_faction_theater = {
         ],
         s1_off: "VANCE: Doppler radar lost track at Mach-burst! Ground crews are cheering!",
         s2_beats: [
-            "Stage 3: Saturation barrage & thermal soak! Hammer those actuators!",
-            "Continuous impacts -- zero hydraulic bleed, zero knee-joint buckle!",
-            "Reactor temp is ice-cold! That frame could fight a 72-hour siege!"
+            "Stage 3: 650-Ton Hydraulic Crusher & Thermal-Cryo Stress! Brace the chassis!",
+            "Look at those knee actuators -- zero buckle under 650 tons and cryo-flash shock!",
+            "Unbelievable! Not a single micro-fracture under full hydraulic crush & cryo shock!"
         ],
-        s2_off: "VANCE: Core output nominal! Not a single micro-fracture on the frame!",
+        s2_off: "VANCE: Structural strain 0.0% across +850C to -180C thermal-cryo cycling!",
         s3_beats: [
             "Stage 4: Live-Fire! Engage the decommissioned GHA-07 target hull!",
             "Tight grouping! Look at the muzzle stabilization on that burst!",
@@ -1922,11 +1922,11 @@ trial_faction_theater = {
         ],
         s1_off: "LIN: Telemetry spiked off the chart! Vernier burn efficiency is unreal!",
         s2_beats: [
-            "Stage 3: Sustained micro-meteor & thermal stress! Push the core to redline!",
-            "No heat-soak alarm! Even without atmosphere to vent into!",
-            "The reactor didn't even blink! Our dockyard crews need these schematics!"
+            "Stage 3: Hydraulic Clamp & Cryo-Thermal Cycling! Test vacuum bulkhead seals!",
+            "From +850C plasma superheat straight to -180C liquid nitrogen -- zero hull crack!",
+            "The seals held 100% under 650-ton compression! Dockyard crews need these specs!"
         ],
-        s2_off: "LIN: Thermal dissipation nominal -- radiator fins aren't even glowing!",
+        s2_off: "LIN: Zero micro-fractures across cryo-thermal quench and hydraulic crush!",
         s3_beats: [
             "Stage 4: Live-Fire! Clear the orbital drone screen!",
             "Tracking lock acquired in 0.2 seconds -- firing!",
@@ -1970,11 +1970,11 @@ trial_faction_theater = {
         ],
         s1_off: "SATO: Speed curve exceeds ZAI-03 Muramasa baseline by 34%!",
         s2_beats: [
-            "Stage 3: Endurance audit. Subject chassis to continuous barrage.",
-            "Thermal load remains flat. Proprietary crucible synthesis confirmed.",
-            "Immaculate durability. The ROI on mass-licensing this frame is astronomical."
+            "Stage 3: Hydraulic Press & Cryo-Thermal Endurance Audit. Apply 650-ton load.",
+            "Shock-cycling +850C to -180C complete. Actuator hysteresis remains near zero.",
+            "Immaculate structural rigidity. The ROI on mass-licensing this frame is astronomical."
         ],
-        s2_off: "SATO: Joint stress nominal -- actuators operating at 99.4% efficiency!",
+        s2_off: "SATO: Hydraulic & thermal-cryo yield test passed -- 99.4% frame integrity!",
         s3_beats: [
             "Stage 4: Live-Fire lethality audit. Terminate the target unit.",
             "Clean ballistic solution. Zero wasted motion.",
@@ -2119,6 +2119,9 @@ trial_showcase = {
     explosions: [],
     spark_fx: [],
     target_dead: false,
+    crusher_press_frac: 0.0,
+    crusher_shattered: false,
+    thermal_cycle_temp: 25,
     verdict_timer: 0
 };
 
@@ -2476,6 +2479,9 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.explosions = [];
     trial_showcase.spark_fx = [];
     trial_showcase.target_dead = false;
+    trial_showcase.crusher_press_frac = 0.0;
+    trial_showcase.crusher_shattered = false;
+    trial_showcase.thermal_cycle_temp = 25;
     trial_showcase.verdict_timer = 0;
     scr_audio_play_sfx(snd_mech_servo, 0.9, 0.05);
     scr_audio_play_bgm(bgm_combat_engage, 350, true);
@@ -2570,6 +2576,9 @@ update_military_trial_showcase = function() {
         _ts.explosions = [];
         _ts.rings = [];
         _ts.target_dead = false;
+        _ts.crusher_press_frac = 0.0;
+        _ts.crusher_shattered = false;
+        _ts.thermal_cycle_temp = 25;
         scr_audio_play_ui("tab");
         if (_ts.stage == 4) {
             scr_audio_play_sfx(snd_discovery_fanfare, 0.95, 0.0);
@@ -2632,7 +2641,7 @@ update_military_trial_showcase = function() {
             var _prog_s = clamp(_t / max(1, _ts.stage_len), 0, 1);
             var _fm_s = (_ts.final_spd >= 55) ? 1.38 : 0.96;
             var _mx_s = 178 + 110 + clamp(_prog_s * 660 * _fm_s, 0, 740);
-            array_push(_ts.sparks, { x: _mx_s - 35, y: 375 + random_range(-16, 10), vx: random_range(-9, -4), vy: random_range(-1.5, 1.5), col: make_color_rgb(80, 235, 255), life: 16 });
+            array_push(_ts.sparks, { x: _mx_s - 35, y: 328 + random_range(-16, 10), vx: random_range(-9, -4), vy: random_range(-1.5, 1.5), col: make_color_rgb(80, 235, 255), life: 16 });
         }
         if (_t == 78) {
             _ts.shake = 9;
@@ -2649,31 +2658,65 @@ update_military_trial_showcase = function() {
             _ts.range_bark = _ft.s1_off;
         }
     }
-    // STAGE 2: STRUCTURAL DURABILITY & THERMAL STRESS (Multi-directional barrage rain!)
+    // STAGE 2: STRUCTURAL DURABILITY (650T Hydraulic Crusher & +850C/-180C Thermal-Cryo Stress Test!)
     else if (_ts.stage == 2) {
+        var _is_sx_dur = (_ts.mech_grade == "S" || _ts.mech_grade == "X");
         if (_t == 1) {
+            _ts.crusher_press_frac = 0.0;
+            _ts.crusher_shattered = false;
+            _ts.thermal_cycle_temp = 25;
             _ts.observer_bark = _ft.s2_beats[0];
-            _ts.range_bark = _ft.officer_name + ": Opening multi-axis saturation barrage on frame!";
+            _ts.range_bark = _ft.officer_name + ": Engaging 650-ton Hydraulic Crusher & +850C/-180C Cryo-Thermal rig!";
+            scr_audio_play_sfx(snd_mech_servo, 0.9, 0.05);
         }
-        if (_t == 15 || _t == 32 || _t == 48 || _t == 64 || _t == 80 || _t == 96 || _t == 112 || _t == 128) {
-            var _from_hi = ((_t mod 32) != 0);
-            var _sx_in = 880;
-            var _sy_in = _from_hi ? 190 : 285;
-            array_push(_ts.shells, { x: _sx_in, y: _sy_in, vx: -20, vy: _from_hi ? 6.5 : 1.8, ricochet: false, ang: 0, vang: 0, col: make_color_rgb(255, 175, 65), life: 22 });
-            scr_audio_play_sfx(_from_hi ? snd_weapon_missile_launch : snd_weapon_vulcan, 0.75, 0.12);
+        if (_t <= 48) {
+            _ts.crusher_press_frac = clamp(_t / 46.0, 0, 1);
+            _ts.thermal_cycle_temp = floor(lerp(25, 850, clamp(_t / 46.0, 0, 1)));
         }
-        if (_t == 35 || _t == 52 || _t == 68 || _t == 84 || _t == 100 || _t == 116 || _t == 132) {
-            _ts.shake = 7;
-            _ts.hit_flash = 4;
-            scr_audio_play_sfx(snd_impact_armor, 0.85, 0.12);
-            var _ix = 435 + irandom_range(-28, 28);
-            var _iy = 310 + irandom_range(-35, 25);
-            array_push(_ts.spark_fx, { x: _ix, y: _iy, age: 0, sc: 1.0 });
-            for (var s2 = 0; s2 < 6; s2++) array_push(_ts.sparks, { x: _ix, y: _iy, vx: random_range(-6, 6), vy: random_range(-6, 2), col: make_color_rgb(255, 190, 80), life: 20 });
+        if (_t == 46) {
+            _ts.shake = 10;
+            _ts.hit_flash = 5;
+            scr_audio_play_sfx(snd_impact_armor, 0.95, 0.06);
+            array_push(_ts.spark_fx, { x: 448, y: 270, age: 0, sc: 1.15 });
+            for (var s2a = 0; s2a < 8; s2a++) {
+                array_push(_ts.sparks, { x: 448 + irandom_range(-24, 24), y: 270, vx: random_range(-7, 7), vy: random_range(-6, 2), col: make_color_rgb(255, 200, 80), life: 22 });
+            }
         }
-        if (_t == 68) _ts.observer_bark = _ft.s2_beats[1];
+        if (_t == 54) {
+            if (_is_sx_dur) {
+                _ts.crusher_shattered = true;
+                _ts.hitstop = 4;
+                _ts.hit_flash = 8;
+                _ts.shake = 16;
+                _ts.flash = 0.28;
+                scr_audio_play_sfx(snd_explosion_small, 0.95, 0.05);
+                array_push(_ts.spark_fx, { x: 448, y: 266, age: 0, sc: 1.5 });
+                array_push(_ts.rings, { x: 448, y: 266, r: 12, vr: 8.5, alpha: 0.90, col: make_color_rgb(255, 220, 75), oval: 1.2 });
+                array_push(_ts.popups, { txt: "* 650T HYDRAULIC PISTON SHATTERED! *", x: 430, y: 220, col: make_color_rgb(255, 225, 75), life: 68 });
+                for (var s2b = 0; s2b < 14; s2b++) {
+                    array_push(_ts.sparks, { x: 448 + irandom_range(-32, 32), y: 266, vx: random_range(-10, 10), vy: random_range(-10, 2), col: (s2b mod 2 == 0) ? make_color_rgb(255, 225, 85) : make_color_rgb(100, 245, 255), life: irandom_range(18, 30) });
+                }
+            } else {
+                _ts.shake = 8;
+                _ts.hit_flash = 4;
+                scr_audio_play_sfx(snd_impact_armor, 0.90, 0.08);
+                array_push(_ts.spark_fx, { x: 448, y: 272, age: 0, sc: 1.0 });
+                array_push(_ts.popups, { txt: "650T LOAD HELD! 0% BUCKLE", x: 430, y: 220, col: make_color_rgb(100, 245, 255), life: 56 });
+            }
+        }
+        if (_t >= 64 && _t <= 104) {
+            if (!_ts.crusher_shattered) {
+                _ts.crusher_press_frac = max(0.0, 1.0 - ((_t - 64) / 36.0));
+            }
+            _ts.thermal_cycle_temp = floor(lerp(850, -180, clamp((_t - 64) / 32.0, 0, 1)));
+        }
+        if (_t == 68) {
+            _ts.observer_bark = _ft.s2_beats[1];
+            scr_audio_play_sfx(snd_mech_boost, 0.85, 0.14);
+            array_push(_ts.popups, { txt: "CRYO FLASH SHOCK: -180C!", x: 430, y: 245, col: make_color_rgb(120, 235, 255), life: 52 });
+        }
         if (_t == 116) {
-            array_push(_ts.popups, { txt: "FRAME INTEGRITY: " + string(_ts.score_durab) + "% | THERMAL STABLE", x: 430, y: 245, col: c_lime, life: 65 });
+            array_push(_ts.popups, { txt: "FRAME INTEGRITY: " + string(_ts.score_durab) + "% | CRYO-THERMAL PASS", x: 430, y: 235, col: c_lime, life: 65 });
             _ts.observer_bark = _ft.s2_beats[2];
             _ts.range_bark = _ft.s2_off;
         }
@@ -2721,6 +2764,9 @@ update_military_trial_showcase = function() {
         _ts.shells = [];
         _ts.explosions = [];
         _ts.rings = [];
+        _ts.crusher_press_frac = 0.0;
+        _ts.crusher_shattered = false;
+        _ts.thermal_cycle_temp = 25;
         if (_ts.stage == 4) {
             scr_audio_play_sfx(snd_discovery_fanfare, 0.95, 0.0);
             scr_audio_play_sfx(snd_ui_stamp, 0.9, 0.02);

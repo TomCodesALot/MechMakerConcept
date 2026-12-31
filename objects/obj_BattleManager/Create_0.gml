@@ -4867,6 +4867,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                 if (sprite_exists(spr_veh_wreckage_tank)) return spr_veh_wreckage_tank;
             }
         } else {
+            var _dest_persp = _is_back ? "back" : "front";
             if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && sprite_exists(_u.sprite_asset)) {
                 var _sa_dest = _resolve_action_spr(_u.sprite_asset, "destroyed");
                 if (sprite_exists(_sa_dest)) {
@@ -4876,8 +4877,8 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                     }
                 }
             }
-            var _db_dest = scr_ms_db_get_unit_sprite(_u, "destroyed", "front");
-            if (_db_dest == -1) _db_dest = scr_ms_db_get_unit_sprite(_type_l, "destroyed", "front");
+            var _db_dest = scr_ms_db_get_unit_sprite(_u, "destroyed", _dest_persp);
+            if (_db_dest == -1) _db_dest = scr_ms_db_get_unit_sprite(_type_l, "destroyed", _dest_persp);
             if (_db_dest != -1 && sprite_exists(_db_dest)) {
                 var _db_n = sprite_get_name(_db_dest);
                 if (string_pos("_destroyed", _db_n) > 0 || string_pos("_defeat", _db_n) > 0) {
@@ -4900,6 +4901,21 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                         return _ms_dest;
                     }
                 }
+            }
+            // A-071: When facing away without bespoke *_destroyed/_defeat, stay on back-idle sprite before front fallbacks
+            if (_is_back) {
+                if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && sprite_exists(_u.sprite_asset)) {
+                    var _sa_sn = sprite_get_name(_u.sprite_asset);
+                    var _sa_bn = string_replace(_sa_sn, "_idle", "_back_idle");
+                    if (_sa_bn == _sa_sn) _sa_bn = _sa_sn + "_back_idle";
+                    var _sa_bs = asset_get_index(_sa_bn);
+                    if (_sa_bs != -1 && sprite_exists(_sa_bs)) return _sa_bs;
+                }
+                var _db_bk = scr_ms_db_get_unit_sprite(_u, "idle", "back");
+                if (_db_bk == -1) _db_bk = scr_ms_db_get_unit_sprite(_type_l, "idle", "back");
+                if (_db_bk != -1 && sprite_exists(_db_bk)) return _db_bk;
+                var _bk_spr = asset_get_index("spr_ms_" + _type_l + "_back_idle");
+                if (_bk_spr != -1 && sprite_exists(_bk_spr)) return _bk_spr;
             }
             // No bespoke destroyed/defeat sprite: keep unit's own _hit_kinetic -> _hit -> _idle sprite
             if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && sprite_exists(_u.sprite_asset)) {

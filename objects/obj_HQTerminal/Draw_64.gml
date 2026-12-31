@@ -15478,7 +15478,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
 
             var _fast_mult = (_ts.final_spd >= 55) ? 1.38 : 0.96;
             _mech_x = _vx + 110 + clamp(_prog * 660 * _fast_mult, 0, _vw - 180);
-            _mech_y = _vy + 292 + sin(_ts.timer * 0.35) * 4;
+            _mech_y = _vy + 244 + sin(_ts.timer * 0.35) * 4;
             _draw_ms_spr = _ts.mech_boost_spr;
             if (_draw_ms_spr == _ts.mech_spr) _draw_ms_ang = -7;
 
@@ -15530,6 +15530,8 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             _draw_ms_spr = _ts.mech_hit_spr;
         } else if (_ts.mech_fire_timer > 0) {
             _draw_ms_spr = _ts.mech_fire_spr;
+        } else if (_ts.stage == 2 && _ts.timer >= 30 && _ts.timer <= 72) {
+            _draw_ms_spr = resolve_trial_mech_sprite(_ts.mech_spr, ["_guard", "_hit_kinetic"]);
         }
 
         // S-Tier / A-Tier Golden/Cyan Aura Halo behind YOUR exact mech
@@ -15543,30 +15545,54 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_alpha(1.0);
         }
 
-        // Stage 2 Armor Heat Shimmer + Thermal Radiator Vent Wisps + Incoming Salvo Warning Arcs
+        // Stage 2: Hydraulic Crusher Gantry, Descending 650T Press Platen & Thermal-Cryo Stress Aura
         if (_ts.stage == 2) {
-            draw_set_alpha(0.16 + 0.10 * sin(_ts.timer * 0.25));
-            draw_set_color(make_color_rgb(255, 165, 55));
-            draw_circle(_mech_x, _mech_y - 68, 66 + sin(_ts.timer * 0.3) * 6, false);
-            for (var _wisp = 0; _wisp < 5; _wisp++) {
-                var _wy_off = ((_ts.timer * 2 + _wisp * 18) mod 54);
-                var _wx_off = sin((_ts.timer + _wisp * 14) * 0.18) * 10;
-                var _w_alpha = (1.0 - _wy_off / 54.0) * 0.55;
+            var _ts_press_f = clamp(variable_struct_get(_ts, "crusher_press_frac") ?? 0.0, 0.0, 1.0);
+            var _ts_shat = (variable_struct_get(_ts, "crusher_shattered") == true);
+            var _thm_c = variable_struct_get(_ts, "thermal_cycle_temp") ?? 25;
+            var _is_cryo_st = (_thm_c < 0);
+            var _aura_col = _is_cryo_st ? make_color_rgb(100, 235, 255) : make_color_rgb(255, 145, 55);
+            draw_set_alpha(0.18 + 0.10 * sin(_ts.timer * 0.25));
+            draw_set_color(_aura_col);
+            draw_circle(_mech_x, _mech_y - 68, 70 + sin(_ts.timer * 0.3) * 6, false);
+            // Thermal-Cryo Rising Steam / Falling Frost Wisps
+            for (var _wisp = 0; _wisp < 6; _wisp++) {
+                var _wy_off = ((_ts.timer * 2 + _wisp * 18) mod 58);
+                var _wx_off = sin((_ts.timer + _wisp * 14) * 0.18) * 12;
+                var _w_alpha = (1.0 - _wy_off / 58.0) * 0.58;
                 draw_set_alpha(_w_alpha);
-                draw_set_color((_wisp mod 2 == 0) ? make_color_rgb(255, 155, 65) : make_color_rgb(100, 235, 255));
-                draw_circle(_mech_x - 22 + _wisp * 11 + _wx_off, _mech_y - 98 - _wy_off, 5, false);
+                draw_set_color(_is_cryo_st ? make_color_rgb(135, 245, 255) : make_color_rgb(255, 155, 65));
+                var _wisp_y = _is_cryo_st ? (_mech_y - 124 + _wy_off) : (_mech_y - 98 - _wy_off);
+                draw_circle(_mech_x - 28 + _wisp * 11 + _wx_off, _wisp_y, 5, false);
             }
-            var _salvo_warn = ((_ts.timer mod 16) < 8);
-            if (_salvo_warn) {
-                draw_set_alpha(0.85);
-                draw_set_color(make_color_rgb(255, 110, 65));
-                for (var _wy_i = 0; _wy_i < 2; _wy_i++) {
-                    var _warn_y = _vy + 78 + _wy_i * 86;
-                    draw_triangle(_vx + _vw - 32, _warn_y - 12, _vx + _vw - 32, _warn_y + 12, _vx + _vw - 12, _warn_y, false);
-                    draw_set_color(c_white);
-                    draw_text_transformed(_vx + _vw - 29, _warn_y - 8, "!", 0.72, 0.72, 0);
-                    draw_set_color(make_color_rgb(255, 110, 65));
-                }
+            draw_set_alpha(1.0);
+            // Overhead Hydraulic Crusher Gantry & Descending 650T Press Platen
+            var _gan_x0 = _mech_x - 90;
+            var _gan_x1 = _mech_x + 90;
+            var _gan_top = _vy + 4;
+            var _plat_y = floor(lerp(_vy + 46, _mech_y - 118, _ts_press_f));
+            draw_set_color(make_color_rgb(42, 50, 62));
+            draw_rectangle(_gan_x0, _gan_top, _gan_x0 + 10, _mech_y, false);
+            draw_rectangle(_gan_x1 - 10, _gan_top, _gan_x1, _mech_y, false);
+            draw_rectangle(_gan_x0, _gan_top, _gan_x1, _gan_top + 14, false);
+            draw_set_color(make_color_rgb(120, 145, 175));
+            draw_rectangle(_mech_x - 16, _gan_top + 14, _mech_x + 16, _plat_y - 18, false);
+            if (_ts_shat) {
+                // S/X-Tier Shattered Crusher Platen Halves
+                draw_set_color(make_color_rgb(70, 78, 92));
+                draw_rectangle(_mech_x - 66, _plat_y - 24, _mech_x - 8, _plat_y - 4, false);
+                draw_rectangle(_mech_x + 8, _plat_y - 20, _mech_x + 66, _plat_y, false);
+                draw_set_color(make_color_rgb(255, 185, 65));
+                draw_line_width(_mech_x - 8, _plat_y - 26, _mech_x + 8, _plat_y + 2, 3);
+                draw_set_color(make_color_rgb(255, 225, 75));
+                draw_text_transformed(_mech_x - 74, _gan_top + 18, "PISTON SHATTERED!", 0.74, 0.74, 0);
+            } else {
+                draw_set_color(make_color_rgb(65, 72, 86));
+                draw_rectangle(_mech_x - 66, _plat_y - 18, _mech_x + 66, _plat_y, false);
+                draw_set_color(make_color_rgb(255, 180, 50));
+                draw_rectangle(_mech_x - 66, _plat_y - 18, _mech_x + 66, _plat_y, true);
+                draw_line_width(_mech_x - 64, _plat_y - 2, _mech_x + 64, _plat_y - 2, 2);
+                draw_text_transformed(_mech_x - 56, _plat_y - 15, "650T HYDRAULIC PRESS", 0.72, 0.72, 0);
             }
             draw_set_alpha(1.0);
         }
@@ -15583,7 +15609,8 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
         if (sprite_exists(_draw_ms_spr)) {
             var _m_off_x = (_ts.mech_fire_timer > 8) ? -7 : ((_ts.hit_flash > 4) ? -5 : 0);
             var _m_img = floor(_ts.timer * 0.22) mod max(1, sprite_get_number(_draw_ms_spr));
-            var _ts_draw_st = (_ts.stage == 1) ? "boost" : ((_ts.hit_flash > 0) ? "hit_kinetic" : ((_ts.mech_fire_timer > 0) ? "fire" : "idle"));
+            var _ts_guard_draw = (_ts.stage == 2 && _ts.timer >= 30 && _ts.timer <= 72);
+            var _ts_draw_st = (_ts.stage == 1) ? "boost" : ((_ts.hit_flash > 0) ? "hit_kinetic" : (_ts_guard_draw ? "guard" : ((_ts.mech_fire_timer > 0) ? "fire" : "idle")));
             var _ts_ov = scr_resolve_equipped_weapon_overlays(_ts, _ts_draw_st);
             var _ts_cos = dcos(_draw_ms_ang);
             var _ts_sin = dsin(_draw_ms_ang);
@@ -15649,11 +15676,21 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_color(c_white);
             draw_ellipse(_mech_x + 48, _mech_y - 82, _mech_x + 76, _mech_y - 70, false);
         }
+        var _np_txt = string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "]";
+        var _np_sc = min(0.72, 240 / max(1, string_width(_np_txt)));
+        var _np_x = clamp(_mech_x - 68, _vx + 14, _vx + _vw - 246);
+        var _np_y = min(_mech_y + 4, _vy + _vh - 54);
         draw_set_color(make_color_rgb(120, 245, 255));
-        draw_text_transformed(_mech_x - 68, _mech_y + 4, string(_ts.mech_name) + " [" + string(_ts.mech_grade) + "]", 0.68, 0.68, 0);
-        scr_draw_pmc_emblem(_vx + 14, _vy + _vh - 34, 24, _ts_pmc_col, _ts_pmc_name);
+        draw_text_transformed(_np_x, _np_y, _np_txt, _np_sc, _np_sc, 0);
+        var _des_txt = "DESIGNER: " + _ts_pmc_name + " PMC";
+        var _des_w = min(310, 44 + ceil(string_width(_des_txt) * 0.72) + 12);
+        draw_set_color(make_color_rgb(10, 16, 26));
+        draw_rectangle(_vx + 8, _vy + _vh - 36, _vx + _des_w, _vy + _vh - 6, false);
         draw_set_color(_ts_pmc_col);
-        draw_text_transformed(_vx + 44, _vy + _vh - 28, "DESIGNER: " + _ts_pmc_name + " PMC", 0.72, 0.72, 0);
+        draw_rectangle(_vx + 8, _vy + _vh - 36, _vx + _des_w, _vy + _vh - 6, true);
+        scr_draw_pmc_emblem(_vx + 14, _vy + _vh - 33, 24, _ts_pmc_col, _ts_pmc_name);
+        draw_set_color(_ts_pmc_col);
+        draw_text_transformed(_vx + 44, _vy + _vh - 28, _des_txt, 0.72, 0.72, 0);
 
         // Stage 0 Top-Right Live Deflection Telemetry Box (with Shell Deflection Angle Readout)
         if (_ts.stage == 0) {
@@ -15719,34 +15756,37 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             }
         }
 
-        // Stage 2: Live Durability, Thermal & Scrolling Reactor Oscilloscope on Right
+        // Stage 2: Live Hydraulic Crusher & Thermal-Cryo Stress Telemetry on Right
         if (_ts.stage == 2) {
             var _gx0 = _tx0 + 518;
             var _gy0 = _ty0 + 132;
+            var _ts_shat_ui = (variable_struct_get(_ts, "crusher_shattered") == true);
+            var _thm_c_ui = variable_struct_get(_ts, "thermal_cycle_temp") ?? 25;
             draw_set_color(make_color_rgb(12, 20, 32));
             draw_rectangle(_gx0, _gy0, _gx0 + 390, _gy0 + 216, false);
             draw_set_color(make_color_rgb(70, 175, 225));
             draw_rectangle(_gx0, _gy0, _gx0 + 390, _gy0 + 216, true);
             draw_set_color(make_color_rgb(255, 220, 85));
-            draw_text_transformed(_gx0 + 14, _gy0 + 10, "LIVE STRUCTURAL & REACTOR TELEMETRY:", 0.76, 0.76, 0);
+            draw_text_transformed(_gx0 + 14, _gy0 + 10, "HYDRAULIC CRUSHER & CRYO-THERMAL TELEMETRY:", 0.74, 0.74, 0);
 
             var _int_pct = clamp(_ts.score_durab, 40, 100);
-            draw_set_color(c_lime);
-            draw_text_transformed(_gx0 + 14, _gy0 + 36, "HULL INTEGRITY UNDER BARRAGE: " + string(_int_pct) + "%", 0.72, 0.72, 0);
+            draw_set_color(_ts_shat_ui ? make_color_rgb(255, 225, 85) : c_lime);
+            draw_text_transformed(_gx0 + 14, _gy0 + 36, _ts_shat_ui ? ("CRUSHER PISTON SHATTERED! INTEGRITY: " + string(_int_pct) + "%") : ("650T HYDRAULIC LOAD INTEGRITY: " + string(_int_pct) + "%"), 0.72, 0.72, 0);
             draw_set_color(make_color_rgb(24, 34, 48));
             draw_rectangle(_gx0 + 14, _gy0 + 54, _gx0 + 374, _gy0 + 70, false);
-            draw_set_color(c_lime);
+            draw_set_color(_ts_shat_ui ? make_color_rgb(255, 215, 70) : c_lime);
             draw_rectangle(_gx0 + 16, _gy0 + 56, _gx0 + 16 + floor(356 * (_int_pct / 100.0)), _gy0 + 68, false);
 
-            var _thm_pct = clamp(24 + floor(sin(_ts.timer * 0.14) * 7) + floor(_prog * 18), 10, 95);
-            draw_set_color(make_color_rgb(90, 225, 255));
-            draw_text_transformed(_gx0 + 14, _gy0 + 82, "REACTOR THERMAL LOAD: " + string(_thm_pct) + "% (NOMINAL)", 0.72, 0.72, 0);
+            var _thm_pct = clamp(floor(((_thm_c_ui + 200) / 1050.0) * 100.0), 8, 95);
+            var _thm_lbl_mode = (_thm_c_ui < 0) ? "CRYO SHOCK" : ((_thm_c_ui > 250) ? "SUPERHEAT" : "AMBIENT");
+            draw_set_color((_thm_c_ui < 0) ? make_color_rgb(110, 240, 255) : make_color_rgb(255, 175, 75));
+            draw_text_transformed(_gx0 + 14, _gy0 + 82, "THERMAL-CRYO CYCLE: " + string(_thm_c_ui) + " C (" + _thm_lbl_mode + ")", 0.72, 0.72, 0);
             draw_set_color(make_color_rgb(24, 34, 48));
             draw_rectangle(_gx0 + 14, _gy0 + 100, _gx0 + 374, _gy0 + 116, false);
-            draw_set_color(make_color_rgb(70, 210, 255));
+            draw_set_color((_thm_c_ui < 0) ? make_color_rgb(90, 235, 255) : make_color_rgb(255, 145, 55));
             draw_rectangle(_gx0 + 16, _gy0 + 102, _gx0 + 16 + floor(356 * (_thm_pct / 100.0)), _gy0 + 114, false);
 
-            // Live Scrolling Reactor Oscilloscope Waveform
+            // Live Scrolling Structural Stress Oscilloscope Waveform
             var _ox0 = _gx0 + 14; var _oy0 = _gy0 + 128; var _ow = 360; var _oh = 54;
             draw_set_color(make_color_rgb(8, 16, 22));
             draw_rectangle(_ox0, _oy0, _ox0 + _ow, _oy0 + _oh, false);
@@ -15761,8 +15801,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 draw_line_width(_prev_wx, _prev_wy, _ox0 + _wx, _wy, 2);
                 _prev_wx = _ox0 + _wx; _prev_wy = _wy;
             }
+            var _dur_sum_txt = "ALLOY: " + string(_ts.alloy_name) + " | HULL: " + string(_ts.final_hull) + " HP";
             draw_set_color(make_color_rgb(200, 235, 250));
-            draw_text_transformed(_gx0 + 14, _gy0 + 190, "ALLOY: " + string(_ts.alloy_name) + " | HULL: " + string(_ts.final_hull) + " HP", 0.68, 0.68, 0);
+            draw_text_transformed(_gx0 + 14, _gy0 + 190, _dur_sum_txt, min(0.72, 360 / max(1, string_width(_dur_sum_txt))), 0.72, 0);
         }
 
         // Draw Expanding Shockwave / Sonic Boom Rings
