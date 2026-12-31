@@ -1467,6 +1467,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_chronos_entry_flight",
+        "path": "sprites/spr_ms_chronos_entry_flight/spr_ms_chronos_entry_flight.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_chronos_fire",
         "path": "sprites/spr_ms_chronos_fire/spr_ms_chronos_fire.yy"
       }
@@ -1583,6 +1589,12 @@
       "id": {
         "name": "spr_ms_hyena_back_idle",
         "path": "sprites/spr_ms_hyena_back_idle/spr_ms_hyena_back_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_hyena_entry_charge",
+        "path": "sprites/spr_ms_hyena_entry_charge/spr_ms_hyena_entry_charge.yy"
       }
     },
     {
@@ -1859,6 +1871,12 @@
       "id": {
         "name": "spr_ms_kamaitachi_boost",
         "path": "sprites/spr_ms_kamaitachi_boost/spr_ms_kamaitachi_boost.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_kamaitachi_entry_flight",
+        "path": "sprites/spr_ms_kamaitachi_entry_flight/spr_ms_kamaitachi_entry_flight.yy"
       }
     },
     {
