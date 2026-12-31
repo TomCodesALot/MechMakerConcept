@@ -345,6 +345,42 @@
   "resources": [
     {
       "id": {
+        "name": "bgm_combat_engage",
+        "path": "sounds/bgm_combat_engage/bgm_combat_engage.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "bgm_defeat_somber",
+        "path": "sounds/bgm_defeat_somber/bgm_defeat_somber.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "bgm_hq_ambience",
+        "path": "sounds/bgm_hq_ambience/bgm_hq_ambience.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "bgm_nemesis_incursion",
+        "path": "sounds/bgm_nemesis_incursion/bgm_nemesis_incursion.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "bgm_prototyping_bay",
+        "path": "sounds/bgm_prototyping_bay/bgm_prototyping_bay.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "bgm_victory_fanfare",
+        "path": "sounds/bgm_victory_fanfare/bgm_victory_fanfare.yy"
+      }
+    },
+    {
+      "id": {
         "name": "obj_AudioManager",
         "path": "objects/obj_AudioManager/obj_AudioManager.yy"
       }
@@ -509,42 +545,6 @@
       "id": {
         "name": "scr_vn_engine",
         "path": "scripts/scr_vn_engine/scr_vn_engine.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "bgm_combat_engage",
-        "path": "sounds/bgm_combat_engage/bgm_combat_engage.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "bgm_defeat_somber",
-        "path": "sounds/bgm_defeat_somber/bgm_defeat_somber.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "bgm_hq_ambience",
-        "path": "sounds/bgm_hq_ambience/bgm_hq_ambience.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "bgm_nemesis_incursion",
-        "path": "sounds/bgm_nemesis_incursion/bgm_nemesis_incursion.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "bgm_prototyping_bay",
-        "path": "sounds/bgm_prototyping_bay/bgm_prototyping_bay.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "bgm_victory_fanfare",
-        "path": "sounds/bgm_victory_fanfare/bgm_victory_fanfare.yy"
       }
     },
     {
@@ -1359,6 +1359,198 @@
     },
     {
       "id": {
+        "name": "spr_ms_aegis_aero",
+        "path": "sprites/spr_ms_aegis_aero/spr_ms_aegis_aero.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_bastion",
+        "path": "sprites/spr_ms_aegis_bastion/spr_ms_aegis_bastion.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_breacher",
+        "path": "sprites/spr_ms_aegis_breacher/spr_ms_aegis_breacher.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_cannon",
+        "path": "sprites/spr_ms_aegis_cannon/spr_ms_aegis_cannon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_commander",
+        "path": "sprites/spr_ms_aegis_commander/spr_ms_aegis_commander.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_era5_hephaestus_prime",
+        "path": "sprites/spr_ms_aegis_era5_hephaestus_prime/spr_ms_aegis_era5_hephaestus_prime.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_era5_nova_obliterator",
+        "path": "sprites/spr_ms_aegis_era5_nova_obliterator/spr_ms_aegis_era5_nova_obliterator.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_era5_singularity",
+        "path": "sprites/spr_ms_aegis_era5_singularity/spr_ms_aegis_era5_singularity.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_era5_tachyon_mirage",
+        "path": "sprites/spr_ms_aegis_era5_tachyon_mirage/spr_ms_aegis_era5_tachyon_mirage.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_ghost",
+        "path": "sprites/spr_ms_aegis_ghost/spr_ms_aegis_ghost.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_juggernaut",
+        "path": "sprites/spr_ms_aegis_juggernaut/spr_ms_aegis_juggernaut.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk1_trench_sweeper",
+        "path": "sprites/spr_ms_aegis_mk1_trench_sweeper/spr_ms_aegis_mk1_trench_sweeper.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk2_assault",
+        "path": "sprites/spr_ms_aegis_mk2_assault/spr_ms_aegis_mk2_assault.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk2_heavy_cannon",
+        "path": "sprites/spr_ms_aegis_mk2_heavy_cannon/spr_ms_aegis_mk2_heavy_cannon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk2_interceptor",
+        "path": "sprites/spr_ms_aegis_mk2_interceptor/spr_ms_aegis_mk2_interceptor.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk2_officer",
+        "path": "sprites/spr_ms_aegis_mk2_officer/spr_ms_aegis_mk2_officer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk2_riot_enforcer",
+        "path": "sprites/spr_ms_aegis_mk2_riot_enforcer/spr_ms_aegis_mk2_riot_enforcer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk3_heavy_refit",
+        "path": "sprites/spr_ms_aegis_mk3_heavy_refit/spr_ms_aegis_mk3_heavy_refit.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk3_high_mobility",
+        "path": "sprites/spr_ms_aegis_mk3_high_mobility/spr_ms_aegis_mk3_high_mobility.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk3_siege_battery",
+        "path": "sprites/spr_ms_aegis_mk3_siege_battery/spr_ms_aegis_mk3_siege_battery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk3_storm_breacher",
+        "path": "sprites/spr_ms_aegis_mk3_storm_breacher/spr_ms_aegis_mk3_storm_breacher.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk3_tactical_ace",
+        "path": "sprites/spr_ms_aegis_mk3_tactical_ace/spr_ms_aegis_mk3_tactical_ace.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk4_hyper_siege",
+        "path": "sprites/spr_ms_aegis_mk4_hyper_siege/spr_ms_aegis_mk4_hyper_siege.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk4_phantom_aero",
+        "path": "sprites/spr_ms_aegis_mk4_phantom_aero/spr_ms_aegis_mk4_phantom_aero.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk4_scatter_lord",
+        "path": "sprites/spr_ms_aegis_mk4_scatter_lord/spr_ms_aegis_mk4_scatter_lord.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk4_sovereign",
+        "path": "sprites/spr_ms_aegis_mk4_sovereign/spr_ms_aegis_mk4_sovereign.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_mk4_spec_ops",
+        "path": "sprites/spr_ms_aegis_mk4_spec_ops/spr_ms_aegis_mk4_spec_ops.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_orbital",
+        "path": "sprites/spr_ms_aegis_orbital/spr_ms_aegis_orbital.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_recon",
+        "path": "sprites/spr_ms_aegis_recon/spr_ms_aegis_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_sniper",
+        "path": "sprites/spr_ms_aegis_sniper/spr_ms_aegis_sniper.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_striker",
+        "path": "sprites/spr_ms_aegis_striker/spr_ms_aegis_striker.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aegis_volt",
+        "path": "sprites/spr_ms_aegis_volt/spr_ms_aegis_volt.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_aether_attack_ace",
         "path": "sprites/spr_ms_aether_attack_ace/spr_ms_aether_attack_ace.yy"
       }
@@ -1593,14 +1785,14 @@
     },
     {
       "id": {
-        "name": "spr_ms_centurion_idle_damaged",
-        "path": "sprites/spr_ms_centurion_idle_damaged/spr_ms_centurion_idle_damaged.yy"
+        "name": "spr_ms_centurion_idle",
+        "path": "sprites/spr_ms_centurion_idle/spr_ms_centurion_idle.yy"
       }
     },
     {
       "id": {
-        "name": "spr_ms_centurion_idle",
-        "path": "sprites/spr_ms_centurion_idle/spr_ms_centurion_idle.yy"
+        "name": "spr_ms_centurion_idle_damaged",
+        "path": "sprites/spr_ms_centurion_idle_damaged/spr_ms_centurion_idle_damaged.yy"
       }
     },
     {
@@ -1637,6 +1829,30 @@
       "id": {
         "name": "spr_ms_chronos_idle",
         "path": "sprites/spr_ms_chronos_idle/spr_ms_chronos_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_era5_titan_singularity",
+        "path": "sprites/spr_ms_colossus_era5_titan_singularity/spr_ms_colossus_era5_titan_singularity.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk1_ripper_claw",
+        "path": "sprites/spr_ms_colossus_mk1_ripper_claw/spr_ms_colossus_mk1_ripper_claw.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk2_beam_lancer",
+        "path": "sprites/spr_ms_colossus_mk2_beam_lancer/spr_ms_colossus_mk2_beam_lancer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk3_heavy_refit",
+        "path": "sprites/spr_ms_colossus_mk3_heavy_refit/spr_ms_colossus_mk3_heavy_refit.yy"
       }
     },
     {
@@ -1719,14 +1935,14 @@
     },
     {
       "id": {
-        "name": "spr_ms_hephaestus_avatar_back_idle",
-        "path": "sprites/spr_ms_hephaestus_avatar_back_idle/spr_ms_hephaestus_avatar_back_idle.yy"
+        "name": "spr_ms_hephaestus_avatar",
+        "path": "sprites/spr_ms_hephaestus_avatar/spr_ms_hephaestus_avatar.yy"
       }
     },
     {
       "id": {
-        "name": "spr_ms_hephaestus_avatar",
-        "path": "sprites/spr_ms_hephaestus_avatar/spr_ms_hephaestus_avatar.yy"
+        "name": "spr_ms_hephaestus_avatar_back_idle",
+        "path": "sprites/spr_ms_hephaestus_avatar_back_idle/spr_ms_hephaestus_avatar_back_idle.yy"
       }
     },
     {
@@ -1827,14 +2043,14 @@
     },
     {
       "id": {
-        "name": "spr_ms_ironclad_crippled_idle",
-        "path": "sprites/spr_ms_ironclad_crippled_idle/spr_ms_ironclad_crippled_idle.yy"
+        "name": "spr_ms_ironclad_crippled",
+        "path": "sprites/spr_ms_ironclad_crippled/spr_ms_ironclad_crippled.yy"
       }
     },
     {
       "id": {
-        "name": "spr_ms_ironclad_crippled",
-        "path": "sprites/spr_ms_ironclad_crippled/spr_ms_ironclad_crippled.yy"
+        "name": "spr_ms_ironclad_crippled_idle",
+        "path": "sprites/spr_ms_ironclad_crippled_idle/spr_ms_ironclad_crippled_idle.yy"
       }
     },
     {
@@ -1959,6 +2175,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_ironclad_idle",
+        "path": "sprites/spr_ms_ironclad_idle/spr_ms_ironclad_idle.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_ironclad_idle_critical",
         "path": "sprites/spr_ms_ironclad_idle_critical/spr_ms_ironclad_idle_critical.yy"
       }
@@ -1967,12 +2189,6 @@
       "id": {
         "name": "spr_ms_ironclad_idle_damaged",
         "path": "sprites/spr_ms_ironclad_idle_damaged/spr_ms_ironclad_idle_damaged.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "spr_ms_ironclad_idle",
-        "path": "sprites/spr_ms_ironclad_idle/spr_ms_ironclad_idle.yy"
       }
     },
     {
@@ -2217,6 +2433,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_pmc_aegis_visor",
+        "path": "sprites/spr_ms_pmc_aegis_visor/spr_ms_pmc_aegis_visor.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_pmc_aegis_visor_attack_ace",
         "path": "sprites/spr_ms_pmc_aegis_visor_attack_ace/spr_ms_pmc_aegis_visor_attack_ace.yy"
       }
@@ -2271,20 +2493,20 @@
     },
     {
       "id": {
-        "name": "spr_ms_pmc_aegis_visor_hit_kinetic",
-        "path": "sprites/spr_ms_pmc_aegis_visor_hit_kinetic/spr_ms_pmc_aegis_visor_hit_kinetic.yy"
-      }
-    },
-    {
-      "id": {
         "name": "spr_ms_pmc_aegis_visor_hit",
         "path": "sprites/spr_ms_pmc_aegis_visor_hit/spr_ms_pmc_aegis_visor_hit.yy"
       }
     },
     {
       "id": {
-        "name": "spr_ms_pmc_aegis_visor",
-        "path": "sprites/spr_ms_pmc_aegis_visor/spr_ms_pmc_aegis_visor.yy"
+        "name": "spr_ms_pmc_aegis_visor_hit_kinetic",
+        "path": "sprites/spr_ms_pmc_aegis_visor_hit_kinetic/spr_ms_pmc_aegis_visor_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_colossus_forge",
+        "path": "sprites/spr_ms_pmc_colossus_forge/spr_ms_pmc_colossus_forge.yy"
       }
     },
     {
@@ -2343,20 +2565,20 @@
     },
     {
       "id": {
-        "name": "spr_ms_pmc_colossus_forge_hit_kinetic",
-        "path": "sprites/spr_ms_pmc_colossus_forge_hit_kinetic/spr_ms_pmc_colossus_forge_hit_kinetic.yy"
-      }
-    },
-    {
-      "id": {
         "name": "spr_ms_pmc_colossus_forge_hit",
         "path": "sprites/spr_ms_pmc_colossus_forge_hit/spr_ms_pmc_colossus_forge_hit.yy"
       }
     },
     {
       "id": {
-        "name": "spr_ms_pmc_colossus_forge",
-        "path": "sprites/spr_ms_pmc_colossus_forge/spr_ms_pmc_colossus_forge.yy"
+        "name": "spr_ms_pmc_colossus_forge_hit_kinetic",
+        "path": "sprites/spr_ms_pmc_colossus_forge_hit_kinetic/spr_ms_pmc_colossus_forge_hit_kinetic.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_pmc_stratos_vector",
+        "path": "sprites/spr_ms_pmc_stratos_vector/spr_ms_pmc_stratos_vector.yy"
       }
     },
     {
@@ -2415,20 +2637,14 @@
     },
     {
       "id": {
-        "name": "spr_ms_pmc_stratos_vector_hit_kinetic",
-        "path": "sprites/spr_ms_pmc_stratos_vector_hit_kinetic/spr_ms_pmc_stratos_vector_hit_kinetic.yy"
-      }
-    },
-    {
-      "id": {
         "name": "spr_ms_pmc_stratos_vector_hit",
         "path": "sprites/spr_ms_pmc_stratos_vector_hit/spr_ms_pmc_stratos_vector_hit.yy"
       }
     },
     {
       "id": {
-        "name": "spr_ms_pmc_stratos_vector",
-        "path": "sprites/spr_ms_pmc_stratos_vector/spr_ms_pmc_stratos_vector.yy"
+        "name": "spr_ms_pmc_stratos_vector_hit_kinetic",
+        "path": "sprites/spr_ms_pmc_stratos_vector_hit_kinetic/spr_ms_pmc_stratos_vector_hit_kinetic.yy"
       }
     },
     {
@@ -2565,6 +2781,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_titan_proto",
+        "path": "sprites/spr_ms_titan_proto/spr_ms_titan_proto.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_titan_proto_attack_melee",
         "path": "sprites/spr_ms_titan_proto_attack_melee/spr_ms_titan_proto_attack_melee.yy"
       }
@@ -2585,12 +2807,6 @@
       "id": {
         "name": "spr_ms_titan_proto_hit_kinetic",
         "path": "sprites/spr_ms_titan_proto_hit_kinetic/spr_ms_titan_proto_hit_kinetic.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "spr_ms_titan_proto",
-        "path": "sprites/spr_ms_titan_proto/spr_ms_titan_proto.yy"
       }
     },
     {
