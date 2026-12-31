@@ -434,7 +434,9 @@ clash_prompt = {
     stance: "VOLLEY"
 };
 
-auto_counter_enabled = false;
+auto_counter_enabled = true;
+weapon_override_mode = "AUTO"; // "AUTO" | "RANGED" | "MELEE" | "SPECIAL"
+move_undo_batch_counter = 0;
 weapon_picker_hover = -1;
 battle_forecast = {
     active: false,
@@ -1983,53 +1985,33 @@ enrich_srw_weapon_metadata = function(_wpn, _u = undefined) {
     var _pt = string_upper(string(_wpn[$ "proj_type"] ?? ""));
     var _wt = string_upper(string(_wpn[$ "type"] ?? (_wpn[$ "dmg_type"] ?? "")));
     var _rmax = _wpn[$ "range_max"] ?? 1;
-    // Authentic SRW 1-Action Power Fantasy Scaling: weapons were originally balanced for 3-4 AP shots/turn;
-    // under 1 Move + 1 Action, scale player MS weapons 2.2x (1-2 hit grunt kills) and hostile weapons 1.45x once.
+    // Hybrid AP-Tactics Scaling (A-148): tune standard weapon damage (~1.50x player / ~1.25x hostile)
+    // for snappy multi-attack AP turns; exempt Limit-Break / Full-Burst specials (will_req >= 110).
     if (!variable_struct_exists(_wpn, "srw_dmg_scaled") || !_wpn.srw_dmg_scaled) {
-        var _is_allied_u = (is_struct(_u) && (string(_u[$ "team"] ?? "") == "ALLIED"));
-        var _srw_mult = _is_allied_u ? 2.20 : 1.45;
-        _wpn.damage = max(25, floor((_wpn[$ "damage"] ?? 100) * _srw_mult));
+        if ((_wpn[$ "will_req"] ?? 0) < 110) {
+            var _is_allied_u = (is_struct(_u) && (string(_u[$ "team"] ?? "") == "ALLIED"));
+            var _srw_mult = _is_allied_u ? 1.50 : 1.25;
+            _wpn.damage = max(25, floor((_wpn[$ "damage"] ?? 100) * _srw_mult));
+        }
         _wpn.srw_dmg_scaled = true;
     }
     var _dmg = _wpn[$ "damage"] ?? 100;
     var _is_melee = (_pt == "MELEE" || _wt == "MELEE" || string_pos("MELEE", _wt) > 0 || (_rmax <= 1 && string_pos("SABER", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("CLAW", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("KATANA", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("MACE", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("AXE", _nm + " " + _sn) > 0) || (_rmax <= 1 && string_pos("GLADIUS", _nm + " " + _sn) > 0));
     var _is_energy = (_wt == "ENERGY" || _wt == "BEAM" || _wt == "PLASMA" || string_pos("BEAM", _pt + " " + _nm) > 0 || string_pos("PLASMA", _pt + " " + _nm) > 0 || string_pos("LASER", _pt + " " + _nm) > 0 || string_pos("TACHYON", _pt + " " + _nm) > 0 || string_pos("RAILGUN", _pt + " " + _nm) > 0 || string_pos("Q-PULSE", _sn) > 0);
-    var _is_heavy_non_p = (string_pos("RAILGUN", _pt + " " + _nm) > 0 || string_pos("SIEGE", _nm + " " + _sn) > 0 || string_pos("SNIPER", _nm + " " + _sn) > 0 || string_pos("ARTILLERY", _nm + " " + _sn) > 0 || string_pos("HOWITZER", _nm + " " + _sn) > 0 || string_pos("TORPEDO", _nm + " " + _sn) > 0 || string_pos("ANNIHILATOR", _nm) > 0 || string_pos("TACHYON", _pt + " " + _nm) > 0 || string_pos("MISSILE", _pt + " " + _nm) > 0 || string_pos("ROCKET", _nm + " " + _sn) > 0 || _rmax >= 5);
-    var _is_light_p = (_is_melee || _pt == "ROTARY_VULCAN" || string_pos("CARBINE", _nm + " " + _sn) > 0 || string_pos("VULCAN", _nm + " " + _sn) > 0 || string_pos("MACHINE GUN", _nm) > 0 || string_pos("MG", _sn) > 0 || string_pos("FLAK", _nm + " " + _sn) > 0 || string_pos("AUTOCANNON", _nm + " " + _sn) > 0 || string_pos("ASSAULT RIFLE", _nm) > 0 || string_pos("PULSE LASER", _nm) > 0 || string_pos("TWIN 25", _sn) > 0 || _rmax <= 4);
+    var _is_special_wpn = ((_wpn[$ "will_req"] ?? 0) >= 110 || string_pos("LIMIT", _nm) > 0 || string_pos("FULL BURST", _nm) > 0 || string_pos("OVERDRIVE", _nm) > 0);
 
-    if (!variable_struct_exists(_wpn, "post_move")) {
-        if (_is_melee) _wpn.post_move = true;
-        else if (string_pos("CARBINE", _nm + " " + _sn) > 0 || _pt == "ROTARY_VULCAN" || string_pos("VULCAN", _nm + " " + _sn) > 0) _wpn.post_move = true;
-        else if (_is_heavy_non_p) _wpn.post_move = false;
-        else _wpn.post_move = _is_light_p;
-    }
-    if (!variable_struct_exists(_wpn, "en_cost")) {
-        if (_is_melee && _rmax <= 1 && _dmg < 260) {
-            _wpn.en_cost = 0;
-        } else if (_is_energy) {
-            _wpn.en_cost = clamp(12 + floor(_dmg / 14), 12, 45);
-        } else {
-            _wpn.en_cost = 0;
+    // Hybrid AP-Tactics: all weapons are post-move capable; no per-weapon Ammo depletion;
+    // EN/Will reserved strictly for Special / Finisher attacks.
+    _wpn.post_move = true;
+    if (_is_special_wpn) {
+        if (!variable_struct_exists(_wpn, "en_cost") || _wpn.en_cost <= 0) {
+            _wpn.en_cost = clamp(25 + floor(_dmg / 20), 25, 45);
         }
+    } else {
+        _wpn.en_cost = 0;
     }
-    if (!variable_struct_exists(_wpn, "max_ammo")) {
-        if (_is_melee || (_wpn.en_cost > 0)) {
-            _wpn.max_ammo = 0;
-            _wpn.ammo = 0;
-        } else if (string_pos("MISSILE", _pt + " " + _nm) > 0 || string_pos("ROCKET", _nm + " " + _sn) > 0 || string_pos("TORPEDO", _nm + " " + _sn) > 0 || string_pos("NANITE", _nm) > 0) {
-            _wpn.max_ammo = 4;
-            _wpn.ammo = 4;
-        } else if (_pt == "ROTARY_VULCAN" || string_pos("VULCAN", _nm + " " + _sn) > 0 || string_pos("MG", _sn) > 0 || string_pos("MACHINE GUN", _nm) > 0 || string_pos("FLAK", _nm + " " + _sn) > 0) {
-            _wpn.max_ammo = 10;
-            _wpn.ammo = 10;
-        } else {
-            _wpn.max_ammo = 6;
-            _wpn.ammo = 6;
-        }
-    }
-    if (!variable_struct_exists(_wpn, "ammo")) {
-        _wpn.ammo = _wpn.max_ammo;
-    }
+    _wpn.max_ammo = 0;
+    _wpn.ammo = 0;
     if (!variable_struct_exists(_wpn, "will_req")) {
         _wpn.will_req = 0;
     }
@@ -2042,7 +2024,7 @@ enrich_srw_weapon_metadata = function(_wpn, _u = undefined) {
             _wpn.crit_bonus = 0;
         }
     }
-    if (!variable_struct_exists(_wpn, "ap_cost")) _wpn.ap_cost = 2;
+    _wpn.ap_cost = _is_melee ? 2 : 3;
     if (!variable_struct_exists(_wpn, "heat_cost")) _wpn.heat_cost = 0;
     return _wpn;
 };
@@ -2064,6 +2046,12 @@ ensure_srw_unit_fields = function(_u) {
     if (!is_struct(_u)) return _u;
     if (!variable_struct_exists(_u, "has_moved")) _u.has_moved = false;
     if (!variable_struct_exists(_u, "has_acted")) _u.has_acted = false;
+    if (!variable_struct_exists(_u, "has_attacked_this_turn")) _u.has_attacked_this_turn = false;
+    if (!variable_struct_exists(_u, "move_undo_c")) _u.move_undo_c = -1;
+    if (!variable_struct_exists(_u, "move_undo_r")) _u.move_undo_r = -1;
+    if (!variable_struct_exists(_u, "move_undo_ap")) _u.move_undo_ap = 0;
+    if (!variable_struct_exists(_u, "move_undo_accel")) _u.move_undo_accel = false;
+    if (!variable_struct_exists(_u, "move_undo_batch")) _u.move_undo_batch = 0;
     if (!variable_struct_exists(_u, "turn1_bonus_move")) {
         _u.turn1_bonus_move = _u[$ "turn1_bonus_ap"] ?? 0;
     }
@@ -2167,15 +2155,16 @@ ensure_srw_unit_fields = function(_u) {
     if (!_has_finisher && (_u[$ "team"] ?? "") == "ALLIED" && !_is_veh) {
         var _is_high_mob = (_mv_t == "aero" || _mv_t == "hover" || string_pos("stratos", _mt_l) > 0 || string_pos("aether", _mt_l) > 0 || string_pos("muramasa", _mt_l) > 0 || string_pos("cassian", _mt_l) > 0 || string_pos("takahashi", _mt_l) > 0);
         var _fin_wpn = _is_high_mob
-            ? { name: "Limit-Break Overdrive", short_name: "LIMIT BREAK", proj_type: "BEAM_PULSE", type: "ENERGY", dmg_type: "ENERGY", anim_state: "fire_beam", damage: 295, range_min: 1, range_max: 3, post_move: true, en_cost: 35, max_ammo: 0, ammo: 0, will_req: 120, crit_bonus: 15, desc: "High-Will SRW finisher overdrive burst." }
-            : { name: "Full-Burst Assault", short_name: "FULL BURST", proj_type: "KINETIC_CANNON", type: "KINETIC", dmg_type: "KINETIC", anim_state: "fire_rifle", damage: 275, range_min: 1, range_max: 3, post_move: true, en_cost: 25, max_ammo: 0, ammo: 0, will_req: 110, crit_bonus: 10, desc: "110+ Will synchronized full-arsenal finisher." };
+            ? { name: "Limit-Break Overdrive", short_name: "LIMIT BREAK", proj_type: "BEAM_PULSE", type: "ENERGY", dmg_type: "ENERGY", anim_state: "fire_beam", damage: 295, range_min: 1, range_max: 3, post_move: true, ap_cost: 3, en_cost: 35, max_ammo: 0, ammo: 0, will_req: 120, crit_bonus: 15, srw_dmg_scaled: true, desc: "High-Will SRW finisher overdrive burst." }
+            : { name: "Full-Burst Assault", short_name: "FULL BURST", proj_type: "KINETIC_CANNON", type: "KINETIC", dmg_type: "KINETIC", anim_state: "fire_rifle", damage: 275, range_min: 1, range_max: 3, post_move: true, ap_cost: 3, en_cost: 25, max_ammo: 0, ammo: 0, will_req: 110, crit_bonus: 10, srw_dmg_scaled: true, desc: "110+ Will synchronized full-arsenal finisher." };
         enrich_srw_weapon_metadata(_fin_wpn, _u);
         array_push(_u.weapons, _fin_wpn);
     }
 
-    // Passive compatibility defaults (no heat lockouts)
-    if (!variable_struct_exists(_u, "max_ap")) _u.max_ap = 6;
+    // Hybrid AP-Tactics Pool (minimum 6 AP so units can Move + Shoot or Double-Attack)
+    _u.max_ap = max(6, _u[$ "max_ap"] ?? 6);
     if (!variable_struct_exists(_u, "current_ap")) _u.current_ap = _u.max_ap;
+    _u.current_ap = clamp(_u.current_ap, 0, max(_u.max_ap, _u.current_ap));
     _u.current_heat = 0;
     if (!variable_struct_exists(_u, "max_heat")) _u.max_heat = 100;
     return _u;
@@ -2184,11 +2173,11 @@ ensure_srw_unit_fields = function(_u) {
 can_unit_use_weapon = function(_u, _w, _dist = -1, _target = undefined, _is_counter = false) {
     if (!is_struct(_u) || (_u[$ "is_destroyed"] ?? false)) return { ok: false, reason: "DESTROYED" };
     if (!is_struct(_w)) return { ok: false, reason: "NO WEAPON" };
-    if (!_is_counter && (_u[$ "has_acted"] ?? false)) return { ok: false, reason: "ACTED" };
-    if (!_is_counter && (_u[$ "has_moved"] ?? false) && !(_w[$ "post_move"] ?? true)) return { ok: false, reason: "NO [P]" };
+    if (!_is_counter && (_u[$ "braced"] ?? false)) return { ok: false, reason: "BRACED" };
+    var _ap_req = _w[$ "ap_cost"] ?? 2;
+    if (!_is_counter && (_u[$ "current_ap"] ?? 0) < _ap_req) return { ok: false, reason: "LOW AP (" + string(_ap_req) + ")" };
     var _en_req = _w[$ "en_cost"] ?? 0;
     if ((_u[$ "en"] ?? 0) < _en_req) return { ok: false, reason: "LOW EN" };
-    if ((_w[$ "max_ammo"] ?? 0) > 0 && (_w[$ "ammo"] ?? 0) <= 0) return { ok: false, reason: "NO AMMO" };
     var _w_req = _w[$ "will_req"] ?? 0;
     if ((_u[$ "will"] ?? 100) < _w_req) return { ok: false, reason: "WILL < " + string(_w_req) };
     if (is_struct(_target)) {
@@ -2206,15 +2195,104 @@ can_unit_use_weapon = function(_u, _w, _dist = -1, _target = undefined, _is_coun
     return { ok: true, reason: "READY" };
 };
 
-consume_unit_weapon_resources = function(_u, _w) {
+consume_unit_weapon_resources = function(_u, _w, _is_counter = false) {
     if (!is_struct(_u) || !is_struct(_w)) return;
     var _en_cost = _w[$ "en_cost"] ?? 0;
     if (_en_cost > 0) {
         _u.en = max(0, (_u[$ "en"] ?? 0) - _en_cost);
     }
-    if ((_w[$ "max_ammo"] ?? 0) > 0) {
-        _w.ammo = max(0, (_w[$ "ammo"] ?? 0) - 1);
+    if (!_is_counter) {
+        var _ap_cost = _w[$ "ap_cost"] ?? 2;
+        _u.current_ap = max(0, (_u[$ "current_ap"] ?? 0) - _ap_cost);
+        _u.has_attacked_this_turn = true;
+        _u.move_undo_c = -1;
+        _u.move_undo_r = -1;
+        _u.move_undo_accel = false;
+        _u.has_acted = (_u.current_ap <= 0);
     }
+};
+
+is_weapon_melee_class = function(_w) {
+    if (!is_struct(_w)) return false;
+    var _pt = string_upper(string(_w[$ "proj_type"] ?? ""));
+    var _wt = string_upper(string(_w[$ "type"] ?? (_w[$ "dmg_type"] ?? "")));
+    var _nm = string_upper(string(_w[$ "name"] ?? ""));
+    var _sn = string_upper(string(_w[$ "short_name"] ?? ""));
+    return (_pt == "MELEE" || _wt == "MELEE" || string_pos("MELEE", _wt) > 0 || ((_w[$ "range_max"] ?? 1) <= 1 && (string_pos("SABER", _nm + " " + _sn) > 0 || string_pos("BLADE", _nm + " " + _sn) > 0 || string_pos("AXE", _nm + " " + _sn) > 0 || string_pos("CLAW", _nm + " " + _sn) > 0 || string_pos("KATANA", _nm + " " + _sn) > 0 || string_pos("MACE", _nm + " " + _sn) > 0 || string_pos("GLADIUS", _nm + " " + _sn) > 0)));
+};
+
+is_weapon_special_class = function(_w) {
+    if (!is_struct(_w)) return false;
+    var _nm = string_upper(string(_w[$ "name"] ?? ""));
+    return ((_w[$ "will_req"] ?? 0) >= 110 || (_w[$ "en_cost"] ?? 0) > 0 || string_pos("LIMIT", _nm) > 0 || string_pos("FULL BURST", _nm) > 0 || string_pos("OVERDRIVE", _nm) > 0);
+};
+
+select_smart_context_weapon = function(_atk, _def, _dist, _override_mode = "AUTO") {
+    if (!is_struct(_atk) || !is_array(_atk[$ "weapons"]) || array_length(_atk.weapons) == 0) return undefined;
+    var _ovr = string_upper(string(_override_mode));
+    var _best_w = undefined;
+    var _best_dmg = -1;
+
+    if (_ovr == "MELEE") {
+        for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+            var _w = _atk.weapons[_i];
+            if (is_weapon_melee_class(_w) && can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+                if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+            }
+        }
+        return _best_w;
+    }
+    if (_ovr == "SPECIAL") {
+        for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+            var _w = _atk.weapons[_i];
+            if (is_weapon_special_class(_w) && can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+                if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+            }
+        }
+        return _best_w;
+    }
+    if (_ovr == "RANGED") {
+        for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+            var _w = _atk.weapons[_i];
+            if (!is_weapon_melee_class(_w) && !is_weapon_special_class(_w) && can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+                if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+            }
+        }
+        if (is_undefined(_best_w)) {
+            for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+                var _w = _atk.weapons[_i];
+                if (!is_weapon_melee_class(_w) && can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+                    if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+                }
+            }
+        }
+        return _best_w;
+    }
+
+    // AUTO smart-context: Range 1 prefers Melee; Range 2+ prefers Primary Ranged (with fallback)
+    if (_dist <= 1) {
+        for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+            var _w = _atk.weapons[_i];
+            if (is_weapon_melee_class(_w) && can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+                if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+            }
+        }
+        if (!is_undefined(_best_w)) return _best_w;
+    }
+    for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+        var _w = _atk.weapons[_i];
+        if (!is_weapon_melee_class(_w) && !is_weapon_special_class(_w) && can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+            if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+        }
+    }
+    if (!is_undefined(_best_w)) return _best_w;
+    for (var _i = 0; _i < array_length(_atk.weapons); _i++) {
+        var _w = _atk.weapons[_i];
+        if (can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+            if ((_w[$ "damage"] ?? 0) > _best_dmg) { _best_dmg = _w[$ "damage"] ?? 0; _best_w = _w; }
+        }
+    }
+    return _best_w;
 };
 
 apply_srw_will_gain = function(_u, _delta, _reason = "") {
@@ -5340,8 +5418,12 @@ advance_combat_turn_timers = function(_tick_all_ace = false) {
         _u.has_moved = false;
         _u.move_undo_c = -1;
         _u.move_undo_r = -1;
+        _u.move_undo_ap = 0;
+        _u.move_undo_accel = false;
+        _u.move_undo_batch = 0;
         _u.has_acted = false;
-        _u.current_ap = _u.max_ap;
+        _u.has_attacked_this_turn = false;
+        _u.current_ap = _u.max_ap + ((_u.team == "ALLIED") ? floor(scr_research_get_bonus("move_range")) : 0);
         _u.spirit_iron_wall = false;
         _u.spirit_accelerate = false;
         _u.suppression_move_pen = 0;
@@ -5705,7 +5787,10 @@ trigger_ace_active_skill = function(_u, _target_override = undefined) {
         _u.has_moved = false;
         _u.move_undo_c = -1;
         _u.move_undo_r = -1;
+        _u.move_undo_accel = false;
         _u.has_acted = false;
+        _u.has_attacked_this_turn = false;
+        _u.current_ap = max(_u.max_ap, _u.current_ap);
         var _u_men_dt = _u[$ "max_en"] ?? 160;
         _u.en = min(_u_men_dt, (_u[$ "en"] ?? _u_men_dt) + 30);
         _u.ace_overdrive_turns = max(_u[$ "ace_overdrive_turns"] ?? 0, _od_t);
@@ -6122,18 +6207,40 @@ get_terrain_move_cost = function(_u, _from_c, _from_r, _to_c, _to_r) {
 
 undo_unit_move = function(_u) {
     if (!is_struct(_u) || _u.is_destroyed) return false;
-    if ((_u[$ "has_acted"] ?? false) || (_u[$ "move_undo_c"] ?? -1) < 0) return false;
-    _u.grid_c = _u.move_undo_c;
-    _u.grid_r = _u.move_undo_r;
-    _u.elev = grid_elev[_u.grid_c][_u.grid_r];
-    _u.current_ap = _u[$ "move_undo_ap"] ?? _u.max_ap;
-    _u.has_moved = false;
-    _u.move_undo_c = -1;
-    _u.move_undo_r = -1;
+    if ((_u[$ "has_attacked_this_turn"] ?? false) || (_u[$ "move_undo_c"] ?? -1) < 0) return false;
+    var _target_batch = _u[$ "move_undo_batch"] ?? 0;
+    var _src_c = _u.grid_c;
+    var _src_r = _u.grid_r;
+    var _restored_cnt = 0;
+    for (var _ui = 0; _ui < array_length(units); _ui++) {
+        var _mu = units[_ui];
+        if (!is_struct(_mu) || _mu.is_destroyed || _mu.team != _u.team) continue;
+        if ((_mu[$ "has_attacked_this_turn"] ?? false) || (_mu[$ "move_undo_c"] ?? -1) < 0) continue;
+        var _same_batch = (_target_batch > 0 && (_mu[$ "move_undo_batch"] ?? 0) == _target_batch);
+        var _same_tile = (_mu == _u) || (_target_batch <= 0 && _mu.grid_c == _src_c && _mu.grid_r == _src_r);
+        if (_same_batch || _same_tile) {
+            _mu.grid_c = _mu.move_undo_c;
+            _mu.grid_r = _mu.move_undo_r;
+            _mu.elev = grid_elev[_mu.grid_c][_mu.grid_r];
+            _mu.current_ap = _mu[$ "move_undo_ap"] ?? _mu.max_ap;
+            _mu.has_moved = false;
+            _mu.has_acted = (_mu.current_ap <= 0);
+            if (_mu[$ "move_undo_accel"] ?? false) {
+                _mu.spirit_accelerate = true;
+            }
+            _mu.move_undo_c = -1;
+            _mu.move_undo_r = -1;
+            _mu.move_undo_ap = 0;
+            _mu.move_undo_accel = false;
+            _mu.move_undo_batch = 0;
+            _restored_cnt++;
+        }
+    }
+    if (_restored_cnt <= 0) return false;
     recalculate_moves();
     state = COMBAT_STATE.MOVE_MODE;
     scr_audio_play_ui("cancel");
-    add_log("[UNDO MOVE] " + _u.callsign + " returned to (" + string(_u.grid_c) + ", " + string(_u.grid_r) + ") [AP " + string(_u.current_ap) + "/" + string(_u.max_ap) + "]");
+    add_log("[UNDO MOVE] Returned " + string(_restored_cnt) + " unit(s) to (" + string(_u.grid_c) + ", " + string(_u.grid_r) + ") [AP " + string(_u.current_ap) + "/" + string(_u.max_ap) + "]");
     return true;
 };
 
@@ -6141,22 +6248,20 @@ recalculate_moves = function() {
     valid_move_tiles = [];
     if (selected_unit_idx < 0 || selected_unit_idx >= array_length(units)) return;
     var _sel = units[selected_unit_idx];
-    if (_sel.current_ap <= 0 || (_sel[$ "has_acted"] ?? false) || _sel.is_destroyed) return;
-    var _move_pool = _sel.components.legs.intact ? _sel.current_ap : 1;
-    if (_sel.team == "ALLIED") {
-        _move_pool += floor(scr_research_get_bonus("move_range"));
-        if (variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "AEGIS_PHALANX") {
-            _move_pool -= 1;
+    if (_sel.current_ap <= 0 || (_sel[$ "braced"] ?? false) || _sel.is_destroyed) return;
+    var _move_pool = _sel.components.legs.intact ? _sel.current_ap : min(1, _sel.current_ap);
+    if (_sel.team == "ALLIED" && variable_instance_exists(id, "active_squad_formation") && active_squad_formation == "AEGIS_PHALANX" && _move_pool > 1) {
+        _move_pool -= 1;
+    }
+    if (!(_sel[$ "has_moved"] ?? false) && _sel.components.legs.intact) {
+        if (turn_number == 1 && (_sel[$ "turn1_bonus_move"] ?? 0) > 0) {
+            _sel.current_ap += _sel.turn1_bonus_move;
+            _sel.turn1_bonus_move = 0;
+            _move_pool = _sel.current_ap;
         }
     }
-    if (_sel[$ "spirit_accelerate"] ?? false) {
-        _move_pool += 3;
-    }
-    if (turn_number == 1 && !(_sel[$ "has_moved"] ?? false)) {
-        _move_pool += (_sel[$ "turn1_bonus_move"] ?? 0);
-    }
-    _move_pool -= (_sel[$ "suppression_move_pen"] ?? 0);
-    _move_pool = max(1, _move_pool);
+    _move_pool = max(0, min(_sel.current_ap, _move_pool - (_sel[$ "suppression_move_pen"] ?? 0)));
+    if (_move_pool <= 0) return;
 
     // True 6-neighbor odd-q hex Dijkstra/BFS (no ds_list/ds_map leaks)
     var _best_cost = array_create(grid_cols);
@@ -6248,8 +6353,8 @@ get_twin_attack_partner = function(_atk, _target = undefined) {
         _fail.reason = "Need " + string(_req_sp) + " SP";
         return _fail;
     }
-    if (_atk[$ "has_acted"] ?? false) {
-        _fail.reason = "Unit already acted this turn";
+    if ((_atk[$ "braced"] ?? false) || (_atk[$ "current_ap"] ?? 0) < 2) {
+        _fail.reason = "Requires >= 2 AP";
         return _fail;
     }
     var _has_wpn_ok = false;
@@ -6276,7 +6381,7 @@ get_twin_attack_partner = function(_atk, _target = undefined) {
     for (var _ui = 0; _ui < array_length(units); _ui++) {
         var _wing = units[_ui];
         if (!is_struct(_wing) || _wing == _atk || _wing.team != "ALLIED" || _wing.is_destroyed) continue;
-        if (_wing[$ "has_acted"] ?? false) continue;
+        if ((_wing[$ "has_acted"] ?? false) || (_wing[$ "braced"] ?? false) || (_wing[$ "current_ap"] ?? 0) < 2) continue;
         if (!(calculate_distance(_atk.grid_c, _atk.grid_r, _wing.grid_c, _wing.grid_r) == 1)) continue;
 
         var _wing_bond = variable_struct_get(_wing, "bond_rank") ?? 0;
@@ -6306,7 +6411,7 @@ get_twin_attack_partner = function(_atk, _target = undefined) {
         if (!_wing_ready_wpn) continue;
         return { eligible: true, partner: _wing, partner_idx: _ui, reason: "READY", sp_cost: _req_sp };
     }
-    _fail.reason = "No adjacent ready bonded wingman (hex_dist==1, Action ready, Bond>=2 or >=2 sorties)";
+    _fail.reason = "No adjacent ready bonded wingman (hex_dist==1, >=2 AP, Bond>=2 or >=2 sorties)";
     return _fail;
 };
 
@@ -6315,7 +6420,7 @@ cycle_allied_unit = function() {
     for (var i = 1; i <= array_length(units); i++) {
         var _idx = (_start + i) % array_length(units);
         var _u = units[_idx];
-        if (_u.team == "ALLIED" && !_u.is_destroyed && !(_u[$ "has_acted"] ?? false)) {
+        if (_u.team == "ALLIED" && !_u.is_destroyed && !(_u[$ "braced"] ?? false) && (_u[$ "current_ap"] ?? 0) > 0) {
             select_unit(_idx);
             add_log("[UNIT SELECTED] Active control: " + _u.callsign);
             return;
@@ -6652,7 +6757,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         _mitigated_dmg = max(10, _mitigated_dmg - 12);
     }
     if (variable_struct_exists(_def, "braced") && _def.braced) {
-        _mitigated_dmg = max(10, floor(_mitigated_dmg * 0.60));
+        _mitigated_dmg = max(5, floor(_mitigated_dmg * 0.50));
     }
     if (_def[$ "spirit_iron_wall"] ?? false) {
         _mitigated_dmg = max(5, floor(_mitigated_dmg * 0.50));
@@ -6921,7 +7026,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
             if (array_length(_cnt_opts_r) > 0) _cnt_w_r = _cnt_opts_r[0];
         }
         if (is_struct(_cnt_w_r)) {
-            consume_unit_weapon_resources(_def, _cnt_w_r);
+            consume_unit_weapon_resources(_def, _cnt_w_r, true);
             _def.facing = iso_get_facing(_def.grid_c, _def.grid_r, _atk.grid_c, _atk.grid_r);
             _def.anim_state = _cnt_w_r.anim_state;
             _def.anim_timer = 24;
@@ -7666,7 +7771,7 @@ get_stack_max_firepower = function(_atk_stack, _def_target, _dist, _pref_unit = 
 
     for (var u = 0; u < array_length(_atk_stack); u++) {
         var _au = _atk_stack[u];
-        if ((_au[$ "has_acted"] ?? false) || _au.is_destroyed) continue;
+        if ((_au[$ "braced"] ?? false) || (_au[$ "current_ap"] ?? 0) < 2 || _au.is_destroyed) continue;
 
         var _has_manual = (variable_struct_exists(_au, "manual_weapon_idx") && _au.manual_weapon_idx >= 0 && _au.manual_weapon_idx < array_length(_au.weapons));
         var _best_w = undefined;
@@ -7736,8 +7841,7 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist, _pref_unit = und
 
     for (var p = 0; p < array_length(_fp.plan); p++) {
         var _item = _fp.plan[p];
-        consume_unit_weapon_resources(_item.unit, _item.weapon);
-        _item.unit.has_acted = true;
+        consume_unit_weapon_resources(_item.unit, _item.weapon, false);
         _item.unit.facing = iso_get_facing(_item.unit.grid_c, _item.unit.grid_r, _def_target.grid_c, _def_target.grid_r);
         _item.unit.anim_state = _item.weapon.anim_state;
         _item.unit.anim_timer = 28;
@@ -7748,6 +7852,63 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist, _pref_unit = und
     var _def_stk = get_stack_at_tile(_def_target.grid_c, _def_target.grid_r, _def_target.team);
     start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.ATTACK_EXECUTION, _atk_stack, _def_stk);
     battle_cinematic.ap_heat_prepaid = true;
+    state = (battle_cinematic.active || array_length(projectiles) > 0) ? COMBAT_STATE.ATTACK_EXECUTION : COMBAT_STATE.PLAYER_PHASE;
+    return true;
+};
+
+execute_smart_attack = function(_atk, _def, _w, _dist, _atk_stack = undefined) {
+    if (!is_struct(_atk) || !is_struct(_def)) return false;
+    var _stk = is_array(_atk_stack) ? _atk_stack : get_stack_at_tile(_atk.grid_c, _atk.grid_r, _atk.team);
+    if (twin_attack_armed && get_twin_attack_partner(_atk, _def).eligible) {
+        twin_attack_armed = false;
+        if (!is_struct(_w)) _w = select_smart_context_weapon(_atk, _def, _dist, weapon_override_mode);
+        if (!is_struct(_w) || !can_unit_use_weapon(_atk, _w, _dist, _def, false).ok) {
+            scr_audio_play_ui("cancel");
+            return false;
+        }
+        battle_cinematic.clash_stance = "TWIN";
+        battle_cinematic.def_reaction = (_def[$ "braced"] ?? false) ? "DEFEND" : "COUNTER";
+        battle_cinematic.counter_weapon_override = undefined;
+        _atk.facing = iso_get_facing(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
+        consume_unit_weapon_resources(_atk, _w, false);
+        _atk.anim_state = _w.anim_state;
+        _atk.anim_timer = 28;
+        _atk.recoil_x = (_atk.facing == 0 || _atk.facing == 2) ? -12 : 12;
+        start_battle_cinematic(_atk, _def, _w, COMBAT_STATE.PLAYER_PHASE);
+        battle_cinematic.ap_heat_prepaid = true;
+        weapon_override_mode = "AUTO";
+        state = (battle_cinematic.active || array_length(projectiles) > 0) ? COMBAT_STATE.ATTACK_EXECUTION : COMBAT_STATE.PLAYER_PHASE;
+        return true;
+    }
+
+    if (array_length(_stk) > 1) {
+        weapon_override_mode = "AUTO";
+        return execute_stack_volley(_stk, _def, _dist, _atk, _w);
+    }
+
+    if (!is_struct(_w)) _w = select_smart_context_weapon(_atk, _def, _dist, weapon_override_mode);
+    var _wchk = can_unit_use_weapon(_atk, _w, _dist, _def, false);
+    if (!_wchk.ok) {
+        add_log("[CANNOT FIRE] " + (is_struct(_w) ? _w.short_name : "WEAPON") + " unavailable (" + _wchk.reason + ")!");
+        scr_audio_play_ui("cancel");
+        return false;
+    }
+    battle_cinematic.clash_stance = "VOLLEY";
+    battle_cinematic.def_reaction = (_def[$ "braced"] ?? false) ? "DEFEND" : "COUNTER";
+    battle_cinematic.counter_weapon_override = undefined;
+    _atk.facing = iso_get_facing(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
+    consume_unit_weapon_resources(_atk, _w, false);
+    _atk.anim_state = _w.anim_state;
+    _atk.anim_timer = 28;
+    _atk.recoil_x = (_atk.facing == 0 || _atk.facing == 2) ? -12 : 12;
+    if (cinematic_combat_enabled) {
+        start_battle_cinematic(_atk, _def, _w, COMBAT_STATE.PLAYER_PHASE);
+        battle_cinematic.ap_heat_prepaid = true;
+    } else {
+        legacy_spawn_combat_projectile(_atk, _def, _w, (_def[$ "braced"] ?? false) ? "DEFEND" : "COUNTER", undefined, true);
+    }
+    weapon_override_mode = "AUTO";
+    add_log("[ENGAGING TARGET] " + _atk.callsign + " fires " + _w.name + " at " + _def.callsign + "!");
     state = (battle_cinematic.active || array_length(projectiles) > 0) ? COMBAT_STATE.ATTACK_EXECUTION : COMBAT_STATE.PLAYER_PHASE;
     return true;
 };
@@ -8317,7 +8478,6 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
                 if (is_struct(_tw_pick_w)) _twin_wpn = _tw_pick_w;
             }
             consume_unit_weapon_resources(_twin_wing, _twin_wpn);
-            _twin_wing.has_acted = true;
             trigger_dual_srw_cutin(_atk, _twin_wing, "TWIN COMBO // SYNCHRONIZED STRIKE");
         } else {
             _stance = "VOLLEY";
@@ -8612,7 +8772,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         _mitigated_dmg = max(10, _mitigated_dmg - 12);
     }
     if (_is_braced) {
-        _mitigated_dmg = max(10, floor(_mitigated_dmg * 0.60));
+        _mitigated_dmg = max(10, floor(_mitigated_dmg * 0.50));
     }
     if (_def[$ "spirit_iron_wall"] ?? false) {
         _mitigated_dmg = max(5, floor(_mitigated_dmg * 0.50));
@@ -9400,12 +9560,29 @@ step_battle_cinematic_tick = function() {
                     sprite: spr_fx_spark, x: _bm_sock.muzzle_x, y: _bm_sock.muzzle_y,
                     frame: 0.0, speed: 0.45, scale: 1.9, alpha: 1.0
                 });
-                array_push(battle_cinematic.projectiles, {
-                    type: battle_cinematic.weapon.proj_type,
-                    x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: _proj_end_atk, y2: _bm_sock.muzzle_y - 12,
-                    cur_x: _bm_sock.muzzle_x, cur_y: _bm_sock.muzzle_y, t: 0.0, speed: (battle_cinematic.weapon_class == "ENERGY" ? 0.11 : 0.085),
-                    trail: battle_cinematic.weapon.proj_type
-                });
+                if (battle_cinematic.weapon_class == "ENERGY") {
+                    array_push(battle_cinematic.impact_rings, {
+                        x: _bm_sock.muzzle_x, y: _bm_sock.muzzle_y, radius: 6, grow: 4.5, life: 12, max_life: 12,
+                        alpha: 1.0, col: make_color_rgb(90, 240, 255), width: 3.0
+                    });
+                }
+                if (battle_cinematic.weapon_class == "ORDNANCE") {
+                    for (var _msw = 0; _msw < 3; _msw++) {
+                        array_push(battle_cinematic.projectiles, {
+                            type: battle_cinematic.weapon.proj_type,
+                            x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y + (_msw - 1) * 14, x2: _proj_end_atk, y2: _bm_sock.muzzle_y + (_msw - 1) * 26 - 10,
+                            cur_x: _bm_sock.muzzle_x, cur_y: _bm_sock.muzzle_y + (_msw - 1) * 14, t: -(_msw * 0.10), speed: 0.085,
+                            trail: battle_cinematic.weapon.proj_type
+                        });
+                    }
+                } else {
+                    array_push(battle_cinematic.projectiles, {
+                        type: battle_cinematic.weapon.proj_type,
+                        x1: _bm_sock.muzzle_x, y1: _bm_sock.muzzle_y, x2: _proj_end_atk, y2: _bm_sock.muzzle_y - 12,
+                        cur_x: _bm_sock.muzzle_x, cur_y: _bm_sock.muzzle_y, t: 0.0, speed: (battle_cinematic.weapon_class == "ENERGY" ? 0.11 : 0.085),
+                        trail: battle_cinematic.weapon.proj_type
+                    });
+                }
             }
 
             // Twin Attack Synchronized Wingman Salvo
@@ -10502,17 +10679,17 @@ skip_battle_cinematic = function() {
         }
     }
 
-    // Deduct EN, Ammo & Mark Acted (guard undefined references & Twin Attack / Double-Turn preservation)
+    // Deduct EN & AP (guard undefined references & Twin Attack / Double-Turn preservation)
     if (!is_undefined(_atk) && !is_undefined(battle_cinematic.weapon)) {
         if (!(variable_struct_exists(battle_cinematic, "ap_heat_prepaid") && battle_cinematic.ap_heat_prepaid) && !(variable_struct_exists(battle_cinematic, "is_twin_attack") && battle_cinematic.is_twin_attack)) {
-            consume_unit_weapon_resources(_atk, battle_cinematic.weapon);
-            if (!(battle_cinematic[$ "preserve_atk_action"] ?? false)) {
+            consume_unit_weapon_resources(_atk, battle_cinematic.weapon, false);
+            if (_atk.team == "HOSTILE" && !(battle_cinematic[$ "preserve_atk_action"] ?? false)) {
                 _atk.has_acted = true;
             }
         }
     }
     if (battle_cinematic.has_counter && !is_undefined(_def) && !is_undefined(battle_cinematic.counter_weapon)) {
-        consume_unit_weapon_resources(_def, battle_cinematic.counter_weapon);
+        consume_unit_weapon_resources(_def, battle_cinematic.counter_weapon, true);
     }
 
     battle_cinematic.active = false;
@@ -10559,6 +10736,7 @@ skip_battle_cinematic = function() {
     battle_cinematic.entry_afterimages = [];
     cinematic_speed_accum = 0.0;
     state = battle_cinematic.return_state;
+    if (state == COMBAT_STATE.PLAYER_PHASE) recalculate_moves();
 
     // Check Turn & Victory Conditions
     if (!check_combat_resolution() && executing_queued_orders) {
@@ -10706,7 +10884,11 @@ cast_spirit_command = function(_u, _cmd_id) {
         add_log("[SPIRIT: TRUST] " + _u.callsign + " repaired " + _trust_tgt.callsign + " for +" + string(_heal_amt) + " HP! (-" + string(_cost) + " SP)");
     } else if (_cmd == "ACCELERATE") {
         _u.spirit_accelerate = true;
-        add_log("[SPIRIT: ACCELERATE] " + _u.callsign + " gained +3 Move Range this turn! (-" + string(_cost) + " SP)");
+        _u.current_ap = (_u[$ "current_ap"] ?? _u.max_ap) + 3;
+        if (_u.team == "ALLIED" && selected_unit_idx >= 0 && selected_unit_idx < array_length(units) && units[selected_unit_idx] == _u) {
+            recalculate_moves();
+        }
+        add_log("[SPIRIT: ACCELERATE] " + _u.callsign + " gained +3 AP / Move Range this turn! (-" + string(_cost) + " SP)");
     }
 
     var _sp_sx = iso_to_screen_x(_u.grid_c, _u.grid_r, _u.elev, cam_x, cam_y, zoom);
@@ -11451,15 +11633,20 @@ draw_battle_cinematic_stage = function() {
         draw_set_alpha(1.0);
     }
 
-    // Dynamic GBA-SRW Twin-Arc Cross-Cleave Plasma Slash (Cut 3 & Counter Cut 3)
+    // Dynamic GBA-SRW Crescent Cleave Slash (Thermal amber for Axe/Mace/Claw, Plasma cyan for Saber/Katana)
     if (battle_cinematic.melee_cleave_timer > 0) {
         var _cleave_a = battle_cinematic.melee_cleave_timer / 24.0;
         var _cx = (((battle_cinematic[$ "melee_cleave_target"] ?? 1) == 0) ? (battle_cinematic[$ "melee_cleave_x"] ?? 936) : (battle_cinematic[$ "melee_cleave_x"] ?? 936)) + _shake_x;
         var _cy = (battle_cinematic[$ "melee_cleave_y"] ?? 450) + _shake_y;
         var _span = 88 + (1.0 - _cleave_a) * 38;
+        var _is_ctr_cut_fx = (_cut == "CUT_CTR_ATK" || _cut == "CUT_CTR_PAN" || _cut == "CUT_CTR_DEF");
+        var _cw_wpn = (_is_ctr_cut_fx && is_struct(battle_cinematic.counter_weapon)) ? battle_cinematic.counter_weapon : battle_cinematic.weapon;
+        var _cw_n = (is_struct(_cw_wpn) && variable_struct_exists(_cw_wpn, "name")) ? string_upper(_cw_wpn.name) : "";
+        var _is_thermal_cleave = (string_pos("AXE", _cw_n) > 0 || string_pos("MACE", _cw_n) > 0 || string_pos("CLAW", _cw_n) > 0 || string_pos("KNUCKLE", _cw_n) > 0);
+        var _cleave_col = _is_thermal_cleave ? make_color_rgb(255, 165, 50) : make_color_rgb(0, 240, 255);
         gpu_set_blendmode(bm_add);
         draw_set_alpha(_cleave_a);
-        draw_set_color(make_color_rgb(0, 240, 255));
+        draw_set_color(_cleave_col);
         draw_line_width(_cx - _span, _cy - _span * 0.9, _cx + _span, _cy + _span * 0.9, 12.0 * _cleave_a + 2.5);
         draw_line_width(_cx + _span * 0.7, _cy - _span * 0.8, _cx - _span * 0.7, _cy + _span * 0.6, 6.5 * _cleave_a + 2.0);
         draw_set_color(c_white);
@@ -11497,6 +11684,7 @@ draw_battle_cinematic_stage = function() {
     var _pj_scale = _is_pan_cut ? 2.1 : 1.75;
     for (var i = 0; i < array_length(battle_cinematic.projectiles); i++) {
         var _pj = battle_cinematic.projectiles[i];
+        if (_pj.t < 0) continue;
         if (_pj.type == "RICOCHET_TRACER") {
             var _rt_dir = point_direction(_pj.x1, _pj.y1, _pj.x2, _pj.y2);
             var _rt_tx = _pj.cur_x - lengthdir_x(34, _rt_dir);
@@ -11512,11 +11700,13 @@ draw_battle_cinematic_stage = function() {
             draw_line_width(_pj.cur_x - 26, _pj.cur_y, _pj.cur_x + 26, _pj.cur_y, 4.0);
             draw_set_color(c_white);
             draw_line_width(_pj.cur_x - 12, _pj.cur_y, _pj.cur_x + 12, _pj.cur_y, 2.0);
-        } else if (_pj.type == "BEAM_PULSE" || string_pos("BEAM", _pj.type) > 0) {
-            draw_set_color(make_color_rgb(0, 220, 255));
-            draw_line_width(_pj.cur_x - 54, _pj.cur_y, _pj.cur_x + 54, _pj.cur_y, 8.0);
+        } else if (_pj.type == "BEAM_PULSE" || _pj.type == "RAILGUN_SLUG" || string_pos("BEAM", _pj.type) > 0 || string_pos("LASER", _pj.type) > 0 || string_pos("PLASMA", _pj.type) > 0) {
+            gpu_set_blendmode(bm_add);
+            draw_set_color((_pj.type == "RAILGUN_SLUG") ? make_color_rgb(255, 90, 220) : make_color_rgb(0, 225, 255));
+            draw_line_width(_pj.cur_x - 68, _pj.cur_y, _pj.cur_x + 68, _pj.cur_y, 9.0);
             draw_set_color(c_white);
-            draw_line_width(_pj.cur_x - 38, _pj.cur_y, _pj.cur_x + 38, _pj.cur_y, 3.5);
+            draw_line_width(_pj.cur_x - 46, _pj.cur_y, _pj.cur_x + 46, _pj.cur_y, 3.8);
+            gpu_set_blendmode(bm_normal);
         } else if (_pj.type == "MICRO_MISSILE") {
             var _p_dir_s = (_pj.x2 >= _pj.x1) ? 1 : -1;
             draw_set_color(make_color_rgb(220, 225, 235));

@@ -353,31 +353,38 @@ assert rci_body is not None
 for _r_tok in ("1.85", "0.40", "ricochet_bonus", "beam_dmg_bonus", "spirit_valor", "1.15"):
     assert _r_tok in rci_body, f"A-007: resolve_combat_impact() missing parity modifier '{_r_tok}'"
 
-# A-008 & A-010: Twin Attack wingman action/weapon readiness, resource deduction, weapon auto-select, Clash log
+# A-008 & A-010 & A-148: Twin Attack wingman action/weapon readiness, resource deduction, weapon auto-select, Clash log
 assert '_wing[$ "has_acted"] ?? false' in twin_fn_body and "can_unit_use_weapon(_wing" in twin_fn_body, (
     "A-008/A-010: get_twin_attack_partner() must enforce wingman !has_acted and can_unit_use_weapon()"
 )
-assert "consume_unit_weapon_resources(_twin_wing, _twin_wpn);" in start_body and "_twin_wing.has_acted = true;" in start_body, (
-    "A-008/A-010: start_battle_cinematic() must deduct wingman weapon resources and set has_acted = true"
+consume_fn_body = _extract_gml_fn(create_gml, "consume_unit_weapon_resources") or ""
+assert "consume_unit_weapon_resources(_twin_wing, _twin_wpn)" in start_body and (
+    "_twin_wing.has_acted = true;" in start_body or "_u.has_acted = (_u.current_ap <= 0);" in consume_fn_body
+), (
+    "A-008/A-010/A-148: start_battle_cinematic() must deduct wingman weapon resources/AP"
 )
 assert 'Unavailable: " + _tw_fail_msg' in rcp_body and 'Unavailable: " + (_twin_chk.reason' not in rcp_body, (
     "A-010: resolve_clash_prompt('TWIN') must never print 'Unavailable: READY.'"
 )
-assert "twin_attack_armed" in bm_step_gml and "can_unit_use_weapon" in bm_step_gml, (
-    "A-010: obj_BattleManager/Step_0.gml must auto-select affordable/in-range weapon via can_unit_use_weapon() when Twin Attack arms/fires"
+assert "twin_attack_armed" in bm_step_gml and ("can_unit_use_weapon" in bm_step_gml or "select_smart_context_weapon" in bm_step_gml), (
+    "A-010: obj_BattleManager/Step_0.gml must auto-select affordable/in-range weapon when Twin Attack arms/fires"
 )
 
-# A-018: [R] solely reorganizes stack; Reset Camera moved to [Z]/vk_home; BATTLE_FORECAST / AUTO-COUNTER replaces CLASH_PROMPT
-cam_reset_m = re.search(r'if\s*\([^\n]*ord\("Z"\)[^\n]*vk_home[^\n]*\)\s*\{[^}]*select_unit\(', bm_step_gml, re.DOTALL)
-assert cam_reset_m is not None, "A-018: Camera reset must be bound to ord('Z') / vk_home"
+# A-018 / A-148 / A-149: [R] solely reorganizes stack; Reset Camera moved to [HOME] (Z reserved for Undo Move); Zero-Modal Smart Attack + Fast Auto-Counter
+cam_reset_m = re.search(r'if\s*\([^\n]*vk_home[^\n]*\)\s*\{[^}]*select_unit\(', bm_step_gml, re.DOTALL)
+assert cam_reset_m is not None and 'ord("Z")' not in cam_reset_m.group(0), (
+    "A-149: Camera reset must be bound solely to vk_home so ord('Z') triggers undo_unit_move()"
+)
 r_reorg_m = re.search(r'keyboard_check_pressed\(ord\("R"\)\)[^\n]*reorganize_stack\(', bm_step_gml)
 assert r_reorg_m is not None and "ord(\"R\")" not in bm_step_gml[:bm_step_gml.find("case COMBAT_STATE.PLAYER_PHASE:")], (
     "A-018: [R] must solely invoke reorganize_stack() and must not reset camera"
 )
-assert "auto_counter_enabled" in create_gml and "COMBAT_STATE.BATTLE_FORECAST" in bm_step_gml, (
-    "A-018/A-142: BATTLE_FORECAST and auto_counter_enabled must be wired in BattleManager"
+assert "auto_counter_enabled" in create_gml and "select_smart_context_weapon" in bm_step_gml and "execute_smart_attack" in bm_step_gml, (
+    "A-148: Zero-modal smart-context attack and auto_counter_enabled must be wired in BattleManager"
 )
-assert "AUTO-COUNTER:" in draw64_gml, "A-018/A-142: HUD/Settings must expose AUTO-COUNTER toggle"
+assert "[1] RANGED" in draw64_gml and "[2] MELEE" in draw64_gml and "[3] SPECIAL" in draw64_gml, (
+    "A-148: Bottom Command Ribbon must expose [1] RANGED, [2] MELEE, [3] SPECIAL override pills"
+)
 
 # A-021: Ace Overdrive [G] hotkey, gated badge, and Step_0 twin_ui_hovered computation
 assert 'ord("G")' in bm_step_gml and "trigger_ace_active_skill" in bm_step_gml, (

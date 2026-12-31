@@ -32,8 +32,8 @@ required_step = [
     'stack_drawer_open',
     'reorganize_stack',
     'get_stack_at_tile',
-    'COMBAT_STATE.WEAPON_PICKER',
-    'COMBAT_STATE.BATTLE_FORECAST',
+    'select_smart_context_weapon',
+    'execute_smart_attack',
     'split_mode_active',
     '_offsets_x = [0, -14, 14, -20, 0, 20]',
     '_offsets_y = [0, -8, -8, 6, 12, 6]',
@@ -52,7 +52,7 @@ required_draw0 = [
     '("x" + string(_stk_cnt))',
     '7B. FLOATING MARCH TELEMETRY CHIP & TARGETING BRACKETS',
     'MARCH AP: -',
-    'SALVO: ',
+    'calc_forecast_preview',
 ]
 for item in required_draw0:
     assert item in draw0_gml, f"Missing in Draw_0: {item}"
@@ -67,8 +67,9 @@ required_draw64 = [
     '3. TARGETING FORECAST & COMBAT TELEMETRY',
     '4. RIGHT BATTLEGROUP STACK DRAWER',
     '5. BOTTOM COMMAND RIBBON',
-    'WEAPON PICKER',
-    'PRE-BATTLE FORECAST',
+    '[1] RANGED',
+    '[2] MELEE',
+    '[3] SPECIAL',
     'VANGUARD (FRONTLINE 1-3)',
     'SUPPORT (REARGUARD 4-6)',
 ]

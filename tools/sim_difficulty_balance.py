@@ -223,9 +223,10 @@ def parse_gml_tuning_constants():
         "A-008/A-010/A-142: get_twin_attack_partner() must verify wingman action/weapon readiness"
     )
     sbc_body = extract_gml_function_body(bm_c_src, "start_battle_cinematic") or ""
+    consume_body = extract_gml_function_body(bm_c_src, "consume_unit_weapon_resources") or ""
     has_srw_twin_deduct = (
         "consume_unit_weapon_resources(_twin_wing" in sbc_body
-        and "_twin_wing.has_acted = true" in sbc_body
+        and ("_twin_wing.has_acted = true" in sbc_body or "_u.has_acted = (_u.current_ap <= 0)" in consume_body)
     )
     has_legacy_twin_deduct = "_twin_wing.current_ap = max(0," in sbc_body and "_twin_wing.current_heat" in sbc_body
     assert has_srw_twin_deduct or has_legacy_twin_deduct, (

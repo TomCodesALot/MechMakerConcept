@@ -306,29 +306,44 @@ if (state == COMBAT_STATE.MOVE_MODE) {
     }
 } else if ((state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
-    var _wp_idx = (state == COMBAT_STATE.WEAPON_PICKER && weapon_picker_hover >= 0 && weapon_picker_hover < array_length(_cur_u.weapons)) ? weapon_picker_hover : selected_weapon;
-    if (_wp_idx >= 0 && _wp_idx < array_length(_cur_u.weapons)) {
-        var _w = _cur_u.weapons[_wp_idx];
-        var _w_ok_draw = (state == COMBAT_STATE.TARGET_MODE) || can_unit_use_weapon(_cur_u, _w, -1, undefined, false).ok;
-        if (_w_ok_draw) {
-            var _atk_fill = make_color_rgb(220, 40, 45);
-            var _atk_rad = _hex_rad * 0.92;
-            var _max_box = _w.range_max + 4;
-            var _tc0 = max(_c_min, _cur_u.grid_c - _max_box);
-            var _tc1 = min(_c_max, _cur_u.grid_c + _max_box);
-            var _tr0 = max(_r_min, _cur_u.grid_r - _max_box);
-            var _tr1 = min(_r_max, _cur_u.grid_r + _max_box);
-            var _w_is_melee = ((_w[$ "proj_type"] ?? "") == "MELEE");
-            var _atk_is_air = (_cur_u[$ "is_aircraft"] ?? false);
-            for (var c = _tc0; c <= _tc1; c++) {
-                var _hx = floor(c * _hex_dx + _cam_px);
-                var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
-                for (var r = _tr0; r <= _tr1; r++) {
-                    var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
-                    var _eff_max = _w.range_max + max(0, _cur_u.elev - grid_elev[c][r]);
-                    if (_d >= _w.range_min && _d <= _eff_max) {
+    var _mode_wpns = [];
+    var _max_box = 1;
+    var _ovr_m = variable_instance_exists(id, "weapon_override_mode") ? weapon_override_mode : "AUTO";
+    for (var _mwi = 0; _mwi < array_length(_cur_u.weapons); _mwi++) {
+        var _mw = _cur_u.weapons[_mwi];
+        if (!is_struct(_mw)) continue;
+        if (!can_unit_use_weapon(_cur_u, _mw, -1, undefined, false).ok) continue;
+        var _is_mel = is_weapon_melee_class(_mw);
+        var _is_spc = is_weapon_special_class(_mw);
+        var _match = (_ovr_m == "AUTO")
+            || (_ovr_m == "RANGED" && !_is_mel && !_is_spc)
+            || (_ovr_m == "MELEE" && _is_mel)
+            || (_ovr_m == "SPECIAL" && _is_spc);
+        if (_match) {
+            array_push(_mode_wpns, _mw);
+            _max_box = max(_max_box, (_mw[$ "range_max"] ?? 1) + 4);
+        }
+    }
+    if (array_length(_mode_wpns) > 0) {
+        var _atk_fill = make_color_rgb(220, 40, 45);
+        var _atk_rad = _hex_rad * 0.92;
+        var _tc0 = max(_c_min, _cur_u.grid_c - _max_box);
+        var _tc1 = min(_c_max, _cur_u.grid_c + _max_box);
+        var _tr0 = max(_r_min, _cur_u.grid_r - _max_box);
+        var _tr1 = min(_r_max, _cur_u.grid_r + _max_box);
+        var _atk_is_air = (_cur_u[$ "is_aircraft"] ?? false);
+        for (var c = _tc0; c <= _tc1; c++) {
+            var _hx = floor(c * _hex_dx + _cam_px);
+            var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+            for (var r = _tr0; r <= _tr1; r++) {
+                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+                var _tile_ok = false;
+                for (var _mwi2 = 0; _mwi2 < array_length(_mode_wpns); _mwi2++) {
+                    var _mw2 = _mode_wpns[_mwi2];
+                    var _eff_max = _mw2.range_max + max(0, _cur_u.elev - grid_elev[c][r]);
+                    if (_d >= _mw2.range_min && _d <= _eff_max) {
                         var _melee_air_block = false;
-                        if (_w_is_melee && !_atk_is_air) {
+                        if (is_weapon_melee_class(_mw2) && !_atk_is_air) {
                             var _hg = false;
                             var _ha = false;
                             for (var _uh = 0; _uh < array_length(units); _uh++) {
@@ -340,10 +355,11 @@ if (state == COMBAT_STATE.MOVE_MODE) {
                             }
                             if (_ha && !_hg) _melee_air_block = true;
                         }
-                        if (!_melee_air_block) {
-                            draw_hex_batch_fill_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_fill, 0.30);
-                        }
+                        if (!_melee_air_block) { _tile_ok = true; break; }
                     }
+                }
+                if (_tile_ok) {
+                    draw_hex_batch_fill_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_fill, 0.30);
                 }
             }
         }
@@ -430,29 +446,44 @@ if (state == COMBAT_STATE.MOVE_MODE) {
     }
 } else if ((state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     var _cur_u = units[selected_unit_idx];
-    var _wp_idx2 = (state == COMBAT_STATE.WEAPON_PICKER && weapon_picker_hover >= 0 && weapon_picker_hover < array_length(_cur_u.weapons)) ? weapon_picker_hover : selected_weapon;
-    if (_wp_idx2 >= 0 && _wp_idx2 < array_length(_cur_u.weapons)) {
-        var _w = _cur_u.weapons[_wp_idx2];
-        var _w_ok_bd = (state == COMBAT_STATE.TARGET_MODE) || can_unit_use_weapon(_cur_u, _w, -1, undefined, false).ok;
-        if (_w_ok_bd) {
-            var _atk_bd = make_color_rgb(255, 90, 90);
-            var _atk_rad = _hex_rad * 0.92;
-            var _max_box2 = _w.range_max + 4;
-            var _tc0 = max(_c_min, _cur_u.grid_c - _max_box2);
-            var _tc1 = min(_c_max, _cur_u.grid_c + _max_box2);
-            var _tr0 = max(_r_min, _cur_u.grid_r - _max_box2);
-            var _tr1 = min(_r_max, _cur_u.grid_r + _max_box2);
-            var _w_is_melee2 = ((_w[$ "proj_type"] ?? "") == "MELEE");
-            var _atk_is_air2 = (_cur_u[$ "is_aircraft"] ?? false);
-            for (var c = _tc0; c <= _tc1; c++) {
-                var _hx = floor(c * _hex_dx + _cam_px);
-                var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
-                for (var r = _tr0; r <= _tr1; r++) {
-                    var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
-                    var _eff_max = _w.range_max + max(0, _cur_u.elev - grid_elev[c][r]);
-                    if (_d >= _w.range_min && _d <= _eff_max) {
+    var _mode_wpns2 = [];
+    var _max_box2 = 1;
+    var _ovr_m2 = variable_instance_exists(id, "weapon_override_mode") ? weapon_override_mode : "AUTO";
+    for (var _mwi3 = 0; _mwi3 < array_length(_cur_u.weapons); _mwi3++) {
+        var _mw3 = _cur_u.weapons[_mwi3];
+        if (!is_struct(_mw3)) continue;
+        if (!can_unit_use_weapon(_cur_u, _mw3, -1, undefined, false).ok) continue;
+        var _is_mel2 = is_weapon_melee_class(_mw3);
+        var _is_spc2 = is_weapon_special_class(_mw3);
+        var _match2 = (_ovr_m2 == "AUTO")
+            || (_ovr_m2 == "RANGED" && !_is_mel2 && !_is_spc2)
+            || (_ovr_m2 == "MELEE" && _is_mel2)
+            || (_ovr_m2 == "SPECIAL" && _is_spc2);
+        if (_match2) {
+            array_push(_mode_wpns2, _mw3);
+            _max_box2 = max(_max_box2, (_mw3[$ "range_max"] ?? 1) + 4);
+        }
+    }
+    if (array_length(_mode_wpns2) > 0) {
+        var _atk_bd = make_color_rgb(255, 90, 90);
+        var _atk_rad = _hex_rad * 0.92;
+        var _tc0 = max(_c_min, _cur_u.grid_c - _max_box2);
+        var _tc1 = min(_c_max, _cur_u.grid_c + _max_box2);
+        var _tr0 = max(_r_min, _cur_u.grid_r - _max_box2);
+        var _tr1 = min(_r_max, _cur_u.grid_r + _max_box2);
+        var _atk_is_air2 = (_cur_u[$ "is_aircraft"] ?? false);
+        for (var c = _tc0; c <= _tc1; c++) {
+            var _hx = floor(c * _hex_dx + _cam_px);
+            var _odd_off = ((c & 1) == 1) ? (0.5 * _hex_dy) : 0.0;
+            for (var r = _tr0; r <= _tr1; r++) {
+                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, c, r);
+                var _tile_ok2 = false;
+                for (var _mwi4 = 0; _mwi4 < array_length(_mode_wpns2); _mwi4++) {
+                    var _mw4 = _mode_wpns2[_mwi4];
+                    var _eff_max = _mw4.range_max + max(0, _cur_u.elev - grid_elev[c][r]);
+                    if (_d >= _mw4.range_min && _d <= _eff_max) {
                         var _melee_air_block2 = false;
-                        if (_w_is_melee2 && !_atk_is_air2) {
+                        if (is_weapon_melee_class(_mw4) && !_atk_is_air2) {
                             var _hg2 = false;
                             var _ha2 = false;
                             for (var _uh2 = 0; _uh2 < array_length(units); _uh2++) {
@@ -464,10 +495,11 @@ if (state == COMBAT_STATE.MOVE_MODE) {
                             }
                             if (_ha2 && !_hg2) _melee_air_block2 = true;
                         }
-                        if (!_melee_air_block2) {
-                            draw_hex_batch_line_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_bd, 0.88);
-                        }
+                        if (!_melee_air_block2) { _tile_ok2 = true; break; }
                     }
+                }
+                if (_tile_ok2) {
+                    draw_hex_batch_line_verts(_hx, floor(r * _hex_dy + _odd_off + _cam_py), _atk_rad, _atk_bd, 0.88);
                 }
             }
         }
@@ -767,8 +799,8 @@ for (var i = 0; i < _len; i++) {
             draw_hex_polygon(_vx, _vy, (_tok_rad + 5 * zoom) * _spulse, make_color_rgb(255, 235, 90), 0.85, true);
         }
 
-        // Darken exhausted units (Action expended) for instant SRW-style turn readability!
-        var _is_exhausted = (_u[$ "has_acted"] ?? false);
+        // Darken exhausted units (0 AP / Braced / Acted) for instant SRW-style turn readability!
+        var _is_exhausted = (_u[$ "has_acted"] ?? false) || ((_u[$ "current_ap"] ?? 0) <= 0) || (_u[$ "braced"] ?? false);
         var _plate_bg = _is_exhausted ? merge_color(_tok_bg, c_black, 0.55) : _tok_bg;
         var _plate_bd = _is_exhausted ? merge_color(_tok_bd, c_dkgray, 0.60) : _tok_bd;
         var _spr_tint = _is_exhausted ? merge_color(_u.image_blend, make_color_rgb(70, 75, 85), 0.65) : _u.image_blend;
@@ -967,63 +999,77 @@ if (state == COMBAT_STATE.MOVE_MODE && selected_unit_idx >= 0 && selected_unit_i
     }
 }
 
-if (state == COMBAT_STATE.TARGET_MODE && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
+if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.TARGET_MODE) && selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) {
     if (hover_c >= 0 && hover_r >= 0) {
         var _tgt_stack = get_stack_at_tile(hover_c, hover_r, "HOSTILE");
         if (array_length(_tgt_stack) > 0) {
             var _tgt_u = _tgt_stack[0];
             var _cur_u = units[selected_unit_idx];
-            var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, hover_c, hover_r);
-            var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
-            var _fp = get_stack_max_firepower(_friendly_stack, _tgt_u, _d);
+            if (_cur_u.team == "ALLIED" && !_cur_u.is_destroyed) {
+                var _d = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, hover_c, hover_r);
+                var _ovr_h = variable_instance_exists(id, "weapon_override_mode") ? weapon_override_mode : "AUTO";
+                var _smart_hw = select_smart_context_weapon(_cur_u, _tgt_u, _d, _ovr_h);
+                var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
+                var _fp = get_stack_max_firepower(_friendly_stack, _tgt_u, _d);
 
-            var _tx = iso_to_screen_x(hover_c, hover_r, _tgt_u.elev, cam_x, cam_y, zoom);
-            var _ty = iso_to_screen_y(hover_c, hover_r, _tgt_u.elev, cam_x, cam_y, zoom);
-            var _cy_mid = _ty - 24 * zoom;
+                var _tx = iso_to_screen_x(hover_c, hover_r, _tgt_u.elev, cam_x, cam_y, zoom);
+                var _ty = iso_to_screen_y(hover_c, hover_r, _tgt_u.elev, cam_x, cam_y, zoom);
+                var _cy_mid = _ty - 24 * zoom;
 
-            // 4 Corner Targeting Brackets
-            var _bw = 36 * zoom;
-            var _bh = 40 * zoom;
-            var _b_pulse = sin(current_time * 0.015) * 3 * zoom;
-            var _arm = 10 * zoom;
+                // 4 Corner Targeting Brackets
+                var _bw = 36 * zoom;
+                var _bh = 40 * zoom;
+                var _b_pulse = sin(current_time * 0.015) * 3 * zoom;
+                var _arm = 10 * zoom;
 
-            var _left = _tx - _bw - _b_pulse;
-            var _right = _tx + _bw + _b_pulse;
-            var _top = _cy_mid - _bh;
-            var _bot = _cy_mid + _bh;
+                var _left = _tx - _bw - _b_pulse;
+                var _right = _tx + _bw + _b_pulse;
+                var _top = _cy_mid - _bh;
+                var _bot = _cy_mid + _bh;
 
-            draw_set_color(make_color_rgb(255, 60, 60));
-            // Top-Left corner
-            draw_line_width(_left, _top, _left + _arm, _top, 2.5 * zoom);
-            draw_line_width(_left, _top, _left, _top + _arm, 2.5 * zoom);
-            // Top-Right corner
-            draw_line_width(_right, _top, _right - _arm, _top, 2.5 * zoom);
-            draw_line_width(_right, _top, _right, _top + _arm, 2.5 * zoom);
-            // Bottom-Left corner
-            draw_line_width(_left, _bot, _left + _arm, _bot, 2.5 * zoom);
-            draw_line_width(_left, _bot, _left, _bot - _arm, 2.5 * zoom);
-            // Bottom-Right corner
-            draw_line_width(_right, _bot, _right - _arm, _bot, 2.5 * zoom);
-            draw_line_width(_right, _bot, _right, _bot - _arm, 2.5 * zoom);
+                draw_set_color(!is_undefined(_smart_hw) ? make_color_rgb(255, 65, 65) : make_color_rgb(160, 175, 195));
+                // Top-Left corner
+                draw_line_width(_left, _top, _left + _arm, _top, 2.5 * zoom);
+                draw_line_width(_left, _top, _left, _top + _arm, 2.5 * zoom);
+                // Top-Right corner
+                draw_line_width(_right, _top, _right - _arm, _top, 2.5 * zoom);
+                draw_line_width(_right, _top, _right, _top + _arm, 2.5 * zoom);
+                // Bottom-Left corner
+                draw_line_width(_left, _bot, _left + _arm, _bot, 2.5 * zoom);
+                draw_line_width(_left, _bot, _left, _bot - _arm, 2.5 * zoom);
+                // Bottom-Right corner
+                draw_line_width(_right, _bot, _right - _arm, _bot, 2.5 * zoom);
+                draw_line_width(_right, _bot, _right, _bot - _arm, 2.5 * zoom);
 
-            // Center Reticle
-            draw_set_color(make_color_rgb(255, 215, 60));
-            draw_circle(_tx, _cy_mid, 2.5 * zoom, false);
+                // Center Reticle
+                draw_set_color(make_color_rgb(255, 215, 60));
+                draw_circle(_tx, _cy_mid, 2.5 * zoom, false);
 
-            // Telemetry Salvo Badge
-            var _hdr_str = (_fp.unit_count > 0) ? ("^ [LOCK] SALVO: " + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS") : "^ [OUT OF RANGE / AP]";
-            var _col_hdr = (_fp.unit_count > 0) ? make_color_rgb(255, 215, 60) : make_color_rgb(180, 180, 180);
-            var _tw = 110.0 * zoom;
-            var _th = 15.0 * zoom;
-            var _tb_y = _top - 18 * zoom;
+                // A-148 Inline Hover Telemetry Badge: WEAPON NAME | HIT % | DMG | KILL! + counter risk
+                var _hdr_str = "[OUT OF RANGE / AP] DIST " + string(_d);
+                var _col_hdr = make_color_rgb(180, 185, 195);
+                if (!is_undefined(_smart_hw)) {
+                    var _fc_h = calc_forecast_preview(_cur_u, _tgt_u, _smart_hw, _d, false, "COUNTER");
+                    var _ctr_opts = get_valid_counter_options(_tgt_u, _cur_u, _d);
+                    var _has_ctr = (array_length(_ctr_opts) > 0) && !(_tgt_u[$ "braced"] ?? false);
+                    var _kill_str = (_fc_h.dmg >= _tgt_u.hp) ? " | KILL!" : "";
+                    var _ctr_str = _has_ctr ? " | CTR!" : " | SAFE";
+                    var _salvo_str = (_fp.unit_count > 1) ? (" [x" + string(_fp.unit_count) + "]") : "";
+                    _hdr_str = string_upper(_smart_hw.short_name) + _salvo_str + " | " + string(_fc_h.hit_pct) + "% | " + string(_fc_h.dmg) + " DMG" + _kill_str + _ctr_str;
+                    _col_hdr = (_kill_str != "") ? make_color_rgb(255, 225, 65) : (_has_ctr ? make_color_rgb(255, 165, 80) : make_color_rgb(110, 235, 255));
+                }
+                var _tw = max(136.0, string_width(_hdr_str) * 0.56 + 16.0) * zoom;
+                var _th = 16.0 * zoom;
+                var _tb_y = _top - 19 * zoom;
 
-            draw_set_color(make_color_rgb(15, 20, 28));
-            draw_rectangle(_tx - _tw * 0.5, _tb_y, _tx + _tw * 0.5, _tb_y + _th, false);
-            draw_set_color(_col_hdr);
-            draw_rectangle(_tx - _tw * 0.5, _tb_y, _tx + _tw * 0.5, _tb_y + _th, true);
-            draw_set_halign(fa_center);
-            draw_text_transformed(_tx, _tb_y + 3 * zoom, _hdr_str, 0.55 * zoom, 0.55 * zoom, 0);
-            draw_set_halign(fa_left);
+                draw_set_color(make_color_rgb(14, 19, 28));
+                draw_rectangle(_tx - _tw * 0.5, _tb_y, _tx + _tw * 0.5, _tb_y + _th, false);
+                draw_set_color(_col_hdr);
+                draw_rectangle(_tx - _tw * 0.5, _tb_y, _tx + _tw * 0.5, _tb_y + _th, true);
+                draw_set_halign(fa_center);
+                draw_text_transformed(_tx, _tb_y + 3 * zoom, _hdr_str, 0.54 * zoom, 0.54 * zoom, 0);
+                draw_set_halign(fa_left);
+            }
         }
     }
 }

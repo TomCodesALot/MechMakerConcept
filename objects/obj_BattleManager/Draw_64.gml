@@ -302,7 +302,7 @@ if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager
     draw_set_color(make_color_rgb(255, 180, 40));
     draw_rectangle(20, _tb_y, 20 + _tb_w, _tb_y + _tb_h, true);
     draw_set_color(make_color_rgb(255, 220, 80));
-    var _tb_txt = "CADRE TACTICAL INSTRUCTION: 1. Click Blue Hex to Move | 2. Click [A] ATTACK then Red Enemy";
+    var _tb_txt = "CADRE TACTICAL INSTRUCTION: 1. Click Blue Hex to Move | 2. Click Red Enemy to Strike ([1/2/3] Override)";
     var _tb_sc = min(0.88, (_tb_w - 16) / max(1, string_width(_tb_txt)));
     draw_text_transformed(28, _tb_y + 5, _tb_txt, _tb_sc, _tb_sc, 0);
 }
@@ -364,21 +364,22 @@ if (_cur_u != undefined) {
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_txt_x, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 
-    // AP Movement Meter + [Z] UNDO MOVE Button (restored per live playtest!)
+    // AP Movement Meter + [Z] UNDO MOVE Button (A-149 enlarged pill & stack-safe)
     var _ap_y = _stat_y + 8;
-    var _mv_ready = (_cur_u.current_ap > 0) && !(_cur_u[$ "has_acted"] ?? false);
-    var _can_undo = ((_cur_u[$ "move_undo_c"] ?? -1) >= 0) && !(_cur_u[$ "has_acted"] ?? false);
+    var _mv_ready = (_cur_u.current_ap > 0) && !(_cur_u[$ "braced"] ?? false);
+    var _can_undo = ((_cur_u[$ "move_undo_c"] ?? -1) >= 0) && !(_cur_u[$ "has_attacked_this_turn"] ?? false) && !(_cur_u[$ "braced"] ?? false);
     draw_set_color(c_white);
     draw_text_transformed(_ap_x, _ap_y, "AP: " + string(_cur_u.current_ap) + "/" + string(_cur_u.max_ap), 0.84, 0.84, 0);
     if (_can_undo) {
         var _ux0 = _ap_x + 76; var _uy0 = _ap_y - 1;
-        var _u_hov = point_in_rectangle(_mx, _my, _ux0, _uy0, _ux0 + 54, _uy0 + 16);
+        var _uw0 = 64; var _uh0 = 17;
+        var _u_hov = (!_hud_modal_open && point_in_rectangle(_mx, _my, _ux0, _uy0, _ux0 + _uw0, _uy0 + _uh0));
         draw_set_color(_u_hov ? make_color_rgb(95, 65, 25) : make_color_rgb(45, 34, 18));
-        draw_rectangle(_ux0, _uy0, _ux0 + 54, _uy0 + 16, false);
+        draw_rectangle(_ux0, _uy0, _ux0 + _uw0, _uy0 + _uh0, false);
         draw_set_color(make_color_rgb(255, 200, 80));
-        draw_rectangle(_ux0, _uy0, _ux0 + 54, _uy0 + 16, true);
-        draw_text_transformed(_ux0 + 4, _uy0 + 2, "[Z]UNDO", 0.66, 0.66, 0);
-        if (_u_hov && mouse_check_button_pressed(mb_left)) {
+        draw_rectangle(_ux0, _uy0, _ux0 + _uw0, _uy0 + _uh0, true);
+        draw_text_transformed(_ux0 + 5, _uy0 + 2, "[Z]UNDO", 0.74, 0.74, 0);
+        if (_u_hov && _hud_click) {
             undo_unit_move(_cur_u);
         }
     }
@@ -502,7 +503,11 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
 
     if (_target_u != undefined) {
         var _dist = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, _target_u.grid_c, _target_u.grid_r);
-        var _tm_wpn_sel = (is_array(_cur_u.weapons) && selected_weapon >= 0 && selected_weapon < array_length(_cur_u.weapons)) ? _cur_u.weapons[selected_weapon] : undefined;
+        var _ovr_pv = variable_instance_exists(id, "weapon_override_mode") ? weapon_override_mode : "AUTO";
+        var _tm_wpn_sel = select_smart_context_weapon(_cur_u, _target_u, _dist, _ovr_pv);
+        if (is_undefined(_tm_wpn_sel) && is_array(_cur_u.weapons) && selected_weapon >= 0 && selected_weapon < array_length(_cur_u.weapons)) {
+            _tm_wpn_sel = _cur_u.weapons[selected_weapon];
+        }
         var _fp = get_stack_max_firepower(_friendly_stack, _target_u, _dist, _cur_u, _tm_wpn_sel);
 
         draw_set_color(make_color_rgb(255, 90, 80));
@@ -516,8 +521,9 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
         draw_text(_fc_x + 12, _fc_y + 94, "ESTIMATED DAMAGE: " + string(_fp.min_dmg) + " - " + string(_fp.max_dmg) + " HP");
 
         var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist, _tm_wpn_sel);
+        var _wpn_lbl_fc = is_struct(_tm_wpn_sel) ? _tm_wpn_sel.short_name : "AUTO";
         draw_set_color(make_color_rgb(100, 220, 255));
-        draw_text_transformed(_fc_x + 12, _fc_y + 114, "HIT CHANCE: " + string(_hit_est) + "%  |  [CLICK RED TARGET] | [W] WEAPONS", 0.80, 0.80, 0);
+        draw_text_transformed(_fc_x + 12, _fc_y + 114, _wpn_lbl_fc + " | HIT: " + string(_hit_est) + "% | [CLICK] FIRE | [1/2/3] MODE", 0.78, 0.78, 0);
 
         // Goal F: Vector, High Ground & Cover HUD (Auto-scaled to fit _fc_w)
         var _elev_delta = _cur_u.elev - _target_u.elev;
@@ -902,28 +908,28 @@ var _act_y = _gh - _act_h - 10;
 var _act_w = min(1016, stack_drawer_x - 32);
 
 // Plain-English Context Help Strip (positioned cleanly above open drawers)
-var _help_txt = "HOW TO PLAY: [M] Move  |  [A] Weapon Picker  |  [X] Auto-Counter  |  [K] Spirit  |  [SPACE] End Turn";
+var _help_txt = "HOW TO PLAY: [M] Move  |  1-Click Enemy (Auto Melee/Ranged)  |  [1/2/3] Override  |  [Z] Undo  |  [SPACE] End Turn";
 var _any_btn_hov = false;
-if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move there. (Higher tiles E+ give +10% Hit & +15% DMG)";
-else if (state == COMBAT_STATE.WEAPON_PICKER) _help_txt = "WEAPON PICKER: Click a weapon or press [1-4]. [P] weapons fire after moving; hover to preview RED hex range.";
-else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE: Click any RED enemy in range to preview combat forecast! ([W] Switch Weapon)";
+var _ovr_hud = variable_instance_exists(id, "weapon_override_mode") ? weapon_override_mode : "AUTO";
+if (state == COMBAT_STATE.MOVE_MODE) _help_txt = "MOVE MODE: Click any glowing BLUE hex to move (1 AP/hex). Press [Z] to Undo Move.";
+else if (state == COMBAT_STATE.TARGET_MODE) _help_txt = "ATTACK MODE [" + _ovr_hud + "]: 1-Click RED enemy to fire! ([1] Ranged  [2] Melee  [3] Special)";
 else if (state == COMBAT_STATE.EW_PING_MODE) _help_txt = "EW PING [10 EN]: Click a RED enemy for Sensor Lock (+15% Acc/+10% Crit) or an empty hex for ECM Chaff [2T]!";
 
 scr_draw_snes_panel(_act_x, _act_y, _act_w, _act_h, "", -1, false, 0.04);
 
-// Core everyday actions + [AUTO-COUNTER] + [+ TACTICS] drawer toggle
+// Zero-Modal Smart-Context Command Ribbon + [1/2/3] Override Pills + [+ TACTICS]
 var _ace_od_ready = (_cur_u != undefined && _cur_u.team == "ALLIED" && is_ace_overdrive_ready(_cur_u));
 var _tact_has_active = (split_mode_active || auto_combat_enabled || (variable_instance_exists(id, "carrier_overwatch_turns") && carrier_overwatch_turns > 0) || (variable_instance_exists(id, "active_squad_formation") && active_squad_formation != "NONE") || _ace_od_ready);
 var _tact_lbl = combat_tactics_open ? "[- TACTICS]" : (_tact_has_active ? "[+ TACTICS *]" : "[+ TACTICS]");
-var _ac_col = auto_counter_enabled ? make_color_rgb(80, 240, 150) : make_color_rgb(130, 185, 235);
 var _cmd_buttons = [
-    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes you can move to this turn.", w_weight: 0.88 },
-    { label: "[A] ATTACK", mode: COMBAT_STATE.WEAPON_PICKER, col: make_color_rgb(255, 130, 70), tip: "ATTACK [A]: Open Weapon Picker -> select RED target -> Pre-Battle Forecast!", w_weight: 0.94 },
-    { label: "AUTO-COUNTER: " + (auto_counter_enabled ? "ON" : "OFF"), auto_counter_toggle: true, col: _ac_col, tip: "AUTO-COUNTER [X]: ON auto-counters on Enemy Phase; OFF pauses for COUNTER/EVADE/DEFEND Forecast.", w_weight: 1.24 },
-    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Brace for 0.60x incoming DMG, +35% Evasion, and +20% max EN.", w_weight: 0.92 },
+    { label: "[M] MOVE", mode: COMBAT_STATE.MOVE_MODE, col: make_color_rgb(80, 200, 255), tip: "MOVE [M]: Show blue hexes reachable with remaining AP (1 AP/hex, 2 AP rough).", w_weight: 0.90 },
+    { label: "[1] RANGED", override_val: "RANGED", col: make_color_rgb(255, 165, 70), tip: "RANGED [1]: Override Smart-Context to fire Primary Ranged weapon (3 AP).", w_weight: 0.92 },
+    { label: "[2] MELEE", override_val: "MELEE", col: make_color_rgb(255, 105, 85), tip: "MELEE [2]: Override Smart-Context to strike with Melee weapon (2 AP, Dist 1).", w_weight: 0.90 },
+    { label: "[3] SPECIAL", override_val: "SPECIAL", col: make_color_rgb(255, 205, 75), tip: "SPECIAL [3]: Override Smart-Context to unleash EN/Will Finisher or Special weapon.", w_weight: 0.94 },
+    { label: "[B] DEFEND", brace: true, col: make_color_rgb(80, 220, 160), tip: "DEFEND [B]: Brace for 0.50x incoming DMG, Shield Guard, and +20% max EN.", w_weight: 0.92 },
     { label: "[K] SPIRIT", pilot_skill: true, col: make_color_rgb(200, 140, 255), tip: "SPIRIT [K]: Open SRW Pilot Spirit Commands (Strike, Flash, Valor, Iron Wall, Trust, Accelerate).", w_weight: 0.92 },
     { label: _tact_lbl, tactics_toggle: true, col: _ace_od_ready ? make_color_rgb(255, 220, 75) : make_color_rgb(130, 175, 220), tip: "TACTICS: Open advanced squad orders (Split Stack, Reorder, Formation, EW Ping, CIWS, Orbital, Ace Overdrive).", w_weight: 1.00 },
-    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn, trigger EN regen, and start Enemy Phase.", w_weight: 1.10 }
+    { label: "[SPC] END TURN", end_turn: true, col: make_color_rgb(255, 205, 70), tip: "END TURN [SPACE]: Finish your turn, trigger EN regen, and start Enemy Phase.", w_weight: 1.15 }
 ];
 
 var _num_btns = array_length(_cmd_buttons);
@@ -951,41 +957,55 @@ for (var b = 0; b < _num_btns; b++) {
             combat_tactics_open = !combat_tactics_open;
             if (combat_tactics_open) spirit_tray_open = false;
             scr_audio_play_ui("tab");
-        } else if (variable_struct_exists(_cmd, "auto_counter_toggle")) {
-            auto_counter_enabled = !auto_counter_enabled;
-            scr_audio_play_ui("tab");
-            add_log("[AUTO-COUNTER] Automatic Defensive Counterattack: " + (auto_counter_enabled ? "ON" : "OFF"));
-        } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE || state == COMBAT_STATE.WEAPON_PICKER) {
-            if (variable_struct_exists(_cmd, "mode")) {
+        } else if (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) {
+            if (variable_struct_exists(_cmd, "override_val")) {
+                if (weapon_override_mode == _cmd.override_val && state == COMBAT_STATE.TARGET_MODE) {
+                    weapon_override_mode = "AUTO";
+                } else {
+                    weapon_override_mode = _cmd.override_val;
+                    state = COMBAT_STATE.TARGET_MODE;
+                }
+                if (_cur_u != undefined) {
+                    for (var _owi = 0; _owi < array_length(_cur_u.weapons); _owi++) {
+                        var _owp = _cur_u.weapons[_owi];
+                        if ((weapon_override_mode == "RANGED" && !is_weapon_melee_class(_owp) && !is_weapon_special_class(_owp))
+                            || (weapon_override_mode == "MELEE" && is_weapon_melee_class(_owp))
+                            || (weapon_override_mode == "SPECIAL" && is_weapon_special_class(_owp))) {
+                            selected_weapon = _owi;
+                            break;
+                        }
+                    }
+                }
+                scr_audio_play_ui("tab");
+            } else if (variable_struct_exists(_cmd, "mode")) {
                 if (_cmd.mode == COMBAT_STATE.MOVE_MODE) {
-                    if (_cur_u != undefined && _cur_u.current_ap > 0 && !(_cur_u[$ "has_acted"] ?? false)) {
+                    if (_cur_u != undefined && _cur_u.current_ap > 0 && !(_cur_u[$ "braced"] ?? false)) {
                         recalculate_moves();
                         state = COMBAT_STATE.MOVE_MODE;
                         scr_audio_play_ui("click");
                     } else {
                         scr_audio_play_ui("cancel");
-                        add_log("[MOVE EXPENDED] Unit has already moved or acted this turn!");
+                        add_log("[MOVE EXPENDED] No AP remaining or unit is braced this turn!");
                     }
-                } else if (_cmd.mode == COMBAT_STATE.WEAPON_PICKER) {
-                    open_weapon_picker();
                 } else {
                     state = _cmd.mode;
                     scr_audio_play_ui("click");
                 }
             } else if (variable_struct_exists(_cmd, "brace")) {
-                if (_cur_u != undefined && !(_cur_u[$ "has_acted"] ?? false)) {
+                if (_cur_u != undefined && !(_cur_u[$ "braced"] ?? false) && !(_cur_u[$ "has_acted"] ?? false)) {
                     _cur_u.braced = true;
                     _cur_u.has_acted = true;
+                    _cur_u.current_ap = 0;
                     var _m_en_def = _cur_u[$ "max_en"] ?? 140;
                     var _en_gain_def = max(10, floor(_m_en_def * 0.20));
                     _cur_u.en = min(_m_en_def, (_cur_u[$ "en"] ?? _m_en_def) + _en_gain_def);
                     recalculate_moves();
                     state = COMBAT_STATE.PLAYER_PHASE;
                     scr_audio_play_ui("confirm");
-                    add_log("[DEFEND] " + _cur_u.callsign + " braced! 0.60x DMG, +35% Evasion, +" + string(_en_gain_def) + " EN!");
+                    add_log("[DEFEND] " + _cur_u.callsign + " braced! 0.50x DMG, Shield Guard, +" + string(_en_gain_def) + " EN!");
                 } else {
                     scr_audio_play_ui("cancel");
-                    add_log("[DEFEND] Unit has already acted this turn!");
+                    add_log("[DEFEND] Unit has already expended its turn!");
                 }
             } else if (variable_struct_exists(_cmd, "pilot_skill")) {
                 spirit_tray_open = !spirit_tray_open;
@@ -998,8 +1018,8 @@ for (var b = 0; b < _num_btns; b++) {
     }
 
     var _is_cmd_act = false;
-    if (variable_struct_exists(_cmd, "mode") && (state == _cmd.mode || (_cmd.mode == COMBAT_STATE.WEAPON_PICKER && state == COMBAT_STATE.TARGET_MODE))) _is_cmd_act = true;
-    if (variable_struct_exists(_cmd, "auto_counter_toggle") && auto_counter_enabled) _is_cmd_act = true;
+    if (variable_struct_exists(_cmd, "mode") && state == _cmd.mode) _is_cmd_act = true;
+    if (variable_struct_exists(_cmd, "override_val") && _ovr_hud == _cmd.override_val && state == COMBAT_STATE.TARGET_MODE) _is_cmd_act = true;
     if (variable_struct_exists(_cmd, "tactics_toggle") && combat_tactics_open) _is_cmd_act = true;
     if (variable_struct_exists(_cmd, "pilot_skill") && spirit_tray_open) _is_cmd_act = true;
 
@@ -3019,13 +3039,13 @@ if (show_settings_modal) {
         draw_text(_dsp_x + 14, _kb_y + 10, "TACTICAL HOTKEYS & RAPID COMMAND SHORTCUTS:");
 
         var _shortcuts = [
-            { key: "[M]", desc: "Move Mode - Highlight blue tiles your unit can reach" },
-            { key: "[A]", desc: "Attack Mode - Select a red enemy in range to fire" },
-            { key: "[T]", desc: "Twin Attack - Sync w/ adjacent bonded wingman (-35 SP)" },
-            { key: "[B]", desc: "Defend (2 AP) - -40% DMG taken, +35% Evasion, cool Heat" },
+            { key: "[M]", desc: "Move Mode - Highlight blue tiles (1 AP/hex)" },
+            { key: "[1/2/3]", desc: "Weapon Override - Ranged / Melee / Special (or 1-Click Enemy)" },
+            { key: "[Z]", desc: "Undo Move - Restore unit or stack position before attacking" },
+            { key: "[B]", desc: "Defend - 0.50x DMG taken, Shield Guard, +20% EN" },
             { key: "[K]", desc: "Spirit / Skill - Open Pilot Spirit & Tactical Skills" },
-            { key: "[SPACE]", desc: "End Turn - Pass initiative to enemies & cool weapons" },
-            { key: "[C]", desc: "Toggle Cinematic 2D Battle Duels (ON / OFF)" },
+            { key: "[SPACE]", desc: "End Turn - Pass initiative to enemies & regen EN" },
+            { key: "[HOME]", desc: "Recenter camera on selected unit | [C] Toggle 2D Duels" },
             { key: "[F11]", desc: "Toggle Fullscreen | [V] Toggle Master Audio Mute" }
         ];
 
@@ -3203,16 +3223,16 @@ if (show_help_modal && !show_settings_modal) {
     draw_text_transformed(_hm_x + 24, _hm_y + 42, "COMBAT HOTKEYS:", 0.90, 0.90, 0);
 
     var _help_keys = [
-        { k: "[M]",       d: "Move Mode - highlight blue hexes" },
-        { k: "[A]",       d: "Weapon Picker -> Target RED enemy" },
-        { k: "[T]",       d: "Twin Attack (-35 SP, bonded wingman)" },
-        { k: "[B]",       d: "Defend: 0.60x DMG, +35% Eva, +20% EN" },
+        { k: "[M]",       d: "Move Mode - highlight blue hexes (1 AP/hex)" },
+        { k: "[1/2/3]",   d: "Ranged / Melee / Special (or 1-Click Enemy)" },
+        { k: "[Z]",       d: "Undo Move (before attacking)" },
+        { k: "[B]",       d: "Defend: 0.50x DMG, Shield Guard, +20% EN" },
         { k: "[O]",       d: "Orbital Strike (Ship <= 1 hop away)" },
         { k: "[U]",       d: "Toggle Autonomous Auto-Battle" },
         { k: "[G]",       d: "Trigger Ace Overdrive (when Ready)" },
-        { k: "[Z]/[HOME]",d: "Recenter camera on selected unit" },
+        { k: "[HOME]",    d: "Recenter camera on selected unit" },
         { k: "[R]",       d: "Swap Vanguard and Support stack rows" },
-        { k: "[K] / [X]", d: "Spirit Tray (6 Cmds) / Auto-Counter" },
+        { k: "[K] / [T]", d: "Spirit Tray (6 Cmds) / Twin Attack" },
         { k: "[H] / [D]", d: "Deployment Deck / Stack Drawer" },
         { k: "[F1]/[ESC]",d: "Toggle Help / Cancel or Settings" }
     ];

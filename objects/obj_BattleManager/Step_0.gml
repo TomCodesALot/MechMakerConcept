@@ -231,8 +231,8 @@ if (is_dragging) {
 if (mouse_wheel_up()) zoom_target = clamp(zoom_target + 0.08, 0.60, 1.35);
 if (mouse_wheel_down()) zoom_target = clamp(zoom_target - 0.08, 0.60, 1.35);
 
-// Reset Camera Key [Z] / [HOME]
-if (keyboard_check_pressed(ord("Z")) || keyboard_check_pressed(vk_home)) {
+// Reset Camera Key [HOME] (Z reserved strictly for Undo Move per A-149)
+if (keyboard_check_pressed(vk_home)) {
     select_unit(selected_unit_idx);
 }
 
@@ -354,6 +354,18 @@ if (!battle_forecast.active && (state == COMBAT_STATE.PLAYER_PHASE || state == C
     add_log("[AUTO-COUNTER] Automatic Defensive Counterattack: " + (auto_counter_enabled ? "ON" : "OFF"));
 }
 
+// A-149: [Z] Undo Move across PLAYER_PHASE, MOVE_MODE, and TARGET_MODE
+if (!battle_forecast.active && !show_settings_modal && !show_help_modal && !spirit_tray_open && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("Z"))) {
+    var _zu_global = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+    if (_zu_global != undefined && undo_unit_move(_zu_global)) {
+        weapon_override_mode = "AUTO";
+        state = COMBAT_STATE.PLAYER_PHASE;
+        exit;
+    } else {
+        scr_audio_play_ui("cancel");
+    }
+}
+
 // SRW Twin / Combo Team Attack Hotkey [T]
 if (!show_settings_modal && !show_help_modal && !battle_forecast.active && (state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.MOVE_MODE || state == COMBAT_STATE.TARGET_MODE) && keyboard_check_pressed(ord("T"))) {
     var _tw_u = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
@@ -468,7 +480,23 @@ switch (state) {
                             break;
                         } else {
                             target_unit_idx = u;
-                            add_log("[TARGET ACQUIRED] Diagnostics locked on " + _chk.callsign);
+                            var _sel_atk = (selected_unit_idx >= 0 && selected_unit_idx < array_length(units)) ? units[selected_unit_idx] : undefined;
+                            if (_sel_atk != undefined && _sel_atk.team == "ALLIED" && !_sel_atk.is_destroyed) {
+                                var _clk_d = calculate_distance(_sel_atk.grid_c, _sel_atk.grid_r, _chk.grid_c, _chk.grid_r);
+                                var _smart_w = select_smart_context_weapon(_sel_atk, _chk, _clk_d, weapon_override_mode);
+                                if (!is_undefined(_smart_w)) {
+                                    var _atk_stk = get_stack_at_tile(_sel_atk.grid_c, _sel_atk.grid_r, _sel_atk.team);
+                                    if (execute_smart_attack(_sel_atk, _chk, _smart_w, _clk_d, _atk_stk)) {
+                                        weapon_override_mode = "AUTO";
+                                        _clicked_unit = true;
+                                        exit;
+                                    }
+                                } else {
+                                    add_log("[TARGET LOCK] " + _chk.callsign + " (Dist " + string(_clk_d) + ") out of range or insufficient AP - move closer or press [1/2/3].");
+                                }
+                            } else {
+                                add_log("[TARGET ACQUIRED] Diagnostics locked on " + _chk.callsign);
+                            }
                             _clicked_unit = true;
                             break;
                         }
@@ -484,17 +512,11 @@ switch (state) {
         if (keyboard_check_pressed(ord("D"))) { stack_drawer_open = !stack_drawer_open; scr_audio_play_ui("click"); }
         if (keyboard_check_pressed(ord("S"))) { split_mode_active = !split_mode_active; scr_audio_play_ui("click"); add_log("[SPLIT MODE] " + (split_mode_active ? "Select units in drawer to peel off." : "Disengaged.")); }
         if (keyboard_check_pressed(ord("R"))) { var _u_sel = units[selected_unit_idx]; if (_u_sel != undefined) reorganize_stack(_u_sel.grid_c, _u_sel.grid_r, _u_sel.team); }
-        if (keyboard_check_pressed(ord("Z"))) {
-            var _zu = units[selected_unit_idx];
-            if (_zu != undefined && !undo_unit_move(_zu)) {
-                scr_audio_play_ui("cancel");
-            }
-        }
         if (keyboard_check_pressed(ord("M"))) {
             var _mv_u = units[selected_unit_idx];
-            if (_mv_u.current_ap <= 0 || (_mv_u[$ "has_acted"] ?? false)) {
+            if (_mv_u.current_ap <= 0 || (_mv_u[$ "braced"] ?? false)) {
                 scr_audio_play_ui("cancel");
-                add_log("[NO AP LEFT] " + _mv_u.callsign + " has 0 AP or already acted! Press [Z] to Undo Move before attacking.");
+                add_log("[NO MOVE] " + _mv_u.callsign + " has 0 AP or is braced! Press [Z] to Undo Move if available.");
             } else {
                 twin_attack_armed = false;
                 recalculate_moves();
@@ -503,23 +525,40 @@ switch (state) {
         }
         if (keyboard_check_pressed(ord("1"))) {
             var _wu1 = units[selected_unit_idx];
-            if (array_length(_wu1.weapons) > 0 && can_unit_use_weapon(_wu1, _wu1.weapons[0], -1, undefined, false).ok) { selected_weapon = 0; state = COMBAT_STATE.TARGET_MODE; }
-            else open_weapon_picker();
+            weapon_override_mode = "RANGED";
+            for (var _wi1 = 0; _wi1 < array_length(_wu1.weapons); _wi1++) {
+                if (!is_weapon_melee_class(_wu1.weapons[_wi1]) && !is_weapon_special_class(_wu1.weapons[_wi1])) { selected_weapon = _wi1; break; }
+            }
+            scr_audio_play_ui("tab");
+            state = COMBAT_STATE.TARGET_MODE;
+            add_log("[WEAPON MODE] RANGED override active - click hostile target in range.");
         }
         if (keyboard_check_pressed(ord("2"))) {
             var _wu2 = units[selected_unit_idx];
-            if (array_length(_wu2.weapons) > 1 && can_unit_use_weapon(_wu2, _wu2.weapons[1], -1, undefined, false).ok) { selected_weapon = 1; state = COMBAT_STATE.TARGET_MODE; }
-            else open_weapon_picker();
+            weapon_override_mode = "MELEE";
+            for (var _wi2 = 0; _wi2 < array_length(_wu2.weapons); _wi2++) {
+                if (is_weapon_melee_class(_wu2.weapons[_wi2])) { selected_weapon = _wi2; break; }
+            }
+            scr_audio_play_ui("tab");
+            state = COMBAT_STATE.TARGET_MODE;
+            add_log("[WEAPON MODE] MELEE override active - click adjacent hostile target.");
         }
         if (keyboard_check_pressed(ord("3"))) {
             var _wu3 = units[selected_unit_idx];
-            if (array_length(_wu3.weapons) > 2 && can_unit_use_weapon(_wu3, _wu3.weapons[2], -1, undefined, false).ok) { selected_weapon = 2; state = COMBAT_STATE.TARGET_MODE; }
-            else open_weapon_picker();
+            weapon_override_mode = "SPECIAL";
+            for (var _wi3 = 0; _wi3 < array_length(_wu3.weapons); _wi3++) {
+                if (is_weapon_special_class(_wu3.weapons[_wi3])) { selected_weapon = _wi3; break; }
+            }
+            scr_audio_play_ui("tab");
+            state = COMBAT_STATE.TARGET_MODE;
+            add_log("[WEAPON MODE] SPECIAL / FINISHER override active - click hostile target.");
         }
         if (keyboard_check_pressed(ord("4"))) {
             var _wu4 = units[selected_unit_idx];
-            if (array_length(_wu4.weapons) > 3 && can_unit_use_weapon(_wu4, _wu4.weapons[3], -1, undefined, false).ok) { selected_weapon = 3; state = COMBAT_STATE.TARGET_MODE; }
-            else open_weapon_picker();
+            weapon_override_mode = "SPECIAL";
+            if (array_length(_wu4.weapons) > 3) selected_weapon = 3;
+            scr_audio_play_ui("tab");
+            state = COMBAT_STATE.TARGET_MODE;
         }
         if (keyboard_check_pressed(ord("N")) && state == COMBAT_STATE.PLAYER_PHASE) {
             if (evaluate_nemesis_incursion()) {
@@ -531,18 +570,19 @@ switch (state) {
         }
         if (keyboard_check_pressed(ord("B"))) {
             var _cur_u = units[selected_unit_idx];
-            if (!(_cur_u[$ "has_acted"] ?? false)) {
+            if (!(_cur_u[$ "braced"] ?? false) && !(_cur_u[$ "has_acted"] ?? false)) {
                 _cur_u.braced = true;
                 _cur_u.has_acted = true;
+                _cur_u.current_ap = 0;
                 var _m_en_b = _cur_u[$ "max_en"] ?? 160;
                 var _en_rec = max(10, floor(_m_en_b * 0.20));
                 _cur_u.en = min(_m_en_b, (_cur_u[$ "en"] ?? _m_en_b) + _en_rec);
                 recalculate_moves();
                 scr_audio_play_ui("confirm");
-                add_log("[TACTICAL DEFEND] " + _cur_u.callsign + " braced! +35% Evasion, 0.60x DMG, +" + string(_en_rec) + " EN!");
+                add_log("[TACTICAL DEFEND] " + _cur_u.callsign + " braced! Shield Guard, 0.50x DMG, +" + string(_en_rec) + " EN!");
             } else {
                 scr_audio_play_ui("cancel");
-                add_log("[DEFEND] " + _cur_u.callsign + " has already acted this turn!");
+                add_log("[DEFEND] " + _cur_u.callsign + " has already expended its turn!");
             }
         }
         if (keyboard_check_pressed(ord("K"))) {
@@ -554,11 +594,15 @@ switch (state) {
             begin_turn_execution();
         }
         if (keyboard_check_pressed(ord("A"))) {
-            open_weapon_picker();
+            weapon_override_mode = "AUTO";
+            twin_attack_armed = false;
+            state = COMBAT_STATE.TARGET_MODE;
+            scr_audio_play_ui("tab");
+            add_log("[SMART TARGET] 1-click enemy (Range 1 Melee / Range 2+ Ranged) or [1/2/3] override.");
         }
         if (keyboard_check_pressed(ord("E"))) {
             var _ew_sel = units[selected_unit_idx];
-            if (unit_has_ew_ping(_ew_sel) && !(_ew_sel[$ "has_acted"] ?? false) && (_ew_sel[$ "en"] ?? 0) >= 10) {
+            if (unit_has_ew_ping(_ew_sel) && !(_ew_sel[$ "braced"] ?? false) && (_ew_sel[$ "en"] ?? 0) >= 10) {
                 state = COMBAT_STATE.EW_PING_MODE;
                 scr_audio_play_ui("click");
                 add_log("[EW PING] Click a hostile unit (Lock-On) or hex (ECM Chaff Cloud) within range.");
@@ -600,7 +644,9 @@ switch (state) {
     // ---------------------------------------------------------------------
     case COMBAT_STATE.MOVE_MODE:
         if (keyboard_check_pressed(ord("A"))) {
-            open_weapon_picker();
+            weapon_override_mode = "AUTO";
+            state = COMBAT_STATE.TARGET_MODE;
+            scr_audio_play_ui("tab");
             exit;
         }
         if (keyboard_check_pressed(vk_space)) {
@@ -646,13 +692,17 @@ switch (state) {
                         if (array_length(_moving_units) == 0) array_push(_moving_units, _cur_u);
                     }
 
+                    move_undo_batch_counter++;
+                    var _move_batch_id = move_undo_batch_counter;
                     for (var mu = 0; mu < array_length(_moving_units); mu++) {
                         var _mu_u = _moving_units[mu];
                         if ((_mu_u[$ "move_undo_c"] ?? -1) < 0) {
                             _mu_u.move_undo_c = _mu_u.grid_c;
                             _mu_u.move_undo_r = _mu_u.grid_r;
                             _mu_u.move_undo_ap = _mu_u.current_ap;
+                            _mu_u.move_undo_accel = (_mu_u[$ "spirit_accelerate"] ?? false);
                         }
+                        _mu_u.move_undo_batch = _move_batch_id;
                         _mu_u.facing = iso_get_facing(_mu_u.grid_c, _mu_u.grid_r, hover_c, hover_r);
                         _mu_u.grid_c = hover_c;
                         _mu_u.grid_r = hover_r;
@@ -744,26 +794,45 @@ switch (state) {
     case COMBAT_STATE.TARGET_MODE:
         if (_rclick || keyboard_check_pressed(vk_escape)) {
             twin_attack_armed = false;
+            weapon_override_mode = "AUTO";
             state = COMBAT_STATE.PLAYER_PHASE;
             exit;
         }
         if (!spirit_tray_open) {
             var _tm_u = units[selected_unit_idx];
             if (keyboard_check_pressed(ord("W"))) {
-                open_weapon_picker();
-                exit;
-            }
-            for (var _tmk = 0; _tmk < 4; _tmk++) {
-                if (keyboard_check_pressed(ord(string(_tmk + 1))) && _tmk < array_length(_tm_u.weapons)) {
-                    var _tm_chk = can_unit_use_weapon(_tm_u, _tm_u.weapons[_tmk], -1, undefined, false);
-                    if (_tm_chk.ok) {
-                        selected_weapon = _tmk;
-                        scr_audio_play_ui("tab");
-                    } else {
-                        scr_audio_play_ui("cancel");
-                        add_log("[WEAPON LOCKED: " + _tm_chk.reason + "] " + _tm_u.weapons[_tmk].short_name + " unavailable!");
-                    }
+                var _modes_w = ["AUTO", "RANGED", "MELEE", "SPECIAL"];
+                var _cur_mi = 0;
+                for (var _mi = 0; _mi < array_length(_modes_w); _mi++) {
+                    if (_modes_w[_mi] == weapon_override_mode) { _cur_mi = _mi; break; }
                 }
+                weapon_override_mode = _modes_w[(_cur_mi + 1) mod array_length(_modes_w)];
+                scr_audio_play_ui("tab");
+                add_log("[WEAPON MODE] Override: " + weapon_override_mode);
+            }
+            if (keyboard_check_pressed(ord("1"))) {
+                weapon_override_mode = (weapon_override_mode == "RANGED") ? "AUTO" : "RANGED";
+                for (var _t1 = 0; _t1 < array_length(_tm_u.weapons); _t1++) {
+                    if (!is_weapon_melee_class(_tm_u.weapons[_t1]) && !is_weapon_special_class(_tm_u.weapons[_t1])) { selected_weapon = _t1; break; }
+                }
+                scr_audio_play_ui("tab");
+                add_log("[WEAPON MODE] " + ((weapon_override_mode == "AUTO") ? "SMART AUTO" : "RANGED"));
+            }
+            if (keyboard_check_pressed(ord("2"))) {
+                weapon_override_mode = (weapon_override_mode == "MELEE") ? "AUTO" : "MELEE";
+                for (var _t2 = 0; _t2 < array_length(_tm_u.weapons); _t2++) {
+                    if (is_weapon_melee_class(_tm_u.weapons[_t2])) { selected_weapon = _t2; break; }
+                }
+                scr_audio_play_ui("tab");
+                add_log("[WEAPON MODE] " + ((weapon_override_mode == "AUTO") ? "SMART AUTO" : "MELEE"));
+            }
+            if (keyboard_check_pressed(ord("3"))) {
+                weapon_override_mode = (weapon_override_mode == "SPECIAL") ? "AUTO" : "SPECIAL";
+                for (var _t3 = 0; _t3 < array_length(_tm_u.weapons); _t3++) {
+                    if (is_weapon_special_class(_tm_u.weapons[_t3])) { selected_weapon = _t3; break; }
+                }
+                scr_audio_play_ui("tab");
+                add_log("[WEAPON MODE] " + ((weapon_override_mode == "AUTO") ? "SMART AUTO" : "SPECIAL / FINISHER"));
             }
         }
 
@@ -782,60 +851,44 @@ switch (state) {
 
         if (_click && !_hud_blocked) {
             _cur_u = units[selected_unit_idx];
-            if (selected_weapon >= array_length(_cur_u.weapons)) exit;
-            var _w = _cur_u.weapons[selected_weapon];
+            if (array_length(_cur_u.weapons) <= 0) exit;
 
             for (var u = 0; u < array_length(units); u++) {
                 var _target = units[u];
                 if (_target.team == "HOSTILE" && !_target.is_destroyed && _target.grid_c == hover_c && _target.grid_r == hover_r) {
                     var _dist = calculate_distance(_cur_u.grid_c, _cur_u.grid_r, _target.grid_c, _target.grid_r);
-                    if (twin_attack_armed) {
-                        var _tw_wchk_s = can_unit_use_weapon(_cur_u, _w, _dist, _target, false);
-                        if (!_tw_wchk_s.ok) {
-                            var _best_tw_wi = -1;
-                            var _best_tw_dmg = -1;
-                            for (var _tw_wi = 0; _tw_wi < array_length(_cur_u.weapons); _tw_wi++) {
-                                var _cw_tw = _cur_u.weapons[_tw_wi];
-                                if (is_struct(_cw_tw) && can_unit_use_weapon(_cur_u, _cw_tw, _dist, _target, false).ok && _cw_tw.damage > _best_tw_dmg) {
-                                    _best_tw_dmg = _cw_tw.damage;
-                                    _best_tw_wi = _tw_wi;
-                                }
-                            }
-                            if (_best_tw_wi != -1) {
-                                selected_weapon = _best_tw_wi;
-                                _w = _cur_u.weapons[selected_weapon];
-                            }
-                        }
-                    }
+                    var _w = select_smart_context_weapon(_cur_u, _target, _dist, weapon_override_mode);
+                    var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
 
-                    var _eff_max_w_range = _w.range_max + max(0, _cur_u.elev - _target.elev);
-                    if (_dist >= _w.range_min && _dist <= _eff_max_w_range) {
-                        // Prevent ground melee units from engaging high-altitude airborne targets
-                        if (_w.proj_type == "MELEE" && ((variable_struct_exists(_target, "is_aircraft") && _target.is_aircraft) || variable_struct_get(_target, "move_type") == "aero") && (!variable_struct_exists(_cur_u, "is_aircraft") || !_cur_u.is_aircraft)) {
-                            add_log("[INVALID VECTOR] Airborne aircraft cannot be engaged with surface melee!");
-                            scr_audio_play_ui("cancel");
-                            exit;
-                        }
-
-                        // Open SRW Split-Screen Pre-Battle Forecast (or fast TWIN resolve when Twin is armed!)
-                        var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
-                        if (twin_attack_armed && get_twin_attack_partner(_cur_u, _target).eligible) {
-                            open_player_forecast(_cur_u, _target, _w, _dist, _friendly_stack);
+                    if (twin_attack_armed && get_twin_attack_partner(_cur_u, _target).eligible) {
+                        var _w_twin = !is_undefined(_w) ? _w : ((selected_weapon >= 0 && selected_weapon < array_length(_cur_u.weapons)) ? _cur_u.weapons[selected_weapon] : _cur_u.weapons[0]);
+                        var _tw_eff_max = _w_twin.range_max + max(0, _cur_u.elev - _target.elev);
+                        if (_dist >= _w_twin.range_min && _dist <= _tw_eff_max && can_unit_use_weapon(_cur_u, _w_twin, _dist, _target, false).ok) {
+                            open_player_forecast(_cur_u, _target, _w_twin, _dist, _friendly_stack);
                             resolve_battle_forecast("TWIN");
                             twin_attack_armed = false;
+                            weapon_override_mode = "AUTO";
                             exit;
                         }
-                        if (array_length(_friendly_stack) == 1) {
-                            var _w_use_chk = can_unit_use_weapon(_cur_u, _w, _dist, _target, false);
-                            if (!_w_use_chk.ok) {
-                                add_log("[WEAPON LOCKED: " + _w_use_chk.reason + "] Cannot fire " + _w.short_name + "!");
-                                scr_audio_play_ui("cancel");
-                                exit;
-                            }
-                        }
-                        open_player_forecast(_cur_u, _target, _w, _dist, _friendly_stack);
-                        exit;
                     }
+
+                    if (!is_undefined(_w)) {
+                        if (execute_smart_attack(_cur_u, _target, _w, _dist, _friendly_stack)) {
+                            weapon_override_mode = "AUTO";
+                            exit;
+                        }
+                    }
+
+                    // Out of range, insufficient AP/EN/Will, or airborne melee rejection
+                    var _fb_w = (selected_weapon >= 0 && selected_weapon < array_length(_cur_u.weapons)) ? _cur_u.weapons[selected_weapon] : _cur_u.weapons[0];
+                    if (weapon_override_mode == "MELEE" && _dist == 1 && ((variable_struct_exists(_target, "is_aircraft") && _target.is_aircraft) || variable_struct_get(_target, "move_type") == "aero") && (!variable_struct_exists(_cur_u, "is_aircraft") || !_cur_u.is_aircraft)) {
+                        add_log("[INVALID VECTOR] Airborne aircraft cannot be engaged with surface melee!");
+                    } else if (is_struct(_fb_w)) {
+                        var _fb_chk = can_unit_use_weapon(_cur_u, _fb_w, _dist, _target, false);
+                        add_log("[NO VALID STRIKE: " + (_fb_chk.reason == "OK" ? "OUT OF RANGE" : _fb_chk.reason) + "] Dist " + string(_dist) + " | Mode " + weapon_override_mode);
+                    }
+                    scr_audio_play_ui("cancel");
+                    exit;
                 }
             }
         }
@@ -1067,10 +1120,7 @@ switch (state) {
                             _ai_u.has_acted = true;
                             ai_unit_index++;
                         }
-                        if (!auto_counter_enabled && state != COMBAT_STATE.AUTO_SIM && _best_target.team == "ALLIED") {
-                            open_enemy_phase_forecast(_ai_u, _best_target, _best_ai_w, _best_dist);
-                            exit;
-                        }
+                        // A-148: Zero-Modal Fast Auto-Counter Enemy Phase (no blocking forecast popup)
                         _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _best_target.grid_c, _best_target.grid_r);
                         _ai_u.anim_state = _best_ai_w.anim_state;
                         _ai_u.anim_timer = 28;
@@ -1201,10 +1251,7 @@ switch (state) {
                                     _ai_u.has_acted = true;
                                     ai_unit_index++;
                                 }
-                                if (!auto_counter_enabled && state != COMBAT_STATE.AUTO_SIM && _best_target.team == "ALLIED") {
-                                    open_enemy_phase_forecast(_ai_u, _best_target, _best_p_w, _post_dist);
-                                    exit;
-                                }
+                                // A-148: Zero-Modal Fast Auto-Counter Enemy Phase (no blocking forecast popup)
                                 _ai_u.facing = iso_get_facing(_ai_u.grid_c, _ai_u.grid_r, _best_target.grid_c, _best_target.grid_r);
                                 _ai_u.anim_state = _best_p_w.anim_state;
                                 _ai_u.anim_timer = 28;

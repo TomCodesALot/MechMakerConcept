@@ -162,8 +162,8 @@ def check_r1_srw_economy_and_ai(bm_c, bm_s, bm_d0, bm_d64):
 
     recalc_fn = extract_gml_fn(bm_c, "recalculate_moves")
     assert recalc_fn is not None, "R1: recalculate_moves() missing in Create_0.gml"
-    assert "has_moved" in recalc_fn and "has_acted" in recalc_fn and "move_range" in recalc_fn, (
-        "R1: recalculate_moves() must gate on has_moved/has_acted and use move_range"
+    assert "current_ap" in recalc_fn and "braced" in recalc_fn, (
+        "R1/A-148/A-149: recalculate_moves() must gate on current_ap and braced"
     )
 
     # 3. Will (100..150, +5 kill, +2 hit, +1 evade, +1 ally kill, 110+/120+ finisher unlock)
@@ -187,21 +187,21 @@ def check_r1_srw_economy_and_ai(bm_c, bm_s, bm_d0, bm_d64):
     for hk in ('ord("1")', 'ord("2")', 'ord("3")', 'ord("4")', 'ord("5")', 'ord("6")'):
         assert hk in bm_s, f"R1: Spirit Command hotkey {hk} missing in Step_0.gml"
 
-    # 5. Weapon [P] / EN / Ammo / Will metadata + zero-resource fallback + can_unit_use_weapon()
+    # 5. Weapon AP / EN / Will metadata + zero-resource fallback + can_unit_use_weapon()
     enrich_fn = extract_gml_fn(bm_c, "enrich_srw_weapon_metadata")
     assert enrich_fn is not None, "R1: enrich_srw_weapon_metadata() missing in Create_0.gml"
-    for w_tok in ("post_move", "en_cost", "max_ammo", "ammo", "will_req"):
+    for w_tok in ("post_move", "en_cost", "max_ammo", "ammo", "will_req", "ap_cost"):
         assert w_tok in enrich_fn, f"R1: enrich_srw_weapon_metadata() missing '{w_tok}'"
-    assert '"MELEE"' in enrich_fn and ("en_cost = 0" in enrich_fn or "en_cost: 0" in enrich_fn or "_w.en_cost = 0" in enrich_fn), (
-        "R1: enrich_srw_weapon_metadata() must enforce zero-resource MELEE fallback"
+    assert "en_cost = 0" in enrich_fn or "en_cost: 0" in enrich_fn or "_w.en_cost = 0" in enrich_fn, (
+        "R1: enrich_srw_weapon_metadata() must enforce zero-EN standard weapons"
     )
 
     can_use_fn = extract_gml_fn(bm_c, "can_unit_use_weapon")
     assert can_use_fn is not None, "R1: can_unit_use_weapon() missing in Create_0.gml"
-    for chk_tok in ("has_acted", "has_moved", "post_move", "en_cost", "ammo", "will_req"):
-        assert chk_tok in can_use_fn, f"R1: can_unit_use_weapon() missing '{chk_tok}' check"
+    for chk_tok in ("braced", "current_ap", "ap_cost", "en_cost", "will_req"):
+        assert chk_tok in can_use_fn, f"R1/A-148: can_unit_use_weapon() missing '{chk_tok}' check"
 
-    # 6. Enemy AI adapted to 1 Move + 1 Action & [P] weapon rules + safe forecast handoff
+    # 6. Enemy AI adapted to 1 Move + 1 Action & fast Auto-Counter Enemy Phase
     ai_blk_m = re.search(r"case COMBAT_STATE\.AI_PHASE:(.*?)case COMBAT_STATE\.NEMESIS_INCURSION:", bm_s, re.DOTALL)
     assert ai_blk_m is not None, "R1: COMBAT_STATE.AI_PHASE block missing in Step_0.gml"
     ai_blk = ai_blk_m.group(1)
@@ -209,74 +209,35 @@ def check_r1_srw_economy_and_ai(bm_c, bm_s, bm_d0, bm_d64):
     assert "can_unit_use_weapon" in ai_blk, "R1: AI_PHASE must validate weapons via can_unit_use_weapon()"
     assert "post_move" in ai_blk, "R1: AI_PHASE must enforce [P] post_move restriction after moving"
     assert "get_terrain_move_cost" in ai_blk, "R1: AI_PHASE must use get_terrain_move_cost() for movement"
-    assert "open_enemy_phase_forecast" in ai_blk or "BATTLE_FORECAST" in ai_blk, (
-        "R1: AI_PHASE must hand off enemy-initiated combat to Enemy Phase Forecast"
+    assert "open_enemy_phase_forecast" not in ai_blk, (
+        "A-148: AI_PHASE must resolve fast auto-counter Enemy Phase without blocking forecast modal"
     )
 
 
 def check_r2_weapon_picker_and_forecast(bm_c, bm_s, bm_d0, bm_d64):
-    # 1. Enum states
+    # 1. Enum states & Smart-Context zero-modal override
     enum_m = re.search(r"enum\s+COMBAT_STATE\s*\{([^}]*)\}", bm_c, re.DOTALL)
     assert enum_m is not None, "R2: enum COMBAT_STATE missing in Create_0.gml"
     enum_body = enum_m.group(1)
-    assert "WEAPON_PICKER" in enum_body, "R2: WEAPON_PICKER missing from enum COMBAT_STATE"
-    assert "BATTLE_FORECAST" in enum_body, "R2: BATTLE_FORECAST missing from enum COMBAT_STATE"
+    assert "TARGET_MODE" in enum_body, "R2: TARGET_MODE missing from enum COMBAT_STATE"
+    assert "weapon_override_mode" in bm_c and "select_smart_context_weapon" in bm_s and "execute_smart_attack" in bm_s, (
+        "A-148: Zero-Modal Smart-Context Attack flow must be wired in Step_0.gml"
+    )
 
-    # 2. WEAPON_PICKER in Step_0 & Draw_64
-    assert "case COMBAT_STATE.WEAPON_PICKER:" in bm_s, "R2: case COMBAT_STATE.WEAPON_PICKER missing in Step_0.gml"
-    wp_d64_idx = bm_d64.find("COMBAT_STATE.WEAPON_PICKER")
-    assert wp_d64_idx != -1, "R2: WEAPON_PICKER UI rendering missing in Draw_64.gml"
-    # Verify Section 2 var _stat_x = 20; still precedes TARGET_MODE/WEAPON_PICKER safely
     stat_x_idx = bm_d64.find("var _stat_x = 20;")
     assert stat_x_idx != -1, "R2: Section 2 'var _stat_x = 20;' invariant broken in Draw_64.gml"
 
-    for col_tok in ("[P]", "DMG", "RNG", "WILL"):
-        assert col_tok in bm_d64, f"R2: Weapon Picker column '{col_tok}' missing in Draw_64.gml"
-    for lock_tok in ("NO [P]", "LOW EN", "NO AMMO", "WILL <"):
-        assert lock_tok in bm_d64, f"R2: Weapon Picker lock reason '{lock_tok}' missing in Draw_64.gml"
-
-    # 3. SRW Red Target Hexes (220, 40, 45) & elevation-adjusted range in Draw_0.gml
+    # 2. SRW Red Target Hexes (220, 40, 45), inline hover telemetry & elevation-adjusted range in Draw_0.gml
     assert "make_color_rgb(220, 40, 45)" in bm_d0, "R2: SRW red target hex fill (220, 40, 45) missing in Draw_0.gml"
-    assert "WEAPON_PICKER" in bm_d0, "R2: Draw_0.gml must highlight red target hexes for WEAPON_PICKER as well as TARGET_MODE"
+    assert "select_smart_context_weapon" in bm_d0, "A-148: Draw_0.gml must render inline hover telemetry via select_smart_context_weapon()"
     assert "grid_elev" in bm_d0, "R2: Draw_0.gml target hex range must account for elevation bonus"
 
-    # 4. Pre-Battle Forecast (COMBAT_STATE.BATTLE_FORECAST + battle_forecast struct)
-    assert "battle_forecast" in bm_c and "case COMBAT_STATE.BATTLE_FORECAST:" in bm_s, (
-        "R2: battle_forecast struct or COMBAT_STATE.BATTLE_FORECAST handler missing"
-    )
-    assert "battle_forecast.active" in bm_d64 and "battle_forecast.active" in bm_s, (
-        "R2: battle_forecast.active modal guard missing in Step_0.gml / Draw_64.gml"
-    )
-
-    for fc_tok in (
-        "START BATTLE",
-        "ANIMATION:",
-        "COUNTER",
-        "EVADE",
-        "DEFEND",
-        "AUTO-COUNTER:",
-        "HIT",
-        "CRIT",
-    ):
-        assert fc_tok in bm_d64, f"R2: Forecast / HUD UI label '{fc_tok}' missing in Draw_64.gml"
-
-    # Player Phase Forecast layout: ENEMY (Left) vs PLAYER (Right)
-    assert "ENEMY" in bm_d64 and "PLAYER" in bm_d64, "R2: ENEMY (Left) vs PLAYER (Right) headers missing in Draw_64.gml"
-
-    # Enemy Phase reaction semantics: EVADE halves hit (0.50), DEFEND halves damage (0.50), ESC blocked
-    assert "0.50" in bm_c or "0.5" in bm_c, "R2: EVADE (0.5x hit) / DEFEND (0.5x damage) multipliers missing in Create_0.gml"
-    assert "def_reaction" in bm_c, "R2: def_reaction ('COUNTER'/'EVADE'/'DEFEND') missing in Create_0.gml"
-    assert "auto_counter_enabled" in bm_c and "auto_counter_enabled" in bm_d64, (
-        "R2: auto_counter_enabled toggle missing in Create_0/Draw_64"
-    )
+    # 3. Bottom Command Ribbon & Defend 0.50x mitigation
+    for hud_tok in ("[M] MOVE", "[1] RANGED", "[2] MELEE", "[3] SPECIAL", "[B] DEFEND", "[K] SPIRIT", "[SPC] END TURN"):
+        assert hud_tok in bm_d64, f"A-148: Bottom Command Ribbon pill '{hud_tok}' missing in Draw_64.gml"
+    assert "0.50" in bm_c or "0.5" in bm_c, "R2/A-148: EVADE / DEFEND (0.5x damage) multipliers missing in Create_0.gml"
     assert "duels_enabled" in bm_c and "scr_save_settings" in bm_c, (
         "R2: [ANIMATION: ON / OFF] must stay backed by duels_enabled & scr_save_settings"
-    )
-    bf_step_m = re.search(r"case COMBAT_STATE\.BATTLE_FORECAST:(.*?)(?:case COMBAT_STATE\.|default:)", bm_s, re.DOTALL)
-    assert bf_step_m is not None
-    bf_step = bf_step_m.group(1)
-    assert "is_enemy_phase" in bf_step, (
-        "R2: BATTLE_FORECAST Step_0 must check is_enemy_phase to lock ESC/cancel on Enemy Phase"
     )
 
 
