@@ -607,6 +607,10 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
     if (!_has_explicit_port) {
         if (_is_player_cmdr) {
             _base_spr = _gm_cmdr_port;
+        } else if (_cid_low == "pilot_terran_vance_starter" || string_pos("marcus vance", _cname_low) > 0 || string_pos("marcus vance", _ref_str_low) > 0) {
+            _base_spr = spr_portrait_commander_male;
+        } else if (string_pos("rostova", _cid_low) > 0 || string_pos("rostova", _cname_low) > 0 || string_pos("rostova", _ref_str_low) > 0) {
+            _base_spr = spr_portrait_commander_female;
         } else if (string_pos("torval", _cid_low) > 0 || string_pos("torval", _cname_low) > 0) {
             _base_spr = spr_portrait_torval;
         } else if (string_pos("kuroda", _cid_low) > 0 || string_pos("kuroda", _cname_low) > 0) {
@@ -622,7 +626,7 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         } else if (string_pos("jin", _cid_low) > 0 || string_pos("takahashi-chen", _cname_low) > 0) {
             _base_spr = spr_portrait_jin;
         } else if (_fac == "faction_terran") {
-            _base_spr = (string_pos("vance", _cid_low) > 0) ? spr_portrait_vance : spr_portrait_cole;
+            _base_spr = (string_pos("deborah", _cname_low) > 0 || _cid_low == "char_terran_vance" || (string_pos("vance", _cid_low) > 0 && _cid_low != "pilot_terran_vance_starter")) ? spr_portrait_vance : spr_portrait_cole;
         } else if (_fac == "faction_colony") {
             _base_spr = (string_pos("cassian", _cid_low) > 0 || string_pos("vane", _cid_low) > 0) ? spr_portrait_cassian : spr_portrait_sorren;
         } else if (_fac == "faction_syndicate") {

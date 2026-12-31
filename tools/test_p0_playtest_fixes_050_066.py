@@ -595,12 +595,12 @@ def check_a057(errors):
     if "spr_portrait_commander_male" not in gm_create or "spr_portrait_commander_silhouette" not in gm_create:
         errors.append("[A-057] Preserved seam broken: obj_GameManager/Create_0.gml must retain both silhouette and male portraits")
 
-    # 2. HQTerminal Salvager Dossier slot 0
-    m_salv_p = re.search(r"var\s+_portraits\s*=\s*\[(.*?)\];", hq_draw, re.S)
-    if not m_salv_p or "spr_portrait_commander_silhouette" not in m_salv_p.group(1).split(",")[0]:
-        errors.append("[A-057] obj_HQTerminal/Draw_64.gml Salvager Dossier _portraits[0] must be spr_portrait_commander_silhouette")
-    if not re.search(r"\(q_portrait_idx\s*==\s*0\)\s*\?\s*spr_portrait_commander_silhouette", hq_draw):
-        errors.append("[A-057] obj_HQTerminal/Draw_64.gml Salvager confirm handler must map q_portrait_idx == 0 to spr_portrait_commander_silhouette")
+    # 2. A-125 retired legacy show_commander_modal Salvager Dossier; verify retirement + roster entry silhouette default
+    if "show_commander_modal" in hq_draw:
+        errors.append("[A-057/A-125] Legacy show_commander_modal should remain retired in obj_HQTerminal/Draw_64.gml")
+    bpcre = extract_fn_body(gm_create, "build_player_commander_roster_entry")
+    if not bpcre or "spr_portrait_commander_silhouette" not in bpcre:
+        errors.append("[A-057] build_player_commander_roster_entry() must default to spr_portrait_commander_silhouette")
 
     # 3. scr_vn_engine.gml player Command / Decision / Counsel Terminal nodes
     terminal_speakers = [

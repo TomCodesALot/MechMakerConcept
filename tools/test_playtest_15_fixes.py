@@ -144,7 +144,7 @@ def test_fix_3_tutorial_and_starter_lock():
     for step_lbl in [
         "[FORGE OS 1/4: MINE ORE]",
         "[FORGE OS 2/4: FORGE ALLOY]",
-        "[FORGE OS 3/4: BUILD MECH IN HANGAR]",
+        "[FORGE OS 3/4: BUILD FLAGSHIP]",
         "[FORGE OS 4/4: SUBMIT NEW SUIT TO FACTION TRIAL]",
     ]:
         assert step_lbl in hq_d, f"Missing tutorial step badge: {step_lbl}"
