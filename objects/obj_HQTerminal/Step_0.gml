@@ -17,8 +17,12 @@ if (_cur_ww > 0 && _cur_wh > 0 && (_cur_ww != last_win_w || _cur_wh != last_win_
     if (surface_exists(application_surface)) {
         surface_resize(application_surface, _cur_ww, _cur_wh);
     }
+    if (view_enabled) {
+        view_wport[0] = _cur_ww;
+        view_hport[0] = _cur_wh;
+    }
+    display_set_gui_maximize(-1, -1);
     display_set_gui_size(1366, 768);
-    display_set_gui_maximize(_cur_ww / 1366.0, _cur_wh / 768.0, 0, 0);
 }
 
 // 0b. Keep obj_GameManager.hq_state_cache synchronized across room transitions (A-077)
