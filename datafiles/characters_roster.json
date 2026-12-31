@@ -654,7 +654,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_vance",
+      "portrait_asset": "spr_portrait_cole",
       "ace_livery": {
         "livery_name": "Vanguard Breaker",
         "primary_hex": "#4F6442",
@@ -782,7 +782,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_cole"
+      "portrait_asset": "spr_portrait_commander_female"
     },
     {
       "id": "pilot_terran_tyler_vance",
@@ -4347,7 +4347,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_cassian",
+      "portrait_asset": "spr_portrait_sorren",
       "ace_livery": {
         "livery_name": "Phantom Eclipse",
         "primary_hex": "#1C2B4A",
@@ -10315,7 +10315,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_cruz",
+      "portrait_asset": "spr_portrait_torval",
       "ace_livery": {
         "livery_name": "Scorched Hazard",
         "primary_hex": "#E6AC20",
@@ -11831,7 +11831,7 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_renzo",
+      "portrait_asset": "spr_portrait_null07",
       "ace_livery": {
         "livery_name": "Ghost Phantom",
         "primary_hex": "#E8F0F6",
