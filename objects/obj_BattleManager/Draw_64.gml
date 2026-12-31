@@ -509,6 +509,22 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
             _tm_wpn_sel = _cur_u.weapons[selected_weapon];
         }
         var _fp = get_stack_max_firepower(_friendly_stack, _target_u, _dist, _cur_u, _tm_wpn_sel);
+        var _tw_pv = (variable_instance_exists(id, "twin_attack_armed") && twin_attack_armed) ? get_twin_attack_partner(_cur_u, _target_u) : { eligible: false, partner: undefined };
+        var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist, _tm_wpn_sel);
+        var _tm_salvo_lbl = "PARTICIPATING SALVO: [" + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS FIRING]";
+        var _tm_dmg_lbl = "ESTIMATED DAMAGE: " + string(_fp.min_dmg) + " - " + string(_fp.max_dmg) + " HP";
+        var _wpn_lbl_fc = is_struct(_tm_wpn_sel) ? _tm_wpn_sel.short_name : "AUTO";
+        if (_tw_pv.eligible && is_struct(_tm_wpn_sel)) {
+            var _tw_fc = calc_forecast_preview(_cur_u, _target_u, _tm_wpn_sel, _dist, true, "COUNTER");
+            _hit_est = _tw_fc.hit_pct;
+            _tm_salvo_lbl = "TWIN COMBO: [" + string_upper(_cur_u.callsign) + " + " + string_upper(_tw_pv.partner.callsign) + "]";
+            _tm_dmg_lbl = "TWIN EST. DAMAGE: " + string(max(15, floor(_tw_fc.dmg * 0.90))) + " - " + string(max(20, floor(_tw_fc.dmg * 1.15))) + " HP (1.65x + 35% PIERCE)";
+        } else if (is_undefined(select_smart_context_weapon(_cur_u, _target_u, _dist, _ovr_pv)) && _fp.unit_count > 0) {
+            var _fb_p0 = _fp.plan[0];
+            _tm_wpn_sel = _fb_p0.weapon;
+            _hit_est = calculate_hit_chance(_fb_p0.unit, _target_u, _dist, _tm_wpn_sel);
+            _wpn_lbl_fc = _tm_wpn_sel.short_name + " (" + string_upper(_fb_p0.unit.callsign) + ")";
+        }
 
         draw_set_color(make_color_rgb(255, 90, 80));
         draw_text(_fc_x + 12, _fc_y + 38, "TARGET: " + string_upper(_target_u.callsign));
@@ -516,12 +532,10 @@ if (state == COMBAT_STATE.TARGET_MODE && _cur_u != undefined) {
         draw_text(_fc_x + 12, _fc_y + 56, "DISTANCE: " + string(_dist) + " TILES | EVASION: " + string(_target_u.evasion) + "%");
 
         draw_set_color(make_color_rgb(255, 215, 60));
-        draw_text(_fc_x + 12, _fc_y + 76, "PARTICIPATING SALVO: [" + string(_fp.unit_count) + "/" + string(array_length(_friendly_stack)) + " UNITS FIRING]");
+        draw_text_transformed(_fc_x + 12, _fc_y + 76, _tm_salvo_lbl, min(1.0, (_fc_w - 24) / max(1, string_width(_tm_salvo_lbl))), min(1.0, (_fc_w - 24) / max(1, string_width(_tm_salvo_lbl))), 0);
         draw_set_color(make_color_rgb(60, 240, 140));
-        draw_text(_fc_x + 12, _fc_y + 94, "ESTIMATED DAMAGE: " + string(_fp.min_dmg) + " - " + string(_fp.max_dmg) + " HP");
+        draw_text_transformed(_fc_x + 12, _fc_y + 94, _tm_dmg_lbl, min(1.0, (_fc_w - 24) / max(1, string_width(_tm_dmg_lbl))), min(1.0, (_fc_w - 24) / max(1, string_width(_tm_dmg_lbl))), 0);
 
-        var _hit_est = calculate_hit_chance(_cur_u, _target_u, _dist, _tm_wpn_sel);
-        var _wpn_lbl_fc = is_struct(_tm_wpn_sel) ? _tm_wpn_sel.short_name : "AUTO";
         draw_set_color(make_color_rgb(100, 220, 255));
         draw_text_transformed(_fc_x + 12, _fc_y + 114, _wpn_lbl_fc + " | HIT: " + string(_hit_est) + "% | [CLICK] FIRE | [1/2/3] MODE", 0.78, 0.78, 0);
 
@@ -1275,26 +1289,6 @@ if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_t
     draw_set_halign(fa_center);
     draw_set_color(make_color_rgb(255, 225, 160));
     draw_text(_st_x + 240, _st_y + 8, "CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
-    draw_set_halign(fa_left);
-    draw_set_alpha(1.0);
-}
-
-if (variable_instance_exists(id, "art_bug_toast_timer") && art_bug_toast_timer > 0) {
-    var _ab_x = clamp(floor(_gw * 0.5) - 250, 472, max(472, stack_drawer_x - 516));
-    var _ab_y = (variable_instance_exists(id, "srw_cutin") && srw_cutin.active) ? 282 : (_has_top_ribbon ? 134 : 112);
-    if (variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_toast_timer > 0) {
-        _ab_y += 38;
-    }
-    draw_set_alpha(min(1.0, art_bug_toast_timer / 20.0));
-    draw_set_color(make_color_rgb(10, 28, 38));
-    draw_rectangle(_ab_x, _ab_y, _ab_x + 500, _ab_y + 32, false);
-    draw_set_color(c_aqua);
-    draw_rectangle(_ab_x, _ab_y, _ab_x + 500, _ab_y + 32, true);
-    draw_set_halign(fa_center);
-    draw_set_color(make_color_rgb(190, 250, 255));
-    var _ab_txt = (variable_instance_exists(id, "art_bug_toast_text") && art_bug_toast_text != "") ? art_bug_toast_text : "ART BUG LOGGED -> art_bug_reports.json";
-    var _ab_sc = min(0.84, 480 / max(1, string_width(_ab_txt)));
-    draw_text_transformed(_ab_x + 250, _ab_y + 8, _ab_txt, _ab_sc, _ab_sc, 0);
     draw_set_halign(fa_left);
     draw_set_alpha(1.0);
 }
@@ -3292,6 +3286,28 @@ if (!show_settings_modal && !_srw_active_now && !(variable_instance_exists(id, "
 // 11. Super Robot Taisen (SRW) Style Pilot Cut-In Flash Banner (Stage 2 & Twin Combo)
 if (_srw_active_now) {
     draw_srw_cutin_banner();
+}
+
+// 12. Art Bug Reporter Toast (A-041: top-most Z-order above AAR, Deployment Deck, Settings, and Help modals)
+if (variable_instance_exists(id, "art_bug_toast_timer") && art_bug_toast_timer > 0) {
+    var _ab_modal_top = show_help_modal || show_settings_modal || deployment_deck_active || (state == COMBAT_STATE.VICTORY_AAR) || (state == COMBAT_STATE.DEFEAT_AAR);
+    var _ab_x = _ab_modal_top ? floor((_gw - 500) * 0.5) : clamp(floor(_gw * 0.5) - 250, 472, max(472, stack_drawer_x - 516));
+    var _ab_y = _ab_modal_top ? 22 : ((variable_instance_exists(id, "srw_cutin") && srw_cutin.active) ? 282 : (_has_top_ribbon ? 134 : 112));
+    if (!_ab_modal_top && variable_instance_exists(id, "siege_retreat_toast_timer") && siege_retreat_toast_timer > 0) {
+        _ab_y += 38;
+    }
+    draw_set_alpha(min(1.0, art_bug_toast_timer / 20.0));
+    draw_set_color(make_color_rgb(10, 28, 38));
+    draw_rectangle(_ab_x, _ab_y, _ab_x + 500, _ab_y + 32, false);
+    draw_set_color(c_aqua);
+    draw_rectangle(_ab_x, _ab_y, _ab_x + 500, _ab_y + 32, true);
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(190, 250, 255));
+    var _ab_txt = (variable_instance_exists(id, "art_bug_toast_text") && art_bug_toast_text != "") ? art_bug_toast_text : "ART BUG LOGGED -> art_bug_reports.json";
+    var _ab_sc = min(0.84, 480 / max(1, string_width(_ab_txt)));
+    draw_text_transformed(_ab_x + 250, _ab_y + 8, _ab_txt, _ab_sc, _ab_sc, 0);
+    draw_set_halign(fa_left);
+    draw_set_alpha(1.0);
 }
 
 draw_set_halign(fa_left);

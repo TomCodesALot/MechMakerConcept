@@ -12562,25 +12562,6 @@ else if (active_tab == 5) {
     }
 }
 
-// 5. TOAST NOTIFICATION OVERLAY
-// =========================================================================
-if (toast_timer > 0) {
-    var _t_alpha = clamp(toast_timer / 30.0, 0, 1);
-    var _tw = 620;
-    var _th = 34;
-    var _tx = (_gw - _tw) / 2;
-    var _ty = _gh - 82; // Positioned cleanly above bottom tutorial/intel strip (y: 732..760)
-
-    draw_set_alpha(_t_alpha * 0.94);
-    draw_set_color(make_color_rgb(10, 16, 24));
-    draw_rectangle(_tx, _ty, _tx + _tw, _ty + _th, false);
-    draw_set_color(toast_color);
-    draw_rectangle(_tx, _ty, _tx + _tw, _ty + _th, true);
-    var _tm_sc = min(0.92, (_tw - 32) / max(1, string_width(toast_message)));
-    draw_text_transformed(_tx + 16, _ty + 9, toast_message, _tm_sc, _tm_sc, 0);
-    draw_set_alpha(1.0);
-}
-
 // =========================================================================
 
 }
@@ -14313,15 +14294,16 @@ if (show_settings_modal) {
             { key: "[F9]", desc: "Quick Load last saved PMC career state" },
             { key: "[1 - 6]", desc: "Switch HQ Decks (1:War Map .. 6:Pilots)" },
             { key: "[L]", desc: "Open Turn Ledger & Transaction Briefing modal" },
-            { key: "[?] / [F1]", desc: "Access the Field Manual & Tutorial Codex" }
+            { key: "[?] / [F1]", desc: "Access the Field Manual & Tutorial Codex" },
+            { key: "[F8]", desc: "Report Art Bug to art_bug_reports.json" }
         ];
 
         for (var ki = 0; ki < array_length(_shortcuts); ki++) {
             var _sc = _shortcuts[ki];
-            var _row = ki % 4;
-            var _col = floor(ki / 4);
+            var _row = ki % 5;
+            var _col = floor(ki / 5);
             var _rx = _dsp_x + 18 + _col * 366;
-            var _ry = _kb_y + 38 + _row * 32;
+            var _ry = _kb_y + 34 + _row * 26;
 
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text_transformed(_rx, _ry, _sc.key, 0.80, 0.80, 0);
@@ -17852,6 +17834,26 @@ if (_game_over_open && !title_screen_active && !show_settings_modal && save_moda
         scr_audio_play_ui("cancel");
     }
     scr_draw_snes_button(_go_tt_x, _go_ld_y, _go_tt_w, _go_ld_h, "[RETURN TO TITLE / NEW CAMPAIGN]", _go_tt_hov, false, make_color_rgb(255, 110, 90));
+}
+
+// =========================================================================
+// GLOBAL TOAST NOTIFICATION OVERLAY (A-041: renders above Title Screen, Settings & Modals)
+// =========================================================================
+if (toast_timer > 0) {
+    var _t_alpha = clamp(toast_timer / 30.0, 0, 1);
+    var _tw = 620;
+    var _th = 34;
+    var _tx = (_gw - _tw) / 2;
+    var _ty = (title_screen_active || show_settings_modal || save_modal_mode != "") ? 24 : (_gh - 82);
+
+    draw_set_alpha(_t_alpha * 0.94);
+    draw_set_color(make_color_rgb(10, 16, 24));
+    draw_rectangle(_tx, _ty, _tx + _tw, _ty + _th, false);
+    draw_set_color(toast_color);
+    draw_rectangle(_tx, _ty, _tx + _tw, _ty + _th, true);
+    var _tm_sc = min(0.92, (_tw - 32) / max(1, string_width(toast_message)));
+    draw_text_transformed(_tx + 16, _ty + 9, toast_message, _tm_sc, _tm_sc, 0);
+    draw_set_alpha(1.0);
 }
 
 draw_set_halign(fa_left);

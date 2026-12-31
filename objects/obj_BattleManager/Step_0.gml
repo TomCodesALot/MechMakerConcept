@@ -484,8 +484,9 @@ switch (state) {
                             if (_sel_atk != undefined && _sel_atk.team == "ALLIED" && !_sel_atk.is_destroyed) {
                                 var _clk_d = calculate_distance(_sel_atk.grid_c, _sel_atk.grid_r, _chk.grid_c, _chk.grid_r);
                                 var _smart_w = select_smart_context_weapon(_sel_atk, _chk, _clk_d, weapon_override_mode);
-                                if (!is_undefined(_smart_w)) {
-                                    var _atk_stk = get_stack_at_tile(_sel_atk.grid_c, _sel_atk.grid_r, _sel_atk.team);
+                                var _atk_stk = get_stack_at_tile(_sel_atk.grid_c, _sel_atk.grid_r, _sel_atk.team);
+                                var _can_atk_stk = (array_length(_atk_stk) > 1 && !(twin_attack_armed && get_twin_attack_partner(_sel_atk, _chk).eligible) && get_stack_max_firepower(_atk_stk, _chk, _clk_d, _sel_atk, _smart_w).unit_count > 0);
+                                if (!is_undefined(_smart_w) || _can_atk_stk) {
                                     if (execute_smart_attack(_sel_atk, _chk, _smart_w, _clk_d, _atk_stk)) {
                                         weapon_override_mode = "AUTO";
                                         _clicked_unit = true;
@@ -872,7 +873,8 @@ switch (state) {
                         }
                     }
 
-                    if (!is_undefined(_w)) {
+                    var _can_tm_stk = (array_length(_friendly_stack) > 1 && get_stack_max_firepower(_friendly_stack, _target, _dist, _cur_u, _w).unit_count > 0);
+                    if (!is_undefined(_w) || _can_tm_stk) {
                         if (execute_smart_attack(_cur_u, _target, _w, _dist, _friendly_stack)) {
                             weapon_override_mode = "AUTO";
                             exit;

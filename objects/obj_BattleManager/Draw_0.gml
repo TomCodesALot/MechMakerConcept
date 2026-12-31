@@ -1011,6 +1011,13 @@ if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.TARGET_MODE) &&
                 var _smart_hw = select_smart_context_weapon(_cur_u, _tgt_u, _d, _ovr_h);
                 var _friendly_stack = get_stack_at_tile(_cur_u.grid_c, _cur_u.grid_r, _cur_u.team);
                 var _fp = get_stack_max_firepower(_friendly_stack, _tgt_u, _d, _cur_u, _smart_hw);
+                var _tw_hov = (variable_instance_exists(id, "twin_attack_armed") && twin_attack_armed) ? get_twin_attack_partner(_cur_u, _tgt_u) : { eligible: false, partner: undefined };
+                var _disp_u = _cur_u;
+                var _disp_w = _smart_hw;
+                if (is_undefined(_disp_w) && !_tw_hov.eligible && _fp.unit_count > 0) {
+                    _disp_u = _fp.plan[0].unit;
+                    _disp_w = _fp.plan[0].weapon;
+                }
 
                 var _tx = iso_to_screen_x(hover_c, hover_r, _tgt_u.elev, cam_x, cam_y, zoom);
                 var _ty = iso_to_screen_y(hover_c, hover_r, _tgt_u.elev, cam_x, cam_y, zoom);
@@ -1027,7 +1034,7 @@ if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.TARGET_MODE) &&
                 var _top = _cy_mid - _bh;
                 var _bot = _cy_mid + _bh;
 
-                draw_set_color(!is_undefined(_smart_hw) ? make_color_rgb(255, 65, 65) : make_color_rgb(160, 175, 195));
+                draw_set_color(!is_undefined(_disp_w) ? make_color_rgb(255, 65, 65) : make_color_rgb(160, 175, 195));
                 // Top-Left corner
                 draw_line_width(_left, _top, _left + _arm, _top, 2.5 * zoom);
                 draw_line_width(_left, _top, _left, _top + _arm, 2.5 * zoom);
@@ -1048,10 +1055,10 @@ if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.TARGET_MODE) &&
                 // A-148 Inline Hover Telemetry Badge: WEAPON NAME | HIT % | DMG | KILL! + counter risk
                 var _hdr_str = "[OUT OF RANGE / AP] DIST " + string(_d);
                 var _col_hdr = make_color_rgb(180, 185, 195);
-                if (!is_undefined(_smart_hw)) {
-                    var _fc_h = calc_forecast_preview(_cur_u, _tgt_u, _smart_hw, _d, false, "COUNTER");
+                if (!is_undefined(_disp_w)) {
+                    var _fc_h = calc_forecast_preview(_disp_u, _tgt_u, _disp_w, _d, _tw_hov.eligible, "COUNTER");
                     var _salvo_dmg = _fc_h.dmg;
-                    if (_fp.unit_count > 1) {
+                    if (!_tw_hov.eligible && _fp.unit_count > 1) {
                         _salvo_dmg = 0;
                         for (var _fpi = 0; _fpi < array_length(_fp.plan); _fpi++) {
                             var _fp_it = _fp.plan[_fpi];
@@ -1059,12 +1066,12 @@ if ((state == COMBAT_STATE.PLAYER_PHASE || state == COMBAT_STATE.TARGET_MODE) &&
                             _salvo_dmg += _fp_fc.dmg;
                         }
                     }
-                    var _ctr_opts = get_valid_counter_options(_tgt_u, _cur_u, _d);
+                    var _ctr_opts = get_valid_counter_options(_tgt_u, _disp_u, _d);
                     var _has_ctr = (array_length(_ctr_opts) > 0) && !(_tgt_u[$ "braced"] ?? false);
                     var _kill_str = (_salvo_dmg >= _tgt_u.hp) ? " | KILL!" : "";
                     var _ctr_str = _has_ctr ? " | CTR!" : " | SAFE";
-                    var _salvo_str = (_fp.unit_count > 1) ? (" [x" + string(_fp.unit_count) + "]") : "";
-                    _hdr_str = string_upper(_smart_hw.short_name) + _salvo_str + " | " + string(_fc_h.hit_pct) + "% | " + string(_salvo_dmg) + " DMG" + _kill_str + _ctr_str;
+                    var _salvo_str = _tw_hov.eligible ? " [TWIN COMBO]" : ((_fp.unit_count > 1) ? (" [x" + string(_fp.unit_count) + "]") : ((_disp_u != _cur_u) ? (" [" + string_upper(_disp_u.callsign) + "]") : ""));
+                    _hdr_str = string_upper(_disp_w.short_name) + _salvo_str + " | " + string(_fc_h.hit_pct) + "% | " + string(_salvo_dmg) + " DMG" + _kill_str + _ctr_str;
                     _col_hdr = (_kill_str != "") ? make_color_rgb(255, 225, 65) : (_has_ctr ? make_color_rgb(255, 165, 80) : make_color_rgb(110, 235, 255));
                 }
                 var _tw = max(136.0, string_width(_hdr_str) * 0.56 + 16.0) * zoom;
