@@ -273,6 +273,10 @@ function scr_audio_play_location_bgm(_context) {
             scr_audio_play_bgm((_z_bgm != -1 && audio_exists(_z_bgm)) ? _z_bgm : bgm_prototyping_bay, 900, true);
             break;
         case "audience_faction_e":
+        case "audience_faction_sidereal":
+            var _sid_bgm = asset_get_index("bgm_faction_sidereal");
+            scr_audio_play_bgm((_sid_bgm != -1 && audio_exists(_sid_bgm)) ? _sid_bgm : bgm_prototyping_bay, 900, true);
+            break;
         case "audience_faction_f":
         case "audience_faction_mars":
             var _m_bgm = asset_get_index("bgm_faction_mars");

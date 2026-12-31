@@ -4020,6 +4020,8 @@ if (active_tab == 0) {
         draw_text_transformed(_tut_btn_x + 10, _tut_btn_y + 6, "[?] GUIDE", 0.88, 0.88, 0);
 
         // Hoisted Stoichiometric Target Window & Forge Tier Telemetry (shared by gauges & Forge plaque)
+        var _batch_tot = crucible_get_batch_total();
+        var _only_leg_ui = crucible_has_only_legacy_ores();
         var _tgt_name = "PROCEDURAL METALLURGICAL DISCOVERY";
         var _tgt_tier = "TIER ?";
         var _tgt_t_min = 1500; var _tgt_t_max = 5000;
@@ -4030,43 +4032,60 @@ if (active_tab == 0) {
         var _is_starter_preview = false;
         var _starter_undisc = !(variable_instance_exists(id, "discovered_master_alloys") && variable_struct_exists(discovered_master_alloys, "alloy_vanguard_comp"));
 
-        if (crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 && crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
+        if (_batch_tot == 0 && _starter_undisc) {
+            _tgt_name = "VANGUARD COMPOSITE (STARTER)"; _tgt_tier = "TIER 1";
+            _tgt_t_min = 2200; _tgt_t_max = 2500; _tgt_p_min = 0; _tgt_p_max = 1200;
+            _tgt_bonus = "Load 2W + 1C, match GREEN zones, then Cook & Quench"; _tgt_purity = 99; _is_starter_preview = true;
+        } else if (_only_leg_ui && crucible_batch.mat_tungsten == 3 && crucible_batch.mat_silica_carb == 2 && crucible_batch.mat_tritium == 1 && crucible_batch.mat_syn_flux == 1) {
+            _tgt_name = "HEPHAESTUS GENESIS-X [APEX]"; _tgt_tier = "X-TIER";
+            _tgt_t_min = 3800; _tgt_t_max = 3950; _tgt_p_min = 4200; _tgt_p_max = 4450;
+            _tgt_bonus = "50-Year Apex X-Tier (1.50x) on Green Quench"; _tgt_purity = 100; _is_known_tgt = true;
+        } else if (_only_leg_ui && crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 && crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
             _tgt_name = "VANGUARD COMPOSITE ARMOR"; _tgt_tier = "TIER 1";
             _tgt_t_min = 2200; _tgt_t_max = 2500; _tgt_p_min = 0; _tgt_p_max = 1200;
             _tgt_bonus = "+30% Kinetic Defense Plating"; _tgt_purity = 99; _is_known_tgt = true;
-        } else if (crucible_batch.mat_tritium >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_silica_carb == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_tritium >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_silica_carb == 0) {
             _tgt_name = "HYPERION SUPERCONDUCTOR MATRIX"; _tgt_tier = "TIER 2";
-            _tgt_t_min = 4000; _tgt_t_max = 4600; _tgt_p_min = 4000; _tgt_p_max = 10000;
+            _tgt_t_min = 3950; _tgt_t_max = 4650; _tgt_p_min = 3800; _tgt_p_max = 7500;
             _tgt_bonus = "Apex Tokamak Core Superconductor"; _tgt_purity = 98; _is_known_tgt = true;
-        } else if (crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
             _tgt_name = "AEROSTEEL VERNIER FLUX"; _tgt_tier = "TIER 2";
-            _tgt_t_min = 1800; _tgt_t_max = 2250; _tgt_p_min = 0; _tgt_p_max = 1200;
+            _tgt_t_min = 1800; _tgt_t_max = 2350; _tgt_p_min = 100; _tgt_p_max = 1400;
             _tgt_bonus = "Lightweight High-G Thruster Shell"; _tgt_purity = 97; _is_known_tgt = true;
-        } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tritium == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_syn_flux >= 1 && crucible_batch.mat_tritium == 0) {
             _tgt_name = "ADAMANTINE HEAVY CARBIDE"; _tgt_tier = "TIER 3";
-            _tgt_t_min = 3000; _tgt_t_max = 3550; _tgt_p_min = 3000; _tgt_p_max = 10000;
+            _tgt_t_min = 3000; _tgt_t_max = 3650; _tgt_p_min = 2800; _tgt_p_max = 7500;
             _tgt_bonus = "Superheavy Ballistic Deflection"; _tgt_purity = 98; _is_known_tgt = true;
-        } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tritium >= 1 && crucible_batch.mat_silica_carb == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tritium >= 1 && crucible_batch.mat_silica_carb == 0) {
             _tgt_name = "REACTIVE DAMASCUS COMPOSITE"; _tgt_tier = "TIER 5";
-            _tgt_t_min = 3400; _tgt_t_max = 3800; _tgt_p_min = 4500; _tgt_p_max = 7000;
+            _tgt_t_min = 3300; _tgt_t_max = 3950; _tgt_p_min = 2300; _tgt_p_max = 7500;
             _tgt_bonus = "+35% Explosive Kinetic Deflection"; _tgt_purity = 99; _is_known_tgt = true;
-        } else if (crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_silica_carb == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_tungsten >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_silica_carb == 0) {
             _tgt_name = "TACHYON SUPERALLOY MATRIX"; _tgt_tier = "APEX 5";
-            _tgt_t_min = 4600; _tgt_t_max = 4950; _tgt_p_min = 8000; _tgt_p_max = 10000;
+            _tgt_t_min = 4400; _tgt_t_max = 5000; _tgt_p_min = 3800; _tgt_p_max = 7500;
             _tgt_bonus = "+40% Energy Weapon Output Conduit"; _tgt_purity = 99; _is_known_tgt = true;
-        } else if (crucible_batch.mat_silica_carb >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_silica_carb >= 3 && crucible_batch.mat_syn_flux >= 2 && crucible_batch.mat_tungsten == 0 && crucible_batch.mat_tritium == 0) {
             _tgt_name = "LUNAR AEROGEL MATRIX"; _tgt_tier = "TIER 4";
-            _tgt_t_min = 1700; _tgt_t_max = 2100; _tgt_p_min = 0; _tgt_p_max = 800;
+            _tgt_t_min = 1700; _tgt_t_max = 2250; _tgt_p_min = 100; _tgt_p_max = 1000;
             _tgt_bonus = "-40% Chassis Mass / +50% Heat Venting"; _tgt_purity = 96; _is_known_tgt = true;
-        } else if (crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux == 0) {
+        } else if (_only_leg_ui && crucible_batch.mat_tungsten >= 3 && crucible_batch.mat_silica_carb >= 1 && crucible_batch.mat_tritium >= 2 && crucible_batch.mat_syn_flux == 0) {
             _tgt_name = "SOL FERRITE HIGH-PERMEABILITY"; _tgt_tier = "TIER 5";
-            _tgt_t_min = 4100; _tgt_t_max = 4400; _tgt_p_min = 5500; _tgt_p_max = 8500;
+            _tgt_t_min = 3950; _tgt_t_max = 4550; _tgt_p_min = 3200; _tgt_p_max = 7500;
             _tgt_bonus = "+45% Railgun Velocity & Shield Pierce"; _tgt_purity = 98; _is_known_tgt = true;
+        } else {
+            var _mtx_ui = crucible_match_smelting_matrix_recipe();
+            if (is_struct(_mtx_ui)) {
+                _tgt_name = string_upper(format_display_label(_mtx_ui.alloy_id));
+                _tgt_tier = "MATRIX";
+                _tgt_t_min = _mtx_ui.temp_min; _tgt_t_max = _mtx_ui.temp_max;
+                _tgt_p_min = _mtx_ui.psi_min; _tgt_p_max = _mtx_ui.psi_max;
+                _tgt_bonus = string(_mtx_ui.alloy_trait_summary ?? "Matrix Alloy");
+                _is_known_tgt = true;
+            }
         }
 
-        var _batch_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
         var _pw_tgt = scr_alloy_get_target_window(crucible_batch);
-        if (!_is_known_tgt) {
+        if (!_is_known_tgt && !_is_starter_preview) {
             _tgt_t_min = _pw_tgt.t_min;
             _tgt_t_max = _pw_tgt.t_max;
             _tgt_p_min = _pw_tgt.p_min;
@@ -4076,7 +4095,7 @@ if (active_tab == 0) {
         var _psi_ok = (_batch_tot > 0 && crucible_pressure_psi >= _tgt_p_min && crucible_pressure_psi <= _tgt_p_max);
         var _ft_lv = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
         var _ft_cur_sp = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_spec(_ft_lv) : { name: "Derelict Furnace" };
-        var _show_tgt_brackets = (_batch_tot > 0);
+        var _show_tgt_brackets = (_batch_tot > 0 || _starter_undisc);
 
         // Chamber Visualizer (16-Bit Front Mission Animated Thermal Furnace)
         var _win_x = _c_x + 24;
@@ -4102,7 +4121,7 @@ if (active_tab == 0) {
         var _glow_g = lerp(20, 200, clamp((_temp_norm - 0.2) * 1.25, 0, 1));
         var _glow_b = lerp(15, 255, clamp((_temp_norm - 0.7) * 3.3, 0, 1));
         var _core_glow_col = make_color_rgb(_glow_r, _glow_g, _glow_b);
-        var _tot_in_qz = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+        var _tot_in_qz = _batch_tot;
         if (_tot_in_qz > 0) {
             var _molten_mix = scr_get_alloy_procedural_color(crucible_batch, crucible_temp_c, crucible_pressure_psi);
             _core_glow_col = merge_color(_molten_mix, _core_glow_col, 0.45);
@@ -4146,7 +4165,7 @@ if (active_tab == 0) {
         else if (crucible_batch.mat_tungsten > 0) _spark_col = make_color_rgb(230, 240, 255);
         else if (crucible_batch.mat_silica_carb > 0) _spark_col = make_color_rgb(110, 140, 175);
 
-        var _total_loaded = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+        var _total_loaded = _batch_tot;
         var _spark_count = clamp(_total_loaded * 3 + floor(_temp_norm * 8), 4, 16);
 
         gpu_set_blendmode(bm_add);
@@ -4252,44 +4271,60 @@ if (active_tab == 0) {
         var _gauge_y = _win_y;
         var _gw_w = 280;
 
-        // 1. Temperature Gauge (color strictly matches active recipe's _temp_ok target window!)
+        // 1. Temperature Gauge (explicit GREEN target-band brackets synced to active recipe)
         var _t_dist = (crucible_temp_c < _tgt_t_min) ? (_tgt_t_min - crucible_temp_c) : ((crucible_temp_c > _tgt_t_max) ? (crucible_temp_c - _tgt_t_max) : 0);
         var _temp_col = _temp_ok ? c_lime : ((_t_dist <= 600) ? make_color_rgb(255, 185, 70) : make_color_rgb(255, 100, 60));
         draw_set_color(c_white);
-        draw_text(_gauge_x, _gauge_y, "CHAMBER TEMPERATURE:");
+        draw_text_transformed(_gauge_x, _gauge_y, "CHAMBER TEMPERATURE:", 0.80, 0.80, 0);
+        if (_show_tgt_brackets) {
+            draw_set_color(make_color_rgb(90, 240, 145));
+            draw_text_transformed(_gauge_x + 156, _gauge_y + 1, "TGT:" + string(_tgt_t_min) + "-" + string(_tgt_t_max) + "C", 0.72, 0.72, 0);
+        }
         draw_set_color(_temp_col);
-        draw_text(_gauge_x, _gauge_y + 18, string(floor(crucible_temp_c)) + " C  [OP RANGE: 1700 - 4950 C]");
+        draw_text_transformed(_gauge_x, _gauge_y + 18, string(floor(crucible_temp_c)) + " C  [OP: 1700 - 4950 C]", 0.76, 0.76, 0);
         scr_draw_snes_gauge(_gauge_x, _gauge_y + 38, _gw_w, 16, crucible_temp_c, 5000.0, _temp_col, -1, 6);
         if (_show_tgt_brackets) {
             var _tx0 = _gauge_x + floor(_gw_w * clamp(_tgt_t_min / 5000.0, 0.0, 1.0));
-            var _tx1 = _gauge_x + floor(_gw_w * clamp(_tgt_t_max / 5000.0, 0.0, 1.0));
-            draw_set_alpha(0.30);
-            draw_set_color(_temp_ok ? c_lime : c_yellow);
-            draw_rectangle(_tx0, _gauge_y + 38, max(_tx0 + 2, _tx1), _gauge_y + 54, false);
-            draw_set_alpha(0.95);
-            draw_line(_tx0, _gauge_y + 36, _tx0, _gauge_y + 56);
-            draw_line(max(_tx0 + 2, _tx1), _gauge_y + 36, max(_tx0 + 2, _tx1), _gauge_y + 56);
+            var _tx1 = max(_tx0 + 4, _gauge_x + floor(_gw_w * clamp(_tgt_t_max / 5000.0, 0.0, 1.0)));
+            var _g_col_t = _temp_ok ? c_lime : make_color_rgb(55, 225, 110);
+            draw_set_alpha(_temp_ok ? 0.40 : 0.28);
+            draw_set_color(_g_col_t);
+            draw_rectangle(_tx0, _gauge_y + 38, _tx1, _gauge_y + 54, false);
             draw_set_alpha(1.0);
+            draw_line_width(_tx0, _gauge_y + 35, _tx0, _gauge_y + 57, 2);
+            draw_line_width(_tx1, _gauge_y + 35, _tx1, _gauge_y + 57, 2);
+            draw_line(_tx0, _gauge_y + 35, min(_tx0 + 5, _tx1), _gauge_y + 35);
+            draw_line(_tx0, _gauge_y + 57, min(_tx0 + 5, _tx1), _gauge_y + 57);
+            draw_line(max(_tx0, _tx1 - 5), _gauge_y + 35, _tx1, _gauge_y + 35);
+            draw_line(max(_tx0, _tx1 - 5), _gauge_y + 57, _tx1, _gauge_y + 57);
         }
 
-        // 2. Pressure Gauge (color strictly matches active recipe's _psi_ok target window!)
+        // 2. Pressure Gauge (explicit GREEN target-band brackets synced to active recipe)
         var _psi_norm = clamp(crucible_pressure_psi / 10000.0, 0, 1);
-        var _psi_col = (crucible_pressure_psi > 1200 && crucible_batch.mat_silica_carb > 0 && crucible_batch.mat_tritium == 0) ? c_red : (_psi_ok ? c_lime : make_color_rgb(120, 200, 255));
+        var _psi_col = (crucible_pressure_psi > 1200 && crucible_batch.mat_silica_carb > 0 && crucible_batch.mat_tritium == 0 && _only_leg_ui && !_psi_ok) ? c_red : (_psi_ok ? c_lime : make_color_rgb(120, 200, 255));
         draw_set_color(c_white);
-        draw_text(_gauge_x, _gauge_y + 64, "PRESSURE CHAMBER:");
+        draw_text_transformed(_gauge_x, _gauge_y + 64, "PRESSURE CHAMBER:", 0.80, 0.80, 0);
+        if (_show_tgt_brackets) {
+            draw_set_color(make_color_rgb(90, 240, 145));
+            draw_text_transformed(_gauge_x + 146, _gauge_y + 65, "TGT:" + string(_tgt_p_min) + "-" + string(_tgt_p_max) + "P", 0.72, 0.72, 0);
+        }
         draw_set_color(_psi_col);
-        draw_text(_gauge_x, _gauge_y + 82, string(floor(crucible_pressure_psi)) + " PSI  [VAC <800 | COMP >4000]");
+        draw_text_transformed(_gauge_x, _gauge_y + 82, string(floor(crucible_pressure_psi)) + " PSI  [VAC <800 | COMP >4000]", 0.74, 0.74, 0);
         scr_draw_snes_gauge(_gauge_x, _gauge_y + 102, _gw_w, 16, crucible_pressure_psi, 10000.0, _psi_col, -1, 6);
         if (_show_tgt_brackets) {
             var _px0 = _gauge_x + floor(_gw_w * clamp(_tgt_p_min / 10000.0, 0.0, 1.0));
-            var _px1 = _gauge_x + floor(_gw_w * clamp(_tgt_p_max / 10000.0, 0.0, 1.0));
-            draw_set_alpha(0.30);
-            draw_set_color(_psi_ok ? c_lime : c_aqua);
-            draw_rectangle(_px0, _gauge_y + 102, max(_px0 + 2, _px1), _gauge_y + 118, false);
-            draw_set_alpha(0.95);
-            draw_line(_px0, _gauge_y + 100, _px0, _gauge_y + 120);
-            draw_line(max(_px0 + 2, _px1), _gauge_y + 100, max(_px0 + 2, _px1), _gauge_y + 120);
+            var _px1 = max(_px0 + 4, _gauge_x + floor(_gw_w * clamp(_tgt_p_max / 10000.0, 0.0, 1.0)));
+            var _g_col_p = _psi_ok ? c_lime : make_color_rgb(55, 225, 110);
+            draw_set_alpha(_psi_ok ? 0.40 : 0.28);
+            draw_set_color(_g_col_p);
+            draw_rectangle(_px0, _gauge_y + 102, _px1, _gauge_y + 118, false);
             draw_set_alpha(1.0);
+            draw_line_width(_px0, _gauge_y + 99, _px0, _gauge_y + 121, 2);
+            draw_line_width(_px1, _gauge_y + 99, _px1, _gauge_y + 121, 2);
+            draw_line(_px0, _gauge_y + 99, min(_px0 + 5, _px1), _gauge_y + 99);
+            draw_line(_px0, _gauge_y + 121, min(_px0 + 5, _px1), _gauge_y + 121);
+            draw_line(max(_px0, _px1 - 5), _gauge_y + 99, _px1, _gauge_y + 99);
+            draw_line(max(_px0, _px1 - 5), _gauge_y + 121, _px1, _gauge_y + 121);
         }
 
         // 3. Volatility Gauge + Cause Readout
@@ -4385,9 +4420,7 @@ if (active_tab == 0) {
         var _v1_x = _p1_x + _abw + 10;
         var _v1_hov = (_mx >= _v1_x && _mx <= _v1_x + _h1_mw && _my >= _act_y && _my <= _act_y + _abh);
         if (_v1_hov && _click) {
-            crucible_vent();
-            crucible_temp_c = max(25.0, crucible_temp_c - 300.0);
-            chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
+            crucible_vent(300.0);
             crucible_vent_count += 1;
             refinery_purity_mult = max(0.50, refinery_purity_mult - 0.08);
             show_toast("VENTED: -800 PSI, -300C, -45% VOL | -8% PURITY (" + string(round(refinery_purity_mult * 100)) + "%)", make_color_rgb(120, 225, 255));
@@ -4403,6 +4436,8 @@ if (active_tab == 0) {
         var _vf_hov2 = (_mx >= _vf_x2 && _mx <= _vf_x2 + _h1_fw && _my >= _act_y && _my <= _act_y + _abh);
         if (_vf_hov2 && _click) {
             crucible_pressure_psi = max(14.7, crucible_pressure_psi - 200.0);
+            crucible_temp_c = max(25.0, crucible_temp_c - 75.0);
+            chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
             scr_audio_play_sfx(snd_mech_boost, 0.45, 0.12);
             crucible_recompute_volatility_cause();
         }
@@ -4413,50 +4448,101 @@ if (active_tab == 0) {
         draw_set_color(c_white);
         draw_text_transformed(_vf_x2 + 4, _act_y + 10, "-200", 0.74, 0.74, 0);
 
-        // Raw Material Hopper Section + Drill Resonance Extraction Button
+        // 4-Category Owned-Metals Rack + Drill Resonance Extraction Button (A-052 + C-015)
         var _hop_y = _act_y + _abh + 10;
-        draw_set_color(make_color_rgb(240, 210, 100));
         draw_set_color((_batch_tot >= 8) ? c_red : ((_batch_tot >= 7) ? c_yellow : c_white));
-        draw_text(_win_x, _hop_y, "BATCH INGREDIENT HOPPER (" + string(_batch_tot) + "/8 MAX):");
+        draw_text_transformed(_win_x, _hop_y, "OWNED METALS RACK (" + string(_batch_tot) + "/8 HOPPER):", 0.78, 0.78, 0);
         draw_set_color(c_white);
         var _dr_x = _win_x + 444;
-        var _dr_hov = (_mx >= _dr_x && _mx <= _dr_x + 150 && _my >= _hop_y - 4 && _my <= _hop_y + 18);
+        var _dr_hov = (_mx >= _dr_x && _mx <= _dr_x + 150 && _my >= _hop_y - 4 && _my <= _hop_y + 16);
         if (_dr_hov && _click && !quench_active) drill_start_extraction();
-        scr_draw_snes_button(_dr_x, _hop_y - 4, 150, 22, "[DRILL ORE -250Cr]", _dr_hov, false, make_color_rgb(240, 180, 60));
+        scr_draw_snes_button(_dr_x, _hop_y - 4, 150, 20, "[DRILL ORE -250Cr]", _dr_hov, false, make_color_rgb(240, 180, 60));
 
-        var _mats = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
-        var _mat_names = ["Tungsten (W)", "Silica Carbide", "Tritium (Tr)", "Flux (Fx)"];
-        var _mat_sprs = [spr_icon_tungsten, spr_icon_silica, spr_icon_tritium, spr_icon_flux];
-
-        for (var mi = 0; mi < 4; mi++) {
-            var _mx_box = _win_x + mi * 148;
-            var _my_box = _hop_y + 22;
-
-            draw_set_color(make_color_rgb(14, 20, 28));
-            draw_rectangle(_mx_box, _my_box, _mx_box + 138, _my_box + 70, false);
-            draw_set_color(make_color_rgb(35, 55, 80));
-            draw_rectangle(_mx_box, _my_box, _mx_box + 138, _my_box + 70, true);
-
-            // Material Icon
-            if (sprite_exists(_mat_sprs[mi])) {
-                draw_sprite_ext(_mat_sprs[mi], 0, _mx_box + 8, _my_box + 8, 0.45, 0.45, 0, c_white, 1.0);
+        // 4 Category Tabs: Base Metals | Refractory | Rare Dopants | Exotic + Page Arrows
+        if (!variable_instance_exists(id, "crucible_rack_cat_idx")) crucible_rack_cat_idx = 0;
+        if (!variable_instance_exists(id, "crucible_rack_page")) crucible_rack_page = 0;
+        var _rcat_y = _hop_y + 18;
+        var _rcat_labels = ["BASE METALS", "REFRACTORY", "RARE DOPANTS", "EXOTIC"];
+        var _rcat_cols = [make_color_rgb(130, 205, 255), make_color_rgb(255, 195, 95), make_color_rgb(175, 145, 255), make_color_rgb(90, 245, 215)];
+        for (var _rci = 0; _rci < 4; _rci++) {
+            var _rcx = _win_x + _rci * 124;
+            var _rc_act = (crucible_rack_cat_idx == _rci);
+            var _rc_hov = (_mx >= _rcx && _mx <= _rcx + 120 && _my >= _rcat_y && _my <= _rcat_y + 18);
+            if (_rc_hov && _click) {
+                crucible_rack_cat_idx = _rci;
+                crucible_rack_page = 0;
+                scr_audio_play_ui("tab");
             }
+            scr_draw_snes_button(_rcx, _rcat_y, 120, 18, _rcat_labels[_rci], _rc_hov, _rc_act, _rcat_cols[_rci]);
+        }
 
-            draw_set_color(c_white);
-            var _mn_sc = min(0.84, 84 / max(1, string_width(_mat_names[mi])));
-            draw_text_transformed(_mx_box + 46, _my_box + 5, _mat_names[mi], _mn_sc, _mn_sc, 0);
-            var _m_loaded = variable_struct_get(crucible_batch, _mats[mi]);
-            var _m_owned = instance_exists(obj_GameManager) ? obj_GameManager.get_raw_material(_mats[mi]) : 0;
-            var _io_str = "IN:" + string(_m_loaded) + " | OWN:" + string(_m_owned);
-            var _io_sc = min(0.68, 86 / max(1, string_width(_io_str)));
-            draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text_transformed(_mx_box + 46, _my_box + 21, _io_str, _io_sc, _io_sc, 0);
+        var _owned_rack = crucible_get_owned_metals_by_category(crucible_rack_cat_idx);
+        var _rack_cnt = array_length(_owned_rack);
+        var _rack_pages = max(1, ceil(_rack_cnt / 4.0));
+        crucible_rack_page = clamp(crucible_rack_page, 0, _rack_pages - 1);
 
-            // Load Button
-            var _lb_y = _my_box + 42;
-            var _lb_hov = (_mx >= _mx_box + 8 && _mx <= _mx_box + 130 && _my >= _lb_y && _my <= _lb_y + 22);
-            if (_lb_hov && _click) crucible_load_mat(_mats[mi]);
-            scr_draw_snes_button(_mx_box + 8, _lb_y, 122, 22, "[+1 LOAD]", _lb_hov, false, make_color_rgb(60, 200, 100));
+        var _rp_prev_x = _win_x + 498;
+        var _rp_next_x = _win_x + 566;
+        var _rp_prev_hov = (_rack_pages > 1 && _mx >= _rp_prev_x && _mx <= _rp_prev_x + 24 && _my >= _rcat_y && _my <= _rcat_y + 18);
+        var _rp_next_hov = (_rack_pages > 1 && _mx >= _rp_next_x && _mx <= _rp_next_x + 24 && _my >= _rcat_y && _my <= _rcat_y + 18);
+        if (_rp_prev_hov && _click) { crucible_rack_page = (crucible_rack_page <= 0) ? (_rack_pages - 1) : (crucible_rack_page - 1); scr_audio_play_ui("click"); }
+        if (_rp_next_hov && _click) { crucible_rack_page = (crucible_rack_page + 1 >= _rack_pages) ? 0 : (crucible_rack_page + 1); scr_audio_play_ui("click"); }
+        scr_draw_snes_button(_rp_prev_x, _rcat_y, 24, 18, "<", _rp_prev_hov, false, make_color_rgb(120, 200, 255));
+        draw_set_color(make_color_rgb(190, 220, 245));
+        draw_text_transformed(_rp_prev_x + 27, _rcat_y + 3, string(crucible_rack_page + 1) + "/" + string(_rack_pages), 0.72, 0.72, 0);
+        scr_draw_snes_button(_rp_next_x, _rcat_y, 24, 18, ">", _rp_next_hov, false, make_color_rgb(120, 200, 255));
+
+        var _my_box = _hop_y + 38;
+        if (_rack_cnt == 0) {
+            draw_set_color(make_color_rgb(14, 20, 28));
+            draw_rectangle(_win_x, _my_box, _win_x + 590, _my_box + 54, false);
+            draw_set_color(make_color_rgb(45, 70, 100));
+            draw_rectangle(_win_x, _my_box, _win_x + 590, _my_box + 54, true);
+            draw_set_color(make_color_rgb(165, 195, 225));
+            draw_text_transformed(_win_x + 12, _my_box + 19, "No owned metals (qty > 0) in " + _rcat_labels[crucible_rack_cat_idx] + " -- Drill Ore or capture Mining Nodes.", 0.72, 0.72, 0);
+        } else {
+            var _rstart = crucible_rack_page * 4;
+            for (var mi = 0; mi < 4; mi++) {
+                var _r_idx = _rstart + mi;
+                if (_r_idx >= _rack_cnt) break;
+                var _rm = _owned_rack[_r_idx];
+                var _mx_box = _win_x + mi * 149;
+
+                draw_set_color(make_color_rgb(14, 20, 28));
+                draw_rectangle(_mx_box, _my_box, _mx_box + 143, _my_box + 54, false);
+                draw_set_color(make_color_rgb(40, 65, 95));
+                draw_rectangle(_mx_box, _my_box, _mx_box + 143, _my_box + 54, true);
+
+                // Element Swatch / Symbol
+                var _sym_col = scr_get_alloy_procedural_color(_rm.id);
+                draw_set_color(_sym_col);
+                draw_rectangle(_mx_box + 4, _my_box + 4, _mx_box + 26, _my_box + 22, false);
+                draw_set_color(c_white);
+                draw_rectangle(_mx_box + 4, _my_box + 4, _mx_box + 26, _my_box + 22, true);
+                draw_text_transformed(_mx_box + 7, _my_box + 7, string_copy(_rm.symbol, 1, 2), 0.72, 0.72, 0);
+
+                var _mn_sc = min(0.74, 108 / max(1, string_width(_rm.name)));
+                draw_text_transformed(_mx_box + 30, _my_box + 3, _rm.name, _mn_sc, _mn_sc, 0);
+                var _io_str = "IN:" + string(_rm.loaded) + " | OWN:" + string(_rm.owned);
+                var _io_sc = min(0.72, 108 / max(1, string_width(_io_str)));
+                draw_set_color(make_color_rgb(100, 220, 255));
+                draw_text_transformed(_mx_box + 30, _my_box + 15, _io_str, _io_sc, _io_sc, 0);
+
+                // 1-line Stat Synergy Tag + [+1 LOAD] Button
+                draw_set_color(make_color_rgb(175, 210, 235));
+                var _tag_sc = min(0.72, 134 / max(1, string_width(_rm.stat_tag)));
+                var _tag_draw = _rm.stat_tag;
+                if (_tag_sc < 0.72) {
+                    _tag_draw = string_copy(_rm.stat_tag, 1, 24);
+                    _tag_sc = min(0.72, 134 / max(1, string_width(_tag_draw)));
+                }
+                draw_text_transformed(_mx_box + 5, _my_box + 26, _tag_draw, _tag_sc, _tag_sc, 0);
+
+                var _lb_y = _my_box + 36;
+                var _lb_hov = (_mx >= _mx_box + 4 && _mx <= _mx_box + 139 && _my >= _lb_y && _my <= _lb_y + 16);
+                if (_lb_hov && _click) crucible_load_mat(_rm.id);
+                scr_draw_snes_button(_mx_box + 4, _lb_y, 135, 16, "[+1 LOAD]", _lb_hov, false, make_color_rgb(60, 200, 100));
+            }
         }
 
         // Action: Purge & Execute Synthesis / Thermal Quench Minigame
@@ -4499,12 +4585,14 @@ if (active_tab == 0) {
             } else {
                 var _ok_x3 = true;
                 if (instance_exists(obj_GameManager)) {
-                    var _ck_keys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
+                    var _ck_keys = variable_struct_get_names(crucible_batch);
                     var _tot_load = 0;
-                    for (var cki = 0; cki < 4; cki++) {
-                        var _req_one = variable_struct_get(crucible_batch, _ck_keys[cki]);
+                    for (var cki = 0; cki < array_length(_ck_keys); cki++) {
+                        var _ck_k = _ck_keys[cki];
+                        var _req_one = variable_struct_get(crucible_batch, _ck_k);
+                        if (!is_numeric(_req_one) || _req_one <= 0) continue;
                         _tot_load += _req_one;
-                        if (_req_one > 0 && obj_GameManager.get_raw_material(_ck_keys[cki]) < _req_one * (_batch_cnt - 1)) {
+                        if (obj_GameManager.get_raw_material(_ck_k) < _req_one * (_batch_cnt - 1)) {
                             _ok_x3 = false;
                         }
                     }
@@ -4839,8 +4927,24 @@ if (active_tab == 0) {
             draw_set_color(_psi_ok ? c_lime : make_color_rgb(255, 120, 60));
             draw_text_transformed(_met_x + 372, _bw_y + 52, _stat_p_str, min(0.76, (_met_w - 392) / max(1, string_width(_stat_p_str))), 0.76, 0);
 
+            var _ratio_str = "";
+            if (_only_leg_ui) {
+                _ratio_str = "W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux);
+            } else {
+                var _rkeys_ui = variable_struct_get_names(crucible_batch);
+                for (var _rki_u = 0; _rki_u < array_length(_rkeys_ui); _rki_u++) {
+                    var _rku = _rkeys_ui[_rki_u];
+                    var _rqv = variable_struct_get(crucible_batch, _rku);
+                    if (is_numeric(_rqv) && _rqv > 0) {
+                        var _rklbl = string_replace(string_upper(_rku), "MAT_", "");
+                        if (_ratio_str != "") _ratio_str += " ";
+                        _ratio_str += _rklbl + ":" + string(_rqv);
+                    }
+                }
+            }
+            var _ratio_full = "Ratio: " + _ratio_str + ((crucible_dopant_id != "") ? (" + " + crucible_dopant_label) : "") + " | " + _cur_hex;
             draw_set_color(make_color_rgb(160, 205, 235));
-            draw_text_transformed(_met_x + 150, _bw_y + 70, "Ratio: W:" + string(crucible_batch.mat_tungsten) + " C:" + string(crucible_batch.mat_silica_carb) + " Tr:" + string(crucible_batch.mat_tritium) + " Fx:" + string(crucible_batch.mat_syn_flux) + ((crucible_dopant_id != "") ? (" + " + crucible_dopant_label) : "") + " | " + _cur_hex, 0.72, 0.72, 0);
+            draw_text_transformed(_met_x + 150, _bw_y + 70, _ratio_full, min(0.72, (_met_w - 170) / max(1, string_width(_ratio_full))), 0.72, 0);
 
             // Live Pre-Cook Metallurgy Delta Preview (Shows projected Armor, Density, Vent, Supercond, Radar & Deltas!)
             if (_batch_tot > 0) {
@@ -17053,6 +17157,7 @@ if (war_ledger_open && instance_exists(obj_FactionManager) && variable_instance_
         var _ab_hov = point_in_rectangle(_mx, _my, _ab_x, _ab_y, _ab_x + 106, _ab_y + 24);
         if (_ab_hov && _raw_click) {
             audience_faction_id = _aud_fk;
+            audience_last_fid = "";
             war_ledger_open = false;
             scr_audio_play_ui("confirm");
             scr_audio_play_location_bgm("audience_" + _aud_fk);
@@ -17241,7 +17346,7 @@ if (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal
 }
 
 // =========================================================================
-// PASS E: CIVILIZATION-STYLE FACTION LEADER DIPLOMATIC AUDIENCE ROOM
+// PASS E: CIVILIZATION-STYLE FULL-SCREEN FACTION LEADER OFFICE (A-139 + B-025 + C-016)
 // =========================================================================
 if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "" && instance_exists(obj_FactionManager) && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal) {
     var _afid = audience_faction_id;
@@ -17251,6 +17356,8 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
         leader: "GEN. GREGORY BRIGGS",
         faction: "TERRAN COALITION",
         spr: spr_portrait_briggs,
+        bg_spr_name: "spr_bg_office_terran",
+        leader_spr_name: "spr_leader_office_briggs",
         bg_top: make_color_rgb(18, 28, 44),
         bg_bot: make_color_rgb(10, 16, 24),
         accent: make_color_rgb(90, 175, 255),
@@ -17262,6 +17369,8 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             leader: "ADM. HELMUT ZHAO",
             faction: "OUTER COLONY LEAGUE",
             spr: spr_portrait_zhao,
+            bg_spr_name: "spr_bg_office_colony",
+            leader_spr_name: "spr_leader_office_zhao",
             bg_top: make_color_rgb(10, 34, 46),
             bg_bot: make_color_rgb(6, 16, 24),
             accent: make_color_rgb(70, 235, 195),
@@ -17273,6 +17382,8 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             leader: "WARLORD JAX 'JACKAL' VEX",
             faction: "IRON SYNDICATE",
             spr: spr_portrait_jackal,
+            bg_spr_name: "spr_bg_office_syndicate",
+            leader_spr_name: "spr_leader_office_jackal",
             bg_top: make_color_rgb(42, 24, 14),
             bg_bot: make_color_rgb(18, 12, 10),
             accent: make_color_rgb(255, 175, 65),
@@ -17284,6 +17395,8 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             leader: "DIRECTOR KURODA",
             faction: "APEX ZAIBATSU",
             spr: spr_portrait_kuroda,
+            bg_spr_name: "spr_bg_office_zaibatsu",
+            leader_spr_name: "spr_leader_office_kuroda",
             bg_top: make_color_rgb(32, 14, 48),
             bg_bot: make_color_rgb(14, 8, 22),
             accent: make_color_rgb(195, 130, 255),
@@ -17295,6 +17408,8 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             leader: "ARCHON SOREN KAELEN",
             faction: "SIDEREAL SOVEREIGN LEAGUE",
             spr: spr_portrait_sorren,
+            bg_spr_name: "spr_bg_office_sidereal",
+            leader_spr_name: "spr_leader_office_sorren",
             bg_top: make_color_rgb(16, 20, 46),
             bg_bot: make_color_rgb(8, 10, 24),
             accent: make_color_rgb(130, 150, 255),
@@ -17306,6 +17421,8 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
             leader: "CONSENSUS NODE 0-PRIME",
             faction: "RED MARS / THARSIS",
             spr: spr_portrait_node0,
+            bg_spr_name: "spr_bg_office_mars",
+            leader_spr_name: "spr_leader_office_node0",
             bg_top: make_color_rgb(48, 14, 18),
             bg_bot: make_color_rgb(20, 8, 12),
             accent: make_color_rgb(255, 95, 85),
@@ -17313,51 +17430,291 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
         };
     }
 
-    draw_set_alpha(0.92); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
-    var _aw = 1040; var _ah = 620;
-    var _ax = floor((_gw - _aw) * 0.5); var _ay = floor((_gh - _ah) * 0.5);
-
-    // Bespoke 16-bit SNES War Room Backdrop
-    draw_rectangle_color(_ax, _ay, _ax + _aw, _ay + _ah, _a_cfg.bg_top, _a_cfg.bg_top, _a_cfg.bg_bot, _a_cfg.bg_bot, false);
-    draw_set_color(_a_cfg.accent);
-    draw_set_alpha(0.18);
-    for (var _bg_l = 0; _bg_l < 12; _bg_l++) {
-        draw_line(_ax + 24, _ay + 70 + _bg_l * 44, _ax + _aw - 24, _ay + 70 + _bg_l * 44);
+    var _lo_bundle = variable_instance_exists(_fm_a, "get_leader_office_lore") ? _fm_a.get_leader_office_lore(_afid) : undefined;
+    var _lo_off = (is_struct(_lo_bundle) && is_struct(_lo_bundle.office)) ? _lo_bundle.office : undefined;
+    var _lo_btns = (is_struct(_lo_bundle) && is_struct(_lo_bundle.action_buttons)) ? _lo_bundle.action_buttons : {};
+    if (is_struct(_lo_off)) {
+        if (variable_struct_exists(_lo_off, "office_title") && _lo_off.office_title != "") _a_cfg.title = string_upper(string(_lo_off.office_title));
+        if (variable_struct_exists(_lo_off, "leader_name") && _lo_off.leader_name != "") _a_cfg.leader = string_upper(string(_lo_off.leader_name));
+        if (variable_struct_exists(_lo_off, "bg_sprite") && _lo_off.bg_sprite != "") _a_cfg.bg_spr_name = string(_lo_off.bg_sprite);
+        if (variable_struct_exists(_lo_off, "leader_sprite") && _lo_off.leader_sprite != "") _a_cfg.leader_spr_name = string(_lo_off.leader_sprite);
     }
-    draw_set_alpha(1.0);
-    draw_rectangle(_ax, _ay, _ax + _aw, _ay + _ah, true);
 
-    draw_set_color(_a_cfg.accent);
-    draw_text_transformed(_ax + 26, _ay + 18, "DIPLOMATIC AUDIENCE // " + _a_cfg.title, 0.96, 0.96, 0);
-
-    // Large Expressive Leader Portrait
-    var _lpx = _ax + 32; var _lpy = _ay + 58; var _lps = 200;
-    draw_set_color(make_color_rgb(10, 14, 22));
-    draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, false);
-    if (sprite_exists(_a_cfg.spr)) {
-        var _lpsc = min((_lps - 8) / max(1, sprite_get_width(_a_cfg.spr)), (_lps - 8) / max(1, sprite_get_height(_a_cfg.spr)));
-        draw_sprite_ext(_a_cfg.spr, 0, _lpx + 4, _lpy + 4, _lpsc, _lpsc, 0, c_white, 1.0);
-    }
-    draw_set_color(_a_cfg.accent);
-    draw_rectangle(_lpx, _lpy, _lpx + _lps, _lpy + _lps, true);
-
-    // Pass H & J Left-Column Desk: Sovereign War Bonds, Collapse Shorts & Corridor/Smuggling (Dynamically Sized!)
-    var _ld_y = _lpy + _lps + 14;
-    var _ld_w = 340;
-    var _aud_mp = (variable_struct_exists(_fm_a.mass_production_contracts, _afid)) ? variable_struct_get(_fm_a.mass_production_contracts, _afid) : undefined;
+    var _cur_st = _fm_a.get_standing(_afid);
     var _cur_emb_a = _fm_a.is_faction_embargoed(_afid);
+    var _cur_ari = (variable_instance_exists(_fm_a, "arms_race_state") && variable_struct_exists(_fm_a.arms_race_state, _afid)) ? variable_struct_get(_fm_a.arms_race_state, _afid).index : 50;
+    var _mood_lbl = "GUARDED";
+    var _mood_col = make_color_rgb(255, 205, 85);
+    if (_cur_emb_a || _cur_st < -40) {
+        _mood_lbl = "EMBARGOED";
+        _mood_col = make_color_rgb(255, 80, 85);
+    } else if (_cur_st >= 75) {
+        _mood_lbl = "ALLIED";
+        _mood_col = make_color_rgb(80, 240, 145);
+    } else if (_cur_st >= 40) {
+        _mood_lbl = "FRIENDLY";
+        _mood_col = make_color_rgb(100, 225, 255);
+    } else if (_cur_st < 0) {
+        _mood_lbl = "HOSTILE";
+        _mood_col = make_color_rgb(255, 130, 85);
+    }
+
+    var _get_react_line = function(_off_s, _rkey, _fb) {
+        if (is_struct(_off_s) && variable_struct_exists(_off_s, "deal_reactions") && is_struct(_off_s.deal_reactions) && variable_struct_exists(_off_s.deal_reactions, _rkey)) {
+            return string(variable_struct_get(_off_s.deal_reactions, _rkey));
+        }
+        return _fb;
+    };
+
+    if (!variable_instance_exists(id, "audience_right_tab")) audience_right_tab = 0;
+    if (!variable_instance_exists(id, "audience_reaction_speaker")) audience_reaction_speaker = "";
+    if (!variable_instance_exists(id, "audience_reaction_text")) audience_reaction_text = "";
+    if (audience_last_fid != _afid) {
+        audience_last_fid = _afid;
+        audience_banter_idx = 0;
+        audience_reaction_speaker = _a_cfg.leader;
+        var _greet_line = _a_cfg.quote;
+        if (is_struct(_lo_off) && variable_struct_exists(_lo_off, "greetings") && is_struct(_lo_off.greetings) && variable_struct_exists(_lo_off.greetings, _mood_lbl)) {
+            _greet_line = string(variable_struct_get(_lo_off.greetings, _mood_lbl));
+        }
+        audience_reaction_text = _greet_line;
+    }
+
+    // 1. Full-Screen Civ-Style Painted Office Backdrop (spr_bg_office_* w/ theme gradient fallback)
+    draw_rectangle_color(0, 0, _gw, _gh, _a_cfg.bg_top, _a_cfg.bg_top, _a_cfg.bg_bot, _a_cfg.bg_bot, false);
+    var _bg_off_spr = asset_get_index(_a_cfg.bg_spr_name);
+    if (_bg_off_spr != -1 && sprite_exists(_bg_off_spr)) {
+        var _bsw = max(1, sprite_get_width(_bg_off_spr));
+        var _bsh = max(1, sprite_get_height(_bg_off_spr));
+        var _bsc = max(_gw / _bsw, _gh / _bsh);
+        var _bdx = floor((_gw - _bsw * _bsc) * 0.5);
+        var _bdy = floor((_gh - _bsh * _bsc) * 0.5);
+        draw_sprite_ext(_bg_off_spr, 0, _bdx, _bdy, _bsc, _bsc, 0, c_white, 1.0);
+        draw_set_alpha(0.32);
+        draw_set_color(c_black);
+        draw_rectangle(0, 0, _gw, _gh, false);
+        draw_set_alpha(1.0);
+    }
+
+    // 2. Top Office Header Strip (Title, Leader, Mood Badge, Standing, Arms Race, Close)
+    draw_set_alpha(0.86);
+    draw_set_color(make_color_rgb(8, 12, 20));
+    draw_rectangle(0, 0, _gw, 62, false);
+    draw_set_alpha(1.0);
+    draw_set_color(_a_cfg.accent);
+    draw_line_width(0, 62, _gw, 62, 2);
+
+    var _hdr_title = "DIPLOMATIC AUDIENCE // " + _a_cfg.title;
+    draw_set_color(_a_cfg.accent);
+    draw_text_transformed(22, 8, _hdr_title, min(0.94, (_gw - 520) / max(1, string_width(_hdr_title))), 0.94, 0);
+    var _sub_ldr = _a_cfg.faction + " -- " + _a_cfg.leader;
+    draw_set_color(make_color_rgb(225, 238, 252));
+    draw_text_transformed(22, 34, _sub_ldr, min(0.76, (_gw - 520) / max(1, string_width(_sub_ldr))), 0.76, 0);
+
+    // Mood Badge Pill + Standing & Arms Race Telemetry
+    var _mb_x = _gw - 486;
+    draw_set_color(make_color_rgb(16, 22, 34));
+    draw_rectangle(_mb_x, 12, _mb_x + 122, 48, false);
+    draw_set_color(_mood_col);
+    draw_rectangle(_mb_x, 12, _mb_x + 122, 48, true);
+    draw_set_halign(fa_center);
+    draw_text_transformed(_mb_x + 61, 22, _mood_lbl, min(0.80, 110 / max(1, string_width(_mood_lbl))), 0.80, 0);
+    draw_set_halign(fa_left);
+
+    var _aud_stat_txt = "REP: " + string(_cur_st) + "  |  ARMS: " + string(_cur_ari) + "/100";
+    draw_set_color(c_white);
+    draw_text_transformed(_mb_x + 134, 22, _aud_stat_txt, min(0.78, 212 / max(1, string_width(_aud_stat_txt))), 0.78, 0);
+
+    var _top_cl_x = _gw - 126;
+    var _top_cl_hov = point_in_rectangle(_mx, _my, _top_cl_x, 14, _top_cl_x + 106, 46);
+    if (_top_cl_hov && _raw_click) {
+        audience_faction_id = "";
+        audience_last_fid = "";
+        scr_audio_play_ui("select");
+        scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
+    }
+    scr_draw_snes_button(_top_cl_x, 14, 106, 32, "[ESC] LEAVE", _top_cl_hov, false, make_color_rgb(240, 100, 90));
+
+    // 3. Center-Left Leader Stage (spr_leader_office_* half-body w/ animated spr_portrait_* fallback)
+    var _l_col_x = 22;
+    var _l_col_w = 430;
+    var _stg_y = 74;
+    var _stg_h = 248;
+    draw_set_alpha(0.68);
+    draw_set_color(make_color_rgb(8, 12, 20));
+    draw_rectangle(_l_col_x, _stg_y, _l_col_x + _l_col_w, _stg_y + _stg_h, false);
+    draw_set_alpha(1.0);
+    draw_set_color(_a_cfg.accent);
+    draw_rectangle(_l_col_x, _stg_y, _l_col_x + _l_col_w, _stg_y + _stg_h, true);
+
+    var _ldr_spr_asset = asset_get_index(_a_cfg.leader_spr_name);
+    if (_ldr_spr_asset != -1 && sprite_exists(_ldr_spr_asset)) {
+        var _lsw = max(1, sprite_get_width(_ldr_spr_asset));
+        var _lsh = max(1, sprite_get_height(_ldr_spr_asset));
+        var _lsc = min((_l_col_w - 24) / _lsw, (_stg_h - 14) / _lsh);
+        var _lxo = sprite_get_xoffset(_ldr_spr_asset);
+        var _lyo = sprite_get_yoffset(_ldr_spr_asset);
+        var _ldx = _l_col_x + _l_col_w * 0.5 + (_lxo - _lsw * 0.5) * _lsc;
+        var _ldy = _stg_y + _stg_h - 6 - (_lsh - _lyo) * _lsc;
+        draw_sprite_ext(_ldr_spr_asset, (current_time div 180) mod max(1, sprite_get_number(_ldr_spr_asset)), _ldx, _ldy, _lsc, _lsc, 0, c_white, 1.0);
+    } else if (sprite_exists(_a_cfg.spr)) {
+        var _p_sz = 200;
+        var _p_fx = _l_col_x + floor((_l_col_w - _p_sz) * 0.5);
+        var _p_fy = _stg_y + floor((_stg_h - _p_sz) * 0.5);
+        draw_set_color(make_color_rgb(10, 14, 24));
+        draw_rectangle(_p_fx - 4, _p_fy - 4, _p_fx + _p_sz + 4, _p_fy + _p_sz + 4, false);
+        var _lpsc = min(_p_sz / max(1, sprite_get_width(_a_cfg.spr)), _p_sz / max(1, sprite_get_height(_a_cfg.spr)));
+        var _pfrm = (current_time div 180) mod max(1, sprite_get_number(_a_cfg.spr));
+        draw_sprite_ext(_a_cfg.spr, _pfrm, _p_fx, _p_fy, _lpsc, _lpsc, 0, c_white, 1.0);
+        draw_set_color(_mood_col);
+        draw_rectangle(_p_fx - 4, _p_fy - 4, _p_fx + _p_sz + 4, _p_fy + _p_sz + 4, true);
+    }
+
+    // 4. Center-Left Agenda & Relationship Breakdown / Rivalry Wire Panel
+    var _ag_y = _stg_y + _stg_h + 10;
+    var _sub_bar_h = 86;
+    var _ag_h = (_gh - _sub_bar_h - 12) - _ag_y;
+    var _ag_w = _gw - _l_col_x - 486;
+    if (_ag_w < 430) _ag_w = 430;
+
+    draw_set_alpha(0.84);
+    draw_set_color(make_color_rgb(10, 16, 26));
+    draw_rectangle(_l_col_x, _ag_y, _l_col_x + _ag_w, _ag_y + _ag_h, false);
+    draw_set_alpha(1.0);
+    draw_set_color(_a_cfg.accent);
+    draw_rectangle(_l_col_x, _ag_y, _l_col_x + _ag_w, _ag_y + _ag_h, true);
+
+    // Sub-tabs: [1. AGENDA & RELATIONSHIP] | [2. LIVERY & RIVALRY WIRE]
+    var _t0_hov = point_in_rectangle(_mx, _my, _l_col_x + 8, _ag_y + 6, _l_col_x + 218, _ag_y + 30);
+    var _t1_hov = point_in_rectangle(_mx, _my, _l_col_x + 226, _ag_y + 6, _l_col_x + 422, _ag_y + 30);
+    if (_t0_hov && _raw_click) { audience_right_tab = 0; scr_audio_play_ui("tab"); }
+    if (_t1_hov && _raw_click) { audience_right_tab = 1; scr_audio_play_ui("tab"); }
+    scr_draw_snes_button(_l_col_x + 8, _ag_y + 6, 210, 24, "[1. AGENDA & STANDING]", _t0_hov, (audience_right_tab == 0), _a_cfg.accent);
+    scr_draw_snes_button(_l_col_x + 226, _ag_y + 6, 196, 24, "[2. LIVERY & WIRE]", _t1_hov, (audience_right_tab == 1), make_color_rgb(100, 220, 255));
+
+    var _aud_ace_id = "char_terran_briggs";
+    if (_afid == "faction_b") _aud_ace_id = "char_colony_helmut_zhao";
+    else if (_afid == "faction_c") _aud_ace_id = "pilot_syndicate_jackal";
+    else if (_afid == "faction_d") _aud_ace_id = "char_zaibatsu_shiro_kuroda";
+    else if (_afid == "faction_e") _aud_ace_id = "";
+    else if (_afid == "faction_f") _aud_ace_id = "char_martian_node0";
+    var _aud_prof = (_aud_ace_id != "") ? scr_ace_get_profile(_aud_ace_id) : undefined;
+    var _aud_chassis = is_struct(_aud_prof) ? string(variable_struct_get(_aud_prof, "preferred_chassis") ?? "None") : "AST-01";
+
+    if (audience_right_tab == 0) {
+        var _ag_title = "AGENDA: IRON BASTION";
+        var _ag_sum = "Respects aligned mobile suit contracts and War Bonds; resents aiding primary rivals.";
+        var _ag_likes = ["Aligned MS contracts & telemetry"];
+        var _ag_dislikes = ["Arming rival factions or collapse shorts"];
+        if (is_struct(_lo_off) && variable_struct_exists(_lo_off, "agenda") && is_struct(_lo_off.agenda)) {
+            var _ag_d = _lo_off.agenda;
+            _ag_title = "AGENDA: " + string_upper(string(variable_struct_get(_ag_d, "title") ?? "DIPLOMATIC DOCTRINE"));
+            _ag_sum = string(variable_struct_get(_ag_d, "summary") ?? _ag_sum);
+            if (variable_struct_exists(_ag_d, "likes") && is_array(_ag_d.likes)) _ag_likes = _ag_d.likes;
+            if (variable_struct_exists(_ag_d, "dislikes") && is_array(_ag_d.dislikes)) _ag_dislikes = _ag_d.dislikes;
+        }
+        draw_set_color(make_color_rgb(255, 215, 85));
+        draw_text_transformed(_l_col_x + 12, _ag_y + 38, _ag_title, min(0.80, (_ag_w - 24) / max(1, string_width(_ag_title))), 0.80, 0);
+        draw_set_color(make_color_rgb(220, 235, 250));
+        draw_text_ext_transformed(_l_col_x + 12, _ag_y + 58, _ag_sum, 16, floor((_ag_w - 24) / 0.72), 0.72, 0.72, 0);
+
+        var _lk_txt = "+ VALUES: " + ((array_length(_ag_likes) > 0) ? string(_ag_likes[0]) : "Contract parity");
+        var _dl_txt = "- RESENTS: " + ((array_length(_ag_dislikes) > 0) ? string(_ag_dislikes[0]) : "Rival collusion");
+        draw_set_color(make_color_rgb(105, 240, 165));
+        draw_text_transformed(_l_col_x + 12, _ag_y + 98, _lk_txt, min(0.72, (_ag_w - 24) / max(1, string_width(_lk_txt))), 0.72, 0);
+        draw_set_color(make_color_rgb(255, 130, 115));
+        draw_text_transformed(_l_col_x + 12, _ag_y + 116, _dl_txt, min(0.72, (_ag_w - 24) / max(1, string_width(_dl_txt))), 0.72, 0);
+
+        draw_set_color(make_color_rgb(55, 80, 115));
+        draw_line(_l_col_x + 10, _ag_y + 138, _l_col_x + _ag_w - 10, _ag_y + 138);
+        draw_set_color(make_color_rgb(140, 220, 255));
+        draw_text_transformed(_l_col_x + 12, _ag_y + 144, "RELATIONSHIP BREAKDOWN (LIVE CAMPAIGN FACTORS):", 0.72, 0.72, 0);
+
+        var _rel_factors = variable_instance_exists(_fm_a, "get_relationship_breakdown") ? _fm_a.get_relationship_breakdown(_afid) : [];
+        var _rf_y = _ag_y + 166;
+        var _rf_max = min(array_length(_rel_factors), max(1, floor((_ag_y + _ag_h - _rf_y - 10) / 22)));
+        for (var _rfi = 0; _rfi < _rf_max; _rfi++) {
+            var _rf = _rel_factors[_rfi];
+            var _rfd = _rf.delta;
+            var _rfc = (_rfd > 0) ? make_color_rgb(95, 240, 155) : ((_rfd < 0) ? make_color_rgb(255, 105, 95) : make_color_rgb(190, 210, 230));
+            var _rf_sign = (_rfd >= 0 ? "+" : "") + string(_rfd);
+            var _rf_line = _rf_sign + "  " + string(_rf.label);
+            draw_set_color(_rfc);
+            draw_text_transformed(_l_col_x + 14, _rf_y + _rfi * 22, _rf_line, min(0.72, (_ag_w - 28) / max(1, string_width(_rf_line))), 0.72, 0);
+        }
+    } else {
+        // Tab 2: Personal Livery Strip + Rivalry Wire
+        if (is_struct(_aud_prof)) {
+            ace_draw_livery_swatch(_l_col_x + 12, _ag_y + 38, _ag_w - 56, 26, _aud_prof);
+            ace_draw_mini_silhouette(_l_col_x + _ag_w - 40, _ag_y + 38, 28, 26, _aud_ace_id, _aud_chassis);
+        } else {
+            draw_set_color(make_color_rgb(14, 18, 28));
+            draw_rectangle(_l_col_x + 12, _ag_y + 38, _l_col_x + _ag_w - 12, _ag_y + 64, false);
+            draw_set_color(_a_cfg.accent);
+            draw_rectangle(_l_col_x + 12, _ag_y + 38, _l_col_x + _ag_w - 12, _ag_y + 64, true);
+            draw_set_color(make_color_rgb(215, 228, 250));
+            draw_text_transformed(_l_col_x + 20, _ag_y + 44, "SIDEREAL SOVEREIGN LIVERY // AST-01 CHARIOT", 0.74, 0.74, 0);
+        }
+        var _aud_banters = ace_get_banter_entries(_aud_ace_id);
+        var _aud_quotes = [];
+        for (var _aud_bi = 0; _aud_bi < array_length(_aud_banters); _aud_bi++) {
+            var _aud_bw = _aud_banters[_aud_bi];
+            array_push(_aud_quotes, {
+                hdr: "RIVALRY WIRE // VS " + _aud_bw.rival_name + " [" + string_upper(_aud_bw.tag) + "]",
+                body: "\"" + _aud_bw.quote_self + "\"\n" + _aud_bw.rival_name + ": \"" + _aud_bw.quote_rival + "\""
+            });
+        }
+        var _aud_fe_line = scr_ace_get_rivalry_line(_aud_ace_id, "first_encounter");
+        if (_aud_fe_line != "") {
+            array_push(_aud_quotes, {
+                hdr: "RIVALRY DOSSIER // FIRST ENCOUNTER",
+                body: "\"" + _aud_fe_line + "\""
+            });
+        }
+        array_push(_aud_quotes, {
+            hdr: "AUDIENCE BRIEFING // " + _a_cfg.leader,
+            body: "\"" + _a_cfg.quote + "\""
+        });
+
+        var _aud_q_cnt = array_length(_aud_quotes);
+        audience_banter_idx = (_aud_q_cnt > 0) ? clamp(audience_banter_idx, 0, _aud_q_cnt - 1) : 0;
+        var _aud_cur_q = _aud_quotes[audience_banter_idx];
+
+        var _wb_nx_x = _l_col_x + _ag_w - 188;
+        var _wb_nx_hov = point_in_rectangle(_mx, _my, _wb_nx_x, _ag_y + 72, _wb_nx_x + 176, _ag_y + 94);
+        if (_wb_nx_hov && _raw_click && _aud_q_cnt > 1) {
+            audience_banter_idx = (audience_banter_idx + 1 >= _aud_q_cnt) ? 0 : (audience_banter_idx + 1);
+            scr_audio_play_ui("click");
+        }
+        scr_draw_snes_button(_wb_nx_x, _ag_y + 72, 176, 22, "[RIVALRY WIRE: NEXT]", _wb_nx_hov, false, make_color_rgb(100, 220, 255));
+        var _aud_q_hdr = _aud_cur_q.hdr + " (" + string(audience_banter_idx + 1) + "/" + string(_aud_q_cnt) + ")";
+        draw_set_color(make_color_rgb(120, 230, 255));
+        draw_text_transformed(_l_col_x + 14, _ag_y + 75, _aud_q_hdr, min(0.74, (_ag_w - 210) / max(1, string_width(_aud_q_hdr))), 0.74, 0);
+        draw_set_color(make_color_rgb(225, 238, 250));
+        draw_text_ext_transformed(_l_col_x + 14, _ag_y + 104, _aud_cur_q.body, 18, floor((_ag_w - 28) / 0.74), 0.74, 0.74, 0);
+    }
+
+    // 5. Minimal Slide-Out Right Deal Panel (War Bonds, Collapse Shorts, Corridors/Smuggling, Diplomatic Actions)
+    var _dp_w = 444;
+    var _dp_x = _gw - _dp_w - 22;
+    var _dp_y = 74;
+    var _dp_h = _gh - _sub_bar_h - _dp_y - 12;
+
+    draw_set_alpha(0.88);
+    draw_set_color(make_color_rgb(10, 15, 26));
+    draw_rectangle(_dp_x, _dp_y, _dp_x + _dp_w, _dp_y + _dp_h, false);
+    draw_set_alpha(1.0);
+    draw_set_color(_a_cfg.accent);
+    draw_rectangle(_dp_x, _dp_y, _dp_x + _dp_w, _dp_y + _dp_h, true);
+    draw_set_color(make_color_rgb(255, 215, 80));
+    draw_text_transformed(_dp_x + 14, _dp_y + 10, "DIPLOMATIC DEAL PANEL // CORE CHARTERS", 0.78, 0.78, 0);
+
+    var _aud_mp = (variable_struct_exists(_fm_a.mass_production_contracts, _afid)) ? variable_struct_get(_fm_a.mass_production_contracts, _afid) : undefined;
     var _has_corr_a = (is_struct(_aud_mp) && (_aud_mp.replaced ?? false));
     var _has_smug_a = (_cur_emb_a && is_struct(_aud_mp));
     var _has_auc_a = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "black_market_auction") && is_struct(obj_GameManager.black_market_auction));
-    var _ld_h = 124 + (_has_corr_a ? 72 : 0) + (_has_smug_a ? 36 : 0) + (_has_auc_a ? 36 : 0);
 
-    draw_set_color(make_color_rgb(12, 18, 30));
-    draw_rectangle(_lpx, _ld_y, _lpx + _ld_w, _ld_y + _ld_h, false);
-    draw_set_color(_a_cfg.accent);
-    draw_rectangle(_lpx, _ld_y, _lpx + _ld_w, _ld_y + _ld_h, true);
-    draw_set_color(make_color_rgb(255, 215, 80));
-    draw_text_transformed(_lpx + 10, _ld_y + 8, "SOVEREIGN BOND & CORRIDOR DESK:", 0.74, 0.74, 0);
-
+    var _cur_ry = _dp_y + 38;
     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "buy_war_bond")) {
         var _aud_b_defs = [
             { kind: "WAR_BOND",       amt: 25000,  lbl: "25k 5T BOND" },
@@ -17367,14 +17724,25 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
         ];
         for (var _abi = 0; _abi < 4; _abi++) {
             var _abd = _aud_b_defs[_abi];
-            var _abx = _lpx + 10 + (_abi % 2) * 162;
-            var _aby = _ld_y + 30 + floor(_abi / 2) * 32;
-            var _ab_h = point_in_rectangle(_mx, _my, _abx, _aby, _abx + 154, _aby + 26);
+            var _abx = _dp_x + 14 + (_abi % 2) * 212;
+            var _aby = _cur_ry + floor(_abi / 2) * 34;
+            var _ab_h = point_in_rectangle(_mx, _my, _abx, _aby, _abx + 204, _aby + 28);
             if (_ab_h && _raw_click) {
-                if (obj_GameManager.buy_war_bond(_afid, _abd.kind, _abd.amt)) scr_audio_play_ui("confirm");
-                else scr_audio_play_ui("cancel");
+                if (obj_GameManager.buy_war_bond(_afid, _abd.kind, _abd.amt)) {
+                    scr_audio_play_ui("confirm");
+                    audience_reaction_speaker = _a_cfg.leader;
+                    audience_reaction_text = (_abd.kind == "WAR_BOND")
+                        ? _get_react_line(_lo_off, "war_bond_accept", "Your capital backs our garrison.")
+                        : _get_react_line(_lo_off, "collapse_short_accept", "Betting against our banner is a dangerous wager.");
+                } else {
+                    scr_audio_play_ui("cancel");
+                    audience_reaction_speaker = _a_cfg.leader;
+                    audience_reaction_text = (_abd.kind == "WAR_BOND")
+                        ? _get_react_line(_lo_off, "war_bond_reject", "Insufficient funds for Sovereign War Bonds.")
+                        : _get_react_line(_lo_off, "collapse_short_reject", "Short charter rejected at this time.");
+                }
             }
-            scr_draw_snes_button(_abx, _aby, 154, 26, _abd.lbl, _ab_h, false, (_abd.kind == "WAR_BOND") ? make_color_rgb(90, 225, 165) : make_color_rgb(255, 130, 90));
+            scr_draw_snes_button(_abx, _aby, 204, 28, _abd.lbl, _ab_h, false, (_abd.kind == "WAR_BOND") ? make_color_rgb(90, 225, 165) : make_color_rgb(255, 130, 90));
         }
         var _ah_cnt = 0;
         var _ah_lbl = "Holdings: ";
@@ -17387,200 +17755,136 @@ if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id !
         }
         if (_ah_cnt == 0) _ah_lbl += "None active";
         draw_set_color(make_color_rgb(185, 220, 245));
-        draw_text_transformed(_lpx + 10, _ld_y + 98, _ah_lbl, min(0.72, (_ld_w - 20) / max(1, string_width(_ah_lbl))), 0.72, 0);
+        draw_text_transformed(_dp_x + 14, _cur_ry + 72, _ah_lbl, min(0.72, (_dp_w - 28) / max(1, string_width(_ah_lbl))), 0.72, 0);
+        _cur_ry += 96;
     }
 
-    // Pass J: Corridor Integrity + Escort Sweep + Smuggler Charter in Audience Room (Dynamic Y)
-    var _cur_ld_y = _ld_y + 122;
     if (_has_corr_a) {
         var _acorr = variable_struct_get(_aud_mp, "corridor_integrity") ?? 100;
         var _acorr_sc = clamp(_acorr / 100.0, 0.35, 1.00);
-        draw_set_color(make_color_rgb(110, 225, 255));
         var _acorr_lbl = "CORRIDOR INTEGRITY: " + string(_acorr) + "% (Royalty x" + string_format(_acorr_sc, 1, 2) + ")";
-        draw_text_transformed(_lpx + 10, _cur_ld_y, _acorr_lbl, min(0.72, (_ld_w - 20) / max(1, string_width(_acorr_lbl))), 0.72, 0);
+        draw_set_color(make_color_rgb(110, 225, 255));
+        draw_text_transformed(_dp_x + 14, _cur_ry, _acorr_lbl, min(0.72, (_dp_w - 28) / max(1, string_width(_acorr_lbl))), 0.72, 0);
         draw_set_color(make_color_rgb(18, 24, 34));
-        draw_rectangle(_lpx + 10, _cur_ld_y + 18, _lpx + _ld_w - 10, _cur_ld_y + 28, false);
+        draw_rectangle(_dp_x + 14, _cur_ry + 18, _dp_x + _dp_w - 14, _cur_ry + 28, false);
         draw_set_color((_acorr >= 70) ? make_color_rgb(80, 235, 150) : make_color_rgb(255, 175, 70));
-        draw_rectangle(_lpx + 10, _cur_ld_y + 18, _lpx + 10 + floor((_ld_w - 20) * clamp(_acorr / 100.0, 0, 1)), _cur_ld_y + 28, false);
+        draw_rectangle(_dp_x + 14, _cur_ry + 18, _dp_x + 14 + floor((_dp_w - 28) * clamp(_acorr / 100.0, 0, 1)), _cur_ry + 28, false);
         draw_set_color(make_color_rgb(65, 95, 130));
-        draw_rectangle(_lpx + 10, _cur_ld_y + 18, _lpx + _ld_w - 10, _cur_ld_y + 28, true);
+        draw_rectangle(_dp_x + 14, _cur_ry + 18, _dp_x + _dp_w - 14, _cur_ry + 28, true);
 
-        var _asw_hov = point_in_rectangle(_mx, _my, _lpx + 10, _cur_ld_y + 36, _lpx + _ld_w - 10, _cur_ld_y + 64);
+        var _btn_esc_lbl = string(variable_struct_get(_lo_btns, "escort_sweep") ?? "[Deploy Corridor Escort]") + " (12k+1T)";
+        var _asw_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _cur_ry + 34, _dp_x + _dp_w - 14, _cur_ry + 64);
         if (_asw_hov && _raw_click) {
-            if (_fm_a.run_escort_drone_sweep(_afid)) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+            audience_reaction_speaker = _a_cfg.leader;
+            if (_fm_a.run_escort_drone_sweep(_afid)) {
+                scr_audio_play_ui("confirm");
+                audience_reaction_text = _get_react_line(_lo_off, "corridor_sweep_accept", "Supply corridor secured (+30% Integrity).");
+            } else {
+                scr_audio_play_ui("cancel");
+                audience_reaction_text = _get_react_line(_lo_off, "corridor_sweep_reject", "Cannot launch corridor escort sweep right now.");
+            }
         }
-        scr_draw_snes_button(_lpx + 10, _cur_ld_y + 36, _ld_w - 20, 28, "[ESCORT SWEEP 12k+1T] (+30%)", _asw_hov, false, make_color_rgb(90, 225, 255));
-        _cur_ld_y += 72;
+        scr_draw_snes_button(_dp_x + 14, _cur_ry + 34, _dp_w - 28, 30, _btn_esc_lbl, _asw_hov, false, make_color_rgb(90, 225, 255));
+        _cur_ry += 74;
     }
+
     if (_has_smug_a) {
         var _asm_on = variable_struct_get(_aud_mp, "smuggler_charter_active") ?? false;
-        var _asm_hov = point_in_rectangle(_mx, _my, _lpx + 10, _cur_ld_y, _lpx + _ld_w - 10, _cur_ld_y + 28);
+        var _btn_smg_lbl = _asm_on ? "[SMUGGLER CHARTER: ACTIVE 15k/T]" : (string(variable_struct_get(_lo_btns, "smuggler_charter") ?? "[Authorize Smuggler Charter]") + " (15k/T)");
+        var _asm_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _cur_ry, _dp_x + _dp_w - 14, _cur_ry + 30);
         if (_asm_hov && _raw_click) {
-            if (_fm_a.toggle_smuggler_charter(_afid)) scr_audio_play_ui("confirm"); else scr_audio_play_ui("cancel");
+            audience_reaction_speaker = _a_cfg.leader;
+            if (_fm_a.toggle_smuggler_charter(_afid)) {
+                scr_audio_play_ui("confirm");
+                audience_reaction_text = _get_react_line(_lo_off, "smuggler_charter_accept", "Blockade runners cleared for quiet transit.");
+            } else {
+                scr_audio_play_ui("cancel");
+                audience_reaction_text = _get_react_line(_lo_off, "smuggler_charter_reject", "Cannot authorize smuggler charter.");
+            }
         }
-        scr_draw_snes_button(_lpx + 10, _cur_ld_y, _ld_w - 20, 28, _asm_on ? "[SMUGGLER CHARTER: ACTIVE 15k/T]" : "[SMUGGLER CHARTER 15k/T] (70%)", _asm_hov, _asm_on, make_color_rgb(255, 175, 65));
-        _cur_ld_y += 36;
+        scr_draw_snes_button(_dp_x + 14, _cur_ry, _dp_w - 28, 30, _btn_smg_lbl, _asm_hov, _asm_on, make_color_rgb(255, 175, 65));
+        _cur_ry += 38;
     }
+
     if (_has_auc_a) {
-        var _aau_hov = point_in_rectangle(_mx, _my, _lpx + 10, _cur_ld_y, _lpx + _ld_w - 10, _cur_ld_y + 28);
+        var _aau_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _cur_ry, _dp_x + _dp_w - 14, _cur_ry + 30);
         if (_aau_hov && _raw_click) { auction_drawer_open = true; scr_audio_play_ui("click"); }
-        scr_draw_snes_button(_lpx + 10, _cur_ld_y, _ld_w - 20, 28, "[OPEN BLACK-MARKET AUCTION]", _aau_hov, false, make_color_rgb(205, 130, 255));
+        scr_draw_snes_button(_dp_x + 14, _cur_ry, _dp_w - 28, 30, "[OPEN BLACK-MARKET AUCTION]", _aau_hov, false, make_color_rgb(205, 130, 255));
+        _cur_ry += 38;
     }
 
-    // Leader Dossier & Live Arms Race Readout (Right Column)
-    if (audience_last_fid != _afid) {
-        audience_last_fid = _afid;
-        audience_banter_idx = 0;
-    }
-    var _aud_ace_id = "char_terran_briggs";
-    if (_afid == "faction_b") _aud_ace_id = "char_colony_helmut_zhao";
-    else if (_afid == "faction_c") _aud_ace_id = "pilot_syndicate_jackal";
-    else if (_afid == "faction_d") _aud_ace_id = "char_zaibatsu_shiro_kuroda";
-    else if (_afid == "faction_e") _aud_ace_id = "";
-    else if (_afid == "faction_f") _aud_ace_id = "char_martian_node0";
-    var _aud_prof = (_aud_ace_id != "") ? scr_ace_get_profile(_aud_ace_id) : undefined;
-    var _aud_chassis = is_struct(_aud_prof) ? string(variable_struct_get(_aud_prof, "preferred_chassis") ?? "None") : "AST-01";
-
-    var _adx = _lpx + _ld_w + 26;
-    var _ab_w = (_ax + _aw - 28) - _adx;
-    var _cur_st = _fm_a.get_standing(_afid);
-    var _cur_emb = _cur_emb_a;
-    var _cur_ari = (variable_instance_exists(_fm_a, "arms_race_state") && variable_struct_exists(_fm_a.arms_race_state, _afid)) ? variable_struct_get(_fm_a.arms_race_state, _afid).index : 50;
-
-    var _aud_ldr_txt = _a_cfg.faction + " -- " + _a_cfg.leader;
-    var _aud_ldr_sc = min(0.94, _ab_w / max(1, string_width(_aud_ldr_txt)));
-    draw_set_color(_a_cfg.accent);
-    draw_text_transformed(_adx, _ay + 58, _aud_ldr_txt, _aud_ldr_sc, _aud_ldr_sc, 0);
-
-    var _aud_stat_txt = "STANDING: " + string(_cur_st) + "  |  ARMS RACE: " + string(_cur_ari) + "/100" + (_cur_emb ? "  |  [EMBARGO]" : "");
-    var _aud_stat_sc = min(0.80, _ab_w / max(1, string_width(_aud_stat_txt)));
-    draw_set_color(c_white);
-    draw_text_transformed(_adx, _ay + 86, _aud_stat_txt, _aud_stat_sc, _aud_stat_sc, 0);
-
-    // Personal Livery Strip + Compact Tinted Silhouette
-    if (is_struct(_aud_prof)) {
-        ace_draw_livery_swatch(_adx, _ay + 110, _ab_w - 32, 26, _aud_prof);
-        ace_draw_mini_silhouette(_adx + _ab_w - 28, _ay + 110, 28, 26, _aud_ace_id, _aud_chassis);
-    } else {
-        draw_set_color(make_color_rgb(14, 18, 28));
-        draw_rectangle(_adx, _ay + 110, _adx + _ab_w, _ay + 136, false);
-        draw_set_color(_a_cfg.accent);
-        draw_rectangle(_adx, _ay + 110, _adx + _ab_w, _ay + 136, true);
-        draw_set_color(make_color_rgb(75, 90, 195));
-        draw_rectangle(_adx + 5, _ay + 114, _adx + 22, _ay + 132, false);
-        draw_set_color(make_color_rgb(200, 215, 255));
-        draw_rectangle(_adx + 25, _ay + 114, _adx + 42, _ay + 132, false);
-        draw_set_color(make_color_rgb(120, 235, 255));
-        draw_rectangle(_adx + 45, _ay + 114, _adx + 62, _ay + 132, false);
-        draw_set_color(make_color_rgb(215, 228, 250));
-        draw_text_transformed(_adx + 70, _ay + 116, "SIDEREAL SOVEREIGN LIVERY // AST-01 CHARIOT", 0.74, 0.74, 0);
-    }
-
-    // Rotating / Selectable Cross-Character Banter & Rivalry Quote Box
-    var _aud_banters = ace_get_banter_entries(_aud_ace_id);
-    var _aud_quotes = [];
-    for (var _aud_bi = 0; _aud_bi < array_length(_aud_banters); _aud_bi++) {
-        var _aud_bw = _aud_banters[_aud_bi];
-        array_push(_aud_quotes, {
-            hdr: "RIVALRY WIRE // VS " + _aud_bw.rival_name + " [" + string_upper(_aud_bw.tag) + "]",
-            body: "\"" + _aud_bw.quote_self + "\"\n" + _aud_bw.rival_name + ": \"" + _aud_bw.quote_rival + "\""
-        });
-    }
-    var _aud_fe_line = scr_ace_get_rivalry_line(_aud_ace_id, "first_encounter");
-    if (_aud_fe_line != "") {
-        array_push(_aud_quotes, {
-            hdr: "RIVALRY DOSSIER // FIRST ENCOUNTER",
-            body: "\"" + _aud_fe_line + "\""
-        });
-    }
-    array_push(_aud_quotes, {
-        hdr: "AUDIENCE BRIEFING // " + _a_cfg.leader,
-        body: "\"" + _a_cfg.quote + "\""
-    });
-
-    var _aud_q_cnt = array_length(_aud_quotes);
-    audience_banter_idx = (_aud_q_cnt > 0) ? clamp(audience_banter_idx, 0, _aud_q_cnt - 1) : 0;
-
-    var _aud_cur_q = _aud_quotes[audience_banter_idx];
-    var _aud_qb_x = _adx;
-    var _aud_qb_y = _ay + 142;
-    var _aud_qb_w = _ab_w;
-    var _aud_q_wrap_w = floor((_aud_qb_w - 24) / 0.72);
-    var _aud_q_body_h = ceil(string_height_ext(_aud_cur_q.body, 16, _aud_q_wrap_w) * 0.72);
-    var _aud_qb_h = clamp(46 + _aud_q_body_h, 110, 236);
-    var _aud_text_sc = 0.72;
-
-    draw_set_color(make_color_rgb(16, 22, 34));
-    draw_rectangle(_aud_qb_x, _aud_qb_y, _aud_qb_x + _aud_qb_w, _aud_qb_y + _aud_qb_h, false);
-    draw_set_color(_a_cfg.accent);
-    draw_rectangle(_aud_qb_x, _aud_qb_y, _aud_qb_x + _aud_qb_w, _aud_qb_y + _aud_qb_h, true);
-
-    var _aud_wire_btn_w = 176;
-    var _aud_wire_btn_x = _aud_qb_x + _aud_qb_w - _aud_wire_btn_w - 8;
-    var _aud_wire_btn_y = _aud_qb_y + 6;
-    var _aud_wire_hov = point_in_rectangle(_mx, _my, _aud_wire_btn_x, _aud_wire_btn_y, _aud_wire_btn_x + _aud_wire_btn_w, _aud_wire_btn_y + 22);
-    if (_aud_wire_hov && _raw_click && _aud_q_cnt > 1) {
-        audience_banter_idx = (audience_banter_idx + 1 >= _aud_q_cnt) ? 0 : (audience_banter_idx + 1);
-        scr_audio_play_ui("click");
-    }
-    scr_draw_snes_button(_aud_wire_btn_x, _aud_wire_btn_y, _aud_wire_btn_w, 22, "[RIVALRY WIRE: NEXT]", _aud_wire_hov, false, make_color_rgb(100, 220, 255));
-
-    var _aud_q_hdr = _aud_cur_q.hdr + " (" + string(audience_banter_idx + 1) + "/" + string(_aud_q_cnt) + ")";
-    var _aud_q_hsc = min(0.74, (_aud_qb_w - _aud_wire_btn_w - 26) / max(1, string_width(_aud_q_hdr)));
-    draw_set_color(make_color_rgb(120, 230, 255));
-    draw_text_transformed(_aud_qb_x + 12, _aud_qb_y + 9, _aud_q_hdr, _aud_q_hsc, _aud_q_hsc, 0);
-
-    draw_set_color(make_color_rgb(55, 80, 115));
-    draw_line(_aud_qb_x + 8, _aud_qb_y + 32, _aud_qb_x + _aud_qb_w - 8, _aud_qb_y + 32);
-
-    draw_set_color(make_color_rgb(225, 238, 250));
-    draw_text_ext_transformed(_aud_qb_x + 12, _aud_qb_y + 38, _aud_cur_q.body, 16, floor((_aud_qb_w - 24) / _aud_text_sc), _aud_text_sc, _aud_text_sc, 0);
-
-    // 4 Interactive Diplomatic Actions (Right Column below Quote with >= 14px clearance)
-    var _ab_y0 = _aud_qb_y + _aud_qb_h + 14;
-    var _ab_h = 44;
-
-    var _b1_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0, _adx + _ab_w, _ab_y0 + _ab_h);
+    // Core Diplomatic Actions (Silent-Protagonist Action Brackets + Live Subtitle Reactions)
+    var _ab_h = 36;
+    var _ab_y0 = max(_cur_ry + 6, _dp_y + _dp_h - 172);
+    var _lbl_lift = string(variable_struct_get(_lo_btns, "lift_embargo") ?? "[Offer Embargo Tribute]") + " (-35k Cr | +20 Rep)";
+    var _b1_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _ab_y0, _dp_x + _dp_w - 14, _ab_y0 + _ab_h);
     if (_b1_hov && _raw_click) {
+        audience_reaction_speaker = _a_cfg.leader;
         if (_fm_a.lift_faction_embargo(_afid, 35000)) {
             scr_audio_play_ui("confirm");
+            audience_reaction_text = _get_react_line(_lo_off, "embargo_lift_accept", "Trade Tribute accepted. Embargo lifted and +20 Standing.");
             show_toast("TRADE TRIBUTE ACCEPTED: Embargo Lifted & +20 Standing with " + _a_cfg.faction + "!", c_lime);
         } else {
             scr_audio_play_ui("cancel");
+            audience_reaction_text = _get_react_line(_lo_off, "embargo_lift_reject", "35,000 Cr tribute required to normalize diplomatic channels.");
             show_toast("Insufficient Credits (35,000 Cr required for Diplomatic Tribute).", c_red);
         }
     }
-    scr_draw_snes_button(_adx, _ab_y0, _ab_w, _ab_h, "[1] OFFER TRADE TRIBUTE (-35,000 Cr -> LIFT EMBARGO & +20 REP)", _b1_hov, false, make_color_rgb(90, 235, 150));
+    scr_draw_snes_button(_dp_x + 14, _ab_y0, _dp_w - 28, _ab_h, _lbl_lift, _b1_hov, false, make_color_rgb(90, 235, 150));
 
-    var _b2_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 54, _adx + _ab_w, _ab_y0 + 54 + _ab_h);
+    var _lbl_tel = string(variable_struct_get(_lo_btns, "share_telemetry") ?? "[Transmit Combat Telemetry]") + " (+12 Rep)";
+    var _b2_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _ab_y0 + 42, _dp_x + _dp_w - 14, _ab_y0 + 42 + _ab_h);
     if (_b2_hov && _raw_click) {
         _fm_a.modify_standing(_afid, 12);
         scr_audio_play_ui("confirm");
+        audience_reaction_speaker = _a_cfg.leader;
+        audience_reaction_text = _get_react_line(_lo_off, "telemetry_accept", "Telemetry logged. +12 Standing.");
         show_toast("TELEMETRY INTEL SHARED: +12 Standing with " + _a_cfg.faction + "!", c_aqua);
     }
-    scr_draw_snes_button(_adx, _ab_y0 + 54, _ab_w, _ab_h, "[2] SHARE BATTLEFIELD TELEMETRY (+12 STANDING)", _b2_hov, false, make_color_rgb(100, 210, 255));
+    scr_draw_snes_button(_dp_x + 14, _ab_y0 + 42, _dp_w - 28, _ab_h, _lbl_tel, _b2_hov, false, make_color_rgb(100, 210, 255));
 
-    var _b3_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 108, _adx + _ab_w, _ab_y0 + 108 + _ab_h);
+    var _lbl_sub = string(variable_struct_get(_lo_btns, "request_subsidy") ?? "[Request Foundry Subsidy]") + " (+25k Cr | 20+ Rep)";
+    var _b3_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _ab_y0 + 84, _dp_x + _dp_w - 14, _ab_y0 + 84 + _ab_h);
     if (_b3_hov && _raw_click) {
+        audience_reaction_speaker = _a_cfg.leader;
         if (_cur_st >= 20 && instance_exists(obj_GameManager)) {
             obj_GameManager.add_funds(25000);
             _fm_a.modify_standing(_afid, -10);
             scr_audio_play_ui("confirm");
+            audience_reaction_text = _get_react_line(_lo_off, "subsidy_accept", "Emergency Foundry Subsidy wired: +25,000 Cr (-10 Standing).");
             show_toast("SUBSIDY GRANTED: +25,000 Cr (-10 Standing).", c_yellow);
         } else {
             scr_audio_play_ui("cancel");
+            audience_reaction_text = _get_react_line(_lo_off, "subsidy_reject", "Earn at least 20 Standing before requesting foundry capital.");
             show_toast("Requires >= 20 Standing to request an Emergency Subsidy.", c_orange);
         }
     }
-    scr_draw_snes_button(_adx, _ab_y0 + 108, _ab_w, _ab_h, "[3] REQUEST EMERGENCY FOUNDRY SUBSIDY (+25k Cr | Req: 20+ Rep)", _b3_hov, false, make_color_rgb(255, 210, 80));
+    scr_draw_snes_button(_dp_x + 14, _ab_y0 + 84, _dp_w - 28, _ab_h, _lbl_sub, _b3_hov, false, make_color_rgb(255, 210, 80));
 
-    var _b4_hov = point_in_rectangle(_mx, _my, _adx, _ab_y0 + 162, _adx + _ab_w, _ab_y0 + 162 + _ab_h);
+    var _lbl_lv = string(variable_struct_get(_lo_btns, "leave_audience") ?? "[Close Encrypted Channel]") + " [ESC]";
+    var _b4_hov = point_in_rectangle(_mx, _my, _dp_x + 14, _ab_y0 + 126, _dp_x + _dp_w - 14, _ab_y0 + 126 + _ab_h);
     if (_b4_hov && _raw_click) {
         audience_faction_id = "";
+        audience_last_fid = "";
         scr_audio_play_ui("select");
         scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
     }
-    scr_draw_snes_button(_adx, _ab_y0 + 162, _ab_w, _ab_h, "[ESC] CONCLUDE AUDIENCE & RETURN TO HEPHAESTUS", _b4_hov, false, make_color_rgb(240, 100, 90));
+    scr_draw_snes_button(_dp_x + 14, _ab_y0 + 126, _dp_w - 28, _ab_h, _lbl_lv, _b4_hov, false, make_color_rgb(240, 100, 90));
+
+    // 6. Live Bottom Civ-Style Subtitle Reaction Bar (Full-Width)
+    var _sub_y0 = _gh - _sub_bar_h;
+    draw_set_alpha(0.92);
+    draw_set_color(make_color_rgb(8, 12, 20));
+    draw_rectangle(0, _sub_y0, _gw, _gh, false);
+    draw_set_alpha(1.0);
+    draw_set_color(_a_cfg.accent);
+    draw_line_width(0, _sub_y0, _gw, _sub_y0, 2);
+
+    var _spk_txt = string_upper(audience_reaction_speaker) + " // " + _a_cfg.faction;
+    draw_set_color(_a_cfg.accent);
+    draw_text_transformed(24, _sub_y0 + 10, _spk_txt, 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(235, 242, 252));
+    draw_text_ext_transformed(24, _sub_y0 + 32, "\"" + string(audience_reaction_text) + "\"", 18, floor((_gw - 48) / 0.80), 0.80, 0.80, 0);
 }
 
 // =========================================================================

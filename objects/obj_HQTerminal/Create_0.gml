@@ -505,6 +505,166 @@ crucible_batch = {
 };
 pt_owned_only = false;
 pt_dopant_tray_scroll = 0;
+crucible_rack_cat_idx = 0; // 0: Base Metals, 1: Refractory, 2: Rare Dopants, 3: Exotic
+crucible_rack_page = 0;
+
+crucible_get_batch_total = function() {
+    var _tot = 0;
+    var _keys = variable_struct_get_names(crucible_batch);
+    for (var _bi = 0; _bi < array_length(_keys); _bi++) {
+        var _bv = variable_struct_get(crucible_batch, _keys[_bi]);
+        if (is_numeric(_bv) && _bv > 0) _tot += _bv;
+    }
+    return _tot;
+};
+
+crucible_has_only_legacy_ores = function() {
+    var _keys = variable_struct_get_names(crucible_batch);
+    for (var _bi = 0; _bi < array_length(_keys); _bi++) {
+        var _k = _keys[_bi];
+        if (_k == "mat_tungsten" || _k == "mat_silica_carb" || _k == "mat_tritium" || _k == "mat_syn_flux") continue;
+        var _bv = variable_struct_get(crucible_batch, _k);
+        if (is_numeric(_bv) && _bv > 0) return false;
+    }
+    return true;
+};
+
+crucible_clear_batch = function() {
+    var _keys = variable_struct_get_names(crucible_batch);
+    for (var _bi = 0; _bi < array_length(_keys); _bi++) {
+        variable_struct_set(crucible_batch, _keys[_bi], 0);
+    }
+    crucible_batch.mat_tungsten = 0;
+    crucible_batch.mat_silica_carb = 0;
+    crucible_batch.mat_tritium = 0;
+    crucible_batch.mat_syn_flux = 0;
+};
+
+crucible_match_smelting_matrix_recipe = function() {
+    if (!instance_exists(obj_GameManager) || !variable_instance_exists(obj_GameManager, "crucible_smelting_matrix")) return undefined;
+    var _csm = obj_GameManager.crucible_smelting_matrix;
+    if (!is_struct(_csm) || !variable_struct_exists(_csm, "multi_metal_recipes") || !is_array(_csm.multi_metal_recipes)) return undefined;
+    var _bkeys = variable_struct_get_names(crucible_batch);
+    for (var _mri = 0; _mri < array_length(_csm.multi_metal_recipes); _mri++) {
+        var _mr = _csm.multi_metal_recipes[_mri];
+        if (!is_struct(_mr) || !is_array(variable_struct_get(_mr, "inputs"))) continue;
+        var _req = {};
+        for (var _ii = 0; _ii < array_length(_mr.inputs); _ii++) {
+            var _ik = string(_mr.inputs[_ii]);
+            variable_struct_set(_req, _ik, (variable_struct_get(_req, _ik) ?? 0) + 1);
+        }
+        var _ok = true;
+        var _rnames = variable_struct_get_names(_req);
+        for (var _ri = 0; _ri < array_length(_rnames); _ri++) {
+            if ((variable_struct_get(crucible_batch, _rnames[_ri]) ?? 0) != variable_struct_get(_req, _rnames[_ri])) {
+                _ok = false;
+                break;
+            }
+        }
+        if (_ok) {
+            for (var _bi = 0; _bi < array_length(_bkeys); _bi++) {
+                var _bk = _bkeys[_bi];
+                var _bv = variable_struct_get(crucible_batch, _bk);
+                if (is_numeric(_bv) && _bv > 0 && !variable_struct_exists(_req, _bk)) {
+                    _ok = false;
+                    break;
+                }
+            }
+        }
+        if (_ok) return _mr;
+    }
+    return undefined;
+};
+
+crucible_get_owned_metals_by_category = function(_cat_idx) {
+    var _out = [];
+    if (!instance_exists(obj_GameManager) || !is_struct(obj_GameManager.inventory.raw_materials)) return _out;
+    var _cat_codes = ["BASE_STRUCTURAL", "REFRACTORY_ARMOR", "RARE_DOPANT", "EXOTIC_CORE"];
+    var _target_cat = _cat_codes[clamp(_cat_idx, 0, 3)];
+    var _seen = {};
+
+    // Legacy 4 core stockpiles mapped into the 4 rack categories
+    var _legacy_defs = [
+        { id: "mat_silica_carb", sym: "C",  name: "Silica Carbide", cat: "BASE_STRUCTURAL",  tag: "Carbide armor & stealth weave" },
+        { id: "mat_tungsten",    sym: "W",  name: "Tungsten (W)",   cat: "REFRACTORY_ARMOR", tag: "Heavy kinetic ricochet density" },
+        { id: "mat_syn_flux",    sym: "Fx", name: "Syn-Flux (Fx)",  cat: "RARE_DOPANT",      tag: "Stabilizer & beam superconductor" },
+        { id: "mat_tritium",     sym: "Tr", name: "Tritium (Tr)",   cat: "EXOTIC_CORE",      tag: "High-energy overdrive plasma" }
+    ];
+    for (var _li = 0; _li < array_length(_legacy_defs); _li++) {
+        var _ld = _legacy_defs[_li];
+        if (_ld.cat != _target_cat) continue;
+        var _lown = obj_GameManager.get_raw_material(_ld.id);
+        if (_lown > 0) {
+            variable_struct_set(_seen, _ld.id, true);
+            array_push(_out, {
+                id: _ld.id,
+                symbol: _ld.sym,
+                name: _ld.name,
+                owned: _lown,
+                loaded: variable_struct_get(crucible_batch, _ld.id) ?? 0,
+                stat_tag: _ld.tag
+            });
+        }
+    }
+
+    // 18 Crucible Smelting Matrix metals (C-015)
+    if (variable_instance_exists(obj_GameManager, "crucible_smelting_matrix") && is_struct(obj_GameManager.crucible_smelting_matrix)) {
+        var _csm = obj_GameManager.crucible_smelting_matrix;
+        if (variable_struct_exists(_csm, "base_metals") && is_array(_csm.base_metals)) {
+            for (var _mi = 0; _mi < array_length(_csm.base_metals); _mi++) {
+                var _bm = _csm.base_metals[_mi];
+                if (!is_struct(_bm) || (_bm.rack_category ?? "") != _target_cat) continue;
+                var _mid = string_lower(string(_bm.material_id));
+                if (variable_struct_exists(_seen, _mid)) continue;
+                var _mown = variable_struct_exists(obj_GameManager.inventory.raw_materials, _mid)
+                    ? variable_struct_get(obj_GameManager.inventory.raw_materials, _mid)
+                    : 0;
+                if (_mown > 0) {
+                    variable_struct_set(_seen, _mid, true);
+                    array_push(_out, {
+                        id: _mid,
+                        symbol: string(_bm.symbol ?? ""),
+                        name: string(_bm.name ?? _mid),
+                        owned: _mown,
+                        loaded: variable_struct_get(crucible_batch, _mid) ?? 0,
+                        stat_tag: string(_bm.trait_synergy ?? "")
+                    });
+                }
+            }
+        }
+    }
+
+    // Any additional owned 118-element periodic materials in warehouse (category-matched)
+    var _plist = obj_GameManager.get_all_materials();
+    for (var _pi = 0; _pi < array_length(_plist); _pi++) {
+        var _el = _plist[_pi];
+        if (!is_struct(_el)) continue;
+        var _pid = variable_struct_exists(_el, "id")
+            ? string_lower(string(_el.id))
+            : ("mat_" + string_replace_all(string_format(_el.atomic_number, 3, 0), " ", "0") + "_" + string_lower(_el.symbol));
+        if (variable_struct_exists(_seen, _pid)) continue;
+        var _pown = variable_struct_exists(obj_GameManager.inventory.raw_materials, _pid)
+            ? variable_struct_get(obj_GameManager.inventory.raw_materials, _pid)
+            : 0;
+        if (_pown <= 0) continue;
+        var _el_cat = string_upper(string(variable_struct_get(_el, "category") ?? ""));
+        var _mapped_cat = "RARE_DOPANT";
+        if (_el.atomic_number <= 20) _mapped_cat = "BASE_STRUCTURAL";
+        else if (string_pos("REFRACTORY", _el_cat) > 0 || string_pos("TRANSITION", _el_cat) > 0) _mapped_cat = "REFRACTORY_ARMOR";
+        else if (string_pos("ACTINIDE", _el_cat) > 0 || string_pos("NOBLE", _el_cat) > 0 || _el.atomic_number >= 75) _mapped_cat = "EXOTIC_CORE";
+        if (_mapped_cat != _target_cat) continue;
+        variable_struct_set(_seen, _pid, true);
+        array_push(_out, {
+            id: _pid,
+            symbol: string(_el.symbol),
+            name: string(_el.name),
+            owned: _pown,
+            loaded: variable_struct_get(crucible_batch, _pid) ?? 0,
+            stat_tag: get_dopant_effect_preview(_pid)
+        });
+    }
+    return _out;
+};
 
 // Schedule 1-Style Refinery, 4 Quench Baths, Furnace Mode, Dopant Slot & Thermal Quench Minigame State
 crucible_process_method = "OIL_QUENCH"; // OIL_QUENCH, CRYO_LN2, PLASMA_ANNEAL, MAGNETIC_PULSE
@@ -778,29 +938,32 @@ crucible_compress = function(_delta) {
     crucible_recompute_volatility_cause();
 };
 
-crucible_vent = function() {
+crucible_vent = function(_heat_drop = 300.0) {
     crucible_pressure_psi = max(14.7, crucible_pressure_psi - 800.0);
+    crucible_temp_c = max(25.0, crucible_temp_c - max(0.0, _heat_drop));
+    chamber_glow_alpha = clamp(crucible_temp_c / 4500.0, 0.0, 1.0);
     volatility_meter = max(0.0, volatility_meter - 45.0);
     crucible_recompute_volatility_cause();
     scr_audio_play_sfx(snd_mech_boost, 0.75, 0.12);
     crucible_shake = 6.0;
-    show_toast("VENT VALVES OPENED: -800 PSI / -45% VOLATILITY (Cause: " + crucible_volatility_cause + ")", c_aqua);
+    show_toast("VENT VALVES OPENED: -800 PSI / -" + string(floor(_heat_drop)) + "C / -45% VOL (Cause: " + crucible_volatility_cause + ")", c_aqua);
 };
 
 crucible_is_known_codex_batch = function() {
+    var _tot = crucible_get_batch_total();
+    if (_tot <= 0) return false;
     var _w  = crucible_batch.mat_tungsten;
     var _c  = crucible_batch.mat_silica_carb;
     var _tr = crucible_batch.mat_tritium;
     var _fx = crucible_batch.mat_syn_flux;
-    var _tot = _w + _c + _tr + _fx;
-    if (_tot <= 0) return false;
+    var _only_leg = crucible_has_only_legacy_ores();
 
     var _dop_cur = "";
     if (crucible_dopant_id != "" && instance_exists(obj_GameManager)) {
         _dop_cur = obj_GameManager.normalize_raw_material_key(crucible_dopant_id);
     }
 
-    if (_dop_cur == "" && variable_instance_exists(id, "discovered_master_alloys") && is_struct(discovered_master_alloys)) {
+    if (_only_leg && _dop_cur == "" && variable_instance_exists(id, "discovered_master_alloys") && is_struct(discovered_master_alloys)) {
         var _masters = [
             { id: "alloy_vanguard_comp",    w: 2, c: 1, tr: 0, fx: 0 },
             { id: "alloy_hephaestus_apex",  w: 3, c: 2, tr: 1, fx: 1 },
@@ -822,16 +985,32 @@ crucible_is_known_codex_batch = function() {
     }
 
     var _codex = scr_alloy_codex_get_all();
+    var _bkeys = variable_struct_get_names(crucible_batch);
     for (var _ci = 0; _ci < array_length(_codex); _ci++) {
         var _ce = _codex[_ci];
         if (!is_struct(_ce) || (variable_struct_get(_ce, "is_failure") ?? false)) continue;
         var _ri = variable_struct_get(_ce, "raw_inputs");
         if (!is_struct(_ri)) continue;
-        var _rw = variable_struct_get(_ri, "mat_tungsten") ?? 0;
-        var _rc = variable_struct_get(_ri, "mat_silica_carb") ?? 0;
-        var _rtr = variable_struct_get(_ri, "mat_tritium") ?? 0;
-        var _rfx = variable_struct_get(_ri, "mat_syn_flux") ?? 0;
-        if (_w == _rw && _c == _rc && _tr == _rtr && _fx == _rfx) {
+        var _match = true;
+        var _ri_keys = variable_struct_get_names(_ri);
+        for (var _rki = 0; _rki < array_length(_ri_keys); _rki++) {
+            var _rk = _ri_keys[_rki];
+            if ((variable_struct_get(crucible_batch, _rk) ?? 0) != (variable_struct_get(_ri, _rk) ?? 0)) {
+                _match = false;
+                break;
+            }
+        }
+        if (_match) {
+            for (var _bki = 0; _bki < array_length(_bkeys); _bki++) {
+                var _bk = _bkeys[_bki];
+                var _bv = variable_struct_get(crucible_batch, _bk) ?? 0;
+                if (_bv > 0 && (variable_struct_get(_ri, _bk) ?? 0) != _bv) {
+                    _match = false;
+                    break;
+                }
+            }
+        }
+        if (_match) {
             var _cdop = string(variable_struct_get(_ce, "dopant_key") ?? (variable_struct_get(_ce, "dopant_id") ?? ""));
             if (_cdop != "" && instance_exists(obj_GameManager)) {
                 _cdop = obj_GameManager.normalize_raw_material_key(_cdop);
@@ -844,17 +1023,18 @@ crucible_is_known_codex_batch = function() {
 
 crucible_load_mat = function(_mat_id, _from_codex = false) {
     if (!instance_exists(obj_GameManager)) return;
-    var _cur_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+    var _cur_tot = crucible_get_batch_total();
     if (_cur_tot >= 8) {
         scr_audio_play_ui("cancel");
         show_toast("HOPPER FULL (8/8 MAX): Cook or Purge before adding more ore!", c_orange);
         return;
     }
-    var _available = obj_GameManager.get_raw_material(_mat_id);
+    var _load_k = string(_mat_id);
+    var _available = obj_GameManager.get_raw_material(_load_k);
     if (_available > 0) {
-        obj_GameManager.spend_raw_material(_mat_id, 1);
+        obj_GameManager.spend_raw_material(_load_k, 1);
         starter_precharged_forge = false;
-        variable_struct_set(crucible_batch, _mat_id, (variable_struct_get(crucible_batch, _mat_id) ?? 0) + 1);
+        variable_struct_set(crucible_batch, _load_k, (variable_struct_get(crucible_batch, _load_k) ?? 0) + 1);
         var _new_tot = _cur_tot + 1;
         scr_audio_play_ui("click");
         var _known_safe = _from_codex || crucible_is_known_codex_batch();
@@ -869,7 +1049,7 @@ crucible_load_mat = function(_mat_id, _from_codex = false) {
             }
         }
         crucible_recompute_volatility_cause();
-        var _mat_disp = format_display_label(_mat_id);
+        var _mat_disp = format_display_label(_load_k);
         if (!_from_codex) {
             if (_new_tot >= 8 && !_known_safe) {
                 show_toast("CRITICALITY WARNING (8/8 MAX): Vent instability before cooking!", c_red);
@@ -880,7 +1060,7 @@ crucible_load_mat = function(_mat_id, _from_codex = false) {
             }
         }
     } else {
-        var _mat_disp_miss = format_display_label(_mat_id);
+        var _mat_disp_miss = format_display_label(_load_k);
         show_toast("INVENTORY DEPLETED: No " + _mat_disp_miss + " in warehouse!", c_red);
     }
 };
@@ -931,7 +1111,8 @@ crucible_load_codex_recipe = function(_entry) {
     if (!instance_exists(obj_GameManager) || !is_struct(_entry)) return false;
     var _tgt = scr_alloy_codex_get_recipe_targets(_entry);
     var _ri = _tgt.raw_inputs;
-    var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_syn_flux", "mat_tritium"];
+    var _rkeys = variable_struct_get_names(_ri);
+    if (array_length(_rkeys) == 0) _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_syn_flux", "mat_tritium"];
     var _missing = [];
     for (var _rk_i = 0; _rk_i < array_length(_rkeys); _rk_i++) {
         var _rkey = _rkeys[_rk_i];
@@ -1020,16 +1201,14 @@ crucible_execute_synthesis = function() {
     if (!instance_exists(obj_GameManager)) return false;
 
     // Check Volatility / Max-Capacity Criticality Failure (known Codex recipes exempt; unvented 8/8 experimental risk)
-    var _synth_tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_tritium + crucible_batch.mat_syn_flux;
+    var _synth_tot = crucible_get_batch_total();
+    var _only_leg_syn = crucible_has_only_legacy_ores();
     var _is_known_safe = crucible_is_known_codex_batch();
     var _max_crit_breach = (!_is_known_safe && _synth_tot >= 8 && volatility_meter >= 65.0 && random(1.0) < 0.75);
     if (volatility_meter >= 90.0 || _max_crit_breach) {
         var _br_cause = _max_crit_breach ? "8/8 MAX-LOAD CRITICALITY" : crucible_volatility_cause;
         crucible_shake = 26.0;
-        crucible_batch.mat_tungsten = 0;
-        crucible_batch.mat_silica_carb = 0;
-        crucible_batch.mat_syn_flux = 0;
-        crucible_batch.mat_tritium = 0;
+        crucible_clear_batch();
         starter_precharged_forge = false;
         starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_dopant_id = "";
@@ -1062,14 +1241,11 @@ crucible_execute_synthesis = function() {
     var _is_tut_forge = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "tutorial_step") && obj_GameManager.tutorial_step == 2);
 
     // Secret 50-Year Apex X-TIER Formula (3W + 2C + 1Tr + 1Fx | 3800-3950 C | 4200-4450 PSI | Green Quench)
-    if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == 3 && crucible_batch.mat_silica_carb == 2 &&
+    if (_only_leg_syn && crucible_dopant_id == "" && crucible_batch.mat_tungsten == 3 && crucible_batch.mat_silica_carb == 2 &&
         crucible_batch.mat_tritium == 1 && crucible_batch.mat_syn_flux == 1 &&
         crucible_temp_c >= 3800.0 && crucible_temp_c <= 3950.0 &&
         crucible_pressure_psi >= 4200.0 && crucible_pressure_psi <= 4450.0 && _q_grd == "X") {
-        crucible_batch.mat_tungsten = 0;
-        crucible_batch.mat_silica_carb = 0;
-        crucible_batch.mat_tritium = 0;
-        crucible_batch.mat_syn_flux = 0;
+        crucible_clear_batch();
         starter_precharged_forge = false;
         starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_temp_c = 25.0;
@@ -1115,7 +1291,7 @@ crucible_execute_synthesis = function() {
 
     // Recipe 1: Vanguard Composite Plating (only when no Rare Element Dopant is injected!)
     // 2 Tungsten, 1 Silica-Carbon | Temp 2200C - 2500C | Pressure < 1200 PSI
-    if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 &&
+    if (_only_leg_syn && crucible_dopant_id == "" && crucible_batch.mat_tungsten == 2 && crucible_batch.mat_silica_carb == 1 &&
         crucible_batch.mat_syn_flux == 0 && crucible_batch.mat_tritium == 0) {
 
         if (crucible_temp_c < 2200.0) {
@@ -1124,8 +1300,7 @@ crucible_execute_synthesis = function() {
             return false;
         }
         if (crucible_temp_c > 2550.0) {
-            crucible_batch.mat_tungsten = 0;
-            crucible_batch.mat_silica_carb = 0;
+            crucible_clear_batch();
             starter_precharged_forge = false;
             starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
             obj_GameManager.add_raw_material("item_slag", 1);
@@ -1140,8 +1315,7 @@ crucible_execute_synthesis = function() {
         }
 
         // Success! Reset chamber Temp/PSI/Volatility cleanly after pour
-        crucible_batch.mat_tungsten = 0;
-        crucible_batch.mat_silica_carb = 0;
+        crucible_clear_batch();
         starter_precharged_forge = false;
         starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_temp_c = 25.0;
@@ -1197,7 +1371,7 @@ crucible_execute_synthesis = function() {
     ];
     for (var _ci = 0; _ci < array_length(_canon_defs); _ci++) {
         var _cd = _canon_defs[_ci];
-        if (crucible_dopant_id == "" && crucible_batch.mat_tungsten == _cd.w && crucible_batch.mat_silica_carb == _cd.c && crucible_batch.mat_tritium == _cd.tr && crucible_batch.mat_syn_flux == _cd.fx) {
+        if (_only_leg_syn && crucible_dopant_id == "" && crucible_batch.mat_tungsten == _cd.w && crucible_batch.mat_silica_carb == _cd.c && crucible_batch.mat_tritium == _cd.tr && crucible_batch.mat_syn_flux == _cd.fx) {
             if (crucible_temp_c < _cd.t0 || crucible_temp_c > _cd.t1) {
                 crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _cd.name + " requires " + string(_cd.t0) + "-" + string(_cd.t1) + "C.");
                 show_toast("TEMP MISALIGNED: " + _cd.name + " needs " + string(_cd.t0) + "-" + string(_cd.t1) + "C!", c_red);
@@ -1208,10 +1382,7 @@ crucible_execute_synthesis = function() {
                 show_toast("PRESSURE MISALIGNED: " + _cd.name + " needs " + string(_cd.p0) + "-" + string(_cd.p1) + " PSI!", c_red);
                 return false;
             }
-            crucible_batch.mat_tungsten = 0;
-            crucible_batch.mat_silica_carb = 0;
-            crucible_batch.mat_tritium = 0;
-            crucible_batch.mat_syn_flux = 0;
+            crucible_clear_batch();
             starter_precharged_forge = false;
             starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
             crucible_temp_c = 25.0;
@@ -1256,6 +1427,75 @@ crucible_execute_synthesis = function() {
         }
     }
 
+    // 4b. C-015 Extended Multi-Metal Matrix Recipe Match (18-metal Periodic Rack)
+    var _mtx_hit = crucible_match_smelting_matrix_recipe();
+    if (is_struct(_mtx_hit) && crucible_dopant_id == "") {
+        if (crucible_temp_c < _mtx_hit.temp_min || crucible_temp_c > _mtx_hit.temp_max) {
+            var _mx_nm = format_display_label(_mtx_hit.alloy_id);
+            crucible_record_result(false, "", "TEMP MISALIGNED", 0, "F", _mx_nm + " requires " + string(_mtx_hit.temp_min) + "-" + string(_mtx_hit.temp_max) + "C.");
+            show_toast("TEMP MISALIGNED: " + _mx_nm + " needs " + string(_mtx_hit.temp_min) + "-" + string(_mtx_hit.temp_max) + "C!", c_red);
+            return false;
+        }
+        if (crucible_pressure_psi < _mtx_hit.psi_min || crucible_pressure_psi > _mtx_hit.psi_max) {
+            var _mx_nm2 = format_display_label(_mtx_hit.alloy_id);
+            crucible_record_result(false, "", "PRESSURE MISALIGNED", 0, "F", _mx_nm2 + " requires " + string(_mtx_hit.psi_min) + "-" + string(_mtx_hit.psi_max) + " PSI.");
+            show_toast("PRESSURE MISALIGNED: " + _mx_nm2 + " needs " + string(_mtx_hit.psi_min) + "-" + string(_mtx_hit.psi_max) + " PSI!", c_red);
+            return false;
+        }
+        var _mx_aid = string(_mtx_hit.alloy_id);
+        var _mx_cat = (variable_instance_exists(obj_GameManager, "alloy_catalog") && variable_struct_exists(obj_GameManager.alloy_catalog, _mx_aid))
+            ? variable_struct_get(obj_GameManager.alloy_catalog, _mx_aid)
+            : undefined;
+        var _mx_title = is_struct(_mx_cat) ? string(_mx_cat.name) : format_display_label(_mx_aid);
+        var _mx_col = is_struct(_mx_cat) ? _mx_cat.color : scr_get_alloy_procedural_color(_mx_aid);
+        crucible_clear_batch();
+        starter_precharged_forge = false;
+        starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
+        crucible_temp_c = 25.0;
+        crucible_pressure_psi = 14.7;
+        volatility_meter = 0.0;
+        crucible_recompute_volatility_cause();
+        chamber_glow_alpha = 0.0;
+        var _was_new_mx = !variable_struct_exists(discovered_master_alloys, _mx_aid);
+        variable_struct_set(discovered_master_alloys, _mx_aid, true);
+        quench_fx_timer = 34;
+        quench_fx_mode = crucible_process_method;
+        quench_flash_grade = _q_grd;
+        quench_flash_col = (_q_grd == "S") ? make_color_rgb(255, 215, 65) : ((_q_grd == "A") ? c_aqua : ((_q_grd == "B") ? c_lime : c_orange));
+        obj_GameManager.add_alloy(_mx_aid, _q_yield);
+        crucible_record_result(true, _mx_aid, _mx_title, _q_yield, _q_grd, string(_mtx_hit.alloy_trait_summary ?? "Matrix Alloy"));
+        if (_was_new_mx || _q_grd == "S" || _is_tut_forge) {
+            var _mx_spec_card = {
+                alloy_id: _mx_aid, name: _mx_title, grade: _q_grd, qty: _q_yield,
+                armor_hp: is_struct(_mx_cat) ? (_mx_cat.armor_hp ?? 1000) : 1000,
+                thermal_rate: is_struct(_mx_cat) ? (_mx_cat.thermal_rate ?? 40) : 40,
+                density_g_cm3: is_struct(_mx_cat) ? (_mx_cat.density_g_cm3 ?? 7.0) : 7.0,
+                superconductivity: is_struct(_mx_cat) ? (_mx_cat.superconductivity ?? 0.6) : 0.6,
+                primary_trait: is_struct(_mx_cat) ? (_mx_cat.trait_name ?? "MATRIX_ALLOY") : "MATRIX_ALLOY",
+                field_verdict: string(_mtx_hit.alloy_trait_summary ?? "Matrix Alloy"),
+                color: _mx_col, is_new: _was_new_mx, is_custom: false, patented: false
+            };
+            if (crucible_repeat_queue > 0 || is_struct(pending_alloy_spec_modal)) {
+                queue_pending_alloy_spec_modal(_mx_spec_card);
+            } else {
+                alloy_spec_modal = _mx_spec_card;
+                pending_alloy_spec_modal = undefined;
+                alloy_rename_active = false;
+                alloy_rename_buf = _mx_spec_card.name;
+            }
+        }
+        quench_bonus_yield = 0;
+        quench_bonus_mult = 1.0;
+        crucible_shake = 12.0;
+        scr_audio_play_crucible_quench(crucible_process_method, _q_grd, _was_new_mx);
+        if (_is_tut_forge) {
+            obj_GameManager.has_calibrated_foundry = true;
+            obj_GameManager.advance_tutorial_step(3);
+        }
+        show_toast("FORGED [" + _q_grd + "-GRADE] +" + string(_q_yield) + "x " + _mx_title + "!", c_lime);
+        return true;
+    }
+
     // 5. Procedural Combinatorial Metallurgy Engine (Quench Baths + Furnace Mode + Rare Element Dopants + 5-Tier Forge Upgrades!)
     var _ft_syn = instance_exists(obj_GameManager) ? obj_GameManager.get_forge_upgrade_tier() : 0;
     var _dop_boost = (_ft_syn >= 3 && crucible_dopant_id != "") ? 1.25 : 1.0;
@@ -1283,10 +1523,7 @@ crucible_execute_synthesis = function() {
         var _yield_qty = _q_yield;
         obj_GameManager.add_alloy(_discovery.code, _yield_qty);
         // Consume loaded raw materials & dopant, then reset chamber Temp/PSI cleanly after pour
-        crucible_batch.mat_tungsten = 0;
-        crucible_batch.mat_silica_carb = 0;
-        crucible_batch.mat_syn_flux = 0;
-        crucible_batch.mat_tritium = 0;
+        crucible_clear_batch();
         starter_precharged_forge = false;
         starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
         crucible_dopant_id = "";
@@ -1346,7 +1583,7 @@ crucible_preload_starter_xtier = function() {
 };
 
 crucible_start_quench_cook = function() {
-    var _tot = crucible_batch.mat_tungsten + crucible_batch.mat_silica_carb + crucible_batch.mat_syn_flux + crucible_batch.mat_tritium;
+    var _tot = crucible_get_batch_total();
     if (_tot <= 0) {
         show_toast("LOAD MATERIALS INTO HOPPER FIRST!", c_orange);
         return;
@@ -1533,12 +1770,13 @@ crucible_resolve_quench = function() {
     if ((quench_last_grade == "A" || quench_last_grade == "S" || quench_last_grade == "X") && audio_exists(snd_ui_stamp)) {
         scr_audio_play_sfx(snd_ui_stamp, 0.80, 0.04, 1.0);
     }
-    var _prev_batch = {
-        mat_tungsten: crucible_batch.mat_tungsten,
-        mat_silica_carb: crucible_batch.mat_silica_carb,
-        mat_tritium: crucible_batch.mat_tritium,
-        mat_syn_flux: crucible_batch.mat_syn_flux
-    };
+    var _prev_batch = {};
+    var _bkeys_snap = variable_struct_get_names(crucible_batch);
+    for (var _sbi = 0; _sbi < array_length(_bkeys_snap); _sbi++) {
+        var _sbk = _bkeys_snap[_sbi];
+        var _sbv = variable_struct_get(crucible_batch, _sbk);
+        if (is_numeric(_sbv) && _sbv > 0) variable_struct_set(_prev_batch, _sbk, _sbv);
+    }
     var _prev_temp_c = crucible_temp_c;
     var _prev_psi = crucible_pressure_psi;
     var _prev_dopant_id = crucible_dopant_id;
@@ -1549,8 +1787,8 @@ crucible_resolve_quench = function() {
         crucible_repeat_queue = 0;
     } else if (crucible_repeat_queue > 0 && instance_exists(obj_GameManager)) {
         var _can_next = true;
-        var _rkeys = ["mat_tungsten", "mat_silica_carb", "mat_tritium", "mat_syn_flux"];
-        for (var rk = 0; rk < 4; rk++) {
+        var _rkeys = variable_struct_get_names(_prev_batch);
+        for (var rk = 0; rk < array_length(_rkeys); rk++) {
             var _rn = variable_struct_get(_prev_batch, _rkeys[rk]);
             if (_rn > 0 && obj_GameManager.get_raw_material(_rkeys[rk]) < _rn) _can_next = false;
         }
@@ -1559,7 +1797,7 @@ crucible_resolve_quench = function() {
         }
         if (_can_next) {
             // Cycle 1 succeeded and registered the recipe; reload cleanly without per-ore toast/volatility spikes
-            for (var rk2 = 0; rk2 < 4; rk2++) {
+            for (var rk2 = 0; rk2 < array_length(_rkeys); rk2++) {
                 var _rn2 = variable_struct_get(_prev_batch, _rkeys[rk2]);
                 for (var rj = 0; rj < _rn2; rj++) crucible_load_mat(_rkeys[rk2], true);
             }
@@ -2152,9 +2390,18 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     if (_fac_id == "faction_b") {
         _fn = "OUTER COLONY LEAGUE"; _on = "ADM. HELMUT ZHAO"; _os = spr_portrait_zhao;
         _ac = make_color_rgb(100, 235, 195); _tk = spr_veh_colony_stiletto_idle; _tkf = spr_veh_colony_stiletto_fire; _ar = spr_veh_colony_gunship_idle;
+    } else if (_fac_id == "faction_c") {
+        _fn = "IRON SYNDICATE"; _on = "WARLORD JAX VEX"; _os = spr_portrait_jackal;
+        _ac = make_color_rgb(255, 175, 65);
     } else if (_fac_id == "faction_d") {
         _fn = "APEX ZAIBATSU"; _on = "DIR. KURODA"; _os = spr_portrait_kuroda;
         _ac = make_color_rgb(205, 155, 255); _tk = spr_veh_zaibatsu_kurogane_idle; _tkf = spr_veh_zaibatsu_kurogane_fire; _ar = spr_veh_zaibatsu_rotor_idle;
+    } else if (_fac_id == "faction_e") {
+        _fn = "SIDEREAL SOVEREIGN LEAGUE"; _on = "ARCHON SOREN KAELEN"; _os = spr_portrait_sorren;
+        _ac = make_color_rgb(130, 150, 255);
+    } else if (_fac_id == "faction_f") {
+        _fn = "RED MARS / THARSIS"; _on = "CONSENSUS NODE 0"; _os = spr_portrait_node0;
+        _ac = make_color_rgb(255, 95, 85);
     }
     var _ft = variable_struct_exists(trial_faction_theater, _fac_id) ? variable_struct_get(trial_faction_theater, _fac_id) : trial_faction_theater.faction_a;
 
@@ -2485,7 +2732,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.thermal_cycle_temp = 25;
     trial_showcase.verdict_timer = 0;
     scr_audio_play_sfx(snd_mech_servo, 0.9, 0.05);
-    scr_audio_play_bgm(bgm_combat_engage, 350, true);
+    scr_audio_play_location_bgm("audience_" + _fac_id);
     return true;
 };
 
@@ -3439,6 +3686,9 @@ rival_dossier_wire_active = false;
 rival_dossier_wire_idx = 0;
 audience_banter_idx = 0;
 audience_last_fid = "";
+audience_reaction_speaker = "";
+audience_reaction_text = "";
+audience_right_tab = 0; // 0: Leader Agenda & Relationship Breakdown, 1: Rivalry Wire
 
 ace_resolve_chassis_sprite = function(_char_id, _chassis_code) {
     var _cid = scr_ace_resolve_char_id(is_string(_char_id) ? _char_id : "");
@@ -3639,6 +3889,12 @@ reset_hq_ui_state = function() {
     war_ledger_open = false;
     war_ledger_view = "LEDGER";
     audience_faction_id = "";
+    audience_last_fid = "";
+    audience_reaction_speaker = "";
+    audience_reaction_text = "";
+    audience_right_tab = 0;
+    crucible_rack_cat_idx = 0;
+    crucible_rack_page = 0;
     field_guide_open = false;
     field_guide_page = 0;
 

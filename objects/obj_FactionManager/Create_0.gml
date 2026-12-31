@@ -2485,6 +2485,94 @@ if (file_exists("factions_lore.json")) {
     }
 }
 
+/// @function get_leader_office_lore(_fid)
+/// @description Returns leader_offices config entry for a faction with pure-ASCII fallback.
+get_leader_office_lore = function(_fid) {
+    if (is_struct(factions_lore_data) && variable_struct_exists(factions_lore_data, "leader_offices")) {
+        var _lo = factions_lore_data.leader_offices;
+        if (is_struct(_lo) && variable_struct_exists(_lo, "leaders") && is_struct(_lo.leaders) && variable_struct_exists(_lo.leaders, _fid)) {
+            return {
+                office: variable_struct_get(_lo.leaders, _fid),
+                action_buttons: variable_struct_exists(_lo, "action_buttons") ? _lo.action_buttons : {},
+                factor_labels: variable_struct_exists(_lo, "relationship_factor_labels") ? _lo.relationship_factor_labels : {},
+                mood_thresholds: variable_struct_exists(_lo, "mood_thresholds") ? _lo.mood_thresholds : { ALLIED: 75, FRIENDLY: 40, GUARDED: 0, HOSTILE: -40, EMBARGOED: -41 }
+            };
+        }
+    }
+    return undefined;
+};
+
+/// @function get_relationship_breakdown(_fid)
+/// @description Computes transparent +/- relationship factors for the Civ-style Faction Leader Office.
+get_relationship_breakdown = function(_fid) {
+    var _factors = [];
+    var _lore_info = get_leader_office_lore(_fid);
+    var _lbls = is_struct(_lore_info) ? _lore_info.factor_labels : {};
+    var _get_lbl = function(_map, _k, _fb) {
+        if (is_struct(_map) && variable_struct_exists(_map, _k)) return string(variable_struct_get(_map, _k));
+        return _fb;
+    };
+
+    var _mp = (variable_instance_exists(id, "mass_production_contracts") && variable_struct_exists(mass_production_contracts, _fid))
+        ? variable_struct_get(mass_production_contracts, _fid)
+        : undefined;
+    if (is_struct(_mp) && (variable_struct_get(_mp, "replaced") ?? false)) {
+        array_push(_factors, { delta: 15, label: _get_lbl(_lbls, "adopted_fleet_contract", "Active Mass-Production Contract") });
+        var _mg = string_upper(string(variable_struct_get(_mp, "exported_quality_grade") ?? (variable_struct_get(_mp, "quality_grade") ?? "")));
+        if (_mg == "A" || _mg == "S" || _mg == "X") {
+            array_push(_factors, { delta: 10, label: _get_lbl(_lbls, "supplied_a_tier_ms", "Supplied A/S/X-Tier Mobile Suit") });
+        }
+        var _corr = variable_struct_get(_mp, "corridor_integrity") ?? 100;
+        if (_corr >= 80) {
+            array_push(_factors, { delta: 5, label: _get_lbl(_lbls, "corridor_protected", "Secured Supply Corridor") });
+        } else if (_corr < 50) {
+            array_push(_factors, { delta: -8, label: "Raided Supply Corridor (<50%)" });
+        }
+        if (variable_struct_get(_mp, "smuggler_charter_active") ?? false) {
+            array_push(_factors, { delta: (_fid == "faction_c") ? 8 : -10, label: _get_lbl(_lbls, "smuggler_charter", "Contraband Smuggler Charter") });
+        }
+    }
+
+    var _rival_map = {
+        faction_a: "faction_b",
+        faction_b: "faction_a",
+        faction_c: "faction_d",
+        faction_d: "faction_c",
+        faction_e: "faction_a",
+        faction_f: "faction_d"
+    };
+    var _riv_fid = variable_struct_exists(_rival_map, _fid) ? variable_struct_get(_rival_map, _fid) : "";
+    if (_riv_fid != "" && variable_instance_exists(id, "mass_production_contracts") && variable_struct_exists(mass_production_contracts, _riv_fid)) {
+        var _rmp = variable_struct_get(mass_production_contracts, _riv_fid);
+        if (is_struct(_rmp) && (variable_struct_get(_rmp, "replaced") ?? false)) {
+            array_push(_factors, { delta: -20, label: _get_lbl(_lbls, "armed_rival_faction", "Armed Primary Rival Faction") });
+        }
+    }
+
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "war_bond_portfolio") && is_array(obj_GameManager.war_bond_portfolio)) {
+        var _wb_cnt = 0;
+        var _sh_cnt = 0;
+        for (var _wi = 0; _wi < array_length(obj_GameManager.war_bond_portfolio); _wi++) {
+            var _wb = obj_GameManager.war_bond_portfolio[_wi];
+            if (!is_struct(_wb) || (_wb.status ?? "") != "ACTIVE" || (_wb.faction_id ?? "") != _fid) continue;
+            if ((_wb.kind ?? "") == "WAR_BOND") _wb_cnt++;
+            else if ((_wb.kind ?? "") == "COLLAPSE_SHORT") _sh_cnt++;
+        }
+        if (_wb_cnt > 0) array_push(_factors, { delta: 10, label: _get_lbl(_lbls, "war_bond_investor", "Sovereign War Bond Investor") });
+        if (_sh_cnt > 0) array_push(_factors, { delta: -15, label: _get_lbl(_lbls, "collapse_short_bet", "Shorted Faction Collapse") });
+    }
+
+    if (is_faction_embargoed(_fid)) {
+        array_push(_factors, { delta: -15, label: _get_lbl(_lbls, "embargo_breach", "Active Trade Embargo / Sanctions") });
+    }
+
+    if (array_length(_factors) == 0) {
+        var _st_cur = get_standing(_fid);
+        array_push(_factors, { delta: _st_cur, label: "Baseline Diplomatic Standing" });
+    }
+    return _factors;
+};
+
 if (file_exists("mobile_suits_timeline.json")) {
     try {
         var _buf_tl = buffer_load("mobile_suits_timeline.json");

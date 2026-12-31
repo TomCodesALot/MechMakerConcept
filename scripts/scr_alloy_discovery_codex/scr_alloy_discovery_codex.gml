@@ -105,20 +105,50 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
         var _dens = 7.8;
         var _cond = 50.0;
 
-        if (string_pos("w", _kname) > 0 || string_pos("tungsten", _kname) > 0) {
+        if (string_pos("_w", _kname) > 0 || string_pos("tungsten", _kname) > 0) {
             _ten = 1510.0; _melt = 3422.0; _dens = 19.3; _cond = 173.0;
-        } else if (string_pos("ti", _kname) > 0 || string_pos("titanium", _kname) > 0) {
+        } else if (string_pos("_ti", _kname) > 0 || string_pos("titanium", _kname) > 0) {
             _ten = 950.0; _melt = 1668.0; _dens = 4.5; _cond = 22.0;
-        } else if (string_pos("c", _kname) > 0 || string_pos("carbon", _kname) > 0 || string_pos("graphene", _kname) > 0 || string_pos("silica", _kname) > 0) {
+        } else if (string_pos("_fe", _kname) > 0) {
+            _ten = 820.0; _melt = 1538.0; _dens = 7.9; _cond = 80.0;
+        } else if (string_pos("_al", _kname) > 0) {
+            _ten = 680.0; _melt = 1350.0; _dens = 2.7; _cond = 115.0;
+        } else if (string_pos("_mg", _kname) > 0) {
+            _ten = 610.0; _melt = 1300.0; _dens = 1.8; _cond = 125.0;
+        } else if (string_pos("_si", _kname) > 0 || string_pos("silica", _kname) > 0) {
+            _ten = 1250.0; _melt = 2200.0; _dens = 3.1; _cond = 95.0;
+            _carbon_ratio += _fraction * 0.65;
+        } else if (string_pos("_c", _kname) > 0 || string_pos("carbon", _kname) > 0 || string_pos("graphene", _kname) > 0) {
             _ten = 1800.0; _melt = 3550.0; _dens = 2.3; _cond = 140.0;
             _carbon_ratio += _fraction;
-        } else if (string_pos("tritium", _kname) > 0 || string_pos("h", _kname) > 0 || string_pos("deuterium", _kname) > 0) {
+        } else if (string_pos("_cr", _kname) > 0) {
+            _ten = 1180.0; _melt = 2150.0; _dens = 7.2; _cond = 94.0;
+        } else if (string_pos("_ni", _kname) > 0) {
+            _ten = 1040.0; _melt = 2000.0; _dens = 8.9; _cond = 145.0;
+        } else if (string_pos("_co", _kname) > 0) {
+            _ten = 1120.0; _melt = 2100.0; _dens = 8.9; _cond = 155.0;
+            _flux_ratio += _fraction * 0.40;
+        } else if (string_pos("_mo", _kname) > 0) {
+            _ten = 1420.0; _melt = 2623.0; _dens = 10.2; _cond = 138.0;
+        } else if (string_pos("_be", _kname) > 0) {
+            _ten = 900.0; _melt = 1950.0; _dens = 1.9; _cond = 160.0;
+            _flux_ratio += _fraction * 0.50;
+        } else if (string_pos("_v", _kname) > 0) {
+            _ten = 1220.0; _melt = 2250.0; _dens = 6.1; _cond = 90.0;
+        } else if (string_pos("_zr", _kname) > 0) {
+            _ten = 1150.0; _melt = 2300.0; _dens = 6.5; _cond = 110.0;
+        } else if (string_pos("_nb", _kname) > 0) {
+            _ten = 1320.0; _melt = 2477.0; _dens = 8.6; _cond = 175.0;
+            _flux_ratio += _fraction * 0.70;
+        } else if (string_pos("_ta", _kname) > 0) {
+            _ten = 1480.0; _melt = 3017.0; _dens = 16.6; _cond = 150.0;
+        } else if (string_pos("tritium", _kname) > 0 || string_pos("_h", _kname) > 0 || string_pos("deuterium", _kname) > 0) {
             _ten = 50.0; _melt = 50.0; _dens = 0.5; _cond = 280.0;
             _volatile_ratio += _fraction;
-        } else if (string_pos("flux", _kname) > 0 || string_pos("y", _kname) > 0 || string_pos("nd", _kname) > 0) {
+        } else if (string_pos("flux", _kname) > 0 || string_pos("_y", _kname) > 0 || string_pos("_nd", _kname) > 0) {
             _ten = 450.0; _melt = 1520.0; _dens = 4.8; _cond = 120.0;
             _flux_ratio += _fraction;
-        } else if (string_pos("os", _kname) > 0 || string_pos("ir", _kname) > 0) {
+        } else if (string_pos("_os", _kname) > 0 || string_pos("_ir", _kname) > 0) {
             _ten = 1750.0; _melt = 3033.0; _dens = 22.6; _cond = 87.0;
         }
 
@@ -138,11 +168,11 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     // Classify Dominant Metal Archetype
     var _dom_low = string_lower(_dominant_key);
     var _dom_class = "STANDARD";
-    if (string_pos("tungsten", _dom_low) > 0 || string_pos("_w", _dom_low) > 0 || string_pos("os", _dom_low) > 0 || string_pos("ir", _dom_low) > 0) {
+    if (string_pos("tungsten", _dom_low) > 0 || string_pos("_w", _dom_low) > 0 || string_pos("_os", _dom_low) > 0 || string_pos("_ir", _dom_low) > 0 || string_pos("_mo", _dom_low) > 0 || string_pos("_ta", _dom_low) > 0) {
         _dom_class = "HEAVY";
-    } else if (string_pos("ti", _dom_low) > 0 || string_pos("titanium", _dom_low) > 0 || string_pos("carbon", _dom_low) > 0 || string_pos("silica", _dom_low) > 0 || string_pos("graphene", _dom_low) > 0 || string_pos("_c", _dom_low) > 0) {
+    } else if (string_pos("_ti", _dom_low) > 0 || string_pos("titanium", _dom_low) > 0 || string_pos("_al", _dom_low) > 0 || string_pos("_mg", _dom_low) > 0 || string_pos("_be", _dom_low) > 0 || string_pos("carbon", _dom_low) > 0 || string_pos("silica", _dom_low) > 0 || string_pos("graphene", _dom_low) > 0 || string_pos("_c", _dom_low) > 0) {
         _dom_class = "LIGHT_STEALTH";
-    } else if (string_pos("tritium", _dom_low) > 0 || string_pos("deuterium", _dom_low) > 0 || string_pos("flux", _dom_low) > 0 || string_pos("_y", _dom_low) > 0 || string_pos("_nd", _dom_low) > 0 || string_pos("_th", _dom_low) > 0 || string_pos("_u", _dom_low) > 0) {
+    } else if (string_pos("tritium", _dom_low) > 0 || string_pos("deuterium", _dom_low) > 0 || string_pos("flux", _dom_low) > 0 || string_pos("_y", _dom_low) > 0 || string_pos("_nd", _dom_low) > 0 || string_pos("_th", _dom_low) > 0 || string_pos("_u", _dom_low) > 0 || string_pos("_nb", _dom_low) > 0 || string_pos("_co", _dom_low) > 0) {
         _dom_class = "ENERGY_FLUX";
     }
 
@@ -360,7 +390,19 @@ function scr_alloy_discovery_analyze(_input_struct, _opt_temp = 2500, _opt_press
     var _c_n = variable_struct_get(_input_struct, "mat_silica_carb") ?? 0;
     var _tr_n = variable_struct_get(_input_struct, "mat_tritium") ?? 0;
     var _fx_n = variable_struct_get(_input_struct, "mat_syn_flux") ?? 0;
-    var _code = "AL-" + _m_tag + ((_dop_tag != "") ? _dop_tag : "") + "-" + string_upper(string_copy(_dom_clean, 1, 3)) + "-" + string(_w_n) + string(_c_n) + string(_tr_n) + string(_fx_n);
+    var _ext_sig = "";
+    var _ext_keys = variable_struct_get_names(_input_struct);
+    array_sort(_ext_keys, true);
+    for (var _eki = 0; _eki < array_length(_ext_keys); _eki++) {
+        var _ek = _ext_keys[_eki];
+        if (_ek == "mat_tungsten" || _ek == "mat_silica_carb" || _ek == "mat_tritium" || _ek == "mat_syn_flux") continue;
+        var _ev = variable_struct_get(_input_struct, _ek);
+        if (is_numeric(_ev) && _ev > 0) {
+            var _ek_short = string_replace(string_upper(_ek), "MAT_", "");
+            _ext_sig += "-" + _ek_short + string(_ev);
+        }
+    }
+    var _code = "AL-" + _m_tag + ((_dop_tag != "") ? _dop_tag : "") + "-" + string_upper(string_copy(_dom_clean, 1, 3)) + "-" + string(_w_n) + string(_c_n) + string(_tr_n) + string(_fx_n) + _ext_sig;
 
     // Dynamic Color Signature
     var _alloy_color = _is_failure ? make_color_rgb(70, 55, 48) : scr_get_alloy_procedural_color(_input_struct, _opt_temp, _opt_pressure);
@@ -552,33 +594,117 @@ function scr_alloy_get_target_window(_input_struct) {
     var _c_amt = 0;
     var _v_amt = 0;
     var _f_amt = 0;
+    var _mtx_t0 = 0.0;
+    var _mtx_t1 = 0.0;
+    var _mtx_p0 = 0.0;
+    var _mtx_p1 = 0.0;
+    var _mtx_w = 0;
+
+    var _csm_bm_map = undefined;
+    if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "crucible_smelting_matrix") && is_struct(obj_GameManager.crucible_smelting_matrix)) {
+        var _csm = obj_GameManager.crucible_smelting_matrix;
+        // Exact multi_metal_recipes match check
+        if (variable_struct_exists(_csm, "multi_metal_recipes") && is_array(_csm.multi_metal_recipes)) {
+            for (var _mri = 0; _mri < array_length(_csm.multi_metal_recipes); _mri++) {
+                var _mr = _csm.multi_metal_recipes[_mri];
+                if (!is_struct(_mr) || !is_array(variable_struct_get(_mr, "inputs"))) continue;
+                var _req_map = {};
+                var _mr_in = _mr.inputs;
+                for (var _rii = 0; _rii < array_length(_mr_in); _rii++) {
+                    var _rk_m = string(_mr_in[_rii]);
+                    variable_struct_set(_req_map, _rk_m, (variable_struct_get(_req_map, _rk_m) ?? 0) + 1);
+                }
+                var _match_mr = true;
+                var _req_names = variable_struct_get_names(_req_map);
+                for (var _rni = 0; _rni < array_length(_req_names); _rni++) {
+                    var _rkn = _req_names[_rni];
+                    if ((variable_struct_get(_input_struct, _rkn) ?? 0) != variable_struct_get(_req_map, _rkn)) {
+                        _match_mr = false;
+                        break;
+                    }
+                }
+                if (_match_mr) {
+                    for (var _ki_chk = 0; _ki_chk < array_length(_keys); _ki_chk++) {
+                        var _kn_chk = _keys[_ki_chk];
+                        var _kv_chk = variable_struct_get(_input_struct, _kn_chk);
+                        if (is_numeric(_kv_chk) && _kv_chk > 0 && !variable_struct_exists(_req_map, _kn_chk)) {
+                            _match_mr = false;
+                            break;
+                        }
+                    }
+                }
+                if (_match_mr) {
+                    return {
+                        t_min: _mr.temp_min,
+                        t_max: _mr.temp_max,
+                        p_min: _mr.psi_min,
+                        p_max: _mr.psi_max,
+                        t_opt: floor((_mr.temp_min + _mr.temp_max) * 0.5),
+                        p_opt: floor((_mr.psi_min + _mr.psi_max) * 0.5)
+                    };
+                }
+            }
+        }
+        if (variable_struct_exists(_csm, "base_metals") && is_array(_csm.base_metals)) {
+            _csm_bm_map = {};
+            for (var _bmi = 0; _bmi < array_length(_csm.base_metals); _bmi++) {
+                var _bm_e = _csm.base_metals[_bmi];
+                if (is_struct(_bm_e) && variable_struct_exists(_bm_e, "material_id")) {
+                    variable_struct_set(_csm_bm_map, string_lower(_bm_e.material_id), _bm_e);
+                }
+            }
+        }
+    }
 
     for (var _ki = 0; _ki < array_length(_keys); _ki++) {
         var _k = string_lower(_keys[_ki]);
         var _q = variable_struct_get(_input_struct, _keys[_ki]);
         if (!is_numeric(_q) || _q <= 0) continue;
         _tot += _q;
+        if (is_struct(_csm_bm_map) && variable_struct_exists(_csm_bm_map, _k)) {
+            var _bm_row = variable_struct_get(_csm_bm_map, _k);
+            _mtx_t0 += _bm_row.temp_min * _q;
+            _mtx_t1 += _bm_row.temp_max * _q;
+            _mtx_p0 += _bm_row.psi_min * _q;
+            _mtx_p1 += _bm_row.psi_max * _q;
+            _mtx_w += _q;
+        }
         var _melt = 1500.0;
         if (string_pos("tungsten", _k) > 0 || string_pos("_w", _k) > 0) {
             _melt = 3422.0;
         } else if (string_pos("titanium", _k) > 0 || string_pos("_ti", _k) > 0) {
             _melt = 1668.0;
-        } else if (string_pos("carbon", _k) > 0 || string_pos("silica", _k) > 0 || string_pos("graphene", _k) > 0 || string_pos("_c", _k) > 0) {
+        } else if (string_pos("carbon", _k) > 0 || string_pos("silica", _k) > 0 || string_pos("graphene", _k) > 0 || string_pos("_c", _k) > 0 || string_pos("_si", _k) > 0) {
             _melt = 3550.0;
             _c_amt += _q;
         } else if (string_pos("tritium", _k) > 0 || string_pos("deuterium", _k) > 0 || string_pos("_h", _k) > 0) {
             _melt = 50.0;
             _v_amt += _q;
-        } else if (string_pos("flux", _k) > 0 || string_pos("_y", _k) > 0 || string_pos("_nd", _k) > 0) {
+        } else if (string_pos("flux", _k) > 0 || string_pos("_y", _k) > 0 || string_pos("_nd", _k) > 0 || string_pos("_nb", _k) > 0) {
             _melt = 1520.0;
             _f_amt += _q;
-        } else if (string_pos("_os", _k) > 0 || string_pos("_ir", _k) > 0) {
+        } else if (string_pos("_os", _k) > 0 || string_pos("_ir", _k) > 0 || string_pos("_ta", _k) > 0) {
             _melt = 3033.0;
         }
         _sum_melt += _melt * _q;
     }
 
     if (_tot <= 0) return { t_min: 1800, t_max: 3500, p_min: 500, p_max: 4000, t_opt: 2400, p_opt: 1600 };
+
+    if (_mtx_w == _tot && _mtx_w > 0) {
+        var _mt0 = floor(_mtx_t0 / _mtx_w);
+        var _mt1 = floor(_mtx_t1 / _mtx_w);
+        var _mp0 = floor(_mtx_p0 / _mtx_w);
+        var _mp1 = floor(_mtx_p1 / _mtx_w);
+        return {
+            t_min: _mt0,
+            t_max: max(_mt0 + 300, _mt1),
+            p_min: _mp0,
+            p_max: max(_mp0 + 400, _mp1),
+            t_opt: floor((_mt0 + max(_mt0 + 300, _mt1)) * 0.5),
+            p_opt: floor((_mp0 + max(_mp0 + 400, _mp1)) * 0.5)
+        };
+    }
 
     var _melt_avg = _sum_melt / _tot;
     var _c_rat = _c_amt / _tot;

@@ -6553,6 +6553,7 @@ show_debug_message("[obj_GameManager] Initialized with calendar day " + string(c
 // 11. Periodic Table of Materials & Solar Mining Network Integration (docs/06, 14)
 periodic_table_materials = [];
 periodic_table_dict = {};
+crucible_smelting_matrix = {};
 
 var _cand_pt = [
     "materials_periodic_table.json",
@@ -6578,6 +6579,9 @@ if (_res_pt != "") {
                 variable_struct_set(periodic_table_dict, _mat.symbol, _mat);
             }
             show_debug_message("[obj_GameManager] Loaded " + string(array_length(periodic_table_materials)) + " elements into Periodic Table Database.");
+        }
+        if (variable_struct_exists(_pt_parsed, "crucible_smelting_matrix") && is_struct(_pt_parsed.crucible_smelting_matrix)) {
+            crucible_smelting_matrix = _pt_parsed.crucible_smelting_matrix;
         }
     } catch (_ex_pt) {
         show_debug_message("[obj_GameManager] Warning loading periodic table: " + string(_ex_pt));
@@ -6640,6 +6644,10 @@ get_material_data = function(_mat_id) {
 
 get_all_materials = function() {
     return periodic_table_materials;
+};
+
+get_crucible_smelting_matrix = function() {
+    return crucible_smelting_matrix;
 };
 
 // 12. Pre-War Flagship Navigation, 8-Division Upgrades & Master Protocols (Docs 23 & 24)

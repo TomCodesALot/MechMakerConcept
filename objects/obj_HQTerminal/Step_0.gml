@@ -699,6 +699,7 @@ if (keyboard_check_pressed(vk_escape)) {
         _esc_handled = true;
     } else if (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") {
         audience_faction_id = "";
+        audience_last_fid = "";
         scr_audio_play_ui("select");
         scr_audio_play_location_bgm((active_tab == 0) ? "prototyping" : "hq");
         _esc_handled = true;
