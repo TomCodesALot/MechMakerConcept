@@ -6,6 +6,25 @@
 // =========================================================================
 // 1. INITIALIZE GLOBAL RESEARCH SYSTEM
 // =========================================================================
+function scr_research_normalize_ui_tab(_cat_val) {
+    switch (string(_cat_val)) {
+        case "ARMAMENTS":
+        case "ORDNANCE":
+        case "CHASSIS":
+        case "REACTORS_FORGE":
+        case "FABRICATION":
+        case "ERA5_SINGULARITY":
+            return string(_cat_val);
+        case "WEAPONS":   return "ARMAMENTS";
+        case "SHIELDS":
+        case "UPGRADES":  return "CHASSIS";
+        case "REACTORS":
+        case "INDUSTRY":  return "REACTORS_FORGE";
+        case "SINGULARITY": return "ERA5_SINGULARITY";
+    }
+    return "ARMAMENTS";
+}
+
 function scr_research_init() {
     if (!instance_exists(obj_GameManager)) return;
     
@@ -14,24 +33,22 @@ function scr_research_init() {
     }
 
     var _sys = {
-        max_slots: 3, // Default 3 slots (expandable to 4 and 5 via tech)
+        max_slots: 1, // Single active research project for tight doctrinal specialization (docs/84)
         slots: [
-            { id: 0, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 },
-            { id: 1, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 },
-            { id: 2, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 }
+            { id: 0, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 }
         ],
         unlocked_techs: {},
         abandoned_techs: {}, // Mutually exclusive locked/abandoned doctrines
         eureka_boosts: {},   // Battlefield salvage intel discounts (e.g. 0.50 reduction)
-        active_category: "WEAPONS", // "WEAPONS", "REACTORS", "SHIELDS", "UPGRADES"
-        selected_tech_id: "tech_wpn_heavy_autocannon",
+        active_category: "ARMAMENTS", // "ARMAMENTS", "ORDNANCE", "CHASSIS", "REACTORS_FORGE", "FABRICATION", "ERA5_SINGULARITY"
+        selected_tech_id: "tech_arm_ripper_claw",
         dossier_tech_id: "",
         total_techs_researched: 0,
         scroll_x: 0,
         scroll_y: 0
     };
 
-    // Pre-unlock fundamental Era 0 conventional starter technologies
+    // Pre-unlock fundamental Era 1 starter technologies
     _sys.unlocked_techs[$ "tech_wpn_heavy_autocannon"] = true;
     _sys.unlocked_techs[$ "tech_wpn_hydra_rockets"] = true;
     _sys.unlocked_techs[$ "tech_wpn_vibro_blade"] = true;
@@ -43,7 +60,7 @@ function scr_research_init() {
     _sys.total_techs_researched = 8;
 
     obj_GameManager.research_system = _sys;
-    show_debug_message("[R&D SYSTEM] Hearts of Iron IV style tech tree initialized with 3 research slots.");
+    show_debug_message("[R&D SYSTEM] Era-column SD tech tree initialized with 1 active research slot.");
 }
 
 // Helper: Get active research system struct safely
@@ -52,7 +69,23 @@ function scr_research_get_system() {
     if (!variable_instance_exists(obj_GameManager, "research_system") || is_undefined(obj_GameManager.research_system)) {
         scr_research_init();
     }
-    return obj_GameManager.research_system;
+    var _sys = obj_GameManager.research_system;
+    if (is_struct(_sys)) {
+        _sys.max_slots = 1;
+        if (!variable_struct_exists(_sys, "slots") || !is_array(_sys.slots) || array_length(_sys.slots) == 0) {
+            _sys.slots = [{ id: 0, status: "EMPTY", tech_id: "", progress_turns: 0, total_turns: 0, alloy_id: "", alloy_cost: 0 }];
+        } else if (array_length(_sys.slots) > 1) {
+            var _any_extra_active = false;
+            for (var _si = 1; _si < array_length(_sys.slots); _si++) {
+                if (_sys.slots[_si].status == "RESEARCHING") { _any_extra_active = true; break; }
+            }
+            if (!_any_extra_active) {
+                _sys.slots = [_sys.slots[0]];
+            }
+        }
+        _sys.active_category = scr_research_normalize_ui_tab(variable_struct_get(_sys, "active_category") ?? "ARMAMENTS");
+    }
+    return _sys;
 }
 
 // =========================================================================
@@ -65,18 +98,21 @@ function scr_research_get_tech_db() {
     _db = {};
 
     // ---------------------------------------------------------------------
-    // A. WEAPONS BRANCH (Kinetic & Ballistics / Energy Ordnance)
+    // A. WEAPONS & SD ARMAMENT BRANCHES (ARMAMENTS & ORDNANCE TABS)
     // ---------------------------------------------------------------------
     _db[$ "tech_wpn_heavy_autocannon"] = {
         id: "tech_wpn_heavy_autocannon",
         name: "Heavy Kinetic Autocannons",
-        category: "WEAPONS",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
         col: 0, row: 0,
         turns: 2, cost_cr: 2500, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: ["wp_vulcan_01"],
+        unlocked_weapons: ["wp_heavy_autocannon"],
+        sd_variant_spr: "spr_ms_aegis_mk2_assault",
+        sd_variant_label: "MK-I/II ASSAULT CANNON",
         bonus_stat: "kinetic_dmg", bonus_val: 0.15,
         summary: "+15% Kinetic damage across autocannons and rotary vulcans.",
         lore: "Gas-operated cyclic cannons firing 105mm armor-piercing sabots, standard on legacy Terran armored fighting vehicles."
@@ -85,13 +121,16 @@ function scr_research_get_tech_db() {
     _db[$ "tech_wpn_hyper_velocity_rifle"] = {
         id: "tech_wpn_hyper_velocity_rifle",
         name: "120mm Smoothbore Rifle",
-        category: "WEAPONS",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
         col: 1, row: 0,
-        turns: 3, cost_cr: 6000, alloy_id: "", alloy_amt: 0,
+        turns: 2, cost_cr: 6000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_wpn_heavy_autocannon"],
         mutually_exclusive_with: [],
         unlocked_parts: ["am_adamant_03", "hd_cyclops_03"],
+        unlocked_weapons: ["wp_kinetic_rifle"],
+        sd_variant_spr: "spr_ms_aegis_sniper",
+        sd_variant_label: "SNIPER / MARKSMAN OPTIC",
         bonus_stat: "kinetic_pen", bonus_val: 0.25,
         summary: "+25% Armor penetration and +1 weapon effective range.",
         lore: "High-pressure smoothbore cannon firing depleted uranium darts at 1,750 m/s to defeat early composite armor plates."
@@ -100,13 +139,16 @@ function scr_research_get_tech_db() {
     _db[$ "tech_wpn_tungsten_sabot"] = {
         id: "tech_wpn_tungsten_sabot",
         name: "Tungsten Sabot Accelerator",
-        category: "WEAPONS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
         col: 2, row: 0,
-        turns: 4, cost_cr: 11000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
+        turns: 2, cost_cr: 11000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
         prereqs: ["tech_wpn_hyper_velocity_rifle"],
         mutually_exclusive_with: [],
         unlocked_parts: ["am_sabot_04"],
+        unlocked_weapons: ["wp_kinetic_rifle"],
+        sd_variant_spr: "spr_ms_aegis_sniper",
+        sd_variant_label: "LONG-BARREL SABOT RIFLE",
         bonus_stat: "kinetic_pen", bonus_val: 0.35,
         summary: "+35% Kinetic armor penetration; boosts Sabot AP velocity.",
         lore: "Fin-stabilized tungsten-core penetrators engineered to punch through heavy Terran composite mantlets."
@@ -115,13 +157,16 @@ function scr_research_get_tech_db() {
     _db[$ "tech_wpn_plasma_capacitor"] = {
         id: "tech_wpn_plasma_capacitor",
         name: "E-Cap Plasma Condenser",
-        category: "WEAPONS",
-        tier: 1, tier_name: "ERA 1 // DIRECTED ENERGY",
-        col: 1, row: 1,
-        turns: 4, cost_cr: 9000, alloy_id: "", alloy_amt: 0,
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 1, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 1,
+        turns: 2, cost_cr: 9000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_rea_compact_fusion"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        unlocked_weapons: [],
+        sd_variant_spr: "spr_ms_aegis_volt",
+        sd_variant_label: "VOLT CAPACITOR ARRAY",
         bonus_stat: "beam_cap", bonus_val: 0.15,
         summary: "Separate Directed-Energy branch; +15% energy weapon capacitor efficiency.",
         lore: "High-density Minovsky-particle energy magazines that decouple beam weaponry from kinetic ballistics."
@@ -130,43 +175,52 @@ function scr_research_get_tech_db() {
     _db[$ "tech_wpn_beam_carbine"] = {
         id: "tech_wpn_beam_carbine",
         name: "Particle Beam Rifle",
-        category: "WEAPONS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 1,
-        turns: 5, cost_cr: 14000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 2, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 1,
+        turns: 2, cost_cr: 14000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
         prereqs: ["tech_wpn_plasma_capacitor"],
         mutually_exclusive_with: ["tech_wpn_anti_ship_torpedo"],
         unlocked_parts: ["wp_beam_02", "am_tachyon_05"],
+        unlocked_weapons: ["wp_beam_carbine"],
+        sd_variant_spr: "spr_ms_aegis_volt",
+        sd_variant_label: "VOLT BEAM RIFLE",
         bonus_stat: "beam_dmg", bonus_val: 0.40,
-        summary: "+40% Energy beam damage; longer R&D cycle, unlocks Hangar PULSE CELL ammo.",
+        summary: "+40% Energy beam damage; unlocks Beam Carbine & PULSE CELL ammo.",
         lore: "Miniaturized mega-particle accelerator powered by E-Cap cartridges, vaporizing conventional armor on contact."
     };
 
     _db[$ "tech_wpn_electromagnetic_railgun"] = {
         id: "tech_wpn_electromagnetic_railgun",
         name: "Hyper-Velocity Railgun",
-        category: "WEAPONS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
         col: 3, row: 0,
-        turns: 5, cost_cr: 24000, alloy_id: "alloy_tungsten_carbide", alloy_amt: 4,
+        turns: 3, cost_cr: 24000, alloy_id: "alloy_tungsten_carbide", alloy_amt: 4,
         prereqs: ["tech_wpn_tungsten_sabot"],
         mutually_exclusive_with: ["tech_wpn_tachyon_lance"],
         unlocked_parts: ["wp_rail_03", "wp_sol_04"],
+        unlocked_weapons: ["wp_railgun_03"],
+        sd_variant_spr: "spr_ms_aegis_mk4_spec_ops",
+        sd_variant_label: "MK-IV SPEC-OPS RAILGUN",
         bonus_stat: "railgun_pierce", bonus_val: 0.65,
-        summary: "+65% Railgun damage; penetrates up to 2 stacked units, unlocks DU RAIL SLUG.",
+        summary: "+65% Railgun damage; unlocks Hyper-Velocity Railgun & DU RAIL SLUG.",
         lore: "Linear electromagnetic mass driver accelerating solid tungsten darts to Mach 8."
     };
 
     _db[$ "tech_wpn_beam_mg"] = {
         id: "tech_wpn_beam_mg",
         name: "Rapid-Cycle Beam MG",
-        category: "WEAPONS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 1,
-        turns: 6, cost_cr: 25000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 3,
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 1,
+        turns: 2, cost_cr: 20000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
         prereqs: ["tech_wpn_beam_carbine"],
         mutually_exclusive_with: ["tech_wpn_tachyon_lance"],
         unlocked_parts: ["wp_beam_mg_04"],
+        unlocked_weapons: ["wp_beam_carbine"],
+        sd_variant_spr: "spr_ms_aegis_mk3_tactical_ace",
+        sd_variant_label: "MK-III TACTICAL BEAM ACE",
         bonus_stat: "beam_dmg", bonus_val: 0.45,
         summary: "+45% Beam MG burst damage; sustained rapid-fire plasma stream.",
         lore: "Rotary E-Cap feed manifold delivering automatic machine-gun cadence particle bolts."
@@ -174,29 +228,35 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_wpn_tachyon_lance"] = {
         id: "tech_wpn_tachyon_lance",
-        name: "Tachyon Beam Lance",
-        category: "WEAPONS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 2,
-        turns: 7, cost_cr: 28000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 3,
+        name: "Tachyon Beam Cannon",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 1,
+        turns: 3, cost_cr: 28000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 3,
         prereqs: ["tech_wpn_beam_carbine", "tech_wpn_beam_saber"],
         mutually_exclusive_with: ["tech_wpn_electromagnetic_railgun", "tech_wpn_beam_mg"],
         unlocked_parts: ["wp_tachyon_05"],
+        unlocked_weapons: ["wp_tachyon_lance"],
+        sd_variant_spr: "spr_ms_aegis_mk4_sovereign",
+        sd_variant_label: "MK-IV SOVEREIGN TACHYON",
         bonus_stat: "beam_dmg", bonus_val: 0.60,
-        summary: "+60% Energy Beam damage; superheated plasma stream melts enemy armor.",
+        summary: "+60% Energy Beam damage; unlocks Tachyon Beam Cannon.",
         lore: "Continuous mega-particle thermal beam emitter capable of slicing through capital ship hulls."
     };
 
     _db[$ "tech_wpn_hydra_rockets"] = {
         id: "tech_wpn_hydra_rockets",
         name: "Unguided Hydra Rockets",
-        category: "WEAPONS",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
-        col: 0, row: 3,
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 2,
         turns: 2, cost_cr: 2000, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        unlocked_weapons: [],
+        sd_variant_spr: "spr_ms_aegis_mk1_trench_sweeper",
+        sd_variant_label: "MK-I ROCKET SALVO",
         bonus_stat: "missile_blast", bonus_val: 0.20,
         summary: "+20% Splash blast damage; unlocks Hangar HE SHRAPNEL ammo.",
         lore: "Ripple-fire rocket canisters mounted on dropships and tactical chassis for carpet bombardment."
@@ -205,58 +265,218 @@ function scr_research_get_tech_db() {
     _db[$ "tech_wpn_guided_swarm_missiles"] = {
         id: "tech_wpn_guided_swarm_missiles",
         name: "Micro-Missile Swarm Pods",
-        category: "WEAPONS",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 3,
-        turns: 3, cost_cr: 5500, alloy_id: "", alloy_amt: 0,
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 2,
+        turns: 2, cost_cr: 5500, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_wpn_hydra_rockets"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        unlocked_weapons: ["wp_swarm_missiles"],
+        sd_variant_spr: "spr_ms_aegis_mk2_heavy_cannon",
+        sd_variant_label: "MK-II SWARM PODS",
         bonus_stat: "missile_dmg", bonus_val: 0.35,
-        summary: "+35% Missile damage; enables indirect fire over cliffs without LOS penalty.",
+        summary: "+35% Missile damage; unlocks Micro-Missile Swarm Pods & indirect fire.",
         lore: "Lidar-guided micro-munitions that disperse in a swirling pattern to bypass point-defense interceptors."
     };
 
     _db[$ "tech_wpn_anti_ship_torpedo"] = {
         id: "tech_wpn_anti_ship_torpedo",
-        name: "Heavy Anti-Ship Torpedo Battery",
-        category: "WEAPONS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 3,
-        turns: 4, cost_cr: 14000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
+        name: "Heavy Anti-Ship Torpedo",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 2,
+        turns: 2, cost_cr: 14000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
         prereqs: ["tech_wpn_guided_swarm_missiles"],
         mutually_exclusive_with: ["tech_wpn_beam_carbine"],
         unlocked_parts: [],
+        unlocked_weapons: ["wp_swarm_missiles"],
+        sd_variant_spr: "spr_ms_aegis_mk3_siege_battery",
+        sd_variant_label: "MK-III SIEGE PODS",
         bonus_stat: "anti_ship_dmg", bonus_val: 0.50,
         summary: "+50% Salvo damage against warships, orbital cruisers, and fortified redoubts.",
         lore: "Two-stage thermonuclear torpedoes engineered to crack warship keels and deep underground citadel bunkers."
     };
 
+    _db[$ "tech_ord_saturation_barrage"] = {
+        id: "tech_ord_saturation_barrage",
+        name: "Hyper-Salvo Rotary Pod",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 2,
+        turns: 3, cost_cr: 24000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
+        prereqs: ["tech_wpn_anti_ship_torpedo"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_swarm_missiles"],
+        sd_variant_spr: "spr_ms_aegis_mk4_hyper_siege",
+        sd_variant_label: "MK-IV HYPER SALVO",
+        bonus_stat: "missile_dmg", bonus_val: 0.45,
+        summary: "+45% Missile & Rotary salvo damage; saturates fortified targets.",
+        lore: "Shoulder-mounted rotary missile drums delivering synchronized 32-warhead salvos."
+    };
+
+    // Artillery / Heavy Cannon Branch (Row 3 of ORDNANCE)
+    _db[$ "tech_ord_howitzer_150"] = {
+        id: "tech_ord_howitzer_150",
+        name: "150mm Siege Howitzer",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 3,
+        turns: 2, cost_cr: 4500, alloy_id: "", alloy_amt: 0,
+        prereqs: [],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_siege_cannon"],
+        sd_variant_spr: "spr_ms_colossus_mk1_siege_cannon",
+        sd_variant_label: "MK-I ARTILLERY CANNON",
+        bonus_stat: "kinetic_dmg", bonus_val: 0.15,
+        summary: "Unlocks 150mm Siege Howitzer artillery mount (+15% Kinetic DMG).",
+        lore: "Twin shoulder recoil howitzers paired with rear ankle stabilizer spades for siege bombardment."
+    };
+
+    _db[$ "tech_ord_twin_cannon"] = {
+        id: "tech_ord_twin_cannon",
+        name: "Twin-Barrel Heavy Cannon",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 3,
+        turns: 2, cost_cr: 9500, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_ord_howitzer_150"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_siege_cannon"],
+        sd_variant_spr: "spr_ms_aegis_mk2_heavy_cannon",
+        sd_variant_label: "MK-II HEAVY CANNON",
+        bonus_stat: "kinetic_pen", bonus_val: 0.20,
+        summary: "+20% Heavy cannon penetration; twin-barrel ballistic stabilizer.",
+        lore: "Dual-mount 180mm recoil cannons replacing single-tube artillery rigs on Mk-II frames."
+    };
+
+    _db[$ "tech_ord_siege_battery"] = {
+        id: "tech_ord_siege_battery",
+        name: "Long-Range Siege Battery",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 3,
+        turns: 2, cost_cr: 16500, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        prereqs: ["tech_ord_twin_cannon"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_siege_cannon"],
+        sd_variant_spr: "spr_ms_aegis_mk3_siege_battery",
+        sd_variant_label: "MK-III SIEGE BATTERY",
+        bonus_stat: "anti_ship_dmg", bonus_val: 0.30,
+        summary: "+30% Siege & anti-fortress artillery damage across orbital batteries.",
+        lore: "Stabilized shoulder rail-howitzers built for anti-cruiser fire support."
+    };
+
+    _db[$ "tech_ord_hyper_siege"] = {
+        id: "tech_ord_hyper_siege",
+        name: "Apex Hyper-Siege Cannon",
+        category: "WEAPONS", ui_tab: "ORDNANCE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 3,
+        turns: 3, cost_cr: 26000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 3,
+        prereqs: ["tech_ord_siege_battery"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_siege_cannon"],
+        sd_variant_spr: "spr_ms_aegis_mk4_hyper_siege",
+        sd_variant_label: "MK-IV HYPER SIEGE",
+        bonus_stat: "kinetic_dmg", bonus_val: 0.35,
+        summary: "+35% Heavy kinetic ordnance damage; Apex siege configuration.",
+        lore: "Quad-recoil dreadnought cannons delivering devastating over-the-horizon barrages."
+    };
+
+    // ---------------------------------------------------------------------
+    // A2. ARMAMENTS & MELEE TAB (Claw, Beam Lance, Shotgun, Heavy Axe)
+    // ---------------------------------------------------------------------
     _db[$ "tech_wpn_vibro_blade"] = {
         id: "tech_wpn_vibro_blade",
         name: "Titanium Vibro-Blade",
-        category: "WEAPONS",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
-        col: 0, row: 4,
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 0,
         turns: 2, cost_cr: 1800, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        unlocked_weapons: ["wp_heat_hawk"],
+        sd_variant_spr: "spr_ms_aegis_breacher",
+        sd_variant_label: "MK-I MELEE BREACHER",
         bonus_stat: "melee_base", bonus_val: 0.15,
         summary: "+15% Base melee damage in close-quarters skirmishes.",
         lore: "Solid titanium machete utilizing ultrasonic oscillation to shear through armor joint seals."
     };
 
-    _db[$ "tech_wpn_plasma_heat_blade"] = {
-        id: "tech_wpn_plasma_heat_blade",
-        name: "High-Frequency Heat Hawk",
-        category: "WEAPONS",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 4,
-        turns: 3, cost_cr: 4500, alloy_id: "", alloy_amt: 0,
+    _db[$ "tech_arm_ripper_claw"] = {
+        id: "tech_arm_ripper_claw",
+        name: "Pneumatic Ripper Claws",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 0,
+        turns: 2, cost_cr: 6500, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_wpn_vibro_blade"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        unlocked_weapons: ["wp_ripper_claw"],
+        sd_variant_spr: "spr_ms_colossus_mk1_ripper_claw",
+        sd_variant_label: "CLAW HANDS // RIPPER",
+        bonus_stat: "melee_base", bonus_val: 0.20,
+        summary: "Unlocks Pneumatic Ripper Claws pure-melee gauntlet (+20% Melee DMG).",
+        lore: "Hydraulic three-prong crushing claws designed to peel open armored cockpits in zero-G boarding duels."
+    };
+
+    _db[$ "tech_arm_plasma_talon"] = {
+        id: "tech_arm_plasma_talon",
+        name: "Thermal Plasma Talons",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 0,
+        turns: 2, cost_cr: 13000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        prereqs: ["tech_arm_ripper_claw"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_ripper_claw"],
+        sd_variant_spr: "spr_ms_aegis_mk3_storm_breacher",
+        sd_variant_label: "MK-III PLASMA CLAW",
+        bonus_stat: "melee_pen", bonus_val: 0.25,
+        summary: "+25% Claw & Melee armor penetration; superheated grapple edge.",
+        lore: "Superheated tungsten-carbide claw tips that slice through composite bulkheads on contact."
+    };
+
+    _db[$ "tech_arm_hyper_claw"] = {
+        id: "tech_arm_hyper_claw",
+        name: "Hyper-Vibro Siege Claws",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 0,
+        turns: 3, cost_cr: 22000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
+        prereqs: ["tech_arm_plasma_talon"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_ripper_claw"],
+        sd_variant_spr: "spr_ms_aegis_mk4_scatter_lord",
+        sd_variant_label: "MK-IV APEX CLAW",
+        bonus_stat: "melee_base", bonus_val: 0.35,
+        summary: "+35% Close-quarters claw damage; shreds heavy bastion shields.",
+        lore: "Ultrasonic dual-talon gauntlets built for relentless shock-assault duelists."
+    };
+
+    _db[$ "tech_wpn_plasma_heat_blade"] = {
+        id: "tech_wpn_plasma_heat_blade",
+        name: "High-Frequency Heat Hawk",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 1,
+        turns: 2, cost_cr: 4500, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_wpn_vibro_blade"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_heat_hawk"],
+        sd_variant_spr: "spr_ms_aegis_mk2_assault",
+        sd_variant_label: "MK-II HEAT HAWK",
         bonus_stat: "melee_pen", bonus_val: 0.30,
         summary: "+30% Melee strike damage; ignores 50% of the target's physical armor.",
         lore: "Superheated thermal edge reaching 3,000C, melting through enemy armor plate like warm butter."
@@ -265,31 +485,198 @@ function scr_research_get_tech_db() {
     _db[$ "tech_wpn_beam_saber"] = {
         id: "tech_wpn_beam_saber",
         name: "Mega-Particle Beam Saber",
-        category: "WEAPONS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 4,
-        turns: 4, cost_cr: 13500, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 1,
+        turns: 2, cost_cr: 13500, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
         prereqs: ["tech_wpn_plasma_heat_blade", "tech_rea_compact_fusion"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        unlocked_weapons: ["wp_beam_saber"],
+        sd_variant_spr: "spr_ms_colossus_mk2_beam_lancer",
+        sd_variant_label: "BEAM LANCER / SABER",
         bonus_stat: "beam_melee", bonus_val: 0.50,
-        summary: "+50% Close-combat damage; guaranteed limb severance on torso critical strike.",
+        summary: "+50% Close-combat damage; unlocks Beam Saber & limb severance.",
         lore: "I-field magnetically constrained plasma blade that slices through titanium composite alloy without resistance."
     };
 
+    _db[$ "tech_arm_beam_lance"] = {
+        id: "tech_arm_beam_lance",
+        name: "Thermal Beam Lance Array",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 1,
+        turns: 3, cost_cr: 24000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
+        prereqs: ["tech_wpn_beam_saber"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_beam_lance"],
+        sd_variant_spr: "spr_ms_colossus_mk2_beam_lancer",
+        sd_variant_label: "MK-IV BEAM LANCE",
+        bonus_stat: "beam_melee", bonus_val: 0.40,
+        summary: "Unlocks Thermal Beam Lance (+40% Beam Melee DMG, extended spear reach).",
+        lore: "Heavy knight-grade plasma jousting lance capable of skewering enemy reactors in a single thrust."
+    };
+
+    _db[$ "tech_arm_trench_shotgun"] = {
+        id: "tech_arm_trench_shotgun",
+        name: "12-Gauge Flak Breacher",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 2,
+        turns: 2, cost_cr: 4200, alloy_id: "", alloy_amt: 0,
+        prereqs: [],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_flak_shotgun"],
+        sd_variant_spr: "spr_ms_aegis_mk1_trench_sweeper",
+        sd_variant_label: "MK-I TRENCH SHOTGUN",
+        bonus_stat: "kinetic_dmg", bonus_val: 0.12,
+        summary: "Unlocks 12-Gauge Flak Breacher shotgun (+12% Close Kinetic DMG).",
+        lore: "Pump-action mobile suit scattergun firing tungsten flechette clouds through bunker trenches."
+    };
+
+    _db[$ "tech_arm_riot_breacher"] = {
+        id: "tech_arm_riot_breacher",
+        name: "Riot Drum Auto-Shotgun",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 2,
+        turns: 2, cost_cr: 8800, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_arm_trench_shotgun"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_flak_shotgun"],
+        sd_variant_spr: "spr_ms_aegis_mk2_riot_enforcer",
+        sd_variant_label: "MK-II RIOT BREACHER",
+        bonus_stat: "kinetic_dmg", bonus_val: 0.18,
+        summary: "+18% Kinetic shotgun burst & riot shield suppression fire.",
+        lore: "Drum-fed breaching shotgun paired with reinforced forearm riot plating."
+    };
+
+    _db[$ "tech_arm_storm_breacher"] = {
+        id: "tech_arm_storm_breacher",
+        name: "Storm Scatter Breacher",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 2,
+        turns: 2, cost_cr: 15500, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        prereqs: ["tech_arm_riot_breacher"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_flak_shotgun"],
+        sd_variant_spr: "spr_ms_aegis_mk3_storm_breacher",
+        sd_variant_label: "MK-III STORM BREACHER",
+        bonus_stat: "kinetic_pen", bonus_val: 0.20,
+        summary: "+20% Armor penetration on close-range buckshot & flak salvos.",
+        lore: "Zero-G storm breacher firing saboted depleted-tungsten canisters."
+    };
+
+    _db[$ "tech_arm_scatter_lord"] = {
+        id: "tech_arm_scatter_lord",
+        name: "Apex Scatter-Cannon",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 2,
+        turns: 3, cost_cr: 24500, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
+        prereqs: ["tech_arm_storm_breacher"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_flak_shotgun"],
+        sd_variant_spr: "spr_ms_aegis_mk4_scatter_lord",
+        sd_variant_label: "MK-IV SCATTER LORD",
+        bonus_stat: "kinetic_dmg", bonus_val: 0.30,
+        summary: "+30% Kinetic shotgun devastation at point-blank duel range.",
+        lore: "Twin-drum super-breacher engineered to overwhelm rival interceptors in close quarters."
+    };
+
+    _db[$ "tech_arm_heavy_axe"] = {
+        id: "tech_arm_heavy_axe",
+        name: "Alloy Thermal Cleaver",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 3,
+        turns: 2, cost_cr: 4000, alloy_id: "", alloy_amt: 0,
+        prereqs: [],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_heavy_axe"],
+        sd_variant_spr: "spr_ms_aegis_breacher",
+        sd_variant_label: "MK-I HEAVY AXE",
+        bonus_stat: "melee_base", bonus_val: 0.15,
+        summary: "Unlocks Alloy Thermal Cleaver Heavy Axe (+15% Melee DMG).",
+        lore: "Oversized composite heat-axe designed to crack heavy chassis shoulder joints."
+    };
+
+    _db[$ "tech_arm_zero_g_halberd"] = {
+        id: "tech_arm_zero_g_halberd",
+        name: "Zero-G Thruster Halberd",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 3,
+        turns: 2, cost_cr: 9000, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_arm_heavy_axe"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_heavy_axe"],
+        sd_variant_spr: "spr_ms_aegis_orbital",
+        sd_variant_label: "ORBITAL CQC HALBERD",
+        bonus_stat: "evasion", bonus_val: 0.08,
+        summary: "+8% Evasion and zero-G thruster-assisted melee cleaves.",
+        lore: "Micro-vernier thrusters mounted on the axe spine accelerate swing velocity in vacuum."
+    };
+
+    _db[$ "tech_arm_tactical_ace_cqc"] = {
+        id: "tech_arm_tactical_ace_cqc",
+        name: "Ace Tactical Cleaver Kit",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 3,
+        turns: 2, cost_cr: 15000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        prereqs: ["tech_arm_zero_g_halberd"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_heavy_axe"],
+        sd_variant_spr: "spr_ms_aegis_mk3_tactical_ace",
+        sd_variant_label: "MK-III TACTICAL ACE",
+        bonus_stat: "melee_pen", bonus_val: 0.25,
+        summary: "+25% Heavy Axe armor penetration for Ace CQC duels.",
+        lore: "Balanced officer axe frame tuned for rapid counter-cleave parries."
+    };
+
+    _db[$ "tech_arm_sovereign_glaive"] = {
+        id: "tech_arm_sovereign_glaive",
+        name: "Sovereign Dual-Edge Glaive",
+        category: "WEAPONS", ui_tab: "ARMAMENTS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 3,
+        turns: 3, cost_cr: 25000, alloy_id: "alloy_reactive_damascus", alloy_amt: 2,
+        prereqs: ["tech_arm_tactical_ace_cqc"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_heavy_axe"],
+        sd_variant_spr: "spr_ms_aegis_mk4_sovereign",
+        sd_variant_label: "MK-IV SOVEREIGN CQC",
+        bonus_stat: "beam_melee", bonus_val: 0.35,
+        summary: "+35% Apex close-combat lethality across Flagship & CQC frames.",
+        lore: "Flagship dual-edge thermal glaive reserved for elite squadron commanders."
+    };
+
     // ---------------------------------------------------------------------
-    // B. REACTORS BRANCH (Energy & Tokamak Cores)
+    // B. REACTORS BRANCH (REACTORS & FORGE TAB)
     // ---------------------------------------------------------------------
     _db[$ "tech_rea_gas_cooled_fission"] = {
         id: "tech_rea_gas_cooled_fission",
         name: "Gas-Cooled Fission Generator",
-        category: "REACTORS",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
+        category: "REACTORS", ui_tab: "REACTORS_FORGE",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
         col: 0, row: 0,
         turns: 2, cost_cr: 3000, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: ["tr_colossus_01"],
+        sd_variant_spr: "spr_ms_pmc_colossus_forge",
+        sd_variant_label: "MK-I FISSION CORE",
         bonus_stat: "ap_max", bonus_val: 1,
         summary: "Base +1 Max AP for all fielded mobile suits and heavy combat chassis.",
         lore: "Enriched uranium-235 gas-cooled core encased in lead-boron shielding. Bulky, heavy, but provides steady baseline output."
@@ -297,14 +684,16 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_rea_compact_fusion"] = {
         id: "tech_rea_compact_fusion",
-        name: "Ultracompact He-3 Fusion Core",
-        category: "REACTORS",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
+        name: "Ultracompact He-3 Fusion",
+        category: "REACTORS", ui_tab: "REACTORS_FORGE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
         col: 1, row: 0,
-        turns: 3, cost_cr: 8000, alloy_id: "", alloy_amt: 0,
+        turns: 2, cost_cr: 8000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_rea_gas_cooled_fission"],
         mutually_exclusive_with: [],
         unlocked_parts: ["tr_hyperion_02"],
+        sd_variant_spr: "spr_ms_aegis_mk2_assault",
+        sd_variant_label: "MK-II FUSION CORE",
         bonus_stat: "heat_venting", bonus_val: 0.20,
         summary: "+2 Max AP and +20% Heat Dissipation rate per combat turn.",
         lore: "Aneutronic Helium-3/Deuterium magnetic confinement bottle harvested from Lunar regolith, eliminating radiation hazards."
@@ -312,14 +701,16 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_rea_catalytic_prometheus"] = {
         id: "tech_rea_catalytic_prometheus",
-        name: "Minovsky-Prometheus Catalytic Generator",
-        category: "REACTORS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
+        name: "Prometheus Catalytic Core",
+        category: "REACTORS", ui_tab: "REACTORS_FORGE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
         col: 2, row: 0,
-        turns: 4, cost_cr: 16000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        turns: 2, cost_cr: 16000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
         prereqs: ["tech_rea_compact_fusion"],
         mutually_exclusive_with: [],
         unlocked_parts: ["tr_damascus_04", "bp_plasma_03"],
+        sd_variant_spr: "spr_ms_aegis_mk3_tactical_ace",
+        sd_variant_label: "MK-III CATALYTIC CORE",
         bonus_stat: "catalytic_boost", bonus_val: 0.35,
         summary: "+3 Max AP, +35% Heat Dissipation; enables Overboost thruster actions.",
         lore: "Breakthrough catalyst lattice achieving 400% reactor power density, capable of sustaining particle beam arrays indefinitely."
@@ -327,14 +718,16 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_rea_antimatter_pinch"] = {
         id: "tech_rea_antimatter_pinch",
-        name: "Antimatter-Pinch Singularity Drive",
-        category: "REACTORS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
+        name: "Antimatter-Pinch Drive",
+        category: "REACTORS", ui_tab: "REACTORS_FORGE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
         col: 3, row: 0,
-        turns: 6, cost_cr: 32000, alloy_id: "alloy_chronos_aegis", alloy_amt: 3,
+        turns: 3, cost_cr: 32000, alloy_id: "alloy_chronos_aegis", alloy_amt: 3,
         prereqs: ["tech_rea_catalytic_prometheus"],
         mutually_exclusive_with: ["tech_rea_tachyon_cyclotron"],
         unlocked_parts: ["tr_sol_05", "bp_tachyon_05"],
+        sd_variant_spr: "spr_ms_aegis_mk4_phantom_aero",
+        sd_variant_label: "MK-IV ANTIMATTER PINCH",
         bonus_stat: "zero_point", bonus_val: 0.50,
         summary: "+4 Max AP, +50% Heat Dissipation; mechs generate zero heat on normal movement.",
         lore: "Positronium magnetic pinch drive harnessing microscopic antimatter annihilation pulses for near-infinite kinetic energy."
@@ -342,14 +735,16 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_rea_tachyon_cyclotron"] = {
         id: "tech_rea_tachyon_cyclotron",
-        name: "Tachyon Cyclotron Fortress Core",
-        category: "REACTORS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
+        name: "Tachyon Cyclotron Core",
+        category: "REACTORS", ui_tab: "REACTORS_FORGE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
         col: 3, row: 1,
-        turns: 6, cost_cr: 32000, alloy_id: "alloy_chronos_aegis", alloy_amt: 3,
+        turns: 3, cost_cr: 32000, alloy_id: "alloy_chronos_aegis", alloy_amt: 3,
         prereqs: ["tech_rea_catalytic_prometheus"],
         mutually_exclusive_with: ["tech_rea_antimatter_pinch"],
         unlocked_parts: ["tr_sol_05", "bp_tachyon_05"],
+        sd_variant_spr: "spr_ms_aegis_mk4_sovereign",
+        sd_variant_label: "MK-IV CYCLOTRON FORTRESS",
         bonus_stat: "barrier_absorb", bonus_val: 0.30,
         summary: "+30% Forcefield Barrier absorption and +45 MW continuous reactor surplus.",
         lore: "Heavy magnetic cyclotron reactor that routes excess particle resonance directly into protective energy bulkheads."
@@ -357,32 +752,117 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_rea_superconducting_caps"] = {
         id: "tech_rea_superconducting_caps",
-        name: "Superconducting Magnetic Capacitors",
-        category: "REACTORS",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
+        name: "Superconducting Capacitors",
+        category: "REACTORS", ui_tab: "REACTORS_FORGE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
         col: 1, row: 1,
-        turns: 3, cost_cr: 7000, alloy_id: "", alloy_amt: 0,
+        turns: 2, cost_cr: 7000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_rea_compact_fusion"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_volt",
+        sd_variant_label: "ENERGY BUFFER COILS",
         bonus_stat: "energy_cap", bonus_val: 25,
         summary: "+25 Maximum Energy Buffer; prevents weapon lockout during continuous firing.",
         lore: "Cryogenic niobium-titanium magnetic coils that store immense electrical charge for instantaneous surge discharge."
     };
 
     // ---------------------------------------------------------------------
-    // C. SHIELDS BRANCH (Chassis & Defense)
+    // C. SHIELDS & CHASSIS EVOLUTION BRANCH (CHASSIS & MOBILITY TAB)
     // ---------------------------------------------------------------------
+    _db[$ "tech_evo_mk2_refit"] = {
+        id: "tech_evo_mk2_refit",
+        name: "Mk-II Refit Program",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 1, tier_name: "ERA 2 // CHASSIS EVO",
+        col: 1, row: 0,
+        turns: 2, cost_cr: 12000, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_upg_analog_hydraulics"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        is_chassis_evolution: true, evo_gen: 2,
+        evo_before_spr: "spr_ms_pmc_aegis_visor",
+        evo_after_spr: "spr_ms_aegis_mk2_assault",
+        sd_variant_spr: "spr_ms_aegis_mk2_assault",
+        sd_variant_label: "MK-II REFIT GENERATION",
+        bonus_stat: "shield_armor", bonus_val: 35,
+        summary: "EVOLVES frames to Mk-II SD Generation (+35 Armor & upgraded silhouettes).",
+        lore: "Full block-II structural modernization replacing riveted Mk-I plates with sloped composite shrouds."
+    };
+
+    _db[$ "tech_evo_mk3_modernization"] = {
+        id: "tech_evo_mk3_modernization",
+        name: "Mk-III Modernization [GM III]",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 2, tier_name: "ERA 3 // CHASSIS EVO",
+        col: 2, row: 0,
+        turns: 2, cost_cr: 20000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        prereqs: ["tech_evo_mk2_refit"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        is_chassis_evolution: true, evo_gen: 3,
+        evo_before_spr: "spr_ms_aegis_mk2_assault",
+        evo_after_spr: "spr_ms_aegis_mk3_heavy_refit",
+        sd_variant_spr: "spr_ms_aegis_mk3_heavy_refit",
+        sd_variant_label: "MK-III MODERNIZATION",
+        bonus_stat: "evasion", bonus_val: 0.12,
+        summary: "EVOLVES frames to Mk-III SD Generation (+12% Evasion & heavy refit frames).",
+        lore: "Mid-war panoramic cockpit and shoulder-vernier overhaul lifting legacy frames to space-superiority spec."
+    };
+
+    _db[$ "tech_evo_mk4_apex"] = {
+        id: "tech_evo_mk4_apex",
+        name: "Mk-IV Apex Frame",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 3, tier_name: "ERA 4 // CHASSIS EVO",
+        col: 3, row: 0,
+        turns: 3, cost_cr: 32000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
+        prereqs: ["tech_evo_mk3_modernization"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        is_chassis_evolution: true, evo_gen: 4,
+        evo_before_spr: "spr_ms_aegis_mk3_heavy_refit",
+        evo_after_spr: "spr_ms_aegis_mk4_sovereign",
+        sd_variant_spr: "spr_ms_aegis_mk4_sovereign",
+        sd_variant_label: "MK-IV APEX GENERATION",
+        bonus_stat: "ap_max", bonus_val: 1,
+        summary: "EVOLVES frames to Mk-IV Apex Generation (+1 Max AP & sovereign chassis).",
+        lore: "Movable-frame inner skeleton achieving ace-tier agility and heavy reactor integration."
+    };
+
+    _db[$ "tech_evo_era5_singularity"] = {
+        id: "tech_evo_era5_singularity",
+        name: "Era-5 Singularity Frame",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 4, tier_name: "ERA 5 // SINGULARITY",
+        col: 4, row: 0,
+        turns: 3, cost_cr: 48000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 2,
+        prereqs: ["tech_evo_mk4_apex"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        req_forge_tier: 4,
+        is_chassis_evolution: true, evo_gen: 5,
+        evo_before_spr: "spr_ms_aegis_mk4_sovereign",
+        evo_after_spr: "spr_ms_aegis_era5_singularity",
+        sd_variant_spr: "spr_ms_aegis_era5_singularity",
+        sd_variant_label: "ERA-5 SINGULARITY FRAME",
+        bonus_stat: "move_range", bonus_val: 1,
+        summary: "EVOLVES frames to Era-5 Forbidden Singularity (+1 Move, requires Forge Lv.4).",
+        lore: "Psycho-resonant gravity-drive monocoque transcending conventional Sol Alliance engineering."
+    };
+
     _db[$ "tech_sld_ballistic_buckler"] = {
         id: "tech_sld_ballistic_buckler",
         name: "Reinforced Titanium Buckler",
-        category: "SHIELDS",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
-        col: 0, row: 0,
+        category: "SHIELDS", ui_tab: "CHASSIS",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 3,
         turns: 2, cost_cr: 2500, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_bastion",
+        sd_variant_label: "BASTION SHIELD FRAME",
         bonus_stat: "shield_armor", bonus_val: 25,
         summary: "+25 Armor to Shield Arm; -15% kinetic projectile damage taken.",
         lore: "Curved laminated titanium-carbide shield designed to deflect incoming solid shot and artillery shrapnel."
@@ -391,43 +871,49 @@ function scr_research_get_tech_db() {
     _db[$ "tech_sld_anti_beam_coating"] = {
         id: "tech_sld_anti_beam_coating",
         name: "Ablative Anti-Beam Coating",
-        category: "SHIELDS",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 0,
-        turns: 3, cost_cr: 7000, alloy_id: "", alloy_amt: 0,
+        category: "SHIELDS", ui_tab: "CHASSIS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 3,
+        turns: 2, cost_cr: 7000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_sld_ballistic_buckler"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk2_riot_enforcer",
+        sd_variant_label: "MK-II RIOT BASTION",
         bonus_stat: "beam_resist", bonus_val: 0.30,
-        summary: "+30% Energy/Beam damage resistance; initial beam hits vaporize coating instead of penetrating hull.",
+        summary: "+30% Energy/Beam damage resistance; initial beam hits boil off coating.",
         lore: "Micro-ceramic spray treatment applied over armored surfaces that diffuses and boils away incoming particle energy."
     };
 
     _db[$ "tech_sld_composite_reactive"] = {
         id: "tech_sld_composite_reactive",
         name: "Explosive Reactive Shield",
-        category: "SHIELDS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 0,
-        turns: 4, cost_cr: 15000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
+        category: "SHIELDS", ui_tab: "CHASSIS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 3,
+        turns: 2, cost_cr: 15000, alloy_id: "alloy_titanium_carbide", alloy_amt: 2,
         prereqs: ["tech_sld_anti_beam_coating"],
         mutually_exclusive_with: ["tech_sld_i_field_emitter"],
         unlocked_parts: ["hd_damascus_04", "lg_titan_03"],
+        sd_variant_spr: "spr_ms_aegis_mk3_heavy_refit",
+        sd_variant_label: "MK-III HEAVY BASTION",
         bonus_stat: "missile_deflect", bonus_val: 0.40,
-        summary: "+45 Shield Arm Armor; reactive explosive tiles outward-detonate to neutralize missile warheads.",
+        summary: "+45 Shield Arm Armor; reactive wafers neutralize missile warheads.",
         lore: "Layered sandwich of tungsten-ceramic plates and explosive reactive wafers that detonate outward against shaped charges."
     };
 
     _db[$ "tech_sld_i_field_emitter"] = {
         id: "tech_sld_i_field_emitter",
         name: "Miniaturized I-Field Emitter",
-        category: "SHIELDS",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 1,
-        turns: 4, cost_cr: 18000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        category: "SHIELDS", ui_tab: "CHASSIS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 4,
+        turns: 2, cost_cr: 18000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
         prereqs: ["tech_sld_anti_beam_coating", "tech_rea_compact_fusion"],
         mutually_exclusive_with: ["tech_sld_composite_reactive"],
         unlocked_parts: ["hd_tachyon_05"],
+        sd_variant_spr: "spr_ms_aegis_mk3_tactical_ace",
+        sd_variant_label: "I-FIELD DEFLECTOR",
         bonus_stat: "i_field_beam", bonus_val: 0.50,
         summary: "50% Beam deflection field; curves high-energy particle beams away from torso.",
         lore: "Localized Minovsky particle field generator capable of curving particle beams harmlessly into surrounding space."
@@ -436,14 +922,16 @@ function scr_research_get_tech_db() {
     _db[$ "tech_sld_magnetic_barrier"] = {
         id: "tech_sld_magnetic_barrier",
         name: "Phase-Shift Magnetic Barrier",
-        category: "SHIELDS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 0,
-        turns: 5, cost_cr: 28000, alloy_id: "alloy_chronos_aegis", alloy_amt: 4,
+        category: "SHIELDS", ui_tab: "CHASSIS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 4,
+        turns: 3, cost_cr: 28000, alloy_id: "alloy_chronos_aegis", alloy_amt: 4,
         prereqs: ["tech_sld_anti_beam_coating"],
         prereqs_any: ["tech_sld_composite_reactive", "tech_sld_i_field_emitter"],
         mutually_exclusive_with: ["tech_sld_damascus_citadel"],
         unlocked_parts: ["lg_damascus_05"],
+        sd_variant_spr: "spr_ms_aegis_mk4_sovereign",
+        sd_variant_label: "MK-IV PHASE BARRIER",
         bonus_stat: "barrier_absorb", bonus_val: 0.40,
         summary: "Active energy forcefield that absorbs 40% of all incoming damage before armor rolls.",
         lore: "Projected superconducting magnetic forcefield creating a high-density plasma curtain in front of the battlegroup."
@@ -452,32 +940,36 @@ function scr_research_get_tech_db() {
     _db[$ "tech_sld_damascus_citadel"] = {
         id: "tech_sld_damascus_citadel",
         name: "Damascus Fortress Bulwark",
-        category: "SHIELDS",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 1,
-        turns: 5, cost_cr: 28000, alloy_id: "alloy_reactive_damascus", alloy_amt: 4,
+        category: "SHIELDS", ui_tab: "CHASSIS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 3,
+        turns: 3, cost_cr: 28000, alloy_id: "alloy_reactive_damascus", alloy_amt: 4,
         prereqs: ["tech_sld_anti_beam_coating"],
         prereqs_any: ["tech_sld_composite_reactive", "tech_sld_i_field_emitter"],
         mutually_exclusive_with: ["tech_sld_magnetic_barrier"],
         unlocked_parts: ["lg_damascus_05"],
+        sd_variant_spr: "spr_ms_aegis_juggernaut",
+        sd_variant_label: "JUGGERNAUT FORTRESS",
         bonus_stat: "shield_armor", bonus_val: 60,
         summary: "+60 Shield Armor and -35% incoming kinetic & explosive damage.",
         lore: "Layered Damascus-adamantine composite shield capable of surviving direct nuclear ordnance detonating against its face."
     };
 
     // ---------------------------------------------------------------------
-    // D. UPGRADES BRANCH (Mobility & Verniers)
+    // D. UPGRADES BRANCH (Mobility, Orbital, Stealth & Lab Speed)
     // ---------------------------------------------------------------------
     _db[$ "tech_upg_analog_hydraulics"] = {
         id: "tech_upg_analog_hydraulics",
         name: "Reinforced Hydraulic Actuators",
-        category: "UPGRADES",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
-        col: 0, row: 0,
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 1,
         turns: 2, cost_cr: 2000, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: ["hd_vanguard_01", "am_colossus_01", "lg_vanguard_01", "bp_heavy_01"],
+        sd_variant_spr: "spr_ms_aegis_striker",
+        sd_variant_label: "STRIKER ACTUATOR",
         bonus_stat: "move_range", bonus_val: 1,
         summary: "+1 Movement Range across all terrain; -10% mobility penalty on rough terrain.",
         lore: "High-pressure synthetic fluid lines and titanium-sealed cylinders replacing mechanical gear trains in limb joints."
@@ -485,29 +977,67 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_upg_vernier_gimbals"] = {
         id: "tech_upg_vernier_gimbals",
-        name: "Omni-Directional Vernier Thrusters",
-        category: "UPGRADES",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 0,
-        turns: 3, cost_cr: 6500, alloy_id: "", alloy_amt: 0,
+        name: "Omni-Directional Verniers",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 1,
+        turns: 2, cost_cr: 6500, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_upg_analog_hydraulics"],
         mutually_exclusive_with: [],
         unlocked_parts: ["hd_aether_02", "tr_phantom_03", "am_vernier_02", "lg_stratos_02", "bp_vernier_02"],
+        sd_variant_spr: "spr_ms_aegis_mk2_interceptor",
+        sd_variant_label: "MK-II INTERCEPTOR",
         bonus_stat: "evasion", bonus_val: 0.15,
         summary: "+15% Unit Evasion; +20% Thruster Dodge chance in combat cutscenes.",
         lore: "Cold-gas RCS thruster nozzles distributed across shoulders and legs for instantaneous lateral vectoring."
     };
 
-    _db[$ "tech_upg_multi_sensor_radome"] = {
-        id: "tech_upg_multi_sensor_radome",
-        name: "Multi-Spectrum Sensor Radome",
-        category: "UPGRADES",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 0,
-        turns: 4, cost_cr: 12500, alloy_id: "", alloy_amt: 0,
+    _db[$ "tech_mob_orbital_vernier"] = {
+        id: "tech_mob_orbital_vernier",
+        name: "Zero-G Orbital Mobility Kit",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 1,
+        turns: 2, cost_cr: 14000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_upg_vernier_gimbals"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_orbital",
+        sd_variant_label: "ORBITAL VERNIER SPEC",
+        bonus_stat: "move_range", bonus_val: 1,
+        summary: "+1 Movement Range & Zero-G Orbital thruster specialization.",
+        lore: "High-impulse vacuum propellant tanks enabling sustained six-axis orbital dogfighting."
+    };
+
+    _db[$ "tech_mob_recon_optics"] = {
+        id: "tech_mob_recon_optics",
+        name: "Long-Range Recon EW Array",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 2,
+        turns: 2, cost_cr: 8000, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_upg_vernier_gimbals"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_recon",
+        sd_variant_label: "RECON EW RADOME",
+        bonus_stat: "hit_accuracy", bonus_val: 0.12,
+        summary: "+12% Weapon Accuracy & Recon EW telemetry linkage.",
+        lore: "Folding radome visor and passive thermal sensors tuned for deep-space scouting."
+    };
+
+    _db[$ "tech_upg_multi_sensor_radome"] = {
+        id: "tech_upg_multi_sensor_radome",
+        name: "Multi-Spectrum Radome",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 2,
+        turns: 2, cost_cr: 12500, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_mob_recon_optics"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk4_spec_ops",
+        sd_variant_label: "STEALTH / SPEC-OPS EW",
         bonus_stat: "hit_accuracy", bonus_val: 0.20,
         summary: "+20% Weapon Hit Accuracy; +1 Tactical Detection range on the battlefield.",
         lore: "Phase-array microwave radar and quantum lidar housed in an aerodynamic disc radome, cutting through jamming."
@@ -515,29 +1045,33 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_upg_nanite_cooling"] = {
         id: "tech_upg_nanite_cooling",
-        name: "Nanite Thermal Coolant System",
-        category: "UPGRADES",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 0,
-        turns: 5, cost_cr: 22000, alloy_id: "alloy_chronos_aegis", alloy_amt: 2,
+        name: "Nanite Stealth Coolant",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 2,
+        turns: 3, cost_cr: 22000, alloy_id: "alloy_chronos_aegis", alloy_amt: 2,
         prereqs: ["tech_upg_multi_sensor_radome"],
         mutually_exclusive_with: ["tech_upg_overboost_rig"],
         unlocked_parts: ["am_aerogel_04", "lg_aerogel_04", "bp_aerogel_04"],
+        sd_variant_spr: "spr_ms_aegis_ghost",
+        sd_variant_label: "GHOST STEALTH SHROUD",
         bonus_stat: "heat_reduction", bonus_val: 0.30,
-        summary: "-30% Heat generated per weapon shot; mechs automatically vent 15 heat each combat turn.",
-        lore: "Micro-circulatory liquid metal cooling loop with self-repairing nanite suspensions that rapidly dissipate thermal buildup."
+        summary: "-30% Heat generated per shot; stealth-masked thermal signature.",
+        lore: "Micro-circulatory liquid metal cooling loop that suppresses infrared radar lock."
     };
 
     _db[$ "tech_upg_overboost_rig"] = {
         id: "tech_upg_overboost_rig",
-        name: "High-G Vector Overboost Rig",
-        category: "UPGRADES",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
+        name: "High-G Vector Overboost",
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
         col: 3, row: 1,
-        turns: 5, cost_cr: 22000, alloy_id: "alloy_chronos_aegis", alloy_amt: 2,
-        prereqs: ["tech_upg_multi_sensor_radome"],
+        turns: 3, cost_cr: 22000, alloy_id: "alloy_chronos_aegis", alloy_amt: 2,
+        prereqs: ["tech_mob_orbital_vernier"],
         mutually_exclusive_with: ["tech_upg_nanite_cooling"],
         unlocked_parts: ["am_aerogel_04", "lg_aerogel_04", "bp_aerogel_04"],
+        sd_variant_spr: "spr_ms_aegis_mk4_phantom_aero",
+        sd_variant_label: "MK-IV PHANTOM AERO",
         bonus_stat: "evasion", bonus_val: 0.25,
         summary: "+25% Evasion and +30 kph Overboost speed for high-G tactical dashes.",
         lore: "Liquid-fueled auxiliary thruster manifolds providing explosive burst acceleration to evade sniper fire."
@@ -545,47 +1079,53 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_upg_research_expansion_1"] = {
         id: "tech_upg_research_expansion_1",
-        name: "Advanced R&D Laboratory Wing",
-        category: "UPGRADES",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 1,
-        turns: 3, cost_cr: 10000, alloy_id: "", alloy_amt: 0,
+        name: "Automated CAD Cleanrooms",
+        category: "UPGRADES", ui_tab: "FABRICATION",
+        tier: 1, tier_name: "ERA 2 // LAB EFFICIENCY",
+        col: 1, row: 2,
+        turns: 2, cost_cr: 10000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_upg_analog_hydraulics"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
-        bonus_stat: "slot_expansion", bonus_val: 4,
-        summary: "Permanently expands PMC R&D capacity to 4 Concurrent Research Slots.",
+        sd_variant_spr: "spr_ms_aegis_mk2_officer",
+        sd_variant_label: "CAD FOUNDRY WING",
+        bonus_stat: "research_cost_disc", bonus_val: 0.20,
+        summary: "Permanently reduces all R&D project Credit costs by 20%.",
         lore: "Dedicated hangar retrofit housing precision diagnostic cleanrooms and automated CAD workstations."
     };
 
     _db[$ "tech_upg_research_expansion_2"] = {
         id: "tech_upg_research_expansion_2",
-        name: "Quantum Supercomputing Cluster",
-        category: "UPGRADES",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 1,
-        turns: 5, cost_cr: 25000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
+        name: "Quantum Simulation Cluster",
+        category: "UPGRADES", ui_tab: "FABRICATION",
+        tier: 2, tier_name: "ERA 3 // LAB EFFICIENCY",
+        col: 2, row: 2,
+        turns: 2, cost_cr: 22000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
         prereqs: ["tech_upg_research_expansion_1"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
-        bonus_stat: "slot_expansion", bonus_val: 5,
-        summary: "Permanently expands PMC R&D capacity to 5 Concurrent Research Slots.",
-        lore: "Cryogenically-cooled optical lattice supercomputer capable of simulating millions of alloy stress tests per second."
+        sd_variant_spr: "spr_ms_aegis_mk3_tactical_ace",
+        sd_variant_label: "QUANTUM R&D CLUSTER",
+        bonus_stat: "research_turn_red", bonus_val: 1,
+        summary: "Permanently cuts R&D Turn Duration by -1 Turn (min 1T).",
+        lore: "Cryogenically-cooled optical lattice supercomputer simulating millions of alloy stress tests per second."
     };
 
     // ---------------------------------------------------------------------
-    // E. INDUSTRY BRANCH (Mining Quality, Extraction & Crucible Alloys)
+    // E. INDUSTRY BRANCH (REACTORS & FORGE TAB)
     // ---------------------------------------------------------------------
     _db[$ "tech_ind_rotary_drills"] = {
         id: "tech_ind_rotary_drills",
         name: "Rotary Ore Drills",
-        category: "INDUSTRY",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
-        col: 0, row: 0,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 2,
         turns: 2, cost_cr: 2000, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_colossus_mk1_ripper_claw",
+        sd_variant_label: "MINING RIG EXTRACTION",
         bonus_stat: "mining_yield", bonus_val: 0.15,
         summary: "+15% Asteroid mining ore yield across all extraction runs.",
         lore: "Carbide-tipped orbital boring heads tuned for fractured asteroid belt silicates and tungsten veins."
@@ -594,13 +1134,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_laser_bore"] = {
         id: "tech_ind_laser_bore",
         name: "Laser Borehole Extractors",
-        category: "INDUSTRY",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 0,
-        turns: 3, cost_cr: 5500, alloy_id: "", alloy_amt: 0,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 2,
+        turns: 2, cost_cr: 5500, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_ind_rotary_drills"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_colossus_mk1_siege_cannon",
+        sd_variant_label: "LASER BORE RIG",
         bonus_stat: "mining_yield", bonus_val: 0.25,
         summary: "+25% Mining yield & improved rare Flux/Tritium vein detection.",
         lore: "Pulsed industrial cutting beams that vaporize worthless slag rock without shattering rare crystal seams."
@@ -609,13 +1151,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_deep_harvester"] = {
         id: "tech_ind_deep_harvester",
         name: "Deep-Core Strip Harvesters",
-        category: "INDUSTRY",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 0,
-        turns: 4, cost_cr: 12000, alloy_id: "alloy_vanguard_comp", alloy_amt: 1,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 2,
+        turns: 2, cost_cr: 12000, alloy_id: "alloy_vanguard_comp", alloy_amt: 1,
         prereqs: ["tech_ind_laser_bore"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_colossus_mk3_heavy_refit",
+        sd_variant_label: "HEAVY HARVESTER",
         bonus_stat: "mining_yield", bonus_val: 0.40,
         summary: "+40% Mining & Sector Extractor output per turn.",
         lore: "Autonomous heavy-treaded orbital rigs that crack asteroid cores cleanly for mass-production foundries."
@@ -624,13 +1168,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_mass_driver_silo"] = {
         id: "tech_ind_mass_driver_silo",
         name: "Zero-G Mass Driver Silos",
-        category: "INDUSTRY",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 0,
-        turns: 6, cost_cr: 24000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 3,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 2,
+        turns: 3, cost_cr: 24000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 3,
         prereqs: ["tech_ind_deep_harvester"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk4_hyper_siege",
+        sd_variant_label: "MASS DRIVER LOGISTICS",
         bonus_stat: "mining_yield", bonus_val: 0.60,
         summary: "+60% Sector ore logistics & deep-space extraction throughput.",
         lore: "Electromagnetic orbital catapults launching refined ore pods directly to the Hephaestus foundry."
@@ -639,13 +1185,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_slag_skimming"] = {
         id: "tech_ind_slag_skimming",
         name: "Open-Hearth Slag Skimming",
-        category: "INDUSTRY",
-        tier: 0, tier_name: "ERA 0 // CONVENTIONAL",
-        col: 0, row: 1,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 0, tier_name: "ERA 1 // FOUNDATION",
+        col: 0, row: 3,
         turns: 2, cost_cr: 2200, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_pmc_colossus_forge",
+        sd_variant_label: "CRUCIBLE REFINING",
         bonus_stat: "crucible_eff", bonus_val: 0.15,
         summary: "-15% Crucible raw material waste during alloy pours.",
         lore: "Centrifugal slag separation that recovers usable tungsten and flux from industrial meltdowns."
@@ -654,13 +1202,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_vacuum_sinter"] = {
         id: "tech_ind_vacuum_sinter",
         name: "Vacuum Induction Sintering",
-        category: "INDUSTRY",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 1,
-        turns: 3, cost_cr: 6500, alloy_id: "", alloy_amt: 0,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 3,
+        turns: 2, cost_cr: 6500, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_ind_slag_skimming"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_alloy_chobham_paladin",
+        sd_variant_label: "VACUUM SINTERED ALLOY",
         bonus_stat: "crucible_purity", bonus_val: 0.15,
         summary: "+15% Crucible alloy purity score (easier A/S-Grade ingots).",
         lore: "Zero-atmosphere induction coils eliminate micro-bubbles and oxygen embrittlement in composite ingots."
@@ -668,14 +1218,16 @@ function scr_research_get_tech_db() {
 
     _db[$ "tech_ind_ebeam_refining"] = {
         id: "tech_ind_ebeam_refining",
-        name: "Electron-Beam Zero-G Refining",
-        category: "INDUSTRY",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 1,
-        turns: 5, cost_cr: 15000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
+        name: "Electron-Beam Refining",
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 3,
+        turns: 2, cost_cr: 15000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
         prereqs: ["tech_ind_vacuum_sinter"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_alloy_hyperion_volt",
+        sd_variant_label: "E-BEAM SUPERALLOY",
         bonus_stat: "crucible_purity", bonus_val: 0.25,
         summary: "+25% Crucible purity & enhanced Overclock thermal stability.",
         lore: "Jovian-grade electron beams levitate molten alloys in zero-G for mirror-perfect crystal grain alignment."
@@ -684,13 +1236,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_nanite_crucible"] = {
         id: "tech_ind_nanite_crucible",
         name: "Catalytic Nanite Crucible",
-        category: "INDUSTRY",
-        tier: 3, tier_name: "ERA 3 // APEX PROTOTYPE",
-        col: 3, row: 1,
-        turns: 6, cost_cr: 28000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 2,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 3, tier_name: "ERA 4 // MK-IV APEX",
+        col: 3, row: 3,
+        turns: 3, cost_cr: 28000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 2,
         prereqs: ["tech_ind_ebeam_refining"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_alloy_tachyon_seraph",
+        sd_variant_label: "NANITE SUPERALLOY",
         bonus_stat: "crucible_market", bonus_val: 0.25,
         summary: "+25% Arms Market alloy value & -25% Crucible material cost.",
         lore: "Self-assembling metallic nanites weave crystalline lattices at the atomic level for peerless resale value."
@@ -699,13 +1253,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_multi_node_array"] = {
         id: "tech_ind_multi_node_array",
         name: "Multi-Node Extraction Array",
-        category: "INDUSTRY",
-        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
-        col: 1, row: 2,
-        turns: 3, cost_cr: 7500, alloy_id: "", alloy_amt: 0,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 1, tier_name: "ERA 2 // MK-II REFIT",
+        col: 1, row: 4,
+        turns: 2, cost_cr: 7500, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_ind_rotary_drills"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_orbital",
+        sd_variant_label: "SPHERE EXTRACTION",
         bonus_stat: "multi_node_extract", bonus_val: 1,
         summary: "Lifts the 3/day extraction cap so you can mine every node in Hephaestus's sphere daily.",
         lore: "Synchronized orbital shuttle winches and automated haul beacons clear every claim in a planetary sphere in one shift."
@@ -714,31 +1270,35 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ind_autonomous_drones"] = {
         id: "tech_ind_autonomous_drones",
         name: "Autonomous Drone Miners",
-        category: "INDUSTRY",
-        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
-        col: 2, row: 2,
-        turns: 4, cost_cr: 15000, alloy_id: "alloy_vanguard_comp", alloy_amt: 1,
+        category: "INDUSTRY", ui_tab: "REACTORS_FORGE",
+        tier: 2, tier_name: "ERA 3 // MK-III SPACE",
+        col: 2, row: 4,
+        turns: 2, cost_cr: 15000, alloy_id: "alloy_vanguard_comp", alloy_amt: 1,
         prereqs: ["tech_ind_multi_node_array"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_recon",
+        sd_variant_label: "REMOTE DRONE TUGS",
         bonus_stat: "autonomous_drone_miners", bonus_val: 1,
         summary: "Enables remote drone extraction from player-held nodes outside Hephaestus's sphere.",
         lore: "Self-navigating mining tugs haul sealed mineral canisters across interplanetary transfer lanes without flagship docking."
     };
 
     // ---------------------------------------------------------------------
-    // F. CARRIER / MOTHERSHIP IMPROVEMENTS (Under UPGRADES / SHIP & OPS)
+    // F. CARRIER / MOTHERSHIP IMPROVEMENTS
     // ---------------------------------------------------------------------
     _db[$ "tech_ship_drop_catapults"] = {
         id: "tech_ship_drop_catapults",
         name: "Reinforced Drop-Bay Catapults",
-        category: "UPGRADES",
-        tier: 1, tier_name: "ERA 1 // MOTHERSHIP OPS",
-        col: 1, row: 3,
-        turns: 3, cost_cr: 7000, alloy_id: "", alloy_amt: 0,
+        category: "UPGRADES", ui_tab: "CHASSIS",
+        tier: 1, tier_name: "ERA 2 // MOTHERSHIP OPS",
+        col: 1, row: 4,
+        turns: 2, cost_cr: 7000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_upg_analog_hydraulics"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_commander",
+        sd_variant_label: "CATAPULT LAUNCH OPS",
         bonus_stat: "ship_repair_disc", bonus_val: 0.20,
         summary: "-20% Hangar hull repair Credit cost across the entire PMC fleet.",
         lore: "Automated magnetic gantry rails and rapid-weld maintenance arms inside the Hephaestus drop bays."
@@ -747,13 +1307,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ship_cryo_medbay"] = {
         id: "tech_ship_cryo_medbay",
         name: "Orbital Cryo-Berths & Medbay",
-        category: "UPGRADES",
-        tier: 2, tier_name: "ERA 2 // MOTHERSHIP OPS",
-        col: 2, row: 3,
-        turns: 4, cost_cr: 14000, alloy_id: "", alloy_amt: 0,
+        category: "UPGRADES", ui_tab: "REACTORS_FORGE",
+        tier: 2, tier_name: "ERA 3 // MOTHERSHIP OPS",
+        col: 2, row: 1,
+        turns: 2, cost_cr: 14000, alloy_id: "", alloy_amt: 0,
         prereqs: ["tech_ship_drop_catapults"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk2_officer",
+        sd_variant_label: "CRYO MEDBAY SUITE",
         bonus_stat: "ship_medbay", bonus_val: 15,
         summary: "+15 Extra pilot fatigue recovery per turn for resting pilots.",
         lore: "Hyperbaric trauma pods and zero-G sleep berths that keep mercenary aces sharp between sorties."
@@ -762,13 +1324,15 @@ function scr_research_get_tech_db() {
     _db[$ "tech_ship_aegis_pd"] = {
         id: "tech_ship_aegis_pd",
         name: "Carrier Aegis Point-Defense",
-        category: "UPGRADES",
-        tier: 3, tier_name: "ERA 3 // MOTHERSHIP OPS",
-        col: 3, row: 3,
-        turns: 5, cost_cr: 24000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        category: "UPGRADES", ui_tab: "REACTORS_FORGE",
+        tier: 3, tier_name: "ERA 4 // MOTHERSHIP OPS",
+        col: 3, row: 4,
+        turns: 3, cost_cr: 24000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
         prereqs: ["tech_ship_cryo_medbay"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_bastion",
+        sd_variant_label: "CARRIER CIWS GUARD",
         bonus_stat: "ship_ambush_def", bonus_val: 0.15,
         summary: "-15% Nemesis drop-pod ambush risk on contested frontline sorties.",
         lore: "Hull-mounted 40mm flak CIWS turrets and early-warning orbital radar shielding the mothership."
@@ -780,13 +1344,15 @@ function scr_research_get_tech_db() {
     _db[$ "fab_bay_expansion_1"] = {
         id: "fab_bay_expansion_1",
         name: "Expanded Gantry Cradles",
-        category: "FABRICATION",
+        category: "FABRICATION", ui_tab: "FABRICATION",
         tier: 1, tier_name: "ERA 1 // FOUNDRY OPS",
         col: 0, row: 0,
-        turns: 3, cost_cr: 12000, alloy_id: "", alloy_amt: 0,
+        turns: 2, cost_cr: 12000, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_pmc_aegis_visor",
+        sd_variant_label: "BAY 2 GANTRY LINE",
         bonus_stat: "fab_bays_bonus", bonus_val: 1,
         summary: "+1 USN-X Hephaestus Fabrication Bay slot for concurrent faction contracts.",
         lore: "Clears derelict slag bulkheads along Bay 2 to install an independent mobile suit gantry line."
@@ -795,13 +1361,15 @@ function scr_research_get_tech_db() {
     _db[$ "fab_bay_expansion_2"] = {
         id: "fab_bay_expansion_2",
         name: "Parallel Assembly Deck",
-        category: "FABRICATION",
+        category: "FABRICATION", ui_tab: "FABRICATION",
         tier: 2, tier_name: "ERA 2 // MASS FOUNDRY",
         col: 1, row: 0,
-        turns: 4, cost_cr: 24000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
+        turns: 2, cost_cr: 24000, alloy_id: "alloy_vanguard_comp", alloy_amt: 2,
         prereqs: ["fab_bay_expansion_1"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk2_assault",
+        sd_variant_label: "PARALLEL GANTRY",
         bonus_stat: "fab_bays_bonus", bonus_val: 1,
         summary: "+1 additional Fabrication Bay slot on USN-X Hephaestus.",
         lore: "Twin-rail keel conveyors allow simultaneous multi-faction mass production without bay contention."
@@ -809,14 +1377,16 @@ function scr_research_get_tech_db() {
 
     _db[$ "fab_automated_jigs"] = {
         id: "fab_automated_jigs",
-        name: "Automated Nanite Assembly Jigs",
-        category: "FABRICATION",
+        name: "Automated Nanite Jigs",
+        category: "FABRICATION", ui_tab: "FABRICATION",
         tier: 3, tier_name: "ERA 3 // AUTOMATION",
         col: 2, row: 0,
-        turns: 5, cost_cr: 36000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
+        turns: 2, cost_cr: 36000, alloy_id: "alloy_adamantine_carbide", alloy_amt: 2,
         prereqs: ["fab_bay_expansion_2"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk3_heavy_refit",
+        sd_variant_label: "AUTOMATED SERVO JIGS",
         bonus_stat: "fab_batch_rate_bonus", bonus_val: 1,
         summary: "+1 unit/turn delivery throughput on active Fabrication Bay production contracts.",
         lore: "Self-aligning servo jigs halve frame assembly turnaround across every active Hephaestus bay."
@@ -825,13 +1395,15 @@ function scr_research_get_tech_db() {
     _db[$ "fab_precision_tolerances"] = {
         id: "fab_precision_tolerances",
         name: "Micro-Tolerance Frame Milling",
-        category: "FABRICATION",
+        category: "FABRICATION", ui_tab: "FABRICATION",
         tier: 1, tier_name: "ERA 1 // PRECISION QA",
         col: 0, row: 1,
-        turns: 3, cost_cr: 14000, alloy_id: "", alloy_amt: 0,
+        turns: 2, cost_cr: 14000, alloy_id: "", alloy_amt: 0,
         prereqs: [],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk2_officer",
+        sd_variant_label: "PRECISION QA MILL",
         bonus_stat: "fab_quality_bonus", bonus_val: 1,
         summary: "Raises minimum fabricated quality floor (+1 tier) and +8% contract delivery bonus.",
         lore: "Laser-guided CNC calibration trims micro-fractures out of load-bearing torso actuators."
@@ -839,17 +1411,116 @@ function scr_research_get_tech_db() {
 
     _db[$ "fab_masterwork_calibration"] = {
         id: "fab_masterwork_calibration",
-        name: "Zero-G Masterwork Calibration",
-        category: "FABRICATION",
+        name: "Zero-G Masterwork QA",
+        category: "FABRICATION", ui_tab: "FABRICATION",
         tier: 2, tier_name: "ERA 2 // MASTERWORK",
         col: 1, row: 1,
-        turns: 5, cost_cr: 30000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
+        turns: 2, cost_cr: 30000, alloy_id: "alloy_hyperion_matrix", alloy_amt: 2,
         prereqs: ["fab_precision_tolerances"],
         mutually_exclusive_with: [],
         unlocked_parts: [],
+        sd_variant_spr: "spr_ms_aegis_mk3_tactical_ace",
+        sd_variant_label: "ZERO-G MASTERWORK",
         bonus_stat: "fab_quality_bonus", bonus_val: 1,
         summary: "+1 additional Quality Floor tier (lifts fabricated baseline toward A/S Grade).",
         lore: "Zero-gravity interferometry certifies every production frame to prototype ace tolerances."
+    };
+
+    // ---------------------------------------------------------------------
+    // H. ERA-5 SINGULARITY BRANCH (Player-Only Forbidden Future, Forge Lv.4+)
+    // ---------------------------------------------------------------------
+    _db[$ "tech_era5_forbidden_gateway"] = {
+        id: "tech_era5_forbidden_gateway",
+        name: "Forbidden Singularity Protocol",
+        category: "SINGULARITY", ui_tab: "ERA5_SINGULARITY",
+        tier: 4, tier_name: "ERA 4->5 // FORGE LV.4 GATE",
+        col: 3, row: 1,
+        turns: 3, cost_cr: 42000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 2,
+        prereqs: [],
+        prereqs_any: ["tech_evo_mk4_apex", "tech_rea_antimatter_pinch", "tech_rea_tachyon_cyclotron"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        req_forge_tier: 4,
+        sd_variant_spr: "spr_ms_aegis_era5_singularity",
+        sd_variant_label: "SINGULARITY ACCESS",
+        bonus_stat: "beam_dmg", bonus_val: 0.25,
+        summary: "Unlocks Era-5 Forbidden Future R&D (+25% Energy DMG, requires Forge Lv.4 + Era-4 Core/Frame).",
+        lore: "Unseals classified Hephaestus pre-war singularity schematics hidden beneath Bay 0."
+    };
+
+    _db[$ "tech_era5_singularity_funnels"] = {
+        id: "tech_era5_singularity_funnels",
+        name: "Singularity Funnel Array",
+        category: "SINGULARITY", ui_tab: "ERA5_SINGULARITY",
+        tier: 4, tier_name: "ERA 5 // FORBIDDEN FUTURE",
+        col: 4, row: 0,
+        turns: 3, cost_cr: 55000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 2,
+        prereqs: ["tech_era5_forbidden_gateway"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_singularity_funnels"],
+        req_forge_tier: 4,
+        sd_variant_spr: "spr_ms_aegis_era5_singularity",
+        sd_variant_label: "ERA-5 FUNNEL ARRAY",
+        bonus_stat: "beam_dmg", bonus_val: 0.35,
+        summary: "Unlocks Singularity Funnel Array remote bit pods (+35% Beam DMG).",
+        lore: "Psycho-linked remote plasma bits orbiting the chassis to crossfire targets from all angles."
+    };
+
+    _db[$ "tech_era5_nova_obliterator"] = {
+        id: "tech_era5_nova_obliterator",
+        name: "Nova Particle Obliterator",
+        category: "SINGULARITY", ui_tab: "ERA5_SINGULARITY",
+        tier: 4, tier_name: "ERA 5 // FORBIDDEN FUTURE",
+        col: 4, row: 1,
+        turns: 4, cost_cr: 65000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 3,
+        prereqs: ["tech_era5_forbidden_gateway"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        unlocked_weapons: ["wp_nova_obliterator"],
+        req_forge_tier: 4,
+        sd_variant_spr: "spr_ms_aegis_era5_nova_obliterator",
+        sd_variant_label: "ERA-5 NOVA OBLITERATOR",
+        bonus_stat: "anti_ship_dmg", bonus_val: 0.50,
+        summary: "Unlocks Nova Particle Obliterator super-weapon (+50% Boss/Capital DMG).",
+        lore: "Over-channeled twin-core particle cannon capable of punching holes through orbital citadels."
+    };
+
+    _db[$ "tech_era5_tachyon_wings"] = {
+        id: "tech_era5_tachyon_wings",
+        name: "Tachyon Phase-Wings",
+        category: "SINGULARITY", ui_tab: "ERA5_SINGULARITY",
+        tier: 4, tier_name: "ERA 5 // FORBIDDEN FUTURE",
+        col: 4, row: 2,
+        turns: 3, cost_cr: 52000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 2,
+        prereqs: ["tech_era5_forbidden_gateway"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        req_forge_tier: 4,
+        sd_variant_spr: "spr_ms_aegis_era5_tachyon_mirage",
+        sd_variant_label: "ERA-5 TACHYON MIRAGE",
+        bonus_stat: "evasion", bonus_val: 0.20,
+        summary: "+20% Evasion & tachyon afterimage phase propulsion.",
+        lore: "Swept light-wing binders projecting ghostly phase-shifted vernier trails across the battlefield."
+    };
+
+    _db[$ "tech_era5_hephaestus_prime"] = {
+        id: "tech_era5_hephaestus_prime",
+        name: "Hephaestus Prime Gravity Drive",
+        category: "SINGULARITY", ui_tab: "ERA5_SINGULARITY",
+        tier: 4, tier_name: "ERA 5 // FORBIDDEN FUTURE",
+        col: 4, row: 3,
+        turns: 4, cost_cr: 75000, alloy_id: "alloy_tachyon_superalloy", alloy_amt: 3,
+        prereqs: ["tech_era5_forbidden_gateway"],
+        prereqs_any: ["tech_era5_singularity_funnels", "tech_era5_tachyon_wings"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        req_forge_tier: 4,
+        sd_variant_spr: "spr_ms_aegis_era5_hephaestus_prime",
+        sd_variant_label: "ERA-5 HEPHAESTUS PRIME",
+        bonus_stat: "ap_max", bonus_val: 2,
+        summary: "+2 Max AP across the fleet; final forbidden Hephaestus singularity core.",
+        lore: "The flagship's namesake zero-point gravity drive miniaturized into a combat mobile suit frame."
     };
 
     return _db;
@@ -897,6 +1568,12 @@ function scr_research_can_research(_tech_id) {
     var _db = scr_research_get_tech_db();
     if (!variable_struct_exists(_db, _tech_id)) return false;
     var _tech = _db[$ _tech_id];
+
+    // Forge Tier Gate (e.g., Era-5 Singularity requires Forge Lv.4+)
+    var _req_ft = variable_struct_get(_tech, "req_forge_tier") ?? 0;
+    if (_req_ft > 0 && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_forge_upgrade_tier")) {
+        if (obj_GameManager.get_forge_upgrade_tier() < _req_ft) return false;
+    }
 
     // Check mutually exclusive rival techs
     if (variable_struct_exists(_tech, "mutually_exclusive_with") && is_array(_tech.mutually_exclusive_with)) {
@@ -951,6 +1628,41 @@ function scr_research_get_bonus(_bonus_stat) {
     return _tot;
 }
 
+/// @function scr_research_resolve_node_sprite(_tech_or_spr_name, _lineage_idx)
+/// @description Resolves lineage-appropriate SD variant sprite index with safe Aegis/base fallback.
+function scr_research_resolve_node_sprite(_tech_or_spr_name, _lineage_idx = 0) {
+    var _spr_s = "";
+    if (is_struct(_tech_or_spr_name)) {
+        _spr_s = string(variable_struct_get(_tech_or_spr_name, "sd_variant_spr") ?? "");
+    } else if (is_string(_tech_or_spr_name)) {
+        _spr_s = _tech_or_spr_name;
+    }
+    var _lin = clamp(_lineage_idx, 0, 2);
+    var _lin_slugs = ["aegis", "colossus", "stratos"];
+    var _lin_bases = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, spr_ms_pmc_stratos_vector];
+    var _slug = _lin_slugs[_lin];
+
+    if (_spr_s != "") {
+        // 1. Try player's chosen lineage variant first (colossus / stratos / aegis)
+        if (_lin != 0 && string_pos("spr_ms_aegis_", _spr_s) == 1) {
+            var _lin_cand_s = string_replace(_spr_s, "spr_ms_aegis_", "spr_ms_" + _slug + "_");
+            var _lin_cand_i = asset_get_index(_lin_cand_s);
+            if (_lin_cand_i != -1 && sprite_exists(_lin_cand_i)) return _lin_cand_i;
+            if (_lin == 1 && string_pos("era5", _spr_s) > 0 && sprite_exists(spr_ms_colossus_era5_titan_singularity)) {
+                return spr_ms_colossus_era5_titan_singularity;
+            }
+        } else if (_lin == 0 && string_pos("spr_ms_colossus_", _spr_s) == 1) {
+            var _ae_cand_s = string_replace(_spr_s, "spr_ms_colossus_", "spr_ms_aegis_");
+            var _ae_cand_i = asset_get_index(_ae_cand_s);
+            if (_ae_cand_i != -1 && sprite_exists(_ae_cand_i)) return _ae_cand_i;
+        }
+        // 2. Try exact sprite name (including Aegis/Colossus/Alloy SD fallbacks)
+        var _idx = asset_get_index(_spr_s);
+        if (_idx != -1 && sprite_exists(_idx)) return _idx;
+    }
+    return _lin_bases[_lin];
+}
+
 /// @function scr_research_award_salvage_intel(_target, _discount)
 function scr_research_award_salvage_intel(_target, _discount) {
     var _sys = scr_research_get_system();
@@ -993,19 +1705,31 @@ function scr_research_start(_tech_id, _slot_idx) {
         return false;
     }
 
+    // Single active research slot enforcement (docs/84)
+    for (var _as = 0; _as < array_length(_sys.slots); _as++) {
+        if (_sys.slots[_as].status == "RESEARCHING") {
+            scr_audio_play_ui("cancel");
+            if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("RESEARCH SLOT BUSY: Complete or cancel current project first!", c_orange);
+            return false;
+        }
+    }
+
     if (!scr_research_can_research(_tech_id)) {
         scr_audio_play_ui("cancel");
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("CANNOT RESEARCH: Prerequisites not met or doctrine abandoned!", c_orange);
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("CANNOT RESEARCH: Prerequisites or Forge Lv.4 gate not met!", c_orange);
         return false;
     }
 
     var _db = scr_research_get_tech_db();
     var _tech = _db[$ _tech_id];
 
+    var _cost_disc = clamp(scr_research_get_bonus("research_cost_disc"), 0.0, 0.40);
+    var _eff_cost = floor(_tech.cost_cr * (1.0 - _cost_disc));
+
     // Check Credits
-    if (obj_GameManager.funds < _tech.cost_cr) {
+    if (obj_GameManager.funds < _eff_cost) {
         scr_audio_play_ui("cancel");
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS: Requires " + string(_tech.cost_cr) + " Cr!", c_red);
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS: Requires " + string(_eff_cost) + " Cr!", c_red);
         return false;
     }
 
@@ -1026,9 +1750,9 @@ function scr_research_start(_tech_id, _slot_idx) {
     }
 
     // Deduct Funds
-    obj_GameManager.funds -= _tech.cost_cr;
+    obj_GameManager.funds -= _eff_cost;
 
-    // Check for active Eureka Boost (50% turn reduction)
+    // Check for active Eureka Boost (50% turn reduction) + Quantum Simulation Cluster (-1T)
     var _boost = 0.0;
     if (variable_struct_exists(_sys, "eureka_boosts") && !is_undefined(_sys.eureka_boosts)) {
         if (variable_struct_exists(_sys.eureka_boosts, _tech_id)) {
@@ -1039,7 +1763,8 @@ function scr_research_start(_tech_id, _slot_idx) {
             variable_struct_remove(_sys.eureka_boosts, _tech.category);
         }
     }
-    var _final_turns = max(1, ceil(_tech.turns * (1.0 - _boost)));
+    var _turn_red = floor(scr_research_get_bonus("research_turn_red"));
+    var _final_turns = max(1, ceil(_tech.turns * (1.0 - _boost)) - _turn_red);
 
     // Assign to slot
     var _slot = _sys.slots[_slot_idx];
@@ -1062,8 +1787,8 @@ function scr_research_start(_tech_id, _slot_idx) {
     }
 
     scr_audio_play_ui("confirm");
-    var _msg = "[R&D COMMENCED] Slot #" + string(_slot_idx + 1) + ": " + _tech.name;
-    if (_boost > 0) _msg += " (* EUREKA -50% DURATION)";
+    var _msg = "[R&D COMMENCED] " + _tech.name + " (" + string(_final_turns) + "T)";
+    if (_boost > 0) _msg += " (* EUREKA -50%)";
     if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_msg, c_lime);
     return true;
 }
@@ -1125,140 +1850,140 @@ function scr_research_advance_turn() {
                 _slot.progress_turns = 0;
                 _slot.total_turns = 0;
 
-                // Handle Research Slot expansions immediately
                 if (_t.bonus_stat == "slot_expansion") {
-                    var _new_max = floor(_t.bonus_val);
-                    while (array_length(_sys.slots) < _new_max) {
-                        array_push(_sys.slots, {
-                            id: array_length(_sys.slots),
-                            status: "EMPTY", tech_id: "",
-                            progress_turns: 0, total_turns: 0,
-                            alloy_id: "", alloy_cost: 0
-                        });
-                    }
-                    _sys.max_slots = _new_max;
-                    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* [EXPANSION] " + string(_new_max) + "th Research Slot Activated!", c_yellow);
+                    if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* [R&D SPEEDUP] Lab efficiency upgraded!", c_yellow);
                 }
 
                 // Audio & Notification
                 scr_audio_play_sfx(snd_discovery_fanfare, 1.0, 0.0);
-                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* [TECH RESEARCHED] " + _t.name + " (" + _t.category + ") UNLOCKED!", c_lime);
+                if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("* [TECH RESEARCHED] " + _t.name + " UNLOCKED!", c_lime);
                 if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "last_turn_events")) {
                     array_push(obj_GameManager.last_turn_events, "* [R&D MILESTONE] Completed breakthrough: " + _t.name + " (" + _t.summary + ")");
                 }
             }
         }
     }
+    if (array_length(_sys.slots) > 1) {
+        var _any_rem = false;
+        for (var _rs = 1; _rs < array_length(_sys.slots); _rs++) {
+            if (_sys.slots[_rs].status == "RESEARCHING") { _any_rem = true; break; }
+        }
+        if (!_any_rem) {
+            _sys.slots = [_sys.slots[0]];
+            _sys.max_slots = 1;
+        }
+    }
 }
 
 // =========================================================================
-// 5. HEARTS OF IRON IV STYLE RESEARCH TREE UI RENDERING
+// 5. ERA-COLUMN SD VARIANT TECH TREE UI RENDERING (docs/84)
 // =========================================================================
 function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _click) {
     var _sys = scr_research_get_system();
     if (is_undefined(_sys)) return;
     var _db = scr_research_get_tech_db();
 
+    var _cur_lin = 0;
+    if (instance_exists(obj_HQTerminal) && variable_instance_exists(obj_HQTerminal, "assembly_frame_idx")) {
+        _cur_lin = clamp(obj_HQTerminal.assembly_frame_idx, 0, 2);
+    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "foundry_lineage")) {
+        _cur_lin = clamp(obj_GameManager.foundry_lineage, 0, 2);
+    }
+    var _forge_lv = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_forge_upgrade_tier"))
+        ? obj_GameManager.get_forge_upgrade_tier() : 1;
+
     // ---------------------------------------------------------------------
-    // A. TOP HOI4 RESEARCH SLOTS HEADER (x: _pan_x + 16, y: _pan_y + 44)
+    // A. SINGLE ACTIVE RESEARCH PROJECT HEADER (1/1 SLOT - Tight Specialization)
     // ---------------------------------------------------------------------
     var _slot_bar_x = _pan_x + 16;
     var _slot_bar_y = _pan_y + 42;
     var _slot_bar_w = _pan_w - 32;
-    var _slot_bar_h = 72;
+    var _slot_bar_h = 56;
 
     draw_set_color(make_color_rgb(18, 26, 38));
     draw_rectangle(_slot_bar_x, _slot_bar_y, _slot_bar_x + _slot_bar_w, _slot_bar_y + _slot_bar_h, false);
     draw_set_color(make_color_rgb(45, 65, 90));
     draw_rectangle(_slot_bar_x, _slot_bar_y, _slot_bar_x + _slot_bar_w, _slot_bar_y + _slot_bar_h, true);
 
-    // Slots Title Tag
+    var _active_slot = _sys.slots[0];
+    var _is_busy = (_active_slot.status == "RESEARCHING" && _active_slot.tech_id != "");
+    var _evo_gen_now = (scr_research_is_unlocked("tech_evo_era5_singularity") || scr_research_is_unlocked("tech_era5_forbidden_gateway")) ? "ERA-5"
+        : (scr_research_is_unlocked("tech_evo_mk4_apex") ? "MK-IV"
+        : (scr_research_is_unlocked("tech_evo_mk3_modernization") ? "MK-III"
+        : (scr_research_is_unlocked("tech_evo_mk2_refit") ? "MK-II" : "MK-I")));
+
     draw_set_color(make_color_rgb(255, 215, 60));
-    draw_text(_slot_bar_x + 12, _slot_bar_y + 6, "HOI4 RESEARCH SLOTS // CONCURRENT PROJECTS [" + string(array_length(_sys.slots)) + " ACTIVE CAPACITIES]");
+    draw_text_transformed(_slot_bar_x + 12, _slot_bar_y + 5, "HOI4 RESEARCH SLOTS // ACTIVE PROJECT [1/1]  |  CHASSIS GEN: " + _evo_gen_now + "  |  FORGE LV." + string(_forge_lv), 0.78, 0.78, 0);
 
-    // Render Each Research Slot
-    var _num_slots = array_length(_sys.slots);
-    var _slot_card_w = floor((_slot_bar_w - 24 - (_num_slots - 1) * 8) / _num_slots);
-    var _slot_card_h = 42;
-    var _slot_card_y = _slot_bar_y + 24;
+    var _sl_x = _slot_bar_x + 12;
+    var _sl_y = _slot_bar_y + 24;
+    var _sl_w = _slot_bar_w - 24;
+    var _sl_h = 26;
 
-    for (var s = 0; s < _num_slots; s++) {
-        var _sl = _sys.slots[s];
-        var _sl_x = _slot_bar_x + 12 + s * (_slot_card_w + 8);
-        var _sl_hov = (_mx >= _sl_x && _mx <= _sl_x + _slot_card_w && _my >= _slot_card_y && _my <= _slot_card_y + _slot_card_h);
+    if (_is_busy && variable_struct_exists(_db, _active_slot.tech_id)) {
+        var _tech_item = _db[$ _active_slot.tech_id];
+        var _pct = clamp(_active_slot.progress_turns / max(1, _active_slot.total_turns), 0, 1);
 
-        if (_sl.status == "RESEARCHING" && _sl.tech_id != "") {
-            var _tech_item = _db[$ _sl.tech_id];
-            var _pct = clamp(_sl.progress_turns / max(1, _sl.total_turns), 0, 1);
+        draw_set_color(make_color_rgb(24, 34, 50));
+        draw_rectangle(_sl_x, _sl_y, _sl_x + _sl_w, _sl_y + _sl_h, false);
+        draw_set_color(make_color_rgb(255, 185, 55));
+        draw_rectangle(_sl_x, _sl_y, _sl_x + _sl_w, _sl_y + _sl_h, true);
 
-            // Active Card Background
-            draw_set_color(make_color_rgb(24, 34, 50));
-            draw_rectangle(_sl_x, _slot_card_y, _sl_x + _slot_card_w, _slot_card_y + _slot_card_h, false);
-            draw_set_color(make_color_rgb(255, 180, 50));
-            draw_rectangle(_sl_x, _slot_card_y, _sl_x + _slot_card_w, _slot_card_y + _slot_card_h, true);
+        draw_set_color(c_white);
+        var _act_lbl = "RESEARCHING: " + _tech_item.name + " [" + _tech_item.tier_name + "]";
+        var _act_sc = clamp(520 / max(1, string_width(_act_lbl)), 0.72, 0.78);
+        draw_text_transformed(_sl_x + 8, _sl_y + 5, _act_lbl, _act_sc, _act_sc, 0);
 
-            // Tech Name & Category
-            draw_set_color(c_white);
-            draw_text_transformed(_sl_x + 6, _slot_card_y + 4, "[" + string(s + 1) + "] " + string_copy(_tech_item.name, 1, 16), 0.72, 0.72, 0);
+        var _bar_x = _sl_x + 540;
+        var _bar_w = _sl_w - 690;
+        var _bar_y = _sl_y + 6;
+        var _bar_h = 14;
+        draw_set_color(make_color_rgb(10, 16, 24));
+        draw_rectangle(_bar_x, _bar_y, _bar_x + _bar_w, _bar_y + _bar_h, false);
+        draw_set_color(make_color_rgb(60, 220, 100));
+        draw_rectangle(_bar_x, _bar_y, _bar_x + floor(_bar_w * _pct), _bar_y + _bar_h, false);
+        draw_set_color(make_color_rgb(45, 75, 100));
+        draw_rectangle(_bar_x, _bar_y, _bar_x + _bar_w, _bar_y + _bar_h, true);
 
-            // Progress Bar
-            var _bar_x = _sl_x + 6;
-            var _bar_y = _slot_card_y + 22;
-            var _bar_w = _slot_card_w - 48;
-            var _bar_h = 10;
-            draw_set_color(make_color_rgb(10, 16, 24));
-            draw_rectangle(_bar_x, _bar_y, _bar_x + _bar_w, _bar_y + _bar_h, false);
-            draw_set_color(make_color_rgb(60, 220, 100));
-            draw_rectangle(_bar_x, _bar_y, _bar_x + floor(_bar_w * _pct), _bar_y + _bar_h, false);
-            draw_set_color(make_color_rgb(45, 75, 100));
-            draw_rectangle(_bar_x, _bar_y, _bar_x + _bar_w, _bar_y + _bar_h, true);
+        var _turns_left = max(1, _active_slot.total_turns - _active_slot.progress_turns);
+        draw_set_color(make_color_rgb(220, 240, 255));
+        draw_text_transformed(_bar_x + _bar_w + 10, _sl_y + 5, string(_turns_left) + "T LEFT", 0.74, 0.74, 0);
 
-            // ETA Text
-            draw_set_color(make_color_rgb(200, 220, 240));
-            var _turns_left = max(1, _sl.total_turns - _sl.progress_turns);
-            draw_text_transformed(_bar_x + _bar_w + 6, _bar_y - 2, string(_turns_left) + "T", 0.65, 0.65, 0);
-
-            // Cancel Button [X]
-            var _cx = _sl_x + _slot_card_w - 20;
-            var _cy = _slot_card_y + 4;
-            var _chov = (_mx >= _cx && _mx <= _cx + 16 && _my >= _cy && _my <= _cy + 16);
-            if (_chov && _click) {
-                scr_research_cancel(s);
-            }
-            draw_set_color(_chov ? make_color_rgb(255, 60, 60) : make_color_rgb(180, 50, 50));
-            draw_rectangle(_cx, _cy, _cx + 16, _cy + 16, false);
-            draw_set_color(c_white);
-            draw_text_transformed(_cx + 4, _cy + 1, "X", 0.7, 0.7, 0);
-
-        } else {
-            // Empty Slot
-            var _pulse = 0.5 + 0.5 * sin(current_time * 0.008 + s);
-            var _border_col = merge_color(make_color_rgb(45, 65, 90), make_color_rgb(64, 224, 255), _pulse);
-
-            draw_set_color(make_color_rgb(14, 20, 30));
-            draw_rectangle(_sl_x, _slot_card_y, _sl_x + _slot_card_w, _slot_card_y + _slot_card_h, false);
-            draw_set_color(_sl_hov ? make_color_rgb(64, 224, 255) : _border_col);
-            draw_rectangle(_sl_x, _slot_card_y, _sl_x + _slot_card_w, _slot_card_y + _slot_card_h, true);
-
-            draw_set_color(_sl_hov ? c_white : make_color_rgb(100, 140, 180));
-            draw_text_transformed(_sl_x + 8, _slot_card_y + 12, "[+] SLOT #" + string(s + 1) + ": ASSIGN PROJECT", 0.72, 0.72, 0);
+        var _cx = _sl_x + _sl_w - 74;
+        var _cy = _sl_y + 3;
+        var _chov = (_mx >= _cx && _mx <= _cx + 68 && _my >= _cy && _my <= _cy + 20);
+        if (_chov && _click) {
+            scr_research_cancel(0);
         }
+        draw_set_color(_chov ? make_color_rgb(240, 65, 65) : make_color_rgb(165, 45, 45));
+        draw_rectangle(_cx, _cy, _cx + 68, _cy + 20, false);
+        draw_set_color(c_white);
+        draw_text_transformed(_cx + 8, _cy + 3, "CANCEL", 0.72, 0.72, 0);
+    } else {
+        var _pulse = 0.5 + 0.5 * sin(current_time * 0.008);
+        draw_set_color(make_color_rgb(14, 20, 30));
+        draw_rectangle(_sl_x, _sl_y, _sl_x + _sl_w, _sl_y + _sl_h, false);
+        draw_set_color(merge_color(make_color_rgb(45, 65, 90), make_color_rgb(64, 224, 255), _pulse));
+        draw_rectangle(_sl_x, _sl_y, _sl_x + _sl_w, _sl_y + _sl_h, true);
+        draw_set_color(make_color_rgb(130, 205, 245));
+        draw_text_transformed(_sl_x + 10, _sl_y + 5, "[+] SLOT IDLE -- Click any available Era node below to begin 2-3 Turn R&D specialization!", 0.75, 0.75, 0);
     }
 
     // ---------------------------------------------------------------------
-    // B. HOI4 BRANCH SELECTOR TABS (x: _pan_x + 16, y: _pan_y + 118)
+    // B. 6 CLEAN CATEGORY TABS (docs/84)
     // ---------------------------------------------------------------------
-    var _cat_names = ["WEAPONS", "REACTORS", "SHIELDS", "INDUSTRY", "UPGRADES", "FABRICATION"];
+    var _cat_names = ["ARMAMENTS", "ORDNANCE", "CHASSIS", "REACTORS_FORGE", "FABRICATION", "ERA5_SINGULARITY"];
     var _cat_labels = [
-        "[WEAPONS] ARMS",
-        "[REACTORS] CORES",
-        "[SHIELDS] ARMOR",
-        "[INDUSTRY] ALLOYS",
-        "[SHIP & OPS] FLEET",
-        "[FABRICATION] BAYS"
+        "ARMAMENTS & MELEE",
+        "HEAVY & ORDNANCE",
+        "CHASSIS & MOBILITY",
+        "REACTORS & FORGE",
+        "FABRICATION",
+        "ERA-5 SINGULARITY"
     ];
     var _tab_w = floor((_slot_bar_w - 40) / 6);
     var _tab_y = _slot_bar_y + _slot_bar_h + 6;
+    _sys.active_category = scr_research_normalize_ui_tab(_sys.active_category);
 
     for (var c = 0; c < 6; c++) {
         var _tx = _slot_bar_x + c * (_tab_w + 8);
@@ -1270,80 +1995,126 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
             scr_audio_play_ui("tab");
         }
 
-        draw_set_color(_is_cat ? make_color_rgb(34, 48, 70) : (_thov ? make_color_rgb(22, 32, 48) : make_color_rgb(14, 20, 30)));
+        var _is_e5_tab = (_cat_names[c] == "ERA5_SINGULARITY");
+        draw_set_color(_is_cat ? (_is_e5_tab ? make_color_rgb(65, 28, 78) : make_color_rgb(34, 48, 70)) : (_thov ? make_color_rgb(22, 32, 48) : make_color_rgb(14, 20, 30)));
         draw_rectangle(_tx, _tab_y, _tx + _tab_w, _tab_y + 28, false);
-        draw_set_color(_is_cat ? make_color_rgb(255, 215, 60) : make_color_rgb(45, 65, 90));
+        draw_set_color(_is_cat ? (_is_e5_tab ? make_color_rgb(215, 115, 255) : make_color_rgb(255, 215, 60)) : make_color_rgb(45, 65, 90));
         draw_rectangle(_tx, _tab_y, _tx + _tab_w, _tab_y + 28, true);
-        draw_set_color(_is_cat ? c_white : make_color_rgb(150, 180, 210));
-        draw_text_transformed(_tx + 6, _tab_y + 7, _cat_labels[c], 0.72, 0.72, 0);
+        draw_set_color(_is_cat ? c_white : (_is_e5_tab ? make_color_rgb(200, 150, 240) : make_color_rgb(150, 180, 210)));
+        var _tl_sc = clamp((_tab_w - 12) / max(1, string_width(_cat_labels[c])), 0.72, 0.76);
+        draw_text_transformed(_tx + 6, _tab_y + 7, _cat_labels[c], _tl_sc, _tl_sc, 0);
     }
 
     // ---------------------------------------------------------------------
-    // C. HOI4 TECH TREE CANVAS & 4 TIER ERA COLUMNS
+    // C. ERA 1-5 COLUMN TECH TREE CANVAS (950px) & RIGHT DOSSIER (340px)
     // ---------------------------------------------------------------------
     var _canvas_x = _slot_bar_x;
     var _canvas_y = _tab_y + 34;
-    var _canvas_w = _slot_bar_w - 330; // Reserve 330px on right for Detail Dossier
-    var _canvas_h = _pan_h - (_canvas_y - _pan_y) - 16;
+    var _dos_w = 340;
+    var _canvas_w = _slot_bar_w - _dos_w - 12;
+    var _canvas_h = _pan_h - (_canvas_y - _pan_y) - 12;
 
     draw_set_color(make_color_rgb(12, 16, 24));
     draw_rectangle(_canvas_x, _canvas_y, _canvas_x + _canvas_w, _canvas_y + _canvas_h, false);
     draw_set_color(make_color_rgb(35, 50, 70));
     draw_rectangle(_canvas_x, _canvas_y, _canvas_x + _canvas_w, _canvas_y + _canvas_h, true);
 
-    // 4 Tier Column Headers (Eras)
-    var _col_w = floor(_canvas_w / 4);
+    var _col_w = floor(_canvas_w / 5);
     var _tier_titles = [
-        "TIER 0: PRE-MS (Y2085)",
-        "TIER 1: EARLY MS (Y2092)",
-        "TIER 2: SPACE (Y2098)",
-        "TIER 3: APEX (Y2105)"
+        "ERA 1: FOUNDATION",
+        "ERA 2: MK-II REFIT",
+        "ERA 3: MK-III SPACE",
+        "ERA 4: MK-IV APEX",
+        "ERA 5: SINGULARITY"
     ];
 
-    for (var col = 0; col < 4; col++) {
+    for (var col = 0; col < 5; col++) {
         var _cx = _canvas_x + col * _col_w;
-        // Vertical grid line
-        draw_set_color(make_color_rgb(25, 36, 50));
-        draw_line(_cx + _col_w, _canvas_y, _cx + _col_w, _canvas_y + _canvas_h);
-
-        // Header Pill
-        draw_set_color(make_color_rgb(20, 28, 42));
+        if (col < 4) {
+            draw_set_color(make_color_rgb(25, 36, 50));
+            draw_line(_cx + _col_w, _canvas_y, _cx + _col_w, _canvas_y + _canvas_h);
+        }
+        draw_set_color((col == 4) ? make_color_rgb(34, 18, 44) : make_color_rgb(20, 28, 42));
         draw_rectangle(_cx + 2, _canvas_y + 2, _cx + _col_w - 2, _canvas_y + 24, false);
-        draw_set_color(make_color_rgb(100, 130, 160));
-        draw_text_transformed(_cx + 8, _canvas_y + 6, _tier_titles[col], 0.65, 0.65, 0);
+        draw_set_color((col == 4) ? make_color_rgb(210, 145, 255) : make_color_rgb(125, 160, 195));
+        var _tt_sc = clamp((_col_w - 10) / max(1, string_width(_tier_titles[col])), 0.72, 0.74);
+        draw_text_transformed(_cx + 6, _canvas_y + 5, _tier_titles[col], _tt_sc, _tt_sc, 0);
     }
 
-    // Filter Techs for current category
+    // Filter Techs for current UI tab
     var _cat_techs = [];
     var _db_keys = variable_struct_get_names(_db);
     for (var k = 0; k < array_length(_db_keys); k++) {
         var _t_item = _db[$ _db_keys[k]];
-        if (_t_item.category == _sys.active_category) {
+        var _t_tab = variable_struct_get(_t_item, "ui_tab") ?? scr_research_normalize_ui_tab(_t_item.category);
+        if (_t_tab == _sys.active_category) {
             array_push(_cat_techs, _t_item);
         }
     }
 
-    // --- Draw Prerequisite Connecting Lines (Behind Cards) ---
+    // Era-5 Singularity Gate Info Panel in Col 0..2 when on ERA5_SINGULARITY tab
+    if (_sys.active_category == "ERA5_SINGULARITY") {
+        var _g_x = _canvas_x + 12;
+        var _g_y = _canvas_y + 38;
+        var _g_w = _col_w * 3 - 24;
+        var _g_h = 156;
+        draw_set_color(make_color_rgb(22, 14, 32));
+        draw_rectangle(_g_x, _g_y, _g_x + _g_w, _g_y + _g_h, false);
+        draw_set_color(make_color_rgb(185, 105, 245));
+        draw_rectangle(_g_x, _g_y, _g_x + _g_w, _g_y + _g_h, true);
+        draw_set_color(make_color_rgb(235, 180, 255));
+        draw_text_transformed(_g_x + 12, _g_y + 10, "PLAYER-ONLY FORBIDDEN SINGULARITY TREE", 0.80, 0.80, 0);
+        draw_set_color(_forge_lv >= 4 ? make_color_rgb(80, 240, 140) : make_color_rgb(255, 120, 95));
+        draw_text_transformed(_g_x + 12, _g_y + 36, (_forge_lv >= 4 ? "[OK] FORGE HARDWARE LV." + string(_forge_lv) + " VERIFIED" : "[LOCKED] REQUIRES FORGE LV.4+ (CURRENT: LV." + string(_forge_lv) + ")"), 0.74, 0.74, 0);
+        var _era4_ok = scr_research_is_unlocked("tech_evo_mk4_apex") || scr_research_is_unlocked("tech_rea_antimatter_pinch") || scr_research_is_unlocked("tech_rea_tachyon_cyclotron");
+        draw_set_color(_era4_ok ? make_color_rgb(80, 240, 140) : make_color_rgb(255, 175, 85));
+        draw_text_transformed(_g_x + 12, _g_y + 58, (_era4_ok ? "[OK] ERA-4 CORE / APEX FRAME COMPLETE" : "[REQ] RESEARCH MK-IV APEX OR ERA-4 REACTOR"), 0.74, 0.74, 0);
+        draw_set_color(make_color_rgb(190, 210, 235));
+        draw_text_ext_transformed(_g_x + 12, _g_y + 86, "Unseals Hephaestus Bay 0 forbidden tech: Singularity Funnels, Nova Particle Obliterator, Tachyon Wings & Gravity Drive.", 18, floor((_g_w - 24) / 0.72), 0.72, 0.72, 0);
+    }
+
+    var _row_h = 92;
+    var _card_w = _col_w - 16;
+    var _card_h = 82;
+
+    // --- Draw Stepped Orthogonal Dependency Lines (Behind Cards) ---
     for (var i = 0; i < array_length(_cat_techs); i++) {
         var _t = _cat_techs[i];
-        var _t_card_x = _canvas_x + _t.col * _col_w + 10;
-        var _t_card_y = _canvas_y + 30 + _t.row * 80;
+        var _t_card_x = _canvas_x + _t.col * _col_w + 8;
+        var _t_card_y = _canvas_y + 30 + _t.row * _row_h;
 
-        for (var p = 0; p < array_length(_t.prereqs); p++) {
-            var _pre_id = _t.prereqs[p];
+        var _all_pre = [];
+        if (variable_struct_exists(_t, "prereqs") && is_array(_t.prereqs)) {
+            for (var p = 0; p < array_length(_t.prereqs); p++) array_push(_all_pre, _t.prereqs[p]);
+        }
+        if (variable_struct_exists(_t, "prereqs_any") && is_array(_t.prereqs_any)) {
+            for (var pa = 0; pa < array_length(_t.prereqs_any); pa++) array_push(_all_pre, _t.prereqs_any[pa]);
+        }
+
+        for (var p = 0; p < array_length(_all_pre); p++) {
+            var _pre_id = _all_pre[p];
             if (variable_struct_exists(_db, _pre_id)) {
                 var _pre_t = _db[$ _pre_id];
-                if (_pre_t.category == _sys.active_category) {
-                    var _pre_card_x = _canvas_x + _pre_t.col * _col_w + 10;
-                    var _pre_card_y = _canvas_y + 30 + _pre_t.row * 80;
-                    var _x1 = _pre_card_x + (_col_w - 20);
-                    var _y1 = _pre_card_y + 34;
+                var _pre_tab = variable_struct_get(_pre_t, "ui_tab") ?? scr_research_normalize_ui_tab(_pre_t.category);
+                if (_pre_tab == _sys.active_category) {
+                    var _pre_card_x = _canvas_x + _pre_t.col * _col_w + 8;
+                    var _pre_card_y = _canvas_y + 30 + _pre_t.row * _row_h;
+                    var _x1 = _pre_card_x + _card_w;
+                    var _y1 = _pre_card_y + floor(_card_h * 0.5);
                     var _x2 = _t_card_x;
-                    var _y2 = _t_card_y + 34;
+                    var _y2 = _t_card_y + floor(_card_h * 0.5);
+                    var _mid_x = floor((_x1 + _x2) * 0.5);
 
-                    var _line_col = scr_research_is_unlocked(_t.id) ? make_color_rgb(60, 220, 100) : (scr_research_is_unlocked(_pre_id) ? make_color_rgb(64, 224, 255) : make_color_rgb(45, 55, 70));
+                    var _line_col = make_color_rgb(65, 82, 105);
+                    if (scr_research_is_unlocked(_t.id)) {
+                        _line_col = make_color_rgb(60, 220, 100);
+                    } else if (scr_research_is_in_progress(_t.id) != -1 || scr_research_can_research(_t.id)) {
+                        _line_col = make_color_rgb(255, 190, 55);
+                    }
                     draw_set_color(_line_col);
-                    draw_line_width(_x1, _y1, _x2, _y2, 2.0);
+                    draw_line_width(_x1, _y1, _mid_x, _y1, 2.0);
+                    draw_line_width(_mid_x, _y1, _mid_x, _y2, 2.0);
+                    draw_line_width(_mid_x, _y2, _x2, _y2, 2.0);
                     draw_circle(_x2, _y2, 3, false);
                 }
             }
@@ -1351,19 +2122,17 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
     }
 
     // --- Draw Technology Cards ---
-    var _card_w = _col_w - 20;
-    var _card_h = 68;
-
     for (var i = 0; i < array_length(_cat_techs); i++) {
         var _t = _cat_techs[i];
-        var _tx = _canvas_x + _t.col * _col_w + 10;
-        var _ty = _canvas_y + 30 + _t.row * 80;
+        var _tx = _canvas_x + _t.col * _col_w + 8;
+        var _ty = _canvas_y + 30 + _t.row * _row_h;
 
         var _is_unlocked = scr_research_is_unlocked(_t.id);
         var _is_abandoned = scr_research_is_abandoned(_t.id);
         var _in_prog_slot = scr_research_is_in_progress(_t.id);
         var _can_res = scr_research_can_research(_t.id);
         var _is_sel = (_sys.selected_tech_id == _t.id);
+        var _is_evo = (variable_struct_get(_t, "is_chassis_evolution") == true);
         var _card_hov = (_mx >= _tx && _mx <= _tx + _card_w && _my >= _ty && _my <= _ty + _card_h);
 
         if (_card_hov && _click) {
@@ -1371,79 +2140,86 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
             scr_audio_play_ui("click");
         }
 
-        // Color coding for Card Borders & Fills
         var _fill = make_color_rgb(18, 24, 34);
-        var _border = make_color_rgb(40, 55, 75);
+        var _border = make_color_rgb(45, 62, 85);
         var _status_text = "LOCKED";
-        var _status_col = make_color_rgb(120, 140, 160);
+        var _status_col = make_color_rgb(130, 150, 175);
 
         if (_is_unlocked) {
-            _fill = make_color_rgb(20, 36, 28);
+            _fill = make_color_rgb(18, 38, 28);
             _border = make_color_rgb(60, 220, 100);
-            _status_text = "RESEARCHED [OK]";
-            _status_col = make_color_rgb(60, 240, 100);
+            _status_text = "UNLOCKED";
+            _status_col = make_color_rgb(70, 240, 115);
         } else if (_is_abandoned) {
             _fill = make_color_rgb(32, 14, 18);
-            _border = make_color_rgb(140, 40, 50);
-            _status_text = "DOCTRINE ABANDONED";
-            _status_col = make_color_rgb(255, 70, 70);
+            _border = make_color_rgb(150, 45, 55);
+            _status_text = "FORK LOCKED";
+            _status_col = make_color_rgb(255, 85, 85);
         } else if (_in_prog_slot != -1) {
             var _pulse = 0.5 + 0.5 * sin(current_time * 0.01);
-            _fill = make_color_rgb(34, 30, 20);
+            _fill = make_color_rgb(36, 30, 18);
             _border = merge_color(make_color_rgb(255, 140, 40), make_color_rgb(255, 220, 60), _pulse);
-            _status_text = "IN PROGRESS [" + string(_sys.slots[_in_prog_slot].progress_turns) + "/" + string(_sys.slots[_in_prog_slot].total_turns) + "T]";
+            _status_text = "ACTIVE " + string(_sys.slots[_in_prog_slot].progress_turns) + "/" + string(_sys.slots[_in_prog_slot].total_turns) + "T";
             _status_col = make_color_rgb(255, 215, 60);
         } else if (_can_res) {
-            _fill = _card_hov ? make_color_rgb(24, 36, 52) : make_color_rgb(18, 26, 38);
-            _border = _card_hov ? make_color_rgb(64, 224, 255) : make_color_rgb(70, 130, 180);
-            _status_text = "AVAILABLE (" + string(_t.turns) + "T)";
-            _status_col = make_color_rgb(64, 224, 255);
+            _fill = _card_hov ? make_color_rgb(24, 40, 60) : make_color_rgb(18, 28, 42);
+            _border = _card_hov ? make_color_rgb(64, 224, 255) : (_is_evo ? make_color_rgb(255, 200, 75) : make_color_rgb(75, 145, 200));
+            _status_text = "READY (" + string(_t.turns) + "T)";
+            _status_col = make_color_rgb(80, 230, 255);
         }
 
         if (_is_sel) {
             _border = c_white;
         }
 
-        // Card Panel Body
         draw_set_color(_fill);
         draw_rectangle(_tx, _ty, _tx + _card_w, _ty + _card_h, false);
         draw_set_color(_border);
         draw_rectangle(_tx, _ty, _tx + _card_w, _ty + _card_h, true);
-
-        // HOI4 Tech Icon Badge (34x34 on left of card)
-        scr_draw_hoi4_tech_icon(_tx + 6, _ty + 8, 34, _t, _border);
-
-        // Tech Title
-        draw_set_color(c_white);
-        draw_text_transformed(_tx + 46, _ty + 6, string_copy(_t.name, 1, 16), 0.72, 0.72, 0);
-
-        // Status Ribbon
-        draw_set_color(_status_col);
-        draw_text_transformed(_tx + 46, _ty + 22, _status_text, 0.62, 0.62, 0);
-
-        // Cost & Turns Chip (with FORK badge if divergent)
-        draw_set_color(make_color_rgb(180, 200, 225));
-        var _cost_str = string(_t.cost_cr) + " Cr";
-        if (_t.alloy_amt > 0) _cost_str += " + " + string(_t.alloy_amt) + "x";
-        draw_text_transformed(_tx + 46, _ty + 38, _cost_str, 0.58, 0.58, 0);
-
-        // Mutually exclusive FORK tag
-        if (variable_struct_exists(_t, "mutually_exclusive_with") && is_array(_t.mutually_exclusive_with) && array_length(_t.mutually_exclusive_with) > 0) {
-            draw_set_color(make_color_rgb(255, 140, 50));
-            draw_text_transformed(_tx + _card_w - 44, _ty + 38, "[FORK]", 0.58, 0.58, 0);
+        if (_is_sel || _is_evo) {
+            draw_rectangle(_tx + 1, _ty + 1, _tx + _card_w - 1, _ty + _card_h - 1, true);
         }
 
-        // Summary Snippet
-        draw_set_color(make_color_rgb(140, 165, 190));
-        draw_text_transformed(_tx + 8, _ty + 54, string_copy(_t.summary, 1, 30) + "...", 0.55, 0.55, 0);
+        scr_draw_hoi4_tech_icon(_tx + 5, _ty + 6, 28, _t, _border);
+
+        draw_set_color(c_white);
+        var _nm_s = _t.name;
+        if (string_length(_nm_s) > 15) _nm_s = string_copy(_nm_s, 1, 14) + ".";
+        var _nm_sc = clamp(130 / max(1, string_width(_nm_s)), 0.72, 0.74);
+        draw_text_transformed(_tx + 38, _ty + 5, _nm_s, _nm_sc, _nm_sc, 0);
+
+        draw_set_color(_status_col);
+        draw_text_transformed(_tx + 38, _ty + 22, _status_text, 0.72, 0.72, 0);
+
+        draw_set_color(make_color_rgb(185, 208, 235));
+        var _cost_k = (_t.cost_cr >= 1000) ? (string(floor(_t.cost_cr / 1000)) + "k") : string(_t.cost_cr);
+        var _cost_str = _cost_k + " Cr";
+        if (_t.alloy_amt > 0) _cost_str += "+" + string(_t.alloy_amt) + "Al";
+        draw_text_transformed(_tx + 6, _ty + 42, _cost_str, 0.72, 0.72, 0);
+
+        if (_is_evo) {
+            draw_set_color(make_color_rgb(255, 215, 75));
+            draw_text_transformed(_tx + _card_w - 42, _ty + 42, "[EVO]", 0.72, 0.72, 0);
+        } else if (variable_struct_exists(_t, "mutually_exclusive_with") && is_array(_t.mutually_exclusive_with) && array_length(_t.mutually_exclusive_with) > 0) {
+            draw_set_color(make_color_rgb(255, 140, 50));
+            draw_text_transformed(_tx + _card_w - 48, _ty + 42, "[FORK]", 0.72, 0.72, 0);
+        } else if ((variable_struct_get(_t, "req_forge_tier") ?? 0) > 0) {
+            draw_set_color(make_color_rgb(210, 140, 255));
+            draw_text_transformed(_tx + _card_w - 42, _ty + 42, "[LV4]", 0.72, 0.72, 0);
+        }
+
+        draw_set_color(make_color_rgb(150, 175, 200));
+        var _sd_tag = string(variable_struct_get(_t, "sd_variant_label") ?? _t.summary);
+        if (string_length(_sd_tag) > 20) _sd_tag = string_copy(_sd_tag, 1, 19) + ".";
+        var _sd_sc = clamp((_card_w - 12) / max(1, string_width(_sd_tag)), 0.72, 0.72);
+        draw_text_transformed(_tx + 6, _ty + 60, _sd_tag, _sd_sc, _sd_sc, 0);
     }
 
     // ---------------------------------------------------------------------
-    // D. HOI4 TECH DETAIL & DOSSIER PANEL (Right 320px)
+    // D. RIGHT-HAND ENGINEERING DOSSIER WITH LIVE SD SPRITE & EVO PREVIEW
     // ---------------------------------------------------------------------
     var _dos_x = _canvas_x + _canvas_w + 12;
     var _dos_y = _canvas_y;
-    var _dos_w = 308;
     var _dos_h = _canvas_h;
 
     draw_set_color(make_color_rgb(16, 22, 32));
@@ -1454,95 +2230,125 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
     if (variable_struct_exists(_db, _sys.selected_tech_id)) {
         var _st = _db[$ _sys.selected_tech_id];
 
-        // Header Title
         draw_set_color(make_color_rgb(255, 215, 60));
-        draw_text(_dos_x + 12, _dos_y + 12, "TECH BLUEPRINT DOSSIER");
+        draw_text_transformed(_dos_x + 12, _dos_y + 8, "TECH BLUEPRINT DOSSIER", 0.76, 0.76, 0);
         draw_set_color(c_white);
-        draw_text_transformed(_dos_x + 12, _dos_y + 32, _st.name, 0.95, 0.95, 0);
+        var _stn_sc = clamp((_dos_w - 24) / max(1, string_width(_st.name)), 0.72, 0.90);
+        draw_text_transformed(_dos_x + 12, _dos_y + 24, _st.name, _stn_sc, _stn_sc, 0);
 
-        draw_set_color(make_color_rgb(120, 160, 200));
-        draw_text_transformed(_dos_x + 12, _dos_y + 54, _st.tier_name + " // " + _st.category, 0.68, 0.68, 0);
+        draw_set_color(make_color_rgb(120, 170, 215));
+        var _sub_t = _st.tier_name + " // " + _st.category;
+        var _sub_sc = clamp((_dos_w - 24) / max(1, string_width(_sub_t)), 0.72, 0.74);
+        draw_text_transformed(_dos_x + 12, _dos_y + 42, _sub_t, _sub_sc, _sub_sc, 0);
 
-        // Mechanical Stat Bonus Box
-        var _box_y = _dos_y + 70;
-        draw_set_color(make_color_rgb(24, 34, 48));
-        draw_rectangle(_dos_x + 10, _box_y, _dos_x + _dos_w - 10, _box_y + 48, false);
-        draw_set_color(make_color_rgb(60, 220, 100));
-        draw_rectangle(_dos_x + 10, _box_y, _dos_x + _dos_w - 10, _box_y + 48, true);
+        // Live SD Variant / Before->After Evolution Preview Box
+        var _prev_x = _dos_x + 12;
+        var _prev_y = _dos_y + 60;
+        var _prev_w = _dos_w - 24;
+        var _prev_h = 124;
+        draw_set_color(make_color_rgb(8, 12, 20));
+        draw_rectangle(_prev_x, _prev_y, _prev_x + _prev_w, _prev_y + _prev_h, false);
+        draw_set_color(make_color_rgb(40, 75, 115));
+        draw_rectangle(_prev_x, _prev_y, _prev_x + _prev_w, _prev_y + _prev_h, true);
 
-        draw_set_color(make_color_rgb(60, 240, 120));
-        draw_text_transformed(_dos_x + 18, _box_y + 6, "FLEET COMBAT EFFECT:", 0.68, 0.68, 0);
-        draw_set_color(c_white);
-        draw_text_ext_transformed(_dos_x + 18, _box_y + 20, _st.summary, 14, 270, 0.65, 0.65, 0);
-
-        // Unlocked Modular Blueprints Box
-        var _bp_y = _box_y + 54;
-        draw_set_color(make_color_rgb(20, 30, 44));
-        draw_rectangle(_dos_x + 10, _bp_y, _dos_x + _dos_w - 10, _bp_y + 38, false);
-        draw_set_color(make_color_rgb(64, 224, 255));
-        draw_rectangle(_dos_x + 10, _bp_y, _dos_x + _dos_w - 10, _bp_y + 38, true);
-
-        draw_set_color(make_color_rgb(64, 224, 255));
-        draw_text_transformed(_dos_x + 18, _bp_y + 5, "LICENSED MODULAR BLUEPRINTS:", 0.65, 0.65, 0);
-        draw_set_color(make_color_rgb(220, 240, 255));
-        var _bp_text = "None (Fleet Doctrine Multiplier)";
-        if (variable_struct_exists(_st, "unlocked_parts") && is_array(_st.unlocked_parts) && array_length(_st.unlocked_parts) > 0) {
-            _bp_text = "";
-            for (var u = 0; u < array_length(_st.unlocked_parts); u++) {
-                if (u > 0) _bp_text += ", ";
-                _bp_text += _st.unlocked_parts[u];
+        var _st_is_evo = (variable_struct_get(_st, "is_chassis_evolution") == true);
+        if (_st_is_evo) {
+            var _bef_spr = scr_research_resolve_node_sprite(variable_struct_get(_st, "evo_before_spr") ?? "spr_ms_pmc_aegis_visor", _cur_lin);
+            var _aft_spr = scr_research_resolve_node_sprite(variable_struct_get(_st, "evo_after_spr") ?? "spr_ms_aegis_mk2_assault", _cur_lin);
+            draw_set_color(make_color_rgb(255, 215, 75));
+            draw_text_transformed(_prev_x + 8, _prev_y + 4, "CHASSIS EVOLUTION PREVIEW (BEFORE -> AFTER)", 0.72, 0.72, 0);
+            if (sprite_exists(_bef_spr)) {
+                draw_sprite_ext(_bef_spr, 0, _prev_x + 74, _prev_y + 114, 0.68, 0.68, 0, c_white, 1.0);
+            }
+            draw_set_color(make_color_rgb(80, 230, 255));
+            draw_text_transformed(_prev_x + floor(_prev_w * 0.5) - 14, _prev_y + 58, ">>", 0.95, 0.95, 0);
+            if (sprite_exists(_aft_spr)) {
+                draw_sprite_ext(_aft_spr, 0, _prev_x + _prev_w - 74, _prev_y + 114, 0.68, 0.68, 0, c_white, 1.0);
+            }
+        } else {
+            var _sd_spr = scr_research_resolve_node_sprite(_st, _cur_lin);
+            var _sd_lbl = string(variable_struct_get(_st, "sd_variant_label") ?? "SD VARIANT PREVIEW");
+            draw_set_color(make_color_rgb(95, 220, 255));
+            var _sdl_sc = clamp((_prev_w - 16) / max(1, string_width(_sd_lbl)), 0.72, 0.74);
+            draw_text_transformed(_prev_x + 8, _prev_y + 4, _sd_lbl, _sdl_sc, _sdl_sc, 0);
+            if (sprite_exists(_sd_spr)) {
+                draw_sprite_ext(_sd_spr, 0, _prev_x + floor(_prev_w * 0.5), _prev_y + 116, 0.74, 0.74, 0, c_white, 1.0);
             }
         }
-        draw_text_transformed(_dos_x + 18, _bp_y + 20, string_copy(_bp_text, 1, 38), 0.62, 0.62, 0);
 
-        // Doctrinal Divergence Warning
-        var _div_y = _bp_y + 44;
+        // Effect & Unlocked Weapons/Parts Box
+        var _box_y = _prev_y + _prev_h + 6;
+        draw_set_color(make_color_rgb(20, 30, 44));
+        draw_rectangle(_dos_x + 12, _box_y, _dos_x + _dos_w - 12, _box_y + 68, false);
+        draw_set_color(make_color_rgb(60, 220, 100));
+        draw_rectangle(_dos_x + 12, _box_y, _dos_x + _dos_w - 12, _box_y + 68, true);
+        draw_set_color(make_color_rgb(70, 240, 125));
+        draw_text_transformed(_dos_x + 18, _box_y + 4, "EFFECT & UNLOCKS:", 0.72, 0.72, 0);
+        draw_set_color(c_white);
+        draw_text_ext_transformed(_dos_x + 18, _box_y + 20, _st.summary, 18, floor((_dos_w - 40) / 0.72), 0.72, 0.72, 0);
+
+        // Lore / Fork / Forge Gate / Prerequisites
+        var _info_y = _box_y + 74;
+        var _req_ft = variable_struct_get(_st, "req_forge_tier") ?? 0;
+        if (_req_ft > 0) {
+            draw_set_color(_forge_lv >= _req_ft ? make_color_rgb(80, 240, 130) : make_color_rgb(255, 105, 90));
+            draw_text_transformed(_dos_x + 12, _info_y, (_forge_lv >= _req_ft ? "[OK] Forge Lv." : "[GATE] Needs Forge Lv.") + string(_req_ft) + "+", 0.72, 0.72, 0);
+            _info_y += 18;
+        }
         if (variable_struct_exists(_st, "mutually_exclusive_with") && is_array(_st.mutually_exclusive_with) && array_length(_st.mutually_exclusive_with) > 0) {
             var _rival_id = _st.mutually_exclusive_with[0];
             var _rival_name = variable_struct_exists(_db, _rival_id) ? _db[$ _rival_id].name : _rival_id;
-            draw_set_color(make_color_rgb(255, 140, 40));
-            draw_text_ext_transformed(_dos_x + 12, _div_y, "[!] DOCTRINE FORK: Locks out " + _rival_name + " permanently!", 14, 280, 0.62, 0.62, 0);
-            _div_y += 24;
+            draw_set_color(make_color_rgb(255, 150, 50));
+            draw_text_ext_transformed(_dos_x + 12, _info_y, "[!] FORK: Locks out " + _rival_name, 16, floor((_dos_w - 24) / 0.72), 0.72, 0.72, 0);
+            _info_y += 28;
         }
 
-        // Historical Lore
         draw_set_color(make_color_rgb(160, 185, 215));
-        draw_text_transformed(_dos_x + 12, _div_y, "HISTORICAL DEVELOPMENT:", 0.65, 0.65, 0);
-        draw_set_color(make_color_rgb(200, 215, 230));
-        draw_text_ext_transformed(_dos_x + 12, _div_y + 16, _st.lore, 15, 280, 0.62, 0.62, 0);
-
-        // Prerequisites Checklist
-        var _prq_y = _div_y + 88;
-        draw_set_color(make_color_rgb(160, 185, 215));
-        draw_text_transformed(_dos_x + 12, _prq_y, "PREREQUISITES CHECKLIST:", 0.65, 0.65, 0);
-        if (array_length(_st.prereqs) == 0) {
+        draw_text_transformed(_dos_x + 12, _info_y, "PREREQUISITES:", 0.72, 0.72, 0);
+        _info_y += 16;
+        if (array_length(_st.prereqs) == 0 && (!variable_struct_exists(_st, "prereqs_any") || array_length(_st.prereqs_any) == 0)) {
             draw_set_color(make_color_rgb(60, 220, 100));
-            draw_text_transformed(_dos_x + 16, _prq_y + 18, "[OK] None (Standard Starter Tech)", 0.62, 0.62, 0);
+            draw_text_transformed(_dos_x + 14, _info_y, "[OK] Foundation Tech", 0.72, 0.72, 0);
         } else {
-            for (var p = 0; p < array_length(_st.prereqs); p++) {
+            for (var p = 0; p < min(2, array_length(_st.prereqs)); p++) {
                 var _prq_id = _st.prereqs[p];
                 var _is_p_done = scr_research_is_unlocked(_prq_id);
                 var _p_name = variable_struct_exists(_db, _prq_id) ? _db[$ _prq_id].name : _prq_id;
-                draw_set_color(_is_p_done ? make_color_rgb(60, 220, 100) : make_color_rgb(255, 80, 80));
-                draw_text_transformed(_dos_x + 16, _prq_y + 18 + p * 16, (_is_p_done ? "[OK] " : "[X] ") + _p_name, 0.62, 0.62, 0);
+                draw_set_color(_is_p_done ? make_color_rgb(60, 220, 100) : make_color_rgb(255, 90, 90));
+                var _pr_txt = (_is_p_done ? "[OK] " : "[X] ") + _p_name;
+                var _pr_sc = clamp((_dos_w - 28) / max(1, string_width(_pr_txt)), 0.72, 0.72);
+                draw_text_transformed(_dos_x + 14, _info_y + p * 16, _pr_txt, _pr_sc, _pr_sc, 0);
+            }
+            if (array_length(_st.prereqs) == 0 && variable_struct_exists(_st, "prereqs_any") && array_length(_st.prereqs_any) > 0) {
+                var _any_ok = false;
+                for (var pa = 0; pa < array_length(_st.prereqs_any); pa++) {
+                    if (scr_research_is_unlocked(_st.prereqs_any[pa])) _any_ok = true;
+                }
+                draw_set_color(_any_ok ? make_color_rgb(60, 220, 100) : make_color_rgb(255, 90, 90));
+                draw_text_transformed(_dos_x + 14, _info_y, _any_ok ? "[OK] Era-4 Core / Apex Ready" : "[X] Any Era-4 Core / Apex", 0.72, 0.72, 0);
             }
         }
 
-        // Research Cost & Time Summary
-        var _cost_y = _dos_y + _dos_h - 106;
+        // Investment Cost & Duration
+        var _cost_y = _dos_y + _dos_h - 92;
+        var _cost_disc_d = clamp(scr_research_get_bonus("research_cost_disc"), 0.0, 0.40);
+        var _eff_c_d = floor(_st.cost_cr * (1.0 - _cost_disc_d));
+        var _turn_red_d = floor(scr_research_get_bonus("research_turn_red"));
+        var _eff_t_d = max(1, _st.turns - _turn_red_d);
         draw_set_color(make_color_rgb(255, 215, 60));
-        draw_text_transformed(_dos_x + 12, _cost_y, "REQUIRED R&D INVESTMENT:", 0.65, 0.65, 0);
-        draw_set_color(c_white);
-        draw_text_transformed(_dos_x + 16, _cost_y + 16, "* Time Duration: " + string(_st.turns) + " Strategic Turns", 0.62, 0.62, 0);
-        draw_text_transformed(_dos_x + 16, _cost_y + 30, "* Capital Funds: " + string(_st.cost_cr) + " Credits", 0.62, 0.62, 0);
+        draw_text_transformed(_dos_x + 12, _cost_y, "DURATION: " + string(_eff_t_d) + "T   |   COST: " + string(_eff_c_d) + " Cr", 0.74, 0.74, 0);
         if (_st.alloy_amt > 0) {
-            draw_text_transformed(_dos_x + 16, _cost_y + 44, "* Materials: " + string(_st.alloy_amt) + "x " + _st.alloy_id, 0.62, 0.62, 0);
+            draw_set_color(make_color_rgb(210, 230, 250));
+            draw_text_transformed(_dos_x + 12, _cost_y + 18, "ALLOY: " + string(_st.alloy_amt) + "x " + _st.alloy_id, 0.72, 0.72, 0);
+        } else {
+            draw_set_color(make_color_rgb(140, 175, 210));
+            draw_text_transformed(_dos_x + 12, _cost_y + 18, "ALLOY: None Required", 0.72, 0.72, 0);
         }
 
-        // Action Button: COMMENCE RESEARCH / RESEARCHED / IN PROGRESS / ABANDONED
-        var _btn_x = _dos_x + 16;
+        // Action Button
+        var _btn_x = _dos_x + 12;
         var _btn_y = _dos_y + _dos_h - 44;
-        var _btn_w = _dos_w - 32;
+        var _btn_w = _dos_w - 24;
         var _btn_h = 34;
         var _b_hov = (_mx >= _btn_x && _mx <= _btn_x + _btn_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 
@@ -1557,48 +2363,39 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
             draw_set_color(make_color_rgb(60, 220, 100));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
             draw_set_color(make_color_rgb(60, 240, 100));
-            draw_text(_btn_x + 36, _btn_y + 8, "RESEARCH COMPLETED [OK]");
+            draw_text_transformed(_btn_x + 36, _btn_y + 8, "RESEARCH COMPLETED [OK]", 0.78, 0.78, 0);
         } else if (_is_res_aban) {
             draw_set_color(make_color_rgb(45, 18, 22));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, false);
             draw_set_color(make_color_rgb(200, 60, 60));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
             draw_set_color(make_color_rgb(255, 90, 90));
-            draw_text(_btn_x + 14, _btn_y + 8, "DOCTRINE ABANDONED // RIVAL PATH");
+            draw_text_transformed(_btn_x + 14, _btn_y + 8, "DOCTRINE ABANDONED // RIVAL PATH", 0.74, 0.74, 0);
         } else if (_slot_in_prog != -1) {
             draw_set_color(make_color_rgb(60, 50, 20));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, false);
             draw_set_color(make_color_rgb(255, 180, 50));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
             draw_set_color(make_color_rgb(255, 215, 60));
-            draw_text(_btn_x + 28, _btn_y + 8, "RESEARCH IN PROGRESS...");
+            draw_text_transformed(_btn_x + 28, _btn_y + 8, "RESEARCH IN PROGRESS...", 0.78, 0.78, 0);
         } else if (_can_commence) {
-            // Find first empty slot
-            var _first_empty_slot = -1;
-            for (var s = 0; s < array_length(_sys.slots); s++) {
-                if (_sys.slots[s].status == "EMPTY") {
-                    _first_empty_slot = s;
-                    break;
-                }
-            }
-
-            if (_first_empty_slot != -1) {
+            if (!_is_busy) {
                 if (_b_hov && _click) {
-                    scr_research_start(_st.id, _first_empty_slot);
+                    scr_research_start(_st.id, 0);
                 }
                 draw_set_color(_b_hov ? make_color_rgb(0, 140, 255) : make_color_rgb(0, 90, 180));
                 draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, false);
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
                 draw_set_color(c_white);
-                draw_text(_btn_x + 32, _btn_y + 8, "COMMENCE RESEARCH >>");
+                draw_text_transformed(_btn_x + 36, _btn_y + 8, "COMMENCE RESEARCH >>", 0.80, 0.80, 0);
             } else {
                 draw_set_color(make_color_rgb(40, 30, 30));
                 draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, false);
                 draw_set_color(make_color_rgb(180, 80, 80));
                 draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
                 draw_set_color(make_color_rgb(255, 140, 140));
-                draw_text(_btn_x + 14, _btn_y + 8, "ALL RESEARCH SLOTS FULL!");
+                draw_text_transformed(_btn_x + 22, _btn_y + 8, "RESEARCH SLOT BUSY (1/1)", 0.78, 0.78, 0);
             }
         } else {
             draw_set_color(make_color_rgb(24, 28, 36));
@@ -1606,7 +2403,8 @@ function scr_draw_research_tree_hoi4(_pan_x, _pan_y, _pan_w, _pan_h, _mx, _my, _
             draw_set_color(make_color_rgb(60, 75, 95));
             draw_rectangle(_btn_x, _btn_y, _btn_x + _btn_w, _btn_y + _btn_h, true);
             draw_set_color(make_color_rgb(120, 140, 165));
-            draw_text(_btn_x + 32, _btn_y + 8, "PREREQUISITES LOCKED");
+            var _lck_lbl = (_req_ft > 0 && _forge_lv < _req_ft) ? ("FORGE LV." + string(_req_ft) + " REQUIRED") : "PREREQUISITES LOCKED";
+            draw_text_transformed(_btn_x + 32, _btn_y + 8, _lck_lbl, 0.76, 0.76, 0);
         }
     }
 }

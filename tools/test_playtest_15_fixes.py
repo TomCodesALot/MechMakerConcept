@@ -284,8 +284,8 @@ def test_fix_11_to_14_trials_bays_licensing_exclusivity():
     # Fix 12: Hephaestus Fabrication Bays & 6-tab FABRICATION Research branch
     for sym in ["get_fab_bays_max", "can_allocate_fab_bays", "fab_bays_bonus", "fab_batch_rate_bonus", "fab_quality_bonus"]:
         assert sym in gm_c or sym in res, f"Fix 12 symbol {sym} missing"
-    assert '"FABRICATION"' in res and '"[FABRICATION] BAYS"' in res
-    assert 'var _cat_names = ["WEAPONS", "REACTORS", "SHIELDS", "INDUSTRY", "UPGRADES", "FABRICATION"];' in res
+    assert '"FABRICATION"' in res and 'var _cat_labels = [' in res
+    assert 'var _cat_names = ["ARMAMENTS", "ORDNANCE", "CHASSIS", "REACTORS_FORGE", "FABRICATION", "ERA5_SINGULARITY"];' in res
     for tech_id in ["fab_bay_expansion_1", "fab_bay_expansion_2", "fab_automated_jigs", "fab_precision_tolerances", "fab_masterwork_calibration"]:
         assert tech_id in res, f"Fabrication tech {tech_id} missing"
 

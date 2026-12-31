@@ -2970,6 +2970,7 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
             var _p_cid = string(variable_struct_get(_pro_dm, "chassis_id") ?? (variable_struct_get(_pro_dm, "mech_type") ?? ""));
             if (_p_cid != "") _pro_mtype = _p_cid;
         }
+        _pro_spr = scr_resolve_sd_variant_sprite(_pro_dm, _pro_spr);
         _pro_aid = string(variable_struct_get(_pro_dm, "alloy_id") ?? _pro_aid);
         _pro_qg = string(variable_struct_get(_pro_dm, "quality_grade") ?? _pro_qg);
         _pro_pc = variable_struct_get(_pro_dm, "part_composition");
@@ -2980,8 +2981,12 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         var _p_cri  = variable_struct_get(_pro_dm, "tier_crest_idx");
         _pro_acc_idx = is_numeric(_p_acci) ? _p_acci : scr_resolve_alloy_accent_index(_pro_aid);
         _pro_cr_idx  = is_numeric(_p_cri) ? _p_cri : scr_resolve_quality_crest_index(_pro_qg);
+        var _p_pid = string(variable_struct_get(_pro_dm, "paint_id") ?? "paint_alloy");
+        var _p_fp = (_p_pid == "paint_factory") || (variable_struct_get(_pro_dm, "use_factory_paint") == true);
         var _p_cp = variable_struct_get(_pro_dm, "custom_paint_color");
-        if (is_numeric(_p_cp) && _p_cp != -1 && _p_cp != c_white) {
+        if (_p_fp) {
+            _pro_blend = c_white;
+        } else if (is_numeric(_p_cp) && _p_cp != -1 && _p_cp != c_white) {
             _pro_blend = _p_cp;
         } else {
             _pro_blend = scr_get_alloy_procedural_color(_pro_aid);
@@ -3035,6 +3040,8 @@ if (!is_undefined(_combat_ctx) && variable_struct_exists(_combat_ctx, "is_prolog
         part_composition: _pro_pc,
         raw_weapons_ids: _pro_raw_wpns,
         is_player_custom: true,
+        paint_id: is_struct(_pro_dm) ? string(variable_struct_get(_pro_dm, "paint_id") ?? "paint_alloy") : "paint_alloy",
+        use_factory_paint: is_struct(_pro_dm) && ((string(variable_struct_get(_pro_dm, "paint_id") ?? "") == "paint_factory") || (variable_struct_get(_pro_dm, "use_factory_paint") == true)),
         custom_paint_color: _pro_blend,
         grid_c: 4, grid_r: 4, elev: 0,
         visual_x: 0, visual_y: 0,
@@ -3874,6 +3881,13 @@ if (instance_exists(obj_GameManager)) {
                         _au.sprite_asset = _rs_spr;
                     }
                 }
+                if ((variable_struct_get(_dm, "is_player_custom") ?? false) || string_pos("pmc", string_lower(string(_au.mech_type))) > 0 || string_pos("aegis", string_lower(string(_au.mech_type))) > 0 || string_pos("colossus", string_lower(string(_au.mech_type))) > 0 || string_pos("stratos", string_lower(string(_au.mech_type))) > 0) {
+                    var _dm_sd_spr = scr_resolve_sd_variant_sprite(_dm, _au.sprite_asset);
+                    if (_dm_sd_spr != -1 && sprite_exists(_dm_sd_spr)) {
+                        _au.sprite_idle = _dm_sd_spr;
+                        _au.sprite_asset = _dm_sd_spr;
+                    }
+                }
                 var _dm_aid = variable_struct_get(_dm, "alloy_id") ?? "alloy_vanguard_comp";
                 if (variable_struct_exists(_dm, "move_type") && is_string(_dm.move_type) && _dm.move_type != "") {
                     _au.move_type = _dm.move_type;
@@ -3902,7 +3916,14 @@ if (instance_exists(obj_GameManager)) {
                     _au.overlay_shield_offset = _dm.overlay_shield_offset;
                 }
                 _au.is_player_custom = true;
-                if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1 && _dm.custom_paint_color != c_white) {
+                var _dm_pid = string(variable_struct_get(_dm, "paint_id") ?? "paint_alloy");
+                var _dm_fp = (_dm_pid == "paint_factory") || (variable_struct_get(_dm, "use_factory_paint") == true);
+                _au.paint_id = _dm_pid;
+                _au.use_factory_paint = _dm_fp;
+                if (_dm_fp) {
+                    _au.custom_paint_color = c_white;
+                    _au.image_blend = c_white;
+                } else if (variable_struct_exists(_dm, "custom_paint_color") && _dm.custom_paint_color != -1 && _dm.custom_paint_color != c_white) {
                     _au.custom_paint_color = _dm.custom_paint_color;
                     _au.image_blend = _dm.custom_paint_color;
                 } else if (!(variable_struct_get(_dm, "is_starter_frame") ?? false)) {

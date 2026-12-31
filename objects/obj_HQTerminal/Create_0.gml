@@ -259,14 +259,15 @@ mech_name_edit_active = false;   // Live keyboard typing for Custom Mech Name
 mech_name_edit_target = "assembly"; // "assembly" or "fleet"
 
 mech_paint_schemes = [
-    { id: "paint_alloy",    name: "Alloy Raw",    color: -1 },
+    { id: "paint_alloy",    name: "Alloy Raw",     color: -1 },
+    { id: "paint_factory",  name: "Factory Paint", color: c_white },
     { id: "paint_crimson",  name: "Crimson Comet", color: make_color_rgb(235, 75, 70) },
-    { id: "paint_midnight", name: "Midnight Ops", color: make_color_rgb(85, 105, 145) },
-    { id: "paint_fedwhite", name: "Fed White",    color: make_color_rgb(235, 240, 250) },
-    { id: "paint_emerald",  name: "Colony Green", color: make_color_rgb(100, 215, 130) },
-    { id: "paint_desert",   name: "Desert Sand",  color: make_color_rgb(225, 195, 125) },
-    { id: "paint_cobalt",   name: "Royal Cobalt", color: make_color_rgb(90, 155, 255) },
-    { id: "paint_gold",     name: "Gold Ace",     color: make_color_rgb(255, 215, 85) }
+    { id: "paint_midnight", name: "Midnight Ops",  color: make_color_rgb(85, 105, 145) },
+    { id: "paint_fedwhite", name: "Fed White",     color: make_color_rgb(235, 240, 250) },
+    { id: "paint_emerald",  name: "Colony Green",  color: make_color_rgb(100, 215, 130) },
+    { id: "paint_desert",   name: "Desert Sand",   color: make_color_rgb(225, 195, 125) },
+    { id: "paint_cobalt",   name: "Royal Cobalt",  color: make_color_rgb(90, 155, 255) },
+    { id: "paint_gold",     name: "Gold Ace",      color: make_color_rgb(255, 215, 85) }
 ];
 
 assembly_frame_catalog = [
@@ -2042,8 +2043,13 @@ weld_complete_calibration = function(_perfect) {
             _final_spd  = variable_struct_get(_fm_last, "speed") ?? 60;
             var _cand_s = variable_struct_get(_fm_last, "sprite_asset") ?? -1;
             if (_cand_s != -1 && sprite_exists(_cand_s)) _m_spr = _cand_s;
+            var _cand_pid = string(variable_struct_get(_fm_last, "paint_id") ?? "");
             var _cand_c = variable_struct_get(_fm_last, "custom_paint_color") ?? -1;
-            if (_cand_c != -1) _m_col = _cand_c;
+            if (_cand_pid == "paint_factory" || (variable_struct_get(_fm_last, "use_factory_paint") == true)) {
+                _m_col = c_white;
+            } else if (_cand_c != -1) {
+                _m_col = _cand_c;
+            }
             if (variable_struct_exists(_fm_last, "part_composition") && is_struct(_fm_last.part_composition) && variable_struct_exists(_fm_last.part_composition, "weapon")) {
                 _final_dmg = floor((variable_struct_get(_fm_last.part_composition.weapon, "damage") ?? 120) * (1.0 + _dmg_pct / 100.0));
             }
@@ -2057,7 +2063,7 @@ weld_complete_calibration = function(_perfect) {
                 _al_trait = variable_struct_get(_acat, "trait_name") ?? "Custom Sintered";
                 if (_cand_c == -1 && _pending_col == -1 && variable_struct_exists(_acat, "color")) _m_col = _acat.color;
             }
-            if ((_cand_c == -1 && _pending_col == -1) || _m_col == c_white) {
+            if ((_cand_pid != "paint_factory" && (variable_struct_get(_fm_last, "use_factory_paint") != true)) && ((_cand_c == -1 && _pending_col == -1) || _m_col == c_white)) {
                 _m_col = scr_get_alloy_procedural_color(_faid);
             }
         }

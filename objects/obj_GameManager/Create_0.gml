@@ -6534,6 +6534,57 @@ assemble_custom_mech = function(_name, _head_idx, _torso_idx, _arms_idx, _legs_i
 // Unified Mech Builder: Certified Blueprints & First-Time Prototype / Instant Mass Production
 certified_blueprints = [];
 
+get_builder_primary_weapons = function() {
+    var _list = [];
+    var _seen = {};
+    if (is_struct(inventory) && variable_struct_exists(inventory, "parts") && is_struct(inventory.parts) && variable_struct_exists(inventory.parts, "weapons") && is_array(inventory.parts.weapons)) {
+        for (var _i = 0; _i < array_length(inventory.parts.weapons); _i++) {
+            var _w = inventory.parts.weapons[_i];
+            if (is_struct(_w) && variable_struct_exists(_w, "id")) {
+                array_push(_list, _w);
+                variable_struct_set(_seen, string(_w.id), true);
+            }
+        }
+    }
+    var _sd_wpns = [
+        { tech: "tech_arm_trench_shotgun", entry: { id: "wp_flak_shotgun", name: "M88 Trench Flak", slot: "weapons", armor: 95, mass: 13, power_draw: 4, damage: 175, bonus: "Close Flak Blast", cost_cr: 12000 } },
+        { tech: "tech_ord_howitzer_150", entry: { id: "wp_siege_cannon", name: "150mm Siege Howitzer", slot: "weapons", armor: 120, mass: 18, power_draw: 5, damage: 235, bonus: "Armor-Breaker Shell", cost_cr: 19000 } },
+        { tech: "tech_ord_saturation_barrage", entry: { id: "wp_swarm_missiles", name: "Multi-Tube Missile Pod", slot: "weapons", armor: 105, mass: 15, power_draw: 5, damage: 215, bonus: "Saturation Salvo", cost_cr: 21000 } },
+        { tech: "tech_arm_railgun_200", entry: { id: "wp_railgun_03", name: "200mm Hyper Railgun", slot: "weapons", armor: 110, mass: 16, power_draw: 11, damage: 280, bonus: "Hypersonic AP", cost_cr: 26000 } },
+        { tech: "tech_arm_beam_lance", entry: { id: "wp_beam_lance", name: "Plasma Beam Lance", slot: "weapons", armor: 95, mass: 11, power_draw: 9, damage: 260, bonus: "Focused Beam", cost_cr: 24000 } },
+        { tech: "tech_era5_nova_obliterator", entry: { id: "wp_nova_obliterator", name: "Nova Obliterator Cannon", slot: "weapons", armor: 150, mass: 20, power_draw: 16, damage: 390, bonus: "Era-5 Singularity", cost_cr: 48000 } },
+        { tech: "tech_era5_singularity_funnels", entry: { id: "wp_singularity_funnels", name: "Singularity Funnel Bit", slot: "weapons", armor: 130, mass: 12, power_draw: 14, damage: 350, bonus: "All-Range Bits", cost_cr: 44000 } },
+        { tech: "tech_era5_tachyon_wings", entry: { id: "wp_tachyon_lance", name: "Tachyon Hyper Lance", slot: "weapons", armor: 125, mass: 11, power_draw: 13, damage: 340, bonus: "FTL Intercept", cost_cr: 42000 } }
+    ];
+    for (var _si = 0; _si < array_length(_sd_wpns); _si++) {
+        var _sd = _sd_wpns[_si];
+        if (!variable_struct_exists(_seen, _sd.entry.id) && scr_research_is_unlocked(_sd.tech)) {
+            array_push(_list, _sd.entry);
+            variable_struct_set(_seen, _sd.entry.id, true);
+        }
+    }
+    return _list;
+};
+
+get_builder_melee_weapons = function() {
+    var _list = [
+        { id: "wp_heat_hawk",       name: "Heat Axe",        damage: 135, mass: 7,  power_draw: 2, cost_cr: 4000 },
+        { id: "wp_cyber_mace",      name: "Cyber Mace",      damage: 155, mass: 9,  power_draw: 3, cost_cr: 8000 },
+        { id: "wp_thermal_gladius", name: "Thermal Gladius", damage: 175, mass: 6,  power_draw: 4, cost_cr: 12000 },
+        { id: "wp_beam_saber",      name: "Beam Saber",      damage: 210, mass: 5,  power_draw: 6, cost_cr: 16000 }
+    ];
+    if (scr_research_is_unlocked("tech_arm_ripper_claw") || scr_research_is_unlocked("tech_arm_hyper_claw")) {
+        array_push(_list, { id: "wp_ripper_claw", name: "Ripper Heat Claw", damage: 225, mass: 6, power_draw: 4, cost_cr: 15000 });
+    }
+    if (scr_research_is_unlocked("tech_arm_heavy_axe") || scr_research_is_unlocked("tech_arm_sovereign_glaive")) {
+        array_push(_list, { id: "wp_heavy_axe", name: "Colossus Heavy Axe", damage: 245, mass: 12, power_draw: 5, cost_cr: 18000 });
+    }
+    if (scr_research_is_unlocked("tech_arm_beam_lance")) {
+        array_push(_list, { id: "wp_beam_lance", name: "Plasma Beam Lance", damage: 265, mass: 8, power_draw: 7, cost_cr: 24000 });
+    }
+    return _list;
+};
+
 commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses) {
     if (!is_struct(_spec)) return false;
     var _sc_uni = max(get_scarcity_surcharge_mult("Tungsten"), get_scarcity_surcharge_mult("Flux"));
@@ -6572,10 +6623,24 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
     var _lineage_idx = variable_struct_exists(_spec, "lineage_idx") ? _spec.lineage_idx : foundry_lineage;
     var _chassis_id = variable_struct_exists(_spec, "chassis_id") ? _spec.chassis_id : "";
     var _proto_spr = (variable_struct_exists(_spec, "sprite_asset") && !is_undefined(_spec.sprite_asset) && _spec.sprite_asset != -1 && sprite_exists(_spec.sprite_asset)) ? _spec.sprite_asset : spr_ms_pmc_aegis_visor;
-    var _vis_proto = resolve_alloy_visual_spec(_alloy_id, _grade, _spec.primary_wpn_id, _spec.melee_wpn_id, _spec.part_composition);
     var _is_first_flagship = (!has_completed_prologue && array_length(inventory.deployable_mechs) == 0);
+    _proto_spr = scr_resolve_sd_variant_sprite({
+        lineage_idx: _lineage_idx,
+        chassis_id: _chassis_id,
+        alloy_id: _alloy_id,
+        armor_rating: _final_armor,
+        boost_speed: _final_spd,
+        primary_wpn_id: _spec.primary_wpn_id,
+        melee_wpn_id: _spec.melee_wpn_id,
+        part_composition: _spec.part_composition,
+        is_commander_flagship: _is_first_flagship
+    }, _proto_spr);
+    var _vis_proto = resolve_alloy_visual_spec(_alloy_id, _grade, _spec.primary_wpn_id, _spec.melee_wpn_id, _spec.part_composition);
     var _cmdr_nm = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? (variable_struct_get(player_commander, "name") ?? "Player") : "Player";
     var _cmdr_id = (variable_instance_exists(id, "player_commander") && is_struct(player_commander)) ? (variable_struct_get(player_commander, "id") ?? "pilot_commander_01") : "pilot_commander_01";
+    var _spec_pid = string(variable_struct_get(_spec, "paint_id") ?? "paint_alloy");
+    var _spec_fp = (_spec_pid == "paint_factory") || (variable_struct_get(_spec, "use_factory_paint") == true);
+    var _proto_gen = scr_get_sd_chassis_generation({ armor_rating: _final_armor, boost_speed: _final_spd, alloy_id: _alloy_id, part_composition: _spec.part_composition });
 
     var _new_mech = {
         id: "mech_uni_" + string(current_turn) + "_" + string(irandom(99999)),
@@ -6587,6 +6652,7 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         weight_class: _spec.weight_class,
         lineage_idx: _lineage_idx,
         chassis_id: _chassis_id,
+        chassis_gen: _proto_gen,
         sprite_asset: _proto_spr,
         alloy_id: _alloy_id,
         alloy_color: _vis_proto.alloy_color,
@@ -6596,8 +6662,9 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         weapon_overlay_secondary: _vis_proto.weapon_overlay_secondary,
         is_player_custom: true,
         is_apex_x: _is_x_alloy,
-        paint_id: _spec.paint_id,
-        custom_paint_color: _spec.custom_paint_color,
+        paint_id: _spec_pid,
+        use_factory_paint: _spec_fp,
+        custom_paint_color: _spec_fp ? c_white : _spec.custom_paint_color,
         quality_grade: _grade,
         is_masterwork: _is_masterwork,
         is_starter_frame: _is_first_flagship,
@@ -6656,9 +6723,11 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         weight_class: _spec.weight_class,
         lineage_idx: _lineage_idx,
         chassis_id: _chassis_id,
+        chassis_gen: _proto_gen,
         sprite_asset: _proto_spr,
-        paint_id: _spec.paint_id,
-        custom_paint_color: _spec.custom_paint_color,
+        paint_id: _spec_pid,
+        use_factory_paint: _spec_fp,
+        custom_paint_color: _spec_fp ? c_white : _spec.custom_paint_color,
         armor_rating: _final_armor,
         net_power: _final_pwr,
         boost_speed: _final_spd,
@@ -6701,6 +6770,10 @@ mass_produce_certified_blueprint = function(_bp_idx) {
     var _copy_lin = variable_struct_exists(_bp, "lineage_idx") ? _bp.lineage_idx : 0;
     var _copy_chid = variable_struct_exists(_bp, "chassis_id") ? _bp.chassis_id : "";
     var _copy_spr = (variable_struct_exists(_bp, "sprite_asset") && !is_undefined(_bp.sprite_asset) && _bp.sprite_asset != -1 && sprite_exists(_bp.sprite_asset)) ? _bp.sprite_asset : spr_ms_pmc_aegis_visor;
+    _copy_spr = scr_resolve_sd_variant_sprite(_bp, _copy_spr);
+    var _copy_pid = string(variable_struct_get(_bp, "paint_id") ?? "paint_alloy");
+    var _copy_fp = (_copy_pid == "paint_factory") || (variable_struct_get(_bp, "use_factory_paint") == true);
+    var _copy_gen = scr_get_sd_chassis_generation(_bp);
     var _copy_grade = apply_fab_quality_floor(_bp.grade);
     var _copy_parts = variable_struct_get(_bp, "part_composition") ?? {};
     var _copy_vis = resolve_alloy_visual_spec(_bp.alloy_id, _copy_grade, _bp.primary_wpn_id, _bp.melee_wpn_id, _copy_parts);
@@ -6717,6 +6790,7 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         weight_class: _bp.weight_class,
         lineage_idx: _copy_lin,
         chassis_id: _copy_chid,
+        chassis_gen: _copy_gen,
         sprite_asset: _copy_spr,
         alloy_id: _bp.alloy_id,
         alloy_color: variable_struct_get(_bp, "alloy_color") ?? _copy_vis.alloy_color,
@@ -6725,8 +6799,9 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         weapon_overlay_primary: _copy_ov_prim,
         weapon_overlay_secondary: _copy_ov_sec,
         is_player_custom: true,
-        paint_id: _bp.paint_id,
-        custom_paint_color: _bp.custom_paint_color,
+        paint_id: _copy_pid,
+        use_factory_paint: _copy_fp,
+        custom_paint_color: _copy_fp ? c_white : _bp.custom_paint_color,
         quality_grade: _copy_grade,
         is_masterwork: _bp.is_masterwork,
         is_starter_frame: false,

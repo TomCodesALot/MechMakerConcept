@@ -392,6 +392,11 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                             if (!variable_struct_exists(_dm_l, "alloy_accent_idx") || !is_numeric(_dm_l.alloy_accent_idx)) _dm_l.alloy_accent_idx = scr_resolve_alloy_accent_index(_dm_al);
                             if (!variable_struct_exists(_dm_l, "tier_crest_idx") || !is_numeric(_dm_l.tier_crest_idx)) _dm_l.tier_crest_idx = scr_resolve_quality_crest_index(_dm_gr);
                         }
+                        if (!variable_struct_exists(_dm_l, "paint_id")) _dm_l.paint_id = "paint_alloy";
+                        if (!variable_struct_exists(_dm_l, "use_factory_paint")) _dm_l.use_factory_paint = (_dm_l.paint_id == "paint_factory");
+                        if (variable_struct_get(_dm_l, "is_player_custom") ?? false) {
+                            scr_sync_mech_sd_sprite(_dm_l);
+                        }
                     }
                 }
             }
@@ -433,6 +438,25 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_GameManager.recompute_fab_bays_used();
             }
             if (is_struct(obj_GameManager.research_system)) {
+                obj_GameManager.research_system.max_slots = 1;
+                if (!variable_struct_exists(obj_GameManager.research_system, "active_slots") || !is_array(obj_GameManager.research_system.active_slots) || array_length(obj_GameManager.research_system.active_slots) == 0) {
+                    obj_GameManager.research_system.active_slots = [{ tech_id: undefined, progress: 0, total_turns: 0 }];
+                } else if (array_length(obj_GameManager.research_system.active_slots) > 1) {
+                    var _kept_s = obj_GameManager.research_system.active_slots[0];
+                    for (var _rsi = 0; _rsi < array_length(obj_GameManager.research_system.active_slots); _rsi++) {
+                        var _rs_it = obj_GameManager.research_system.active_slots[_rsi];
+                        if (is_struct(_rs_it) && !is_undefined(_rs_it.tech_id) && _rs_it.tech_id != "") {
+                            _kept_s = _rs_it;
+                            break;
+                        }
+                    }
+                    obj_GameManager.research_system.active_slots = [_kept_s];
+                }
+                if (variable_struct_exists(obj_GameManager.research_system, "selected_category")) {
+                    obj_GameManager.research_system.selected_category = scr_research_normalize_ui_tab(obj_GameManager.research_system.selected_category);
+                } else {
+                    obj_GameManager.research_system.selected_category = "ARMAMENTS";
+                }
                 if (!variable_struct_exists(obj_GameManager.research_system, "unlocked_techs") || !is_struct(obj_GameManager.research_system.unlocked_techs)) {
                     obj_GameManager.research_system.unlocked_techs = {};
                 }

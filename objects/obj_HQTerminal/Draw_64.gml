@@ -6741,11 +6741,16 @@ else if (active_tab == 1) {
             if (_dm_cnt > 0) {
                 var _sel_m = _dmechs[clamp(hangar_fleet_selected_idx, 0, _dm_cnt - 1)];
                 var _s_spr = (variable_struct_exists(_sel_m, "sprite_asset") && !is_undefined(_sel_m.sprite_asset) && _sel_m.sprite_asset != -1) ? _sel_m.sprite_asset : ((string_pos("Ironclad", string(_sel_m.name)) > 0) ? spr_ms_ironclad_idle : spr_ms_pmc_aegis_visor);
+                _s_spr = scr_resolve_sd_variant_sprite(_sel_m, _s_spr);
+                _sel_m.sprite_asset = _s_spr;
                 var _s_aid = variable_struct_exists(_sel_m, "alloy_id") ? _sel_m.alloy_id : "alloy_vanguard_comp";
                 var _s_alloy_col = variable_struct_exists(_gm.alloy_catalog, _s_aid) ? variable_struct_get(_gm.alloy_catalog, _s_aid).color : scr_get_alloy_procedural_color(_s_aid);
                 if (_s_alloy_col == c_white) _s_alloy_col = scr_get_alloy_procedural_color(_s_aid);
+                var _s_pid = string(variable_struct_get(_sel_m, "paint_id") ?? "paint_alloy");
+                var _s_factory_p = (_s_pid == "paint_factory") || (variable_struct_get(_sel_m, "use_factory_paint") == true);
                 var _s_pcol = variable_struct_get(_sel_m, "custom_paint_color") ?? -1;
-                var _s_col = (_s_pcol != -1 && _s_pcol != c_white) ? _s_pcol : ((variable_struct_get(_sel_m, "is_starter_frame") == true && _s_pcol == c_white) ? c_white : _s_alloy_col);
+                var _s_col = _s_factory_p ? c_white : ((_s_pcol != -1 && _s_pcol != c_white) ? _s_pcol : ((variable_struct_get(_sel_m, "is_starter_frame") == true && _s_pcol == c_white) ? c_white : _s_alloy_col));
+                var _s_gen = scr_get_sd_chassis_generation(_sel_m);
 
                 draw_set_color(make_color_rgb(10, 16, 24));
                 draw_rectangle(_fl_rx + 16, _fl_y + 38, _fl_rx + _fl_rw - 16, _fl_y + 236, false);
@@ -6763,6 +6768,8 @@ else if (active_tab == 1) {
                     part_composition: _sel_m[$ "part_composition"],
                     weapon_overlay_primary: _sel_m[$ "weapon_overlay_primary"] ?? "",
                     weapon_overlay_secondary: _sel_m[$ "weapon_overlay_secondary"] ?? "",
+                    paint_id: _s_pid,
+                    use_factory_paint: _s_factory_p,
                     is_player_custom: true,
                     is_starter_frame: (_sel_m[$ "is_starter_frame"] == true)
                 };
@@ -6773,7 +6780,7 @@ else if (active_tab == 1) {
                 var _st_sc0 = min(0.88, (_fl_rw - 140) / max(1, string_width(_sel_title)));
                 draw_text_transformed(_fl_rx + 26, _fl_y + 44, _sel_title, _st_sc0, _st_sc0, 0);
                 draw_set_color(make_color_rgb(140, 210, 245));
-                draw_text_transformed(_fl_rx + 26, _fl_y + 62, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grade: " + string(_sel_m[$ "quality_grade"] ?? "B"), 0.75, 0.75, 0);
+                draw_text_transformed(_fl_rx + 26, _fl_y + 62, "Class: " + string(_sel_m[$ "class"] ?? "Mobile Suit") + " | Grd: " + string(_sel_m[$ "quality_grade"] ?? "B") + " | Mk-" + string(_s_gen), 0.74, 0.74, 0);
                 var _sel_legacy = variable_struct_get(_sel_m, "legacy_pilot_name") ?? "";
                 if (_sel_legacy != "") {
                     draw_set_color(make_color_rgb(255, 215, 75));
@@ -6783,7 +6790,7 @@ else if (active_tab == 1) {
                 var _sel_ace_mod = variable_struct_get(_sel_m, "salvaged_ace_mod") ?? "";
                 if (_sel_ace_mod != "") {
                     draw_set_color(make_color_rgb(100, 245, 195));
-                    draw_text_transformed(_fl_rx + 26, _fl_y + 94, "* ACE SALVAGE: " + _sel_ace_mod, 0.70, 0.70, 0);
+                    draw_text_transformed(_fl_rx + 26, _fl_y + 94, "* ACE SALVAGE: " + _sel_ace_mod, 0.72, 0.72, 0);
                 } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "salvaged_ace_parts")) {
                     var _free_part_idx = -1;
                     for (var spi = 0; spi < array_length(obj_GameManager.salvaged_ace_parts); spi++) {
@@ -6806,7 +6813,7 @@ else if (active_tab == 1) {
                 var _sel_arch_core = variable_struct_get(_sel_m, "archeotech_core_installed") ?? "";
                 if (_sel_arch_core != "") {
                     draw_set_color(make_color_rgb(185, 130, 255));
-                    draw_text_transformed(_fl_rx + 26, _fl_y + 110, "* CORE: " + _sel_arch_core, 0.68, 0.68, 0);
+                    draw_text_transformed(_fl_rx + 26, _fl_y + 110, "* CORE: " + _sel_arch_core, 0.72, 0.72, 0);
                 } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "archeotech_cores_inventory") && is_array(obj_GameManager.archeotech_cores_inventory)) {
                     var _free_core_idx = -1;
                     for (var _aci = 0; _aci < array_length(obj_GameManager.archeotech_cores_inventory); _aci++) {
@@ -6871,8 +6878,28 @@ else if (active_tab == 1) {
                 var _rf_w = floor((_fl_rw - 56) / 3);
                 var _rf_prim_ids = ["wp_starter_mg_90", "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine"];
                 var _rf_prim_lbl = ["90mm MG", "120mm Rifle", "Autocannon", "Beam Carbine"];
+                if (variable_instance_exists(_gm, "get_builder_primary_weapons")) {
+                    var _bpw_arr = _gm.get_builder_primary_weapons();
+                    for (var _bpi = 0; _bpi < array_length(_bpw_arr); _bpi++) {
+                        var _bpw = _bpw_arr[_bpi];
+                        if (is_struct(_bpw) && array_get_index(_rf_prim_ids, _bpw.id) < 0) {
+                            array_push(_rf_prim_ids, _bpw.id);
+                            array_push(_rf_prim_lbl, string_length(_bpw.name) > 13 ? string_copy(_bpw.name, 1, 13) : _bpw.name);
+                        }
+                    }
+                }
                 var _rf_mel_ids  = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
                 var _rf_mel_lbl  = ["Heat Axe", "Cyber Mace", "Gladius", "Beam Saber"];
+                if (variable_instance_exists(_gm, "get_builder_melee_weapons")) {
+                    var _bmw_arr = _gm.get_builder_melee_weapons();
+                    for (var _bmi = 0; _bmi < array_length(_bmw_arr); _bmi++) {
+                        var _bmw = _bmw_arr[_bmi];
+                        if (is_struct(_bmw) && array_get_index(_rf_mel_ids, _bmw.id) < 0) {
+                            array_push(_rf_mel_ids, _bmw.id);
+                            array_push(_rf_mel_lbl, string_length(_bmw.name) > 13 ? string_copy(_bmw.name, 1, 13) : _bmw.name);
+                        }
+                    }
+                }
                 if (!variable_struct_exists(_sel_m, "weapons") || !is_array(_sel_m.weapons) || array_length(_sel_m.weapons) < 2) {
                     _sel_m.weapons = ["wp_starter_mg_90", "wp_heat_hawk"];
                 }
@@ -6959,14 +6986,68 @@ else if (active_tab == 1) {
                 if (_rf3_hov && _click) {
                     var _nxt_p = (_cur_pidx + 1) mod array_length(mech_paint_schemes);
                     _sel_m.paint_id = mech_paint_schemes[_nxt_p].id;
+                    _sel_m.use_factory_paint = (mech_paint_schemes[_nxt_p].id == "paint_factory");
                     _sel_m.custom_paint_color = mech_paint_schemes[_nxt_p].color;
                     show_toast("PAINT APPLIED: " + mech_paint_schemes[_nxt_p].name, c_lime);
                     scr_audio_play_sfx(snd_hydraulic_press, 0.55, 0.12);
                 }
                 scr_draw_snes_button(_rf3_x, _rf_y, _rf_w, 24, "PAINT: " + mech_paint_schemes[_cur_pidx].name, _rf3_hov, (_cur_pidx > 0), (_cur_pidx > 0) ? mech_paint_schemes[_cur_pidx].color : make_color_rgb(160, 190, 220));
 
+                // Refit Row 2 (A-184 Live Booster Swap + Factory Paint Finish Toggle)
+                var _rf2b_y = _rf_y + 29;
+                var _rf2b_w = floor((_fl_rw - 50) / 2);
+                var _bp_list = _gm.inventory.parts.backpacks;
+                var _cur_bp_p = (variable_struct_exists(_sel_m, "part_composition") && is_struct(_sel_m.part_composition) && variable_struct_exists(_sel_m.part_composition, "backpack") && is_struct(_sel_m.part_composition.backpack)) ? _sel_m.part_composition.backpack : _bp_list[0];
+                var _cur_bp_idx = 0;
+                for (var _bci = 0; _bci < array_length(_bp_list); _bci++) {
+                    if (_bp_list[_bci].id == _cur_bp_p.id) { _cur_bp_idx = _bci; break; }
+                }
+                var _nxt_bp_idx = (_cur_bp_idx + 1) mod max(1, array_length(_bp_list));
+                var _nxt_bp_p = _bp_list[_nxt_bp_idx];
+                var _rf_bst_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf2b_w && _my >= _rf2b_y && _my <= _rf2b_y + 20);
+                if (_rf_bst_hov && _click && array_length(_bp_list) > 1) {
+                    var _dpwr = (variable_struct_get(_nxt_bp_p, "power_draw") ?? 3) - (variable_struct_get(_cur_bp_p, "power_draw") ?? 3);
+                    if ((_sel_m.power_output - _dpwr) < 0) {
+                        show_toast("REACTOR OVERLOAD: Need +" + string(abs(_sel_m.power_output - _dpwr)) + " MW for " + _nxt_bp_p.name + "!", c_red);
+                        scr_audio_play_ui("cancel");
+                    } else if (_gm.spend_funds(3500)) {
+                        if (!variable_struct_exists(_sel_m, "part_composition") || !is_struct(_sel_m.part_composition)) _sel_m.part_composition = {};
+                        _sel_m.part_composition.backpack = _nxt_bp_p;
+                        _sel_m.power_output = _sel_m.power_output - _dpwr;
+                        _sel_m.weight_tonnes = max(30, (_sel_m[$ "weight_tonnes"] ?? 75) + ((_nxt_bp_p[$ "mass"] ?? 10) - (_cur_bp_p[$ "mass"] ?? 10)));
+                        _sel_m.speed = max(25, (_sel_m[$ "speed"] ?? 55) + ((_nxt_bp_p[$ "boost_bonus"] ?? 40) - (_cur_bp_p[$ "boost_bonus"] ?? 40)));
+                        var _d_barm = (_nxt_bp_p[$ "armor"] ?? 120) - (_cur_bp_p[$ "armor"] ?? 120);
+                        _sel_m.armor_rating = max(400, (_sel_m[$ "armor_rating"] ?? 800) + _d_barm);
+                        scr_sync_mech_sd_sprite(_sel_m);
+                        show_toast("REFIT BOOSTER: " + _nxt_bp_p.name + " (-3,500 Cr)", c_aqua);
+                        scr_audio_play_sfx(snd_hydraulic_press, 0.72, 0.08);
+                    } else {
+                        show_toast("NEED 3,500 Cr TO SWAP BOOSTER!", c_red);
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+                scr_draw_snes_button(_rf1_x, _rf2b_y, _rf2b_w, 20, "BST: " + _cur_bp_p.name + " (+3.5k)", _rf_bst_hov, false, make_color_rgb(125, 225, 245));
+
+                var _rf_fin_x = _rf1_x + _rf2b_w + 6;
+                var _rf_fin_hov = (_mx >= _rf_fin_x && _mx <= _rf_fin_x + _rf2b_w && _my >= _rf2b_y && _my <= _rf2b_y + 20);
+                if (_rf_fin_hov && _click) {
+                    if (_s_factory_p) {
+                        _sel_m.paint_id = "paint_alloy";
+                        _sel_m.use_factory_paint = false;
+                        _sel_m.custom_paint_color = -1;
+                        show_toast("FINISH: SUBTLE ALLOY TINT ENABLED", c_aqua);
+                    } else {
+                        _sel_m.paint_id = "paint_factory";
+                        _sel_m.use_factory_paint = true;
+                        _sel_m.custom_paint_color = c_white;
+                        show_toast("FINISH: FACTORY PAINT (FULL-COLOR SD ART)", c_lime);
+                    }
+                    scr_audio_play_ui("click");
+                }
+                scr_draw_snes_button(_rf_fin_x, _rf2b_y, _rf2b_w, 20, _s_factory_p ? "FINISH: FACTORY PAINT" : "FINISH: ALLOY TINT", _rf_fin_hov, _s_factory_p, _s_factory_p ? make_color_rgb(100, 240, 175) : make_color_rgb(185, 205, 230));
+
                 // 1-Click Submit Selected Fleet Mech to Live Military Adoption Trial (with Cooldown, Range & Pedigree!)
-                var _tr_row_y = _rf_y + 34;
+                var _tr_row_y = _rf_y + 54;
                 var _tr_bw = floor((_fl_rw - 196) / 3);
                 var _sel_is_starter = (variable_struct_get(_sel_m, "is_starter_frame") == true) || (string(variable_struct_get(_sel_m, "id") ?? "") == "ms_salvager_starter_01");
                 var _sel_ex_t = variable_struct_get(_sel_m, "exclusivity_turns_left") ?? 0;
@@ -7013,7 +7094,7 @@ else if (active_tab == 1) {
                 }
 
                 // 4-Slot Active Sortie Squadron Strip + [AUTO-ASSIGN BEST PILOTS] + Pass K 4-Way Formation Selector
-                var _sq_hdr_y = _tr_row_y + 28;
+                var _sq_hdr_y = _tr_row_y + 24;
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text_transformed(_fl_rx + 16, _sq_hdr_y + 3, "ACTIVE SORTIE SQUAD:", 0.80, 0.80, 0);
                 var _aa_w = 196;
@@ -7035,7 +7116,7 @@ else if (active_tab == 1) {
                     { id: "SKIRMISH_ECW",    lbl: "SKIRMISH",  col: make_color_rgb(145, 240, 175), tip: "+10% Eva & +1 Sensor Lock Range (-8% Kinetic DMG)." }
                 ];
                 var _cur_form = variable_instance_exists(_gm, "active_squad_formation") ? _gm.active_squad_formation : "NONE";
-                var _fm_y = _tr_row_y + 52;
+                var _fm_y = _tr_row_y + 46;
                 var _fm_bw = floor((_fl_rw - 50) / 4);
                 for (var _fmi = 0; _fmi < 4; _fmi++) {
                     var _fmd = _fm_defs[_fmi];
@@ -7051,36 +7132,36 @@ else if (active_tab == 1) {
                 }
 
                 for (var ss = 0; ss < 4; ss++) {
-                    var _ssy = _tr_row_y + 76 + ss * 41;
+                    var _ssy = _tr_row_y + 70 + ss * 37;
                     var _has_s = (ss < array_length(_gm.selected_sortie_indices) && _gm.selected_sortie_indices[ss] < _dm_cnt);
                     var _smech = _has_s ? _dmechs[_gm.selected_sortie_indices[ss]] : undefined;
                     var _sname = _has_s ? _smech.name : "[EMPTY -- CLICK + ADD SQUAD]";
                     var _spilot = _has_s ? (variable_struct_get(_smech, "assigned_pilot") ?? "Unassigned") : "";
                     var _srole = squad_slot_roles[ss];
                     draw_set_color(make_color_rgb(14, 22, 34));
-                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 36, false);
+                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 33, false);
                     draw_set_color(_has_s ? make_color_rgb(70, 210, 140) : make_color_rgb(45, 65, 90));
-                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 36, true);
+                    draw_rectangle(_fl_rx + 16, _ssy, _fl_rx + _fl_rw - 16, _ssy + 33, true);
                     draw_set_color(c_white);
                     var _sl_txt = "SLOT " + string(ss + 1) + ": " + _sname;
                     var _sl_sc = min(0.76, (_fl_rw - 160) / max(1, string_width(_sl_txt)));
-                    draw_text_transformed(_fl_rx + 26, _ssy + 3, _sl_txt, _sl_sc, _sl_sc, 0);
+                    draw_text_transformed(_fl_rx + 26, _ssy + 2, _sl_txt, _sl_sc, _sl_sc, 0);
                     if (_has_s) {
                         draw_set_color(_spilot == "Unassigned" ? make_color_rgb(255, 160, 80) : make_color_rgb(120, 225, 255));
                         var _sp_txt = "Pilot: " + _spilot;
-                        var _sp_sc = min(0.70, (_fl_rw - 160) / max(1, string_width(_sp_txt)));
-                        draw_text_transformed(_fl_rx + 26, _ssy + 19, _sp_txt, _sp_sc, _sp_sc, 0);
+                        var _sp_sc = clamp((_fl_rw - 160) / max(1, string_width(_sp_txt)), 0.72, 0.74);
+                        draw_text_transformed(_fl_rx + 26, _ssy + 17, _sp_txt, _sp_sc, _sp_sc, 0);
                     }
 
                     var _rb_x = _fl_rx + _fl_rw - 126;
-                    var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 5 && _my <= _ssy + 31);
+                    var _rb_hov = (_mx >= _rb_x && _mx <= _rb_x + 102 && _my >= _ssy + 4 && _my <= _ssy + 29);
                     if (_rb_hov && _click) {
                         var _roles = ["VANGUARD", "ASSAULT", "SUPPORT"];
                         var _ri = (array_get_index(_roles, _srole) + 1) mod 3;
                         squad_slot_roles[ss] = _roles[_ri];
                         scr_audio_play_ui("click");
                     }
-                    scr_draw_snes_button(_rb_x, _ssy + 5, 102, 26, _srole, _rb_hov, false, make_color_rgb(120, 200, 255));
+                    scr_draw_snes_button(_rb_x, _ssy + 4, 102, 25, _srole, _rb_hov, false, make_color_rgb(120, 200, 255));
                 }
             }
 
@@ -7139,20 +7220,27 @@ else if (active_tab == 1) {
         if (instance_exists(obj_GameManager)) {
             _gm = obj_GameManager;
             var _pts = _gm.inventory.parts;
+            var _wp_list = variable_instance_exists(_gm, "get_builder_primary_weapons") ? _gm.get_builder_primary_weapons() : _pts.weapons;
+            var _mel_list = variable_instance_exists(_gm, "get_builder_melee_weapons") ? _gm.get_builder_melee_weapons() : [
+                { id: "wp_heat_hawk", name: "Heat Axe", damage: 135, mass: 7, power_draw: 2, cost_cr: 4000 },
+                { id: "wp_cyber_mace", name: "Cyber Mace", damage: 155, mass: 9, power_draw: 3, cost_cr: 8000 },
+                { id: "wp_thermal_gladius", name: "Thermal Gladius", damage: 175, mass: 6, power_draw: 4, cost_cr: 12000 },
+                { id: "wp_beam_saber", name: "Beam Saber", damage: 210, mass: 5, power_draw: 6, cost_cr: 16000 }
+            ];
 
             assembly_head_idx  = clamp(assembly_head_idx,  0, max(0, array_length(_pts.heads) - 1));
             assembly_torso_idx = clamp(assembly_torso_idx, 0, max(0, array_length(_pts.torsos) - 1));
             assembly_arms_idx  = clamp(assembly_arms_idx,  0, max(0, array_length(_pts.arms) - 1));
             assembly_legs_idx  = clamp(assembly_legs_idx,  0, max(0, array_length(_pts.legs) - 1));
             assembly_bp_idx    = clamp(assembly_bp_idx,    0, max(0, array_length(_pts.backpacks) - 1));
-            assembly_wp_idx    = clamp(assembly_wp_idx,    0, max(0, array_length(_pts.weapons) - 1));
+            assembly_wp_idx    = clamp(assembly_wp_idx,    0, max(0, array_length(_wp_list) - 1));
 
             var _hd = _pts.heads[assembly_head_idx];
             var _tr = _pts.torsos[assembly_torso_idx];
             var _am = _pts.arms[assembly_arms_idx];
             var _lg = _pts.legs[assembly_legs_idx];
             var _bp = _pts.backpacks[assembly_bp_idx];
-            var _wp = _pts.weapons[assembly_wp_idx];
+            var _wp = _wp_list[assembly_wp_idx];
 
             // Alloy & Melee catalogs (All 13 Canonical Alloys + ALL Custom Procedural Codex Alloys forged in Crucible!)
             var _all_ids  = ["alloy_vanguard_comp", "alloy_hyperion_matrix", "alloy_aerosteel_flux", "alloy_adamantine_carbide", "alloy_chobham_reactive", "alloy_scrapper_slag", "alloy_carbon_nanoweave", "alloy_solar_crimson", "alloy_depleted_actinide", "alloy_tachyon_superalloy", "alloy_reactive_damascus", "alloy_lunar_aerogel", "alloy_sol_ferrite"];
@@ -7176,13 +7264,18 @@ else if (active_tab == 1) {
                 if (_pidx >= 0) assembly_alloy_idx = _pidx;
                 pending_builder_alloy_id = "";
             }
-            var _mel_ids  = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
-            var _mel_lbls = ["Heat Axe", "Cyber Mace", "Thermal Gladius", "Beam Saber"];
+            var _mel_ids  = [];
+            var _mel_lbls = [];
+            for (var _mbi = 0; _mbi < array_length(_mel_list); _mbi++) {
+                array_push(_mel_ids, _mel_list[_mbi].id);
+                array_push(_mel_lbls, _mel_list[_mbi].name);
+            }
 
             var _cur_aid = _all_ids[assembly_alloy_idx mod array_length(_all_ids)];
             var _cur_albl = _all_lbls[assembly_alloy_idx mod array_length(_all_lbls)];
-            var _cur_mid = _mel_ids[assembly_melee_idx mod 4];
-            var _cur_mlbl = _mel_lbls[assembly_melee_idx mod 4];
+            var _cur_mi_b = assembly_melee_idx mod array_length(_mel_ids);
+            var _cur_mid = _mel_ids[_cur_mi_b];
+            var _cur_mlbl = _mel_lbls[_cur_mi_b];
             var _have_al = _gm.get_alloy(_cur_aid);
             var _is_custom_al = ((assembly_alloy_idx mod array_length(_all_ids)) >= 13);
             var _alloy_ok = _gm.is_alloy_unlocked(_cur_aid) || (_have_al > 0);
@@ -7258,11 +7351,11 @@ else if (active_tab == 1) {
                 var _q_hov = (!weld_active && _mx >= _qx && _mx <= _qx + _ql_w && _my >= _ql_y && _my <= _ql_y + 24);
                 if (_q_hov && _click) {
                     if (q == 0) {
-                        assembly_head_idx = 0; assembly_torso_idx = min(2, array_length(_pts.torsos)-1); assembly_arms_idx = 0; assembly_legs_idx = 0; assembly_bp_idx = 0; assembly_wp_idx = min(1, array_length(_pts.weapons)-1); assembly_frame_idx = 0; assembly_custom_name = "Vanguard Mk-II";
+                        assembly_head_idx = 0; assembly_torso_idx = min(2, array_length(_pts.torsos)-1); assembly_arms_idx = 0; assembly_legs_idx = 0; assembly_bp_idx = 0; assembly_wp_idx = min(1, array_length(_wp_list)-1); assembly_frame_idx = 0; assembly_custom_name = "Vanguard Mk-II";
                     } else if (q == 1) {
-                        assembly_head_idx = 0; assembly_torso_idx = 0; assembly_arms_idx = min(2, array_length(_pts.arms)-1); assembly_legs_idx = min(2, array_length(_pts.legs)-1); assembly_bp_idx = 0; assembly_wp_idx = min(2, array_length(_pts.weapons)-1); assembly_frame_idx = 1; assembly_custom_name = "Colossus Siege";
+                        assembly_head_idx = 0; assembly_torso_idx = 0; assembly_arms_idx = min(2, array_length(_pts.arms)-1); assembly_legs_idx = min(2, array_length(_pts.legs)-1); assembly_bp_idx = 0; assembly_wp_idx = min(2, array_length(_wp_list)-1); assembly_frame_idx = 1; assembly_custom_name = "Colossus Siege";
                     } else {
-                        assembly_head_idx = min(1, array_length(_pts.heads)-1); assembly_torso_idx = min(1, array_length(_pts.torsos)-1); assembly_arms_idx = min(1, array_length(_pts.arms)-1); assembly_legs_idx = min(1, array_length(_pts.legs)-1); assembly_bp_idx = min(1, array_length(_pts.backpacks)-1); assembly_wp_idx = min(3, array_length(_pts.weapons)-1); assembly_frame_idx = 2; assembly_custom_name = "Stratos Ace";
+                        assembly_head_idx = min(1, array_length(_pts.heads)-1); assembly_torso_idx = min(1, array_length(_pts.torsos)-1); assembly_arms_idx = min(1, array_length(_pts.arms)-1); assembly_legs_idx = min(1, array_length(_pts.legs)-1); assembly_bp_idx = min(1, array_length(_pts.backpacks)-1); assembly_wp_idx = min(3, array_length(_wp_list)-1); assembly_frame_idx = 2; assembly_custom_name = "Stratos Ace";
                     }
                     scr_audio_play_ui("select");
                     show_toast("PRESET LOADED: " + _ql_lbls[q] + " LOADOUT", c_aqua);
@@ -7277,7 +7370,7 @@ else if (active_tab == 1) {
                 { lbl: "ARMS",     part: _am, list: _pts.arms },
                 { lbl: "LEGS",     part: _lg, list: _pts.legs },
                 { lbl: "BOOSTER",  part: _bp, list: _pts.backpacks },
-                { lbl: "PRIMARY",  part: _wp, list: _pts.weapons }
+                { lbl: "PRIMARY",  part: _wp, list: _wp_list }
             ];
             for (var si = 0; si < 6; si++) {
                 var _sr = _slot_rows[si];
@@ -7340,7 +7433,7 @@ else if (active_tab == 1) {
 
             var _ml_x = _c1_x + 22 + _am_w;
             var _ml_hov = (!weld_active && _mx >= _ml_x && _mx <= _ml_x + _am_w && _my >= _am_y && _my <= _am_y + 32);
-            if (_ml_hov && _click) { assembly_melee_idx = (assembly_melee_idx + 1) mod 4; scr_audio_play_ui("click"); }
+            if (_ml_hov && _click) { assembly_melee_idx = (assembly_melee_idx + 1) mod array_length(_mel_ids); scr_audio_play_ui("click"); }
             scr_draw_snes_button(_ml_x, _am_y, _am_w, 32, "MELEE: " + _cur_mlbl, _ml_hov, false, make_color_rgb(130, 220, 255));
 
             draw_set_color(make_color_rgb(150, 190, 225));
@@ -7359,14 +7452,28 @@ else if (active_tab == 1) {
             var _bp_prev_active = (selected_certified_bp_idx >= 0 && selected_certified_bp_idx < array_length(_cbps));
             var _sel_bp = _bp_prev_active ? _cbps[selected_certified_bp_idx] : undefined;
 
-            var _af_item = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
+            var _af_base = assembly_frame_catalog[assembly_frame_idx mod array_length(assembly_frame_catalog)];
             var _ap_item = mech_paint_schemes[assembly_paint_idx mod array_length(mech_paint_schemes)];
             var _al_col_raw = variable_struct_exists(_gm.alloy_catalog, _cur_aid) ? variable_struct_get(_gm.alloy_catalog, _cur_aid).color : scr_get_alloy_procedural_color(_cur_aid);
             if (_al_col_raw == c_white) _al_col_raw = scr_get_alloy_procedural_color(_cur_aid);
-            var _prev_col = (_ap_item.color != -1) ? _ap_item.color : _al_col_raw;
+            var _prev_col = (_ap_item.id == "paint_factory") ? c_white : ((_ap_item.color != -1) ? _ap_item.color : _al_col_raw);
             var _prev_grade = (variable_instance_exists(_gm, "get_fab_quality_floor_grade")) ? _gm.get_fab_quality_floor_grade() : "B";
             if (_prev_grade == "C") _prev_grade = "B";
             var _prev_parts = { head: _hd, torso: _tr, arms: _am, legs: _lg, backpack: _bp, weapon: _wp };
+            var _prev_sd_spec = {
+                lineage_idx: assembly_frame_idx mod array_length(assembly_frame_catalog),
+                chassis_id: _af_base.id,
+                alloy_id: _cur_aid,
+                armor_rating: _total_armor,
+                boost_speed: _boost_speed,
+                primary_wpn_id: _wp.id,
+                melee_wpn_id: _cur_mid,
+                part_composition: _prev_parts,
+                is_commander_flagship: (array_length(_gm.inventory.deployable_mechs) == 0)
+            };
+            var _sd_auto_spr = scr_resolve_sd_variant_sprite(_prev_sd_spec, _af_base.spr);
+            var _prev_gen_n = scr_get_sd_chassis_generation(_prev_sd_spec);
+            var _af_item = { id: _af_base.id, name: _af_base.name, spr: _sd_auto_spr };
 
             var _vp_x = _c2_x + 14;
             var _vp_y = _ub_y + 34;
@@ -7396,8 +7503,8 @@ else if (active_tab == 1) {
                 var _bp_wpid = variable_struct_get(_sel_bp, "primary_wpn_id") ?? "";
                 var _bp_mid = variable_struct_get(_sel_bp, "melee_wpn_id") ?? "";
                 var _bp_dmg = 0;
-                for (var _wi = 0; _wi < array_length(_pts.weapons); _wi++) {
-                    if (_pts.weapons[_wi].id == _bp_wpid) { _bp_dmg = _pts.weapons[_wi].damage; break; }
+                for (var _wi = 0; _wi < array_length(_wp_list); _wi++) {
+                    if (_wp_list[_wi].id == _bp_wpid) { _bp_dmg = _wp_list[_wi].damage; break; }
                 }
                 draw_set_color(make_color_rgb(255, 225, 100));
                 var _vp_hdr = "BP: " + string(_sel_bp.name) + " [" + string(_sel_bp.grade) + "] | DAY " + string(_bp_day);
@@ -7411,19 +7518,23 @@ else if (active_tab == 1) {
 
                 var _bp_acc_raw = variable_struct_get(_sel_bp, "alloy_accent_idx");
                 var _bp_cr_raw  = variable_struct_get(_sel_bp, "tier_crest_idx");
+                var _bp_pid = string(variable_struct_get(_sel_bp, "paint_id") ?? "paint_alloy");
+                var _bp_fp = (_bp_pid == "paint_factory") || (variable_struct_get(_sel_bp, "use_factory_paint") == true);
                 scr_draw_animated_mobile_suit({
                     sprite_asset: _bp_spr,
                     name: _sel_bp.name,
                     alloy_id: _bp_aid,
-                    quality_grade: _sel_bp.grade,
+                    quality_grade: _bp_spr != -1 ? _sel_bp.grade : "B",
                     alloy_accent_idx: is_numeric(_bp_acc_raw) ? _bp_acc_raw : scr_resolve_alloy_accent_index(_bp_aid),
                     tier_crest_idx: is_numeric(_bp_cr_raw) ? _bp_cr_raw : scr_resolve_quality_crest_index(string(_sel_bp.grade)),
                     weapons: [_bp_wpid, _bp_mid],
                     part_composition: variable_struct_get(_sel_bp, "part_composition"),
                     weapon_overlay_primary: variable_struct_get(_sel_bp, "weapon_overlay_primary") ?? "",
                     weapon_overlay_secondary: variable_struct_get(_sel_bp, "weapon_overlay_secondary") ?? "",
+                    paint_id: _bp_pid,
+                    use_factory_paint: _bp_fp,
                     is_player_custom: true
-                }, _vp_x + floor(_vp_w * 0.5), _vp_y + 182, 1.02, 1, "idle", -1, _bp_pcol, "front");
+                }, _vp_x + floor(_vp_w * 0.5), _vp_y + 182, 1.02, 1, "idle", -1, _bp_fp ? c_white : _bp_pcol, "front");
 
                 // Compact Full-Stats Strip inside LIVE PREVIEW above Frame/Paint row
                 draw_set_color(make_color_rgb(10, 18, 28));
@@ -7434,7 +7545,7 @@ else if (active_tab == 1) {
                 draw_text_transformed(_vp_x + 10, _vp_y + _vp_h - 52, _bp_st_s, _bp_st_sc, _bp_st_sc, 0);
             } else {
                 draw_set_color(make_color_rgb(120, 200, 245));
-                var _vp_hdr = _wclass + " | " + _af_item.name + " | " + _ap_item.name;
+                var _vp_hdr = _wclass + " | " + _af_item.name + " Mk-" + string(_prev_gen_n) + " | " + _ap_item.name;
                 var _vph_sc = min(0.74, (_vp_w - 20) / max(1, string_width(_vp_hdr)));
                 draw_text_transformed(_vp_x + 10, _vp_y + 6, _vp_hdr, _vph_sc, _vph_sc, 0);
                 draw_set_color(make_color_rgb(205, 225, 245));
@@ -7459,6 +7570,8 @@ else if (active_tab == 1) {
                     part_composition: _prev_parts,
                     weapon_overlay_primary: (_live_ov.primary_spr != -1 && sprite_exists(_live_ov.primary_spr)) ? sprite_get_name(_live_ov.primary_spr) : "",
                     weapon_overlay_secondary: (_live_ov.secondary_spr != -1 && sprite_exists(_live_ov.secondary_spr)) ? sprite_get_name(_live_ov.secondary_spr) : "",
+                    paint_id: _ap_item.id,
+                    use_factory_paint: (_ap_item.id == "paint_factory"),
                     is_player_custom: true
                 }, _vp_x + floor(_vp_w * 0.5), _vp_y + 196, 1.05, 1, "idle", -1, _prev_col, "front");
             }
@@ -7504,8 +7617,8 @@ else if (active_tab == 1) {
                     if (_cb_chs == "") _cb_chs = string(variable_struct_get(_cb, "weight_class") ?? "CHASSIS");
                     var _cb_wpid = variable_struct_get(_cb, "primary_wpn_id") ?? "";
                     var _cb_dmg = 0;
-                    for (var _cwi = 0; _cwi < array_length(_pts.weapons); _cwi++) {
-                        if (_pts.weapons[_cwi].id == _cb_wpid) { _cb_dmg = _pts.weapons[_cwi].damage; break; }
+                    for (var _cwi = 0; _cwi < array_length(_wp_list); _cwi++) {
+                        if (_wp_list[_cwi].id == _cb_wpid) { _cb_dmg = _wp_list[_cwi].damage; break; }
                     }
 
                     draw_set_color(_cb.is_masterwork ? make_color_rgb(255, 225, 90) : c_white);

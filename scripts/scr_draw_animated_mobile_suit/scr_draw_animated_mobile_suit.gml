@@ -195,6 +195,12 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 54; _my_off = -70; _ex_off = 8; _ey_off = -73;
     } else if (string_pos("takahashi", _sid) > 0) {
         _mx_off = 56; _my_off = -71; _ex_off = 30; _ey_off = -71;
+    } else if (string_pos("alloy_adamantine", _sid) > 0 || string_pos("alloy_chobham", _sid) > 0 || string_pos("alloy_actinide", _sid) > 0) {
+        _mx_off = 52; _my_off = -68; _ex_off = 18; _ey_off = -74;
+    } else if (string_pos("alloy_hyperion", _sid) > 0 || string_pos("alloy_solar", _sid) > 0 || string_pos("alloy_tachyon", _sid) > 0) {
+        _mx_off = 50; _my_off = -74; _ex_off = 16; _ey_off = -78;
+    } else if (string_pos("alloy_lunar", _sid) > 0 || string_pos("alloy_damascus", _sid) > 0) {
+        _mx_off = 51; _my_off = -72; _ex_off = 18; _ey_off = -76;
     }
 
     if (is_struct(_suit_data) && variable_struct_exists(_suit_data, "overlay_primary_offset") && is_struct(_suit_data.overlay_primary_offset)) {
@@ -413,10 +419,21 @@ function scr_resolve_refit_weapon_part(_wid) {
             }
         }
     }
-    if (_w == "wp_starter_mg_90")    return { id: "wp_starter_mg_90",    name: "90mm Machine Gun",      slot: "weapons", armor: 60,  mass: 8,  power_draw: 2,  damage: 110, bonus: "Reliable Kinetic",  cost_cr: 4000 };
-    if (_w == "wp_kinetic_rifle")    return { id: "wp_kinetic_rifle",    name: "120mm Battle Rifle",    slot: "weapons", armor: 80,  mass: 10, power_draw: 3,  damage: 150, bonus: "Precision Kinetic", cost_cr: 8000 };
-    if (_w == "wp_heavy_autocannon") return { id: "wp_heavy_autocannon", name: "Heavy Autocannon",      slot: "weapons", armor: 100, mass: 14, power_draw: 4,  damage: 195, bonus: "Sustained Fire",    cost_cr: 14000 };
-    if (_w == "wp_beam_carbine")     return { id: "wp_beam_carbine",     name: "Particle Beam Carbine", slot: "weapons", armor: 80,  mass: 9,  power_draw: 10, damage: 245, bonus: "Armor Piercing",    cost_cr: 22000 };
+    if (_w == "wp_starter_mg_90")       return { id: "wp_starter_mg_90",       name: "90mm Machine Gun",      slot: "weapons", armor: 60,  mass: 8,  power_draw: 2,  damage: 110, bonus: "Reliable Kinetic",  cost_cr: 4000 };
+    if (_w == "wp_kinetic_rifle")       return { id: "wp_kinetic_rifle",       name: "120mm Battle Rifle",    slot: "weapons", armor: 80,  mass: 10, power_draw: 3,  damage: 150, bonus: "Precision Kinetic", cost_cr: 8000 };
+    if (_w == "wp_heavy_autocannon")    return { id: "wp_heavy_autocannon",    name: "Heavy Autocannon",      slot: "weapons", armor: 100, mass: 14, power_draw: 4,  damage: 195, bonus: "Sustained Fire",    cost_cr: 14000 };
+    if (_w == "wp_beam_carbine")        return { id: "wp_beam_carbine",        name: "Particle Beam Carbine", slot: "weapons", armor: 80,  mass: 9,  power_draw: 10, damage: 245, bonus: "Armor Piercing",    cost_cr: 22000 };
+    if (_w == "wp_flak_shotgun")        return { id: "wp_flak_shotgun",        name: "12G Flak Breacher",     slot: "weapons", armor: 90,  mass: 11, power_draw: 2,  damage: 185, bonus: "Close Spread",      cost_cr: 11000 };
+    if (_w == "wp_siege_cannon")        return { id: "wp_siege_cannon",        name: "150mm Siege Howitzer",  slot: "weapons", armor: 120, mass: 18, power_draw: 5,  damage: 255, bonus: "Siege Artillery",   cost_cr: 18000 };
+    if (_w == "wp_swarm_missiles")      return { id: "wp_swarm_missiles",      name: "Micro-Missile Pods",    slot: "weapons", armor: 85,  mass: 12, power_draw: 4,  damage: 225, bonus: "Guided Salvo",      cost_cr: 16000 };
+    if (_w == "wp_railgun_03" || _w == "wp_rail_03" || _w == "wp_sol_04") {
+        return { id: _w, name: "Hyper-Velocity Railgun", slot: "weapons", armor: 130, mass: 20, power_draw: 8, damage: 340, bonus: "Mach-8 Pierce", cost_cr: 28000 };
+    }
+    if (_w == "wp_tachyon_lance" || _w == "wp_tachyon_05") {
+        return { id: _w, name: "Tachyon Beam Cannon", slot: "weapons", armor: 90, mass: 10, power_draw: 12, damage: 365, bonus: "Mega Particle", cost_cr: 32000 };
+    }
+    if (_w == "wp_singularity_funnels") return { id: "wp_singularity_funnels", name: "Singularity Funnels",   slot: "weapons", armor: 110, mass: 8,  power_draw: 14, damage: 420, bonus: "Remote Bit Pods",   cost_cr: 52000 };
+    if (_w == "wp_nova_obliterator")    return { id: "wp_nova_obliterator",    name: "Nova Obliterator",      slot: "weapons", armor: 140, mass: 16, power_draw: 16, damage: 495, bonus: "Era-5 Singularity", cost_cr: 64000 };
     return undefined;
 }
 
@@ -424,7 +441,10 @@ function scr_resolve_refit_weapon_part(_wid) {
 /// @description Returns the trial firepower bonus contributed by the equipped melee refit tier.
 function scr_resolve_refit_melee_trial_bonus(_mel_id) {
     var _ml = string_lower(string(_mel_id));
+    if (_ml == "wp_beam_lance")      return 38;
+    if (_ml == "wp_ripper_claw")     return 34;
     if (_ml == "wp_beam_saber")      return 30;
+    if (_ml == "wp_heavy_axe")       return 24;
     if (_ml == "wp_thermal_gladius") return 20;
     if (_ml == "wp_cyber_mace")      return 10;
     return 0;
@@ -434,14 +454,28 @@ function scr_resolve_refit_melee_trial_bonus(_mel_id) {
 /// @description Maps weapon ID (or fallback part_composition.weapon struct) to a live combat weapon struct.
 function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined) {
     var _w = string(_wid);
-    if (_w == "wp_starter_mg_90")    return { name: "90mm Machine Gun",   short_name: "90mm MG",      proj_type: "ROTARY_VULCAN",  dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 84 };
-    if (_w == "wp_kinetic_rifle")    return { name: "120mm Battle Rifle", short_name: "120mm Rifle",  proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 86 };
-    if (_w == "wp_heavy_autocannon") return { name: "Heavy Autocannon",   short_name: "Autocannon",   proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 98,  range_min: 1, range_max: 4, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 86 };
-    if (_w == "wp_beam_carbine")     return { name: "Beam Carbine",       short_name: "Beam Carbine", proj_type: "BEAM_PULSE",     dmg_type: "ENERGY",       type: "ENERGY",  anim_state: "fire_beam",  damage: 125, range_min: 1, range_max: 5, ap_cost: 2, heat: 15, heat_cost: 15, accuracy: 90 };
-    if (_w == "wp_heat_hawk")        return { name: "Heat Axe",           short_name: "Heat Axe",     proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  heat_cost: 8,  accuracy: 90 };
-    if (_w == "wp_cyber_mace")       return { name: "Cybernetic Mace",    short_name: "Cyber Mace",   proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 90 };
-    if (_w == "wp_thermal_gladius")  return { name: "Thermal Gladius",    short_name: "Gladius",      proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
-    if (_w == "wp_beam_saber")       return { name: "Beam Saber",         short_name: "Beam Saber",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 94 };
+    if (_w == "wp_starter_mg_90")       return { name: "90mm Machine Gun",       short_name: "90mm MG",      proj_type: "ROTARY_VULCAN",  dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 55,  range_min: 1, range_max: 3, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 84 };
+    if (_w == "wp_kinetic_rifle")       return { name: "120mm Battle Rifle",     short_name: "120mm Rifle",  proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 75,  range_min: 1, range_max: 4, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 86 };
+    if (_w == "wp_heavy_autocannon")    return { name: "Heavy Autocannon",       short_name: "Autocannon",   proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 98,  range_min: 1, range_max: 4, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 86 };
+    if (_w == "wp_beam_carbine")        return { name: "Beam Carbine",           short_name: "Beam Carbine", proj_type: "BEAM_PULSE",     dmg_type: "ENERGY",       type: "ENERGY",  anim_state: "fire_beam",  damage: 125, range_min: 1, range_max: 5, ap_cost: 2, heat: 15, heat_cost: 15, accuracy: 90 };
+    if (_w == "wp_flak_shotgun")        return { name: "12-Gauge Flak Breacher", short_name: "Flak Shotgun", proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 112, range_min: 1, range_max: 2, ap_cost: 2, heat: 11, heat_cost: 11, accuracy: 92 };
+    if (_w == "wp_siege_cannon")        return { name: "150mm Siege Howitzer",   short_name: "Siege Cannon", proj_type: "KINETIC_CANNON", dmg_type: "KINETIC",      type: "KINETIC", anim_state: "fire_rifle", damage: 138, range_min: 2, range_max: 5, ap_cost: 2, heat: 18, heat_cost: 18, accuracy: 84 };
+    if (_w == "wp_swarm_missiles")      return { name: "Micro-Missile Swarm",    short_name: "Swarm Pods",   proj_type: "MICRO_MISSILE",  dmg_type: "EXPLOSIVE",    type: "ORDNANCE", anim_state: "fire_missiles", damage: 128, range_min: 2, range_max: 5, ap_cost: 2, heat: 16, heat_cost: 16, accuracy: 88 };
+    if (_w == "wp_railgun_03" || _w == "wp_rail_03" || _w == "wp_sol_04") {
+        return { name: "Hyper-Velocity Railgun", short_name: "HV Railgun", proj_type: "KINETIC_CANNON", dmg_type: "KINETIC", type: "KINETIC", anim_state: "fire_rifle", damage: 175, range_min: 2, range_max: 6, ap_cost: 2, heat: 20, heat_cost: 20, accuracy: 92 };
+    }
+    if (_w == "wp_tachyon_lance" || _w == "wp_tachyon_05") {
+        return { name: "Tachyon Beam Cannon", short_name: "Tachyon Beam", proj_type: "TACHYON_BEAM", dmg_type: "ENERGY", type: "ENERGY", anim_state: "fire_beam", damage: 190, range_min: 1, range_max: 5, ap_cost: 2, heat: 20, heat_cost: 20, accuracy: 94 };
+    }
+    if (_w == "wp_singularity_funnels") return { name: "Singularity Funnels",    short_name: "Funnels",      proj_type: "BEAM_PULSE",     dmg_type: "ENERGY",       type: "ENERGY",  anim_state: "fire_beam",  damage: 220, range_min: 1, range_max: 6, ap_cost: 2, heat: 18, heat_cost: 18, accuracy: 96 };
+    if (_w == "wp_nova_obliterator")    return { name: "Nova Obliterator",       short_name: "Nova Cannon",  proj_type: "TACHYON_BEAM",   dmg_type: "ENERGY",       type: "ENERGY",  anim_state: "fire_beam",  damage: 265, range_min: 1, range_max: 6, ap_cost: 2, heat: 24, heat_cost: 24, accuracy: 95 };
+    if (_w == "wp_heat_hawk")           return { name: "Heat Axe",               short_name: "Heat Axe",     proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  heat_cost: 8,  accuracy: 90 };
+    if (_w == "wp_cyber_mace")          return { name: "Cybernetic Mace",        short_name: "Cyber Mace",   proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 90 };
+    if (_w == "wp_thermal_gladius")     return { name: "Thermal Gladius",        short_name: "Gladius",      proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
+    if (_w == "wp_heavy_axe")           return { name: "Alloy Thermal Cleaver",  short_name: "Heavy Axe",    proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 122, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
+    if (_w == "wp_beam_saber")          return { name: "Beam Saber",             short_name: "Beam Saber",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 94 };
+    if (_w == "wp_ripper_claw")         return { name: "Pneumatic Ripper Claws", short_name: "Ripper Claw",  proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 148, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 95 };
+    if (_w == "wp_beam_lance")          return { name: "Thermal Beam Lance",     short_name: "Beam Lance",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 162, range_min: 1, range_max: 2, ap_cost: 2, heat: 15, heat_cost: 15, accuracy: 95 };
     if (string_copy(string_lower(_w), 1, 4) == "sld_") return undefined;
     if (is_struct(_cw_fallback)) {
         var _cw_name = string(variable_struct_get(_cw_fallback, "name") ?? "Custom Ace Cannon");
@@ -564,6 +598,237 @@ function scr_sync_mech_refit_fields(_mech, _prev_prim_id = "", _prev_mel_id = ""
     if (_ov.secondary_spr != -1 && sprite_exists(_ov.secondary_spr)) {
         _mech.weapon_overlay_secondary = sprite_get_name(_ov.secondary_spr);
     }
+    scr_sync_mech_sd_sprite(_mech);
+}
+
+/// @function scr_get_sd_chassis_generation(_suit_data)
+/// @description Determines Chassis Generation (1..5) from Chassis Evolution Milestones, Reactor Era, and Forge Level (docs/84).
+function scr_get_sd_chassis_generation(_suit_data) {
+    var _gen = 1;
+    var _forge_lv = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_forge_upgrade_tier"))
+        ? obj_GameManager.get_forge_upgrade_tier() : 1;
+
+    var _tr_id = "";
+    var _aid = "";
+    var _w0 = "";
+    if (is_struct(_suit_data)) {
+        _aid = string(variable_struct_get(_suit_data, "alloy_id") ?? "");
+        var _pc = variable_struct_get(_suit_data, "part_composition");
+        if (is_struct(_pc) && variable_struct_exists(_pc, "torso") && is_struct(_pc.torso)) {
+            _tr_id = string(variable_struct_get(_pc.torso, "id") ?? "");
+        }
+        var _wpns = variable_struct_get(_suit_data, "weapons");
+        if (is_array(_wpns) && array_length(_wpns) > 0) {
+            _w0 = is_struct(_wpns[0]) ? string(variable_struct_get(_wpns[0], "id") ?? "") : string(_wpns[0]);
+        } else {
+            _w0 = string(variable_struct_get(_suit_data, "primary_wpn_id") ?? "");
+        }
+    }
+    var _reac_era = 1;
+    if (_tr_id == "tr_hyperion_02" || _tr_id == "tr_phantom_03") _reac_era = 2;
+    else if (_tr_id == "tr_damascus_04" || _tr_id == "tr_sol_05") _reac_era = 3;
+
+    if (scr_research_is_unlocked("tech_evo_mk2_refit") || _reac_era >= 2 || _forge_lv >= 2) _gen = max(_gen, 2);
+    if (scr_research_is_unlocked("tech_evo_mk3_modernization") || (_forge_lv >= 3 && _reac_era >= 2)) _gen = max(_gen, 3);
+    if (scr_research_is_unlocked("tech_evo_mk4_apex") || (_forge_lv >= 4 && _reac_era >= 3)) _gen = max(_gen, 4);
+    if (scr_research_is_unlocked("tech_evo_era5_singularity") || scr_research_is_unlocked("tech_era5_forbidden_gateway")
+        || _aid == "alloy_hephaestus_apex" || _w0 == "wp_nova_obliterator" || _w0 == "wp_singularity_funnels") {
+        _gen = 5;
+    }
+    return _gen;
+}
+
+/// @function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr)
+/// @description Deterministic strict auto-match SD Gundam G Generation sprite resolver (docs/84 Sec 3).
+function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
+    if (!is_struct(_suit_data)) return _fallback_spr;
+
+    var _uid = string_lower(string(variable_struct_get(_suit_data, "id") ?? ""));
+    var _cid = string_lower(string(variable_struct_get(_suit_data, "chassis_id") ?? ""));
+    if (string_copy(_uid, 1, 5) == "salv_" || _cid == "ironclad" || _cid == "centurion") {
+        return _fallback_spr;
+    }
+
+    var _lin_idx = variable_struct_get(_suit_data, "lineage_idx");
+    if (!is_numeric(_lin_idx)) {
+        if (string_pos("colossus", _cid) > 0) _lin_idx = 1;
+        else if (string_pos("stratos", _cid) > 0) _lin_idx = 2;
+        else _lin_idx = 0;
+    }
+    _lin_idx = clamp(floor(_lin_idx), 0, 2);
+    var _lin_slugs = ["aegis", "colossus", "stratos"];
+    var _lin_bases = [spr_ms_pmc_aegis_visor, spr_ms_pmc_colossus_forge, spr_ms_pmc_stratos_vector];
+    var _slug = _lin_slugs[_lin_idx];
+
+    // 1. Exotic Alloy Standalone Override
+    var _aid = string_lower(string(variable_struct_get(_suit_data, "alloy_id") ?? ""));
+    var _ex_spr = -1;
+    if (_aid == "alloy_adamantine_carbide") _ex_spr = spr_ms_alloy_adamantine_bastion;
+    else if (_aid == "alloy_hyperion_matrix") _ex_spr = spr_ms_alloy_hyperion_volt;
+    else if (_aid == "alloy_lunar_aerogel") _ex_spr = spr_ms_alloy_lunar_wraith;
+    else if (_aid == "alloy_reactive_damascus") _ex_spr = spr_ms_alloy_damascus_ronin;
+    else if (_aid == "alloy_chobham_reactive") _ex_spr = spr_ms_alloy_chobham_paladin;
+    else if (_aid == "alloy_solar_crimson") _ex_spr = spr_ms_alloy_solar_valkyrie;
+    else if (_aid == "alloy_depleted_actinide") _ex_spr = spr_ms_alloy_actinide_juggernaut;
+    else if (_aid == "alloy_tachyon_superalloy") _ex_spr = spr_ms_alloy_tachyon_seraph;
+    if (_ex_spr != -1 && sprite_exists(_ex_spr)) return _ex_spr;
+
+    // 2. Chassis Generation (Mk-I..Mk-IV + Era-5)
+    var _gen = scr_get_sd_chassis_generation(_suit_data);
+
+    // Extract equipped primary & melee weapon IDs and part IDs
+    var _prim = string_lower(string(variable_struct_get(_suit_data, "primary_wpn_id") ?? ""));
+    var _mel = string_lower(string(variable_struct_get(_suit_data, "melee_wpn_id") ?? ""));
+    var _wpns = variable_struct_get(_suit_data, "weapons");
+    if (is_array(_wpns)) {
+        if (_prim == "" && array_length(_wpns) > 0) {
+            _prim = is_struct(_wpns[0]) ? string_lower(string(variable_struct_get(_wpns[0], "id") ?? "")) : string_lower(string(_wpns[0]));
+        }
+        if (_mel == "" && array_length(_wpns) > 1) {
+            _mel = is_struct(_wpns[1]) ? string_lower(string(variable_struct_get(_wpns[1], "id") ?? "")) : string_lower(string(_wpns[1]));
+        }
+    }
+    var _pc = variable_struct_get(_suit_data, "part_composition");
+    var _hd_id = ""; var _tr_id = ""; var _lg_id = ""; var _bp_id = ""; var _am_id = "";
+    if (is_struct(_pc)) {
+        if (variable_struct_exists(_pc, "head") && is_struct(_pc.head)) _hd_id = string_lower(string(variable_struct_get(_pc.head, "id") ?? ""));
+        if (variable_struct_exists(_pc, "torso") && is_struct(_pc.torso)) _tr_id = string_lower(string(variable_struct_get(_pc.torso, "id") ?? ""));
+        if (variable_struct_exists(_pc, "legs") && is_struct(_pc.legs)) _lg_id = string_lower(string(variable_struct_get(_pc.legs, "id") ?? ""));
+        if (variable_struct_exists(_pc, "backpack") && is_struct(_pc.backpack)) _bp_id = string_lower(string(variable_struct_get(_pc.backpack, "id") ?? ""));
+        if (variable_struct_exists(_pc, "arms") && is_struct(_pc.arms)) _am_id = string_lower(string(variable_struct_get(_pc.arms, "id") ?? ""));
+        if (_prim == "" && variable_struct_exists(_pc, "weapon") && is_struct(_pc.weapon)) _prim = string_lower(string(variable_struct_get(_pc.weapon, "id") ?? ""));
+    }
+
+    var _pick_sd = function(_lin_s, _cands) {
+        for (var _i = 0; _i < array_length(_cands); _i++) {
+            var _c = _cands[_i];
+            var _l_idx = asset_get_index("spr_ms_" + _lin_s + "_" + _c);
+            if (_l_idx != -1 && sprite_exists(_l_idx)) return _l_idx;
+        }
+        for (var _j = 0; _j < array_length(_cands); _j++) {
+            var _ca = _cands[_j];
+            var _a_idx = asset_get_index("spr_ms_aegis_" + _ca);
+            if (_a_idx != -1 && sprite_exists(_a_idx)) return _a_idx;
+        }
+        return -1;
+    };
+
+    var _res_spr = -1;
+
+    // 3. Specialized Weapon Wins First (docs/84 priority order)
+    if (string_pos("claw", _mel) > 0 || string_pos("claw", _prim) > 0) {
+        if (_lin_idx == 1 && _gen <= 2 && sprite_exists(spr_ms_colossus_mk1_ripper_claw)) {
+            _res_spr = spr_ms_colossus_mk1_ripper_claw;
+        } else if (_gen >= 4) {
+            _res_spr = _pick_sd(_slug, ["mk4_scatter_lord", "mk3_storm_breacher", "mk1_ripper_claw"]);
+        } else if (_gen == 3) {
+            _res_spr = _pick_sd(_slug, ["mk3_storm_breacher", "mk1_ripper_claw"]);
+        } else {
+            _res_spr = _pick_sd(_slug, ["mk1_ripper_claw", "breacher"]);
+        }
+    } else if (string_pos("lance", _mel) > 0 || _mel == "wp_beam_lance") {
+        _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk2_beam_lancer", "mk4_sovereign"] : ["mk2_beam_lancer", "mk3_tactical_ace"]);
+        if (_res_spr == -1 && sprite_exists(spr_ms_colossus_mk2_beam_lancer)) _res_spr = spr_ms_colossus_mk2_beam_lancer;
+    } else if (string_pos("shotgun", _prim) > 0 || string_pos("breacher", _prim) > 0) {
+        var _sg_c = (_gen >= 4) ? ["mk4_scatter_lord", "mk3_storm_breacher", "mk2_riot_enforcer", "mk1_trench_sweeper"]
+            : ((_gen == 3) ? ["mk3_storm_breacher", "mk2_riot_enforcer", "mk1_trench_sweeper"]
+            : ((_gen == 2) ? ["mk2_riot_enforcer", "mk1_trench_sweeper"] : ["mk1_trench_sweeper", "breacher"]));
+        _res_spr = _pick_sd(_slug, _sg_c);
+    } else if (string_pos("siege_cannon", _prim) > 0 || string_pos("autocannon", _prim) > 0 || string_pos("howitzer", _prim) > 0 || string_pos("cannon", _prim) > 0) {
+        if (_lin_idx == 1 && _gen == 1 && sprite_exists(spr_ms_colossus_mk1_siege_cannon)) {
+            _res_spr = spr_ms_colossus_mk1_siege_cannon;
+        } else {
+            var _art_c = (_gen >= 4) ? ["mk4_hyper_siege", "mk3_siege_battery", "mk2_heavy_cannon", "cannon"]
+                : ((_gen == 3) ? ["mk3_siege_battery", "mk2_heavy_cannon", "cannon"]
+                : ((_gen == 2) ? ["mk2_heavy_cannon", "cannon"] : ["cannon", "mk1_siege_cannon"]));
+            _res_spr = _pick_sd(_slug, _art_c);
+        }
+    } else if (string_pos("rail", _prim) > 0 || string_pos("sniper", _prim) > 0 || _prim == "wp_sol_04") {
+        _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk4_spec_ops", "sniper"] : ["sniper"]);
+    } else if (string_pos("missile", _prim) > 0 || string_pos("swarm", _prim) > 0 || string_pos("rotary", _prim) > 0 || string_pos("vulcan", _prim) > 0 || string_pos("hydra", _prim) > 0) {
+        var _mis_c = (_gen >= 4) ? ["mk4_hyper_siege", "mk3_siege_battery", "mk2_assault"]
+            : ((_gen == 3) ? ["mk3_siege_battery", "mk2_assault"]
+            : ((_gen == 2) ? ["mk2_assault", "mk2_heavy_cannon"] : ["mk1_trench_sweeper"]));
+        _res_spr = _pick_sd(_slug, _mis_c);
+    } else if (_prim == "wp_nova_obliterator") {
+        _res_spr = _pick_sd(_slug, ["era5_nova_obliterator", "era5_singularity"]);
+    } else if (_prim == "wp_singularity_funnels") {
+        _res_spr = _pick_sd(_slug, ["era5_singularity", "era5_hephaestus_prime"]);
+    } else if (string_pos("beam", _prim) > 0 || string_pos("tachyon", _prim) > 0 || string_pos("volt", _prim) > 0 || string_pos("plasma", _prim) > 0) {
+        var _bm_c = (_gen >= 5) ? ["era5_singularity", "mk4_sovereign"]
+            : ((_gen == 4) ? ["mk4_sovereign", "mk3_tactical_ace", "volt"]
+            : ((_gen == 3) ? ["mk3_tactical_ace", "volt"] : ["volt"]));
+        _res_spr = _pick_sd(_slug, _bm_c);
+    } else if (_mel == "wp_heavy_axe" || string_pos("glaive", _mel) > 0 || string_pos("halberd", _mel) > 0) {
+        var _ax_c = (_gen >= 4) ? ["mk4_sovereign", "mk3_tactical_ace", "breacher"]
+            : ((_gen == 3) ? ["mk3_tactical_ace", "breacher"] : ["breacher"]);
+        _res_spr = _pick_sd(_slug, _ax_c);
+    }
+
+    if (_res_spr != -1 && sprite_exists(_res_spr)) return _res_spr;
+
+    // 4. Standard Rifle/MG Role Branch by Parts, Booster & Era (docs/84)
+    var _armor_v = variable_struct_get(_suit_data, "armor_rating") ?? (variable_struct_get(_suit_data, "max_hp") ?? 800);
+    var _speed_v = variable_struct_get(_suit_data, "boost_speed") ?? (variable_struct_get(_suit_data, "speed") ?? 55);
+    var _is_cmdr = (variable_struct_get(_suit_data, "is_commander_flagship") == true) || (variable_struct_get(_suit_data, "is_custom_ace") == true);
+
+    if (_gen >= 5) {
+        if (_lin_idx == 1 && sprite_exists(spr_ms_colossus_era5_titan_singularity)) return spr_ms_colossus_era5_titan_singularity;
+        var _e5_c = (_speed_v >= 95 || _lin_idx == 2) ? ["era5_tachyon_mirage", "era5_singularity"] : (_is_cmdr ? ["era5_hephaestus_prime", "era5_singularity"] : ["era5_singularity", "era5_hephaestus_prime"]);
+        _res_spr = _pick_sd(_slug, _e5_c);
+    } else if (_lg_id == "lg_fortress_03" || _lg_id == "lg_titan_03" || _lg_id == "lg_damascus_05" || _armor_v >= 1220) {
+        var _bas_c = (_gen >= 4) ? ["mk3_heavy_refit", "juggernaut"]
+            : ((_gen == 3) ? ["mk3_heavy_refit", "bastion"]
+            : ((_gen == 2) ? ["mk2_riot_enforcer", "bastion"] : ["bastion", "juggernaut"]));
+        _res_spr = _pick_sd(_slug, _bas_c);
+    } else if (_bp_id == "bp_vernier_02" && _lg_id == "lg_stratos_02") {
+        var _aer_c = (_gen >= 4) ? ["mk4_phantom_aero", "mk3_high_mobility", "aero"]
+            : ((_gen == 3) ? ["mk3_high_mobility", "aero"]
+            : ((_gen == 2) ? ["mk2_interceptor", "aero"] : ["aero"]));
+        _res_spr = _pick_sd(_slug, _aer_c);
+    } else if (_speed_v >= 88 || _lg_id == "lg_stratos_02") {
+        var _str_c = (_gen >= 3) ? ["mk3_high_mobility", "striker"]
+            : ((_gen == 2) ? ["mk2_interceptor", "striker"] : ["striker"]);
+        _res_spr = _pick_sd(_slug, _str_c);
+    } else if (_hd_id == "hd_aether_02" || _hd_id == "hd_sniper_03" || _hd_id == "hd_cyclops_03") {
+        _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk4_spec_ops", "recon"] : ["recon"]);
+    } else if (_tr_id == "tr_phantom_03" || _am_id == "am_aerogel_04" || _bp_id == "bp_aerogel_04" || _aid == "alloy_carbon_nanoweave") {
+        _res_spr = _pick_sd(_slug, (_gen >= 4) ? ["mk4_spec_ops", "ghost"] : ["ghost"]);
+    } else if (_bp_id == "bp_coolant_03" || _bp_id == "bp_plasma_03" || _bp_id == "bp_tachyon_05") {
+        _res_spr = _pick_sd(_slug, (_gen >= 3) ? ["mk3_high_mobility", "orbital"] : ["orbital"]);
+    } else if (_is_cmdr) {
+        var _cmd_c = (_gen >= 4) ? ["mk4_sovereign", "commander"]
+            : ((_gen == 3) ? ["mk3_tactical_ace", "commander"]
+            : ((_gen == 2) ? ["mk2_officer", "commander"] : ["commander"]));
+        _res_spr = _pick_sd(_slug, _cmd_c);
+    } else {
+        if (_lin_idx == 1) {
+            _res_spr = (_gen >= 3 && sprite_exists(spr_ms_colossus_mk3_heavy_refit)) ? spr_ms_colossus_mk3_heavy_refit : spr_ms_pmc_colossus_forge;
+        } else if (_lin_idx == 2) {
+            _res_spr = _pick_sd("stratos", (_gen >= 4) ? ["mk4_phantom_aero"] : ((_gen == 3) ? ["mk3_high_mobility"] : ((_gen == 2) ? ["mk2_interceptor"] : [])));
+            if (_res_spr == -1) _res_spr = spr_ms_pmc_stratos_vector;
+        } else {
+            if (_gen >= 4) _res_spr = spr_ms_aegis_mk4_sovereign;
+            else if (_gen == 3) _res_spr = spr_ms_aegis_mk3_heavy_refit;
+            else if (_gen == 2) _res_spr = spr_ms_aegis_mk2_assault;
+            else _res_spr = spr_ms_pmc_aegis_visor;
+        }
+    }
+
+    if (_res_spr != -1 && sprite_exists(_res_spr)) return _res_spr;
+    return (_fallback_spr != -1 && sprite_exists(_fallback_spr)) ? _fallback_spr : _lin_bases[_lin_idx];
+}
+
+/// @function scr_sync_mech_sd_sprite(_mech)
+/// @description Updates a player mech's sprite_asset and chassis_gen to its deterministic SD evolution sprite.
+function scr_sync_mech_sd_sprite(_mech) {
+    if (!is_struct(_mech)) return;
+    var _cur_spr = variable_struct_get(_mech, "sprite_asset") ?? -1;
+    var _resolved = scr_resolve_sd_variant_sprite(_mech, _cur_spr);
+    if (_resolved != -1 && sprite_exists(_resolved)) {
+        _mech.sprite_asset = _resolved;
+    }
+    _mech.chassis_gen = scr_get_sd_chassis_generation(_mech);
 }
 
 /// @function scr_draw_alloy_and_tier_overlays(_suit_data, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, _is_back)
@@ -976,7 +1241,10 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             || (_has_pc_parts && _has_pc_alloy)
             || string_pos("mech_uni_", _suit_id_str) > 0
             || string_pos("ms_salvager", _suit_id_str) > 0;
-        if (_tint == c_white && (_is_player_loadout || _has_pc_alloy) && !(variable_struct_get(_suit_id, "is_starter_frame") ?? false)) {
+        var _is_factory_p = (variable_struct_get(_suit_id, "paint_id") == "paint_factory") || (variable_struct_get(_suit_id, "use_factory_paint") == true);
+        if (_is_factory_p) {
+            _tint = c_white;
+        } else if (_tint == c_white && (_is_player_loadout || _has_pc_alloy) && !(variable_struct_get(_suit_id, "is_starter_frame") ?? false)) {
             var _sp_col = variable_struct_get(_suit_id, "custom_paint_color") ?? -1;
             if (_sp_col != -1 && _sp_col != c_white) {
                 _tint = _sp_col;
@@ -1509,12 +1777,22 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     }
 
     // 9. Render Main 2D Base Chassis Frame (A-126 Modular Paper-Doll when available)
+    var _draw_tint = _tint;
+    if (_draw_tint != c_white && _state != "damaged" && _state != "hit" && _state != "destroyed" && _state != "defeat") {
+        if (string_pos("spr_ms_aegis_", _spr_base_nm) == 1
+            || string_pos("spr_ms_colossus_", _spr_base_nm) == 1
+            || string_pos("spr_ms_stratos_", _spr_base_nm) == 1
+            || string_pos("spr_ms_alloy_", _spr_base_nm) == 1
+            || string_pos("spr_ms_pmc_", _spr_base_nm) == 1) {
+            _draw_tint = merge_color(c_white, _tint, 0.32);
+        }
+    }
     var _used_paperdoll = false;
     if (!_is_back && _state != "destroyed" && _state != "defeat" && scr_has_modular_paperdoll_parts(_suit_id, _spr)) {
-        scr_draw_modular_paperdoll_mech(_suit_id, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _tint, _u_alpha, false);
+        scr_draw_modular_paperdoll_mech(_suit_id, _draw_x, _draw_y, _scale, _facing, _state, _draw_angle, _draw_tint, _u_alpha, false);
         _used_paperdoll = true;
     } else if (sprite_exists(_spr)) {
-        draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _tint, _u_alpha);
+        draw_sprite_ext(_spr, _sub, _draw_x, _draw_y, _scale * _facing, _scale, _draw_angle, _draw_tint, _u_alpha);
     }
 
     // 9b. Pass 2b: Alloy-Driven Silhouette Accents & Quality Tier Crests
