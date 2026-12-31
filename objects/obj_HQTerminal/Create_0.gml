@@ -3219,6 +3219,40 @@ if (instance_exists(obj_GameManager)) {
 // Phase E2: Cosmetic Squadron Formation Role Tags (No combat stat modifiers)
 squad_slot_roles = ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"];
 
+/// @function sync_hq_state_cache()
+/// @description Mirrors HQ Crucible, Squad Role, and Victory/Intro flags onto obj_GameManager for room transitions & in-battle saves (A-077).
+sync_hq_state_cache = function() {
+    if (!instance_exists(obj_GameManager)) return;
+    obj_GameManager.hq_state_cache = {
+        refinery_method_idx: refinery_method_idx,
+        refinery_purity_mult: refinery_purity_mult,
+        crucible_process_method: crucible_process_method,
+        discovered_master_alloys: (variable_instance_exists(id, "discovered_master_alloys") && is_struct(discovered_master_alloys)) ? discovered_master_alloys : {},
+        squad_slot_roles: (variable_instance_exists(id, "squad_slot_roles") && is_array(squad_slot_roles) && array_length(squad_slot_roles) == 4) ? squad_slot_roles : ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
+        campaign_victory_shown: campaign_victory_shown,
+        campaign_endless_mode: campaign_endless_mode,
+        patron_summons_modal: (variable_instance_exists(id, "patron_summons_modal") ? bool(patron_summons_modal) : false),
+        salvager_intro_active: (variable_instance_exists(id, "salvager_intro_active") ? bool(salvager_intro_active) : false)
+    };
+};
+
+/// @function restore_from_hq_state_cache()
+/// @description Restores mirrored HQ state from obj_GameManager.hq_state_cache after returning from rm_combat or loading in-battle (A-077).
+restore_from_hq_state_cache = function() {
+    if (!instance_exists(obj_GameManager) || !variable_instance_exists(obj_GameManager, "hq_state_cache") || !is_struct(obj_GameManager.hq_state_cache)) return;
+    var _hc = obj_GameManager.hq_state_cache;
+    if (variable_struct_exists(_hc, "refinery_method_idx") && is_numeric(_hc.refinery_method_idx)) refinery_method_idx = _hc.refinery_method_idx;
+    if (variable_struct_exists(_hc, "refinery_purity_mult") && is_numeric(_hc.refinery_purity_mult)) refinery_purity_mult = _hc.refinery_purity_mult;
+    if (variable_struct_exists(_hc, "crucible_process_method") && is_string(_hc.crucible_process_method) && _hc.crucible_process_method != "") crucible_process_method = _hc.crucible_process_method;
+    if (variable_struct_exists(_hc, "discovered_master_alloys") && is_struct(_hc.discovered_master_alloys)) discovered_master_alloys = _hc.discovered_master_alloys;
+    if (variable_struct_exists(_hc, "squad_slot_roles") && is_array(_hc.squad_slot_roles) && array_length(_hc.squad_slot_roles) == 4) squad_slot_roles = _hc.squad_slot_roles;
+    if (variable_struct_exists(_hc, "campaign_victory_shown")) campaign_victory_shown = bool(_hc.campaign_victory_shown);
+    if (variable_struct_exists(_hc, "campaign_endless_mode")) campaign_endless_mode = bool(_hc.campaign_endless_mode);
+    if (variable_struct_exists(_hc, "patron_summons_modal")) patron_summons_modal = bool(_hc.patron_summons_modal);
+    if (variable_struct_exists(_hc, "salvager_intro_active")) salvager_intro_active = bool(_hc.salvager_intro_active);
+};
+restore_from_hq_state_cache();
+
 // Phase G2: Crucible Catalyst Overclock & Advanced Drawer Toggles (UI Redesign Pass 2-3)
 crucible_overclock_enabled = false;
 crucible_advanced_open = false;
@@ -3619,4 +3653,5 @@ reset_hq_ui_state = function() {
     if (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase)) {
         trial_showcase.active = false;
     }
+    sync_hq_state_cache();
 };

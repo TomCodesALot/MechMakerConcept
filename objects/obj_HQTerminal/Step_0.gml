@@ -21,6 +21,11 @@ if (_cur_ww > 0 && _cur_wh > 0 && (_cur_ww != last_win_w || _cur_wh != last_win_
     display_set_gui_maximize(_cur_ww / 1366.0, _cur_wh / 768.0, 0, 0);
 }
 
+// 0b. Keep obj_GameManager.hq_state_cache synchronized across room transitions (A-077)
+if (variable_instance_exists(id, "sync_hq_state_cache")) {
+    sync_hq_state_cache();
+}
+
 // 1. Toast & Alert Timers
 if (toast_timer > 0) toast_timer--;
 

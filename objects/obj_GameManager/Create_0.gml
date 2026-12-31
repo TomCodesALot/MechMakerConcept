@@ -269,6 +269,33 @@ campaign_victory_data = undefined;
 pending_victory_modal = false;
 campaign_victory_shown = false;
 campaign_endless_mode = false;
+
+// A-077: Persistent mirror of non-persistent obj_HQTerminal Crucible/Squad/Victory flags across rm_combat & saves
+hq_state_cache = {
+    refinery_method_idx: 0,
+    refinery_purity_mult: 1.0,
+    crucible_process_method: "OIL_QUENCH",
+    discovered_master_alloys: {},
+    squad_slot_roles: ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
+    campaign_victory_shown: false,
+    campaign_endless_mode: false,
+    patron_summons_modal: false,
+    salvager_intro_active: false
+};
+
+reset_hq_state_cache = function() {
+    hq_state_cache = {
+        refinery_method_idx: 0,
+        refinery_purity_mult: 1.0,
+        crucible_process_method: "OIL_QUENCH",
+        discovered_master_alloys: {},
+        squad_slot_roles: ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
+        campaign_victory_shown: false,
+        campaign_endless_mode: false,
+        patron_summons_modal: false,
+        salvager_intro_active: false
+    };
+};
 flagship_captured_game_over = false;
 crisis_defeated = false;
 active_crisis_boss_sortie = false;
@@ -7859,6 +7886,12 @@ populate_market_from_nemesis = function() {
                 name: _c.name,
                 callsign: _c.callsign,
                 character_id: _c.id,
+                faction: _c.faction_id,
+                faction_id: _c.faction_id,
+                current_faction_id: variable_struct_get(_c, "current_faction_id") ?? _c.faction_id,
+                portrait_asset: variable_struct_get(_c, "portrait_asset"),
+                portrait: scr_nemesis_resolve_portrait_sprite(_c, false),
+                snes_portrait_spec: variable_struct_get(_c, "snes_portrait_spec"),
                 background: _c.role + (_c.active_defection_hook != "" ? " [" + _c.active_defection_hook + "]" : ""),
                 gunnery: _c.gunnery,
                 reflex: _c.reflex,
@@ -9314,6 +9347,7 @@ reset_campaign_state = function() {
     pending_victory_modal = false;
     campaign_victory_shown = false;
     campaign_endless_mode = false;
+    if (variable_instance_exists(id, "reset_hq_state_cache")) reset_hq_state_cache();
     show_campaign_victory_modal = false;
     flagship_captured_game_over = false;
     crisis_defeated = false;

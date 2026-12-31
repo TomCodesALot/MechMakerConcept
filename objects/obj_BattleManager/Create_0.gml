@@ -497,6 +497,89 @@ trial_bark_kill = false;
 queued_attack_orders = [];         // Gihren's Greed Simultaneous Order Queue (executed on End Turn!)
 executing_queued_orders = false;
 
+/// @function resolve_unit_pilot_portrait(_pname_raw, _u)
+/// @description Resolves the canonical spr_portrait_* asset for a combat unit or pilot name without hijacking non-player titles (A-157).
+resolve_unit_pilot_portrait = function(_pname_raw, _u = undefined) {
+    var _pname = string(_pname_raw ?? "");
+    var _cmdr_port_res = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _is_plr_u = (is_struct(_u) && (variable_struct_get(_u, "pilot_is_player") ?? false));
+    if (_is_plr_u) {
+        return ((variable_struct_exists(_u, "portrait") && is_numeric(_u.portrait) && _u.portrait != noone && sprite_exists(_u.portrait)) ? _u.portrait : _cmdr_port_res);
+    }
+    if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && _pname == obj_GameManager.player_commander.name && (!is_struct(_u) || _is_plr_u)) {
+        return _cmdr_port_res;
+    }
+
+    if (is_struct(_u)) {
+        if (variable_struct_exists(_u, "portrait") && is_numeric(_u.portrait) && _u.portrait != noone && sprite_exists(_u.portrait)) {
+            return _u.portrait;
+        }
+        if (variable_struct_exists(_u, "portrait_asset")) {
+            if (is_numeric(_u.portrait_asset) && _u.portrait_asset != noone && sprite_exists(_u.portrait_asset)) return _u.portrait_asset;
+            if (is_string(_u.portrait_asset) && _u.portrait_asset != "") {
+                var _upa_spr = asset_get_index(_u.portrait_asset);
+                if (_upa_spr != -1 && sprite_exists(_upa_spr)) return _upa_spr;
+            }
+        }
+        var _up_st = variable_struct_get(_u, "pilot_struct");
+        if (is_struct(_up_st)) {
+            if (variable_struct_exists(_up_st, "portrait") && is_numeric(_up_st.portrait) && _up_st.portrait != noone && sprite_exists(_up_st.portrait)) return _up_st.portrait;
+            if (variable_struct_exists(_up_st, "portrait_asset")) {
+                if (is_numeric(_up_st.portrait_asset) && _up_st.portrait_asset != noone && sprite_exists(_up_st.portrait_asset)) return _up_st.portrait_asset;
+                if (is_string(_up_st.portrait_asset) && _up_st.portrait_asset != "") {
+                    var _ups_spr = asset_get_index(_up_st.portrait_asset);
+                    if (_ups_spr != -1 && sprite_exists(_ups_spr)) return _ups_spr;
+                }
+            }
+        }
+        var _ucid = string(variable_struct_get(_u, "character_id") ?? (variable_struct_get(_u, "pilot_id") ?? ""));
+        if (_ucid != "" && instance_exists(obj_NemesisManager)) {
+            var _uch = obj_NemesisManager.get_character(_ucid);
+            if (is_struct(_uch)) {
+                var _uch_spr = scr_nemesis_resolve_portrait_sprite(_uch, false);
+                if (is_numeric(_uch_spr) && _uch_spr != noone && _uch_spr != -1 && sprite_exists(_uch_spr)) return _uch_spr;
+            }
+        }
+    }
+
+    if (string_pos("Marcus Vance", _pname) > 0 || (is_struct(_u) && ((_u[$ "character_id"] ?? "") == "pilot_terran_vance_starter" || (_u[$ "pilot_id"] ?? "") == "pilot_terran_vance_starter"))) return spr_portrait_commander_male;
+    if (string_pos("Rostova", _pname) > 0 || (is_struct(_u) && ((_u[$ "character_id"] ?? "") == "pilot_terran_rostova" || (_u[$ "pilot_id"] ?? "") == "pilot_terran_rostova"))) return spr_portrait_commander_female;
+    if (string_pos("Torval", _pname) > 0) return spr_portrait_torval;
+    if (string_pos("Kuroda", _pname) > 0) return spr_portrait_kuroda;
+    if (string_pos("Elysium", _pname) > 0) return spr_portrait_elysium;
+    if (string_pos("Briggs", _pname) > 0) return spr_portrait_briggs;
+    if (string_pos("Zhao", _pname) > 0) return spr_portrait_zhao;
+    if (string_pos("Jackal", _pname) > 0 || string_pos("Jax", _pname) > 0) return spr_portrait_jackal;
+    if (string_pos("Jinbo", _pname) > 0) return spr_portrait_null07;
+    if (string_pos("Jin", _pname) > 0) return spr_portrait_jin;
+    if (string_pos("Cole", _pname) > 0) return spr_portrait_cole;
+    if (string_pos("Nadia", _pname) > 0) return spr_portrait_nadia;
+    if (string_pos("Deborah Vance", _pname) > 0 || (is_struct(_u) && (_u[$ "character_id"] ?? "") == "char_terran_vance")) return spr_portrait_vance;
+    if (string_pos("Vance", _pname) > 0) return spr_portrait_vance;
+    if (string_pos("Cruz", _pname) > 0) return spr_portrait_cruz;
+    if (string_pos("Cassian", _pname) > 0) return spr_portrait_cassian;
+    if (string_pos("Renzo", _pname) > 0) return spr_portrait_renzo;
+    if (string_pos("Sorren", _pname) > 0) return spr_portrait_sorren;
+    if (string_pos("Null-07", _pname) > 0 || string_pos("NULL", _pname) > 0) return spr_portrait_null07;
+    if (string_pos("Hephaestus", _pname) > 0 || (is_struct(_u) && (string_pos("hephaestus", string_lower(string(_u[$ "id"] ?? ""))) > 0 || string_pos("hephaestus", string_lower(string(_u[$ "mech_type"] ?? ""))) > 0))) return spr_portrait_hephaestus_os;
+
+    if (!is_struct(_u) || _is_plr_u) {
+        if (string_pos("Commander", _pname) > 0 || string_pos("Captain", _pname) > 0 || string_pos("Operator", _pname) > 0 || string_pos("Shadow", _pname) > 0 || string_pos("Player", _pname) > 0 || string_pos("Acting Pilot", _pname) > 0 || string_pos("Scrapper", _pname) > 0) return _cmdr_port_res;
+    }
+
+    if (is_struct(_u)) {
+        var _fb_ref = variable_struct_get(_u, "pilot_struct");
+        if (!is_struct(_fb_ref)) {
+            var _fb_cid = string(variable_struct_get(_u, "character_id") ?? (variable_struct_get(_u, "pilot_id") ?? ""));
+            if (_fb_cid != "") _fb_ref = _fb_cid;
+        }
+        if (!is_undefined(_fb_ref)) {
+            return scr_nemesis_resolve_portrait_sprite(_fb_ref, false);
+        }
+    }
+    return spr_portrait_commander_male;
+};
+
 queue_attack_order = function(_atk, _def, _wpn, _stance) {
     if (is_undefined(_atk) || is_undefined(_def) || is_undefined(_wpn)) return false;
     // Replace any existing queued order for this attacker so player can freely adjust plans
@@ -4037,7 +4120,7 @@ if (instance_exists(obj_GameManager)) {
                         array_push(_used_allied_pilot_ids, "player_commander");
                     }
                     _au.pilot_is_player = (_is_cmdr_assigned || _mp_is_cmdr);
-                    var _mp_port = variable_struct_get(_matched_plt, "portrait");
+                    var _mp_port = scr_nemesis_resolve_portrait_sprite(_matched_plt, _au.pilot_is_player);
                     _au.portrait = _au.pilot_is_player ? _cmdr_port_5b : ((is_numeric(_mp_port) && _mp_port != noone && sprite_exists(_mp_port)) ? _mp_port : undefined);
                     _au.pilot_struct   = _matched_plt;
                     _au.pilot_name     = _matched_plt.name;
@@ -6915,8 +6998,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         // Tactical Radio Duel Bark (Doc 52 / Doc 53)
         if (irandom_range(1, 100) <= 35 && !(_atk[$ "pilot_is_player"] ?? false)) {
             var _atk_name = _atk.pilot_name + " [" + _atk.callsign + "]";
-            var _atk_cmdr_p = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
-            var _atk_spr = (_atk[$ "pilot_is_player"] ?? false) ? _atk_cmdr_p : ((variable_struct_exists(_atk, "portrait") && is_numeric(_atk.portrait) && _atk.portrait != noone && sprite_exists(_atk.portrait)) ? _atk.portrait : ((variable_struct_exists(_atk, "sprite_asset") && is_numeric(_atk.sprite_asset) && _atk.sprite_asset != noone && sprite_exists(_atk.sprite_asset)) ? _atk.sprite_asset : spr_portrait_commander_male));
+            var _atk_spr = resolve_unit_pilot_portrait(_atk.pilot_name, _atk);
             var _bark_col = (_atk.team == "ALLIED") ? make_color_rgb(100, 220, 255) : make_color_rgb(255, 100, 100);
             var _bark_txt = "Target locked! Kinetic impact confirmed!";
             if (_atk.team == "ALLIED") {
@@ -6968,8 +7050,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
 
                 // Intercom Ejection Bark (Doc 53)
                 var _def_name = _def.pilot_name + " [" + _def.callsign + "]";
-                var _def_cmdr_p = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
-                var _def_spr = (_def[$ "pilot_is_player"] ?? false) ? _def_cmdr_p : ((variable_struct_exists(_def, "portrait") && is_numeric(_def.portrait) && _def.portrait != noone && sprite_exists(_def.portrait)) ? _def.portrait : ((variable_struct_exists(_def, "sprite_asset") && is_numeric(_def.sprite_asset) && _def.sprite_asset != noone && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male));
+                var _def_spr = resolve_unit_pilot_portrait(_def.pilot_name, _def);
                 var _ej_bark = (_def.team == "HOSTILE") ? "Core containment breached! Ejecting flight recorder--!" : "Mayday! Reactor redline! Punching out!";
                 if (!(_def[$ "pilot_is_player"] ?? false)) {
                     scr_vn_trigger_combat_intercom(_def_name, _def_spr, _ej_bark, 180, make_color_rgb(255, 60, 60), undefined, (_def[$ "pilot_is_player"] ?? false));
@@ -7031,8 +7112,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         // Deflection / Glancing Intercom Bark (Doc 53)
         if (irandom_range(1, 100) <= 25 && !(_def[$ "pilot_is_player"] ?? false)) {
             var _def_name = _def.pilot_name + " [" + _def.callsign + "]";
-            var _def_cmdr_p2 = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
-            var _def_spr = (_def[$ "pilot_is_player"] ?? false) ? _def_cmdr_p2 : ((variable_struct_exists(_def, "portrait") && is_numeric(_def.portrait) && _def.portrait != noone && sprite_exists(_def.portrait)) ? _def.portrait : ((variable_struct_exists(_def, "sprite_asset") && is_numeric(_def.sprite_asset) && _def.sprite_asset != noone && sprite_exists(_def.sprite_asset)) ? _def.sprite_asset : spr_portrait_commander_male));
+            var _def_spr = resolve_unit_pilot_portrait(_def.pilot_name, _def);
             var _db = ["Armor deflection confirmed! Is that the best you can hit?", "Kinetic dispersion held! Returning fire!", "Glancing blow! Hull integrity intact!"];
             var _def_bark = _db[irandom(array_length(_db) - 1)];
             scr_vn_trigger_combat_intercom(_def_name, _def_spr, _def_bark, 140, make_color_rgb(120, 255, 200), undefined, (_def[$ "pilot_is_player"] ?? false));
@@ -9279,33 +9359,7 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         _wpn_class = "MELEE";
     }
 
-    var _resolve_pilot_portrait = function(_pname, _u = undefined) {
-        var _cmdr_port_res = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
-        if (is_struct(_u) && (variable_struct_get(_u, "pilot_is_player") ?? false)) return ((variable_struct_exists(_u, "portrait") && is_numeric(_u.portrait) && _u.portrait != noone && sprite_exists(_u.portrait)) ? _u.portrait : _cmdr_port_res);
-        if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && _pname == obj_GameManager.player_commander.name) return _cmdr_port_res;
-        if (string_pos("Commander", _pname) > 0 || string_pos("Captain", _pname) > 0 || string_pos("Operator", _pname) > 0 || string_pos("Shadow", _pname) > 0 || string_pos("Player", _pname) > 0 || string_pos("Acting Pilot", _pname) > 0 || string_pos("Scrapper", _pname) > 0) return _cmdr_port_res;
-        if (is_struct(_u) && variable_struct_exists(_u, "portrait") && is_numeric(_u.portrait) && _u.portrait != noone && sprite_exists(_u.portrait)) return _u.portrait;
-        if (string_pos("Marcus Vance", _pname) > 0 || (is_struct(_u) && ((_u[$ "character_id"] ?? "") == "pilot_terran_vance_starter" || (_u[$ "pilot_id"] ?? "") == "pilot_terran_vance_starter"))) return spr_portrait_commander_male;
-        if (string_pos("Rostova", _pname) > 0 || (is_struct(_u) && ((_u[$ "character_id"] ?? "") == "pilot_terran_rostova" || (_u[$ "pilot_id"] ?? "") == "pilot_terran_rostova"))) return spr_portrait_commander_female;
-        if (string_pos("Torval", _pname) > 0) return spr_portrait_torval;
-        if (string_pos("Kuroda", _pname) > 0) return spr_portrait_kuroda;
-        if (string_pos("Elysium", _pname) > 0) return spr_portrait_elysium;
-        if (string_pos("Briggs", _pname) > 0) return spr_portrait_briggs;
-        if (string_pos("Zhao", _pname) > 0) return spr_portrait_zhao;
-        if (string_pos("Jackal", _pname) > 0 || string_pos("Jax", _pname) > 0) return spr_portrait_jackal;
-        if (string_pos("Jin", _pname) > 0) return spr_portrait_jin;
-        if (string_pos("Cole", _pname) > 0) return spr_portrait_cole;
-        if (string_pos("Nadia", _pname) > 0) return spr_portrait_nadia;
-        if (string_pos("Deborah Vance", _pname) > 0 || (is_struct(_u) && (_u[$ "character_id"] ?? "") == "char_terran_vance")) return spr_portrait_vance;
-        if (string_pos("Vance", _pname) > 0) return spr_portrait_vance;
-        if (string_pos("Cruz", _pname) > 0) return spr_portrait_cruz;
-        if (string_pos("Cassian", _pname) > 0) return spr_portrait_cassian;
-        if (string_pos("Renzo", _pname) > 0) return spr_portrait_renzo;
-        if (string_pos("Sorren", _pname) > 0) return spr_portrait_sorren;
-        if (string_pos("Null-07", _pname) > 0 || string_pos("NULL", _pname) > 0) return spr_portrait_null07;
-        if (string_pos("Hephaestus", _pname) > 0 || (is_struct(_u) && (string_pos("hephaestus", string_lower(string(_u[$ "id"] ?? ""))) > 0 || string_pos("hephaestus", string_lower(string(_u[$ "mech_type"] ?? ""))) > 0))) return spr_portrait_hephaestus_os;
-        return spr_portrait_commander_male;
-    };
+    var _resolve_pilot_portrait = resolve_unit_pilot_portrait;
 
     if (!variable_struct_exists(_atk, "damaged_parts")) _atk.damaged_parts = { head: false, torso: false, arm_left: false, arm_right: false, legs: false, backpack: false };
     if (!variable_struct_exists(_def, "damaged_parts")) _def.damaged_parts = { head: false, torso: false, arm_left: false, arm_right: false, legs: false, backpack: false };

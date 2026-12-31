@@ -644,19 +644,19 @@ def check_a057(errors):
     if not m_bc or not re.search(r"atk_portrait\s*:\s*spr_portrait_commander_silhouette", m_bc.group(1)):
         errors.append("[A-057] battle_cinematic.atk_portrait default must be spr_portrait_commander_silhouette")
 
-    # _resolve_pilot_portrait ordering: player checks BEFORE "Vance"
-    m_rpp = re.search(r"var\s+_resolve_pilot_portrait\s*=\s*function\([^)]*\)\s*\{", bm_create)
+    # _resolve_pilot_portrait / resolve_unit_pilot_portrait ordering: player checks BEFORE "Vance" (A-157 gates generic titles on player flag)
+    m_rpp = re.search(r"(?:resolve_unit_pilot_portrait|var\s+_resolve_pilot_portrait)\s*=\s*function\([^)]*\)\s*\{", bm_create)
     if not m_rpp:
-        errors.append("[A-057] _resolve_pilot_portrait not found in obj_BattleManager/Create_0.gml")
+        errors.append("[A-057] resolve_unit_pilot_portrait / _resolve_pilot_portrait not found in obj_BattleManager/Create_0.gml")
     else:
         rpp = extract_braced_from(bm_create, m_rpp.end() - 1)
         idx_player = rpp.find("pilot_is_player")
         idx_sil = rpp.find("spr_portrait_commander_silhouette")
         idx_vance = rpp.find('"Vance"')
         if idx_player == -1 or idx_sil == -1 or idx_vance == -1 or idx_player > idx_vance or idx_sil > idx_vance:
-            errors.append("[A-057] _resolve_pilot_portrait must check pilot_is_player & player tokens -> silhouette BEFORE \"Vance\" -> spr_portrait_vance")
+            errors.append("[A-057] resolve_unit_pilot_portrait must check pilot_is_player & silhouette BEFORE \"Vance\" -> spr_portrait_vance")
         if 'string_pos("Commander"' not in rpp:
-            errors.append("[A-057] _resolve_pilot_portrait missing player Commander token check before \"Vance\"")
+            errors.append('[A-057] resolve_unit_pilot_portrait missing "Commander" token check')
 
     if "_resolve_pilot_portrait(_atk.pilot_name, _atk)" not in bm_create or "_resolve_pilot_portrait(_def.pilot_name, _def)" not in bm_create:
         errors.append("[A-057] start_battle_cinematic must pass (_atk.pilot_name, _atk) and (_def.pilot_name, _def) to _resolve_pilot_portrait")
@@ -681,12 +681,14 @@ def check_a057(errors):
 
     nem_src = strip_gml(read_text("scripts/scr_nemesis_system/scr_nemesis_system.gml"), keep_strings=True)
     dcp = extract_fn_body(nem_src, "scr_draw_composite_portrait")
+    rps = extract_fn_body(nem_src, "scr_nemesis_resolve_portrait_sprite")
     if not dcp:
         errors.append("[R2/A-057] scr_draw_composite_portrait() not found in scr_nemesis_system.gml")
     else:
+        dcp_and_helper = dcp + "\n" + (rps or "")
         for req_tok in ("is_player_commander", "pilot_is_player", "player_commander", "spr_portrait_commander_silhouette"):
-            if req_tok not in dcp:
-                errors.append(f"[R2/A-057] scr_draw_composite_portrait() missing player guard `{req_tok}`")
+            if req_tok not in dcp_and_helper:
+                errors.append(f"[R2/A-057] scr_draw_composite_portrait() / helper missing player guard `{req_tok}`")
         if 'variable_struct_get(_c, "morale") < 30' in dcp:
             errors.append("[R2/A-057] scr_draw_composite_portrait() contains unguarded `variable_struct_get(_c, \"morale\") < 30`")
         if '(variable_struct_get(_c, "morale") ?? ' not in dcp:

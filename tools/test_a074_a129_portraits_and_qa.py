@@ -65,12 +65,15 @@ def main() -> int:
     )
     assert 'rostova' in nem, "scr_draw_composite_portrait missing Rostova disambiguation"
 
-    # 3. A-074(2): resolve_combat_impact intercom barks must honor player_commander.portrait_asset
+    # 3. A-074(2): resolve_combat_impact intercom barks must route through resolve_unit_pilot_portrait (honoring player_commander.portrait_asset)
     m_rci = re.search(r"resolve_combat_impact\s*=\s*function\([^)]*\)\s*\{(.*?)\n\};", bm, re.S)
     assert m_rci, "Could not find resolve_combat_impact"
     rci_body = m_rci.group(1)
-    assert rci_body.count("obj_GameManager.player_commander.portrait_asset") >= 3, (
-        "resolve_combat_impact radio barks must honor obj_GameManager.player_commander.portrait_asset"
+    assert rci_body.count("resolve_unit_pilot_portrait(") >= 3, (
+        "resolve_combat_impact radio barks must delegate to resolve_unit_pilot_portrait"
+    )
+    assert "obj_GameManager.player_commander.portrait_asset" in bm, (
+        "resolve_unit_pilot_portrait must honor obj_GameManager.player_commander.portrait_asset"
     )
 
     # 4. A-074(3): Prologue ALLIED_0 must bind pilot_struct / character_id and avoid pre-Turn-1 fatigue

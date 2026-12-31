@@ -352,15 +352,25 @@ if (_cur_u != undefined) {
     draw_rectangle(_port_x, _port_y, _port_x + _port_sz, _port_y + _port_sz, true);
 
     var _txt_x = _stat_x + 58;
-    var _ap_x = _stat_x + 300;
+    var _ap_off = (_stat_w >= 860) ? 344 : 300;
+    var _ap_x = _stat_x + _ap_off;
     var _max_hud_name_w = max(120, _ap_x - _txt_x - 10);
     var _cs_upper = string_upper(_cur_u.callsign);
-    var _cs_sc = min(1.0, _max_hud_name_w / max(1, string_width(_cs_upper)));
+    while (string_width(_cs_upper) * 0.72 > _max_hud_name_w && string_length(_cs_upper) > 10) {
+        _cs_upper = string_copy(_cs_upper, 1, string_length(_cs_upper) - 4) + "..";
+    }
+    var _cs_sc = clamp(_max_hud_name_w / max(1, string_width(_cs_upper)), 0.72, 1.0);
     draw_set_color(make_color_rgb(100, 220, 255));
     draw_text_transformed(_txt_x, _stat_y + 8, _cs_upper, _cs_sc, _cs_sc, 0);
 
     var _sub_upper = "PILOT: " + _cur_u.pilot_name + " | " + string_upper(_cur_u.mech_type);
-    var _sub_sc = min(0.88, _max_hud_name_w / max(1, string_width(_sub_upper)));
+    if (string_width(_sub_upper) * 0.72 > _max_hud_name_w) {
+        _sub_upper = _cur_u.pilot_name + " | " + string_upper(_cur_u.mech_type);
+        while (string_width(_sub_upper) * 0.72 > _max_hud_name_w && string_length(_sub_upper) > 12) {
+            _sub_upper = string_copy(_sub_upper, 1, string_length(_sub_upper) - 4) + "..";
+        }
+    }
+    var _sub_sc = clamp(_max_hud_name_w / max(1, string_width(_sub_upper)), 0.72, 0.88);
     draw_set_color(make_color_rgb(160, 190, 220));
     draw_text_transformed(_txt_x, _stat_y + 27, _sub_upper, _sub_sc, _sub_sc, 0);
 

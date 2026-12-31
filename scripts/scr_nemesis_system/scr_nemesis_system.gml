@@ -502,6 +502,95 @@ function scr_prisoner_triage(_prisoner_id, _action) {
 /// @description Renders a 5-layer procedural composite character bust adhering to Front Mission SNES 1995 standards.
 /// @param {String|Struct} _char_ref Character ID string or character struct
 /// @param {Real} _x Top-left screen X
+/// @function scr_nemesis_resolve_portrait_sprite(_char_ref, _is_player)
+/// @description Resolves the canonical spr_portrait_* asset for a character/pilot struct, character_id, or name string.
+/// @param {Struct|String} _char_ref Character/pilot struct, character_id, or name
+/// @param {Bool} [_is_player] True when resolving player_commander
+/// @returns {Asset.GMSprite} Resolved portrait sprite asset
+function scr_nemesis_resolve_portrait_sprite(_char_ref, _is_player = false) {
+    var _c = undefined;
+    if (is_struct(_char_ref)) {
+        _c = _char_ref;
+    } else if (is_string(_char_ref) && instance_exists(obj_NemesisManager)) {
+        var _mgr_inst = instance_find(obj_NemesisManager, 0);
+        if (_mgr_inst != noone && variable_instance_exists(_mgr_inst, "get_character")) {
+            _c = _mgr_inst.get_character(_char_ref);
+        }
+    }
+
+    var _cid = is_struct(_c) ? (variable_struct_get(_c, "character_id") ?? (variable_struct_get(_c, "id") ?? "")) : "";
+    if (_cid == "" && is_string(_char_ref)) _cid = _char_ref;
+    if (is_struct(_c) && !variable_struct_exists(_c, "portrait") && !variable_struct_exists(_c, "portrait_asset") && _cid != "" && instance_exists(obj_NemesisManager)) {
+        var _mgr_lk = instance_find(obj_NemesisManager, 0);
+        if (_mgr_lk != noone && variable_instance_exists(_mgr_lk, "get_character")) {
+            var _nm_rec = _mgr_lk.get_character(_cid);
+            if (is_struct(_nm_rec)) _c = _nm_rec;
+        }
+    }
+
+    var _fac = is_struct(_c) ? (variable_struct_get(_c, "current_faction_id") ?? (variable_struct_get(_c, "faction_id") ?? (variable_struct_get(_c, "faction") ?? "independent"))) : "independent";
+    var _ref_str_low = is_string(_char_ref) ? string_lower(_char_ref) : "";
+    var _gm_cmdr_name_low = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander)) ? string_lower(string(obj_GameManager.player_commander.name)) : "";
+    var _gm_cmdr_port = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && is_numeric(obj_GameManager.player_commander.portrait_asset) && obj_GameManager.player_commander.portrait_asset != noone && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
+    var _cname_low = is_struct(_c) ? string_lower(string(variable_struct_get(_c, "name") ?? "")) : "";
+    var _cid_low   = string_lower(string(_cid));
+    var _is_player_cmdr = _is_player
+        || (is_struct(_c) && ((variable_struct_get(_c, "is_player_commander") ?? false) || (variable_struct_get(_c, "pilot_is_player") ?? false)))
+        || (_cid_low == "player_commander")
+        || (_ref_str_low == "player_commander" || _ref_str_low == "commander" || _ref_str_low == "acting pilot" || string_pos("scrapper", _ref_str_low) > 0 || (_gm_cmdr_name_low != "" && _ref_str_low == _gm_cmdr_name_low))
+        || (_cname_low == "commander" || _cname_low == "acting pilot" || string_pos("scrapper", _cname_low) > 0 || (_gm_cmdr_name_low != "" && _cname_low == _gm_cmdr_name_low));
+
+    if (_is_player_cmdr) {
+        if (is_struct(_c) && variable_struct_exists(_c, "portrait") && is_numeric(_c.portrait) && _c.portrait != noone && sprite_exists(_c.portrait)) {
+            return _c.portrait;
+        }
+        return _gm_cmdr_port;
+    }
+
+    if (is_struct(_c)) {
+        if (variable_struct_exists(_c, "portrait") && is_numeric(_c.portrait) && _c.portrait != noone && sprite_exists(_c.portrait)) {
+            return _c.portrait;
+        }
+        if (variable_struct_exists(_c, "portrait_asset")) {
+            if (is_numeric(_c.portrait_asset) && _c.portrait_asset != noone && sprite_exists(_c.portrait_asset)) {
+                return _c.portrait_asset;
+            }
+            if (is_string(_c.portrait_asset) && _c.portrait_asset != "") {
+                var _cand_spr = asset_get_index(_c.portrait_asset);
+                if (_cand_spr != -1 && sprite_exists(_cand_spr)) return _cand_spr;
+            }
+        }
+    }
+
+    if (_cid_low == "pilot_terran_vance_starter" || string_pos("marcus vance", _cname_low) > 0 || string_pos("marcus vance", _ref_str_low) > 0) return spr_portrait_commander_male;
+    if (string_pos("rostova", _cid_low) > 0 || string_pos("rostova", _cname_low) > 0 || string_pos("rostova", _ref_str_low) > 0) return spr_portrait_commander_female;
+    if (string_pos("torval", _cid_low) > 0 || string_pos("torval", _cname_low) > 0) return spr_portrait_torval;
+    if (string_pos("kuroda", _cid_low) > 0 || string_pos("kuroda", _cname_low) > 0) return spr_portrait_kuroda;
+    if (string_pos("elysium", _cid_low) > 0 || string_pos("elysium", _cname_low) > 0) return spr_portrait_elysium;
+    if (string_pos("briggs", _cid_low) > 0 || string_pos("briggs", _cname_low) > 0) return spr_portrait_briggs;
+    if (string_pos("zhao", _cid_low) > 0 || string_pos("zhao", _cname_low) > 0) return spr_portrait_zhao;
+    if (string_pos("jackal", _cid_low) > 0 || string_pos("jackal", _cname_low) > 0 || string_pos("jax", _cname_low) > 0) return spr_portrait_jackal;
+    if (string_pos("jinbo", _cname_low) > 0 || _cid_low == "char_zaibatsu_recovery_chief_jin") return spr_portrait_null07;
+    if (string_pos("jin", _cid_low) > 0 || string_pos("takahashi-chen", _cname_low) > 0) return spr_portrait_jin;
+    if (_fac == "faction_terran") {
+        return (string_pos("deborah", _cname_low) > 0 || _cid_low == "char_terran_vance" || (string_pos("vance", _cid_low) > 0 && _cid_low != "pilot_terran_vance_starter")) ? spr_portrait_vance : spr_portrait_cole;
+    }
+    if (_fac == "faction_colony") {
+        return (string_pos("cassian", _cid_low) > 0 || string_pos("vane", _cname_low) > 0) ? spr_portrait_cassian : spr_portrait_sorren;
+    }
+    if (_fac == "faction_syndicate") {
+        return (string_pos("nadia", _cid_low) > 0 || string_pos("ortiz", _cid_low) > 0) ? spr_portrait_nadia : spr_portrait_cruz;
+    }
+    if (_fac == "faction_zaibatsu") {
+        return (string_pos("renzo", _cid_low) > 0 || string_pos("takahashi", _cid_low) > 0) ? spr_portrait_renzo : spr_portrait_null07;
+    }
+    return spr_portrait_cole;
+}
+
+/// @function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _expr_override, _subimg_override)
+/// @description Draws an upgraded high-contrast 16-bit SNES portrait with procedural rank badge and trauma/grudge tints.
+/// @param {Struct|String} _char_ref Character struct or character ID string
+/// @param {Real} _x Top-left screen X
 /// @param {Real} _y Top-left screen Y
 /// @param {Real} _size Desired square dimension (e.g., 64, 96, 128, 160, 200)
 /// @param {Bool} _show_frame Draw 2-pixel metallic beveled retro frame
@@ -575,7 +664,6 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
     // -------------------------------------------------------------------------
     var _ref_str_low = is_string(_char_ref) ? string_lower(_char_ref) : "";
     var _gm_cmdr_name_low = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander)) ? string_lower(string(obj_GameManager.player_commander.name)) : "";
-    var _gm_cmdr_port = (instance_exists(obj_GameManager) && is_struct(obj_GameManager.player_commander) && sprite_exists(obj_GameManager.player_commander.portrait_asset)) ? obj_GameManager.player_commander.portrait_asset : spr_portrait_commander_silhouette;
     var _cname_low = string_lower(string(variable_struct_get(_c, "name") ?? ""));
     var _cid_low   = string_lower(string(_cid));
     var _is_player_cmdr = (variable_struct_get(_c, "is_player_commander") ?? false)
@@ -587,54 +675,7 @@ function scr_draw_composite_portrait(_char_ref, _x, _y, _size, _show_frame, _exp
         _spec = {};
     }
 
-    var _base_spr = _is_player_cmdr ? _gm_cmdr_port : spr_portrait_cole;
-    var _has_explicit_port = false;
-    if (variable_struct_exists(_c, "portrait") && sprite_exists(_c.portrait)) {
-        _base_spr = _c.portrait;
-        _has_explicit_port = true;
-    } else if (variable_struct_exists(_c, "portrait_asset")) {
-        if (is_numeric(_c.portrait_asset) && sprite_exists(_c.portrait_asset)) {
-            _base_spr = _c.portrait_asset;
-            _has_explicit_port = true;
-        } else if (is_string(_c.portrait_asset)) {
-            var _cand_spr = asset_get_index(_c.portrait_asset);
-            if (sprite_exists(_cand_spr)) {
-                _base_spr = _cand_spr;
-                _has_explicit_port = true;
-            }
-        }
-    }
-    if (!_has_explicit_port) {
-        if (_is_player_cmdr) {
-            _base_spr = _gm_cmdr_port;
-        } else if (_cid_low == "pilot_terran_vance_starter" || string_pos("marcus vance", _cname_low) > 0 || string_pos("marcus vance", _ref_str_low) > 0) {
-            _base_spr = spr_portrait_commander_male;
-        } else if (string_pos("rostova", _cid_low) > 0 || string_pos("rostova", _cname_low) > 0 || string_pos("rostova", _ref_str_low) > 0) {
-            _base_spr = spr_portrait_commander_female;
-        } else if (string_pos("torval", _cid_low) > 0 || string_pos("torval", _cname_low) > 0) {
-            _base_spr = spr_portrait_torval;
-        } else if (string_pos("kuroda", _cid_low) > 0 || string_pos("kuroda", _cname_low) > 0) {
-            _base_spr = spr_portrait_kuroda;
-        } else if (string_pos("elysium", _cid_low) > 0 || string_pos("elysium", _cname_low) > 0) {
-            _base_spr = spr_portrait_elysium;
-        } else if (string_pos("briggs", _cid_low) > 0 || string_pos("briggs", _cname_low) > 0) {
-            _base_spr = spr_portrait_briggs;
-        } else if (string_pos("zhao", _cid_low) > 0 || string_pos("zhao", _cname_low) > 0) {
-            _base_spr = spr_portrait_zhao;
-        } else if (string_pos("jackal", _cid_low) > 0 || string_pos("jackal", _cname_low) > 0 || string_pos("jax", _cname_low) > 0) {
-            _base_spr = spr_portrait_jackal;
-        } else if (string_pos("jin", _cid_low) > 0 || string_pos("takahashi-chen", _cname_low) > 0) {
-            _base_spr = spr_portrait_jin;
-        } else if (_fac == "faction_terran") {
-            _base_spr = (string_pos("deborah", _cname_low) > 0 || _cid_low == "char_terran_vance" || (string_pos("vance", _cid_low) > 0 && _cid_low != "pilot_terran_vance_starter")) ? spr_portrait_vance : spr_portrait_cole;
-        } else if (_fac == "faction_colony") {
-            _base_spr = (string_pos("cassian", _cid_low) > 0 || string_pos("vane", _cid_low) > 0) ? spr_portrait_cassian : spr_portrait_sorren;
-        } else if (_fac == "faction_syndicate") {
-            _base_spr = (string_pos("nadia", _cid_low) > 0 || string_pos("ortiz", _cid_low) > 0) ? spr_portrait_nadia : spr_portrait_cruz;
-        } else if (_fac == "faction_zaibatsu") {
-            _base_spr = (string_pos("renzo", _cid_low) > 0 || string_pos("takahashi", _cid_low) > 0) ? spr_portrait_renzo : spr_portrait_null07;
-        }
-    }
+    var _base_spr = scr_nemesis_resolve_portrait_sprite((_cid == "pilot_unknown" && is_string(_char_ref)) ? _char_ref : _c, _is_player_cmdr);
 
     // Faction palette tint (procedural defection reskinning)
     var _blend_col = c_white;
