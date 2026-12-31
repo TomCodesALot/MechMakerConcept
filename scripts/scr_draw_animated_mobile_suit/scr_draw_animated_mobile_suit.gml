@@ -191,7 +191,11 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
             ["colossus_mk1_ripper_claw",        56, -45,  22, -68],
             ["colossus_sniper",                 46, -20,  -2, -37],
             ["colossus_volt",                    0, -14, -14, -38],
-            ["colossus_bastion",                -8, -28, -16, -44]
+            ["colossus_bastion",                -8, -28, -16, -44],
+            ["colossus_commander",              11, -13, -12, -37],
+            ["colossus_juggernaut",              0, -13, -14, -37],
+            ["colossus_recon",                  -3, -11, -14, -37],
+            ["colossus_ghost",                  -6, -15, -16, -38]
         ];
         for (var _ci = 0; _ci < array_length(_col_socks); _ci++) {
             if (string_pos(_col_socks[_ci][0], _sid) > 0) {
@@ -499,8 +503,8 @@ function scr_resolve_refit_melee_part(_wid) {
     if (_w == "wp_cyber_mace")      return { id: "wp_cyber_mace",      name: "Cyber Mace",         slot: "melee", damage: 155, mass: 9,  power_draw: 3, cost_cr: 8000 };
     if (_w == "wp_thermal_gladius") return { id: "wp_thermal_gladius", name: "Thermal Gladius",    slot: "melee", damage: 175, mass: 6,  power_draw: 4, cost_cr: 12000 };
     if (_w == "wp_beam_saber")      return { id: "wp_beam_saber",      name: "Beam Saber",         slot: "melee", damage: 210, mass: 5,  power_draw: 6, cost_cr: 16000 };
-    if (_w == "wp_ripper_claw")     return { id: "wp_ripper_claw",     name: "Ripper Heat Claw",   slot: "melee", damage: 225, mass: 6,  power_draw: 4, cost_cr: 15000 };
-    if (_w == "wp_heavy_axe")       return { id: "wp_heavy_axe",       name: "Colossus Heavy Axe", slot: "melee", damage: 245, mass: 12, power_draw: 5, cost_cr: 18000 };
+    if (_w == "wp_ripper_claw")     return { id: "wp_ripper_claw",     name: "Ripper Heat Claw",   slot: "melee", damage: 225, mass: 6,  power_draw: 4, cost_cr: 18000 };
+    if (_w == "wp_heavy_axe")       return { id: "wp_heavy_axe",       name: "Colossus Heavy Axe", slot: "melee", damage: 245, mass: 12, power_draw: 5, cost_cr: 21000 };
     if (_w == "wp_beam_lance")      return { id: "wp_beam_lance",      name: "Plasma Beam Lance",  slot: "melee", damage: 265, mass: 8,  power_draw: 7, cost_cr: 24000 };
     return undefined;
 }
@@ -510,9 +514,9 @@ function scr_resolve_refit_melee_part(_wid) {
 function scr_resolve_refit_melee_trial_bonus(_mel_id) {
     var _ml = string_lower(string(_mel_id));
     if (_ml == "wp_beam_lance")      return 38;
+    if (_ml == "wp_heavy_axe")       return 36;
     if (_ml == "wp_ripper_claw")     return 34;
     if (_ml == "wp_beam_saber")      return 30;
-    if (_ml == "wp_heavy_axe")       return 24;
     if (_ml == "wp_thermal_gladius") return 20;
     if (_ml == "wp_cyber_mace")      return 10;
     return 0;
@@ -592,7 +596,7 @@ function scr_resolve_combat_weapon_entry(_wid, _cw_fallback = undefined, _slot_r
     if (_w == "wp_heat_hawk")           return { name: "Heat Axe",               short_name: "Heat Axe",     proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 65,  range_min: 1, range_max: 1, ap_cost: 2, heat: 8,  heat_cost: 8,  accuracy: 90 };
     if (_w == "wp_cyber_mace")          return { name: "Cybernetic Mace",        short_name: "Cyber Mace",   proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 85,  range_min: 1, range_max: 1, ap_cost: 2, heat: 10, heat_cost: 10, accuracy: 90 };
     if (_w == "wp_thermal_gladius")     return { name: "Thermal Gladius",        short_name: "Gladius",      proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 108, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
-    if (_w == "wp_heavy_axe")           return { name: "Alloy Thermal Cleaver",  short_name: "Heavy Axe",    proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 122, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
+    if (_w == "wp_heavy_axe")           return { name: "Alloy Thermal Cleaver",  short_name: "Heavy Axe",    proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 156, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 92 };
     if (_w == "wp_beam_saber")          return { name: "Beam Saber",             short_name: "Beam Saber",   proj_type: "MELEE",          dmg_type: "ENERGY_MELEE", type: "MELEE",   anim_state: "melee",      damage: 135, range_min: 1, range_max: 1, ap_cost: 2, heat: 14, heat_cost: 14, accuracy: 94 };
     if (_w == "wp_ripper_claw")         return { name: "Pneumatic Ripper Claws", short_name: "Ripper Claw",  proj_type: "MELEE",          dmg_type: "MELEE",        type: "MELEE",   anim_state: "melee",      damage: 148, range_min: 1, range_max: 1, ap_cost: 2, heat: 12, heat_cost: 12, accuracy: 95 };
     if (_w == "wp_beam_lance") {
@@ -910,9 +914,11 @@ function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
         var _e5_c = (_speed_v >= 95 || _lin_idx == 2) ? ["era5_tachyon_mirage", "era5_singularity"] : (_is_cmdr ? ["era5_hephaestus_prime", "era5_singularity"] : ["era5_singularity", "era5_hephaestus_prime"]);
         _res_spr = _pick_sd(_slug, _e5_c);
     } else if (_lg_id == "lg_fortress_03" || _lg_id == "lg_titan_03" || _lg_id == "lg_damascus_05" || _armor_v >= 1220) {
+        var _prefer_jugg = (_lg_id == "lg_titan_03" || _armor_v >= 1220);
         var _bas_c = (_gen >= 4) ? ["mk4_hyper_siege", "mk3_heavy_refit", "juggernaut"]
-            : ((_gen == 3) ? ["mk3_heavy_refit", "bastion"]
-            : ((_gen == 2) ? ["mk2_riot_enforcer", "bastion"] : ["bastion", "juggernaut"]));
+            : ((_gen == 3) ? ["mk3_heavy_refit", "juggernaut", "bastion"]
+            : (_prefer_jugg ? ["juggernaut", "mk2_riot_enforcer", "bastion"]
+            : ((_gen == 2) ? ["mk2_riot_enforcer", "bastion"] : ["bastion", "juggernaut"])));
         _res_spr = _pick_sd(_slug, _bas_c);
     } else if (_bp_id == "bp_vernier_02" && _lg_id == "lg_stratos_02") {
         var _aer_c = (_gen >= 4) ? ["mk4_phantom_aero", "mk3_high_mobility", "aero"]

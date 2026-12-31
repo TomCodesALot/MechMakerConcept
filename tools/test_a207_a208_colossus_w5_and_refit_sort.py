@@ -167,6 +167,7 @@ def main() -> None:
     sorted_mel = sorted(mel_ids, key=lambda w: mel_meta[w])
     for a, b in zip(sorted_mel, sorted_mel[1:]):
         assert mel_meta[a][0] <= mel_meta[b][0], f"Melee cost regression {a} -> {b}"
+        assert mel_meta[a][1] < mel_meta[b][1], f"Melee damage inversion {a} -> {b}"
 
     print("PASS: A-207 Colossus Wave 5 sockets/Gen-4 heavy fallback & A-208 monotonic refit/builder sorting verified!")
 

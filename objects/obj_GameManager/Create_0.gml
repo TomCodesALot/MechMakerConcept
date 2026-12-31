@@ -6574,10 +6574,10 @@ get_builder_melee_weapons = function() {
         { id: "wp_beam_saber",      name: "Beam Saber",      damage: 210, mass: 5,  power_draw: 6, cost_cr: 16000 }
     ];
     if (scr_research_is_unlocked("tech_arm_ripper_claw") || scr_research_is_unlocked("tech_arm_hyper_claw")) {
-        array_push(_list, { id: "wp_ripper_claw", name: "Ripper Heat Claw", damage: 225, mass: 6, power_draw: 4, cost_cr: 15000 });
+        array_push(_list, { id: "wp_ripper_claw", name: "Ripper Heat Claw", damage: 225, mass: 6, power_draw: 4, cost_cr: 18000 });
     }
     if (scr_research_is_unlocked("tech_arm_heavy_axe") || scr_research_is_unlocked("tech_arm_sovereign_glaive")) {
-        array_push(_list, { id: "wp_heavy_axe", name: "Colossus Heavy Axe", damage: 245, mass: 12, power_draw: 5, cost_cr: 18000 });
+        array_push(_list, { id: "wp_heavy_axe", name: "Colossus Heavy Axe", damage: 245, mass: 12, power_draw: 5, cost_cr: 21000 });
     }
     if (scr_research_is_unlocked("tech_arm_beam_lance")) {
         array_push(_list, { id: "wp_beam_lance", name: "Plasma Beam Lance", damage: 265, mass: 8, power_draw: 7, cost_cr: 24000 });
