@@ -9931,10 +9931,26 @@ else if (active_tab == 4) {
             draw_set_color(make_color_rgb(100, 220, 255));
             draw_text(_fx, _fy, "== PRE-WAR EXPERIMENTAL DREADNOUGHT: " + string_upper(_fs.name) + " (" + _fs.class + ") ==");
             var _fs_bays = _gm.get_fab_bays_status();
-            var _fs_q_lbl = (_fs_bays.queue_count > 0 && array_length(_fs_bays.orders) > 0) ? (" | NEXT ORDER: " + string(_fs_bays.orders[0].unit_name) + " (" + string(_fs_bays.orders[0].units_remaining) + " left)") : "";
+            var _fs_q_lbl = "";
+            if (_fs_bays.queue_count > 0 && array_length(_fs_bays.orders) > 0 && is_struct(_fs_bays.orders[0])) {
+                var _ord0 = _fs_bays.orders[0];
+                var _ord_n = string(_ord0[$ "unit_name"] ?? (_ord0[$ "suit_name"] ?? (_ord0[$ "name"] ?? (_ord0[$ "mech_name"] ?? (_ord0[$ "blueprint_name"] ?? "ORDER")))));
+                var _ord_rem = string(_ord0[$ "units_remaining"] ?? (_ord0[$ "qty_remaining"] ?? (_ord0[$ "turns_left"] ?? 1)));
+                _fs_q_lbl = " | NEXT ORDER: " + _ord_n + " (" + _ord_rem + " left)";
+            }
             var _fs_bay_txt = "FAB BAYS: " + string(_fs_bays.used) + "/" + string(_fs_bays.max) + " (" + string(_fs_bays.queue_count) + " ORDERS)" + _fs_q_lbl;
+            var _fs_bay_max_w = 540;
+            var _fs_bay_raw_w = max(1, string_width(_fs_bay_txt));
+            var _fs_bay_sc = max(0.72, min(0.80, _fs_bay_max_w / _fs_bay_raw_w));
+            if (_fs_bay_raw_w * _fs_bay_sc > _fs_bay_max_w && string_length(_fs_bay_txt) > 20) {
+                while (_fs_bay_raw_w * 0.72 > _fs_bay_max_w && string_length(_fs_bay_txt) > 20) {
+                    _fs_bay_txt = string_copy(_fs_bay_txt, 1, string_length(_fs_bay_txt) - 4) + "...";
+                    _fs_bay_raw_w = max(1, string_width(_fs_bay_txt));
+                }
+                _fs_bay_sc = max(0.72, min(0.80, _fs_bay_max_w / _fs_bay_raw_w));
+            }
             draw_set_color((_fs_bays.free > 0) ? make_color_rgb(100, 240, 165) : make_color_rgb(255, 170, 75));
-            draw_text_transformed(_fx + _fw - min(510, string_width(_fs_bay_txt) * 0.80), _fy, _fs_bay_txt, min(0.80, 510 / max(1, string_width(_fs_bay_txt))), 0.80, 0);
+            draw_text_transformed(_fx + _fw - floor(_fs_bay_raw_w * _fs_bay_sc), _fy, _fs_bay_txt, _fs_bay_sc, _fs_bay_sc, 0);
 
             // Origin Lore Banner
             var _lor_y = _fy + 20;
@@ -15848,6 +15864,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             var _ts_guard_draw = (_ts.stage == 2 && _ts.timer >= 30 && _ts.timer <= 72);
             var _ts_draw_st = (_ts.stage == 1) ? "boost" : ((_ts.hit_flash > 0) ? "hit_kinetic" : (_ts_guard_draw ? "guard" : ((_ts.mech_fire_timer > 0) ? "fire" : "idle")));
             var _ts_ov = scr_resolve_equipped_weapon_overlays(_ts, _ts_draw_st);
+            var _ts_spr_nm = string_lower(sprite_get_name(_draw_ms_spr));
+            var _ts_unarmed_socket = (string_pos("spr_ms_custom_", _ts_spr_nm) > 0);
+            var _ts_bespoke_pose = ((_ts_draw_st == "guard" || _ts_draw_st == "boost" || _ts_draw_st == "hit_kinetic") && (_draw_ms_spr != _ts.mech_spr));
             var _ts_cos = dcos(_draw_ms_ang);
             var _ts_sin = dsin(_draw_ms_ang);
             var _ts_sh_ox = 28;
@@ -15862,7 +15881,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 _ts_pr_ox = _ts.overlay_primary_offset.x;
                 _ts_pr_oy = _ts.overlay_primary_offset.y;
             }
-            if (_ts.hit_flash <= 5 && _ts_ov.secondary_spr != -1 && sprite_exists(_ts_ov.secondary_spr)) {
+            if (_ts_unarmed_socket && !_ts_bespoke_pose && _ts.hit_flash <= 5 && _ts_ov.secondary_spr != -1 && sprite_exists(_ts_ov.secondary_spr)) {
                 var _ts_sec_sub = _m_img mod max(1, sprite_get_number(_ts_ov.secondary_spr));
                 if (sprite_get_yoffset(_ts_ov.secondary_spr) == 80) {
                     var _sh_rx = (_ts_sh_ox * 1.20) * _ts_cos + (_ts_sh_oy * 1.20) * _ts_sin;
@@ -15876,7 +15895,7 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_sprite_ext(_draw_ms_spr, _m_img, _mech_x + _m_off_x, _mech_y, 1.20, 1.20, _draw_ms_ang, _ts.mech_col, 1.0);
             if (_ts.hit_flash <= 5) {
                 scr_draw_alloy_and_tier_overlays(_ts, _mech_x + _m_off_x, _mech_y, 1.20, 1, _ts_draw_st, _draw_ms_ang, _ts.mech_col, 1.0, false);
-                if (_ts_draw_st != "hit_kinetic" && _ts_ov.primary_spr != -1 && sprite_exists(_ts_ov.primary_spr)) {
+                if (_ts_unarmed_socket && !_ts_bespoke_pose && _ts_draw_st != "hit_kinetic" && _ts_ov.primary_spr != -1 && sprite_exists(_ts_ov.primary_spr)) {
                     var _ts_prim_sub = (string_pos("fire", _ts_draw_st) > 0) ? (3 mod max(1, sprite_get_number(_ts_ov.primary_spr))) : (_m_img mod max(1, sprite_get_number(_ts_ov.primary_spr)));
                     if (sprite_get_yoffset(_ts_ov.primary_spr) == 80) {
                         var _pr_rx = (_ts_pr_ox * 1.20) * _ts_cos + (_ts_pr_oy * 1.20) * _ts_sin;
@@ -15992,10 +16011,10 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             }
         }
 
-        // Stage 2: Live Hydraulic Crusher & Thermal-Cryo Stress Telemetry on Right
+        // Stage 2: Live Hydraulic Crusher & Thermal-Cryo Stress Telemetry on Right (cleared below Top-Right Competitor Feed)
         if (_ts.stage == 2) {
             var _gx0 = _tx0 + 518;
-            var _gy0 = _ty0 + 132;
+            var _gy0 = _ty0 + 182;
             var _ts_shat_ui = (variable_struct_get(_ts, "crusher_shattered") == true);
             var _thm_c_ui = variable_struct_get(_ts, "thermal_cycle_temp") ?? 25;
             draw_set_color(make_color_rgb(12, 20, 32));
@@ -16038,8 +16057,9 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
                 _prev_wx = _ox0 + _wx; _prev_wy = _wy;
             }
             var _dur_sum_txt = "ALLOY: " + string(_ts.alloy_name) + " | HULL: " + string(_ts.final_hull) + " HP";
+            var _dur_sc = min(0.72, 360 / max(1, string_width(_dur_sum_txt)));
             draw_set_color(make_color_rgb(200, 235, 250));
-            draw_text_transformed(_gx0 + 14, _gy0 + 190, _dur_sum_txt, min(0.72, 360 / max(1, string_width(_dur_sum_txt))), 0.72, 0);
+            draw_text_transformed(_gx0 + 14, _gy0 + 190, _dur_sum_txt, _dur_sc, _dur_sc, 0);
         }
 
         // Draw Expanding Shockwave / Sonic Boom Rings
@@ -16095,14 +16115,15 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_circle(_sp.x + _shx, _sp.y + _shy, 3, false);
         }
 
-        // Draw Impact / Telemetry Floating Popups
+        // Draw Impact / Telemetry Floating Popups (clamped inside stage viewport)
         for (var _ppi = 0; _ppi < array_length(_ts.popups); _ppi++) {
             var _pp = _ts.popups[_ppi];
+            var _pp_y = max(_vy + 18, _pp.y + _shy);
             draw_set_alpha(clamp(_pp.life / 20.0, 0, 1));
             draw_set_color(c_black);
-            draw_text_transformed(_pp.x - 88 + _shx, _pp.y + 2 + _shy, _pp.txt, 0.86, 0.86, 0);
+            draw_text_transformed(_pp.x - 88 + _shx, _pp_y + 2, _pp.txt, 0.86, 0.86, 0);
             draw_set_color(_pp.col);
-            draw_text_transformed(_pp.x - 90 + _shx, _pp.y + _shy, _pp.txt, 0.86, 0.86, 0);
+            draw_text_transformed(_pp.x - 90 + _shx, _pp_y, _pp.txt, 0.86, 0.86, 0);
             draw_set_alpha(1.0);
         }
 
@@ -16114,9 +16135,11 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             draw_set_alpha(1.0);
         }
 
-        // Top-Left Live Competitor PiP Telemetry Feed (Stages 0, 2, 3 -- Stage 1 has the full Split-Lane Race Tracker!)
+        // Live Competitor PiP Telemetry Feed (Stages 0 & 3 top-left; Stage 2 top-right clear of Hydraulic Crusher gantry!)
         if (_ts.stage != 1) {
-            var _pip_x = _vx + 12; var _pip_y = _vy + 10; var _pip_w = 248; var _pip_h = 66;
+            var _pip_w = 248; var _pip_h = 66;
+            var _pip_x = (_ts.stage == 2) ? (_vx + _vw - _pip_w - 12) : (_vx + 12);
+            var _pip_y = _vy + 10;
             draw_set_color(make_color_rgb(16, 12, 18));
             draw_rectangle(_pip_x, _pip_y, _pip_x + _pip_w, _pip_y + _pip_h, false);
             draw_set_color(make_color_rgb(240, 105, 85));

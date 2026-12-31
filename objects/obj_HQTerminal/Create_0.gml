@@ -2985,7 +2985,7 @@ update_military_trial_showcase = function() {
                 scr_audio_play_sfx(snd_explosion_small, 0.95, 0.05);
                 array_push(_ts.spark_fx, { x: 448, y: 266, age: 0, sc: 1.5 });
                 array_push(_ts.rings, { x: 448, y: 266, r: 12, vr: 8.5, alpha: 0.90, col: make_color_rgb(255, 220, 75), oval: 1.2 });
-                array_push(_ts.popups, { txt: "* 650T HYDRAULIC PISTON SHATTERED! *", x: 430, y: 220, col: make_color_rgb(255, 225, 75), life: 68 });
+                array_push(_ts.popups, { txt: "* 650T HYDRAULIC PISTON SHATTERED! *", x: 460, y: 296, col: make_color_rgb(255, 225, 75), life: 68 });
                 for (var s2b = 0; s2b < 14; s2b++) {
                     array_push(_ts.sparks, { x: 448 + irandom_range(-32, 32), y: 266, vx: random_range(-10, 10), vy: random_range(-10, 2), col: (s2b mod 2 == 0) ? make_color_rgb(255, 225, 85) : make_color_rgb(100, 245, 255), life: irandom_range(18, 30) });
                 }
@@ -2994,7 +2994,7 @@ update_military_trial_showcase = function() {
                 _ts.hit_flash = 4;
                 scr_audio_play_sfx(snd_impact_armor, 0.90, 0.08);
                 array_push(_ts.spark_fx, { x: 448, y: 272, age: 0, sc: 1.0 });
-                array_push(_ts.popups, { txt: "650T LOAD HELD! 0% BUCKLE", x: 430, y: 220, col: make_color_rgb(100, 245, 255), life: 56 });
+                array_push(_ts.popups, { txt: "650T LOAD HELD! 0% BUCKLE", x: 460, y: 296, col: make_color_rgb(100, 245, 255), life: 56 });
             }
         }
         if (_t >= 64 && _t <= 104) {
@@ -3006,10 +3006,10 @@ update_military_trial_showcase = function() {
         if (_t == 68) {
             _ts.observer_bark = _ft.s2_beats[1];
             scr_audio_play_sfx(snd_mech_boost, 0.85, 0.14);
-            array_push(_ts.popups, { txt: "CRYO FLASH SHOCK: -180C!", x: 430, y: 245, col: make_color_rgb(120, 235, 255), life: 52 });
+            array_push(_ts.popups, { txt: "CRYO FLASH SHOCK: -180C!", x: 460, y: 318, col: make_color_rgb(120, 235, 255), life: 52 });
         }
         if (_t == 116) {
-            array_push(_ts.popups, { txt: "FRAME INTEGRITY: " + string(_ts.score_durab) + "% | CRYO-THERMAL PASS", x: 430, y: 235, col: c_lime, life: 65 });
+            array_push(_ts.popups, { txt: "FRAME INTEGRITY: " + string(_ts.score_durab) + "% | CRYO-THERMAL PASS", x: 460, y: 306, col: c_lime, life: 65 });
             _ts.observer_bark = _ft.s2_beats[2];
             _ts.range_bark = _ft.s2_off;
         }

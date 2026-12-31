@@ -5523,6 +5523,12 @@ get_fab_bays_status = function() {
         for (var _qi = 0; _qi < array_length(foundry_batch_queue); _qi++) {
             var _q = foundry_batch_queue[_qi];
             if (is_struct(_q) && (variable_struct_get(_q, "order_type") ?? "") == "CONTRACT_ORDER") {
+                if (!variable_struct_exists(_q, "unit_name") || is_undefined(_q.unit_name) || string(_q.unit_name) == "") {
+                    _q.unit_name = string(_q[$ "suit_name"] ?? (_q[$ "name"] ?? (_q[$ "mech_name"] ?? (_q[$ "blueprint_name"] ?? "ORDER"))));
+                }
+                if (!variable_struct_exists(_q, "units_remaining") || !is_numeric(_q.units_remaining)) {
+                    _q.units_remaining = _q[$ "qty_remaining"] ?? (_q[$ "turns_left"] ?? 1);
+                }
                 array_push(_orders, _q);
             }
         }
@@ -5585,6 +5591,7 @@ allocate_fab_contract_order = function(_order_spec) {
         faction_name: variable_struct_get(_order_spec, "faction_name") ?? "Contract Buyer",
         suit_id: variable_struct_get(_order_spec, "suit_id") ?? "",
         suit_name: variable_struct_get(_order_spec, "suit_name") ?? "PMC Mobile Suit",
+        unit_name: variable_struct_get(_order_spec, "unit_name") ?? (variable_struct_get(_order_spec, "suit_name") ?? "PMC Mobile Suit"),
         blueprint_id: variable_struct_get(_order_spec, "blueprint_id") ?? "",
         units_total: _qty,
         units_remaining: _qty,
