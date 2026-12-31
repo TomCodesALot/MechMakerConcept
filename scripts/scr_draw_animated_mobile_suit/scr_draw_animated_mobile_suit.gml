@@ -162,7 +162,7 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
     } else if (string_pos("muramasa", _sid) > 0) {
         _mx_off = 55; _my_off = -78; _ex_off = 16; _ey_off = -77;
     } else if (string_pos("colossus", _sid) > 0 || string_pos("pmc_02", _sid) > 0) {
-        _mx_off = 42; _my_off = -58; _ex_off = 14; _ey_off = -64;
+        _mx_off = 39; _my_off = -44; _ex_off = 38; _ey_off = -62;
     } else if (string_pos("kepler", _sid) > 0) {
         _mx_off = 65; _my_off = -66; _ex_off = 12; _ey_off = -76;
     } else if (string_pos("custom_hover", _sid) > 0 || string_pos("ghost_sniper", _sid) > 0) {

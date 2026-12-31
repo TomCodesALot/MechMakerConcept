@@ -12885,7 +12885,7 @@ if (!title_screen_active && !_siege_modal_open && !_game_over_open && !scr_vn_is
 }
 
 // =========================================================================
-// 8. STRATEGIC TURN BRIEFING MODAL (Turn Summary Ledger)
+// 8. CONSOLIDATED 1-SCREEN DAILY EXECUTIVE BRIEF MODAL (A-140 / docs/81)
 // =========================================================================
 if (show_turn_briefing_modal && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !_siege_modal_open && !_game_over_open && !scr_vn_is_active() && !showing_victory_modal && !showing_retire_modal) {
     draw_set_alpha(0.85);
@@ -12893,64 +12893,125 @@ if (show_turn_briefing_modal && !title_screen_active && !show_settings_modal && 
     draw_rectangle(0, 0, _gw, _gh, false);
     draw_set_alpha(1.0);
 
-    var _mw = 800;
-    var _mh = 540;
-    var _mx0 = (_gw - _mw) / 2;
-    var _my0 = (_gh - _mh) / 2;
+    var _mw = min(1140, _gw - 48);
+    var _mh = min(580, _gh - 48);
+    var _mx0 = floor((_gw - _mw) * 0.5);
+    var _my0 = floor((_gh - _mh) * 0.5);
 
-    draw_set_color(make_color_rgb(12, 18, 26));
+    draw_set_color(make_color_rgb(10, 16, 24));
     draw_rectangle(_mx0, _my0, _mx0 + _mw, _my0 + _mh, false);
     draw_set_color(make_color_rgb(80, 180, 255));
     draw_rectangle(_mx0, _my0, _mx0 + _mw, _my0 + _mh, true);
 
+    var _brief = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "daily_executive_brief") && is_struct(obj_GameManager.daily_executive_brief)) ? obj_GameManager.daily_executive_brief : undefined;
+    var _t_num = is_struct(_brief) ? _brief.turn : (instance_exists(obj_GameManager) ? obj_GameManager.current_turn : 1);
+    var _cy_num = is_struct(_brief) ? _brief.cycle_year : (instance_exists(obj_GameManager) ? obj_GameManager.current_cycle_year : 214);
+    var _cd_num = is_struct(_brief) ? _brief.cycle_day : (instance_exists(obj_GameManager) ? obj_GameManager.current_cycle_day : 1);
+    var _cur_funds = is_struct(_brief) ? _brief.funds : (instance_exists(obj_GameManager) ? obj_GameManager.funds : 0);
+    var _net_fl = is_struct(_brief) ? (_brief[$ "net_flow"] ?? 0) : 0;
+
     // Header
     draw_set_color(make_color_rgb(100, 220, 255));
-    draw_text(_mx0 + 24, _my0 + 20, "== PMC COMMAND DECK // STRATEGIC TURN BRIEFING LEDGER ==");
-    
+    draw_text(_mx0 + 24, _my0 + 16, "DAILY EXECUTIVE BRIEF // TURN " + string(_t_num) + " (YEAR " + string(_cy_num) + " DAY " + string(_cd_num) + ")");
+
     // Close Button
-    var _cl_w = 140;
-    var _cl_hov = (_mx >= _mx0 + _mw - _cl_w - 20 && _mx <= _mx0 + _mw - 20 && _my >= _my0 + 16 && _my <= _my0 + 44);
-    if ((_cl_hov && _raw_click) || keyboard_check_pressed(vk_escape)) show_turn_briefing_modal = false;
-    draw_set_color(_cl_hov ? make_color_rgb(120, 40, 40) : make_color_rgb(60, 20, 20));
-    draw_rectangle(_mx0 + _mw - _cl_w - 20, _my0 + 16, _mx0 + _mw - 20, _my0 + 44, false);
-    draw_set_color(c_red);
-    draw_rectangle(_mx0 + _mw - _cl_w - 20, _my0 + 16, _mx0 + _mw - 20, _my0 + 44, true);
-    draw_set_color(c_white);
-    draw_text(_mx0 + _mw - _cl_w - 8, _my0 + 22, "[X CLOSE (ESC)]");
+    var _cl_w = 148;
+    var _cl_hov = (_mx >= _mx0 + _mw - _cl_w - 20 && _mx <= _mx0 + _mw - 20 && _my >= _my0 + 14 && _my <= _my0 + 42);
+    if ((_cl_hov && _raw_click) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter)) {
+        show_turn_briefing_modal = false;
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_mx0 + _mw - _cl_w - 20, _my0 + 14, _cl_w, 28, "[X CLOSE (ESC)]", _cl_hov, false, make_color_rgb(220, 85, 85));
 
-    if (instance_exists(obj_GameManager)) {
-        _gm = obj_GameManager;
-        var _t_num = variable_instance_exists(_gm, "current_turn") ? _gm.current_turn : 1;
-        draw_set_color(make_color_rgb(255, 210, 100));
-        draw_text(_mx0 + 24, _my0 + 52, "STRATEGIC TURN " + string(_t_num) + " // FINANCIAL CYCLE Y" + string(_gm.current_cycle_year) + " D" + string(_gm.current_cycle_day));
-        draw_set_color(make_color_rgb(170, 195, 220));
-        draw_text(_mx0 + 24, _my0 + 74, "TREASURY RESERVES: " + string(_gm.funds) + " CREDITS");
+    // Treasury & Cashflow Telemetry Strip
+    draw_set_color(make_color_rgb(255, 215, 95));
+    draw_text_transformed(_mx0 + 24, _my0 + 44, "TREASURY: " + string(_cur_funds) + " CR", 0.78, 0.78, 0);
+    var _nf_str = "DAILY NET: " + ((_net_fl >= 0) ? "+" : "") + string(_net_fl) + " CR";
+    draw_set_color((_net_fl >= 0) ? make_color_rgb(80, 240, 145) : make_color_rgb(255, 110, 95));
+    draw_text_transformed(_mx0 + 280, _my0 + 44, _nf_str, 0.78, 0.78, 0);
+    draw_set_color(make_color_rgb(155, 185, 215));
+    draw_text_transformed(_mx0 + 520, _my0 + 44, "[L] BRIEFING LEDGER  |  [ENTER / ESC] DISMISS", 0.74, 0.74, 0);
 
-        // Event Ledger Scroll
-        draw_set_color(make_color_rgb(8, 12, 18));
-        draw_rectangle(_mx0 + 24, _my0 + 104, _mx0 + _mw - 24, _my0 + _mh - 70, false);
-        draw_set_color(make_color_rgb(30, 50, 75));
-        draw_rectangle(_mx0 + 24, _my0 + 104, _mx0 + _mw - 24, _my0 + _mh - 70, true);
+    // 3 Equal Columns: Foundry & Contracts | Sol War Front | Rival Corp Moves
+    var _col_gap = 14;
+    var _col_w = floor((_mw - 48 - _col_gap * 2) / 3);
+    var _col_y = _my0 + 74;
+    var _col_h = _mh - 190;
 
-        draw_set_color(make_color_rgb(80, 180, 240));
-        draw_text(_mx0 + 36, _my0 + 114, "--- STRATEGIC ACTIVITY LOG (END-OF-TURN TRANSACTIONS) ---");
+    var _f_items = is_struct(_brief) ? _brief.foundry_contracts : (instance_exists(obj_GameManager) ? obj_GameManager.last_turn_events : []);
+    var _w_items = is_struct(_brief) ? _brief.sol_war_front : [];
+    var _r_items = is_struct(_brief) ? _brief.rival_corp_moves : [];
+    var _a_items = is_struct(_brief) ? _brief.alerts : [];
 
-        var _ev_y = _my0 + 140;
-        var _events = variable_instance_exists(_gm, "last_turn_events") ? _gm.last_turn_events : [];
-        if (array_length(_events) == 0) {
-            draw_set_color(c_gray);
-            draw_text(_mx0 + 36, _ev_y, "No events recorded on turn start. Click [NEXT DAY >] on the top HUD to advance turns.");
+    var _cols_meta = [
+        { title: "1. FOUNDRY & CONTRACTS", col: make_color_rgb(85, 235, 160), items: _f_items },
+        { title: "2. SOL WAR FRONT",       col: make_color_rgb(95, 210, 255), items: _w_items },
+        { title: "3. RIVAL CORP MOVES",    col: make_color_rgb(255, 195, 85), items: _r_items }
+    ];
+
+    for (var _ci = 0; _ci < 3; _ci++) {
+        var _cx = _mx0 + 24 + _ci * (_col_w + _col_gap);
+        var _cm = _cols_meta[_ci];
+        draw_set_color(make_color_rgb(8, 13, 20));
+        draw_rectangle(_cx, _col_y, _cx + _col_w, _col_y + _col_h, false);
+        draw_set_color(make_color_rgb(35, 58, 86));
+        draw_rectangle(_cx, _col_y, _cx + _col_w, _col_y + _col_h, true);
+        draw_set_color(make_color_rgb(18, 30, 46));
+        draw_rectangle(_cx + 1, _col_y + 1, _cx + _col_w - 1, _col_y + 28, false);
+        draw_set_color(_cm.col);
+        draw_text_transformed(_cx + 10, _col_y + 7, _cm.title + " (" + string(array_length(_cm.items)) + ")", 0.76, 0.76, 0);
+
+        var _iy = _col_y + 36;
+        var _max_y = _col_y + _col_h - 12;
+        if (array_length(_cm.items) == 0) {
+            draw_set_color(make_color_rgb(125, 145, 170));
+            draw_text_transformed(_cx + 10, _iy, "No routine updates this cycle.", 0.74, 0.74, 0);
         } else {
-            for (var ei = 0; ei < min(11, array_length(_events)); ei++) {
-                draw_set_color(make_color_rgb(210, 230, 255));
-                draw_text(_mx0 + 36, _ev_y + ei * 24, string_copy(">> " + _events[ei], 1, 88));
+            for (var _ii = 0; _ii < array_length(_cm.items); _ii++) {
+                var _raw_ln = string(_cm.items[_ii]);
+                var _is_al = (string_copy(_raw_ln, 1, 2) == "! ");
+                draw_set_color(_is_al ? make_color_rgb(255, 145, 95) : make_color_rgb(205, 228, 248));
+                var _txt_w = (_col_w - 20) / 0.74;
+                var _lh = ceil(string_height_ext(_raw_ln, 18, _txt_w) * 0.74);
+                if (_iy + _lh > _max_y) {
+                    var _rem_n = array_length(_cm.items) - _ii;
+                    draw_set_color(make_color_rgb(140, 175, 210));
+                    draw_text_transformed(_cx + 10, _max_y - 16, "+ " + string(_rem_n) + " more item(s) logged...", 0.72, 0.72, 0);
+                    break;
+                }
+                draw_text_ext_transformed(_cx + 10, _iy, _raw_ln, 18, _txt_w, 0.74, 0.74, 0);
+                _iy += _lh + 6;
             }
         }
-
-        // Advance turn shortcut prompt
-        draw_set_color(make_color_rgb(100, 220, 140));
-        draw_text(_mx0 + 24, _my0 + _mh - 46, "Click [NEXT DAY >] on the top HUD to simulate the next strategic turn.");
     }
+
+    // Priority Alerts Strip
+    var _al_y = _col_y + _col_h + 10;
+    draw_set_color((array_length(_a_items) > 0) ? make_color_rgb(44, 18, 16) : make_color_rgb(14, 22, 32));
+    draw_rectangle(_mx0 + 24, _al_y, _mx0 + _mw - 24, _al_y + 38, false);
+    draw_set_color((array_length(_a_items) > 0) ? make_color_rgb(245, 110, 75) : make_color_rgb(45, 80, 110));
+    draw_rectangle(_mx0 + 24, _al_y, _mx0 + _mw - 24, _al_y + 38, true);
+    if (array_length(_a_items) > 0) {
+        var _al_txt = "PRIORITY ALERT (" + string(array_length(_a_items)) + "): " + string(_a_items[0]);
+        var _al_sc = min(0.76, (_mw - 68) / max(1, string_width(_al_txt)));
+        draw_set_color(make_color_rgb(255, 200, 120));
+        draw_text_transformed(_mx0 + 36, _al_y + 11, _al_txt, _al_sc, _al_sc, 0);
+    } else {
+        draw_set_color(make_color_rgb(125, 210, 165));
+        draw_text_transformed(_mx0 + 36, _al_y + 11, "ALL SECTORS NOMINAL // NO CRITICAL ALERTS THIS CYCLE.", 0.76, 0.76, 0);
+    }
+
+    // 1-Click Acknowledge & Continue Button
+    var _ack_w = 320;
+    var _ack_h = 38;
+    var _ack_x = _mx0 + floor((_mw - _ack_w) * 0.5);
+    var _ack_y = _my0 + _mh - _ack_h - 14;
+    var _ack_hov = (_mx >= _ack_x && _mx <= _ack_x + _ack_w && _my >= _ack_y && _my <= _ack_y + _ack_h);
+    if (_ack_hov && _raw_click) {
+        show_turn_briefing_modal = false;
+        scr_audio_play_ui("confirm");
+    }
+    scr_draw_snes_button(_ack_x, _ack_y, _ack_w, _ack_h, "[ACKNOWLEDGE & CONTINUE]", _ack_hov, false, make_color_rgb(70, 235, 145));
 }
 
 // =========================================================================
@@ -14387,15 +14448,17 @@ if (show_settings_modal) {
         scr_draw_snes_button(_cs_x, _r2_y, _r2_w, 30, "COMBAT SPEED: " + _cs_lbl, _cs_hov, (_cs_val > 1.05), make_color_rgb(100, 220, 255));
 
         var _du_x = _cs_x + _r2_w + 14;
-        var _du_on = variable_struct_get(_gs_cfg, "duels_enabled") ?? true;
+        var _du_dm = scr_normalize_duel_mode(variable_struct_get(_gs_cfg, "duel_mode"), variable_struct_get(_gs_cfg, "duels_enabled") ?? true);
+        var _du_lbl = (_du_dm == "ALL") ? "2D DUELS: ALL" : ((_du_dm == "OFF") ? "2D DUELS: OFF" : "2D DUELS: ACE & BOSS");
+        var _du_col = (_du_dm == "ALL") ? make_color_rgb(0, 240, 140) : ((_du_dm == "OFF") ? make_color_rgb(220, 140, 80) : make_color_rgb(95, 220, 255));
         var _du_hov = (_mx >= _du_x && _mx <= _du_x + _r2_w && _my >= _r2_y && _my <= _r2_y + 30);
         if (_du_hov && _click) {
-            var _next_du = !_du_on;
-            scr_save_settings({ duels_enabled: _next_du });
+            var _next_dm = (_du_dm == "ACE_BOSS") ? "ALL" : ((_du_dm == "ALL") ? "OFF" : "ACE_BOSS");
+            scr_save_settings({ duel_mode: _next_dm, duels_enabled: (_next_dm != "OFF") });
             scr_apply_settings();
             scr_audio_play_ui("click");
         }
-        scr_draw_snes_button(_du_x, _r2_y, _r2_w, 30, _du_on ? "2D DUEL CLASHES: ON" : "2D DUEL CLASHES: OFF", _du_hov, _du_on, _du_on ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 140, 80));
+        scr_draw_snes_button(_du_x, _r2_y, _r2_w, 30, _du_lbl, _du_hov, (_du_dm != "OFF"), _du_col);
 
         draw_set_color(make_color_rgb(150, 180, 210));
         var _crt_desc_hq = "Display filters, fullscreen [F11], combat animation speed, and 2D duel stage toggles (saved to settings.json).";

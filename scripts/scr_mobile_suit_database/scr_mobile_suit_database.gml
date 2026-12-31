@@ -384,7 +384,7 @@ function scr_ms_db_get_unit_sprite(_unit_or_id, _state = "idle", _perspective = 
         }
         if (_state == "destroyed" || _state == "defeat") {
             if (variable_struct_exists(_u.sprites, "destroyed") && _u.sprites.destroyed != -1) return _u.sprites.destroyed;
-            return _u.sprites.idle;
+            return _is_back ? _u.sprites.back_idle : _u.sprites.idle;
         }
 
         return _is_back ? _u.sprites.back_idle : _u.sprites.idle;

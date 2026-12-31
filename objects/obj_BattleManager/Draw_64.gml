@@ -182,15 +182,14 @@ if (_hlp_hov && _hud_click) {
 }
 scr_draw_snes_button(_hlp_bx, _btn_y, _hlp_bw, _btn_h, "[? HELP]", _hlp_hov, show_help_modal, show_help_modal ? make_color_rgb(80, 240, 180) : make_color_rgb(100, 220, 255));
 
-// [C] Cinematic Duels Toggle Button
+// [C] 3-Mode SRW Duels Toggle Button (ALL / ACE & BOSS / OFF)
 var _cd_w = 118;
 var _cd_hov = (!_hud_modal_open && _mx >= _cd_x && _mx <= _cd_x + _cd_w && _my >= _btn_y && _my <= _btn_y + _btn_h);
 if (_cd_hov && _hud_click) {
-    cinematic_combat_enabled = !cinematic_combat_enabled;
-    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
-    scr_audio_play_ui("confirm");
+    toggle_duel_animations();
 }
-scr_draw_snes_button(_cd_x, _btn_y, _cd_w, _btn_h, "[C] DUELS: " + (cinematic_combat_enabled ? "ON" : "OFF"), _cd_hov, cinematic_combat_enabled, cinematic_combat_enabled ? make_color_rgb(60, 240, 120) : make_color_rgb(220, 120, 80));
+var _cd_col = (duel_mode == "ALL") ? make_color_rgb(60, 240, 120) : ((duel_mode == "OFF") ? make_color_rgb(220, 120, 80) : make_color_rgb(95, 220, 255));
+scr_draw_snes_button(_cd_x, _btn_y, _cd_w, _btn_h, "[C] DUELS: " + get_duel_mode_label(true), _cd_hov, (duel_mode != "OFF"), _cd_col);
 
 // [ESC / MENU] Battle Menu (Resume / Save / Load / Title / Settings)
 var _mnu_x = _cd_x + _cd_w + 6;
@@ -2538,7 +2537,7 @@ if (state == COMBAT_STATE.BATTLE_FORECAST && battle_forecast.active && !is_undef
         var _show_tw = (_cp_twin_f.eligible && !is_undefined(_cp_twin_f.partner));
         var _pbtns = [
             { id: "START", lbl: "START BATTLE [ENTER]", col: make_color_rgb(75, 240, 140), w: 220 },
-            { id: "ANIM",  lbl: "ANIMATION: " + (cinematic_combat_enabled ? "ON" : "OFF"), col: make_color_rgb(100, 210, 255), w: 200 },
+            { id: "ANIM",  lbl: "DUELS: " + get_duel_mode_label(false), col: make_color_rgb(100, 210, 255), w: 200 },
             { id: "CANCEL",lbl: "CANCEL [ESC]", col: make_color_rgb(220, 95, 95), w: 170 }
         ];
         if (_show_tw) {
@@ -2553,9 +2552,7 @@ if (state == COMBAT_STATE.BATTLE_FORECAST && battle_forecast.active && !is_undef
             var _pbh = (!_bf_blocked && _mx >= _bx0 && _mx <= _bx0 + _pb.w && _my >= _act_by && _my <= _act_by + 42);
             if (!_bf_skip && _pbh && _bf_click) {
                 if (_pb.id == "ANIM") {
-                    cinematic_combat_enabled = !cinematic_combat_enabled;
-                    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
-                    scr_audio_play_ui("tab");
+                    toggle_duel_animations();
                 } else {
                     resolve_battle_forecast(_pb.id);
                 }
@@ -2595,7 +2592,7 @@ if (state == COMBAT_STATE.BATTLE_FORECAST && battle_forecast.active && !is_undef
             { id: "COUNTER", lbl: _has_cnt_opt ? "[1] COUNTER" : "[1] NO COUNTER", enabled: _has_cnt_opt, col: _has_cnt_opt ? make_color_rgb(255, 195, 70) : make_color_rgb(95, 100, 110), w: 190 },
             { id: "EVADE",   lbl: "[2] EVADE (0.5x HIT)", enabled: true, col: make_color_rgb(85, 220, 255), w: 215 },
             { id: "DEFEND",  lbl: "[3] DEFEND (0.5x DMG)", enabled: true, col: make_color_rgb(85, 235, 165), w: 220 },
-            { id: "ANIM",    lbl: "ANIMATION: " + (cinematic_combat_enabled ? "ON" : "OFF"), enabled: true, col: make_color_rgb(160, 200, 240), w: 200 }
+            { id: "ANIM",    lbl: "DUELS: " + get_duel_mode_label(false), enabled: true, col: make_color_rgb(160, 200, 240), w: 200 }
         ];
         var _ebx = _fm_x + 20;
         for (var _ei = 0; _ei < array_length(_ebtns); _ei++) {
@@ -2603,9 +2600,7 @@ if (state == COMBAT_STATE.BATTLE_FORECAST && battle_forecast.active && !is_undef
             var _ebh = (_eb.enabled && !_bf_blocked && _mx >= _ebx && _mx <= _ebx + _eb.w && _my >= _act_by && _my <= _act_by + 42);
             if (!_bf_skip && _ebh && _bf_click) {
                 if (_eb.id == "ANIM") {
-                    cinematic_combat_enabled = !cinematic_combat_enabled;
-                    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
-                    scr_audio_play_ui("tab");
+                    toggle_duel_animations();
                 } else {
                     battle_forecast.reaction_mode = _eb.id;
                     resolve_battle_forecast(_eb.id);
@@ -3036,12 +3031,10 @@ if (show_settings_modal) {
         var _dl_w = 246;
         var _dl_hov = (_mx >= _dl_x && _mx <= _dl_x + _dl_w && _my >= _r2_y && _my <= _r2_y + 30);
         if (_dl_hov && _click) {
-            cinematic_combat_enabled = !cinematic_combat_enabled;
-            scr_save_settings({ duels_enabled: cinematic_combat_enabled });
-            scr_apply_settings();
-            scr_audio_play_ui("confirm");
+            toggle_duel_animations();
         }
-        scr_draw_snes_button(_dl_x, _r2_y, _dl_w, 30, cinematic_combat_enabled ? "2D DUEL CLASHES: ON" : "2D DUEL CLASHES: OFF", _dl_hov, cinematic_combat_enabled, cinematic_combat_enabled ? make_color_rgb(0, 240, 140) : make_color_rgb(220, 120, 80));
+        var _dl_col = (duel_mode == "ALL") ? make_color_rgb(0, 240, 140) : ((duel_mode == "OFF") ? make_color_rgb(220, 120, 80) : make_color_rgb(95, 220, 255));
+        scr_draw_snes_button(_dl_x, _r2_y, _dl_w, 30, "2D DUELS: " + get_duel_mode_label(false), _dl_hov, (duel_mode != "OFF"), _dl_col);
 
         draw_set_color(make_color_rgb(150, 180, 210));
         var _crt_desc = "Display mode, Combat Speed, and 2D Duel Clashes persist automatically to settings.json.";

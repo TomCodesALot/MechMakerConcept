@@ -1129,7 +1129,7 @@ switch (state) {
                         _ai_u.anim_timer = 28;
                         _ai_u.recoil_x = (_ai_u.facing == 0 || _ai_u.facing == 2) ? -12 : 12;
 
-                        if (!cinematic_combat_enabled) {
+                        if (!should_play_srw_duel(_ai_u, _best_target, false)) {
                             consume_unit_weapon_resources(_ai_u, _best_ai_w);
                         }
                         spawn_combat_projectile(_ai_u, _best_target, _best_ai_w);
@@ -1260,7 +1260,7 @@ switch (state) {
                                 _ai_u.anim_timer = 28;
                                 _ai_u.recoil_x = (_ai_u.facing == 0 || _ai_u.facing == 2) ? -12 : 12;
 
-                                if (!cinematic_combat_enabled) {
+                                if (!should_play_srw_duel(_ai_u, _best_target, false)) {
                                     consume_unit_weapon_resources(_ai_u, _best_p_w);
                                 }
                                 spawn_combat_projectile(_ai_u, _best_target, _best_p_w);

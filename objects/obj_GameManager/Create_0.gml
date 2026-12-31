@@ -254,6 +254,7 @@ current_turn = 1;           // Strategic Turn Counter
 current_cycle_year = 214;    // Standard Galactic Calendar Year
 current_cycle_day = 1;      // Day within current operational cycle
 last_turn_events = [];       // Historical log of transactions and developments from the latest turn
+daily_executive_brief = undefined; // Consolidated 3-column Daily Executive Brief (A-140)
 show_turn_report = false;    // Modal toggle for turn transition summary
 time_speed = 0;              // Preserved as 0 (turn-based architecture)
 
@@ -3906,9 +3907,6 @@ end_turn = function() {
             if (variable_instance_exists(id, "active_sortie_ids") && array_length(active_sortie_ids) < 4) array_push(active_sortie_ids, _new_unit_id);
             array_push(last_turn_events, "* FACTORY ROLLOUT: " + _fab.name + " finished assembly -> transferred to Hangar!");
             array_delete(facilities.active_fabrications, i, 1);
-            if (instance_exists(obj_HQTerminal)) {
-                obj_HQTerminal.show_toast("FACTORY: " + _fab.name + " READY IN HANGAR!", c_lime);
-            }
         } else {
             array_push(last_turn_events, "* Assembly Bay: " + _fab.name + " (" + string(_fab.days_remaining) + " turns left)");
         }
@@ -3991,9 +3989,6 @@ end_turn = function() {
                 _plt.is_deployed = false;
                 _plt.fatigue = 0;
                 array_push(last_turn_events, "* MEDICAL CLEARANCE: " + _p_name + " discharged from infirmary -> Ready for Sortie!");
-                if (instance_exists(obj_HQTerminal)) {
-                    obj_HQTerminal.show_toast("PILOT RECOVERED: " + _p_name + " cleared for active sortie!", c_lime);
-                }
             } else {
                 array_push(last_turn_events, "* Infirmary: " + _p_name + " in critical recovery (" + string(_rec) + " turns left)");
             }
@@ -4307,6 +4302,38 @@ end_turn = function() {
         obj_NemesisManager.evaluate_corporate_espionage_turn();
     }
 
+    // Consolidated 3-Column Daily Executive Brief (A-140 / docs/81)
+    var _brief_foundry = [];
+    var _brief_war = [];
+    var _brief_rivals = [];
+    var _brief_alerts = [];
+    for (var _bi = 0; _bi < array_length(last_turn_events); _bi++) {
+        var _bev = string(last_turn_events[_bi]);
+        if (string_pos("=== STRATEGIC TURN ", _bev) == 1) continue;
+        var _bu = string_upper(_bev);
+        if (string_copy(_bev, 1, 2) == "! ") {
+            array_push(_brief_alerts, _bev);
+        }
+        if (string_pos("RIVAL", _bu) > 0 || string_pos("CORP", _bu) > 0 || string_pos("ESPIONAGE", _bu) > 0 || string_pos("SCANDAL", _bu) > 0 || string_pos("EMBARGO", _bu) > 0 || string_pos("BLACK MARKET", _bu) > 0 || string_pos("TAKEOVER", _bu) > 0 || string_pos("UNDERCUT", _bu) > 0 || string_pos("SCARCITY", _bu) > 0 || string_pos("ARMS REPLICATION", _bu) > 0 || string_pos("TIMELINE", _bu) > 0 || string_pos("NEW CONTACT", _bu) > 0 || string_pos("RED CRYPT", _bu) > 0 || string_pos("SABOTAGE", _bu) > 0) {
+            array_push(_brief_rivals, _bev);
+        } else if (string_pos("MINING", _bu) > 0 || string_pos("WAR SHIFT", _bu) > 0 || string_pos("GARRISON", _bu) > 0 || string_pos("CONSCRIPTION", _bu) > 0 || string_pos("CAPITULATION", _bu) > 0 || string_pos("DOMINION", _bu) > 0 || string_pos("TERRITORY", _bu) > 0 || string_pos("SECTOR", _bu) > 0 || string_pos("COUNTER-OFFENSIVE", _bu) > 0 || string_pos("SMUGGLER", _bu) > 0 || string_pos("PIRATE", _bu) > 0 || string_pos("HOSTILE ORBIT", _bu) > 0 || string_pos("BLOCKADE", _bu) > 0 || string_pos("COUNTER-HEGEMONY", _bu) > 0 || string_pos("DUAL-THEATER", _bu) > 0 || string_pos("RED ALERT", _bu) > 0 || string_pos("WAR CASUALTY", _bu) > 0 || string_pos("ROLLOUT", _bu) > 0) {
+            array_push(_brief_war, _bev);
+        } else {
+            array_push(_brief_foundry, _bev);
+        }
+    }
+    daily_executive_brief = {
+        turn: current_turn,
+        cycle_year: current_cycle_year,
+        cycle_day: current_cycle_day,
+        funds: funds,
+        net_flow: _net_flow,
+        foundry_contracts: _brief_foundry,
+        sol_war_front: _brief_war,
+        rival_corp_moves: _brief_rivals,
+        alerts: _brief_alerts
+    };
+
     // Compact End-of-Turn Digest: collapse routine '* ' lines if > 2 while keeping urgent '! '/'* ' alerts standalone
     var _urgent_ev = [];
     var _routine_cnt = 0;
@@ -4324,7 +4351,21 @@ end_turn = function() {
     }
     last_turn_events = _urgent_ev;
 
+    var _has_emergency_modal = ((variable_struct_get(flagship, "under_siege") ?? false)
+        || !is_undefined(pending_ultimatum)
+        || (pending_crisis_modal && is_struct(active_faction_crisis))
+        || is_struct(pending_foundry_audit)
+        || !is_undefined(pending_sector_defense)
+        || !is_undefined(pending_raid)
+        || !is_undefined(active_event_popup)
+        || !is_undefined(pending_poaching_offer)
+        || pending_victory_modal
+        || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference));
+
     if (instance_exists(obj_HQTerminal)) {
+        if (!_has_emergency_modal && !obj_HQTerminal.title_screen_active && !obj_HQTerminal.intro_active && has_completed_prologue) {
+            obj_HQTerminal.show_turn_briefing_modal = true;
+        }
         obj_HQTerminal.show_toast("ADVANCED TO TURN " + string(current_turn) + " (Y" + string(current_cycle_year) + " D" + string(current_cycle_day) + ")", c_aqua);
     }
 };
@@ -8248,9 +8289,6 @@ tick_war_bonds = function() {
                 add_funds(_payout);
                 _b.status = "MATURED";
                 array_push(last_turn_events, "* COLLAPSE SHORT PAID (" + string_upper(_fid) + "): +" + string(_payout) + " Cr (2.4x capitulation payout)!");
-                if (instance_exists(obj_HQTerminal)) {
-                    obj_HQTerminal.show_toast("COLLAPSE SHORT PAID: +" + string(_payout) + " Cr!", c_yellow);
-                }
             } else {
                 _b.turns_remaining -= 1;
                 if (_b.turns_remaining <= 0) {
@@ -9373,6 +9411,7 @@ reset_campaign_state = function() {
     total_fleet_upkeep_cr = 0;
     total_fleet_tritium_burn = 0;
     last_turn_events = [];
+    daily_executive_brief = undefined;
     show_turn_report = false;
     career_summary = undefined;
 

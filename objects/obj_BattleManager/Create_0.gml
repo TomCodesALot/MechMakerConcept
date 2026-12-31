@@ -7988,10 +7988,14 @@ execute_stack_volley = function(_atk_stack, _def_target, _dist, _pref_unit = und
     battle_cinematic.clash_stance = "VOLLEY";
     battle_cinematic.def_reaction = (_def_target[$ "braced"] ?? false) ? "DEFEND" : "COUNTER";
     battle_cinematic.counter_weapon_override = undefined;
+    var _play_sv_duel = should_play_srw_duel(_lead_u, _def_target, false);
     if (cinematic_combat_enabled) {
-        start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.PLAYER_PHASE, _atk_stack, _def_stk, _fp.plan);
-        battle_cinematic.ap_heat_prepaid = true;
-    } else {
+        if (_play_sv_duel) {
+            start_battle_cinematic(_lead_u, _def_target, _lead_w, COMBAT_STATE.PLAYER_PHASE, _atk_stack, _def_stk, _fp.plan);
+            battle_cinematic.ap_heat_prepaid = true;
+        }
+    }
+    if (!cinematic_combat_enabled || !_play_sv_duel) {
         var _sv_react = (_def_target[$ "braced"] ?? false) ? "DEFEND" : "COUNTER";
         for (var _p2 = 0; _p2 < array_length(_fp.plan); _p2++) {
             var _sp_it = _fp.plan[_p2];
@@ -8050,7 +8054,7 @@ execute_smart_attack = function(_atk, _def, _w, _dist, _atk_stack = undefined) {
     _atk.anim_state = _w.anim_state;
     _atk.anim_timer = 28;
     _atk.recoil_x = (_atk.facing == 0 || _atk.facing == 2) ? -12 : 12;
-    if (cinematic_combat_enabled) {
+    if (should_play_srw_duel(_atk, _def, false)) {
         start_battle_cinematic(_atk, _def, _w, COMBAT_STATE.PLAYER_PHASE);
         battle_cinematic.ap_heat_prepaid = true;
     } else {
@@ -8065,12 +8069,54 @@ execute_smart_attack = function(_atk, _def, _w, _dist, _atk_stack = undefined) {
 // =========================================================================
 // GOAL FINAL: MODULAR COMBAT CLASH & DYNAMIC MECHA ANIMATION ENGINE
 // =========================================================================
-cinematic_combat_enabled = (variable_global_exists("game_settings") && is_struct(global.game_settings) && variable_struct_exists(global.game_settings, "duels_enabled")) ? global.game_settings.duels_enabled : true;
+duel_mode = "ACE_BOSS";
+if (variable_global_exists("game_settings") && is_struct(global.game_settings)) {
+    if (variable_struct_exists(global.game_settings, "duel_mode")) {
+        duel_mode = scr_normalize_duel_mode(global.game_settings.duel_mode, variable_struct_exists(global.game_settings, "duels_enabled") ? global.game_settings.duels_enabled : true);
+    } else if (variable_struct_exists(global.game_settings, "duels_enabled") && !global.game_settings.duels_enabled) {
+        duel_mode = "OFF";
+    }
+}
+cinematic_combat_enabled = (duel_mode != "OFF");
+
+is_featured_duel_unit = function(_u) {
+    if (!is_struct(_u)) return false;
+    if (variable_struct_get(_u, "pilot_is_player") ?? false) return true;
+    if (variable_struct_get(_u, "is_pilot_ace") ?? false) return true;
+    if (variable_struct_get(_u, "is_custom_ace") ?? false) return true;
+    if (variable_struct_get(_u, "is_ace") ?? false) return true;
+    if (variable_struct_get(_u, "is_named_rival") ?? false) return true;
+    if (variable_struct_get(_u, "is_nemesis") ?? false) return true;
+    if (variable_struct_get(_u, "is_boss") ?? false) return true;
+    if (variable_struct_get(_u, "is_apex_boss") ?? false) return true;
+    var _aid = string(variable_struct_get(_u, "ace_id") ?? "");
+    if (_aid != "") return true;
+    var _uid = string_upper(string(variable_struct_get(_u, "id") ?? ""));
+    if (string_pos("BOSS", _uid) > 0) return true;
+    return false;
+};
+
+should_play_srw_duel = function(_atk, _def, _is_twin = false) {
+    if (!cinematic_combat_enabled || duel_mode == "OFF") return false;
+    if (duel_mode == "ALL") return true;
+    if (_is_twin || (variable_struct_exists(battle_cinematic, "clash_stance") && battle_cinematic.clash_stance == "TWIN")) return true;
+    return (is_featured_duel_unit(_atk) || is_featured_duel_unit(_def));
+};
+
+get_duel_mode_label = function(_short = false) {
+    if (duel_mode == "ALL") return "ALL";
+    if (duel_mode == "OFF") return "OFF";
+    return _short ? "ACE" : "ACE & BOSS";
+};
+
 toggle_duel_animations = function() {
-    cinematic_combat_enabled = !cinematic_combat_enabled;
-    scr_save_settings({ duels_enabled: cinematic_combat_enabled });
+    if (duel_mode == "ACE_BOSS") duel_mode = "ALL";
+    else if (duel_mode == "ALL") duel_mode = "OFF";
+    else duel_mode = "ACE_BOSS";
+    cinematic_combat_enabled = (duel_mode != "OFF");
+    scr_save_settings({ duel_mode: duel_mode, duels_enabled: cinematic_combat_enabled });
     scr_audio_play_ui("tab");
-    add_log("[CONFIG] Battle Animation: " + (cinematic_combat_enabled ? "ON" : "OFF"));
+    add_log("[CONFIG] Battle Animation Mode: " + get_duel_mode_label(false));
 };
 combat_speed = (variable_global_exists("game_settings") && is_struct(global.game_settings) && variable_struct_exists(global.game_settings, "combat_speed")) ? global.game_settings.combat_speed : 1.0;
 cinematic_speed_accum = 0.0;
@@ -8462,7 +8508,7 @@ resolve_battle_forecast = function(_mode_override = "") {
     _atk.anim_timer = 28;
     _atk.recoil_x = (_atk.facing == 0 || _atk.facing == 2) ? -12 : 12;
 
-    if (cinematic_combat_enabled) {
+    if (should_play_srw_duel(_atk, _def, false)) {
         start_battle_cinematic(_atk, _def, _w, _ret_st);
         battle_cinematic.ap_heat_prepaid = true;
     } else {
@@ -8543,11 +8589,11 @@ resolve_clash_prompt = function(_stance) {
             var _recoil_dir = (_cur_u.facing == 0 || _cur_u.facing == 2) ? -12 : 12;
             _cur_u.recoil_x = _recoil_dir;
 
-            if (cinematic_combat_enabled) {
+            if (should_play_srw_duel(_cur_u, _target, false)) {
                 start_battle_cinematic(_cur_u, _target, _w, COMBAT_STATE.PLAYER_PHASE);
                 battle_cinematic.ap_heat_prepaid = true;
             } else {
-                spawn_combat_projectile(_cur_u, _target, _w);
+                legacy_spawn_combat_projectile(_cur_u, _target, _w);
             }
             add_log("[FIRING SALVO // " + _stance + "] " + _cur_u.callsign + " engaged " + _target.callsign + " with " + _w.name + "!");
             state = COMBAT_STATE.ATTACK_EXECUTION;
@@ -8559,7 +8605,7 @@ resolve_clash_prompt = function(_stance) {
 };
 
 spawn_combat_projectile = function(_atk, _def, _wpn) {
-    if (cinematic_combat_enabled && state != COMBAT_STATE.AUTO_SIM) {
+    if (should_play_srw_duel(_atk, _def, false) && state != COMBAT_STATE.AUTO_SIM) {
         var _ret_st = (_atk.team == "ALLIED") ? COMBAT_STATE.PLAYER_PHASE : COMBAT_STATE.AI_PHASE;
         start_battle_cinematic(_atk, _def, _wpn, _ret_st);
     } else {
@@ -8841,6 +8887,28 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
                 }
             }
             if (!_spawned_lead_nd) legacy_spawn_combat_projectile(_atk, _def, _wpn, _def_reaction, _counter_wpn_ovr, true);
+        } else {
+            legacy_spawn_combat_projectile(_atk, _def, _wpn, _def_reaction, _counter_wpn_ovr, true);
+        }
+        battle_cinematic.clash_stance = "VOLLEY";
+        battle_cinematic.def_reaction = "COUNTER";
+        battle_cinematic.counter_weapon_override = undefined;
+        return;
+    }
+    if (!should_play_srw_duel(_atk, _def, _is_twin_exec)) {
+        if (is_array(_atk_stack_override) && array_length(_atk_stack_override) > 1) {
+            var _dist_nd2 = calculate_distance(_atk.grid_c, _atk.grid_r, _def.grid_c, _def.grid_r);
+            var _spawned_lead_nd2 = false;
+            for (var _nsi2 = 0; _nsi2 < array_length(_atk_stack_override); _nsi2++) {
+                var _ns_u2 = _atk_stack_override[_nsi2];
+                if (!is_struct(_ns_u2) || (_ns_u2[$ "is_destroyed"] ?? false) || (_ns_u2[$ "braced"] ?? false)) continue;
+                var _ns_w2 = (_ns_u2 == _atk) ? _wpn : select_smart_context_weapon(_ns_u2, _def, _dist_nd2, "AUTO");
+                if (is_struct(_ns_w2) && (_ns_u2 == _atk || can_unit_use_weapon(_ns_u2, _ns_w2, _dist_nd2, _def, false).ok)) {
+                    legacy_spawn_combat_projectile(_ns_u2, _def, _ns_w2, _def_reaction, _counter_wpn_ovr, (_ns_u2 == _atk));
+                    if (_ns_u2 == _atk) _spawned_lead_nd2 = true;
+                }
+            }
+            if (!_spawned_lead_nd2) legacy_spawn_combat_projectile(_atk, _def, _wpn, _def_reaction, _counter_wpn_ovr, true);
         } else {
             legacy_spawn_combat_projectile(_atk, _def, _wpn, _def_reaction, _counter_wpn_ovr, true);
         }

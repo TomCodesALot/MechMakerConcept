@@ -1045,8 +1045,19 @@ function scr_get_default_settings() {
         sfx_muted: false,
         fullscreen: false,
         combat_speed: 1.0,
-        duels_enabled: true
+        duels_enabled: true,
+        duel_mode: "ACE_BOSS"
     };
+}
+
+/// @function scr_normalize_duel_mode(_val, _legacy_bool = true)
+/// @description Normalizes duel_mode setting to "ALL", "ACE_BOSS", or "OFF" with legacy duels_enabled fallback.
+function scr_normalize_duel_mode(_val, _legacy_bool = true) {
+    if (is_string(_val)) {
+        var _up = string_upper(string_trim(_val));
+        if (_up == "ALL" || _up == "ACE_BOSS" || _up == "OFF") return _up;
+    }
+    return _legacy_bool ? "ACE_BOSS" : "OFF";
 }
 
 /// @function scr_load_settings()
@@ -1105,6 +1116,11 @@ function scr_load_settings() {
             }
             if (variable_struct_exists(_loaded_struct, "duels_enabled") && is_bool(_loaded_struct.duels_enabled)) {
                 _cfg.duels_enabled = _loaded_struct.duels_enabled;
+                _cfg.duel_mode = _cfg.duels_enabled ? "ACE_BOSS" : "OFF";
+            }
+            if (variable_struct_exists(_loaded_struct, "duel_mode") && is_string(_loaded_struct.duel_mode)) {
+                _cfg.duel_mode = scr_normalize_duel_mode(_loaded_struct.duel_mode, _cfg.duels_enabled);
+                _cfg.duels_enabled = (_cfg.duel_mode != "OFF");
             }
         }
     } catch (_ex_load) {
@@ -1158,8 +1174,12 @@ function scr_save_settings(_partial_struct = undefined) {
     if (instance_exists(obj_BattleManager)) {
         var _bm = instance_find(obj_BattleManager, 0);
         if (_bm != noone) {
-            if (variable_instance_exists(_bm, "cinematic_combat_enabled")) {
+            if (variable_instance_exists(_bm, "duel_mode")) {
+                _cfg.duel_mode = scr_normalize_duel_mode(_bm.duel_mode, variable_instance_exists(_bm, "cinematic_combat_enabled") ? bool(_bm.cinematic_combat_enabled) : true);
+                _cfg.duels_enabled = (_cfg.duel_mode != "OFF");
+            } else if (variable_instance_exists(_bm, "cinematic_combat_enabled")) {
                 _cfg.duels_enabled = bool(_bm.cinematic_combat_enabled);
+                _cfg.duel_mode = _cfg.duels_enabled ? "ACE_BOSS" : "OFF";
             }
             if (variable_instance_exists(_bm, "combat_speed") && is_numeric(_bm.combat_speed)) {
                 var _bcs = _bm.combat_speed;
@@ -1195,8 +1215,12 @@ function scr_save_settings(_partial_struct = undefined) {
             var _pcs = _partial_struct.combat_speed;
             _cfg.combat_speed = (_pcs >= 1.75) ? 2.0 : ((_pcs >= 1.25) ? 1.5 : 1.0);
         }
-        if (variable_struct_exists(_partial_struct, "duels_enabled") && is_bool(_partial_struct.duels_enabled)) {
+        if (variable_struct_exists(_partial_struct, "duel_mode") && is_string(_partial_struct.duel_mode)) {
+            _cfg.duel_mode = scr_normalize_duel_mode(_partial_struct.duel_mode, _cfg.duels_enabled);
+            _cfg.duels_enabled = (_cfg.duel_mode != "OFF");
+        } else if (variable_struct_exists(_partial_struct, "duels_enabled") && is_bool(_partial_struct.duels_enabled)) {
             _cfg.duels_enabled = _partial_struct.duels_enabled;
+            _cfg.duel_mode = _cfg.duels_enabled ? "ACE_BOSS" : "OFF";
         }
     }
 
@@ -1247,7 +1271,9 @@ function scr_apply_settings() {
     if (instance_exists(obj_BattleManager)) {
         var _bm = instance_find(obj_BattleManager, 0);
         if (_bm != noone) {
-            _bm.cinematic_combat_enabled = bool(_cfg.duels_enabled);
+            var _ap_dm = scr_normalize_duel_mode(variable_struct_get(_cfg, "duel_mode"), bool(_cfg.duels_enabled));
+            _bm.duel_mode = _ap_dm;
+            _bm.cinematic_combat_enabled = (_ap_dm != "OFF");
             _bm.combat_speed = _cfg.combat_speed;
         }
     }
