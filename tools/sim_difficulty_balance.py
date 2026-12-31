@@ -923,9 +923,10 @@ def verify_rc2_combat_fixes():
     a007_rico = bool(re.search(r'variable_struct_get\(\s*_def\s*,\s*"ricochet_bonus"', imp_body)) or ("RICOCHET!" in imp_body) or ("_is_ricochet" in imp_body)
     a007_wpn_bonus = "wpn_dmg_bonus" in imp_body
 
-    # A-010 / A-142: Twin Attack wingman readiness check & cost/action deduction + multiplier
+    # A-010 / A-142 / A-148: Twin Attack wingman readiness check & cost/action deduction + multiplier
     twin_partner_body = extract_gml_function_body(bm_src, "get_twin_attack_partner") or ""
     cin_body = extract_gml_function_body(bm_src, "start_battle_cinematic") or ""
+    consume_body = extract_gml_function_body(bm_src, "consume_unit_weapon_resources") or ""
     a010_wing_ap_chk = (
         bool(re.search(r'_wing\.current_ap|_wing\[\$\s*"current_ap"', twin_partner_body))
         or (
@@ -937,7 +938,10 @@ def verify_rc2_combat_fixes():
         bool(re.search(r'_twin_wing\.current_ap|_twin_wing\.current_heat', cin_body))
         or (
             "consume_unit_weapon_resources(_twin_wing" in cin_body
-            and "_twin_wing.has_acted = true" in cin_body
+            and (
+                "_twin_wing.has_acted = true" in cin_body
+                or "_u.has_acted = (_u.current_ap <= 0)" in consume_body
+            )
         )
     )
     m_tm = re.search(r'_raw_dmg\s*=\s*floor\(\(_raw_dmg\s*\+\s*_wing_raw\)\s*\*\s*(\d+(?:\.\d+)?)\)', bm_src)
