@@ -1833,6 +1833,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_bastion",
+        "path": "sprites/spr_ms_colossus_bastion/spr_ms_colossus_bastion.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_era5_titan_singularity",
         "path": "sprites/spr_ms_colossus_era5_titan_singularity/spr_ms_colossus_era5_titan_singularity.yy"
       }
@@ -1851,8 +1857,26 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_mk1_trench_sweeper",
+        "path": "sprites/spr_ms_colossus_mk1_trench_sweeper/spr_ms_colossus_mk1_trench_sweeper.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk2_assault",
+        "path": "sprites/spr_ms_colossus_mk2_assault/spr_ms_colossus_mk2_assault.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_mk2_beam_lancer",
         "path": "sprites/spr_ms_colossus_mk2_beam_lancer/spr_ms_colossus_mk2_beam_lancer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk2_heavy_cannon",
+        "path": "sprites/spr_ms_colossus_mk2_heavy_cannon/spr_ms_colossus_mk2_heavy_cannon.yy"
       }
     },
     {
