@@ -759,8 +759,32 @@
     },
     {
       "id": {
+        "name": "spr_bg_office_mars",
+        "path": "sprites/spr_bg_office_mars/spr_bg_office_mars.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_bg_office_sidereal",
+        "path": "sprites/spr_bg_office_sidereal/spr_bg_office_sidereal.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_bg_office_syndicate",
+        "path": "sprites/spr_bg_office_syndicate/spr_bg_office_syndicate.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_bg_office_terran",
         "path": "sprites/spr_bg_office_terran/spr_bg_office_terran.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_bg_office_zaibatsu",
+        "path": "sprites/spr_bg_office_zaibatsu/spr_bg_office_zaibatsu.yy"
       }
     },
     {
