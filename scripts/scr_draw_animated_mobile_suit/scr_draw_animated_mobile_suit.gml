@@ -175,17 +175,21 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
             ["colossus_mk4_hyper_siege",        45, -37,  16, -48],
             ["colossus_mk4_sovereign",          12,  -7,  -6, -34],
             ["colossus_mk4_scatter_lord",       -6, -10, -18, -36],
+            ["colossus_mk4_spec_ops",            5, -15, -10, -37],
             ["colossus_mk3_siege_battery",      48, -35,  16, -46],
             ["colossus_mk3_storm_breacher",     13, -21,  -6, -42],
             ["colossus_mk3_tactical_ace",        5, -13, -10, -38],
+            ["colossus_mk3_high_mobility",       1, -16, -12, -39],
             ["colossus_mk3_heavy_refit",         6, -16, -10, -40],
             ["colossus_mk2_riot_enforcer",       6, -44, -12, -52],
             ["colossus_mk2_heavy_cannon",       14, -121, -8, -112],
             ["colossus_mk2_beam_lancer",        27,  -4,   4, -28],
+            ["colossus_mk2_officer",             2, -14, -10, -37],
             ["colossus_mk2_assault",             2, -13, -12, -38],
             ["colossus_mk1_trench_sweeper",     19, -16,  -2, -40],
             ["colossus_mk1_siege_cannon",       56, -116, 12, -108],
             ["colossus_mk1_ripper_claw",        56, -45,  22, -68],
+            ["colossus_sniper",                 46, -20,  -2, -37],
             ["colossus_volt",                    0, -14, -14, -38],
             ["colossus_bastion",                -8, -28, -16, -44]
         ];
@@ -512,6 +516,58 @@ function scr_resolve_refit_melee_trial_bonus(_mel_id) {
     if (_ml == "wp_thermal_gladius") return 20;
     if (_ml == "wp_cyber_mace")      return 10;
     return 0;
+}
+
+/// @function scr_sort_weapon_structs_by_cost(_list)
+/// @description Sorts weapon entry structs ascending by cost_cr, then damage, so builder/refit ladders are monotonic.
+function scr_sort_weapon_structs_by_cost(_list) {
+    var _n = is_array(_list) ? array_length(_list) : 0;
+    for (var _i = 0; _i < _n - 1; _i++) {
+        var _best = _i;
+        var _c_b = is_struct(_list[_best]) ? (variable_struct_get(_list[_best], "cost_cr") ?? 4000) : 4000;
+        var _d_b = is_struct(_list[_best]) ? (variable_struct_get(_list[_best], "damage") ?? 0) : 0;
+        for (var _j = _i + 1; _j < _n; _j++) {
+            var _c_j = is_struct(_list[_j]) ? (variable_struct_get(_list[_j], "cost_cr") ?? 4000) : 4000;
+            var _d_j = is_struct(_list[_j]) ? (variable_struct_get(_list[_j], "damage") ?? 0) : 0;
+            if (_c_j < _c_b || (_c_j == _c_b && _d_j < _d_b)) {
+                _best = _j;
+                _c_b = _c_j;
+                _d_b = _d_j;
+            }
+        }
+        if (_best != _i) {
+            var _tmp = _list[_i];
+            _list[_i] = _list[_best];
+            _list[_best] = _tmp;
+        }
+    }
+    return _list;
+}
+
+/// @function scr_sort_refit_ladder(_ids, _lbls, _is_melee)
+/// @description Sorts parallel refit weapon ID and label arrays ascending by cost_cr, then damage.
+function scr_sort_refit_ladder(_ids, _lbls, _is_melee = false) {
+    var _n = (is_array(_ids) && is_array(_lbls)) ? min(array_length(_ids), array_length(_lbls)) : 0;
+    for (var _i = 0; _i < _n - 1; _i++) {
+        var _best = _i;
+        var _p_b = _is_melee ? scr_resolve_refit_melee_part(_ids[_best]) : scr_resolve_refit_weapon_part(_ids[_best]);
+        var _c_b = is_struct(_p_b) ? (variable_struct_get(_p_b, "cost_cr") ?? 4000) : 4000;
+        var _d_b = is_struct(_p_b) ? (variable_struct_get(_p_b, "damage") ?? 0) : 0;
+        for (var _j = _i + 1; _j < _n; _j++) {
+            var _p_j = _is_melee ? scr_resolve_refit_melee_part(_ids[_j]) : scr_resolve_refit_weapon_part(_ids[_j]);
+            var _c_j = is_struct(_p_j) ? (variable_struct_get(_p_j, "cost_cr") ?? 4000) : 4000;
+            var _d_j = is_struct(_p_j) ? (variable_struct_get(_p_j, "damage") ?? 0) : 0;
+            if (_c_j < _c_b || (_c_j == _c_b && _d_j < _d_b)) {
+                _best = _j;
+                _c_b = _c_j;
+                _d_b = _d_j;
+            }
+        }
+        if (_best != _i) {
+            var _tmp_id = _ids[_i]; _ids[_i] = _ids[_best]; _ids[_best] = _tmp_id;
+            var _tmp_lb = _lbls[_i]; _lbls[_i] = _lbls[_best]; _lbls[_best] = _tmp_lb;
+        }
+    }
 }
 
 /// @function scr_resolve_combat_weapon_entry(_wid, _cw_fallback, _slot_role)
@@ -854,7 +910,7 @@ function scr_resolve_sd_variant_sprite(_suit_data, _fallback_spr = -1) {
         var _e5_c = (_speed_v >= 95 || _lin_idx == 2) ? ["era5_tachyon_mirage", "era5_singularity"] : (_is_cmdr ? ["era5_hephaestus_prime", "era5_singularity"] : ["era5_singularity", "era5_hephaestus_prime"]);
         _res_spr = _pick_sd(_slug, _e5_c);
     } else if (_lg_id == "lg_fortress_03" || _lg_id == "lg_titan_03" || _lg_id == "lg_damascus_05" || _armor_v >= 1220) {
-        var _bas_c = (_gen >= 4) ? ["mk3_heavy_refit", "juggernaut"]
+        var _bas_c = (_gen >= 4) ? ["mk4_hyper_siege", "mk3_heavy_refit", "juggernaut"]
             : ((_gen == 3) ? ["mk3_heavy_refit", "bastion"]
             : ((_gen == 2) ? ["mk2_riot_enforcer", "bastion"] : ["bastion", "juggernaut"]));
         _res_spr = _pick_sd(_slug, _bas_c);

@@ -6900,6 +6900,8 @@ else if (active_tab == 1) {
                         }
                     }
                 }
+                scr_sort_refit_ladder(_rf_prim_ids, _rf_prim_lbl, false);
+                scr_sort_refit_ladder(_rf_mel_ids, _rf_mel_lbl, true);
                 if (!variable_struct_exists(_sel_m, "weapons") || !is_array(_sel_m.weapons) || array_length(_sel_m.weapons) < 2) {
                     _sel_m.weapons = ["wp_starter_mg_90", "wp_heat_hawk"];
                 }

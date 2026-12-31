@@ -6563,7 +6563,7 @@ get_builder_primary_weapons = function() {
             variable_struct_set(_seen, _sd.entry.id, true);
         }
     }
-    return _list;
+    return scr_sort_weapon_structs_by_cost(_list);
 };
 
 get_builder_melee_weapons = function() {
@@ -6582,7 +6582,7 @@ get_builder_melee_weapons = function() {
     if (scr_research_is_unlocked("tech_arm_beam_lance")) {
         array_push(_list, { id: "wp_beam_lance", name: "Plasma Beam Lance", damage: 265, mass: 8, power_draw: 7, cost_cr: 24000 });
     }
-    return _list;
+    return scr_sort_weapon_structs_by_cost(_list);
 };
 
 commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses) {
