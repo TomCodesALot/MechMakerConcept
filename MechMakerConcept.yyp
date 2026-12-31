@@ -1881,6 +1881,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_mk2_officer",
+        "path": "sprites/spr_ms_colossus_mk2_officer/spr_ms_colossus_mk2_officer.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_mk2_riot_enforcer",
         "path": "sprites/spr_ms_colossus_mk2_riot_enforcer/spr_ms_colossus_mk2_riot_enforcer.yy"
       }
@@ -1889,6 +1895,12 @@
       "id": {
         "name": "spr_ms_colossus_mk3_heavy_refit",
         "path": "sprites/spr_ms_colossus_mk3_heavy_refit/spr_ms_colossus_mk3_heavy_refit.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk3_high_mobility",
+        "path": "sprites/spr_ms_colossus_mk3_high_mobility/spr_ms_colossus_mk3_high_mobility.yy"
       }
     },
     {
@@ -1925,6 +1937,18 @@
       "id": {
         "name": "spr_ms_colossus_mk4_sovereign",
         "path": "sprites/spr_ms_colossus_mk4_sovereign/spr_ms_colossus_mk4_sovereign.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk4_spec_ops",
+        "path": "sprites/spr_ms_colossus_mk4_spec_ops/spr_ms_colossus_mk4_spec_ops.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_sniper",
+        "path": "sprites/spr_ms_colossus_sniper/spr_ms_colossus_sniper.yy"
       }
     },
     {
