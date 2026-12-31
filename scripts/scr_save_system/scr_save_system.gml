@@ -116,7 +116,9 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 player_market_edge_vs: (variable_instance_exists(obj_GameManager, "player_market_edge_vs") ? obj_GameManager.player_market_edge_vs : {}),
                 player_contract_undercut_turns: (variable_instance_exists(obj_GameManager, "player_contract_undercut_turns") ? obj_GameManager.player_contract_undercut_turns : 0),
                 resource_scarcity_surcharges: (variable_instance_exists(obj_GameManager, "resource_scarcity_surcharges") ? obj_GameManager.resource_scarcity_surcharges : { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 }),
-                daily_executive_brief: (variable_instance_exists(obj_GameManager, "daily_executive_brief") ? obj_GameManager.daily_executive_brief : undefined)
+                daily_executive_brief: (variable_instance_exists(obj_GameManager, "daily_executive_brief") ? obj_GameManager.daily_executive_brief : undefined),
+                daily_extractions_used: (variable_instance_exists(obj_GameManager, "daily_extractions_used") ? obj_GameManager.daily_extractions_used : 0),
+                daily_extractions_max: (variable_instance_exists(obj_GameManager, "daily_extractions_max") ? obj_GameManager.daily_extractions_max : 3)
             };
         }
 
@@ -721,11 +723,18 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             } else {
                 obj_GameManager.resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
             }
-            if (is_array(obj_GameManager.nodes) && obj_GameManager.current_turn > 1) {
+            obj_GameManager.daily_extractions_used = (variable_struct_exists(_gs, "daily_extractions_used") && is_numeric(_gs.daily_extractions_used)) ? max(0, _gs.daily_extractions_used) : 0;
+            obj_GameManager.daily_extractions_max = (variable_struct_exists(_gs, "daily_extractions_max") && is_numeric(_gs.daily_extractions_max)) ? max(1, _gs.daily_extractions_max) : 3;
+            if (is_array(obj_GameManager.nodes)) {
                 for (var _lni = 0; _lni < array_length(obj_GameManager.nodes); _lni++) {
                     var _ln = obj_GameManager.nodes[_lni];
-                    if (is_struct(_ln) && !variable_struct_exists(_ln, "owner_id")) {
-                        _ln.owner_id = ((variable_struct_get(_ln, "status") ?? "") == "ACTIVE_MINING") ? "player" : "unclaimed";
+                    if (is_struct(_ln)) {
+                        if (obj_GameManager.current_turn > 1 && !variable_struct_exists(_ln, "owner_id")) {
+                            _ln.owner_id = ((variable_struct_get(_ln, "status") ?? "") == "ACTIVE_MINING") ? "player" : "unclaimed";
+                        }
+                        if (!variable_struct_exists(_ln, "assigned_mech_name")) _ln.assigned_mech_name = "";
+                        if (!variable_struct_exists(_ln, "extracted_today")) _ln.extracted_today = false;
+                        if (!variable_struct_exists(_ln, "escort_bonus_used")) _ln.escort_bonus_used = false;
                     }
                 }
             }

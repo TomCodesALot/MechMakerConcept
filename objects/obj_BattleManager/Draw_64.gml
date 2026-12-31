@@ -227,7 +227,12 @@ if (_ret_hov && _hud_click) {
         scr_audio_play_ui("cancel");
         add_log("CANNOT RETREAT - DEFEND THE HEPHAESTUS HULL!");
     } else if (room_exists(rm_hq_terminal)) {
-        if (instance_exists(obj_GameManager)) obj_GameManager.active_combat_context = undefined;
+        if (instance_exists(obj_GameManager)) {
+            if (is_struct(obj_GameManager.active_combat_context) && (obj_GameManager.active_combat_context[$ "is_node_raid"] ?? false) && variable_instance_exists(obj_GameManager, "resolve_node_raid_outcome")) {
+                obj_GameManager.resolve_node_raid_outcome(obj_GameManager.active_combat_context[$ "node_index"] ?? -1, false, obj_GameManager.active_combat_context[$ "sponsor_corp"] ?? "");
+            }
+            obj_GameManager.active_combat_context = undefined;
+        }
         cleanup_battle_before_room_exit();
         room_goto(rm_hq_terminal);
     }
@@ -1631,6 +1636,9 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
                         if (_hq_cid != "") {
                             obj_GameManager.execute_corporate_hq_strike(_hq_cid, _is_win);
                         }
+                    }
+                    if ((_ctx[$ "is_node_raid"] ?? false) == true && instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "resolve_node_raid_outcome")) {
+                        obj_GameManager.resolve_node_raid_outcome(_ctx[$ "node_index"] ?? -1, _is_win, _ctx[$ "sponsor_corp"] ?? "");
                     }
                     if (!is_undefined(_t) && !(_ctx[$ "is_flagship_siege"] ?? false) && !(_ctx[$ "is_hq_strike"] ?? false)) {
                         if (_is_win) {

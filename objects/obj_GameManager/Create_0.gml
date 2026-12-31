@@ -255,6 +255,8 @@ current_cycle_year = 214;    // Standard Galactic Calendar Year
 current_cycle_day = 1;      // Day within current operational cycle
 last_turn_events = [];       // Historical log of transactions and developments from the latest turn
 daily_executive_brief = undefined; // Consolidated 3-column Daily Executive Brief (A-140)
+daily_extractions_used = 0;        // A-183: 3/day base manual extraction cap
+daily_extractions_max = 3;
 show_turn_report = false;    // Modal toggle for turn transition summary
 time_speed = 0;              // Preserved as 0 (turn-based architecture)
 
@@ -3265,7 +3267,10 @@ nodes = [
         contested_turns: 0,
         current_storage: { mat_tungsten: 18, mat_silica_carb: 12 },
         assigned_mech_id: "Unassigned",
+        assigned_mech_name: "",
         assigned_pilot_name: "Unassigned",
+        extracted_today: false,
+        escort_bonus_used: false,
         status: "ACTIVE_MINING"
     },
     {
@@ -3690,6 +3695,8 @@ end_turn = function() {
     }
 
     current_turn++;
+    daily_extractions_used = 0;
+    daily_extractions_max = 3;
     current_cycle_day++;
     if (current_cycle_day > 365) {
         current_cycle_day = 1;
@@ -3791,9 +3798,11 @@ end_turn = function() {
 
     // (Pilot recovery & fatigue recovery consolidated in Step 5 below to prevent double-ticking)
 
-    // 2. Resource Mining Node Extractions (docs/06, docs/75)
+    // 2. Resource Mining Node Extractions (docs/06, docs/75, A-183)
     for (var n = 0; n < array_length(nodes); n++) {
         var _node = nodes[n];
+        _node.extracted_today = false;
+        _node.escort_bonus_used = false;
         if (_node.status == "ACTIVE_MINING") {
             if ((variable_struct_get(_node, "disrupted_turns") ?? 0) > 0) {
                 _node.disrupted_turns -= 1;
@@ -3802,7 +3811,7 @@ end_turn = function() {
             }
             // Flagship In-Sphere Refining Multiplier (Docs 23 & 24)
             var _sphere_mult = 1.0;
-            if (variable_struct_exists(_node, "sphere") && _node.sphere == flagship.current_sphere) {
+            if (is_node_in_hephaestus_sphere(_node)) {
                 var _m_tier = flagship.upgrades.mining_tier;
                 var _tier_mults = [1.25, 1.50, 2.00, 2.50, 3.50];
                 _sphere_mult = _tier_mults[clamp(_m_tier - 1, 0, 4)];
@@ -3810,8 +3819,11 @@ end_turn = function() {
                     _sphere_mult *= 1.5;
                 }
             }
-            var _yield_p = max(1, floor(_node.yield_rate_primary * _sphere_mult));
-            var _yield_s = max(1, floor(_node.yield_rate_secondary * _sphere_mult));
+            var _has_escort_n = (variable_struct_exists(_node, "assigned_mech_id") && _node.assigned_mech_id != "Unassigned" && _node.assigned_mech_id != "");
+            var _escort_mult = _has_escort_n ? 1.35 : 1.0;
+            var _yield_p = max(1, floor(_node.yield_rate_primary * _sphere_mult * _escort_mult));
+            if (_has_escort_n) _yield_p += 1;
+            var _yield_s = (_node.yield_rate_secondary > 0) ? max(1, floor(_node.yield_rate_secondary * _sphere_mult * _escort_mult)) : 0;
             if (has_mutator("SCARCITY_PROTOCOL")) {
                 _yield_p = max(1, floor(_yield_p * 0.70));
                 _yield_s = (_yield_s > 0) ? max(1, floor(_yield_s * 0.70)) : 0;
@@ -3824,6 +3836,7 @@ end_turn = function() {
                 var _cy_s = (variable_struct_exists(_node.current_storage, _node.secondary_yield) ? variable_struct_get(_node.current_storage, _node.secondary_yield) : 0); variable_struct_set(_node.current_storage, _node.secondary_yield, _cy_s + _yield_s);
             }
             var _b_tag = (_sphere_mult > 1.0) ? " [FLAGSHIP REFINED]" : "";
+            if (_has_escort_n) _b_tag += " [ESCORT +35%]";
             array_push(last_turn_events, "* Mining Operation: " + _node.name + " mined +" + string(_yield_p) + " " + _node.primary_yield + _b_tag);
 
             // Ambient Threat Raid Roll
@@ -3832,7 +3845,7 @@ end_turn = function() {
                 pending_raid = {
                     node_index: n,
                     node_name: _node.name,
-                    assigned_mech: _node.assigned_mech_id,
+                    assigned_mech: get_node_escort_mech_name(_node),
                     assigned_pilot: _node.assigned_pilot_name
                 };
                 array_push(last_turn_events, "! PIRATE SORTIE ALERT: " + _node.name + " is being raided!");
@@ -5537,7 +5550,7 @@ get_fab_bays_status = function() {
         used: _used,
         max: _max,
         free: max(0, _max - _used),
-        queue_count: is_array(foundry_batch_queue) ? array_length(foundry_batch_queue) : 0,
+        queue_count: array_length(_orders),
         batch_rate_bonus: floor(scr_research_get_bonus("fab_batch_rate_bonus")),
         quality_bonus: floor(scr_research_get_bonus("fab_quality_bonus")),
         orders: _orders
@@ -5881,7 +5894,14 @@ queue_foundry_batch = function(_variant_idx, _count = 3) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("PROTOTYPE REQUIRED FIRST! Build 1x prototype to queue batch.", c_yellow);
         return false;
     }
-    var _slots_left = 3 - array_length(foundry_batch_queue);
+    var _player_q_cnt = 0;
+    for (var _pqi = 0; _pqi < array_length(foundry_batch_queue); _pqi++) {
+        var _pq = foundry_batch_queue[_pqi];
+        if (is_struct(_pq) && (variable_struct_get(_pq, "order_type") ?? "FOUNDRY_BATCH") != "CONTRACT_ORDER") {
+            _player_q_cnt++;
+        }
+    }
+    var _slots_left = 3 - _player_q_cnt;
     if (_slots_left <= 0) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("FOUNDRY BATCH QUEUE FULL (3/3)!", c_yellow);
         return false;
@@ -5911,7 +5931,7 @@ queue_foundry_batch = function(_variant_idx, _count = 3) {
     for (var b = 0; b < _qty; b++) {
         array_push(foundry_batch_queue, {
             mech_blueprint: _v.id,
-            name: _v.name + " [Q#" + string(array_length(foundry_batch_queue) + 1) + "]",
+            name: _v.name + " [Q#" + string(_player_q_cnt + b + 1) + "]",
             days_remaining: max(3, _v.days - 2),
             total_days: max(3, _v.days - 2),
             lineage_idx: _v.lineage_idx,
@@ -5928,8 +5948,15 @@ queue_foundry_batch = function(_variant_idx, _count = 3) {
         });
     }
     drain_foundry_batch_queue();
+    var _rem_q_cnt = 0;
+    for (var _rqi = 0; _rqi < array_length(foundry_batch_queue); _rqi++) {
+        var _rq = foundry_batch_queue[_rqi];
+        if (is_struct(_rq) && (variable_struct_get(_rq, "order_type") ?? "FOUNDRY_BATCH") != "CONTRACT_ORDER") {
+            _rem_q_cnt++;
+        }
+    }
     if (instance_exists(obj_HQTerminal)) {
-        obj_HQTerminal.show_toast("BATCH QUEUED: " + string(_qty) + "x " + _v.name + " (" + string(array_length(foundry_batch_queue)) + "/3 in queue)!", c_lime);
+        obj_HQTerminal.show_toast("BATCH QUEUED: " + string(_qty) + "x " + _v.name + " (" + string(_rem_q_cnt) + "/3 in queue)!", c_lime);
     }
     return true;
 };
@@ -5963,6 +5990,36 @@ evaluate_mining_node_access = function(_node_idx, _mech_id) {
     };
 };
 
+is_node_in_hephaestus_sphere = function(_node) {
+    if (!is_struct(_node) || !variable_struct_exists(_node, "sphere")) return false;
+    if (variable_struct_exists(flagship, "transit_turns_left") && flagship.transit_turns_left > 0) return false;
+    var _fs_sph = string_lower(string(variable_struct_get(flagship, "current_sphere") ?? ""));
+    var _nd_sph = string_lower(string(_node.sphere));
+    if (_fs_sph == "" || _nd_sph == "") return false;
+    if (_fs_sph == _nd_sph) return true;
+    if ((_fs_sph == "space" || _fs_sph == "space & colonies") && _nd_sph == "asteroid belt") return true;
+    if (_fs_sph == "mars & asteroids" && _nd_sph == "martian sphere") return true;
+    return false;
+};
+
+get_node_escort_mech_name = function(_node) {
+    if (!is_struct(_node)) return "None";
+    var _mid = string(variable_struct_get(_node, "assigned_mech_id") ?? "Unassigned");
+    if (_mid == "" || _mid == "Unassigned") return "None";
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
+        for (var _mi = 0; _mi < array_length(inventory.deployable_mechs); _mi++) {
+            var _dm = inventory.deployable_mechs[_mi];
+            if (is_struct(_dm) && (variable_struct_get(_dm, "id") ?? "") == _mid) {
+                var _mname = string(variable_struct_get(_dm, "name") ?? "");
+                if (_mname != "") return _mname;
+            }
+        }
+    }
+    var _cached = string(variable_struct_get(_node, "assigned_mech_name") ?? "");
+    if (_cached != "") return _cached;
+    return _mid;
+};
+
 deploy_to_node = function(_node_idx, _mech_id, _pilot_name) {
     if (_node_idx >= 0 && _node_idx < array_length(nodes)) {
         var _node = nodes[_node_idx];
@@ -5984,12 +6041,15 @@ deploy_to_node = function(_node_idx, _mech_id, _pilot_name) {
         _node.assigned_pilot_name = _pilot_name;
         _node.status = "ACTIVE_MINING";
 
-        // Mark mech as deployed
+        // Mark mech as deployed & cache human-readable mech name
+        var _m_disp = "";
         for (var m = 0; m < array_length(inventory.deployable_mechs); m++) {
             if (inventory.deployable_mechs[m].id == _mech_id) {
                 inventory.deployable_mechs[m].status = "DEPLOYED_MINING";
+                _m_disp = string(variable_struct_get(inventory.deployable_mechs[m], "name") ?? "");
             }
         }
+        _node.assigned_mech_name = _m_disp;
         if (variable_instance_exists(id, "recompute_resource_scarcity")) recompute_resource_scarcity();
         return true;
     }
@@ -6003,6 +6063,7 @@ recall_from_node = function(_node_idx) {
         _node.owner_id = "unclaimed";
         _node.status = "UNCLAIMED";
         _node.assigned_mech_id = "Unassigned";
+        _node.assigned_mech_name = "";
         _node.assigned_pilot_name = "Unassigned";
 
         // Restore mech in hangar
@@ -6017,9 +6078,80 @@ recall_from_node = function(_node_idx) {
     return false;
 };
 
+can_extract_node = function(_node_idx) {
+    var _has_multi = scr_research_is_unlocked("tech_ind_multi_node_array");
+    var _has_drones = scr_research_is_unlocked("tech_ind_autonomous_drones");
+    if (_node_idx < 0 || _node_idx >= array_length(nodes)) {
+        return { ok: false, reason: "INVALID NODE", badge: "OFFLINE", in_sphere: false, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
+    var _node = nodes[_node_idx];
+    if (!is_struct(_node)) {
+        return { ok: false, reason: "INVALID NODE", badge: "OFFLINE", in_sphere: false, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
+    var _nst = string(variable_struct_get(_node, "status") ?? "UNCLAIMED");
+    var _nown = string(variable_struct_get(_node, "owner_id") ?? "unclaimed");
+    if (_nst == "CORP_CONTROLLED") {
+        return { ok: false, reason: "CONTESTED: Capture rival garrison before extracting!", badge: "RIVAL HELD", in_sphere: false, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
+    if (_nst == "DESTROYED") {
+        return { ok: false, reason: "NODE DESTROYED: Extraction offline!", badge: "DESTROYED", in_sphere: false, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
+
+    var _in_sph = is_node_in_hephaestus_sphere(_node);
+    var _player_held = (_nown == "player" || _nst == "ACTIVE_MINING");
+    if (!_in_sph) {
+        if (!(_has_drones && _player_held)) {
+            var _sph_tag = _has_drones ? "DEPLOY/CLAIM FOR DRONES" : "SHIP NOT IN SPHERE";
+            var _sph_rsn = _has_drones
+                ? ("OUT OF SPHERE: Claim/Deploy to enable Autonomous Drone Miners on " + string(_node.name) + "!")
+                : ("[SHIP NOT IN SPHERE] Move Hephaestus to " + string(_node.sphere) + " or research Autonomous Drone Miners!");
+            return { ok: false, reason: _sph_rsn, badge: _sph_tag, in_sphere: false, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+        }
+    }
+
+    var _tot_stored = 0;
+    if (variable_struct_exists(_node, "current_storage") && is_struct(_node.current_storage)) {
+        var _keys = variable_struct_get_names(_node.current_storage);
+        for (var k = 0; k < array_length(_keys); k++) {
+            _tot_stored += max(0, variable_struct_get(_node.current_storage, _keys[k]) ?? 0);
+        }
+    }
+
+    var _has_escort = (_nst == "ACTIVE_MINING" && variable_struct_exists(_node, "assigned_mech_id") && _node.assigned_mech_id != "Unassigned" && _node.assigned_mech_id != "");
+    var _esc_bon_avail = (_has_escort && !(variable_struct_get(_node, "escort_bonus_used") ?? false));
+
+    if (_tot_stored <= 0 && !_esc_bon_avail) {
+        return { ok: false, reason: "NO ORE IN STORAGE YET! End Day or Deploy an Escort.", badge: "EMPTY", in_sphere: _in_sph, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
+
+    if (!_has_multi && daily_extractions_used >= daily_extractions_max) {
+        if (_esc_bon_avail) {
+            return { ok: true, reason: "ESCORT BONUS", badge: "+1 ESCORT", in_sphere: _in_sph, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: true };
+        }
+        return { ok: false, reason: "DAILY EXTRACTION CAP REACHED (" + string(daily_extractions_used) + "/" + string(daily_extractions_max) + ")! End Day or research Multi-Node Array.", badge: "CAP " + string(daily_extractions_used) + "/" + string(daily_extractions_max), in_sphere: _in_sph, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
+
+    return {
+        ok: true,
+        reason: (_tot_stored > 0) ? (_in_sph ? "READY" : "DRONE READY") : "ESCORT BONUS",
+        badge: (_tot_stored > 0) ? (_in_sph ? "[EXTRACT]" : "[DRONE EXT]") : "[+1 ESCORT]",
+        in_sphere: _in_sph,
+        has_multi: _has_multi,
+        has_drones: _has_drones,
+        is_escort_bonus: (_tot_stored <= 0 && _esc_bon_avail)
+    };
+};
+
 extract_node_storage = function(_node_idx) {
-    if (_node_idx >= 0 && _node_idx < array_length(nodes)) {
-        var _node = nodes[_node_idx];
+    var _chk = can_extract_node(_node_idx);
+    if (!_chk.ok) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_chk.reason, c_yellow);
+        return false;
+    }
+    var _node = nodes[_node_idx];
+    var _has_escort = (_node.status == "ACTIVE_MINING" && variable_struct_exists(_node, "assigned_mech_id") && _node.assigned_mech_id != "Unassigned" && _node.assigned_mech_id != "");
+    var _extracted_any = false;
+    if (variable_struct_exists(_node, "current_storage") && is_struct(_node.current_storage)) {
         var _keys = variable_struct_get_names(_node.current_storage);
         for (var k = 0; k < array_length(_keys); k++) {
             var _key = _keys[k];
@@ -6027,11 +6159,78 @@ extract_node_storage = function(_node_idx) {
             if (_amt > 0) {
                 add_raw_material(_key, _amt);
                 variable_struct_set(_node.current_storage, _key, 0);
+                _extracted_any = true;
             }
         }
-        return true;
     }
-    return false;
+
+    if (_extracted_any) {
+        if (_has_escort && (variable_struct_get(_node, "primary_yield") ?? "none") != "none") {
+            var _ebon = max(1, floor((variable_struct_get(_node, "yield_rate_primary") ?? 2) * 0.35));
+            add_raw_material(_node.primary_yield, _ebon);
+        }
+        if (_chk.is_escort_bonus) {
+            _node.escort_bonus_used = true;
+        } else if (!_chk.has_multi) {
+            daily_extractions_used = min(daily_extractions_max, daily_extractions_used + 1);
+        }
+    } else if (_chk.is_escort_bonus) {
+        var _py = string(variable_struct_get(_node, "primary_yield") ?? "mat_tungsten");
+        if (_py == "none" || _py == "") _py = "mat_tungsten";
+        var _bon_haul = max(1, floor((variable_struct_get(_node, "yield_rate_primary") ?? 2) * 0.50));
+        add_raw_material(_py, _bon_haul);
+        _node.escort_bonus_used = true;
+    } else {
+        return false;
+    }
+
+    _node.extracted_today = true;
+    return true;
+};
+
+resolve_node_raid_outcome = function(_node_idx, _is_win, _sponsor_corp = "") {
+    if (_node_idx < 0 || _node_idx >= array_length(nodes)) return false;
+    var _node = nodes[_node_idx];
+    if (!is_struct(_node)) return false;
+    if (_is_win) {
+        _node.owner_id = "player";
+        _node.status = "ACTIVE_MINING";
+        _node.node_hp = min(variable_struct_get(_node, "node_max_hp") ?? 140, (variable_struct_get(_node, "node_hp") ?? 100) + 20);
+        var _bounty = (_sponsor_corp != "") ? 50000 : 35000;
+        add_funds(_bounty);
+        array_push(last_turn_events, "* NODE DEFENSE VICTORY: Held " + _node.name + " (+" + string(_bounty) + " Cr bounty)!");
+    } else {
+        _node.current_storage = {};
+        var _mid = string(variable_struct_get(_node, "assigned_mech_id") ?? "Unassigned");
+        if (_mid != "" && _mid != "Unassigned" && variable_struct_exists(inventory, "deployable_mechs")) {
+            for (var _pm = 0; _pm < array_length(inventory.deployable_mechs); _pm++) {
+                if (inventory.deployable_mechs[_pm].id == _mid) {
+                    inventory.deployable_mechs[_pm].status = "DAMAGED";
+                    inventory.deployable_mechs[_pm].current_condition_pct = 0.65;
+                }
+            }
+        }
+        _node.assigned_mech_id = "Unassigned";
+        _node.assigned_mech_name = "";
+        _node.assigned_pilot_name = "Unassigned";
+        if (_sponsor_corp != "" && variable_struct_exists(rival_corporations, _sponsor_corp)) {
+            var _src = variable_struct_get(rival_corporations, _sponsor_corp);
+            if (is_struct(_src) && !(_src.is_acquired || (_src[$ "is_destroyed"] ?? false))) {
+                _node.owner_id = _sponsor_corp;
+                _node.status = "CORP_CONTROLLED";
+                _node.garrison_cr = 120;
+                _node.node_hp = 100;
+                array_push(last_turn_events, "! NODE LOST: " + _src.ticker + " overran " + _node.name + "! Escort evacuated to Hangar (65% HP).");
+                recompute_resource_scarcity();
+                return true;
+            }
+        }
+        _node.owner_id = "unclaimed";
+        _node.status = "UNCLAIMED";
+        array_push(last_turn_events, "! NODE OVERRUN: Raiders looted " + _node.name + " and forced escort retreat!");
+        recompute_resource_scarcity();
+    }
+    return true;
 };
 
 // Material & Treasury Management Methods
@@ -6617,7 +6816,10 @@ if (_res_sn != "") {
                 var _snode = _sn_arr[sn];
                 _snode.current_storage = {};
                 _snode.assigned_mech_id = "Unassigned";
+                _snode.assigned_mech_name = "";
                 _snode.assigned_pilot_name = "Unassigned";
+                _snode.extracted_today = false;
+                _snode.escort_bonus_used = false;
                 _snode.status = "UNCLAIMED";
                 _snode.threat_level_pct = 25;
                 _snode.node_hp = 100;
@@ -7107,6 +7309,9 @@ ensure_rival_tycoon_state = function() {
             if (!variable_struct_exists(_n, "garrison_cr")) _n.garrison_cr = ((_n.id == "node_asteroid_c14") ? 95 : 80);
             if (!variable_struct_exists(_n, "disrupted_turns")) _n.disrupted_turns = 0;
             if (!variable_struct_exists(_n, "contested_turns")) _n.contested_turns = 0;
+            if (!variable_struct_exists(_n, "assigned_mech_name")) _n.assigned_mech_name = "";
+            if (!variable_struct_exists(_n, "extracted_today")) _n.extracted_today = false;
+            if (!variable_struct_exists(_n, "escort_bonus_used")) _n.escort_bonus_used = false;
 
             if (!variable_struct_exists(_n, "owner_id")) {
                 if (_n.id == "node_asteroid_c14" || _n.status == "ACTIVE_MINING") {
@@ -7787,20 +7992,32 @@ evaluate_rival_corporations_turn = function() {
                     _cnode.node_hp = 100;
                     _cnode.node_max_hp = 100;
                 } else {
+                    var _has_p_escort = (_prev_own == "player" && variable_struct_exists(_cnode, "assigned_mech_id") && _cnode.assigned_mech_id != "Unassigned" && _cnode.assigned_mech_id != "");
+                    if (_has_p_escort) {
+                        // Escorted player nodes lock out silent corp seizure: must trigger physical Node Defense / Raid battle!
+                        if (is_undefined(pending_raid)) {
+                            var _raid_fac = variable_struct_get(_rc, "aligned_faction_id") ?? "faction_a";
+                            pending_raid = {
+                                node_index: _best_node_idx,
+                                node_name: _cnode.name,
+                                assigned_mech: get_node_escort_mech_name(_cnode),
+                                assigned_pilot: _cnode.assigned_pilot_name,
+                                raid_type: "CORPORATE_SHADOW_RAID",
+                                sponsor_corp: _cid,
+                                sponsor_name: _rc.name,
+                                sponsor_faction: _raid_fac
+                            };
+                            push_corp_intel_alert("! NODE ASSAULT: " + _rc.ticker + " launched a physical strike against escorted claim " + _cnode.name + "!");
+                            if (instance_exists(obj_HQTerminal)) {
+                                obj_HQTerminal.show_toast("NODE DEFENSE ALERT: " + _rc.ticker + " attacking " + _cnode.name + "!", c_red);
+                            }
+                        }
+                    }
                     var _atk_pw = 110 + (timeline_era * 35) + (_re_self * 0.45);
                     var _def_pw = (variable_struct_get(_cnode, "garrison_cr") ?? 80) + ((variable_struct_get(_cnode, "fortification_tier") ?? 0) * 35) + ((_prev_own == "player") ? 45 : 0);
-                    if (_atk_pw >= _def_pw * 1.15) {
-                        if (_prev_own == "player" && _cnode.assigned_mech_id != "Unassigned") {
-                            for (var _pm = 0; _pm < array_length(inventory.deployable_mechs); _pm++) {
-                                if (inventory.deployable_mechs[_pm].id == _cnode.assigned_mech_id) {
-                                    inventory.deployable_mechs[_pm].status = "DAMAGED";
-                                    inventory.deployable_mechs[_pm].current_condition_pct = 0.65;
-                                }
-                            }
-                            _cnode.assigned_mech_id = "Unassigned";
-                            _cnode.assigned_pilot_name = "Unassigned";
-                            push_corp_intel_alert("! MINING LOSS: " + _rc.ticker + " seized " + _cnode.name + "! Assigned mech evacuated to Hangar (65% HP).");
-                        }
+                    if (_has_p_escort) {
+                        // Locked out from silent capture/destruction while escort holds perimeter
+                    } else if (_atk_pw >= _def_pw * 1.15) {
                         _cnode.owner_id = _cid;
                         _cnode.status = "CORP_CONTROLLED";
                         _cnode.garrison_cr = 120;
@@ -7861,12 +8078,30 @@ evaluate_rival_corporations_turn = function() {
             } else if (_best_stance == "SABOTAGE_RIVAL") {
                 _rc.cash_cr = max(0, _rc.cash_cr - 45000);
                 if (_best_target == "player") {
+                    var _sab_idx = -1;
+                    var _esc_sab_idx = -1;
                     for (var _sni = 0; _sni < array_length(nodes); _sni++) {
                         if ((variable_struct_get(nodes[_sni], "owner_id") ?? "") == "player" && nodes[_sni].status == "ACTIVE_MINING") {
-                            nodes[_sni].node_hp = max(25, (variable_struct_get(nodes[_sni], "node_hp") ?? 140) - 30);
-                            nodes[_sni].disrupted_turns = 1;
-                            break;
+                            var _sn_esc = (variable_struct_exists(nodes[_sni], "assigned_mech_id") && nodes[_sni].assigned_mech_id != "Unassigned" && nodes[_sni].assigned_mech_id != "");
+                            if (!_sn_esc) { _sab_idx = _sni; break; }
+                            else if (_esc_sab_idx == -1) _esc_sab_idx = _sni;
                         }
+                    }
+                    if (_sab_idx >= 0) {
+                        nodes[_sab_idx].node_hp = max(25, (variable_struct_get(nodes[_sab_idx], "node_hp") ?? 140) - 30);
+                        nodes[_sab_idx].disrupted_turns = 1;
+                    } else if (_esc_sab_idx >= 0 && is_undefined(pending_raid)) {
+                        var _es_nd = nodes[_esc_sab_idx];
+                        pending_raid = {
+                            node_index: _esc_sab_idx,
+                            node_name: _es_nd.name,
+                            assigned_mech: get_node_escort_mech_name(_es_nd),
+                            assigned_pilot: _es_nd.assigned_pilot_name,
+                            raid_type: "CORPORATE_SHADOW_RAID",
+                            sponsor_corp: _cid,
+                            sponsor_name: _rc.name,
+                            sponsor_faction: (variable_struct_get(_rc, "aligned_faction_id") ?? "faction_a")
+                        };
                     }
                     player_rd_freeze_turns = max(player_rd_freeze_turns, 1);
                 } else {
@@ -9618,6 +9853,8 @@ boarding_defense_pending = false;
     selected_sortie_indices = [];
     active_sortie_ids = [];
 
+    daily_extractions_used = 0;
+    daily_extractions_max = 3;
     if (is_array(nodes)) {
         var _seed_map = {
             node_earth_baikal: "corp_vhi",
@@ -9629,7 +9866,10 @@ boarding_defense_pending = false;
             var _nd = nodes[_ni];
             if (is_struct(_nd)) {
                 _nd.assigned_mech_id = "Unassigned";
+                _nd.assigned_mech_name = "";
                 _nd.assigned_pilot_name = "Unassigned";
+                _nd.extracted_today = false;
+                _nd.escort_bonus_used = false;
                 _nd.status = "UNCLAIMED";
                 _nd.owner_id = "unclaimed";
                 _nd.node_hp = 100;

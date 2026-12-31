@@ -386,7 +386,7 @@ evaluate_corporate_espionage_turn = function() {
                     _gm.pending_raid = {
                         node_index: _target_node_idx,
                         node_name: _node.name,
-                        assigned_mech: _node.assigned_mech_id,
+                        assigned_mech: variable_instance_exists(_gm, "get_node_escort_mech_name") ? _gm.get_node_escort_mech_name(_node) : _node.assigned_mech_id,
                         assigned_pilot: _node.assigned_pilot_name,
                         raid_type: "CORPORATE_SHADOW_RAID",
                         sponsor_corp: _corp.id,

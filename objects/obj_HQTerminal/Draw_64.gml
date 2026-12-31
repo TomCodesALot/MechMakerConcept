@@ -660,9 +660,9 @@ if (war_map_mode == 1) {
         // Resource Scarcity & Cartel Status Strip
         var _sc_y = _mc_y + 30;
         draw_set_color(make_color_rgb(10, 16, 24));
-        draw_rectangle(_mc_x, _sc_y, _mc_x + _mc_w, _sc_y + 26, false);
+        draw_rectangle(_mc_x, _sc_y, _mc_x + _mc_w, _sc_y + 24, false);
         draw_set_color(make_color_rgb(45, 75, 110));
-        draw_rectangle(_mc_x, _sc_y, _mc_x + _mc_w, _sc_y + 26, true);
+        draw_rectangle(_mc_x, _sc_y, _mc_x + _mc_w, _sc_y + 24, true);
 
         var _pmc_nc = 0; var _corp_nc = 0; var _dest_nc = 0; var _unc_nc = 0;
         for (var _nci = 0; _nci < array_length(_gm_mn.nodes); _nci++) {
@@ -674,7 +674,7 @@ if (war_map_mode == 1) {
         }
         draw_set_color(make_color_rgb(255, 215, 80));
         var _cnt_str = "NODES: PMC " + string(_pmc_nc) + " | CORP " + string(_corp_nc) + " | FREE " + string(_unc_nc) + " | RUIN " + string(_dest_nc);
-        draw_text_transformed(_mc_x + 10, _sc_y + 6, _cnt_str, 0.72, 0.72, 0);
+        draw_text_transformed(_mc_x + 10, _sc_y + 5, _cnt_str, 0.72, 0.72, 0);
 
         var _r_groups = ["Tungsten", "Tritium", "Silica", "Flux"];
         var _rg_x0 = _mc_x + 336;
@@ -689,8 +689,35 @@ if (war_map_mode == 1) {
             var _rg_col = (_sur_pct > 0) ? make_color_rgb(255, 110, 85) : make_color_rgb(95, 235, 155);
             draw_set_color(_rg_col);
             var _rg_txt = string_upper(_rgn) + ": " + ((_sur_pct > 0) ? ("+" + string(_sur_pct) + "% CARTEL") : "0% CLEAR");
-            draw_text_transformed(_rx_b, _sc_y + 6, _rg_txt, 0.72, 0.72, 0);
+            draw_text_transformed(_rx_b, _sc_y + 5, _rg_txt, 0.72, 0.72, 0);
         }
+
+        // Daily Extraction Cap & Hephaestus Sphere Strip (A-183)
+        var _cap_y = _sc_y + 27;
+        draw_set_color(make_color_rgb(12, 22, 34));
+        draw_rectangle(_mc_x, _cap_y, _mc_x + _mc_w, _cap_y + 22, false);
+        draw_set_color(make_color_rgb(55, 105, 145));
+        draw_rectangle(_mc_x, _cap_y, _mc_x + _mc_w, _cap_y + 22, true);
+
+        var _has_multi_arr = scr_research_is_unlocked("tech_ind_multi_node_array");
+        var _has_drone_mn = scr_research_is_unlocked("tech_ind_autonomous_drones");
+        var _ext_used_n = variable_instance_exists(_gm_mn, "daily_extractions_used") ? _gm_mn.daily_extractions_used : 0;
+        var _ext_max_n = variable_instance_exists(_gm_mn, "daily_extractions_max") ? _gm_mn.daily_extractions_max : 3;
+        var _cap_lbl = _has_multi_arr
+            ? "EXTRACTIONS: ALL IN-SPHERE [MULTI-NODE ARRAY]"
+            : ("EXTRACTIONS: " + string(_ext_used_n) + "/" + string(_ext_max_n) + " (+1/ESCORT)");
+        var _cap_col = (_has_multi_arr || _ext_used_n < _ext_max_n) ? make_color_rgb(110, 240, 175) : make_color_rgb(255, 130, 95);
+        draw_set_color(_cap_col);
+        draw_text_transformed(_mc_x + 10, _cap_y + 4, _cap_lbl, 0.72, 0.72, 0);
+
+        var _fs_sph_lbl = (variable_struct_exists(_gm_mn.flagship, "transit_turns_left") && _gm_mn.flagship.transit_turns_left > 0)
+            ? ("IN TRANSIT (" + string(_gm_mn.flagship.transit_turns_left) + "T)")
+            : string_upper(string(variable_struct_get(_gm_mn.flagship, "current_sphere") ?? "EARTH SPHERE"));
+        var _ship_lbl = "SHIP: " + _fs_sph_lbl + (_has_drone_mn ? "  |  REMOTE DRONES: ONLINE" : "  |  REMOTE DRONES: LOCKED");
+        draw_set_halign(fa_right);
+        draw_set_color(_has_drone_mn ? make_color_rgb(110, 225, 255) : make_color_rgb(180, 205, 230));
+        draw_text_transformed(_mc_x + _mc_w - 10, _cap_y + 4, _ship_lbl, 0.72, 0.72, 0);
+        draw_set_halign(fa_left);
 
         // Scrollable 20-Node Cards (4 visible at once)
         var _f_nodes = variable_instance_exists(_gm_mn, "get_mining_nodes_by_sphere") ? _gm_mn.get_mining_nodes_by_sphere(mining_sphere_filter) : _gm_mn.nodes;
@@ -698,9 +725,9 @@ if (war_map_mode == 1) {
         var _max_vis_m = 4;
         mining_scroll_offset = clamp(mining_scroll_offset, 0, max(0, _num_fn - _max_vis_m));
 
-        var _nc_y0 = _sc_y + 32;
-        var _nc_h = 90;
-        var _nc_gap = 6;
+        var _nc_y0 = _cap_y + 26;
+        var _nc_h = 85;
+        var _nc_gap = 5;
 
         for (var _ni_v = 0; _ni_v < min(_max_vis_m, _num_fn); _ni_v++) {
             var _n_idx_m = _ni_v + mining_scroll_offset;
@@ -737,13 +764,15 @@ if (war_map_mode == 1) {
             else if (_n_owner == "corp_hats") _owner_lbl = "CORP: HATS";
             else if (_n_owner == "player") _owner_lbl = "PMC";
 
-            var _hdr_m = _nd_m.name + _body_s + " [" + string_upper(_n_rg) + "] // " + _n_status + " (" + _owner_lbl + ")";
+            var _in_sph_m = variable_instance_exists(_gm_mn, "is_node_in_hephaestus_sphere") ? _gm_mn.is_node_in_hephaestus_sphere(_nd_m) : true;
+            var _sph_tag_m = _in_sph_m ? " [IN SPHERE]" : " [REMOTE]";
+            var _hdr_m = _nd_m.name + _body_s + " [" + string_upper(_n_rg) + "] // " + _n_status + " (" + _owner_lbl + ")" + _sph_tag_m;
             draw_set_color(make_color_rgb(255, 220, 95));
-            draw_text_transformed(_mc_x + 12, _ny_m + 6, _hdr_m, 0.76, 0.76, 0);
+            draw_text_transformed(_mc_x + 12, _ny_m + 5, _hdr_m, min(0.75, (_mc_w - 250) / max(1, string_width(_hdr_m))), min(0.75, (_mc_w - 250) / max(1, string_width(_hdr_m))), 0);
 
             draw_set_color(_is_dest_m ? make_color_rgb(255, 95, 95) : make_color_rgb(155, 225, 255));
             draw_set_halign(fa_right);
-            draw_text_transformed(_mc_x + _mc_w - 12, _ny_m + 6, "HP: " + string(_n_hp) + "/" + string(_n_mhp) + " | GAR CR: " + string(_n_gar), 0.74, 0.74, 0);
+            draw_text_transformed(_mc_x + _mc_w - 12, _ny_m + 5, "HP: " + string(_n_hp) + "/" + string(_n_mhp) + " | GAR CR: " + string(_n_gar), 0.74, 0.74, 0);
             draw_set_halign(fa_left);
 
             var _rk_arr = is_struct(_nd_m.current_storage) ? variable_struct_get_names(_nd_m.current_storage) : [];
@@ -753,7 +782,9 @@ if (war_map_mode == 1) {
                 _st_str_m += string_upper(_rkn) + ":" + string(variable_struct_get(_nd_m.current_storage, _rkn)) + " ";
             }
             if (_st_str_m == "") _st_str_m = "Empty";
-            var _esc_lbl = _is_act_m ? ("Escort: " + string(_nd_m.assigned_mech_id) + " (" + string(_nd_m.assigned_pilot_name) + ")") : "Escort: None";
+            var _esc_mech_disp = variable_instance_exists(_gm_mn, "get_node_escort_mech_name") ? _gm_mn.get_node_escort_mech_name(_nd_m) : string(_nd_m.assigned_mech_id);
+            var _has_esc_disp = (_is_act_m && _esc_mech_disp != "None" && _esc_mech_disp != "Unassigned" && _esc_mech_disp != "");
+            var _esc_lbl = _has_esc_disp ? ("Escort: " + _esc_mech_disp + " (" + string(_nd_m.assigned_pilot_name) + ")") : "Escort: None";
             var _sub_m = "Stored: " + _st_str_m + " | Yield: +" + string(_nd_m.yield_rate_primary) + "/T | Threat: " + string(_nd_m.threat_level_pct) + "% | " + _esc_lbl;
             if (string_width(_sub_m) * 0.72 > _mc_w - 24) {
                 while (string_width(_sub_m + "...") * 0.72 > _mc_w - 24 && string_length(_sub_m) > 12) {
@@ -762,26 +793,34 @@ if (war_map_mode == 1) {
                 _sub_m += "...";
             }
             draw_set_color(make_color_rgb(190, 215, 238));
-            draw_text_transformed(_mc_x + 12, _ny_m + 27, _sub_m, 0.72, 0.72, 0);
+            draw_text_transformed(_mc_x + 12, _ny_m + 24, _sub_m, 0.72, 0.72, 0);
 
             // Node Action Buttons
-            var _nby = _ny_m + 52;
+            var _nby = _ny_m + 48;
             var _nbh = 28;
             var _bx1 = _mc_x + 12;
-            var _bw1 = 155;
+            var _bw1 = 195;
+            var _ext_chk = variable_instance_exists(_gm_mn, "can_extract_node")
+                ? _gm_mn.can_extract_node(_master_idx)
+                : { ok: true, badge: "[EXTRACT]", reason: "" };
             var _hov1 = point_in_rectangle(_mx, _my, _bx1, _nby, _bx1 + _bw1, _nby + _nbh);
             if (_hov1 && _click && _master_idx >= 0) {
-                _gm_mn.extract_node_storage(_master_idx);
-                if (variable_instance_exists(_gm_mn, "tutorial_step") && _gm_mn.tutorial_step == 1) {
-                    _gm_mn.advance_tutorial_step(2);
+                if (_gm_mn.extract_node_storage(_master_idx)) {
+                    if (variable_instance_exists(_gm_mn, "tutorial_step") && _gm_mn.tutorial_step == 1) {
+                        _gm_mn.advance_tutorial_step(2);
+                    }
+                    show_toast("ORE EXTRACTED FROM " + _nd_m.name + "!", c_lime);
+                    scr_audio_play_ui("confirm");
+                } else {
+                    scr_audio_play_ui("cancel");
                 }
-                show_toast("ORE EXTRACTED FROM " + _nd_m.name + "!", c_lime);
-                scr_audio_play_ui("confirm");
             }
-            scr_draw_snes_button(_bx1, _nby, _bw1, _nbh, "[EXTRACT]", _hov1, false, make_color_rgb(80, 225, 130));
+            var _ext_lbl_m = _ext_chk.ok ? _ext_chk.badge : ("[" + _ext_chk.badge + "]");
+            var _ext_col_m = _ext_chk.ok ? make_color_rgb(80, 225, 130) : make_color_rgb(95, 110, 130);
+            scr_draw_snes_button(_bx1, _nby, _bw1, _nbh, _ext_lbl_m, _hov1, false, _ext_col_m);
 
             var _bx2 = _bx1 + _bw1 + 10;
-            var _bw2 = 175;
+            var _bw2 = 155;
             var _hov2 = point_in_rectangle(_mx, _my, _bx2, _nby, _bx2 + _bw2, _nby + _nbh);
             if (_hov2 && _click && _master_idx >= 0) {
                 if (_is_act_m) {
@@ -12900,15 +12939,19 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_ra
     draw_text(_rx + 24, _ry + 20, _is_shadow_raid ? ("== CRITICAL ALERT: " + string_upper(_sp_name) + " BLACK-OPS RAID! ==") : "== CRITICAL ALERT: RESOURCE CLAIM UNDER ATTACK! ==");
     draw_set_color(c_white);
     draw_text(_rx + 24, _ry + 54, "Target Sector: " + _rd.node_name + (_is_shadow_raid ? (" // Sponsoring Megacorp: " + _sp_name) : ""));
-    draw_text(_rx + 24, _ry + 78, "Deployed Escort: " + _rd.assigned_mech + " (Pilot: " + _rd.assigned_pilot + ")");
+    var _rd_mech_disp = (variable_struct_exists(_rd, "node_index") && _rd.node_index >= 0 && _rd.node_index < array_length(obj_GameManager.nodes) && variable_instance_exists(obj_GameManager, "get_node_escort_mech_name"))
+        ? obj_GameManager.get_node_escort_mech_name(obj_GameManager.nodes[_rd.node_index])
+        : string(_rd.assigned_mech);
+    draw_text(_rx + 24, _ry + 78, "Deployed Escort: " + _rd_mech_disp + " (Pilot: " + _rd.assigned_pilot + ")");
     draw_text(_rx + 24, _ry + 110, _is_shadow_raid ? "Covert black-ops strike craft attempting to sabotage node and plunder mineral payloads!" : "Hostile pirate skirmishers attempting to loot stored mineral payloads!");
 
     // Option 1: Sortie Manual Defense (rm_combat)
     var _s1_y = _ry + 160;
     var _s1_hov = (_mx >= _rx + 24 && _mx <= _rx + _rw - 24 && _my >= _s1_y && _my <= _s1_y + 50);
     if (_s1_hov && _raw_click && room_exists(rm_combat)) {
+        var _sp_fac = "faction_c";
         if (_is_shadow_raid) {
-            var _sp_fac = variable_struct_get(_rd, "sponsor_faction") ?? "";
+            _sp_fac = variable_struct_get(_rd, "sponsor_faction") ?? "";
             if (_sp_fac == "") {
                 var _sp_cid = variable_struct_get(_rd, "sponsor_corp") ?? "corp_vhi";
                 if (_sp_cid == "corp_aod") _sp_fac = "faction_b";
@@ -12916,19 +12959,20 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_ra
                 else if (_sp_cid == "corp_hats") _sp_fac = "faction_d";
                 else _sp_fac = "faction_a";
             }
-            obj_GameManager.active_combat_context = {
-                sector_id: "",
-                sector_name: _rd.node_name,
-                region: "SPACE",
-                subregion: "Mining Node Defense",
-                controlling_faction: _sp_fac,
-                defense_rating: 60,
-                garrison_unit: _sp_name + " Raiders",
-                is_invasion: false,
-                is_node_raid: true,
-                node_index: _rd.node_index
-            };
         }
+        obj_GameManager.active_combat_context = {
+            sector_id: "",
+            sector_name: _rd.node_name,
+            region: "SPACE",
+            subregion: "Mining Node Defense",
+            controlling_faction: _sp_fac,
+            defense_rating: _is_shadow_raid ? 60 : 45,
+            garrison_unit: _is_shadow_raid ? (_sp_name + " Raiders") : "Pirate Extraction Raiders",
+            is_invasion: false,
+            is_node_raid: true,
+            node_index: _rd.node_index,
+            sponsor_corp: _is_shadow_raid ? (variable_struct_get(_rd, "sponsor_corp") ?? "") : ""
+        };
         obj_GameManager.pending_raid = undefined;
         room_goto(rm_combat);
     }
@@ -12963,8 +13007,12 @@ if (instance_exists(obj_GameManager) && !is_undefined(obj_GameManager.pending_ra
             }
         } else {
             show_toast("RAIDERS OVERRAN PERIMETER! STORED MATERIALS LOOTED!", c_red);
-            var _nidx = _rd.node_index;
-            obj_GameManager.nodes[_nidx].current_storage = {};
+            if (variable_instance_exists(obj_GameManager, "resolve_node_raid_outcome")) {
+                obj_GameManager.resolve_node_raid_outcome(_rd.node_index, false, _is_shadow_raid ? (variable_struct_get(_rd, "sponsor_corp") ?? "") : "");
+            } else {
+                var _nidx = _rd.node_index;
+                obj_GameManager.nodes[_nidx].current_storage = {};
+            }
         }
         obj_GameManager.pending_raid = undefined;
     }

@@ -696,6 +696,36 @@ function scr_research_get_tech_db() {
         lore: "Self-assembling metallic nanites weave crystalline lattices at the atomic level for peerless resale value."
     };
 
+    _db[$ "tech_ind_multi_node_array"] = {
+        id: "tech_ind_multi_node_array",
+        name: "Multi-Node Extraction Array",
+        category: "INDUSTRY",
+        tier: 1, tier_name: "ERA 1 // EARLY MOBILE SUIT",
+        col: 1, row: 2,
+        turns: 3, cost_cr: 7500, alloy_id: "", alloy_amt: 0,
+        prereqs: ["tech_ind_rotary_drills"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "multi_node_extract", bonus_val: 1,
+        summary: "Lifts the 3/day extraction cap so you can mine every node in Hephaestus's sphere daily.",
+        lore: "Synchronized orbital shuttle winches and automated haul beacons clear every claim in a planetary sphere in one shift."
+    };
+
+    _db[$ "tech_ind_autonomous_drones"] = {
+        id: "tech_ind_autonomous_drones",
+        name: "Autonomous Drone Miners",
+        category: "INDUSTRY",
+        tier: 2, tier_name: "ERA 2 // SPACE SUPREMACY",
+        col: 2, row: 2,
+        turns: 4, cost_cr: 15000, alloy_id: "alloy_vanguard_comp", alloy_amt: 1,
+        prereqs: ["tech_ind_multi_node_array"],
+        mutually_exclusive_with: [],
+        unlocked_parts: [],
+        bonus_stat: "autonomous_drone_miners", bonus_val: 1,
+        summary: "Enables remote drone extraction from player-held nodes outside Hephaestus's sphere.",
+        lore: "Self-navigating mining tugs haul sealed mineral canisters across interplanetary transfer lanes without flagship docking."
+    };
+
     // ---------------------------------------------------------------------
     // F. CARRIER / MOTHERSHIP IMPROVEMENTS (Under UPGRADES / SHIP & OPS)
     // ---------------------------------------------------------------------
