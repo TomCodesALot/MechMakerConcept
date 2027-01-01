@@ -1839,6 +1839,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_breacher",
+        "path": "sprites/spr_ms_colossus_breacher/spr_ms_colossus_breacher.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_cannon",
+        "path": "sprites/spr_ms_colossus_cannon/spr_ms_colossus_cannon.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_commander",
         "path": "sprites/spr_ms_colossus_commander/spr_ms_colossus_commander.yy"
       }
@@ -1965,6 +1977,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_orbital",
+        "path": "sprites/spr_ms_colossus_orbital/spr_ms_colossus_orbital.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_recon",
         "path": "sprites/spr_ms_colossus_recon/spr_ms_colossus_recon.yy"
       }
@@ -1973,6 +1991,12 @@
       "id": {
         "name": "spr_ms_colossus_sniper",
         "path": "sprites/spr_ms_colossus_sniper/spr_ms_colossus_sniper.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_striker",
+        "path": "sprites/spr_ms_colossus_striker/spr_ms_colossus_striker.yy"
       }
     },
     {
