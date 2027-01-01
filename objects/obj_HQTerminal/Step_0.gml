@@ -733,13 +733,14 @@ if (keyboard_check_pressed(vk_escape)) {
         var _ts_vt = variable_struct_exists(trial_showcase, "verdict_timer") ? trial_showcase.verdict_timer : 12;
         if (trial_showcase.stage == 4) {
             if (_ts_vt >= 6) {
+                var _tel_paid = 0;
                 if (instance_exists(obj_GameManager)) {
-                    obj_GameManager.add_funds(trial_showcase.won_flyoff ? 25000 : 15000);
+                    _tel_paid = obj_GameManager.claim_trial_telemetry_bonus(trial_showcase.mech_name, trial_showcase.won_flyoff ? 25000 : 15000);
                 }
                 if (trial_showcase.won_flyoff) {
-                    show_toast("DECLINED CONTRACT -- KEPT " + string(trial_showcase.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(180, 210, 240));
+                    show_toast("DECLINED CONTRACT -- KEPT " + string(trial_showcase.mech_name) + " EXCLUSIVE" + ((_tel_paid > 0) ? " (+25,000 Cr Telemetry Bonus)!" : " (telemetry already logged for this suit)."), make_color_rgb(180, 210, 240));
                 } else {
-                    show_toast("TRIAL REJECTED -- +15,000 Cr TELEMETRY LOGGED. REFIT IN HANGAR & RETRY!", make_color_rgb(255, 175, 85));
+                    show_toast((_tel_paid > 0) ? "TRIAL REJECTED -- +15,000 Cr TELEMETRY LOGGED. REFIT IN HANGAR & RETRY!" : "TRIAL REJECTED -- Telemetry already logged for this suit. Refit & retry!", make_color_rgb(255, 175, 85));
                 }
                 trial_showcase.active = false;
                 scr_audio_play_ui("cancel");

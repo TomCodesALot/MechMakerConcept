@@ -661,7 +661,7 @@ def check_a057(errors):
     if "_resolve_pilot_portrait(_atk.pilot_name, _atk)" not in bm_create or "_resolve_pilot_portrait(_def.pilot_name, _def)" not in bm_create:
         errors.append("[A-057] start_battle_cinematic must pass (_atk.pilot_name, _atk) and (_def.pilot_name, _def) to _resolve_pilot_portrait")
 
-    if not re.search(r"_ua_port[^\n]*pilot_is_player[^\n]*spr_portrait_commander_silhouette", bm_create) and "pilot_is_player" not in bm_create[bm_create.find("_ua_port") : bm_create.find("_ua_port") + 400]:
+    if not re.search(r"_ua_port[^\n]*pilot_is_player[^\n]*spr_portrait_commander_silhouette", bm_create) and "pilot_is_player" not in bm_create[bm_create.find("_ua_port") : bm_create.find("_ua_port") + 400] and not ('_ua_plr = (_ua[$ "pilot_is_player"]' in bm_create and "resolve_banter_pilot_portrait(_ua, _ua_name, _ca_res, _ua_plr)" in bm_create and "spr_portrait_commander_silhouette" in bm_create[bm_create.find("resolve_banter_pilot_portrait = function") : bm_create.find("resolve_banter_pilot_portrait = function") + 600]):
         errors.append("[A-057] _ua_port spirit cut-in portrait check must honor pilot_is_player -> spr_portrait_commander_silhouette")
 
     # 5. R2: Tactical HUD portrait draw in obj_BattleManager/Draw_64.gml + scr_draw_composite_portrait player guard

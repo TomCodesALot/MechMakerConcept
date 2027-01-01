@@ -4513,7 +4513,10 @@ if (active_tab == 0) {
         var _dr_x = _win_x + 444;
         var _dr_hov = (_mx >= _dr_x && _mx <= _dr_x + 150 && _my >= _hop_y - 4 && _my <= _hop_y + 16);
         if (_dr_hov && _click && !quench_active) drill_start_extraction();
-        scr_draw_snes_button(_dr_x, _hop_y - 4, 150, 20, "[DRILL ORE -250Cr]", _dr_hov, false, make_color_rgb(240, 180, 60));
+        var _dr_used_d = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "daily_drills_used")) ? obj_GameManager.daily_drills_used : 0;
+        var _dr_max_d = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "daily_drills_max")) ? obj_GameManager.daily_drills_max : 3;
+        var _dr_left_d = max(0, _dr_max_d - _dr_used_d);
+        scr_draw_snes_button(_dr_x, _hop_y - 4, 150, 20, (_dr_left_d > 0) ? ("[DRILL -250Cr " + string(_dr_left_d) + "/" + string(_dr_max_d) + "]") : "[DRILL 0/" + string(_dr_max_d) + " TODAY]", _dr_hov, false, (_dr_left_d > 0) ? make_color_rgb(240, 180, 60) : make_color_rgb(120, 100, 80));
 
         // 4 Category Tabs: Base Metals | Refractory | Rare Dopants | Exotic + Page Arrows
         if (!variable_instance_exists(id, "crucible_rack_cat_idx")) crucible_rack_cat_idx = 0;
@@ -4864,7 +4867,7 @@ if (active_tab == 0) {
         var _slg_x = _win_x + 508;
         var _slg_hov = (_mx >= _slg_x && _mx <= _slg_x + 86 && _my >= _pm_y && _my <= _pm_y + 22);
         if (_slg_hov && _click && !quench_active) centrifuge_start_purge();
-        scr_draw_snes_button(_slg_x, _pm_y, 86, 22, "[PURIFY]", _slg_hov, false, make_color_rgb(100, 230, 210));
+        scr_draw_snes_button(_slg_x, _pm_y, 86, 22, "[PURIFY 1.5k]", _slg_hov, false, make_color_rgb(100, 230, 210));
 
         // H1 + G2: Overclock Toggle + 1-Click Crucible Recipe Presets Row
         var _h1_y = _pm_y + 26;
@@ -16874,22 +16877,24 @@ if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) {
             // 4. DECLINE & KEEP PRIVATE FOR PMC
             var _dec_hov = point_in_rectangle(_mx, _my, _next_x, _by_v, _vx + _vw, _by_v + 74);
             if ((_dec_hov && _ts_click) || _kb_esc) {
-                if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(25000);
+                _raw_click = false; _click = false; _ts_click = false;
+                var _dec_paid = instance_exists(obj_GameManager) ? obj_GameManager.claim_trial_telemetry_bonus(_ts.mech_name, 25000) : 0;
                 _ts.active = false;
                 scr_audio_play_ui("cancel");
                 scr_audio_play_location_bgm("hq");
-                show_toast("DECLINED CONTRACT -- KEPT " + string(_ts.mech_name) + " EXCLUSIVE (+25,000 Cr Telemetry Bonus)!", make_color_rgb(180, 210, 240));
+                show_toast("DECLINED CONTRACT -- KEPT " + string(_ts.mech_name) + " EXCLUSIVE" + ((_dec_paid > 0) ? " (+25,000 Cr Telemetry Bonus)!" : " (telemetry already logged for this suit)."), make_color_rgb(180, 210, 240));
             }
             scr_draw_snes_button(_next_x, _by_v, _vx + _vw - _next_x, 74, "KEEP PRIVATE [ESC]\n+25,000 Cr Telemetry", _dec_hov, false, make_color_rgb(155, 175, 205));
         } else {
             // REJECTED: Keep Mech + Collect Telemetry to Refit & Retry!
             var _rej_hov = point_in_rectangle(_mx, _my, _vx + 160, _by_v, _vx + _vw - 160, _by_v + 74);
             if ((_rej_hov && _ts_click) || _kb_go || _kb_esc) {
-                if (instance_exists(obj_GameManager)) obj_GameManager.add_funds(15000);
+                _raw_click = false; _click = false; _ts_click = false;
+                var _rej_paid = instance_exists(obj_GameManager) ? obj_GameManager.claim_trial_telemetry_bonus(_ts.mech_name, 15000) : 0;
                 _ts.active = false;
                 scr_audio_play_ui("cancel");
                 scr_audio_play_location_bgm("hq");
-                show_toast("TRIAL REJECTED -- +15,000 Cr TELEMETRY LOGGED. REFIT IN HANGAR & RETRY!", make_color_rgb(255, 175, 85));
+                show_toast((_rej_paid > 0) ? "TRIAL REJECTED -- +15,000 Cr TELEMETRY LOGGED. REFIT IN HANGAR & RETRY!" : "TRIAL REJECTED -- Telemetry already logged for this suit. Refit & retry!", make_color_rgb(255, 175, 85));
             }
             scr_draw_snes_button(_vx + 160, _by_v, _vw - 320, 74, "[ RETURN TO HANGAR & COLLECT +15,000 Cr TELEMETRY TO REFIT ]", _rej_hov, false, make_color_rgb(255, 140, 90));
         }

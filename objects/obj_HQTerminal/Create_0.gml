@@ -1640,12 +1640,20 @@ crucible_start_quench_cook = function() {
 
 drill_start_extraction = function() {
     if (!instance_exists(obj_GameManager)) return;
+    // A-211: Hard 3/turn drill cap (mining nodes stay the primary ore source)
+    var _dr_used = variable_instance_exists(obj_GameManager, "daily_drills_used") ? obj_GameManager.daily_drills_used : 0;
+    var _dr_max = variable_instance_exists(obj_GameManager, "daily_drills_max") ? obj_GameManager.daily_drills_max : 3;
+    if (_dr_used >= _dr_max) {
+        show_toast("DRILL RIG OVERHEATED: " + string(_dr_used) + "/" + string(_dr_max) + " pulses used today. End Day or mine Solar Nodes!", c_orange);
+        return;
+    }
     if (!obj_GameManager.spend_funds(250)) {
         show_toast("DRILL RIG FUEL: Requires 250 Cr per survey pulse!", c_orange);
         return;
     }
     quench_active = true;
     quench_mode = "DRILL";
+    obj_GameManager.daily_drills_used = _dr_used + 1;
     quench_cursor = 0.0;
     quench_dir = 1;
     scr_audio_play_ui("select");
@@ -1653,6 +1661,11 @@ drill_start_extraction = function() {
 
 centrifuge_start_purge = function() {
     if (!instance_exists(obj_GameManager)) return;
+    // A-211: Purify run costs 1,500 Cr (blocks free 1-Silica fracture -> slag -> rare Flux alchemy loop)
+    if (!obj_GameManager.spend_funds(1500)) {
+        show_toast("CENTRIFUGE POWER: Requires 1,500 Cr per purify cycle!", c_orange);
+        return;
+    }
     quench_active = true;
     quench_mode = "CENTRIFUGE";
     quench_cursor = 0.0;
@@ -1730,12 +1743,14 @@ crucible_resolve_quench = function() {
     if (quench_mode == "CENTRIFUGE") {
         if (_in_green) {
             refinery_purity_mult = max(refinery_purity_mult, 1.30);
-            if (instance_exists(obj_GameManager) && obj_GameManager.get_raw_material("item_slag") >= 1) {
-                obj_GameManager.add_raw_material("item_slag", -1);
-                obj_GameManager.add_raw_material("mat_syn_flux", 1);
+            var _slag_recycled = false;
+            if (instance_exists(obj_GameManager) && obj_GameManager.get_raw_material("item_slag") >= 2) {
+                obj_GameManager.add_raw_material("item_slag", -2);
+                obj_GameManager.add_raw_material("mat_tungsten", 1);
+                _slag_recycled = true;
             }
             scr_audio_play_ui("confirm");
-            show_toast("CENTRIFUGE ULTRA-PURE! Next cook 1.30x Purity (+Slag->Flux)!", c_lime);
+            show_toast(_slag_recycled ? "CENTRIFUGE ULTRA-PURE! Next cook 1.30x Purity (+2 Slag -> 1 Tungsten)!" : "CENTRIFUGE ULTRA-PURE! Next cook 1.30x Purity!", c_lime);
         } else if (_in_yellow) {
             refinery_purity_mult = max(refinery_purity_mult, 1.15);
             scr_audio_play_ui("select");

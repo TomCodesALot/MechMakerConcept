@@ -256,6 +256,21 @@ current_cycle_day = 1;      // Day within current operational cycle
 last_turn_events = [];       // Historical log of transactions and developments from the latest turn
 daily_executive_brief = undefined; // Consolidated 3-column Daily Executive Brief (A-140)
 daily_extractions_used = 0;        // A-183: 3/day base manual extraction cap
+daily_drills_used = 0;             // A-211: [DRILL ORE] 3/turn cap
+daily_drills_max = 3;
+trial_telemetry_claimed = {};      // A-211: Trial decline/reject telemetry bonus pays once per unique suit
+
+/// @function claim_trial_telemetry_bonus(_mech_key, _amt)
+/// @description A-211: Pays the Trial telemetry bonus at most once per unique suit; returns credits paid (0 if already claimed).
+claim_trial_telemetry_bonus = function(_mech_key, _amt) {
+    if (!is_struct(trial_telemetry_claimed)) trial_telemetry_claimed = {};
+    var _k = string_lower(string(_mech_key));
+    if (_k == "") _k = "unknown_suit";
+    if (variable_struct_exists(trial_telemetry_claimed, _k)) return 0;
+    variable_struct_set(trial_telemetry_claimed, _k, true);
+    add_funds(_amt);
+    return _amt;
+};
 daily_extractions_max = 3;
 last_extraction_report = undefined; // Detailed manifest of last manual node extraction
 show_turn_report = false;    // Modal toggle for turn transition summary
@@ -3697,6 +3712,7 @@ end_turn = function() {
 
     current_turn++;
     daily_extractions_used = 0;
+    daily_drills_used = 0;
     daily_extractions_max = 3;
     last_extraction_report = undefined;
     current_cycle_day++;
@@ -10027,6 +10043,8 @@ boarding_defense_pending = false;
     active_sortie_ids = [];
 
     daily_extractions_used = 0;
+    trial_telemetry_claimed = {};
+    daily_drills_used = 0;
     daily_extractions_max = 3;
     last_extraction_report = undefined;
     if (is_array(nodes)) {

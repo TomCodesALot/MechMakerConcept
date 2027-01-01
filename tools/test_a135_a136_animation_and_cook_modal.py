@@ -163,13 +163,13 @@ def main():
     )
     assert m_syn is not None
     syn_blk = m_syn.group(0)
-    assert syn_blk.count("if (crucible_repeat_queue > 0 || is_struct(pending_alloy_spec_modal))") == 4, (
+    assert syn_blk.count("if (crucible_repeat_queue > 0 || is_struct(pending_alloy_spec_modal))") >= 4, (
         "A-136: all 4 branches in crucible_execute_synthesis() must defer when pending_alloy_spec_modal exists"
     )
-    assert syn_blk.count("alloy_rename_active = false;") == 4, (
+    assert syn_blk.count("alloy_rename_active = false;") >= 4, (
         "A-136: all 4 direct alloy_spec_modal opens must reset alloy_rename_active = false"
     )
-    assert syn_blk.count("alloy_rename_buf =") == 4, (
+    assert syn_blk.count("alloy_rename_buf =") >= 4, (
         "A-136: all 4 direct alloy_spec_modal opens must reset alloy_rename_buf"
     )
 

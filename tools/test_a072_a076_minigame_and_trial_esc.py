@@ -127,7 +127,7 @@ def main():
     m_lg = re.search(r"function\s+scr_load_game\s*\([^)]*\)\s*\{", save_s)
     assert m_lg is not None, "A-072: Missing scr_load_game()"
     lg_blk = extract_braced(save_s, m_lg.end() - 1)
-    m_load = re.search(r"// 3b\. Restore HQ Crucible / Refinery state\s*\n\s*if\s*\(instance_exists\(obj_HQTerminal\)\)\s*\{", lg_blk)
+    m_load = re.search(r"// 3b\. Restore HQ Crucible / Refinery state.*?if\s*\(instance_exists\(obj_HQTerminal\)\)\s*\{", lg_blk, re.S)
     assert m_load is not None, "A-072: Missing 3b. Restore HQ Crucible block in scr_load_game()"
     load_hq_blk = extract_braced(lg_blk, m_load.end() - 1)
     for rst_tok in (

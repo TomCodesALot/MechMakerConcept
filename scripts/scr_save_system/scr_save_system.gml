@@ -118,6 +118,8 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
                 resource_scarcity_surcharges: (variable_instance_exists(obj_GameManager, "resource_scarcity_surcharges") ? obj_GameManager.resource_scarcity_surcharges : { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 }),
                 daily_executive_brief: (variable_instance_exists(obj_GameManager, "daily_executive_brief") ? obj_GameManager.daily_executive_brief : undefined),
                 daily_extractions_used: (variable_instance_exists(obj_GameManager, "daily_extractions_used") ? obj_GameManager.daily_extractions_used : 0),
+                daily_drills_used: (variable_instance_exists(obj_GameManager, "daily_drills_used") ? obj_GameManager.daily_drills_used : 0),
+                trial_telemetry_claimed: (variable_instance_exists(obj_GameManager, "trial_telemetry_claimed") && is_struct(obj_GameManager.trial_telemetry_claimed) ? obj_GameManager.trial_telemetry_claimed : {}),
                 daily_extractions_max: (variable_instance_exists(obj_GameManager, "daily_extractions_max") ? obj_GameManager.daily_extractions_max : 3)
             };
         }
@@ -775,6 +777,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 obj_GameManager.resource_scarcity_surcharges = { Tungsten: 0.0, Tritium: 0.0, Silica: 0.0, Flux: 0.0 };
             }
             obj_GameManager.daily_extractions_used = (variable_struct_exists(_gs, "daily_extractions_used") && is_numeric(_gs.daily_extractions_used)) ? max(0, _gs.daily_extractions_used) : 0;
+            obj_GameManager.daily_drills_used = (variable_struct_exists(_gs, "daily_drills_used") && is_numeric(_gs.daily_drills_used)) ? max(0, _gs.daily_drills_used) : 0;
+            obj_GameManager.trial_telemetry_claimed = (variable_struct_exists(_gs, "trial_telemetry_claimed") && is_struct(_gs.trial_telemetry_claimed)) ? _gs.trial_telemetry_claimed : {};
             obj_GameManager.daily_extractions_max = (variable_struct_exists(_gs, "daily_extractions_max") && is_numeric(_gs.daily_extractions_max)) ? max(1, _gs.daily_extractions_max) : 3;
             if (is_array(obj_GameManager.nodes)) {
                 for (var _lni = 0; _lni < array_length(obj_GameManager.nodes); _lni++) {
