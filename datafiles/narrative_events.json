@@ -624,6 +624,42 @@
       "headline": "PROCUREMENT WIRE // Allied admiralties bypass bulk tenders to commission bespoke Singular Ace frames from Hephaestus.",
       "topic": "singular_ace_order",
       "faction_scope": "all"
+    },
+    {
+      "id": "wire_capital_sunk_terran",
+      "headline": "BREAKING NEWS // TFS SOVEREIGN BASTION SUNK -- COALITION FLEETS LOSE 25% COMBAT POWER; ADMIRALTY IN DISARRAY.",
+      "topic": "CAPITAL_SHIP_SUNK",
+      "faction_scope": "terran"
+    },
+    {
+      "id": "wire_capital_sunk_colony",
+      "headline": "BREAKING NEWS // CLV DAWNBREAKER LOST AT L-4 -- LEAGUE NAVAL OUTPUT DROPS 30% AMID FLEET MORALE SHOCKWAVE.",
+      "topic": "CAPITAL_SHIP_SUNK",
+      "faction_scope": "colony"
+    },
+    {
+      "id": "wire_capital_sunk_syndicate",
+      "headline": "BREAKING NEWS // CSV BLOODHOUND REX SHATTERED -- CARTEL RAIDER ARMADA PARALYZED AS WARLORDS CONTEST SALVAGE.",
+      "topic": "CAPITAL_SHIP_SUNK",
+      "faction_scope": "syndicate"
+    },
+    {
+      "id": "wire_capital_sunk_zaibatsu",
+      "headline": "BREAKING NEWS // ZNS KUROSHIO SOVEREIGN DESTROYED -- SHINSEI STOCK PLUNGES; 20-TURN DRYDOCK REBUILD NEEDED.",
+      "topic": "CAPITAL_SHIP_SUNK",
+      "faction_scope": "zaibatsu"
+    },
+    {
+      "id": "wire_capital_sunk_astran",
+      "headline": "BREAKING NEWS // SSV ASTRAEA CELESTIAL VAPORIZED -- SIDEREAL HIGH-ORBIT FLOTILLA SUFFERS CATASTROPHIC SHOCK.",
+      "topic": "CAPITAL_SHIP_SUNK",
+      "faction_scope": "astran"
+    },
+    {
+      "id": "wire_capital_sunk_martian",
+      "headline": "BREAKING NEWS // TMV ARES MONOLITH CRIPPLED & LOST -- THARSIS CONSENSUS LOGS 30% FLEET DEGRADATION IN ORBIT.",
+      "topic": "CAPITAL_SHIP_SUNK",
+      "faction_scope": "martian"
     }
   ]
 }

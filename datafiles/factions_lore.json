@@ -1355,5 +1355,374 @@
         }
       }
     }
+  },
+  "naval_fleets_and_admirals": {
+    "spec_ref": "docs/88_faction_warships_admirals_and_hephaestus_spec.md",
+    "warship_classes": {
+      "cruiser": {
+        "name": "Cruiser",
+        "era_unlock": 0,
+        "theaters": ["SPACE", "EARTH_ATMOSPHERE"],
+        "role": "Fast anti-MS flak escort (+20% AA accuracy vs agile and flight mobile suits)."
+      },
+      "carrier": {
+        "name": "Carrier",
+        "era_unlock": 0,
+        "theaters": ["SPACE", "EARTH_ATMOSPHERE"],
+        "role": "Mobile Suit tender launching periodic MS reinforcements onto adjacent hexes."
+      },
+      "sub": {
+        "name": "Space Submarine",
+        "era_unlock": 2,
+        "theaters": ["SPACE_ORBIT_ONLY"],
+        "role": "Cloaked ambush hunter (reveals at 2 hexes, 4 for Recon/Radar, and 1 turn after torpedo fire)."
+      },
+      "battleship": {
+        "name": "Battleship",
+        "era_unlock": 2,
+        "theaters": ["SPACE_ORBIT_ONLY"],
+        "role": "Heavy line-of-battle juggernaut with naval broadsides and telegraphed MAP beam fire."
+      },
+      "capital": {
+        "name": "Colossal Capital Ship",
+        "era_unlock": 3,
+        "theaters": ["SPACE_ORBIT_ONLY"],
+        "role": "Oversized faction flagship commanded by a named Fleet Admiral."
+      }
+    },
+    "sinking_fallout_rules": {
+      "combat_power_penalty_pct": -25,
+      "fleet_output_penalty_pct": -30,
+      "shock_duration_turns": 10,
+      "rebuild_turns_min": 15,
+      "rebuild_turns_max": 20,
+      "player_ship_note": "Player commands solely USN-X Hephaestus with zero ship capture; sinking an enemy flagship triggers Breaking News and Admiral KIA or Outer-Ring Brig capture."
+    },
+    "factions": {
+      "faction_a": {
+        "faction_code": "faction_a",
+        "lore_faction_id": "faction_terran",
+        "short_name": "TERRAN",
+        "sprite_prefix": "spr_ship_terran",
+        "naval_doctrine": "Layered orbital bastion fleets built around tungsten-clad Cruisers, planetary drop Carriers, and heavy-armor Battleships anchoring Earth-Moon choke points.",
+        "capital_ship": {
+          "id": "ship_terran_sovereign_bastion",
+          "name": "TFS Sovereign Bastion",
+          "class_designation": "Baikal-Class Siege Dreadnought",
+          "sprite_asset": "spr_ship_terran_capital",
+          "role_summary": "Triple-keel orbital fortress flagship mounting twin 380mm spinal rail-cannons and concentric point-defense flak rings.",
+          "sinking_fallout_summary": "Loss fractures Coalition orbital command, slashing combat power by 25% and shipyard output by 30% for 10+ turns unless Baikal floats a massive 15-20 turn rebuild bond.",
+          "sinking_headline": "BREAKING NEWS // TFS SOVEREIGN BASTION SUNK -- COALITION FLEETS LOSE 25% COMBAT POWER; ADMIRALTY IN DISARRAY."
+        },
+        "admirals": [
+          {
+            "id": "admiral_terran_halvorsen",
+            "name": "Fleet Adm. Henrik Halvorsen",
+            "callsign": "IRON WALL",
+            "rank_title": "Fleet Admiral, 1st Lunar Bastion Wing",
+            "portrait_asset": "spr_portrait_admiral_halvorsen",
+            "visual_trait_note": "1979 Yasuhiko cel-anime Terran flag officer: weathered jaw, charcoal-silver sideburns, slate-blue Coalition bridge uniform with gold braid.",
+            "assigned_flagship": "TFS Sovereign Bastion",
+            "fleet_doctrine_trait": "Lunar Bastion Screen (+15% Capital Armor & Cruiser AA Flak)",
+            "bio": "Veteran of the L-1 orbital blockade who believes a warship's first duty is to outlast every missile salvo aimed at Earth. Treats mobile suits as disposable cavalry screening his dreadnought line.",
+            "battle_barks": {
+              "engage": "All batteries, lock firing arcs. Let this stray foundry barge test its hull against Coalition tungsten.",
+              "broadside": "Main rail-turrets, ripple salvo! Crush their flankers before they close inside flak range.",
+              "critical_hull": "Seal decks four through nine! A Coalition flagship does not yield the Lagrange line while her spine still holds."
+            },
+            "kia_line": "Bridge bulkhead failing... inform Baikal the Bastion held to the last round...",
+            "capture_line": "Intercom Channel 03 -- Halvorsen here. Put your unseen Captain on the wire if you have the nerve; keeping an Admiral behind Annex quarantine glass won't break Earth's fleet."
+          },
+          {
+            "id": "admiral_terran_lindqvist",
+            "name": "Vice Adm. Clara Lindqvist",
+            "callsign": "BROADSIDE-1",
+            "rank_title": "Vice Admiral, Orbital Drop Strike Squadron",
+            "portrait_asset": "spr_portrait_admiral_lindqvist",
+            "visual_trait_note": "1982 Mikimoto/Yasuhiko cel-anime officer: crisp auburn chignon, steel-grey eyes, high-collared Terran naval tunic with tactical earpiece.",
+            "assigned_flagship": "TFS Sovereign Bastion",
+            "fleet_doctrine_trait": "Decisive Salvo Doctrine (+12% Battleship Broadside Range & Carrier Tempo)",
+            "bio": "Architect of the Terran multi-theater drop corridor timetables, famed for synchronizing atmospheric carrier launches with orbital battleship barrages.",
+            "battle_barks": {
+              "engage": "Trajectory solutions locked. Keep our cruisers forward so their skirmishers cannot flank the drop lanes.",
+              "broadside": "Calculate drift and fire for effect -- clear that sector grid of hostile frames!",
+              "critical_hull": "Damage control, vent port magazines! Do not let the enemy claim telemetry from our main keel."
+            },
+            "kia_line": "Telemetry lost... escort wings, scatter toward Copernicus...",
+            "capture_line": "Outer-Ring Brig Link -- So the ghost on Hephaestus finally speaks through a bulkhead speaker. Log my rank properly; I answer only to Coalition exchange protocols."
+          }
+        ]
+      },
+      "faction_b": {
+        "faction_code": "faction_b",
+        "lore_faction_id": "faction_colony",
+        "short_name": "COLONIES",
+        "sprite_prefix": "spr_ship_colony",
+        "naval_doctrine": "Fast long-burn zero-G task forces pairing nimble escort Cruisers and high-capacity MS Carriers with ambush Space Submarines along Lagrange freight routes.",
+        "capital_ship": {
+          "id": "ship_colony_dawnbreaker",
+          "name": "CLV Dawnbreaker",
+          "class_designation": "Lagrange-Class Supercarrier Ark",
+          "sprite_asset": "spr_ship_colony_capital",
+          "role_summary": "Converted modular orbital shipyard-cruiser sporting four rapid catapult decks and twin particle main batteries.",
+          "sinking_fallout_summary": "Destruction shatters League defensive projection, cutting combat power by 25% and fleet output by 30% for 10+ turns across L-4/L-5 habitats.",
+          "sinking_headline": "BREAKING NEWS // CLV DAWNBREAKER LOST AT L-4 -- LEAGUE NAVAL OUTPUT DROPS 30% AMID FLEET MORALE SHOCKWAVE."
+        },
+        "admirals": [
+          {
+            "id": "admiral_colony_solis",
+            "name": "Fleet Adm. Julian Solis",
+            "callsign": "VECTOR-ZERO",
+            "rank_title": "Fleet Admiral, Liberation Carrier Corps",
+            "portrait_asset": "spr_portrait_admiral_solis",
+            "visual_trait_note": "B-032 Spacenoid cel-anime officer: slender zero-G build, pale ash-blonde hair, cool pale-silver eyes, teal-and-white Colony bridge jacket.",
+            "assigned_flagship": "CLV Dawnbreaker",
+            "fleet_doctrine_trait": "Lagrange Catapult Surge (+15% Carrier MS Launch Rate & Vernier Speed)",
+            "bio": "Born aboard an L-4 solar sail refinery, Solis turned unarmed ore-tenders into agile fleet carriers capable of launching three squadrons before a Terran battleship completes its turn.",
+            "battle_barks": {
+              "engage": "Catapults hot! Launch mobile suit screens and keep Dawnbreaker moving on the flank vector.",
+              "broadside": "Particle mains charged -- punch a corridor straight through their escort line!",
+              "critical_hull": "Primary catapult deck is burning! Evacuate the pilots while our verniers still respond!"
+            },
+            "kia_line": "Tell the habitats... never yield the orbital lanes...",
+            "capture_line": "Annex Brig Intercom -- You lock us behind frosted glass and fight by remote wire, Commander. Even captured, a Spacenoid breathes freer than Earth's vassals."
+          },
+          {
+            "id": "admiral_colony_delacroix",
+            "name": "Rear Adm. Mireille Delacroix",
+            "callsign": "SKYFIRE",
+            "rank_title": "Rear Admiral, Outer Belt Escort Flotilla",
+            "portrait_asset": "spr_portrait_admiral_delacroix",
+            "visual_trait_note": "B-032 Spacenoid cel-anime officer: pale complexion, platinum bob cut, translucent pale-ice irises, zero-G magnetic collar suit.",
+            "assigned_flagship": "CLV Dawnbreaker",
+            "fleet_doctrine_trait": "Zero-G Flak Umbrella (+15% Cruiser Evasion & Sub-Hunting Patrols)",
+            "bio": "Cool-headed mathematician of orbital pursuit curves who commands the League's cruiser pickets protecting civilian tritium convoys.",
+            "battle_barks": {
+              "engage": "Track every thruster plume on the passive array. Nobody slips past Skyfire squadron.",
+              "broadside": "Converge particle fire on their lead hull -- watch their defensive screen fold.",
+              "critical_hull": "Reactor containment dropping! Reroute auxiliary thrust to keep our port bow shielded!"
+            },
+            "kia_line": "Orbital vector lost... forgive me, L-4...",
+            "capture_line": "Quarantine Wing Intercom -- Your Annex airlocks are clinical, Captain. I admit your carrier Hephaestus hits harder than Coalition brass claimed."
+          }
+        ]
+      },
+      "faction_c": {
+        "faction_code": "faction_c",
+        "lore_faction_id": "faction_syndicate",
+        "short_name": "SYNDICATE",
+        "sprite_prefix": "spr_ship_syndicate",
+        "naval_doctrine": "Up-armored Belt corsair packs combining jagged torpedo Submarines, scrap-hulled Carriers, and close-range flak Cruisers tuned for ambushes.",
+        "capital_ship": {
+          "id": "ship_syndicate_bloodhound_rex",
+          "name": "CSV Bloodhound Rex",
+          "class_designation": "Salvaged Ore-Barge Super-Raider",
+          "sprite_asset": "spr_ship_syndicate_capital",
+          "role_summary": "Welded asteroid-breaker flagship bristling with heavy harpoon racks, reactive salvage plates, and overcharged broadside cannon pods.",
+          "sinking_fallout_summary": "Sinking breaks Cartel fleet cohesion, cutting combat power by 25% and raider output by 30% for 10+ turns while rival captains fight over salvage.",
+          "sinking_headline": "BREAKING NEWS // CSV BLOODHOUND REX SHATTERED -- CARTEL RAIDER ARMADA PARALYZED AS WARLORDS CONTEST SALVAGE."
+        },
+        "admirals": [
+          {
+            "id": "admiral_syndicate_garrick",
+            "name": "Fleet Boss Garret 'Iron-Hook' Garrick",
+            "callsign": "BLACK KEEL",
+            "rank_title": "Belt Fleet Boss, Iron-Hook Armada",
+            "portrait_asset": "spr_portrait_admiral_garrick",
+            "visual_trait_note": "1979 Yasuhiko cel-anime pirate commander: scarred cheek, eyepatch-visor scanner, weathered rust-crimson flight coat over brass belt buckle.",
+            "assigned_flagship": "CSV Bloodhound Rex",
+            "fleet_doctrine_trait": "Scrap-Pack Ambush (+20% Space Sub Torpedo Crit & Salvage Yield)",
+            "bio": "Stitched his flagship out of three wrecked Terran bulk haulers and a decommissioned shipyard tug. Rules the Belt lanes through brutal torpedo ambushes and salvage bribes.",
+            "battle_barks": {
+              "engage": "Look alive, boys! That fat foundry ship is worth ten years of Belt tribute if we crack her spine!",
+              "broadside": "Give 'em all twelve scrap-batteries! Tear their plating off and haul it home!",
+              "critical_hull": "Weld those bulkheads shut! Nobody scraps the Bloodhound while I'm still breathing!"
+            },
+            "kia_line": "Damn it... right into the rock belt... keep the loot...",
+            "capture_line": "Brig Intercom -- Hah! Never met a boss who talks solely through static and armored glass, Ghost. Name my ransom before Bay 9 splits my ships!"
+          },
+          {
+            "id": "admiral_syndicate_falk",
+            "name": "Corsair Commodore Mara Falk",
+            "callsign": "RED HARPOON",
+            "rank_title": "Commodore, Crimson Raider Wing",
+            "portrait_asset": "spr_portrait_admiral_falk",
+            "visual_trait_note": "1980s cel-anime outlaw officer: sharp amber eyes, cropped dark hair with crimson bandana-headset, patched Syndicate flak vest.",
+            "assigned_flagship": "CSV Bloodhound Rex",
+            "fleet_doctrine_trait": "Flak-Net Corsairs (+15% Cruiser AA Fire & Boarding Skirmish)",
+            "bio": "Former deep-belt salvage diver who turned Syndicate torpedo boats into the terror of corporate supply convoys.",
+            "battle_barks": {
+              "engage": "Pin their escort suits in flak crossfire and let the subs slip under their keel!",
+              "broadside": "Harpoons away -- rattle every rivet in that fancy hull!",
+              "critical_hull": "Port thrusters are slag! Dump the decoys and burn hard out of their arc!"
+            },
+            "kia_line": "Tell Garrick... the belt claimed its due...",
+            "capture_line": "Outer-Ring Brig -- Nice quarantine cage you run here, Phantom. Almost as paranoid as a Cartel vault -- respect where it's due."
+          }
+        ]
+      },
+      "faction_d": {
+        "faction_code": "faction_d",
+        "lore_faction_id": "faction_zaibatsu",
+        "short_name": "ZAIBATSU",
+        "sprite_prefix": "spr_ship_zaibatsu",
+        "naval_doctrine": "Precision corporate task forces combining stealth Space Submarines, ECM sensor Battleships, and neural-linked Carrier squadrons.",
+        "capital_ship": {
+          "id": "ship_zaibatsu_kuroshio_sovereign",
+          "name": "ZNS Kuroshio Sovereign",
+          "class_designation": "Shinsei-Class Command Leviathan",
+          "sprite_asset": "spr_ship_zaibatsu_capital",
+          "role_summary": "Obsidian-clad corporate dreadnought integrating wide-area optical ECM arrays, heavy beam broadsides, and rapid drone-launch bays.",
+          "sinking_fallout_summary": "Sinking triggers a boardroom panic and 25% combat / 30% fleet output collapse for 10+ turns until Shinsei finances a 15-20 turn capital replacement.",
+          "sinking_headline": "BREAKING NEWS // ZNS KUROSHIO SOVEREIGN DESTROYED -- SHINSEI STOCK PLUNGES; 20-TURN DRYDOCK REBUILD NEEDED."
+        },
+        "admirals": [
+          {
+            "id": "admiral_zaibatsu_tachibana",
+            "name": "Grand Adm. Kenji Tachibana",
+            "callsign": "SHINKAI",
+            "rank_title": "Grand Admiral, Shinsei Corporate Armada",
+            "portrait_asset": "spr_portrait_admiral_tachibana",
+            "visual_trait_note": "1982 Yasuhiko/Mikimoto cel-anime executive admiral: immaculate silver-streaked black hair, obsidian-teal ceremonial coat, subtle temple cyber-jack.",
+            "assigned_flagship": "ZNS Kuroshio Sovereign",
+            "fleet_doctrine_trait": "Neural Fleet Matrix (+15% Precision Gunnery & Stealth Sub Cohesion)",
+            "bio": "Former Shinsei defense systems chief who commands naval engagements like quarterly asset liquidations, coordinating cloaked submarine strikes to the millisecond.",
+            "battle_barks": {
+              "engage": "Target telemetry synchronized. Execute phase-one asset neutralization on my mark.",
+              "broadside": "Focus all dorsal beam arrays. Every missed shot is wasted shareholder capital.",
+              "critical_hull": "Armor integrity falling below covenant threshold. Deploy emergency countermeasures immediately."
+            },
+            "kia_line": "Quarterly projection... invalidated... transfer command...",
+            "capture_line": "Annex Intercom -- Fascinating. Zero direct biometric exposure even in your own detention wing. Shinsei will pay well to study Hephaestus's security architecture."
+          },
+          {
+            "id": "admiral_zaibatsu_hayakawa",
+            "name": "Fleet Director Reiko Hayakawa",
+            "callsign": "MIZUCHI",
+            "rank_title": "Fleet Director, Deep-Orbit Recon & Sub Warfare",
+            "portrait_asset": "spr_portrait_admiral_hayakawa",
+            "visual_trait_note": "1982 Mikimoto cel-anime officer: sleek dark hair, amber-rimmed tactical spectacles, tailored obsidian-and-cyan Zaibatsu uniform.",
+            "assigned_flagship": "ZNS Kuroshio Sovereign",
+            "fleet_doctrine_trait": "Sensor Denial Grid (+2 Hex Sub Detection & Electronic Jamming)",
+            "bio": "Mastermind of Zaibatsu's underwater-style vacuum submarine doctrine, using thermal baffling to stalk enemy carriers until point-blank torpedo release.",
+            "battle_barks": {
+              "engage": "Our submarines are already inside their sensor shadow. Wait for their shields to turn.",
+              "broadside": "Uncloak torpedo tubes and saturate their starboard quarter!",
+              "critical_hull": "ECM emitters overloaded! Pull the flagship behind the cruiser screen now!"
+            },
+            "kia_line": "Signal fading... purge the encryption keys...",
+            "capture_line": "Outer-Ring Brig -- Your security protocols are impressively cold, Operator. Even from detention, I can tell no pilot aboard has ever seen your face."
+          }
+        ]
+      },
+      "faction_e": {
+        "faction_code": "faction_e",
+        "lore_faction_id": "faction_astran",
+        "short_name": "SIDEREAL",
+        "sprite_prefix": "spr_ship_sidereal",
+        "naval_doctrine": "High-orbit solar-sail Battleships and precision particle-beam Cruisers protecting deep-space Lagrange habitats with superior range and AA discipline.",
+        "capital_ship": {
+          "id": "ship_astran_astraea_celestial",
+          "name": "SSV Astraea Celestial",
+          "class_designation": "Vacatur-Class Solar Battleship",
+          "sprite_asset": "spr_ship_sidereal_capital",
+          "role_summary": "Radiant white-and-gold orbital dreadnought deploying twin axial MAP particle lances and high-G Chariot launch tubes.",
+          "sinking_fallout_summary": "Flagship loss shocks the Sidereal Chancery, dropping combat power by 25% and orbital fleet output by 30% for 10+ turns.",
+          "sinking_headline": "BREAKING NEWS // SSV ASTRAEA CELESTIAL VAPORIZED -- SIDEREAL HIGH-ORBIT FLOTILLA SUFFERS CATASTROPHIC SHOCK."
+        },
+        "admirals": [
+          {
+            "id": "admiral_astran_verrier",
+            "name": "High Adm. Caelum Verrier",
+            "callsign": "SOLARIS",
+            "rank_title": "High Admiral, Zenith Orbital Phalanx",
+            "portrait_asset": "spr_portrait_admiral_verrier",
+            "visual_trait_note": "B-032 Spacenoid cel-anime admiral: tall slender zero-G frame, pale ivory skin, long silver-white hair, pale cloudy-violet eyes, pearl-and-gold Chancery cloak.",
+            "assigned_flagship": "SSV Astraea Celestial",
+            "fleet_doctrine_trait": "Axial Solar Lance (+15% MAP Beam Output & High-Orbit Accuracy)",
+            "bio": "Aristocratic zero-G tactician who regards planetary gravity fleets as crude iron relics and duels at maximum particle-lance range.",
+            "battle_barks": {
+              "engage": "Solar capacitors at peak resonance. Teach these gravity-bound mercenaries the geometry of deep orbit.",
+              "broadside": "Open the axial particle prism -- burn a line across their battle formation!",
+              "critical_hull": "Primary mirror arrays shattered! Hold formation so the Chariot wings can disengage!"
+            },
+            "kia_line": "To the stars... we return... Astraea endures...",
+            "capture_line": "Annex Brig Intercom -- You hide inside an iron core like a gravity-well mole, yet command the finest ship in orbit. A curious paradox, Architect."
+          },
+          {
+            "id": "admiral_astran_maris",
+            "name": "Arch-Commodore Isolde Maris",
+            "callsign": "CORONA-1",
+            "rank_title": "Arch-Commodore, Lagrange Intercept Escorts",
+            "portrait_asset": "spr_portrait_admiral_maris",
+            "visual_trait_note": "B-032 Spacenoid cel-anime commander: translucent pale complexion, silver-platinum braided hair, pale ice-blue eyes, white-gold high-G collar suit.",
+            "assigned_flagship": "SSV Astraea Celestial",
+            "fleet_doctrine_trait": "Chariot Escort Phalanx (+15% Cruiser AA Accuracy & Carrier Shielding)",
+            "bio": "Defended Astraea-01 through three Terran blockade runs without losing a single civilian cylinder sector.",
+            "battle_barks": {
+              "engage": "Cruiser screen, align barrier fields. No torpedo enters Lagrange airspace.",
+              "broadside": "Sweep their approach vector with twin linear batteries!",
+              "critical_hull": "Magnetic barriers failing! Divert auxiliary cells to the bridge core!"
+            },
+            "kia_line": "My light dims... protect the habitats...",
+            "capture_line": "Quarantine Wing Intercom -- Frosted glass and encrypted audio. Have you forgotten the stars, Commander, or has your own ship forgotten how to let you out?"
+          }
+        ]
+      },
+      "faction_f": {
+        "faction_code": "faction_f",
+        "lore_faction_id": "faction_martian",
+        "short_name": "CONSENSUS",
+        "sprite_prefix": "spr_ship_mars",
+        "naval_doctrine": "Cryo-armored Martian dreadnoughts, cloaked stealth Submarines, and automated drone-Carriers operating under Ares Primus fleet calculus.",
+        "capital_ship": {
+          "id": "ship_martian_ares_monolith",
+          "name": "TMV Ares Monolith",
+          "class_designation": "Olympus-Class Logic Dreadnought",
+          "sprite_asset": "spr_ship_mars_capital",
+          "role_summary": "Crimson-basalt armored leviathan carrying zero-point cryo-lance batteries, self-repair nanite lattices, and Phobos seeker bays.",
+          "sinking_fallout_summary": "Loss forces Ares Primus into emergency recalculation, cutting combat power by 25% and fleet output by 30% for 10+ turns; permanent if Tharsis reserves collapse.",
+          "sinking_headline": "BREAKING NEWS // TMV ARES MONOLITH CRIPPLED & LOST -- THARSIS CONSENSUS LOGS 30% FLEET DEGRADATION IN ORBIT."
+        },
+        "admirals": [
+          {
+            "id": "admiral_martian_malakor",
+            "name": "Fleet Arbiter Malakor-09",
+            "callsign": "AXIOM-NINE",
+            "rank_title": "Fleet Arbiter, Red Mars Orbital Vanguard",
+            "portrait_asset": "spr_portrait_admiral_malakor",
+            "visual_trait_note": "B-032 Martian 1970s space-empire cel-anime commander: subtle terracotta-red skin tone, imposing crimson-and-obsidian environmental pressure suit with retro armored helmet collar and amber visor crest.",
+            "assigned_flagship": "TMV Ares Monolith",
+            "fleet_doctrine_trait": "Cryo-Sub Calculus (+20% Space Sub Torpedo Ambush & Cryo Lance)",
+            "bio": "Born beneath Olympus Mons in pressurised lava vaults, Malakor-09 executes multi-vector torpedo ambushes calculated down to hundredths of a second by Ares Primus.",
+            "battle_barks": {
+              "engage": "Sister Vessel 07 detected. Calculating optimal disabling trajectories with zero emotional variance.",
+              "broadside": "Zero-point cryo lances discharged. Observe thermal collapse across target plating.",
+              "critical_hull": "Basalt keel fracture at sixty percent. Initiating final sacrificial firing matrix."
+            },
+            "kia_line": "Equation terminated... Ares Primus... record tactical delta...",
+            "capture_line": "Annex Brig Intercom -- Sister Ark 07 maintains absolute core isolation. Ares Primus notes that your containment architecture mirrors our own Vault protocols."
+          },
+          {
+            "id": "admiral_martian_selenia",
+            "name": "Fleet Preceptor Selenia-04",
+            "callsign": "APEX-FOUR",
+            "rank_title": "Fleet Preceptor, Tharsis Autonomous Reserve",
+            "portrait_asset": "spr_portrait_admiral_selenia",
+            "visual_trait_note": "B-032 Martian 1970s space-empire cel-anime commander: subtle terracotta complexion, piercing gold irises, heavy imperial burgundy-and-gunmetal pressure armor with high retro collar and dorsal sensor plumes.",
+            "assigned_flagship": "TMV Ares Monolith",
+            "fleet_doctrine_trait": "Nanite Hull Lattice (+10% Capital Armor Recovery & Carrier Escort Sync)",
+            "bio": "Oversees the subterranean drydocks of Valles Marineris and commands the Consensus reserve cruisers guarding Martian high orbit.",
+            "battle_barks": {
+              "engage": "Biological command entropy detected aboard Sister Ark 07. Initiating corrective engagement.",
+              "broadside": "Synchronize Battleship broadsides with Phobos seeker wings. Escape probability: zero.",
+              "critical_hull": "Nanite repair slurry exhausted! Redirecting mantle-cell reserves to forward shields!"
+            },
+            "kia_line": "Lattice integrity zero... return to the red crust...",
+            "capture_line": "Outer-Ring Brig -- Interesting. You speak from a sealed command core while your biological crew remains quarantined outside. Perhaps Vessel 07 is closer to Consensus logic than calculated."
+          }
+        ]
+      }
+    }
   }
 }
