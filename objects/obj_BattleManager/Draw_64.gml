@@ -1530,7 +1530,7 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         draw_text_transformed(_aar_lx, _mw_y + 170, _salv_hdr, _salv_hdr_sc, _salv_hdr_sc, 0);
         draw_set_color(make_color_rgb(200, 230, 255));
         draw_text(_mw_x + 48, _mw_y + 195, "-> " + string(_is_prologue_aar ? 4 : _era_pay_al) + "x Vanguard Composite Plating");
-        draw_text(_mw_x + 48, _mw_y + 220, "-> " + string(_is_prologue_aar ? 25 : _era_pay_tung) + "x Raw Tungsten Ore");
+        draw_text(_mw_x + 48, _mw_y + 220, "-> " + string(_is_prologue_aar ? 2 : _era_pay_tung) + "x Raw Tungsten Ore");
         if (_has_pows) {
             draw_set_color(make_color_rgb(120, 240, 255));
             var _pow_str = "-> " + string(array_length(captured_pows)) + "x Captured Enemy Pilots (Transferred to Flagship Brig)";
@@ -1572,17 +1572,39 @@ if (state == COMBAT_STATE.VICTORY_AAR || state == COMBAT_STATE.DEFEAT_AAR) {
         aar_rewards_applied = true;
         if (instance_exists(obj_GameManager)) {
             if (_is_prologue_aar) {
+                var _prol_ctx = (variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context)) ? obj_GameManager.active_combat_context : undefined;
                 obj_GameManager.has_completed_prologue = true;
                 obj_GameManager.has_completed_intro = true;
                 obj_GameManager.prologue_active = false;
+                obj_GameManager.boarding_defense_pending = false;
                 if (_is_win) {
                     obj_GameManager.total_sorties_won += 1;
                     obj_GameManager.add_funds(200000);
                     obj_GameManager.add_alloy("alloy_vanguard_comp", 4);
-                    obj_GameManager.add_raw_material("mat_tungsten", 25);
+                    obj_GameManager.add_raw_material("mat_tungsten", 2);
                 } else {
                     obj_GameManager.add_funds(50000);
                 }
+                if (array_length(obj_GameManager.inventory.deployable_mechs) >= 1 && obj_GameManager.tutorial_step >= 3) {
+                    obj_GameManager.tutorial_step = max(4, obj_GameManager.tutorial_step);
+                } else {
+                    obj_GameManager.tutorial_step = max(1, obj_GameManager.tutorial_step);
+                }
+                obj_GameManager.last_battle_report = {
+                    is_win: _is_win,
+                    is_prologue: true,
+                    is_boarding_defense: is_struct(_prol_ctx) ? (variable_struct_get(_prol_ctx, "is_boarding_defense") ?? true) : true,
+                    sector_id: is_struct(_prol_ctx) ? (variable_struct_get(_prol_ctx, "sector_id") ?? "space_kepler_haven") : "space_kepler_haven",
+                    sector_name: is_struct(_prol_ctx) ? (variable_struct_get(_prol_ctx, "sector_name") ?? "USN-X HEPHAESTUS // OUTER DOCKYARD APRON") : "USN-X HEPHAESTUS // OUTER DOCKYARD APRON",
+                    controlling_faction: is_struct(_prol_ctx) ? (variable_struct_get(_prol_ctx, "controlling_faction") ?? "faction_c") : "faction_c",
+                    credits_gained: _is_win ? 200000 : 50000,
+                    alloy_gained: _is_win ? 4 : 0,
+                    tungsten_gained: _is_win ? 2 : 0,
+                    xp_gained: _is_win ? 40 : 15,
+                    enemy_kills: 0,
+                    mvp_callsign: "COMMANDER",
+                    mvp_kills: 0
+                };
                 obj_GameManager.active_combat_context = undefined;
             } else {
                 var _contract_bonus_cr = 0;

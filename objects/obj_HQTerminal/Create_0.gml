@@ -1259,6 +1259,7 @@ crucible_execute_synthesis = function() {
         crucible_batch.mat_tritium == 1 && crucible_batch.mat_syn_flux == 1 &&
         crucible_temp_c >= 3800.0 && crucible_temp_c <= 3950.0 &&
         crucible_pressure_psi >= 4200.0 && crucible_pressure_psi <= 4450.0 && _q_grd == "X") {
+        var _is_precharged_pour = (variable_instance_exists(id, "starter_precharged_forge") && starter_precharged_forge);
         crucible_clear_batch();
         starter_precharged_forge = false;
         starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
@@ -1268,20 +1269,27 @@ crucible_execute_synthesis = function() {
         crucible_recompute_volatility_cause();
         crucible_reset_batch_purity();
         chamber_glow_alpha = 0.0;
-        var _was_new_x = !variable_struct_exists(discovered_master_alloys, "alloy_hephaestus_apex");
-        variable_struct_set(discovered_master_alloys, "alloy_hephaestus_apex", true);
+        var _was_new_x = false;
+        var _x_yield = 1;
+        if (!_is_precharged_pour) {
+            _was_new_x = !variable_struct_exists(discovered_master_alloys, "alloy_hephaestus_apex");
+            variable_struct_set(discovered_master_alloys, "alloy_hephaestus_apex", true);
+            _x_yield = max(3, _q_yield);
+        }
         quench_fx_timer = 40;
         quench_fx_mode = crucible_process_method;
         quench_flash_grade = "X";
         quench_flash_col = make_color_rgb(255, 222, 115);
-        var _x_yield = max(3, _q_yield);
         obj_GameManager.add_alloy("alloy_hephaestus_apex", _x_yield);
-        crucible_record_result(true, "alloy_hephaestus_apex", "Hephaestus Genesis-X", _x_yield, "X", "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!");
+        var _x_verdict = _is_precharged_pour
+            ? "50-Year Apex X-Tier (1.50x): Exact 1-of-1 Flagship Ingot (Codex formula remains locked until rediscovered!)"
+            : "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!";
+        crucible_record_result(true, "alloy_hephaestus_apex", "Hephaestus Genesis-X", _x_yield, "X", _x_verdict);
         var _x_spec_card = {
             alloy_id: "alloy_hephaestus_apex", name: "Hephaestus Genesis-X", grade: "X", qty: _x_yield,
             armor_hp: 1650, thermal_rate: 68, density_g_cm3: 5.4, superconductivity: 1.65,
             radar_absorb_pct: 0.35,
-            primary_trait: "APEX_GENESIS", field_verdict: "50-Year Apex X-Tier (1.50x): +50% Armor, +25% DMG, +1 AP & +1 Move!",
+            primary_trait: "APEX_GENESIS", field_verdict: _x_verdict,
             color: make_color_rgb(255, 222, 115), is_new: _was_new_x, is_custom: false, patented: false
         };
         if (crucible_repeat_queue > 0 || is_struct(pending_alloy_spec_modal)) {
@@ -1615,12 +1623,11 @@ crucible_start_quench_cook = function() {
         show_toast("LOAD MATERIALS INTO HOPPER FIRST!", c_orange);
         return;
     }
-    // Starter Mech Onboarding: 50-year pre-charged X-TIER batch immediately completes on Forge click!
+    // Starter Mech Onboarding: 50-year pre-charged X-TIER batch immediately completes on Forge click (exact 1 ingot, 0 leftover)!
     if (variable_instance_exists(id, "starter_precharged_forge") && starter_precharged_forge) {
-        starter_precharged_forge = false;
         quench_active = false;
         quench_last_grade = "X";
-        quench_bonus_yield = 2;
+        quench_bonus_yield = 0;
         crucible_execute_synthesis();
         return;
     }
@@ -2530,6 +2537,33 @@ start_military_trial_showcase = function(_fac_id, _sm) {
             _riv_spr  = spr_ms_aether_idle;
             _riv_trash = "\"Aether Orbital Dynamics owns zero-G mobility. Watch our thruster arrays humiliate you!\"";
             _rs_arm = (_cur_era >= 2) ? 70 : 64; _rs_spd = (_cur_era >= 2) ? 88 : 84; _rs_dur = (_cur_era >= 2) ? 82 : 76; _rs_cmb = (_cur_era >= 2) ? 80 : 74;
+        }
+    } else if (_fac_id == "faction_c") {
+        _w_arm = 0.25; _w_spd = 0.25; _w_dur = 0.15; _w_cmb = 0.35;
+        _doc_tag = "SYNDICATE DOCTRINE: FIREPOWER (35%) + ARMOR (25%)";
+        _riv_corp = "Rust Belt Cartel Works";
+        if (!_ms_race_live) {
+            _riv_name = "SCRAP STRIKE BOMBER"; _riv_spr = spr_veh_syndicate_bomber_idle;
+            _riv_trash = "\"Our strike bombers burn mercenaries out of orbit for half the price!\"";
+            _rs_arm = 59; _rs_spd = 58; _rs_dur = 62; _rs_cmb = 66;
+        } else {
+            _riv_name = (_cur_era >= 2) ? "RS-G04 GORGON BREACHER" : "SCR-12 HYENA MS";
+            _riv_spr  = (_cur_era >= 2) ? spr_ms_gorgon_idle : spr_ms_hyena_idle;
+            _riv_trash = "\"Syndicate frames hit hard and bleed cheap. Beat this!\"";
+            _rs_arm = (_cur_era >= 2) ? 80 : 72; _rs_spd = (_cur_era >= 2) ? 74 : 66; _rs_dur = (_cur_era >= 2) ? 76 : 68; _rs_cmb = (_cur_era >= 2) ? 84 : 76;
+        }
+    } else if (_fac_id == "faction_e") {
+        _w_arm = 0.10; _w_spd = 0.40; _w_dur = 0.30; _w_cmb = 0.20;
+        _doc_tag = "SIDEREAL DOCTRINE: INTERCEPT SPEED (40%) + ENDURANCE (30%)";
+        _riv_corp = "Sidereal Aerospace Consortium";
+        if (!_ms_race_live) {
+            _riv_name = "SIDEREAL INTERCEPTOR WING"; _riv_spr = spr_veh_colony_dart_idle;
+            _riv_trash = "\"Mach-12 orbital interceptors leave heavy bipedal armor in the dust!\"";
+            _rs_arm = 56; _rs_spd = 82; _rs_dur = 68; _rs_cmb = 70;
+        } else {
+            _riv_name = "AST-01 CHARIOT MS"; _riv_spr = spr_ms_aether_idle;
+            _riv_trash = "\"Sidereal sovereign doctrine demands precision zero-G superiority!\"";
+            _rs_arm = 74; _rs_spd = 88; _rs_dur = 80; _rs_cmb = 82;
         }
     } else if (_fac_id == "faction_d") {
         _w_arm = 0.16; _w_spd = 0.24; _w_dur = 0.22; _w_cmb = 0.38;

@@ -10681,18 +10681,21 @@ step_battle_cinematic_tick = function() {
                         }
 
                         if (_def.team == "HOSTILE" && instance_exists(obj_GameManager)) {
-                            var _scarcity_pk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
-                            var _liq_pk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
-                            var _salv_tung = (_scarcity_pk ? 4 : 3) * _liq_pk;
-                            var _salv_sil  = (_scarcity_pk ? 2 : 1) * _liq_pk;
-                            obj_GameManager.add_raw_material("mat_tungsten", _salv_tung);
-                            obj_GameManager.add_raw_material("mat_silica_carb", _salv_sil);
-                            if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {
-                                var _def_chassis = variable_struct_exists(_def, "chassis_id") ? _def.chassis_id : (variable_struct_exists(_def, "mech_type") ? _def.mech_type : "ironclad");
-                                var _salv = obj_GameManager.record_chassis_salvage(_def_chassis, _def.callsign);
-                                add_log("[SALVAGE] +" + string(_salv_tung) + " Tungsten, +" + string(_salv_sil) + " Silica | " + string_upper(_def_chassis) + " Wreck Core (" + string(_salv.count) + "/3)");
-                                if (_salv.newly_unlocked) {
-                                    add_log("[FOUNDRY UNLOCK] " + string_upper(_def_chassis) + " chassis reverse-engineered for Foundry fabrication!");
+                            var _is_prol_salv = (variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && ((variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") ?? false) || (variable_struct_get(obj_GameManager.active_combat_context, "is_boarding_defense") ?? false)));
+                            if (!_is_prol_salv) {
+                                var _scarcity_pk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
+                                var _liq_pk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
+                                var _salv_tung = (_scarcity_pk ? 4 : 3) * _liq_pk;
+                                var _salv_sil  = (_scarcity_pk ? 2 : 1) * _liq_pk;
+                                obj_GameManager.add_raw_material("mat_tungsten", _salv_tung);
+                                obj_GameManager.add_raw_material("mat_silica_carb", _salv_sil);
+                                if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {
+                                    var _def_chassis = variable_struct_exists(_def, "chassis_id") ? _def.chassis_id : (variable_struct_exists(_def, "mech_type") ? _def.mech_type : "ironclad");
+                                    var _salv = obj_GameManager.record_chassis_salvage(_def_chassis, _def.callsign);
+                                    add_log("[SALVAGE] +" + string(_salv_tung) + " Tungsten, +" + string(_salv_sil) + " Silica | " + string_upper(_def_chassis) + " Wreck Core (" + string(_salv.count) + "/3)");
+                                    if (_salv.newly_unlocked) {
+                                        add_log("[FOUNDRY UNLOCK] " + string_upper(_def_chassis) + " chassis reverse-engineered for Foundry fabrication!");
+                                    }
                                 }
                             }
                         }
@@ -11069,18 +11072,21 @@ skip_battle_cinematic = function() {
                         obj_BlueprintManager.record_suit_casualty(_vic_c, _atk_c);
                     }
                     if (_def.team == "HOSTILE" && instance_exists(obj_GameManager)) {
-                        var _scarcity_sk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
-                        var _liq_sk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
-                        var _salv_sk_t = (_scarcity_sk ? 4 : 3) * _liq_sk;
-                        var _salv_sk_s = (_scarcity_sk ? 2 : 1) * _liq_sk;
-                        obj_GameManager.add_raw_material("mat_tungsten", _salv_sk_t);
-                        obj_GameManager.add_raw_material("mat_silica_carb", _salv_sk_s);
-                        if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {
-                            var _def_chassis_2 = variable_struct_exists(_def, "chassis_id") ? _def.chassis_id : (variable_struct_exists(_def, "mech_type") ? _def.mech_type : "ironclad");
-                            var _salv_2 = obj_GameManager.record_chassis_salvage(_def_chassis_2, _def.callsign);
-                            add_log("[SALVAGE] +" + string(_salv_sk_t) + " Tungsten, +" + string(_salv_sk_s) + " Silica | " + string_upper(_def_chassis_2) + " Wreck Core (" + string(_salv_2.count) + "/3)");
-                            if (_salv_2.newly_unlocked) {
-                                add_log("[FOUNDRY UNLOCK] " + string_upper(_def_chassis_2) + " chassis reverse-engineered for Foundry fabrication!");
+                        var _is_prol_salv_sk = (variable_instance_exists(obj_GameManager, "active_combat_context") && is_struct(obj_GameManager.active_combat_context) && ((variable_struct_get(obj_GameManager.active_combat_context, "is_prologue") ?? false) || (variable_struct_get(obj_GameManager.active_combat_context, "is_boarding_defense") ?? false)));
+                        if (!_is_prol_salv_sk) {
+                            var _scarcity_sk = (variable_instance_exists(obj_GameManager, "active_mutators") && is_array(obj_GameManager.active_mutators) && array_get_index(obj_GameManager.active_mutators, "SCARCITY_PROTOCOL") != -1);
+                            var _liq_sk = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "salvage_double_active") && obj_FactionManager.salvage_double_active) ? 2 : 1;
+                            var _salv_sk_t = (_scarcity_sk ? 4 : 3) * _liq_sk;
+                            var _salv_sk_s = (_scarcity_sk ? 2 : 1) * _liq_sk;
+                            obj_GameManager.add_raw_material("mat_tungsten", _salv_sk_t);
+                            obj_GameManager.add_raw_material("mat_silica_carb", _salv_sk_s);
+                            if (variable_instance_exists(obj_GameManager, "record_chassis_salvage")) {
+                                var _def_chassis_2 = variable_struct_exists(_def, "chassis_id") ? _def.chassis_id : (variable_struct_exists(_def, "mech_type") ? _def.mech_type : "ironclad");
+                                var _salv_2 = obj_GameManager.record_chassis_salvage(_def_chassis_2, _def.callsign);
+                                add_log("[SALVAGE] +" + string(_salv_sk_t) + " Tungsten, +" + string(_salv_sk_s) + " Silica | " + string_upper(_def_chassis_2) + " Wreck Core (" + string(_salv_2.count) + "/3)");
+                                if (_salv_2.newly_unlocked) {
+                                    add_log("[FOUNDRY UNLOCK] " + string_upper(_def_chassis_2) + " chassis reverse-engineered for Foundry fabrication!");
+                                }
                             }
                         }
                     }

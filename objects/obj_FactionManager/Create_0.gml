@@ -2725,17 +2725,18 @@ era0_conventional_incumbents = {
         is_conventional: true
     },
     faction_c: {
-        id: "veh_syndicate_technical",
-        name: "SCRAP-RIG TECHNICAL BATTERY",
+        id: "veh_syndicate_bomber",
+        escort_id: "veh_syndicate_technical",
+        name: "SCRAP STRIKE BOMBER",
         faction_name: "Rogue Mercenary Syndicates",
-        role: "Armored Technical & Artillery Convoy",
+        role: "Jury-Rigged Strike Bomber & Technical Convoy",
         armor: 590,
         power: 7,
         speed: 58,
         mass: 52,
         combat_rating: 310,
         weights: [0.25, 0.15, 0.25, 0.35],
-        doctrine_focus: "Jury-Rigged Armored Convoy",
+        doctrine_focus: "Jury-Rigged Armored Strike Wing",
         evaluator: "Kruger 'Iron-Eye' (Black Market Boss)",
         is_conventional: true
     },
@@ -2755,17 +2756,17 @@ era0_conventional_incumbents = {
         is_conventional: true
     },
     faction_e: {
-        id: "veh_colony_gunship",
-        name: "V-88 VALKYRIE GUNSHIP",
+        id: "veh_colony_dart",
+        name: "SIDEREAL INTERCEPTOR WING",
         faction_name: "The Sidereal Sovereign League",
-        role: "Orbital Aerospace Escort Gunship",
+        role: "Orbital Aerospace Escort Interceptor",
         armor: 560,
         power: 12,
         speed: 82,
         mass: 44,
         combat_rating: 360,
         weights: [0.10, 0.30, 0.40, 0.20],
-        doctrine_focus: "Zero-G Gunship Intercept",
+        doctrine_focus: "Zero-G Interceptor Squadron",
         evaluator: "Envoy Lyra Solis (Sidereal Telemetry Bureau)",
         is_conventional: true
     },
@@ -2788,9 +2789,20 @@ era0_conventional_incumbents = {
 
 get_incumbent_specs = function(_faction_id) {
     var _cur_era = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "timeline_era")) ? obj_GameManager.timeline_era : 0;
+    var _fac_re_prog = 0;
+    var _fac_ms_breakout = (_cur_era >= 2);
+    if (instance_exists(obj_GameManager)) {
+        var _re_map = { faction_a: "corp_vhi", faction_b: "corp_aod", faction_c: "corp_rust", faction_d: "corp_hats" };
+        var _re_cid = variable_struct_get(_re_map, _faction_id) ?? "";
+        if (_re_cid != "" && variable_instance_exists(obj_GameManager, "reverse_engineering_progress") && variable_struct_exists(obj_GameManager.reverse_engineering_progress, _re_cid)) {
+            _fac_re_prog = variable_struct_get(obj_GameManager.reverse_engineering_progress, _re_cid);
+        }
+        if (_fac_re_prog >= 100.0) _fac_ms_breakout = true;
+    }
+    var _fac_adopted = (variable_struct_exists(mass_production_contracts, _faction_id) && (variable_struct_get(variable_struct_get(mass_production_contracts, _faction_id), "replaced") == true));
 
-    // Fix 4: Strictly return Era-0 conventional vehicles until timeline_era >= 1
-    if (_cur_era < 1) {
+    // Fix 4 & A-222: Strictly return Era-0 conventional vehicles until Era >= 2, RE >= 100%, or faction adopted a player suit (always conventional when _cur_era < 1)
+    if (_cur_era < 1 || (!_fac_ms_breakout && !_fac_adopted)) {
         return variable_struct_exists(era0_conventional_incumbents, _faction_id)
             ? variable_struct_get(era0_conventional_incumbents, _faction_id)
             : era0_conventional_incumbents.faction_a;
@@ -3098,7 +3110,7 @@ check_suit_trial_gate = function(_faction_id, _mech, _trial_result = undefined) 
     if (_bp_id == "" && is_struct(_trial_result)) _bp_id = string(variable_struct_get(_trial_result, "source_blueprint_id") ?? "");
     var _bp_match_ok = (_bp_id != "" && _bp_id != "bp_player_custom");
 
-    var _is_starter = (is_struct(_mech) && (variable_struct_get(_mech, "is_starter_frame") ?? false)) || (_mech_id == "ms_salvager_starter_01");
+    var _is_starter = (is_struct(_mech) && ((variable_struct_get(_mech, "is_starter_frame") ?? false) || (variable_struct_get(_mech, "is_commander_flagship") ?? false))) || (_mech_id == "ms_salvager_starter_01");
     var _ex_fid = is_struct(_mech) ? string(variable_struct_get(_mech, "exclusive_faction_id") ?? "") : "";
     var _ex_turns = is_struct(_mech) ? (variable_struct_get(_mech, "exclusivity_turns_left") ?? 0) : 0;
     if (!(_ex_turns > 0 && _ex_fid != "" && _ex_fid != _faction_id)) {
@@ -3115,7 +3127,7 @@ check_suit_trial_gate = function(_faction_id, _mech, _trial_result = undefined) 
                 var _did = string(variable_struct_get(_dm, "id") ?? "");
                 var _dbp = string(variable_struct_get(_dm, "blueprint_id") ?? "");
                 if ((_mech_id != "" && _did == _mech_id) || (_bp_match_ok && _dbp == _bp_id)) {
-                    if ((variable_struct_get(_dm, "is_starter_frame") ?? false) || _did == "ms_salvager_starter_01") {
+                    if ((variable_struct_get(_dm, "is_starter_frame") ?? false) || (variable_struct_get(_dm, "is_commander_flagship") ?? false) || _did == "ms_salvager_starter_01") {
                         _is_starter = true;
                     }
                     var _d_fid = string(variable_struct_get(_dm, "exclusive_faction_id") ?? "");
@@ -3134,6 +3146,9 @@ check_suit_trial_gate = function(_faction_id, _mech, _trial_result = undefined) 
                 var _cid = string(variable_struct_get(_cb, "id") ?? "");
                 var _csm = string(variable_struct_get(_cb, "source_mech_id") ?? "");
                 if ((_bp_match_ok && _cid == _bp_id) || (_mech_id != "" && _csm == _mech_id)) {
+                    if ((variable_struct_get(_cb, "is_starter_frame") ?? false) || (variable_struct_get(_cb, "is_commander_flagship") ?? false)) {
+                        _is_starter = true;
+                    }
                     var _c_fid = string(variable_struct_get(_cb, "exclusive_faction_id") ?? "");
                     var _c_turns = variable_struct_get(_cb, "exclusivity_turns_left") ?? 0;
                     if (_c_turns > 0 && _c_fid != "" && _c_fid != _faction_id) {

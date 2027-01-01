@@ -7658,25 +7658,37 @@ else if (active_tab == 1) {
                     var _bt3_sc = min(0.72, (_vp_w - 220) / max(1, string_width(_bt3)));
                     draw_text_transformed(_vp_x + 8, _by + 32, _bt3, _bt3_sc, _bt3_sc, 0);
 
+                    var _cb_unique = _gm.is_unique_flagship_blueprint(_cb);
                     var _out_x = _vp_x + _vp_w - 208;
-                    var _out_h = (!weld_active && _mx >= _out_x && _mx <= _out_x + 86 && _my >= _by + 9 && _my <= _by + 39);
-                    if (_out_h && _click) {
-                        subcontract_modal_bp_id = bi;
-                        scr_audio_play_ui("click");
-                    }
-                    scr_draw_snes_button(_out_x, _by + 9, 86, 30, "OUTSOURCE", _out_h, false, make_color_rgb(255, 190, 75));
+                    if (_cb_unique) {
+                        var _uq_w = 198;
+                        var _uq_h = (!weld_active && _mx >= _out_x && _mx <= _out_x + _uq_w && _my >= _by + 9 && _my <= _by + 39);
+                        if (_uq_h && _click) {
+                            show_toast("1-of-1 Commander Flagship cannot be cloned or outsourced!", c_orange);
+                            scr_audio_play_ui("cancel");
+                        }
+                        scr_draw_snes_button(_out_x, _by + 9, _uq_w, 30, "[UNIQUE 1-OF-1 FLAGSHIP]", _uq_h, false, make_color_rgb(255, 200, 80));
+                    } else {
+                        var _out_h = (!weld_active && _mx >= _out_x && _mx <= _out_x + 86 && _my >= _by + 9 && _my <= _by + 39);
+                        if (_out_h && _click) {
+                            subcontract_modal_bp_id = bi;
+                            scr_audio_play_ui("click");
+                        }
+                        scr_draw_snes_button(_out_x, _by + 9, 86, 30, "OUTSOURCE", _out_h, false, make_color_rgb(255, 190, 75));
 
-                    var _mp_x = _vp_x + _vp_w - 116;
-                    var _mp_can = (_gm.funds >= _cb.cost_cr && _gm.get_alloy(_cb.alloy_id) >= _cb.alloy_req);
-                    var _mp_h = (!weld_active && _mx >= _mp_x && _mx <= _mp_x + 108 && _my >= _by + 9 && _my <= _by + 39);
-                    if (_mp_h && _click) {
-                        if (_gm.mass_produce_certified_blueprint(bi)) scr_audio_play_ui("confirm");
-                        else scr_audio_play_ui("cancel");
+                        var _mp_x = _vp_x + _vp_w - 116;
+                        var _mp_can = (_gm.funds >= _cb.cost_cr && _gm.get_alloy(_cb.alloy_id) >= _cb.alloy_req);
+                        var _mp_h = (!weld_active && _mx >= _mp_x && _mx <= _mp_x + 108 && _my >= _by + 9 && _my <= _by + 39);
+                        if (_mp_h && _click) {
+                            if (_gm.mass_produce_certified_blueprint(bi)) scr_audio_play_ui("confirm");
+                            else scr_audio_play_ui("cancel");
+                        }
+                        var _mp_lbl = (_cb.grade == "S") ? "MASS PROD [A]" : ("BUILD [" + _cb.grade + "]");
+                        scr_draw_snes_button(_mp_x, _by + 9, 108, 30, _mp_lbl, _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
                     }
-                    var _mp_lbl = (_cb.grade == "S") ? "MASS PROD [A]" : ("BUILD [" + _cb.grade + "]");
-                    scr_draw_snes_button(_mp_x, _by + 9, 108, 30, _mp_lbl, _mp_h, false, _mp_can ? make_color_rgb(80, 240, 145) : make_color_rgb(150, 75, 75));
 
-                    if (_card_hov && !_out_h && !_mp_h && _click) {
+                    var _btn_blk_card = _cb_unique ? (_mx >= _out_x && _mx <= _out_x + 198 && _my >= _by + 9 && _my <= _by + 39) : (_mx >= _out_x && _mx <= _vp_x + _vp_w - 8 && _my >= _by + 9 && _my <= _by + 39);
+                    if (_card_hov && !_btn_blk_card && _click) {
                         selected_certified_bp_idx = _bp_sel ? -1 : bi;
                         scr_audio_play_ui("select");
                     }
@@ -9068,8 +9080,9 @@ else if (active_tab == 2) {
                     draw_text_transformed(_card_x + 8, _card_y + 66, _r1t, min(0.76, _fc_max_w / max(1, string_width(_r1t))), min(0.76, _fc_max_w / max(1, string_width(_r1t))), 0);
                     draw_text_transformed(_card_x + 8, _card_y + 84, _r2t, min(0.76, _fc_max_w / max(1, string_width(_r2t))), min(0.76, _fc_max_w / max(1, string_width(_r2t))), 0);
                 } else {
+                    var _card_inc = _fm.get_incumbent_specs(_fid);
                     draw_set_color(make_color_rgb(240, 160, 50));
-                    var _inc_t = "Inc: " + _mp.baseline_suit_name;
+                    var _inc_t = "Inc: " + string(_card_inc.name ?? _mp.baseline_suit_name);
                     var _inc_sc = min(0.78, _fc_max_w / max(1, string_width(_inc_t)));
                     draw_text_transformed(_card_x + 8, _card_y + 46, _inc_t, _inc_sc, _inc_sc, 0);
                     draw_set_color(make_color_rgb(80, 220, 255));
@@ -9114,6 +9127,7 @@ else if (active_tab == 2) {
                 for (var cbi = 0; cbi < array_length(_gm.certified_blueprints); cbi++) {
                     var _cb = _gm.certified_blueprints[cbi];
                     if (!is_struct(_cb)) continue;
+                    if (_gm.is_unique_flagship_blueprint(_cb)) continue;
                     var _cb_g = string_upper(string(variable_struct_get(_cb, "locked_grade") ?? (variable_struct_get(_cb, "grade") ?? "B")));
                     var _cb_alloy = variable_struct_get(_cb, "alloy_id") ?? "alloy_vanguard_comp";
                     var _cb_acc_raw = variable_struct_get(_cb, "alloy_accent_idx");
@@ -9162,6 +9176,9 @@ else if (active_tab == 2) {
             }
             for (var dmi = 0; dmi < array_length(_gm.inventory.deployable_mechs); dmi++) {
                 array_push(_mechs, _gm.inventory.deployable_mechs[dmi]);
+            }
+            if (array_length(_mechs) > 0) {
+                trial_selected_mech_idx = clamp(trial_selected_mech_idx, 0, array_length(_mechs) - 1);
             }
 
             if (array_length(_mechs) == 0) {
@@ -9226,6 +9243,9 @@ else if (active_tab == 2) {
             var _cur_mp = variable_struct_get(_mpc, trial_selected_faction);
             var _is_adopted = (_cur_era_tr >= 1 && !is_undefined(_cur_mp) && _cur_mp.replaced);
             var _inc = _fm.get_incumbent_specs(trial_selected_faction);
+            var _inc_is_conv = (is_struct(_inc) && (variable_struct_get(_inc, "is_conventional") ?? false));
+            var _rival_ms_unlocked = (!_inc_is_conv && _cur_era_tr >= 1);
+            if (!_rival_ms_unlocked) trial_view_candidates_mode = false;
             var _cur_cand = (trial_selected_mech_idx >= 0 && trial_selected_mech_idx < array_length(_mechs)) ? _mechs[trial_selected_mech_idx] : undefined;
             var _cand_is_starter = (is_struct(_cur_cand) && variable_struct_get(_cur_cand, "is_starter_frame") == true);
             var _cand_ex_t = is_struct(_cur_cand) ? (variable_struct_get(_cur_cand, "exclusivity_turns_left") ?? 0) : 0;
@@ -9251,11 +9271,15 @@ else if (active_tab == 2) {
             var _cand_btn_w = 210;
             var _cand_btn_x = _col2_x + _col2_w - _cand_btn_w - 14;
             var _cand_btn_y = _arena_y + 8;
-            var _cand_btn_hov = (_mx >= _cand_btn_x && _mx <= _cand_btn_x + _cand_btn_w && _my >= _cand_btn_y && _my <= _cand_btn_y + 28);
-            if (_cand_btn_hov && _click) {
-                trial_view_candidates_mode = !trial_view_candidates_mode;
+            if (_rival_ms_unlocked) {
+                var _cand_btn_hov = (_mx >= _cand_btn_x && _mx <= _cand_btn_x + _cand_btn_w && _my >= _cand_btn_y && _my <= _cand_btn_y + 28);
+                if (_cand_btn_hov && _click) {
+                    trial_view_candidates_mode = !trial_view_candidates_mode;
+                }
+                scr_draw_snes_button(_cand_btn_x, _cand_btn_y, _cand_btn_w, 28, trial_view_candidates_mode ? "[<< FLY-OFF ARENA]" : "[INSPECT 4 MP CANDIDATES >>]", _cand_btn_hov, trial_view_candidates_mode, make_color_rgb(255, 215, 80));
+            } else {
+                _cand_btn_x = _col2_x + _col2_w - 14;
             }
-            scr_draw_snes_button(_cand_btn_x, _cand_btn_y, _cand_btn_w, 28, trial_view_candidates_mode ? "[<< FLY-OFF ARENA]" : ((_cur_era_tr < 1) ? "[ERA-0 INCUMBENT]" : "[INSPECT 4 MP CANDIDATES >>]"), _cand_btn_hov, trial_view_candidates_mode, make_color_rgb(255, 215, 80));
 
             if (_is_adopted && !trial_view_candidates_mode) {
                 var _tgl_w = 170;
@@ -9517,7 +9541,7 @@ else if (active_tab == 2) {
                     var _cand_hdr_t = "CANDIDATE: " + (is_struct(_cur_cand) ? _cur_cand.name : "None");
                     var _ch_sc = min(0.82, 232 / max(1, string_width(_cand_hdr_t)));
                     draw_text_transformed(_col2_x + 240, _cmp_y + 6, _cand_hdr_t, _ch_sc, _ch_sc, 0);
-                    var _cand_tag = (!is_undefined(_cur_mp) && variable_struct_exists(_cur_mp, "candidate_index")) ? (" [" + string(_cur_mp.candidate_index + 1) + "/4]") : "";
+                    var _cand_tag = (_rival_ms_unlocked && !is_undefined(_cur_mp) && variable_struct_exists(_cur_mp, "candidate_index")) ? (" [" + string(_cur_mp.candidate_index + 1) + "/4]") : "";
                     var _inc_hdr_t = "INCUMBENT: " + string(_inc.name ?? "Incumbent") + string(_cand_tag);
                     var _ih_sc = min(0.82, (_col2_w - 504) / max(1, string_width(_inc_hdr_t)));
                     draw_text_transformed(_col2_x + 486, _cmp_y + 6, _inc_hdr_t, _ih_sc, _ih_sc, 0);

@@ -6585,12 +6585,35 @@ get_builder_melee_weapons = function() {
     return scr_sort_weapon_structs_by_cost(_list);
 };
 
+is_unique_flagship_blueprint = function(_bp) {
+    if (!is_struct(_bp)) return false;
+    if ((variable_struct_get(_bp, "is_commander_flagship") == true) || (variable_struct_get(_bp, "is_starter_frame") == true)) {
+        return true;
+    }
+    var _sm_id = string(variable_struct_get(_bp, "source_mech_id") ?? "");
+    var _bp_id = string(variable_struct_get(_bp, "id") ?? "");
+    if (variable_struct_exists(inventory, "deployable_mechs") && is_array(inventory.deployable_mechs)) {
+        for (var _ui = 0; _ui < array_length(inventory.deployable_mechs); _ui++) {
+            var _dm = inventory.deployable_mechs[_ui];
+            if (!is_struct(_dm)) continue;
+            var _did = string(variable_struct_get(_dm, "id") ?? "");
+            var _dbp = string(variable_struct_get(_dm, "blueprint_id") ?? "");
+            if ((_sm_id != "" && _did == _sm_id) || (_bp_id != "" && _dbp == _bp_id)) {
+                if ((variable_struct_get(_dm, "is_commander_flagship") == true) || (variable_struct_get(_dm, "is_starter_frame") == true) || _did == "ms_salvager_starter_01") {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+};
+
 commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses) {
     if (!is_struct(_spec)) return false;
     var _sc_uni = max(get_scarcity_surcharge_mult("Tungsten"), get_scarcity_surcharge_mult("Flux"));
-    var _cost_cr = round((variable_struct_get(_spec, "cost_cr") ?? 65000) * _sc_uni);
+    var _cost_cr = round(max(1, variable_struct_get(_spec, "cost_cr") ?? 65000) * _sc_uni);
     var _alloy_id = variable_struct_get(_spec, "alloy_id") ?? "alloy_vanguard_comp";
-    var _alloy_req = variable_struct_get(_spec, "alloy_req") ?? 3;
+    var _alloy_req = max(1, variable_struct_get(_spec, "alloy_req") ?? 3);
 
     if (funds < _cost_cr) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_cost_cr) + " Cr TO BUILD PROTOTYPE!", c_red);
@@ -6709,6 +6732,8 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
         grade: _grade,
         is_masterwork: _is_masterwork,
         is_apex_x: _is_x_alloy,
+        is_starter_frame: _is_first_flagship,
+        is_commander_flagship: _is_first_flagship,
         exclusive_faction_id: "",
         exclusivity_turns_left: 0,
         cost_cr: _cost_cr,
@@ -6749,20 +6774,25 @@ commission_unified_prototype = function(_spec, _grade, _is_masterwork, _bonuses)
 mass_produce_certified_blueprint = function(_bp_idx) {
     if (_bp_idx < 0 || _bp_idx >= array_length(certified_blueprints)) return false;
     var _bp = certified_blueprints[_bp_idx];
+    if (is_unique_flagship_blueprint(_bp)) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("UNIQUE 1-OF-1 FLAGSHIP: Cannot be cloned or mass-produced!", c_red);
+        return false;
+    }
     var _sc_mp = max(get_scarcity_surcharge_mult("Tungsten"), get_scarcity_surcharge_mult("Flux"));
-    var _eff_mp_cr = round(_bp.cost_cr * _sc_mp);
+    var _eff_mp_cr = round(max(1, variable_struct_get(_bp, "cost_cr") ?? 65000) * _sc_mp);
     if (funds < _eff_mp_cr) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_eff_mp_cr) + " Cr TO MASS-PRODUCE " + _bp.name + "!", c_red);
         return false;
     }
+    var _mp_al_req = max(1, variable_struct_get(_bp, "alloy_req") ?? 3);
     var _bp_al_disp = variable_struct_exists(alloy_catalog, _bp.alloy_id) ? variable_struct_get(alloy_catalog, _bp.alloy_id).name : _bp.alloy_id;
     var _have_al = get_alloy(_bp.alloy_id);
-    if (_have_al < _bp.alloy_req) {
-        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_bp.alloy_req) + "x " + _bp_al_disp + "!", c_red);
+    if (_have_al < _mp_al_req) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("NEED " + string(_mp_al_req) + "x " + _bp_al_disp + "!", c_red);
         return false;
     }
     funds -= _eff_mp_cr;
-    add_alloy(_bp.alloy_id, -_bp.alloy_req);
+    add_alloy(_bp.alloy_id, -_mp_al_req);
 
     var _copy_num = array_length(inventory.deployable_mechs) + 1;
     var _copy_name = _bp.name + " #" + string(_copy_num);
@@ -8700,14 +8730,19 @@ can_subcontract_order = function(_bp_idx, _fid) {
     if (_fid != "faction_c" && _std < 15) return false;
 
     var _bp = certified_blueprints[_bp_idx];
+    if (is_unique_flagship_blueprint(_bp)) return false;
     var _cost_cr = floor((variable_struct_get(_bp, "cost_cr") ?? 65000) * 1.22);
     var _al_id = variable_struct_get(_bp, "alloy_id") ?? "alloy_vanguard_comp";
-    var _al_req = variable_struct_get(_bp, "alloy_req") ?? 3;
+    var _al_req = max(1, variable_struct_get(_bp, "alloy_req") ?? 3);
     return (funds >= _cost_cr && get_alloy(_al_id) >= _al_req);
 };
 
 create_subcontract_order = function(_bp_idx, _fid, _base_days = 4) {
     ensure_wave2_state();
+    if (is_array(certified_blueprints) && _bp_idx >= 0 && _bp_idx < array_length(certified_blueprints) && is_unique_flagship_blueprint(certified_blueprints[_bp_idx])) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("UNIQUE 1-OF-1 FLAGSHIP: Cannot be outsourced!", c_red);
+        return false;
+    }
     if (!can_subcontract_order(_bp_idx, _fid)) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("SUBCONTRACT DENIED: Check Faction Standing (>=15), Embargo, Credits (+22%) & Alloys!", c_red);
         return false;
