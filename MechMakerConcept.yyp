@@ -2883,6 +2883,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk2_interceptor",
+        "path": "sprites/spr_ms_stratos_mk2_interceptor/spr_ms_stratos_mk2_interceptor.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_takahashi_custom_attack_ace",
         "path": "sprites/spr_ms_takahashi_custom_attack_ace/spr_ms_takahashi_custom_attack_ace.yy"
       }
