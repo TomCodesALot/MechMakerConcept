@@ -818,6 +818,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             if (variable_struct_exists(_fs, "pmc_war_contribution")) obj_FactionManager.pmc_war_contribution = _fs.pmc_war_contribution;
             if (variable_struct_exists(_fs, "global_casualties_m")) obj_FactionManager.global_casualties_m = _fs.global_casualties_m;
             if (variable_struct_exists(_fs, "pending_peace_settlement") && is_struct(_fs.pending_peace_settlement)) obj_FactionManager.pending_peace_settlement = _fs.pending_peace_settlement;
+            else obj_FactionManager.pending_peace_settlement = undefined;
             if (variable_struct_exists(_fs, "subcontract_arms_race_heat") && is_struct(_fs.subcontract_arms_race_heat)) obj_FactionManager.subcontract_arms_race_heat = _fs.subcontract_arms_race_heat;
             else obj_FactionManager.subcontract_arms_race_heat = { faction_a: 0, faction_b: 0, faction_c: 0, faction_d: 0, faction_e: 0, faction_f: 0 };
             if (variable_struct_exists(_fs, "counter_hegemony_bloc") && is_struct(_fs.counter_hegemony_bloc)) obj_FactionManager.counter_hegemony_bloc = _fs.counter_hegemony_bloc;
@@ -1025,6 +1026,25 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
             obj_HQTerminal.build_mg_react_charging = false;
             obj_HQTerminal.starter_precharged_forge = false;
             obj_HQTerminal.starter_precharged_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
+            // A-234: Hopper contents never persist across save loads (blocks free-ore purge & early Genesis-X re-cook exploit)
+            if (variable_instance_exists(obj_HQTerminal, "crucible_clear_batch")) {
+                obj_HQTerminal.crucible_clear_batch();
+            } else {
+                obj_HQTerminal.crucible_batch = { mat_tungsten: 0, mat_silica_carb: 0, mat_tritium: 0, mat_syn_flux: 0 };
+            }
+            obj_HQTerminal.crucible_dopant_id = "";
+            obj_HQTerminal.crucible_dopant_label = "";
+            obj_HQTerminal.crucible_temp_c = 25.0;
+            obj_HQTerminal.crucible_pressure_psi = 14.7;
+            if (variable_instance_exists(obj_HQTerminal, "volatility_meter")) obj_HQTerminal.volatility_meter = 0;
+            if (variable_instance_exists(obj_HQTerminal, "chamber_glow_alpha")) obj_HQTerminal.chamber_glow_alpha = 0;
+            // A-214 (3): Close stale HQ overlays so they never float over the loaded save
+            var _ld_overlay_flags = ["war_ledger_open", "field_guide_open", "auction_drawer_open", "debrief_modal_open", "stronghold_defeat_modal_open", "forge_lineage_intro_modal"];
+            for (var _lof = 0; _lof < array_length(_ld_overlay_flags); _lof++) {
+                if (variable_instance_exists(obj_HQTerminal, _ld_overlay_flags[_lof])) variable_instance_set(obj_HQTerminal, _ld_overlay_flags[_lof], false);
+            }
+            if (variable_instance_exists(obj_HQTerminal, "audience_faction_id")) obj_HQTerminal.audience_faction_id = "";
+            if (variable_instance_exists(obj_HQTerminal, "subcontract_modal_bp_id")) obj_HQTerminal.subcontract_modal_bp_id = -1;
             obj_HQTerminal.alloy_spec_modal = undefined;
             obj_HQTerminal.pending_alloy_spec_modal = undefined;
             obj_HQTerminal.alloy_rename_active = false;

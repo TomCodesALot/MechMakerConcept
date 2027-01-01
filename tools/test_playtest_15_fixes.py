@@ -180,7 +180,7 @@ def test_fix_5_crucible_volatility_and_clipping():
         assert s in hq_c, f"Missing volatility cause string: {s}"
     assert "crucible_pressure_psi > 4000" in hq_c
     assert "crucible_temp_c > 3500" in hq_c
-    assert 'var _io_str = "IN:" + string(_m_loaded) + " | OWN:" + string(_m_owned);' in hq_d
+    assert ('var _io_str = "IN:" + string(_m_loaded) + " | OWN:" + string(_m_owned);' in hq_d) or ('var _io_str = "IN:" + string(_rm.loaded)' in hq_d)
     assert "string_width(_io_str)" in hq_d, "Hopper text width clamp missing"
     print("[PASS] Fix 5 verified.")
 

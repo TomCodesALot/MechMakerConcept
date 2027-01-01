@@ -791,7 +791,7 @@ commander_backgrounds = {
         portrait_asset: spr_portrait_commander_male,
         faction_standings: { faction_a: 15, faction_b: -10, faction_c: -5 },
         starting_credits: 100000,
-        starting_materials: { "mat_titanium": 40, "mat_tungsten": 25, "mat_tritium": 10 },
+        starting_materials: { "mat_titanium": 40, "mat_tungsten": 8, "mat_tritium": 10 },
         starting_trait: "Artillery Spotter",
         trait_desc: "+10% Kinetic Cannon DMG, Tactical Orbital Shelling Call-in.",
         starting_mech_id: "bp_ms_ironclad_07",
@@ -808,7 +808,7 @@ commander_backgrounds = {
         portrait_asset: spr_portrait_commander_female,
         faction_standings: { faction_b: 15, faction_a: -15, faction_c: 5 },
         starting_credits: 90000,
-        starting_materials: { "mat_titanium": 30, "mat_tungsten": 15, "mat_tritium": 35 },
+        starting_materials: { "mat_titanium": 30, "mat_tungsten": 6, "mat_tritium": 35 },
         starting_trait: "Vernier Ace",
         trait_desc: "+15% Evasion, +10% Beam Weapon DMG, Overboost agility surge.",
         starting_mech_id: "bp_ms_aerostriker",
@@ -825,7 +825,7 @@ commander_backgrounds = {
         portrait_asset: spr_portrait_null07,
         faction_standings: { faction_d: 10, faction_c: -10, faction_a: 0 },
         starting_credits: 150000,
-        starting_materials: { "mat_titanium": 25, "mat_tungsten": 20, "mat_tritium": 20 },
+        starting_materials: { "mat_titanium": 25, "mat_tungsten": 7, "mat_tritium": 20 },
         starting_trait: "Neural Synchronizer",
         trait_desc: "+15% Critical Hit Chance, ECM Jammer Pulse, +50,000 Bonus Credits.",
         starting_mech_id: "bp_ms_hoversniper",
@@ -842,7 +842,7 @@ commander_backgrounds = {
         portrait_asset: spr_portrait_cruz,
         faction_standings: { faction_c: 15, faction_a: -10, faction_b: 0 },
         starting_credits: 80000,
-        starting_materials: { "mat_titanium": 60, "mat_tungsten": 45, "mat_tritium": 10 },
+        starting_materials: { "mat_titanium": 60, "mat_tungsten": 10, "mat_tritium": 10 },
         starting_trait: "Scrap Harvester",
         trait_desc: "+25% Battlefield Alloy Salvage Yield, +15% Mech Armor Durability.",
         starting_mech_id: "bp_ms_artillery",
@@ -1090,7 +1090,7 @@ apply_salvager_origin = function(_past_idx, _rig_idx, _code_idx, _beacon_idx, _p
     if (_beacon_idx == 2) funds += 15000;
     
     if (variable_instance_exists(id, "inventory") && variable_struct_exists(inventory, "raw_materials")) {
-        inventory.raw_materials.mat_tungsten = (_past_idx == 0 || _beacon_idx == 0) ? 25 : 15;
+        inventory.raw_materials.mat_tungsten = (_past_idx == 0 || _beacon_idx == 0) ? 8 : 6; // A-235: lean start (mine nodes for more)
         inventory.raw_materials.mat_titanium = (_past_idx == 3 || _beacon_idx == 1) ? 30 : 15;
         inventory.raw_materials.mat_syn_flux = (_past_idx == 2) ? 12 : 5;
     }

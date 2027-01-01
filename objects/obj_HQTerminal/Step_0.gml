@@ -562,6 +562,7 @@ var _ult_modal_open = (instance_exists(obj_GameManager) && variable_instance_exi
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active)
+    || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_peace_settlement") && is_struct(obj_FactionManager.pending_peace_settlement))
     || (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal)
     || (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active)
     || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal)
@@ -869,7 +870,9 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || quench_active
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
     || _w2_raid_open
-    || _w2_sdef_open);
+    || _w2_sdef_open
+    || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_peace_settlement") && is_struct(obj_FactionManager.pending_peace_settlement))
+    || (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active));
 if (!_hq_modal_blocked) {
     if (keyboard_check_pressed(ord("1"))) {
         if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_tutorial) obj_GameManager.ensure_empty_hangar_starter();
