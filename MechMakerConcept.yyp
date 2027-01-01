@@ -1833,6 +1833,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_aero",
+        "path": "sprites/spr_ms_colossus_aero/spr_ms_colossus_aero.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_bastion",
         "path": "sprites/spr_ms_colossus_bastion/spr_ms_colossus_bastion.yy"
       }
@@ -1911,6 +1917,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_colossus_mk2_interceptor",
+        "path": "sprites/spr_ms_colossus_mk2_interceptor/spr_ms_colossus_mk2_interceptor.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_colossus_mk2_officer",
         "path": "sprites/spr_ms_colossus_mk2_officer/spr_ms_colossus_mk2_officer.yy"
       }
@@ -1955,6 +1967,12 @@
       "id": {
         "name": "spr_ms_colossus_mk4_hyper_siege",
         "path": "sprites/spr_ms_colossus_mk4_hyper_siege/spr_ms_colossus_mk4_hyper_siege.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_colossus_mk4_phantom_aero",
+        "path": "sprites/spr_ms_colossus_mk4_phantom_aero/spr_ms_colossus_mk4_phantom_aero.yy"
       }
     },
     {
