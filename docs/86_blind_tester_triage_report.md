@@ -17,6 +17,8 @@
   - **Suggested Severity:** `P1` (QA Suite Regression).
 - **`[BLOCKED]` Live Proton `Igor.exe` (`runtime-2026.1.1.30`) & Muted `Runner.exe` Execution (`2026-12-31 17:45 ET` & `17:50 ET`):**
   - **Observed:** Clean-compile (`Igor.exe -- Windows Compile`) and muted `Runner.exe` could not execute in this automated session because Proton writes (`dist.lock` / compatdata) are blocked inside the sandbox (`OSError: [Errno 30] Read-only file system: '.../dist.lock'`) and unsandboxed `BypassSandbox` invocations for Proton `Igor.exe` were denied by the permission gate. As a result, `boot_log.txt` runtime execution & live `Runner.exe` screenshots were not captured in this run; all triage findings below come from static/headless QA suites (`validate_project.py`, `test_main_gameplay_loop.py`, `test_release_readiness.py`, `audit_sprites.py`, `sim_ui_layout_audit.py --strict`, `import_srw_sprint_assets.py --check-yyp`, 4 headless sims, and 7 regression suites) plus direct GML source audit at `master` (`23d371f1`).
+- **Run `2026-12-31 19:50 ET` (`HEAD: 5f3db4a2`) — No New Runtime Crashes Found:**
+  - **Observed:** `validate_project.py` (`0` errors), `test_main_gameplay_loop.py` (`0` issues), `test_release_readiness.py` (`100% PASS`), `audit_sprites.py` (`524/524`, `0` issues), `import_srw_sprint_assets.py --check-yyp` (`524/524`), `sim_ui_layout_audit.py --strict` (`0` findings), `sim_economy_pacing.py`, `sim_difficulty_balance.py`, `sim_competitor_ai.py`, `sim_parts_fabrication.py`, and 11 regression suites all exit `0` (only the already-triaged `A-213` `test_playtest_15_fixes.py:183` Hopper assertion drift fails; live Proton skipped per workbench rule).
 
 ## [EXPLOITS & BREAKABLE FEATURES — FORGE / CRUCIBLE / ECONOMY]
 - **`[P0]` Infinite Credits Printer via Trial Decline / `[ESC]` Telemetry Bonus (`+25,000 Cr` / `+15,000 Cr`, 0 Cooldown):**
@@ -56,6 +58,32 @@
   - **Repro:** Load up to 8 ores + 1 rare dopant into the Crucible hopper (`crucible_batch` / `crucible_dopant_id`), then press `[F9]` (or load any save slot). `scr_load_game()` resets `quench_active`, `starter_precharged_forge`, and `alloy_spec_modal`, but never calls `crucible_clear_batch()` or clears `crucible_dopant_id`, letting `[PURGE HOPPER]` deposit pre-load ores/dopant into the loaded save's warehouse.
   - **Suggested Severity:** `P2` (Save/Load Resource Duplication).
 
+### Run `2026-12-31 19:50 ET` (`HEAD: 5f3db4a2`) — Newly Discovered (Untriaged)
+- **`[P0]` Turn-1 Corporate Liquidation & Campaign Victory via Zero-Cost Unlimited `[DESTROY NODE]` + Auto-Resolve `[HQ STRIKE]`:**
+  - **Files:** `objects/obj_GameManager/Create_0.gml:7502-7558, 7795-7803, 7830-7938`; `objects/obj_HQTerminal/Draw_64.gml:869-876, 11429-11441, 18460-18466`.
+  - **Repro:** In `[1] WAR MAP -> [MINING (20)]`, `assault_mining_node(_master_idx, true)` (`[DESTROY NODE]` at `Draw_64.gml:873`) has **zero Credit cost, zero AP/turn cap, zero cooldown, and zero mech requirement** (`if (_counted == 0) _ready_cr = 180;` at `GameManager:7524`). Clicking `[DESTROY NODE]` twice (`76` DMG/click vs. `140` HP nodes) shatters any rival corp's node in 1 frame (`+2%` share, `-15` HQ Defense). Once a corp hits `0` nodes, `can_launch_hq_strike()` (`L7795-7803`) unlocks `[HQ STRIKE]` in `[4] CONTRACTS -> [1. STOCK EXCHANGE]`, where `>> AUTO-RESOLVE HQ STRIKE` (`Draw_64.gml:18464` -> `execute_corporate_hq_strike(_hq_cid, true)`) grants a 100% guaranteed win (`+180,000 Cr`, `+15 Tungsten`, `+10 Flux`, `60%` share redistribution) with zero combat. Repeating across all 4 rival corps (`VHI`, `AOD`, `RUST`, `HATS`) on **Turn 1** nets `+720,000 Cr`, `+60 Tungsten`, `+40 Flux`, and triggers `sol_monopoly_achieved = true` / Campaign Victory without building a mech or fighting a battle.
+  - **Suggested Severity:** `P0` (Critical Economy & Campaign-Skip Exploit).
+- **`[P1]` Infinite Turn-1 Escort Bonus Ore Loop via `[DEPLOY]` -> `[+1 ESCORT]` -> `[RECALL]` Node Cycling:**
+  - **Files:** `objects/obj_GameManager/Create_0.gml:6048-6104, 6145-6167, 6233-6241`; `objects/obj_HQTerminal/Draw_64.gml:807-856`.
+  - **Repro:** With a single `READY` mech, open `[1] WAR MAP -> [MINING (20)]`: click `[DEPLOY]` on an unclaimed node in Hephaestus's sphere (`deploy_to_node()`, `0 Cr`), click `[+1 ESCORT]` (`extract_node_storage()`, `L6233-6240`, which awards `floor(yield_rate_primary * 0.50)` bonus ore on empty storage **without incrementing `daily_extractions_used`**), click `[RECALL]` (`recall_from_node()`, returning the mech to `READY`), and repeat across every unclaimed node in the sphere (or all 20 nodes once `tech_ind_autonomous_drones` is unlocked) on the same turn with zero daily extraction cost.
+  - **Suggested Severity:** `P1` (Turn-1 Infinite Free Ore / Extraction Cap Bypass).
+- **`[P1]` Zero-Escrow Shadow Auction Bidding (`place_auction_bid`) & 4-Faction Counter-Bid Omission:**
+  - **Files:** `objects/obj_GameManager/Create_0.gml:8938-9033`.
+  - **Repro:** `place_auction_bid()` (`L8938-8961`) checks `if (funds < _next_bid) return false;` without deducting or escrowing `_next_bid`. A player with e.g. `45,000 Cr` can place bids to take `high_bidder = "pmc"` and block/penalize rivals (`-5` Standing at `>= 1.4x` reserve), then spend their entire `funds` balance in Hangar/Research/Bonds before ending turn (forfeiting at `L9000`/`L9032` with zero penalty), or retain 100% liquidity while bidding arbitrarily high. Additionally, `tick_black_market_auction()` (`L8975`) only iterates `faction_a..d`, excluding `faction_e` and `faction_f`.
+  - **Suggested Severity:** `P1` (Economy / Auction Escrow Exploit).
+- **`[P1]` Exclusive Blueprint (`exclusivity_turns_left > 0`) Lock Bypass via `[OUTSOURCE]` Cartel Subcontracting:**
+  - **Files:** `objects/obj_GameManager/Create_0.gml:8693-8766`; `objects/obj_HQTerminal/Draw_64.gml:7661-7667, 18347-18366`.
+  - **Repro:** Sign an exclusive Military Adoption Contract on a Certified Blueprint (`exclusivity_turns_left == 8`). In `[2] HANGAR -> [2. MECH BUILDER]`, click `[OUTSOURCE]` (`subcontract_modal_bp_id = bi`). `can_subcontract_order()` (`GameManager:8693-8707`) never checks `exclusivity_turns_left > 0` or `exclusive_faction_id`, allowing the player to outsource an exclusively locked frame to rival powers or Iron Syndicate (`create_subcontract_order()`, including risking `leaked_knockoff_blueprints` leaks).
+  - **Suggested Severity:** `P1` (Contract Exclusivity Bypass).
+- **`[P2]` `scr_research_cancel()` Drops Spent Alloys (`alloy_amt`) & Leaves `mutually_exclusive_with` Siblings Permanently Locked:**
+  - **Files:** `scripts/scr_research_tree_system/scr_research_tree_system.gml:1757-1840`.
+  - **Repro:** Start any mutually exclusive or alloy-costing tech (`scr_research_start()` deducts `_tech.alloy_amt` of `_tech.alloy_id` at `L1769` and permanently sets `_sys.abandoned_techs[$ _rid] = true` for each `mutually_exclusive_with` entry at `L1799-1806`), then immediately cancel (`scr_research_cancel()`, `L1817-1840`). Cancellation refunds 50% of `_tech.cost_cr` (`L1829`), never refunds `_slot.alloy_cost` even at `progress_turns == 0`, and never clears `abandoned_techs`, permanently locking out both mutually exclusive branches.
+  - **Suggested Severity:** `P2` (Research Material Loss / Soft-Lock).
+- **`[P2]` Tactical `[B] DEFEND` (`0 AP`, `has_acted = true`) Bypassed by Spirit `[6] ACCELERATE` (`+3 AP`):**
+  - **Files:** `objects/obj_BattleManager/Step_0.gml:424-433, 576-592`; `objects/obj_BattleManager/Create_0.gml:11344-11351`.
+  - **Repro:** In `rm_combat`, press `[B]` on an Allied unit (`Step_0.gml:576-588`: sets `braced = true`, `has_acted = true`, `current_ap = 0`, grants `+20% EN` and `0.50x DMG` shield guard), then press `[K]` -> `[6]` (`cast_spirit_command(_u, "ACCELERATE")`, `Create_0.gml:11344-11350`). Neither `Step_0.gml:424-433` nor `cast_spirit_command()` checks `!braced`, granting `+3 AP` so the unit can still attack after gaining `+20% EN` while retaining `braced = true` until next turn.
+  - **Suggested Severity:** `P2` (Combat Action-Economy Bypass).
+
 ## [UI / LAYOUT / INPUT ISSUES]
 - **`[P1]` `pending_peace_settlement` Fullscreen Modal Leaks Clicks, Hotkeys & Persists Across Save Loads:**
   - **Files:** `objects/obj_HQTerminal/Draw_64.gml:18-19, 17615`, `objects/obj_HQTerminal/Step_0.gml:564-594, 839-872`, `scripts/scr_save_system/scr_save_system.gml:820`.
@@ -78,6 +106,16 @@
   - **Repro:** (1) On winning a Live Proving Grounds Trial in `VICTORY_AAR`, `SIGN CONTRACT` (`L1441`) and `[KEEP FOR PMC SQUAD]` (`L1473`) omit `!aar_rewards_applied`, and `SIGN CONTRACT` mutates `mass_production_contracts` without calling `apply_suit_exclusivity_lock`, `can_allocate_fab_bays`, or checking embargo/capitulation. (2) In the Metallurgy Codex (`Draw_64.gml:5396-5401`), once `_is_lic == true`, `_lc_hov` becomes false so clicking the `[LICENSED *]` badge falls through `_cdx_card_hov && !_lc_hov` and unexpectedly triggers `crucible_load_codex_recipe()` (`[RE-COOK]`).
   - **Suggested Severity:** `P2` (AAR / Codex Button Edge Case).
 
+### Run `2026-12-31 19:50 ET` (`HEAD: 5f3db4a2`) — Newly Discovered (Untriaged)
+- **`[P1]` `subcontract_modal_bp_id` & `hq_strike_modal_corp_id` Modals Leak `_raw_click` & Ignore Title/Settings/Save/FieldGuide Guards:**
+  - **Files:** `objects/obj_HQTerminal/Draw_64.gml:18320-18476`.
+  - **Repro:** Open `[OUTSOURCE]` (`subcontract_modal_bp_id >= 0`, `L18320-18378`) or `[HQ STRIKE]` (`hq_strike_modal_corp_id != ""`, `L18383-18476`). Neither modal checks `!title_screen_active && !show_settings_modal && save_modal_mode == "" && !field_guide_open && !scr_vn_is_active()`, and neither consumes `_raw_click = false; _click = false;`. Clicking any button or backdrop area on either modal leaks `_raw_click` through to downstream overlays (`auction_drawer_open`, `pending_foundry_audit`, `pending_sol_peace_conference`, `field_guide_open`).
+  - **Suggested Severity:** `P1` (Modal Click-Through / Z-Order Guard Leak).
+- **`[P2]` Stronghold Tactical Hotkeys (`[SPACE]`, `[E]`, `[G]`, `[F]`) & `[F5]`/`[F9]`/`[O]` Leak Through Open Modals (`PMC_MANUAL` / `STRONGHOLD`):**
+  - **Files:** `objects/obj_HQTerminal/Step_0.gml:564-643, 1056-1086`.
+  - **Repro:** (1) `active_tutorial_modal != ""` (`PMC_MANUAL` opened via `[F1]`/`[H]`) is missing from `_high_prio_modal` (`L564-594`), so pressing `[F5]`, `[F9]` (`L596-603`), or `[O]` (`L639`) saves/loads or opens Settings behind the manual; `title_screen_active` is also absent from `_high_prio_modal`, allowing `[O]` on Title Screen. (2) `if (earth_view_mode == "STRONGHOLD")` (`L1056-1086`) has zero modal guards (`!_hq_modal_blocked`, `!show_settings_modal`, `!war_ledger_open`, `!field_guide_open`), so pressing `[SPACE]`, `[E]`, `[G]`, or `[F]` advances Stronghold hex turns (`scr_stronghold_advance_turn()`) behind open overlays.
+  - **Suggested Severity:** `P2` (Modal Hotkey Leak).
+
 ## [ART / ANIMATION GLITCHES]
 - **`[P2]` `upgrade_adoption_block_iii()` Free Ace Unit Missing `sprite_asset`, `mech_type` & `weapons`:**
   - **Files:** `objects/obj_FactionManager/Create_0.gml:3795-3820`.
@@ -87,3 +125,9 @@
   - **Files:** `sprites/spr_ms_colossus_{sniper,mk4_spec_ops,mk3_high_mobility,mk2_officer}/`, `scripts/scr_draw_animated_mobile_suit/scr_draw_animated_mobile_suit.gml`.
   - **Visual Inspection:** Visually inspected all 4 new `160x160` PNGs from `cbad0185` via `read_file` — all 4 pass Banpresto GBA *SRW OG2* SD (~3.2-head) proportions, 3/4 FRONT-RIGHT orientation, flush 3D box magazines, zero magenta/halos, and Gate 5 IP originality (`audit_sprites.py`: `516/516`, `0` issues). However, `scr_get_mech_barrel_socket()` has no variant-specific entries for `colossus_sniper`, `colossus_mk4_spec_ops`, `colossus_mk3_high_mobility`, or `colossus_mk2_officer` (falling back to generic `colossus` `(39, -44)` — now also tracked as `A-207` in `docs/73` by `[Machine-C]` @ `23d371f1`), and their `_fire`/`_attack_melee`/`_hit_kinetic` strips await `[Machine-B]`'s follow-up sprite pass.
   - **Suggested Severity:** `P2` (Muzzle Socket Alignment & Pending Action Strips).
+
+### Run `2026-12-31 19:50 ET` (`HEAD: 5f3db4a2`) — Newly Discovered (Untriaged)
+- **`[P1]` All 32 `spr_ms_aegis_*` SD Variants Share Legacy `(50, -72)` Barrel Socket (`42–48px` Off-Axis on Sniper/Cannon/Ordnance Suits):**
+  - **Files:** `scripts/scr_draw_animated_mobile_suit/scr_draw_animated_mobile_suit.gml:157-158`; `sprites/spr_ms_aegis_{sniper,cannon,era5_singularity,...}/`.
+  - **Visual Inspection & Repro:** `scr_get_mech_barrel_socket()` (`L157`) matches `string_pos("aegis", _sid) > 0` for all 32 `B-030` `spr_ms_aegis_*` SD variants, locking every variant to `_mx_off = 50; _my_off = -72; _ex_off = 18; _ey_off = -76;`. Visually inspected `spr_ms_aegis_sniper.png` (rifle barrel tip at `~(+53, -30)` — `42px` below `-72`) and `spr_ms_aegis_cannon.png` (shoulder cannon muzzle at `~(+38, -120)` — `48px` above `-72`): muzzle flashes, tracers, and ejected casings spawn far off-barrel (unlike `colossus_`, which has a dedicated 25-entry `_col_socks` table at `L171-206`).
+  - **Suggested Severity:** `P1` (Muzzle Socket / VFX Alignment Glitch across 32 SD Variants).
