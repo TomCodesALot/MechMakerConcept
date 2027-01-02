@@ -2595,6 +2595,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_martian_recon",
+        "path": "sprites/spr_ms_martian_recon/spr_ms_martian_recon.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_martian_seeker_attack_melee",
         "path": "sprites/spr_ms_martian_seeker_attack_melee/spr_ms_martian_seeker_attack_melee.yy"
       }
@@ -2621,6 +2627,12 @@
       "id": {
         "name": "spr_ms_martian_seeker_idle",
         "path": "sprites/spr_ms_martian_seeker_idle/spr_ms_martian_seeker_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_martian_sniper",
+        "path": "sprites/spr_ms_martian_sniper/spr_ms_martian_sniper.yy"
       }
     },
     {
@@ -2969,6 +2981,18 @@
       "id": {
         "name": "spr_ms_ronin_idle",
         "path": "sprites/spr_ms_ronin_idle/spr_ms_ronin_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_seraph_artillery",
+        "path": "sprites/spr_ms_seraph_artillery/spr_ms_seraph_artillery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_seraph_assault",
+        "path": "sprites/spr_ms_seraph_assault/spr_ms_seraph_assault.yy"
       }
     },
     {
