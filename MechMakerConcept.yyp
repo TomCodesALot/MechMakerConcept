@@ -2169,6 +2169,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_hyena_artillery",
+        "path": "sprites/spr_ms_hyena_artillery/spr_ms_hyena_artillery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_hyena_assault",
+        "path": "sprites/spr_ms_hyena_assault/spr_ms_hyena_assault.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_hyena_attack_claw",
         "path": "sprites/spr_ms_hyena_attack_claw/spr_ms_hyena_attack_claw.yy"
       }
@@ -2651,6 +2663,18 @@
       "id": {
         "name": "spr_ms_muramasa_idle",
         "path": "sprites/spr_ms_muramasa_idle/spr_ms_muramasa_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_muramasa_recon",
+        "path": "sprites/spr_ms_muramasa_recon/spr_ms_muramasa_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_muramasa_sniper",
+        "path": "sprites/spr_ms_muramasa_sniper/spr_ms_muramasa_sniper.yy"
       }
     },
     {
