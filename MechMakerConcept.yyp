@@ -1647,6 +1647,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_alloy_scrapper_slag",
+        "path": "sprites/spr_ms_alloy_scrapper_slag/spr_ms_alloy_scrapper_slag.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_alloy_sol_ferrite",
         "path": "sprites/spr_ms_alloy_sol_ferrite/spr_ms_alloy_sol_ferrite.yy"
       }
@@ -1661,6 +1667,12 @@
       "id": {
         "name": "spr_ms_alloy_tachyon_seraph",
         "path": "sprites/spr_ms_alloy_tachyon_seraph/spr_ms_alloy_tachyon_seraph.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_alloy_vanguard_comp",
+        "path": "sprites/spr_ms_alloy_vanguard_comp/spr_ms_alloy_vanguard_comp.yy"
       }
     },
     {
@@ -2375,6 +2387,18 @@
       "id": {
         "name": "spr_ms_ironclad_idle_damaged",
         "path": "sprites/spr_ms_ironclad_idle_damaged/spr_ms_ironclad_idle_damaged.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ironclad_recon",
+        "path": "sprites/spr_ms_ironclad_recon/spr_ms_ironclad_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ironclad_sniper",
+        "path": "sprites/spr_ms_ironclad_sniper/spr_ms_ironclad_sniper.yy"
       }
     },
     {
