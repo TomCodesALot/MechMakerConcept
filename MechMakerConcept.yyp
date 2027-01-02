@@ -2625,6 +2625,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_muramasa_artillery",
+        "path": "sprites/spr_ms_muramasa_artillery/spr_ms_muramasa_artillery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_muramasa_assault",
+        "path": "sprites/spr_ms_muramasa_assault/spr_ms_muramasa_assault.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_muramasa_attack_ace",
         "path": "sprites/spr_ms_muramasa_attack_ace/spr_ms_muramasa_attack_ace.yy"
       }
@@ -2957,6 +2969,18 @@
       "id": {
         "name": "spr_ms_ronin_idle",
         "path": "sprites/spr_ms_ronin_idle/spr_ms_ronin_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_seraph_recon",
+        "path": "sprites/spr_ms_seraph_recon/spr_ms_seraph_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_seraph_sniper",
+        "path": "sprites/spr_ms_seraph_sniper/spr_ms_seraph_sniper.yy"
       }
     },
     {
