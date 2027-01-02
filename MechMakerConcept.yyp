@@ -1599,6 +1599,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_aether_recon",
+        "path": "sprites/spr_ms_aether_recon/spr_ms_aether_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aether_sniper",
+        "path": "sprites/spr_ms_aether_sniper/spr_ms_aether_sniper.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_alloy_actinide_juggernaut",
         "path": "sprites/spr_ms_alloy_actinide_juggernaut/spr_ms_alloy_actinide_juggernaut.yy"
       }
@@ -2213,6 +2225,18 @@
       "id": {
         "name": "spr_ms_iron_reaver_idle",
         "path": "sprites/spr_ms_iron_reaver_idle/spr_ms_iron_reaver_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ironclad_artillery",
+        "path": "sprites/spr_ms_ironclad_artillery/spr_ms_ironclad_artillery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_ironclad_assault",
+        "path": "sprites/spr_ms_ironclad_assault/spr_ms_ironclad_assault.yy"
       }
     },
     {
