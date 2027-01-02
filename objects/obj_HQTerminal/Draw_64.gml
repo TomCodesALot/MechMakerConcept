@@ -637,15 +637,19 @@ if (war_map_mode == 1) {
     var _mc_w = _rad_w - 28;
     if (instance_exists(obj_GameManager)) {
         var _gm_mn = obj_GameManager;
+        var _mars_rev_m = (is_undefined(_fm) || !variable_instance_exists(_fm, "mars_unlocked") || _fm.mars_unlocked);
+        if (!_mars_rev_m && mining_sphere_filter == "Martian Sphere") mining_sphere_filter = "all";
         var _spheres_m = [
             { id: "all", label: "ALL (20)" },
-            { id: "Earth Sphere", label: "EARTH" },
-            { id: "Martian Sphere", label: "MARS" },
-            { id: "Asteroid Belt", label: "BELT" },
-            { id: "Jovian Outer Sphere", label: "JUPITER" },
-            { id: "Saturnian Outer Sphere", label: "SATURN" },
-            { id: "Deep Solar Frontier", label: "DEEP VOID" }
+            { id: "Earth Sphere", label: "EARTH" }
         ];
+        if (_mars_rev_m) {
+            array_push(_spheres_m, { id: "Martian Sphere", label: "MARS" });
+        }
+        array_push(_spheres_m, { id: "Asteroid Belt", label: "BELT" });
+        array_push(_spheres_m, { id: "Jovian Outer Sphere", label: "JUPITER" });
+        array_push(_spheres_m, { id: "Saturnian Outer Sphere", label: "SATURN" });
+        array_push(_spheres_m, { id: "Deep Solar Frontier", label: "DEEP VOID" });
         var _sph_cnt = array_length(_spheres_m);
         var _sph_gap = 6;
         var _sph_w = floor((_mc_w - _sph_gap * (_sph_cnt - 1)) / _sph_cnt);
@@ -786,7 +790,7 @@ if (war_map_mode == 1) {
                 var _rkn = _rk_arr[_rki];
                 _st_str_m += string_upper(_rkn) + ":" + string(variable_struct_get(_nd_m.current_storage, _rkn)) + " ";
             }
-            if (_st_str_m == "") _st_str_m = "Empty";
+            if (_st_str_m == "") _st_str_m = "Depleted";
             var _esc_mech_disp = variable_instance_exists(_gm_mn, "get_node_escort_mech_name") ? _gm_mn.get_node_escort_mech_name(_nd_m) : string(_nd_m.assigned_mech_id);
             var _has_esc_disp = (_is_act_m && _esc_mech_disp != "None" && _esc_mech_disp != "Unassigned" && _esc_mech_disp != "");
             var _esc_lbl = _has_esc_disp ? ("Escort: " + _esc_mech_disp + " (" + string(_nd_m.assigned_pilot_name) + ")") : "Escort: None";
@@ -833,7 +837,7 @@ if (war_map_mode == 1) {
             var _bw2 = 155;
             var _hov2 = point_in_rectangle(_mx, _my, _bx2, _nby, _bx2 + _bw2, _nby + _nbh);
             if (_hov2 && _click && _master_idx >= 0) {
-                if (_is_act_m) {
+                if (_has_esc_disp) {
                     _gm_mn.recall_from_node(_master_idx);
                     show_toast("ESCORT RECALLED FROM " + _nd_m.name + "!", c_yellow);
                     scr_audio_play_ui("click");
@@ -859,7 +863,7 @@ if (war_map_mode == 1) {
                     }
                 }
             }
-            var _dep_lbl_m = _is_act_m ? "[RECALL]" : "[DEPLOY]";
+            var _dep_lbl_m = _has_esc_disp ? "[RECALL]" : "[DEPLOY]";
             scr_draw_snes_button(_bx2, _nby, _bw2, _nbh, _dep_lbl_m, _hov2, false, (_is_corp_m || _is_dest_m) ? make_color_rgb(125, 130, 145) : make_color_rgb(255, 195, 70));
 
             var _bx3 = _bx2 + _bw2 + 10;

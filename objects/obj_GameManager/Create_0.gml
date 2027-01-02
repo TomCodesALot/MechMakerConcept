@@ -239,11 +239,18 @@ flagship_is_in_theater = function(_theater_name) {
     if (!variable_struct_exists(flagship, "current_sphere")) return false;
     if (flagship.transit_turns_left > 0) return false; // En route, not stationed
 
-    var _cs = string_lower(flagship.current_sphere);
     var _tn = string_upper(_theater_name);
+    if (variable_struct_exists(flagship, "current_sector_id") && flagship.current_sector_id != "") {
+        var _dock_sec = scr_territory_get(flagship.current_sector_id);
+        if (is_struct(_dock_sec) && variable_struct_exists(_dock_sec, "region") && string_upper(_dock_sec.region) == _tn) {
+            return true;
+        }
+    }
+
+    var _cs = string_lower(flagship.current_sphere);
 
     if (_tn == "EARTH" && (string_pos("earth", _cs) > 0 || string_pos("lagrange", _cs) > 0)) return true;
-    if (_tn == "SPACE" && (string_pos("space", _cs) > 0 || string_pos("colon", _cs) > 0 || string_pos("asteroid", _cs) > 0 || string_pos("jovian", _cs) > 0 || string_pos("saturn", _cs) > 0)) return true;
+    if (_tn == "SPACE" && (string_pos("space", _cs) > 0 || string_pos("colon", _cs) > 0 || string_pos("asteroid", _cs) > 0 || string_pos("jovian", _cs) > 0 || string_pos("saturn", _cs) > 0 || string_pos("deep solar", _cs) > 0)) return true;
     if (_tn == "MARS" && (string_pos("mars", _cs) > 0 || string_pos("martian", _cs) > 0)) return true;
 
     return false;
@@ -1803,10 +1810,17 @@ flagship = {
 /// @function ensure_flagship_nav_fields()
 /// @description Backfills mobile-HQ navigation fields on older save files.
 ensure_flagship_nav_fields = function() {
+    if (!variable_struct_exists(flagship, "current_sphere") || flagship.current_sphere == "" || flagship.current_sphere == "Space") {
+        flagship.current_sphere = "Earth Sphere";
+    } else if (flagship.current_sphere == "Space & Colonies") {
+        flagship.current_sphere = "Asteroid Belt";
+    } else if (flagship.current_sphere == "Mars & Asteroids") {
+        flagship.current_sphere = "Martian Sphere";
+    }
     if (!variable_struct_exists(flagship, "current_sector_id") || flagship.current_sector_id == "") {
         var _sph = variable_struct_exists(flagship, "current_sphere") ? flagship.current_sphere : "Earth Sphere";
-        if (string_pos("Space", _sph) > 0) flagship.current_sector_id = "space_kepler_haven";
-        else if (string_pos("Mars", _sph) > 0) flagship.current_sector_id = "mars_ceres_gateway";
+        if (string_pos("Space", _sph) > 0 || string_pos("Asteroid", _sph) > 0 || string_pos("Jovian", _sph) > 0 || string_pos("Saturn", _sph) > 0 || string_pos("Deep", _sph) > 0) flagship.current_sector_id = "space_kepler_haven";
+        else if (string_pos("Mars", _sph) > 0 || string_pos("Martian", _sph) > 0) flagship.current_sector_id = "mars_ceres_gateway";
         else flagship.current_sector_id = "earth_cascadia_driver";
     }
     if (!variable_struct_exists(flagship, "moved_this_turn")) flagship.moved_this_turn = false;
@@ -1936,9 +1950,15 @@ move_hephaestus_to_sector = function(_target_sector_id) {
 
     var _dest_t = scr_territory_get(_target_sector_id);
     if (!is_undefined(_dest_t)) {
-        if (_dest_t.region == "EARTH") flagship.current_sphere = "Earth Sphere";
-        else if (_dest_t.region == "SPACE") flagship.current_sphere = "Space & Colonies";
-        else flagship.current_sphere = "Mars & Asteroids";
+        var _cur_fs_sph = string(variable_struct_get(flagship, "current_sphere") ?? "");
+        var _is_outer_mining = (_cur_fs_sph == "Jovian Outer Sphere" || _cur_fs_sph == "Saturnian Outer Sphere" || _cur_fs_sph == "Deep Solar Frontier");
+        if (!_is_outer_mining) {
+            if (_cur_fs_sph == "" || _cur_fs_sph == "Space" || _cur_fs_sph == "Space & Colonies" || _cur_fs_sph == "Mars & Asteroids") {
+                if (_dest_t.region == "EARTH") flagship.current_sphere = "Earth Sphere";
+                else if (_dest_t.region == "SPACE") flagship.current_sphere = "Asteroid Belt";
+                else flagship.current_sphere = "Martian Sphere";
+            }
+        }
         if (_dest_t.controlling_faction == "pmc") {
             flagship.interception_threat = max(0, flagship.interception_threat - 25);
             flagship.boarding_alert = false;
@@ -1965,11 +1985,15 @@ jump_hephaestus_sphere = function(_target_region) {
 
     var _entry_id = "earth_cascadia_driver";
     var _sph_name = "Earth Sphere";
-    if (_target_region == "SPACE") { _entry_id = "space_kepler_haven"; _sph_name = "Space & Colonies"; }
-    else if (_target_region == "MARS") { _entry_id = "mars_ceres_gateway"; _sph_name = "Mars & Asteroids"; }
+    var _mining_sph = "Earth Sphere";
+    if (_target_region == "SPACE") { _entry_id = "space_kepler_haven"; _sph_name = "Space & Colonies"; _mining_sph = "Asteroid Belt"; }
+    else if (_target_region == "MARS") { _entry_id = "mars_ceres_gateway"; _sph_name = "Mars & Asteroids"; _mining_sph = "Martian Sphere"; }
 
     add_raw_material("mat_tritium", -2);
-    flagship.current_sphere = _sph_name;
+    var _cur_jump_sph = string(variable_struct_get(flagship, "current_sphere") ?? "");
+    if (_cur_jump_sph != "Jovian Outer Sphere" && _cur_jump_sph != "Saturnian Outer Sphere" && _cur_jump_sph != "Deep Solar Frontier") {
+        flagship.current_sphere = _mining_sph;
+    }
     flagship.current_sector_id = _entry_id;
     flagship.anim_from_sector = "";
     flagship.anim_t = 1.0;
@@ -6100,9 +6124,33 @@ is_node_in_hephaestus_sphere = function(_node) {
     var _nd_sph = string_lower(string(_node.sphere));
     if (_fs_sph == "" || _nd_sph == "") return false;
     if (_fs_sph == _nd_sph) return true;
-    if ((_fs_sph == "space" || _fs_sph == "space & colonies") && _nd_sph == "asteroid belt") return true;
-    if (_fs_sph == "mars & asteroids" && _nd_sph == "martian sphere") return true;
+    if ((_fs_sph == "space" || _fs_sph == "space & colonies") && (_nd_sph == "asteroid belt" || _nd_sph == "earth sphere")) return true;
+    if (_fs_sph == "mars & asteroids" && (_nd_sph == "martian sphere" || _nd_sph == "asteroid belt")) return true;
     return false;
+};
+
+seed_node_surface_deposit = function(_node) {
+    if (!is_struct(_node)) return;
+    if ((variable_struct_get(_node, "status") ?? "UNCLAIMED") != "UNCLAIMED") return;
+    if (!variable_struct_exists(_node, "current_storage") || !is_struct(_node.current_storage)) {
+        _node.current_storage = {};
+    }
+    var _tot_cur = 0;
+    var _cur_keys = variable_struct_get_names(_node.current_storage);
+    for (var _ki = 0; _ki < array_length(_cur_keys); _ki++) {
+        _tot_cur += max(0, variable_struct_get(_node.current_storage, _cur_keys[_ki]) ?? 0);
+    }
+    if (_tot_cur > 0) return;
+    var _py = string(variable_struct_get(_node, "primary_yield") ?? "none");
+    var _yp = max(1, variable_struct_get(_node, "yield_rate_primary") ?? 2);
+    if (_py != "none" && _py != "") {
+        variable_struct_set(_node.current_storage, _py, _yp);
+    }
+    var _sy = string(variable_struct_get(_node, "secondary_yield") ?? "none");
+    var _ys = max(0, variable_struct_get(_node, "yield_rate_secondary") ?? 0);
+    if (_sy != "none" && _sy != "" && _ys > 0) {
+        variable_struct_set(_node.current_storage, _sy, _ys);
+    }
 };
 
 get_node_escort_mech_name = function(_node) {
@@ -6221,10 +6269,15 @@ can_extract_node = function(_node_idx) {
     }
 
     var _has_escort = (_nst == "ACTIVE_MINING" && variable_struct_exists(_node, "assigned_mech_id") && _node.assigned_mech_id != "Unassigned" && _node.assigned_mech_id != "");
-    var _esc_bon_avail = (_has_escort && !(variable_struct_get(_node, "escort_bonus_used") ?? false));
+    var _ext_today = (variable_struct_get(_node, "extracted_today") ?? false);
+    var _esc_bon_avail = (_has_escort && !_ext_today && !(variable_struct_get(_node, "escort_bonus_used") ?? false));
+
+    if (_ext_today) {
+        return { ok: false, reason: "NODE ALREADY EXTRACTED TODAY! Ore regenerates on Next Day.", badge: (_tot_stored <= 0 ? "DEPLETED - 1T" : "EXTRACTED - 1T"), in_sphere: _in_sph, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+    }
 
     if (_tot_stored <= 0 && !_esc_bon_avail) {
-        return { ok: false, reason: "NO ORE IN STORAGE YET! End Day or Deploy an Escort.", badge: "EMPTY", in_sphere: _in_sph, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
+        return { ok: false, reason: "NO ORE IN STORAGE YET! End Day or Deploy an Escort.", badge: "DEPLETED - 1T", in_sphere: _in_sph, has_multi: _has_multi, has_drones: _has_drones, is_escort_bonus: false };
     }
 
     if (!_has_multi && daily_extractions_used >= daily_extractions_max) {
@@ -6302,6 +6355,7 @@ extract_node_storage = function(_node_idx) {
             add_raw_material(_node.primary_yield, _ebon);
             _record_ext_item(_ext_items, _node.primary_yield, _ebon, true);
             _ext_total += _ebon;
+            _node.escort_bonus_used = true;
         }
         if (_chk.is_escort_bonus) {
             _node.escort_bonus_used = true;
@@ -7218,6 +7272,7 @@ get_crucible_smelting_matrix = function() {
 
 // 12. Pre-War Flagship Navigation, 8-Division Upgrades & Master Protocols (Docs 23 & 24)
 flagship_travel_to = function(_destination_sphere) {
+    ensure_flagship_nav_fields();
     if (_destination_sphere == flagship.current_sphere) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ALREADY STATIONED IN " + string_upper(_destination_sphere) + "!", c_yellow);
         return false;
@@ -7228,7 +7283,7 @@ flagship_travel_to = function(_destination_sphere) {
     }
 
     var _spheres = ["Earth Sphere", "Martian Sphere", "Asteroid Belt", "Jovian Outer Sphere", "Saturnian Outer Sphere", "Deep Solar Frontier"];
-    var _i1 = 2;
+    var _i1 = 0;
     var _i2 = 2;
     for (var s = 0; s < array_length(_spheres); s++) {
         if (_spheres[s] == flagship.current_sphere) _i1 = s;
@@ -7694,6 +7749,9 @@ ensure_rival_tycoon_state = function() {
                     }
                 }
             }
+            if ((variable_struct_get(_n, "status") ?? "UNCLAIMED") == "UNCLAIMED") {
+                seed_node_surface_deposit(_n);
+            }
         }
     }
 
@@ -7778,7 +7836,12 @@ assault_mining_node = function(_node_idx, _destroy_mode = false) {
     } else {
         if (_atk_pwr >= _def_pwr * 1.15 || (variable_struct_get(_node, "node_hp") ?? 100) <= 40) {
             _node.owner_id = "player";
-            _node.status = "UNCLAIMED";
+            _node.status = "ACTIVE_MINING";
+            _node.assigned_mech_id = "Unassigned";
+            _node.assigned_mech_name = "";
+            _node.assigned_pilot_name = "Unassigned";
+            _node.extracted_today = false;
+            _node.escort_bonus_used = false;
             _node.node_hp = max(60, _node.node_hp);
             _node.garrison_cr = 85;
             if (is_struct(_rc)) {
@@ -8355,8 +8418,9 @@ evaluate_rival_corporations_turn = function() {
                     _cnode.node_max_hp = 100;
                 } else {
                     var _has_p_escort = (_prev_own == "player" && variable_struct_exists(_cnode, "assigned_mech_id") && _cnode.assigned_mech_id != "Unassigned" && _cnode.assigned_mech_id != "");
-                    if (_has_p_escort) {
-                        // Escorted player nodes lock out silent corp seizure: must trigger physical Node Defense / Raid battle!
+                    var _has_p_claim = (_prev_own == "player" && (variable_struct_get(_cnode, "status") ?? "") == "ACTIVE_MINING");
+                    if (_has_p_escort || _has_p_claim) {
+                        // Escorted or player-claimed ACTIVE_MINING nodes lock out silent corp seizure: must trigger physical Node Defense / Raid battle!
                         if (is_undefined(pending_raid)) {
                             var _raid_fac = variable_struct_get(_rc, "aligned_faction_id") ?? "faction_a";
                             pending_raid = {
@@ -8369,7 +8433,7 @@ evaluate_rival_corporations_turn = function() {
                                 sponsor_name: _rc.name,
                                 sponsor_faction: _raid_fac
                             };
-                            push_corp_intel_alert("! NODE ASSAULT: " + _rc.ticker + " launched a physical strike against escorted claim " + _cnode.name + "!");
+                            push_corp_intel_alert("! NODE ASSAULT: " + _rc.ticker + " launched a physical strike against PMC node " + _cnode.name + "!");
                             if (instance_exists(obj_HQTerminal)) {
                                 obj_HQTerminal.show_toast("NODE DEFENSE ALERT: " + _rc.ticker + " attacking " + _cnode.name + "!", c_red);
                             }
@@ -8377,8 +8441,8 @@ evaluate_rival_corporations_turn = function() {
                     }
                     var _atk_pw = 110 + (timeline_era * 35) + (_re_self * 0.45);
                     var _def_pw = (variable_struct_get(_cnode, "garrison_cr") ?? 80) + ((variable_struct_get(_cnode, "fortification_tier") ?? 0) * 35) + ((_prev_own == "player") ? 45 : 0);
-                    if (_has_p_escort) {
-                        // Locked out from silent capture/destruction while escort holds perimeter
+                    if (_has_p_escort || _has_p_claim) {
+                        // Locked out from silent capture/destruction while player holds perimeter
                     } else if (_atk_pw >= _def_pw * 1.15) {
                         _cnode.owner_id = _cid;
                         _cnode.status = "CORP_CONTROLLED";
@@ -10258,6 +10322,8 @@ boarding_defense_pending = false;
                     _nd.node_max_hp = 140;
                     _nd.fortification_tier = 1;
                     _nd.garrison_cr = 100;
+                } else {
+                    seed_node_surface_deposit(_nd);
                 }
             }
         }
@@ -10289,7 +10355,7 @@ boarding_defense_pending = false;
     ];
     refresh_cantina_recruits();
 
-    flagship.current_sphere = "Space";
+    flagship.current_sphere = "Earth Sphere";
     flagship.current_sector_id = "space_kepler_haven";
     flagship.destination_sphere = "";
     flagship.transit_turns_left = 0;
