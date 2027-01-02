@@ -221,6 +221,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
             var _hq_pack = {
                 refinery_method_idx: obj_HQTerminal.refinery_method_idx,
                 refinery_purity_mult: obj_HQTerminal.refinery_purity_mult,
+                crucible_vent_count: (variable_instance_exists(obj_HQTerminal, "crucible_vent_count") ? max(0, obj_HQTerminal.crucible_vent_count) : 0),
                 crucible_process_method: obj_HQTerminal.crucible_process_method,
                 discovered_master_alloys: (variable_instance_exists(obj_HQTerminal, "discovered_master_alloys") ? obj_HQTerminal.discovered_master_alloys : {}),
                 squad_slot_roles: obj_HQTerminal.squad_slot_roles,
@@ -238,6 +239,7 @@ function scr_save_game(_slot_name = "pmc_save_slot_1.json", _silent = false) {
             _save_data.hq_state = {
                 refinery_method_idx: variable_struct_get(_hqc, "refinery_method_idx") ?? 0,
                 refinery_purity_mult: variable_struct_get(_hqc, "refinery_purity_mult") ?? 1.0,
+                crucible_vent_count: max(0, real(variable_struct_get(_hqc, "crucible_vent_count") ?? 0)),
                 crucible_process_method: variable_struct_get(_hqc, "crucible_process_method") ?? "OIL_QUENCH",
                 discovered_master_alloys: (variable_struct_exists(_hqc, "discovered_master_alloys") && is_struct(_hqc.discovered_master_alloys)) ? _hqc.discovered_master_alloys : {},
                 squad_slot_roles: (variable_struct_exists(_hqc, "squad_slot_roles") && is_array(_hqc.squad_slot_roles) && array_length(_hqc.squad_slot_roles) == 4) ? _hqc.squad_slot_roles : ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
@@ -1004,6 +1006,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 var _gm_hc = obj_GameManager.hq_state_cache;
                 if (variable_struct_exists(_loaded_hs, "refinery_method_idx")) _gm_hc.refinery_method_idx = _loaded_hs.refinery_method_idx;
                 if (variable_struct_exists(_loaded_hs, "refinery_purity_mult")) _gm_hc.refinery_purity_mult = _loaded_hs.refinery_purity_mult;
+                if (variable_struct_exists(_loaded_hs, "crucible_vent_count") && is_numeric(_loaded_hs.crucible_vent_count)) _gm_hc.crucible_vent_count = max(0, _loaded_hs.crucible_vent_count);
                 if (variable_struct_exists(_loaded_hs, "crucible_process_method")) _gm_hc.crucible_process_method = _loaded_hs.crucible_process_method;
                 if (variable_struct_exists(_loaded_hs, "discovered_master_alloys") && is_struct(_loaded_hs.discovered_master_alloys)) _gm_hc.discovered_master_alloys = _loaded_hs.discovered_master_alloys;
                 if (variable_struct_exists(_loaded_hs, "squad_slot_roles") && is_array(_loaded_hs.squad_slot_roles) && array_length(_loaded_hs.squad_slot_roles) == 4) _gm_hc.squad_slot_roles = _loaded_hs.squad_slot_roles;
@@ -1020,6 +1023,8 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 var _hs = _loaded_hs;
                 if (variable_struct_exists(_hs, "refinery_method_idx")) obj_HQTerminal.refinery_method_idx = _hs.refinery_method_idx;
                 if (variable_struct_exists(_hs, "refinery_purity_mult")) obj_HQTerminal.refinery_purity_mult = _hs.refinery_purity_mult;
+                if (variable_struct_exists(_hs, "crucible_vent_count") && is_numeric(_hs.crucible_vent_count)) obj_HQTerminal.crucible_vent_count = max(0, _hs.crucible_vent_count);
+                else obj_HQTerminal.crucible_vent_count = 0;
                 if (variable_struct_exists(_hs, "crucible_process_method")) obj_HQTerminal.crucible_process_method = _hs.crucible_process_method;
                 if (variable_struct_exists(_hs, "discovered_master_alloys") && is_struct(_hs.discovered_master_alloys)) obj_HQTerminal.discovered_master_alloys = _hs.discovered_master_alloys;
                 if (variable_struct_exists(_hs, "squad_slot_roles") && is_array(_hs.squad_slot_roles) && array_length(_hs.squad_slot_roles) == 4) obj_HQTerminal.squad_slot_roles = _hs.squad_slot_roles;
@@ -1032,6 +1037,7 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 if (variable_struct_exists(_hs, "salvager_intro_active")) obj_HQTerminal.salvager_intro_active = bool(_hs.salvager_intro_active);
                 else obj_HQTerminal.salvager_intro_active = false;
             } else {
+                obj_HQTerminal.crucible_vent_count = 0;
                 obj_HQTerminal.campaign_victory_shown = false;
                 obj_HQTerminal.campaign_endless_mode = false;
                 obj_HQTerminal.patron_summons_modal = false;

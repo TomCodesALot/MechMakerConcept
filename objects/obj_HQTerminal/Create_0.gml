@@ -618,9 +618,7 @@ crucible_get_owned_metals_by_category = function(_cat_idx) {
                 if (!is_struct(_bm) || (_bm.rack_category ?? "") != _target_cat) continue;
                 var _mid = string_lower(string(_bm.material_id));
                 if (variable_struct_exists(_seen, _mid)) continue;
-                var _mown = variable_struct_exists(obj_GameManager.inventory.raw_materials, _mid)
-                    ? variable_struct_get(obj_GameManager.inventory.raw_materials, _mid)
-                    : 0;
+                var _mown = obj_GameManager.get_raw_material(_mid);
                 if (_mown > 0) {
                     variable_struct_set(_seen, _mid, true);
                     array_push(_out, {
@@ -645,9 +643,7 @@ crucible_get_owned_metals_by_category = function(_cat_idx) {
             ? string_lower(string(_el.id))
             : ("mat_" + string_replace_all(string_format(_el.atomic_number, 3, 0), " ", "0") + "_" + string_lower(_el.symbol));
         if (variable_struct_exists(_seen, _pid)) continue;
-        var _pown = variable_struct_exists(obj_GameManager.inventory.raw_materials, _pid)
-            ? variable_struct_get(obj_GameManager.inventory.raw_materials, _pid)
-            : 0;
+        var _pown = obj_GameManager.get_raw_material(_pid);
         if (_pown <= 0) continue;
         var _el_cat = string_upper(string(variable_struct_get(_el, "category") ?? ""));
         var _mapped_cat = "RARE_DOPANT";
@@ -1765,8 +1761,8 @@ crucible_resolve_quench = function() {
             scr_audio_play_ui("select");
             show_toast("PURIFIED: Next cook 1.15x Purity!", c_aqua);
         } else {
-            refinery_purity_mult = 1.0;
-            show_toast("CENTRIFUGE IMBALANCE: Standard 1.0x Purity.", c_orange);
+            crucible_reset_batch_purity();
+            show_toast("CENTRIFUGE IMBALANCE: Baseline " + string_format(refinery_purity_mult, 1, 2) + "x Purity.", c_orange);
         }
         return;
     }
@@ -3684,6 +3680,7 @@ sync_hq_state_cache = function() {
     obj_GameManager.hq_state_cache = {
         refinery_method_idx: refinery_method_idx,
         refinery_purity_mult: refinery_purity_mult,
+        crucible_vent_count: (variable_instance_exists(id, "crucible_vent_count") ? max(0, crucible_vent_count) : 0),
         crucible_process_method: crucible_process_method,
         discovered_master_alloys: (variable_instance_exists(id, "discovered_master_alloys") && is_struct(discovered_master_alloys)) ? discovered_master_alloys : {},
         squad_slot_roles: (variable_instance_exists(id, "squad_slot_roles") && is_array(squad_slot_roles) && array_length(squad_slot_roles) == 4) ? squad_slot_roles : ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
@@ -3701,6 +3698,7 @@ restore_from_hq_state_cache = function() {
     var _hc = obj_GameManager.hq_state_cache;
     if (variable_struct_exists(_hc, "refinery_method_idx") && is_numeric(_hc.refinery_method_idx)) refinery_method_idx = _hc.refinery_method_idx;
     if (variable_struct_exists(_hc, "refinery_purity_mult") && is_numeric(_hc.refinery_purity_mult)) refinery_purity_mult = _hc.refinery_purity_mult;
+    if (variable_struct_exists(_hc, "crucible_vent_count") && is_numeric(_hc.crucible_vent_count)) crucible_vent_count = max(0, _hc.crucible_vent_count);
     if (variable_struct_exists(_hc, "crucible_process_method") && is_string(_hc.crucible_process_method) && _hc.crucible_process_method != "") crucible_process_method = _hc.crucible_process_method;
     if (variable_struct_exists(_hc, "discovered_master_alloys") && is_struct(_hc.discovered_master_alloys)) discovered_master_alloys = _hc.discovered_master_alloys;
     if (variable_struct_exists(_hc, "squad_slot_roles") && is_array(_hc.squad_slot_roles) && array_length(_hc.squad_slot_roles) == 4) squad_slot_roles = _hc.squad_slot_roles;

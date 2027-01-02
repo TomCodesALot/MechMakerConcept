@@ -293,6 +293,7 @@ campaign_endless_mode = false;
 hq_state_cache = {
     refinery_method_idx: 0,
     refinery_purity_mult: 1.0,
+    crucible_vent_count: 0,
     crucible_process_method: "OIL_QUENCH",
     discovered_master_alloys: {},
     squad_slot_roles: ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
@@ -306,6 +307,7 @@ reset_hq_state_cache = function() {
     hq_state_cache = {
         refinery_method_idx: 0,
         refinery_purity_mult: 1.0,
+        crucible_vent_count: 0,
         crucible_process_method: "OIL_QUENCH",
         discovered_master_alloys: {},
         squad_slot_roles: ["VANGUARD", "ASSAULT", "ASSAULT", "SUPPORT"],
