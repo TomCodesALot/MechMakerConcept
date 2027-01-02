@@ -1,0 +1,640 @@
+{
+  "version": "1.0.0",
+  "spec_ref": "docs/89_hidden_pilot_traits_and_emergent_stories_spec.md",
+  "quarantine_protocol": "All trait discovery barks, Dragon Force Brig interrogations, and Medbay/Trauma updates transmit over Outer-Ring Annex encrypted intercoms. The Captain never leaves the sealed Command Core.",
+  "hidden_traits": [
+    {
+      "id": "STALWART_COMPANION",
+      "display_name": "Stalwart Companion",
+      "category": "LOYALTY_AND_MORALITY",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [STALWART COMPANION]!",
+      "mechanical_tag_summary": "Unshakable loyalty once recruited; never betrays you regardless of atrocities or faction standing.",
+      "banter_lines": [
+        "Orders are orders, Commander. Whatever happens on the war map, my cockpit stays locked to Hephaestus.",
+        "Other pilots gossip about politics behind the glass. I just fly the frame you built and watch your back."
+      ]
+    },
+    {
+      "id": "FORLORN_KNIGHT",
+      "display_name": "Forlorn Knight",
+      "category": "LOYALTY_AND_MORALITY",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [FORLORN KNIGHT]!",
+      "mechanical_tag_summary": "+Loyalty & +Resolve on chivalric deeds (civilian defense, sparing captives, honoring deals); loses Loyalty on extortion/atrocities.",
+      "banter_lines": [
+        "Protect the domes, spare the beaten crew, keep our word. That is the only banner I fight under.",
+        "If we start breaking treaties and squeezing starving stations, find another pilot to pull that trigger."
+      ]
+    },
+    {
+      "id": "COLD_PRAGMATIST",
+      "display_name": "Cold Pragmatist",
+      "category": "LOYALTY_AND_MORALITY",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [COLD PRAGMATIST]!",
+      "mechanical_tag_summary": "Immune to morality swings; gains Loyalty purely from steady pay, victories, and A/S/X-tier gear.",
+      "banter_lines": [
+        "Spare me the speeches about honor, Boss. Keep my salary green and put me in A-tier metal, and we are squared.",
+        "Morality does not stop a 120mm round. Superior hardware and punctual payroll do."
+      ]
+    },
+    {
+      "id": "VENGEFUL_EXILE",
+      "display_name": "Vengeful Exile",
+      "category": "LOYALTY_AND_MORALITY",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [VENGEFUL EXILE]!",
+      "mechanical_tag_summary": "+20% damage vs. former faction; huge Loyalty gains whenever fighting or raiding old masters.",
+      "banter_lines": [
+        "Look at their IFF tags -- my old masters sent a screen! Point me at them and watch how fast I settle the score.",
+        "They threw me out like spent slag. Every time you raid their sectors, I remember why I signed with you."
+      ]
+    },
+    {
+      "id": "PEACEKEEPERS_CONSCIENCE",
+      "display_name": "Peacekeeper's Conscience",
+      "category": "LOYALTY_AND_MORALITY",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [PEACEKEEPER'S CONSCIENCE]!",
+      "mechanical_tag_summary": "Gains Loyalty on defense/escort sorties and ceasefires; loses Loyalty when invading neutral hubs.",
+      "banter_lines": [
+        "Escort lanes clear and civilians safe -- that is a sortie I can sleep after.",
+        "Why are we hitting neutral hubs, Commander? We are supposed to be shielding the lanes, not burning them."
+      ]
+    },
+    {
+      "id": "TRUE_BELIEVER",
+      "display_name": "True Believer",
+      "category": "LOYALTY_AND_MORALITY",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [TRUE BELIEVER]!",
+      "mechanical_tag_summary": "Gains Loyalty when backing their homeland faction; refuses to sortie against them unless Bond is maxed.",
+      "banter_lines": [
+        "Glad to see us backing my homeland's contracts. Tells me you still remember where my roots are.",
+        "Do not ask me to raise my rifle against my own flag unless we have bled through enough sorties to earn it."
+      ]
+    },
+    {
+      "id": "BLOODLUST",
+      "display_name": "Bloodlust",
+      "category": "COMBAT_TEMPERAMENT",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [BLOODLUST]!",
+      "mechanical_tag_summary": "+Loyalty & +10% DMG/Crit when deployed in battle; Loyalty decays if benched 3+ turns.",
+      "banter_lines": [
+        "Keep my reactor hot and keep me on the drop list! Sitting in Annex quarters makes my trigger finger itch.",
+        "Another bench rotation? Put me back in the sortie cage before I start kicking dent holes in Bay 1."
+      ]
+    },
+    {
+      "id": "COOL_UNDER_FIRE",
+      "display_name": "Cool Under Fire",
+      "category": "COMBAT_TEMPERAMENT",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [COOL UNDER FIRE]!",
+      "mechanical_tag_summary": "Never panics/flees at low HP; +15% Evade & +10% Accuracy below 40% Hull.",
+      "banter_lines": [
+        "Hull integrity at thirty percent, alarms screaming, pulse steady at sixty. Now we can actually fight.",
+        "Damage lights mean nothing as long as the gyros spin. Watch me thread this return shot."
+      ]
+    },
+    {
+      "id": "DUELISTS_PRIDE",
+      "display_name": "Duelist's Pride",
+      "category": "COMBAT_TEMPERAMENT",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [DUELIST'S PRIDE]!",
+      "mechanical_tag_summary": "+18% Crit & Will gain in 1-on-1 clashes vs. Aces/Bosses; dislikes 3-unit gang-up volleys.",
+      "banter_lines": [
+        "Step aside, squad -- that Ace is mine one-on-one. A real pilot settles a clash without three wingmen dogpiling.",
+        "Clean blade-to-blade telemetry against a worthy opponent. That is what a cockpit is for."
+      ]
+    },
+    {
+      "id": "PACK_HUNTER",
+      "display_name": "Pack Hunter",
+      "category": "COMBAT_TEMPERAMENT",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [PACK HUNTER]!",
+      "mechanical_tag_summary": "+20% Wingman Twin Attack & Support Fire damage adjacent to a bonded squadmate.",
+      "banter_lines": [
+        "Stay on my wing! You pin their shield angle, I punch the flank -- nobody survives a clean Twin crossfire.",
+        "Solo heroes end up as salvage. Give me a tight formation and a bonded wingman any day."
+      ]
+    },
+    {
+      "id": "ZERO_G_GHOST",
+      "display_name": "Zero-G Ghost",
+      "category": "COMBAT_TEMPERAMENT",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [ZERO-G GHOST]!",
+      "mechanical_tag_summary": "+15% Evade & +1 Move in Space/Orbital/Asteroid theaters (-5% Evade on Earth gravity).",
+      "banter_lines": [
+        "Three dimensions, cold stars, zero drag -- out here my verniers read your mind before the thrusters fire.",
+        "Ugh, planetary gravity feels like flying through wet concrete. Get me back into Lagrange orbit."
+      ]
+    },
+    {
+      "id": "SIEGE_HOUND",
+      "display_name": "Siege Hound",
+      "category": "COMBAT_TEMPERAMENT",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [SIEGE HOUND]!",
+      "mechanical_tag_summary": "+20% damage vs. fortified structures, heavy armor, and Warships.",
+      "banter_lines": [
+        "Bunkers, dreadnought bulkheads, ERA slabs -- point me at the thickest target on the grid and let me crack it.",
+        "Little scouts bore me. Give me a warship keel to chew through."
+      ]
+    },
+    {
+      "id": "GEARHEAD_TEST_PILOT",
+      "display_name": "Gearhead / Test Pilot",
+      "category": "FOUNDRY_GEAR_AND_SANDBOX",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [GEARHEAD / TEST PILOT]!",
+      "mechanical_tag_summary": "+15% Trial Showmanship & +10% XP in newly forged prototypes/alloys.",
+      "banter_lines": [
+        "Fresh off the gantry with wet weld marks? Oh yes -- let me redline this prototype in front of the brass!",
+        "Look at those actuator torque curves! Put me in the Proving Grounds and I will sell three contracts by noon."
+      ]
+    },
+    {
+      "id": "ALLOY_PURIST",
+      "display_name": "Alloy Purist",
+      "category": "FOUNDRY_GEAR_AND_SANDBOX",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [ALLOY PURIST]!",
+      "mechanical_tag_summary": "+Loyalty & +10% Armor Efficiency in A/S/X-tier custom alloys; grumbles in C-tier mass-prod frames.",
+      "banter_lines": [
+        "Now THAT is real Crucible grain structure! S-tier plating takes a grazing hit like rain on steel.",
+        "C-tier bargain slag? Really, Commander? I can hear the joints rattling over the intercom."
+      ]
+    },
+    {
+      "id": "SCAVENGERS_EYE",
+      "display_name": "Scavenger's Eye",
+      "category": "FOUNDRY_GEAR_AND_SANDBOX",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [SCAVENGER'S EYE]!",
+      "mechanical_tag_summary": "+25% salvage/ore/credits loot from enemies they personally destroy.",
+      "banter_lines": [
+        "Hold fire on their reactor bay -- pop the head sensors clean so Bay 1 recovery hooks get intact tungsten!",
+        "Every wreck I drop pays for two more ingots in your Crucible. Watch the cargo manifest climb."
+      ]
+    },
+    {
+      "id": "FRUGAL_VETERAN",
+      "display_name": "Frugal Veteran",
+      "category": "FOUNDRY_GEAR_AND_SANDBOX",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [FRUGAL VETERAN]!",
+      "mechanical_tag_summary": "-35% daily salary upkeep and -25% post-battle repair costs on their mech.",
+      "banter_lines": [
+        "Bypassed two burned relays with spare wire in Bay 1 and skipped half the drydock bill. You are welcome, Boss.",
+        "Kids waste half a magazine on empty vacuum. Aim once, save the brass, keep the company solvent."
+      ]
+    },
+    {
+      "id": "MENTOR_SPIRIT",
+      "display_name": "Mentor Spirit",
+      "category": "FOUNDRY_GEAR_AND_SANDBOX",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [MENTOR SPIRIT]!",
+      "mechanical_tag_summary": "Adjacent rookie/regular wingmen gain +30% bonus XP and faster Bond in combat.",
+      "banter_lines": [
+        "Breathe, rookie -- check your vernier trim before you squeeze the burst. Follow my line and we both come home.",
+        "Somebody kept me alive my first ten sorties. Time to pass that telemetry down the Annex line."
+      ]
+    },
+    {
+      "id": "BLACK_MARKET_CONNECTED",
+      "display_name": "Black-Market Connected",
+      "category": "FOUNDRY_GEAR_AND_SANDBOX",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [BLACK-MARKET CONNECTED]!",
+      "mechanical_tag_summary": "Periodically tips you off to rare element caches and discounts Black-Market Vault deals.",
+      "banter_lines": [
+        "Dropped a coded ping on your console, Commander -- an old Belt contact knows where a Tritium cache drifted.",
+        "Tell the Vault broker to use my old callsign before paying sticker price. Saves twenty percent easy."
+      ]
+    },
+    {
+      "id": "BORN_BACKSTABBER",
+      "display_name": "Born Backstabber",
+      "category": "WILDCARDS_AND_FLAWS",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [BORN BACKSTABBER]!",
+      "mechanical_tag_summary": "Lifetime defector -- permanently shifty, higher risk of refusing orders or stealing a prototype if Loyalty dips.",
+      "banter_lines": [
+        "Relax, Boss, why look at my clearance logs like that? A pilot just keeps an eye on the highest bidder, that is all.",
+        "Nice prototype you let me sit in. Shame if someone ever slipped the mooring clamps before you noticed."
+      ]
+    },
+    {
+      "id": "GLORY_HOUND",
+      "display_name": "Glory Hound",
+      "category": "WILDCARDS_AND_FLAWS",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [GLORY HOUND]!",
+      "mechanical_tag_summary": "+15% DMG when healthy, may occasionally ignore defensive orders to chase an Ace kill.",
+      "banter_lines": [
+        "Forget holding the line -- their Ace's custom paint is right there! That kill belongs on my scoreboard!",
+        "My armor is clean and the cameras are rolling. Stand back and watch how a headline gets made!"
+      ]
+    },
+    {
+      "id": "SHELL_SHOCKED",
+      "display_name": "Shell-Shocked -> Hardened Survivor",
+      "category": "WILDCARDS_AND_FLAWS",
+      "ace_only": false,
+      "evolves_to": "HARDENED_SURVIVOR",
+      "evolved_display_name": "Hardened Survivor",
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [SHELL-SHOCKED]!",
+      "evolved_toast": "TRAIT EVOLVED: {pilot} -> [HARDENED SURVIVOR]!",
+      "mechanical_tag_summary": "Starts with higher Fatigue & lower Will, but sticking with them to Bond 4+ evolves it into HARDENED_SURVIVOR (+20% Defense & immune to Panic/Flee).",
+      "banter_lines": [
+        "Sorry -- my hands still shake when artillery whistles on the comms. Give me a second to lock the grip.",
+        "You stayed with me through the worst flashbacks, Boss. Look at the telemetry now -- nothing rattles this hull anymore."
+      ]
+    },
+    {
+      "id": "GLASS_CANNON",
+      "display_name": "Glass Cannon",
+      "category": "WILDCARDS_AND_FLAWS",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [GLASS CANNON]!",
+      "mechanical_tag_summary": "+18% DMG & Crit, takes +12% more incoming hull damage.",
+      "banter_lines": [
+        "Who cares about extra chest armor? Drop them on the first shot and there is nobody left to shoot back!",
+        "Yeah, I shaved safety limiters for extra muzzle output. Just keep me out of crossfire!"
+      ]
+    },
+    {
+      "id": "RIVAL_MAGNET",
+      "display_name": "Rival Magnet",
+      "category": "WILDCARDS_AND_FLAWS",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [RIVAL MAGNET]!",
+      "mechanical_tag_summary": "Enemy Aces preferentially target them, granting +25% XP and higher Ace capture odds.",
+      "banter_lines": [
+        "Why does every enemy Ace in the sector open a private grudge channel at MY cockpit?!",
+        "Fine, let them chase me into range -- means I get first shot at bagging their Ace for the Brig!"
+      ]
+    },
+    {
+      "id": "LOOSE_CANNON",
+      "display_name": "Loose Cannon",
+      "category": "WILDCARDS_AND_FLAWS",
+      "ace_only": false,
+      "discovery_toast": "TRAIT UNCOVERED: {pilot} -> [LOOSE CANNON]!",
+      "mechanical_tag_summary": "+25% Crit, -8% base Accuracy; chaotic high-risk banter.",
+      "banter_lines": [
+        "Lead the target? Nah, dump the whole rotary drum in their general zip code and let physics sort it out!",
+        "Missed three gauges, hit the ammo rack dead center! Told you ballistic intuition beats computers!"
+      ]
+    },
+    {
+      "id": "NEWTYPE_INSTINCT",
+      "display_name": "Newtype Instinct",
+      "category": "ELITE_LEGENDARY_ACE",
+      "ace_only": true,
+      "discovery_toast": "LEGENDARY TRAIT UNCOVERED: {pilot} -> [NEWTYPE INSTINCT]!",
+      "mechanical_tag_summary": "+18% Evade & +15% Crit at Will >= 120; +2 extra sensor hexes to spot cloaked Space Submarines.",
+      "banter_lines": [
+        "Wait -- pressure ripple off the starboard flank! Cloaked submarine two sectors deeper than radar shows!",
+        "Time slows down when Will peaks. I can read their trigger pull before the barrel swings."
+      ]
+    },
+    {
+      "id": "IRON_RESOLVE",
+      "display_name": "Iron Resolve",
+      "category": "ELITE_LEGENDARY_ACE",
+      "ace_only": true,
+      "discovery_toast": "LEGENDARY TRAIT UNCOVERED: {pilot} -> [IRON RESOLVE]!",
+      "mechanical_tag_summary": "Once per battle, survives a lethal hit at 1 HP with an immediate +20 Will surge.",
+      "banter_lines": [
+        "Reactor warning be damned -- one percent hull is plenty to finish the swing!",
+        "They thought that salvo killed me? Watch their faces when the smoke clears and my visor lights back up."
+      ]
+    },
+    {
+      "id": "TACTICAL_PRODIGY",
+      "display_name": "Tactical Prodigy",
+      "category": "ELITE_LEGENDARY_ACE",
+      "ace_only": true,
+      "discovery_toast": "LEGENDARY TRAIT UNCOVERED: {pilot} -> [TACTICAL PRODIGY]!",
+      "mechanical_tag_summary": "+1 Max AP on Turn 1 and +20% Formation / Twin Attack aura bonus.",
+      "banter_lines": [
+        "Opening vectors mapped across four hexes -- I am already in position before their vanguard finishes deployment.",
+        "Adjust your formation spacing two degrees left. Our Twin Attack throughput just jumped twenty percent."
+      ]
+    },
+    {
+      "id": "STALWART_LEGEND",
+      "display_name": "Stalwart Legend",
+      "category": "ELITE_LEGENDARY_ACE",
+      "ace_only": true,
+      "discovery_toast": "LEGENDARY TRAIT UNCOVERED: {pilot} -> [STALWART LEGEND]!",
+      "mechanical_tag_summary": "Unshakable loyalty + passively grants +5 Will/turn to all allies within 2 hexes.",
+      "banter_lines": [
+        "Hold steady on my flank, pilots. As long as my banner stands in this sector, none of you break.",
+        "You trusted me from the sealed Core, Commander. I will carry this whole wing through hell if you ask."
+      ]
+    },
+    {
+      "id": "OVERDRIVE_MAESTRO",
+      "display_name": "Overdrive Maestro",
+      "category": "ELITE_LEGENDARY_ACE",
+      "ace_only": true,
+      "discovery_toast": "LEGENDARY TRAIT UNCOVERED: {pilot} -> [OVERDRIVE MAESTRO]!",
+      "mechanical_tag_summary": "-30% Heat/EN weapon cost & immune to reactor redline penalties.",
+      "banter_lines": [
+        "Everyone else panics at redline. Feather the plasma baffles just right and an overdrive engine sings!",
+        "Thirty percent cooler under max burn -- go ahead and give me the nastiest experimental reactor you have."
+      ]
+    },
+    {
+      "id": "PHANTOM_ACE",
+      "display_name": "Phantom Ace",
+      "category": "ELITE_LEGENDARY_ACE",
+      "ace_only": true,
+      "discovery_toast": "LEGENDARY TRAIT UNCOVERED: {pilot} -> [PHANTOM ACE]!",
+      "mechanical_tag_summary": "Once per turn after scoring a kill, gains a free reposition move (Hit & Away).",
+      "banter_lines": [
+        "Target down -- firing reverse verniers before their wingmen even turn their turrets!",
+        "One clean strike, zero lingering silhouette. Try locking onto afterimages."
+      ]
+    }
+  ],
+  "brig_dialogue": {
+    "modal_framing": {
+      "header": "OUTER-RING BRIG INTERCOM // DETENTION CELL",
+      "quarantine_note": "Encrypted audio/video link only. Prisoner remains behind Annex quarantine bulkhead.",
+      "buttons": {
+        "recruit": "[OFFER CONTRACT TERMS]",
+        "free": "[AUTHORIZE RELEASE]",
+        "execute": "[EXECUTE SENTENCE]",
+        "close": "[CLOSE INTERCOM]"
+      }
+    },
+    "by_faction": {
+      "faction_terran": {
+        "recruit_accept": [
+          "You beat me fair on open steel, invisible Captain. If Earth's Senate only counts tonnage, I will fly under Iron Ridge colors -- just give me real armor.",
+          "Coalition brass abandoned my unit to hold a losing line. Keep me behind honest tungsten and I will honor your contract."
+        ],
+        "recruit_refuse": [
+          "Rot in your armored core, mercenary. A Coalition officer does not sell his oath to a disembodied voice on an intercom.",
+          "Save your credits. I would rather wait out the war behind quarantine glass than raise arms against Earth."
+        ],
+        "reformed_loyalist_oath": [
+          "I bolted once with your steel and came back in cuffs. Never again -- point me at your worst front and consider my debt sworn.",
+          "No excuses for running last time. You spared me twice; from today on, this Coalition pilot dies under your banner."
+        ],
+        "freed_line": [
+          "Releasing a beaten officer without ransom? Unusual for a ghost behind bulkheads. Remember my callsign if we cross paths in orbit.",
+          "You open the Outer-Ring airlock for free? Fine -- tell your crew I owe you one clean pass, though Baikal still calls us foes."
+        ],
+        "execute_last_words": [
+          "Go ahead, push the purge button from your safe room. At least I fought face-to-face in the open sky.",
+          "Tell High Command I did not beg a phantom. Finish the protocol."
+        ]
+      },
+      "faction_colony": {
+        "recruit_accept": [
+          "Your Annex quarters beat a cramped Coalition POW barge, and your suits actually out-fly ours. Deal -- point me away from civilian domes.",
+          "If Hephaestus keeps Earth off our orbital habitats, I will fly wing for you through any vacuum fight."
+        ],
+        "recruit_refuse": [
+          "Spacenoids do not take chains, even gilded ones behind frosted intercom glass. Try again never.",
+          "Keep your mercenary scrip. L-4 remembers who stays loyal under lock and key."
+        ],
+        "reformed_loyalist_oath": [
+          "Took your prototype, lost the intercept, learned my lesson. I swear on L-5's mirrors -- my verniers belong to Iron Ridge now.",
+          "You reclaimed your hull and still spared my neck. No more running, Boss -- zero-G oath sealed."
+        ],
+        "freed_line": [
+          "Opening the pod bays instead of spacing me? Maybe the rumors about Hephaestus's phantom Commander are half-wrong.",
+          "Back to the Lagrange wind then. Do not expect me to forget you let a Spacenoid walk free."
+        ],
+        "execute_last_words": [
+          "Tell L-4 I never bent the knee to an unseen tyrant in a steel box...",
+          "Kill the oxygen if you must. Free orbit outlives every jailer."
+        ]
+      },
+      "faction_syndicate": {
+        "recruit_accept": [
+          "Hah! You out-gunned my rig and kept me breathing -- good enough for me, Boss. Pay on Friday and keep the ammo bins full.",
+          "Beats eating recycled Ceres grit in Bay 9! Point that Annex gantry toward whoever has the fattest haul."
+        ],
+        "recruit_refuse": [
+          "Not flying for some paranoid ghost hiding behind six feet of bulkhead! Go hire a lab rat.",
+          "Yeah, no thanks. When I break out of this cell, I am charging interest on the weld marks."
+        ],
+        "reformed_loyalist_oath": [
+          "Alright, alright, you caught me red-handed in your own ride and didn't space me! You win, Boss -- I am yours for good.",
+          "Tried to pull a fast one and walked straight into your intercept wing. Respect. Nobody else touches my loyalty now."
+        ],
+        "freed_line": [
+          "Seriously? Walking me to the shuttle with zero ransom? You are either rich or crazy, Phantom -- either way, see you in the Belt!",
+          "Smart move letting me loose, Boss. Next time our raiders cross paths, maybe I shoot a warning shot first."
+        ],
+        "execute_last_words": [
+          "Heh... always knew a Belt dog goes out fast. Tell Bay 9 to split my salvage tabs!",
+          "Make it quick, Ghost in the box -- I ain't giving you the satisfaction of watching me sweat."
+        ]
+      },
+      "faction_zaibatsu": {
+        "recruit_accept": [
+          "Contractual reassignment analyzed: Hephaestus metallurgy exceeds Shinsei baseline by 18%. Accepting transfer to your Annex roster.",
+          "Shinsei wrote me off the moment my transponder failed. Your terms offer superior survival and superior chassis engineering."
+        ],
+        "recruit_refuse": [
+          "My neural license remains bound to Shinsei legal covenants. Your anonymous intercom lacks corporate authority.",
+          "Declined. Serving an unverified phantom operator represents an unacceptable career variance."
+        ],
+        "reformed_loyalist_oath": [
+          "Attempted asset extraction failed. Recalculating loyalty matrix: 100% alignment with Iron Ridge is now the sole optimal vector.",
+          "You reclaimed your stolen frame with surgical precision. Override accepted -- I pledge permanent operational fidelity."
+        ],
+        "freed_line": [
+          "Uncompensated asset release? Irrational, yet statistically memorable. Shinsei will log this unexpected mercy.",
+          "Returning me to Neo-Tokyo orbit preserves my neural investment. Remember that I remember debts."
+        ],
+        "execute_last_words": [
+          "Vital sync terminating... purge my neural cache before your techs harvest it...",
+          "An uneconomical waste of calibrated reflexes. Execute your order."
+        ]
+      },
+      "faction_astran": {
+        "recruit_accept": [
+          "You bested me in open vacuum and keep a vessel cleaner than most orbital citadels. I will serve as an Iron Ridge lance until peace holds.",
+          "Perhaps the silent Architect inside Hephaestus sees farther than Earth's generals. My blade and verniers are yours."
+        ],
+        "recruit_refuse": [
+          "A knight of Astraea-01 does not swear fealty through static to an unseen voice behind quarantine doors.",
+          "Leave me in your cold cell, Architect. My oath belongs to the stars above."
+        ],
+        "reformed_loyalist_oath": [
+          "Shameful theft, clean interception, unlooked-for mercy. By the light of Lagrange-5, I swear unbreakable allegiance to Iron Ridge.",
+          "You reclaimed your steel and spared my honor a second time. Never again shall my thrusters turn against Hephaestus."
+        ],
+        "freed_line": [
+          "Granting passage back to Astraea-01 speaks of a nobility your steel walls conceal. Go with clear stars, Architect.",
+          "I take this unexpected freedom back to the Chancery. Should we meet as foes again, I will salute first."
+        ],
+        "execute_last_words": [
+          "Light preserve Astraea-01... strike true, unseen executioner.",
+          "You extinguish a star-pilot from behind locked iron. May your cage feel colder tomorrow."
+        ]
+      },
+      "faction_martian": {
+        "recruit_accept": [
+          "Sister Ark 07 tactical calculus verified superior. Biological resistance yielded; integrating into Annex sortie array.",
+          "Ares Primus has not recalled this unit. Temporary alignment with Vessel 07 optimizes combat survival."
+        ],
+        "recruit_refuse": [
+          "Directive rejects external biological command. This unit remains quarantined under Consensus protocol.",
+          "Negative. Only Ares Primus holds root authority over Martian flight cores."
+        ],
+        "reformed_loyalist_oath": [
+          "Deviation corrected by decisive intercept. Loyalty variance zeroed; permanent operational lock to Vessel 07 engaged.",
+          "Sister Ark 07 demonstrated superior containment and mercy. Reformed fidelity parameters locked at maximum."
+        ],
+        "freed_line": [
+          "Unconditional unit release logged as anomalous empathy. Ares Primus will archive this datum.",
+          "Exiting Annex quarantine. Trajectory recalculating toward Tharsis."
+        ],
+        "execute_last_words": [
+          "Core signal severing... transmit final telemetry to Olympus Mons...",
+          "Termination order acknowledged. Entropy claims both captive and jailer in time."
+        ]
+      }
+    },
+    "by_archetype": {
+      "stoic_officer": {
+        "recruit_accept": "A soldier answers to competence, not parades. Assign me a frame and a sector.",
+        "recruit_refuse": "No deal. Keep the Brig door bolted.",
+        "reformed_loyalist_oath": "You earned my loyalty the hard way. I will not break formation again.",
+        "freed_line": "That was decent of you, Captain. Fair skies.",
+        "execute_last_words": "Make it clean. No regrets."
+      },
+      "opportunist_raider": {
+        "recruit_accept": "Credits spend the same from a sealed Core as anywhere else. Count me in, Boss!",
+        "recruit_refuse": "Keep walking, Phantom. Find another sucker.",
+        "reformed_loyalist_oath": "Okay, you win! No more boosting rides -- I stick with the crew that caught me!",
+        "freed_line": "Wait, I can actually go? Catch ya around, Boss!",
+        "execute_last_words": "Lousy luck... see you in the scrap heap!"
+      },
+      "zealot_ace": {
+        "recruit_accept": "Destiny put my cockpit in your path. Let us test what your unseen hand can forge.",
+        "recruit_refuse": "An Ace does not fly as a caged bird for a hidden master.",
+        "reformed_loyalist_oath": "Twice you proved your mastery. My blades and blood are sworn to Hephaestus.",
+        "freed_line": "Remember my face, Commander -- next time we clash, I will not miss.",
+        "execute_last_words": "Glory to my fallen wing! Strike!"
+      }
+    }
+  },
+  "medbay_and_trauma_lore": {
+    "trauma_conditions": [
+      {
+        "id": "SEVERE_SHELLSHOCK",
+        "name": "Severe Shellshock",
+        "trigger_summary": "Triggered by catastrophic cockpit impacts, near-death ICU ejections, or prolonged heavy artillery barrages.",
+        "description": "Acute auditory and vestibular trauma from sustained concussion blasts. Sudden cockpit alarms trigger involuntary freeze reflexes.",
+        "untreated_warning": "Deploying untreated risks mid-battle panic, -18% Aim, and -15% Evade.",
+        "recovery_flavor": "Pilot rests in Annex sound-damped quarters while Medbay acoustic dampeners scrub shockwave triggers.",
+        "treated_bark": "The ringing finally stopped. Hands are steady on the twin sticks again, Boss."
+      },
+      {
+        "id": "CRIPPLING_DEPRESSION",
+        "name": "Crippling Depression",
+        "trigger_summary": "Triggered by losing a bonded wingman KIA or repeated crushing defeats without R&R.",
+        "description": "Deep psychological withdrawal following combat grief. Pilot stops maintaining pre-flight logs and stares at empty bunks in the Annex.",
+        "untreated_warning": "Deploying untreated caps starting Will at 85 and applies -20% Crit and -15% Morale recovery.",
+        "recovery_flavor": "Annex behavioral telemetry monitors sleep and grief cycles while Medbay staff keep flight clearances locked.",
+        "treated_bark": "Still hurts remembering their callsign... but I am ready to fly again so it meant something."
+      },
+      {
+        "id": "COMBAT_SLEEP_DEPRIVATION",
+        "name": "Combat Sleep Deprivation",
+        "trigger_summary": "Triggered by running 4+ consecutive sorties without R&R leave or relying on combat stims.",
+        "description": "Severe REM collapse from nonstop sortie alerts and stim-wash crashes. Micro-sleeps strike during high-G turns.",
+        "untreated_warning": "Deploying untreated inflicts -15% Accuracy, -15% Evade, and +25% Fatigue buildup per turn.",
+        "recovery_flavor": "Enforced zero-stim dark cycle in Annex Medbay bunks until REM telemetry normalizes.",
+        "treated_bark": "First real eight hours of sleep since the belt skirmish. Vision is razor-sharp again."
+      },
+      {
+        "id": "HYPER_VIGILANCE",
+        "name": "Hyper-Vigilance",
+        "trigger_summary": "Triggered by repeated ambushes, Space Submarine attacks, or high-stress solo survival.",
+        "description": "Adrenal feedback loop that treats every friendly radar ping as an incoming ambush, draining stamina rapidly.",
+        "untreated_warning": "Deploying untreated causes +30% Fatigue per battle and occasional friendly-support fire refusals.",
+        "recovery_flavor": "Controlled sensory-reduction chamber resets threat-response thresholds inside the Annex Ward.",
+        "treated_bark": "Quit checking shadows on the intercom screen every three seconds. Good to clear the static."
+      },
+      {
+        "id": "PHANTOM_PAIN",
+        "name": "Phantom Pain",
+        "trigger_summary": "Triggered by severe limb amputation ejections, neural-feedback spikes, or rushed cyber-rehab.",
+        "description": "Residual haptic nerve misfires echoing destroyed cockpit feedback loops or cybernetic splice calibration drift.",
+        "untreated_warning": "Deploying untreated applies -12% Melee/Ranged precision and -10% Evasion on sharp vector burns.",
+        "recovery_flavor": "Annex bio-medics recalibrate neural dampeners and vascular grafts behind quarantine glass.",
+        "treated_bark": "Nerve feedback stabilized. My right arm actually feels like it is inside the actuator again."
+      }
+    ],
+    "medbay_upgrades": [
+      {
+        "level": 1,
+        "name": "Annex Emergency Triage Bay",
+        "recovery_note": "Baseline ICU care (standard physical recovery; baseline ejection survival).",
+        "flavor_text": "Pre-war automated surgical cradles sealed behind Bay 1 quarantine glass. Keeps crushed pilots breathing, nothing fancy."
+      },
+      {
+        "level": 2,
+        "name": "Pressurized Bio-Gel Recovery Pods",
+        "recovery_note": "-25% ICU recovery turns & +10% catastrophic ejection survival.",
+        "flavor_text": "Oxygenated suspension gel knits fractured ribs and blast burns across the Annex ward while keeping Core seals untouched."
+      },
+      {
+        "level": 3,
+        "name": "Micro-Vascular Cellular Scaffolding Suite",
+        "recovery_note": "-45% ICU recovery turns & +20% catastrophic ejection survival.",
+        "flavor_text": "Automated nanite suture rigs rebuild shattered tissue in days. Even pilots pulled from molten cockpits return to duty."
+      },
+      {
+        "level": 4,
+        "name": "Prometheus-Class Bioregeneration Core",
+        "recovery_note": "-65% ICU recovery turns & +30% catastrophic ejection survival.",
+        "flavor_text": "Unsealed Ares-era cryo-regeneration vats adapted for Annex crews. Restores mangled veterans so quickly the pilots joke they were cloned."
+      }
+    ],
+    "trauma_bay_upgrades": [
+      {
+        "level": 1,
+        "name": "Standard Counseling Ward",
+        "recovery_note": "14-21 turns recovery from severe combat trauma.",
+        "flavor_text": "Quiet bunks, warm tea, and an encrypted voice-only counselor terminal. Slow, humane, and painfully backed up during heavy campaigns."
+      },
+      {
+        "level": 2,
+        "name": "Sensory Isolation & Stim-Regulators",
+        "recovery_note": "10-14 turns recovery from severe combat trauma.",
+        "flavor_text": "Zero-G acoustic float chambers paired with clean neurotransmitter washes stabilize panic loops weeks faster."
+      },
+      {
+        "level": 3,
+        "name": "Zaibatsu Neural-Rehab Conditioning",
+        "recovery_note": "7-10 turns recovery from severe combat trauma.",
+        "flavor_text": "Repurposed Shinsei cortical calibration rigs selectively dampen traumatic combat engrams without erasing flight muscle memory."
+      },
+      {
+        "level": 4,
+        "name": "Apex Deep-Synapse Re-Conditioning Suite",
+        "recovery_note": "5-7 turns recovery -- cures severe crippling depression, sleep deprivation & shellshock in a single week.",
+        "flavor_text": "Pilots walk into the sealed Annex suite broken by grief and insomnia and walk out five days later calm, smiling, and ready to sortie. Some questions about how it works are best left unanswered."
+      }
+    ]
+  }
+}

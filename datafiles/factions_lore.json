@@ -1724,5 +1724,425 @@
         ]
       }
     }
+  },
+  "diplomatic_memory_dialogue": {
+    "spec_ref": "docs/73_autonomous_polish_backlog.md#A-224",
+    "relation_tiers": ["ALLIED", "FRIENDLY", "UNEASY", "HOSTILE", "HATEFUL"],
+    "grievance_keys": [
+      "armed_rival_ms",
+      "attacked_sector",
+      "killed_ace",
+      "extorted_us",
+      "shorted_bonds",
+      "appeasement_grudge"
+    ],
+    "contexts": [
+      "audience_opening",
+      "trade_envoy_greeting",
+      "trial_intro",
+      "contract_briefing"
+    ],
+    "factions": {
+      "faction_a": {
+        "faction_code": "faction_a",
+        "lore_faction_id": "faction_terran",
+        "speaker_titles": {
+          "audience_opening": "Gen. Gregory Briggs // Granite Deep Command",
+          "trade_envoy_greeting": "Coalition Logistics Envoy",
+          "trial_intro": "Terran Ordnance Proving Board",
+          "contract_briefing": "Baikal Procurement Desk"
+        },
+        "tiers": {
+          "ALLIED": {
+            "audience_opening": "Good signal, Contractor. Baikal trusts your steel more than half the Senate's own shipyards. Speak your terms.",
+            "trade_envoy_greeting": "Priority docking clearance granted at L-1. Tell Hephaestus's gantry crews our tungsten depots are open at partner rates.",
+            "trial_intro": "Our proving grounds are cleared for your showcase frame. Give my armored divisions something worthy of Coalition banners.",
+            "contract_briefing": "High Command is clearing top-shelf frontline requisitions for Iron Ridge. No red tape, just verified tonnage and full pay."
+          },
+          "FRIENDLY": {
+            "audience_opening": "Encrypted channel confirmed, Hephaestus. Your past deliveries kept our trench lines whole. What do you bring today?",
+            "trade_envoy_greeting": "Coalition freight manifests are cleared for your tenders. Fair weights, prompt escrow, zero customs drag.",
+            "trial_intro": "The Ordnance Board respects your metallurgy. Let us see how your prototype holds up under Baikal ballistic drills.",
+            "contract_briefing": "Routine Coalition defense and escort contracts are open on the wire. Deliver clean work and standing climbs."
+          },
+          "UNEASY": {
+            "audience_opening": "We keep this link open out of necessity, not warmth. Earth watches which ports your carriers visit -- alliance talks stay frozen.",
+            "trade_envoy_greeting": "Coalition customs will clear basic spot trades under surcharge, nothing more. Do not expect alliance concessions while trust is thin.",
+            "trial_intro": "Your frame gets a strictly clinical proving run today. No favors, no political cover -- prove it outperforms our line hulls.",
+            "contract_briefing": "Standard bounty work only. Baikal does not share strategic theater briefings with a foundry that plays both sides of L-5."
+          },
+          "HOSTILE": {
+            "audience_opening": "Do not mistake an open relay for forgiveness, Ghost. Commerce and pacts are dead until Baikal sees real restitution.",
+            "trade_envoy_greeting": "Our trade docks are locked to Iron Ridge. Offer reparations or clear this frequency before patrols scramble.",
+            "trial_intro": "Procurement trials are suspended under hostility protocols. We are not financing weapons for a hostile contractor.",
+            "contract_briefing": "No Coalition contracts for Hephaestus. Only formal reparations or an unforced ceasefire plea stays on the table."
+          },
+          "HATEFUL": {
+            "audience_opening": "Every dead Coalition trooper in the mud has your foundry's stamp on his kill-tape. Pay heavy reparations or cut the wire.",
+            "trade_envoy_greeting": "Speak another word about cargo tariffs and I will have L-1 railguns lock your beacon. Reparations or silence.",
+            "trial_intro": "You dare ask Baikal for an arms contract? Clear your blood debt before your signature ever touches a Coalition manifest.",
+            "contract_briefing": "All Coalition bounties are revoked. Only total submission, heavy reparations, or open defiance remains."
+          }
+        },
+        "grievances": {
+          "armed_rival_ms": {
+            "audience_callout": "We pulled Coalition steel from orbit only to face your custom mobile suits wearing Colony and Belt colors. Explain that betrayal.",
+            "trade_envoy_callout": "Hard to sell you surplus carbide when our scouts keep identifying your chassis designs in rebel squadrons.",
+            "trial_callout": "You already armed our enemies with next-gen frames. Do not expect Earth to applaud the same blueprints today.",
+            "contract_callout": "Alliance proposals are locked while our frontline divisions are bleeding against mobile suits you sold to rival powers."
+          },
+          "attacked_sector": {
+            "audience_callout": "Your mercenaries raided sovereign Coalition sectors. Baikal does not erase scorched garrison logs overnight.",
+            "trade_envoy_callout": "Our dockworkers still remember your strike wings over our perimeter. Spot prices stay punitive until that ledger cools.",
+            "trial_callout": "Testing frames for a PMC that shelled our own citadels takes nerve. Expect live-fire hostility on the range.",
+            "contract_callout": "Every contract payout carries a security holdback after your assault on Coalition territory."
+          },
+          "killed_ace": {
+            "audience_callout": "You downed one of Earth's decorated vanguard commanders. No handshake over a holo-link puts that officer back in a cockpit.",
+            "trade_envoy_callout": "Half the garrison wears mourning bands for the Ace your pilots killed. Keep your envoy requests brief.",
+            "trial_callout": "Our test pilots asked why we are inviting the crew that killed our finest veteran. Give them armor worth respecting.",
+            "contract_callout": "Baikal officers refuse joint ops with your wingmen until time dulls the loss of our Ace."
+          },
+          "extorted_us": {
+            "audience_callout": "You squeezed Baikal during an emergency siege. High Command keeps long ledgers on war profiteers.",
+            "trade_envoy_callout": "Last time your ship had leverage, you bled our treasury dry. Today you pay full wartime markup.",
+            "trial_callout": "We have not forgotten your extortion terms. Pass every benchmark cleanly or leave empty-handed.",
+            "contract_callout": "Treasury hawks cut slack from every voucher because of your prior extortion."
+          },
+          "shorted_bonds": {
+            "audience_callout": "You shorted Coalition sovereign bonds while our line regiments held the trenches. Banking against Earth leaves scars.",
+            "trade_envoy_callout": "Our finance ministry still flags Iron Ridge as a speculative predator after those collapse shorts.",
+            "trial_callout": "Odd for a broker who bet on Baikal's collapse to pitch us replacement hulls.",
+            "contract_callout": "Credit guarantees are frozen on your bids until your bond-shorting record decays."
+          },
+          "appeasement_grudge": {
+            "audience_callout": "Your tribute cleared the immediate blockade, Contractor, nothing more. Credits buy a ceasefire, not trust.",
+            "trade_envoy_callout": "Yes, your check cleared, so the airlock opened. Do not confuse paid reparations with genuine Coalition friendship.",
+            "trial_callout": "Bribe money got you onto the proving ground, not into High Command's good graces. Earn it in steel over time.",
+            "contract_callout": "Reparations bought you basic ink on a contract sheet, not our officers' trust. Prove loyalty over several turns."
+          }
+        }
+      },
+      "faction_b": {
+        "faction_code": "faction_b",
+        "lore_faction_id": "faction_colony",
+        "speaker_titles": {
+          "audience_opening": "Adm. Helmut Zhao // Lagrange-4 Bridge",
+          "trade_envoy_greeting": "League Orbital Trade Envoy",
+          "trial_intro": "L-4 Habitat Defense Trials",
+          "contract_briefing": "Outer Colony Operations Desk"
+        },
+        "tiers": {
+          "ALLIED": {
+            "audience_opening": "Always a welcome carrier on our scopes, Partner. Our habitats breathe easier knowing Hephaestus watches the outer lanes.",
+            "trade_envoy_greeting": "L-4 berth locks are green for Iron Ridge! Our Helium-3 and silica barges have priority lanes cleared for you.",
+            "trial_intro": "Our pilots fly into every skirmish confident when your alloys wrap their cockpits. Show us what your foundry built next.",
+            "contract_briefing": "Full Liberation Flotilla defense tenders are yours to pick from. Keep our domes safe and our vaults stay wide open."
+          },
+          "FRIENDLY": {
+            "audience_opening": "Clean signal from Hephaestus. The League values a contractor who treats Spacenoid habitats with respect.",
+            "trade_envoy_greeting": "Orbital exchange rates are steady and fair today. Let us move the ore your crucibles need.",
+            "trial_intro": "L-4 test crews are ready on the firing range. Show us agile vernier response worthy of zero-G flight.",
+            "contract_briefing": "Escort and patrol sorties along the Lagrange corridors are live. Solid pay and zero Terran strings attached."
+          },
+          "UNEASY": {
+            "audience_opening": "We read the telemetry from your other clients, Captain. Do not ask L-4 for an alliance while we still wonder whose side your guns favor.",
+            "trade_envoy_greeting": "League customs will exchange limited cargo at wartime spot rates. Trust takes more than one clean manifest.",
+            "trial_intro": "Our habitat council demanded strict oversight on this trial. Impress the sensor array, because politics will not save a weak hull.",
+            "contract_briefing": "Standard defensive contracts only. Sensitive flotilla routes stay sealed until your standing stabilizes."
+          },
+          "HOSTILE": {
+            "audience_opening": "Why hail L-4 after everything your ship backed? Trade and pacts are locked -- bring reparations or sign off.",
+            "trade_envoy_greeting": "Habitat bays are sealed against your registry. No cargo moves while your guns threaten Spacenoid lanes.",
+            "trial_intro": "The League does not purchase warships from a hostile arsenal. Settle your score with L-4 first.",
+            "contract_briefing": "Every flotilla contract is closed to Iron Ridge. Reparations, defiance, or silence -- choose."
+          },
+          "HATEFUL": {
+            "audience_opening": "Our cylinder walls still bear craters from forces you armed or led. Pay restitution to our dead or stay out of Lagrange space.",
+            "trade_envoy_greeting": "Not one gram of Tritium leaves L-4 for a butcher behind an armored bulkhead. Leave the channel.",
+            "trial_intro": "Submit a bid to the very habitats you tried to starve? You will never sell a bolt to the Outer Colonies.",
+            "contract_briefing": "Zero contracts, zero commerce. We remember every ruptured dome."
+          }
+        },
+        "grievances": {
+          "armed_rival_ms": {
+            "audience_callout": "You put mass-produced mobile suits into our enemies' hands. Every habitat dome in L-5 is now in crosshairs you helped weld.",
+            "trade_envoy_callout": "Hard to bargain with an armorer who sells high-tier suits to the very fleets blockading our cylinders.",
+            "trial_callout": "Our pilots are fighting your own blueprints on the border. Give us a very good reason to trust another pitch.",
+            "contract_callout": "Alliance talks stay locked until the memory of you arming our rival fleets fades."
+          },
+          "attacked_sector": {
+            "audience_callout": "Your wings struck League orbital sectors. Families inside those ceramic domes do not forget incoming fire.",
+            "trade_envoy_callout": "Dock stewards are still patching the bays your sorties hit. Spot trade comes with hard markups.",
+            "trial_callout": "Hard to cheer a showcase frame when your last visit left scorch marks on a Colony perimeter.",
+            "contract_callout": "Civilians in the affected habitats protested any contract signed with Iron Ridge."
+          },
+          "killed_ace": {
+            "audience_callout": "A celebrated League wing leader died under your squad's guns. Even encrypted glass will not shield you from that memory.",
+            "trade_envoy_callout": "Our pilots lost one of their own to your wingmen. Keep the exchange strictly transactional.",
+            "trial_callout": "Test flyers watched their mentor go down against your PMC. Do not expect warm applause in the arena.",
+            "contract_callout": "Flotilla squadrons refuse close-support contracts alongside you until that loss cools."
+          },
+          "extorted_us": {
+            "audience_callout": "You leveraged a habitat crisis to extort credits from the League. Earth calls that pragmatism; Spacenoids call it piracy.",
+            "trade_envoy_callout": "Your last demand cost three oxygen scrubbers their overhaul budget. Prices stay steep.",
+            "trial_callout": "The Senate remembers how ruthlessly you priced emergency aid. No bonus margins today.",
+            "contract_callout": "Contract escrow terms are strictly gated after your past extortion."
+          },
+          "shorted_bonds": {
+            "audience_callout": "You wagered credits that our orbital cylinders would crack and default. Cold math for someone hiding in a steel vault.",
+            "trade_envoy_callout": "Our bourse flagged your ship after you shorted Colony survival bonds.",
+            "trial_callout": "Betting on our collapse one week and pitching us interceptors the next leaves a sour taste in L-4.",
+            "contract_callout": "Bond-shorting records keep League finance desks cautious with your vouchers."
+          },
+          "appeasement_grudge": {
+            "audience_callout": "Your credits bought air-scrubber patches, not loyalty. Credits buy a ceasefire, not trust -- prove it in orbit.",
+            "trade_envoy_callout": "Your reparations opened the dock gates halfway. We still watch every freight manifest twice.",
+            "trial_callout": "Tribute paid the fine, Captain, not the debt of goodwill. Show sustained good faith before expecting favored bids.",
+            "contract_callout": "Bribes do not erase grievance logs in L-4. Keep our lanes safe and standing will slowly thaw."
+          }
+        }
+      },
+      "faction_c": {
+        "faction_code": "faction_c",
+        "lore_faction_id": "faction_syndicate",
+        "speaker_titles": {
+          "audience_opening": "Warlord Jax 'Jackal' Vex // Bay 9",
+          "trade_envoy_greeting": "Belt Smuggler & Scrap Envoy",
+          "trial_intro": "Bay 9 Chop-Shop Arena",
+          "contract_briefing": "Ceres Black-Ledger Desk"
+        },
+        "tiers": {
+          "ALLIED": {
+            "audience_opening": "Hah! Good chime, Boss! Iron Ridge and Bay 9 are the only crews in Sol who turn other people's wars into solid gold.",
+            "trade_envoy_greeting": "Welcome to the back vault, Partner! Best isotopes in the Belt, zero customs tags, straight from our cutters.",
+            "trial_intro": "Bring that rig onto the scrap floor! Every raider in Ceres wants to pilot whatever crazy steel you welded up.",
+            "contract_briefing": "Juiciest wetwork, salvage splits, and off-book raids in the Belt -- say the word and Bay 9 splits the haul with you."
+          },
+          "FRIENDLY": {
+            "audience_opening": "Encrypted beep means credits are moving. Bay 9 likes doing business with a phantom who pays on time.",
+            "trade_envoy_greeting": "Got fresh Flux and battered hulls in the bins today. Fair Belt rates for an honest buyer.",
+            "trial_intro": "Let us see if your chassis can take a real boarding scuffle without crying to a cleanroom tech.",
+            "contract_briefing": "Belt patrol and convoy hit jobs are open on the slate. Clean payout, no nosy questions."
+          },
+          "UNEASY": {
+            "audience_opening": "You have been cozying up to corporate cops and badge-wearers, Ghost. No blood-pact alliances till I know you won't sell Bay 9 out.",
+            "trade_envoy_greeting": "Cash up front, double escrow. When a contractor starts smelling like a suit, Belt brokers check the coins twice.",
+            "trial_intro": "Do not bring dainty cleanroom toys into Bay 9 unless they can survive dirty thermal slag.",
+            "contract_briefing": "Small-time odd jobs only. The Cartel keeps big vault scores away from fence-sitters."
+          },
+          "HOSTILE": {
+            "audience_opening": "Got a lot of nerve dialing Bay 9 after crossing the Cartel. Trade's dead -- pay your protection fine or walk.",
+            "trade_envoy_greeting": "Airlocks welded, bins chained. Drop hard reparations or go beg scrap off someone else.",
+            "trial_intro": "Bring a suit near Ceres right now and my boys will chop it for parts instead of buying it.",
+            "contract_briefing": "No Cartel work for Hephaestus. Pay off your grudge or take your chances in the rocks."
+          },
+          "HATEFUL": {
+            "audience_opening": "You bled my raiders and crossed Bay 9 one time too many. Put serious credits on the floor or my harpoons find your hull.",
+            "trade_envoy_greeting": "Try docking a freight pod here and we vent the cargo bay for free. Reparations or get lost.",
+            "trial_intro": "Buy a suit from you? Only thing I want from Hephaestus is her reactor ripped out as salvage.",
+            "contract_briefing": "There is a bounty on your shadow, not a contract. Settle the blood debt first."
+          }
+        },
+        "grievances": {
+          "armed_rival_ms": {
+            "audience_callout": "You handed shiny new mobile suits to Zaibatsu patent cops or our rivals. You think Bay 9 didn't catch the serial numbers?",
+            "trade_envoy_callout": "Every raider out there is dodging frames you built for the suits. Hard to cut you a friendly scrap discount.",
+            "trial_callout": "After arming our enemies? Better hope this prototype outguns the ones you just sold against us.",
+            "contract_callout": "Cartel bosses vetoed any alliance pact while our boys are dodging Iron Ridge rifles."
+          },
+          "attacked_sector": {
+            "audience_callout": "You shot up our rock hollows and called it peacekeeping. Even outlaws keep score when someone raids their turf.",
+            "trade_envoy_callout": "Half my salvage bins burned in your last sector sweep. Pay the Belt markup.",
+            "trial_callout": "You busted our anchorage and now want us to buy your hulls? Better be damn good metal.",
+            "contract_callout": "Raider captains won't fly wing with you while your scorch marks are still warm on our rocks."
+          },
+          "killed_ace": {
+            "audience_callout": "You put one of my top Belt legends in a cold drift. Even a mercenary guild remembers who killed family.",
+            "trade_envoy_callout": "Nobody in Bay 9 forgets the Ace your pilots spaced. Take your crates and go.",
+            "trial_callout": "My crews want payback for their fallen captain, not a sales pitch. Impress them or walk.",
+            "contract_callout": "Syndicate squads hold a personal grudge over that Ace kill; trust recovers slow."
+          },
+          "extorted_us": {
+            "audience_callout": "Tried shaking down the Cartel on our own turf? Cute trick, Boss -- we never forget someone who stiffs Bay 9.",
+            "trade_envoy_callout": "You bled us last deal. Today the Belt bleeds your wallet back.",
+            "trial_callout": "Hard bargain last time, Ghost. Expect the Cartel appraisers to squeeze every credit off your bid.",
+            "contract_callout": "Belt brokers remember every extortion squeeze and pad your escrow cuts."
+          },
+          "shorted_bonds": {
+            "audience_callout": "You bet credits on Bay 9 going belly-up? Nobody shorts the Syndicate and expects a warm drink after.",
+            "trade_envoy_callout": "Word hit the Belt exchanges that you shorted our war chest. Cash only, steep rates.",
+            "trial_callout": "Funny seeing a shark who bet on our funeral try to sell us armor.",
+            "contract_callout": "Short-sellers get zero favors from Ceres until that market stunt cools down."
+          },
+          "appeasement_grudge": {
+            "audience_callout": "Alright, your cash bought off the kill-order, Boss, but don't grin yet. Credits buy a ceasefire, not trust in the Belt.",
+            "trade_envoy_callout": "Protection money reopened the hatch, not our hearts. Keep paying straight for a few turns.",
+            "trial_callout": "Bribe got you a slot on the scrap floor, nothing more. Prove you aren't about to backstab us.",
+            "contract_callout": "Tribute stopped the guns, not the whispers. Stick to clean deals if you want full standing back."
+          }
+        }
+      },
+      "faction_d": {
+        "faction_code": "faction_d",
+        "lore_faction_id": "faction_zaibatsu",
+        "speaker_titles": {
+          "audience_opening": "Director Kuroda // Shinsei Arcology",
+          "trade_envoy_greeting": "Shinsei Asset Allocation Desk",
+          "trial_intro": "Hyperion Telemetry Proving Floor",
+          "contract_briefing": "Zaibatsu Strategic Procurement"
+        },
+        "tiers": {
+          "ALLIED": {
+            "audience_opening": "An optimal alignment of interests, Commander. Your crucible precision outperforms three internal Shinsei divisions.",
+            "trade_envoy_greeting": "Tier-1 vendor status verified. Rare dopants and corporate logistics are cleared at preferred partner spreads.",
+            "trial_intro": "Our telemetry arrays await your showcase unit. Let us verify another benchmark worthy of Shinsei capital.",
+            "contract_briefing": "High-margin executive procurement and covert telemetry contracts are unlocked for Iron Ridge."
+          },
+          "FRIENDLY": {
+            "audience_opening": "Your metallurgical variance remains well within Shinsei tolerances. Present your agenda cleanly.",
+            "trade_envoy_greeting": "Corporate commodities desk is open. Prompt settlement and high-purity specifications expected.",
+            "trial_intro": "Hyperion engineers are logging your trial telemetry. Precision and speed-to-kill decide our bid.",
+            "contract_briefing": "Standard Zaibatsu security and R&D field-test contracts are open on your terminal."
+          },
+          "UNEASY": {
+            "audience_opening": "Our risk-audit flags significant strategic divergence. Long-term pacts remain suspended pending behavioral correction.",
+            "trade_envoy_greeting": "You are cleared strictly for hedged spot transactions under compliance surcharge. Strategic alliances are frozen.",
+            "trial_intro": "Shinsei will evaluate your hardware purely on cold metrics, despite your questionable market alignments.",
+            "contract_briefing": "Routine vendor tasks only. Classified Zaibatsu operations are restricted."
+          },
+          "HOSTILE": {
+            "audience_opening": "Iron Ridge is currently classified as an adversarial liability. Commerce is frozen pending formal restitution.",
+            "trade_envoy_greeting": "Vendor code suspended. Submit compliance reparations before requesting Shinsei inventory.",
+            "trial_intro": "Shinsei does not subsidize hostile foundries. Clear your liability deficit first.",
+            "contract_briefing": "All corporate contracts terminated. Only restitution, defiance, or disconnection remains."
+          },
+          "HATEFUL": {
+            "audience_opening": "Your actions inflicted unacceptable capital and personnel loss on Shinsei Arcology. Pay severe restitution or expect termination.",
+            "trade_envoy_greeting": "Compliance blocks every credit line to Hephaestus. Remit punitive damages or close the circuit.",
+            "trial_intro": "A vendor who sabotaged Shinsei assets will never receive a production license from Neo-Tokyo.",
+            "contract_briefing": "Zero procurement authorization. Settle your cumulative damages ledger first."
+          }
+        },
+        "grievances": {
+          "armed_rival_ms": {
+            "audience_callout": "Our neural combat logs identified your custom mobile suits deploying under rival banners. That erodes our strategic margin.",
+            "trade_envoy_callout": "Supplying our direct adversaries with bespoke hulls incurs an automatic risk-premium across Shinsei desks.",
+            "trial_callout": "You sold frontline frames to our competitors and now ask Shinsei for volume guarantees. Justify your pricing.",
+            "contract_callout": "Strategic alliance covenants remain locked while your exported suits operate against Zaibatsu wings."
+          },
+          "attacked_sector": {
+            "audience_callout": "Your kinetic strikes damaged sovereign Shinsei facilities. Depreciation and repair costs stay on your risk profile.",
+            "trade_envoy_callout": "Insurers applied a war-zone surcharge to your vendor account after your sector assault.",
+            "trial_callout": "Attacking our installations degrades trust in your vendor guarantees.",
+            "contract_callout": "Joint security contracts carry tighter penalty clauses until sector-raid logs decay."
+          },
+          "killed_ace": {
+            "audience_callout": "Your pilots terminated a high-value Zaibatsu neural Ace representing billions in R&D amortization. That loss is logged.",
+            "trade_envoy_callout": "Loss of an executive Ace asset has tightened Shinsei compliance across all external vendors.",
+            "trial_callout": "Our test division lost its benchmark Ace to your squad. Expect ruthless evaluation parameters.",
+            "contract_callout": "Executive protection contracts remain locked while the Ace termination audit is open."
+          },
+          "extorted_us": {
+            "audience_callout": "Coercing Shinsei Arcology during an operational bottleneck was poor long-term portfolio management on your part.",
+            "trade_envoy_callout": "Margin penalties remain active to claw back the liquidity you extorted from Tokyo.",
+            "trial_callout": "Shinsei remembers coercive pricing. Do not expect generous licensing royalties.",
+            "contract_callout": "Compliance keeps tight escrow controls on your payouts after your prior extortion."
+          },
+          "shorted_bonds": {
+            "audience_callout": "You took short positions betting on Shinsei corporate insolvency. That qualifies as financial warfare.",
+            "trade_envoy_callout": "Treasury desks restrict liquidity to counterparties that short Zaibatsu debt.",
+            "trial_callout": "An armorer who profits from our stock decline does not inspire confidence as a fleet supplier.",
+            "contract_callout": "Financial covenants prohibit alliance upgrades while your collapse-short flags remain active."
+          },
+          "appeasement_grudge": {
+            "audience_callout": "Your settlement satisfied the compliance invoice, nothing else. Credits buy a ceasefire, not trust on our balance sheet.",
+            "trade_envoy_callout": "Penalty payment logged. Vendor trust must still be rebuilt through sustained deliveries over time.",
+            "trial_callout": "Reparations cleared your technical default, not our risk rating. Earn confidence slowly.",
+            "contract_callout": "Paid tribute unlocks basic dialogue, not favorable terms. Consistent performance will gradually restore parity."
+          }
+        }
+      },
+      "faction_e": {
+        "faction_code": "faction_e",
+        "lore_faction_id": "faction_astran",
+        "speaker_titles": {
+          "audience_opening": "Archon Soren Kaelen // Lagrange-5 Citadel",
+          "trade_envoy_greeting": "Sidereal Chancery Trade Envoy",
+          "trial_intro": "Astraea-01 High-Orbit Trials",
+          "contract_briefing": "Lagrange-5 Chancery Desk"
+        },
+        "tiers": {
+          "ALLIED": {
+            "audience_opening": "Light keep your hull, Architect. Astraea-01 regards Iron Ridge as a rare pillar of reliability among gravity-born crews.",
+            "trade_envoy_greeting": "Lagrange-5 transfer bays are open at favored rates. High-orbit vacuum isotopes await your freight pods.",
+            "trial_intro": "Our Chariot wings await your prototype in hard vacuum. Show us grace worthy of deep orbit.",
+            "contract_briefing": "The Chancery entrusts Iron Ridge with priority high-orbit escorts and strategic defense mandates."
+          },
+          "FRIENDLY": {
+            "audience_opening": "Your orbital discipline continues to earn our quiet respect. State your counsel cleanly on the relay.",
+            "trade_envoy_greeting": "Chancery customs clears Iron Ridge vessels for clean bilateral exchange.",
+            "trial_intro": "Astraea-01 telemetry grids are calibrated for your showcase. Precision in vacuum outweighs brute tonnage.",
+            "contract_briefing": "Deep-orbit patrol and corridor protection tenders are open to your wing."
+          },
+          "UNEASY": {
+            "audience_opening": "Gravity-well politics stain your recent telemetry, Captain. Formal pacts remain sealed until your orbit aligns cleanly.",
+            "trade_envoy_greeting": "Spot exchange is tolerated at Chancery markup, nothing more. Do not speak of alliances while unease lingers.",
+            "trial_intro": "Our Archon assessors will judge this frame without sentiment. Prove it belongs above the atmosphere.",
+            "contract_briefing": "Limited outer-corridor jobs only. Inner Lagrange sanctuaries remain off-limits."
+          },
+          "HOSTILE": {
+            "audience_opening": "You aligned too closely with aggression against deep orbit. Chancery commerce is barred until restitution is rendered.",
+            "trade_envoy_greeting": "Lagrange-5 beacons reject your docking request. Offer reparations or turn back toward the dust.",
+            "trial_intro": "Astraea-01 will not purchase armaments from a hostile power.",
+            "contract_briefing": "All Chancery contracts are void. Only reparations, defiance, or silence remains."
+          },
+          "HATEFUL": {
+            "audience_opening": "Our starlight halls remember the blood spilled under your orders. Pay heavy penance or abandon hope of treating with L-5.",
+            "trade_envoy_greeting": "Not one liter of orbital fuel flows to Hephaestus while your stain remains. Close this link.",
+            "trial_intro": "Never bring your stained hulls near Astraea-01's proving array again.",
+            "contract_briefing": "Your registry is marked hostile across every Lagrange beacon."
+          }
+        },
+        "grievances": {
+          "armed_rival_ms": {
+            "audience_callout": "You equipped Terran or hostile fleets with advanced mobile suits aimed straight at Lagrange-5. Do not preach neutrality to me.",
+            "trade_envoy_callout": "Chancery inspectors flagged your chassis signatures on enemy picket lines. Expect cold trade terms.",
+            "trial_callout": "Pitching Astraea-01 after arming our rivals tests even Archon patience.",
+            "contract_callout": "Allied accords stay barred while our defenders confront suits forged in your crucible."
+          },
+          "attacked_sector": {
+            "audience_callout": "Your wings violated Sidereal orbital sectors. Vacuum preserves every scar far longer than dirt.",
+            "trade_envoy_callout": "Repair crews at the damaged station refuse standard rates for your ships.",
+            "trial_callout": "You struck our sectors and now ask for our sovereign seal? Earn it with flawless flight.",
+            "contract_callout": "Chancery stewards restrict sensitive postings after your sector incursion."
+          },
+          "killed_ace": {
+            "audience_callout": "One of Astraea's brightest star-knights fell to your pilots. Stars dim slowly when an Ace is extinguished.",
+            "trade_envoy_callout": "Our wingmen mourn the Ace you felled. Keep this transaction brief and clinical.",
+            "trial_callout": "Our high-orbit flyers remember the duel you won in blood. Show them engineering beyond reproach.",
+            "contract_callout": "Sidereal squadrons decline joint sorties with your unit until grief recedes."
+          },
+          "extorted_us": {
+            "audience_callout": "You leveraged orbital isolation to extort concessions from the Chancery. That stain lingers in our archives.",
+            "trade_envoy_callout": "Punitive tariffs reflect the tribute you squeezed from us earlier.",
+            "trial_callout": "We remember your coercive terms; do not expect bonus rewards on this evaluation.",
+            "contract_callout": "Chancery treasury keeps strict caps on contracts issued to Iron Ridge."
+          },
+          "shorted_bonds": {
+            "audience_callout": "You wagered credits on the darkening of Lagrange-5's solar mirrors. Even Earth's cynics have limits.",
+            "trade_envoy_callout": "The Archon Exchange holds your registry in distrust after those collapse shorts.",
+            "trial_callout": "Shorting our survival yesterday and asking to arm us today is poor geometry.",
+            "contract_callout": "Chancery trust recovers slowly after financial bets against Astraea-01."
+          },
+          "appeasement_grudge": {
+            "audience_callout": "Restitution quieted the Chancery alarms, Architect, nothing deeper. Credits buy a ceasefire, not trust among the stars.",
+            "trade_envoy_callout": "Your payment unlatched the outer customs buoy, not our goodwill. Earn faith turn by turn.",
+            "trial_callout": "Coin bought your frame onto the range, not Archon favor. Prove your doctrine patiently.",
+            "contract_callout": "Appeasement eases sanctions slowly; true trust returns only through steady orbital service."
+          }
+        }
+      }
+    }
   }
 }
