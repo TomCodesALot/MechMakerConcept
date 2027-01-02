@@ -975,8 +975,20 @@
     },
     {
       "id": {
+        "name": "spr_emblem_colony",
+        "path": "sprites/spr_emblem_colony/spr_emblem_colony.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_emblem_pmc",
         "path": "sprites/spr_emblem_pmc/spr_emblem_pmc.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_emblem_syndicate",
+        "path": "sprites/spr_emblem_syndicate/spr_emblem_syndicate.yy"
       }
     },
     {
@@ -2591,6 +2603,18 @@
       "id": {
         "name": "spr_ms_marauder_idle",
         "path": "sprites/spr_ms_marauder_idle/spr_ms_marauder_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_martian_artillery",
+        "path": "sprites/spr_ms_martian_artillery/spr_ms_martian_artillery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_martian_assault",
+        "path": "sprites/spr_ms_martian_assault/spr_ms_martian_assault.yy"
       }
     },
     {
