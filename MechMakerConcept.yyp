@@ -1551,6 +1551,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_aether_artillery",
+        "path": "sprites/spr_ms_aether_artillery/spr_ms_aether_artillery.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_aether_assault",
+        "path": "sprites/spr_ms_aether_assault/spr_ms_aether_assault.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_aether_attack_ace",
         "path": "sprites/spr_ms_aether_attack_ace/spr_ms_aether_attack_ace.yy"
       }
@@ -2189,6 +2201,18 @@
       "id": {
         "name": "spr_ms_hyena_idle",
         "path": "sprites/spr_ms_hyena_idle/spr_ms_hyena_idle.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_hyena_recon",
+        "path": "sprites/spr_ms_hyena_recon/spr_ms_hyena_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_hyena_sniper",
+        "path": "sprites/spr_ms_hyena_sniper/spr_ms_hyena_sniper.yy"
       }
     },
     {
