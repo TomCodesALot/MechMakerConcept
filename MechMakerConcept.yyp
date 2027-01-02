@@ -2889,6 +2889,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_bastion",
+        "path": "sprites/spr_ms_stratos_bastion/spr_ms_stratos_bastion.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_breacher",
+        "path": "sprites/spr_ms_stratos_breacher/spr_ms_stratos_breacher.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_cannon",
         "path": "sprites/spr_ms_stratos_cannon/spr_ms_stratos_cannon.yy"
       }
@@ -2903,6 +2915,12 @@
       "id": {
         "name": "spr_ms_stratos_ghost",
         "path": "sprites/spr_ms_stratos_ghost/spr_ms_stratos_ghost.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_juggernaut",
+        "path": "sprites/spr_ms_stratos_juggernaut/spr_ms_stratos_juggernaut.yy"
       }
     },
     {
@@ -2927,6 +2945,12 @@
       "id": {
         "name": "spr_ms_stratos_mk2_interceptor",
         "path": "sprites/spr_ms_stratos_mk2_interceptor/spr_ms_stratos_mk2_interceptor.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_mk2_officer",
+        "path": "sprites/spr_ms_stratos_mk2_officer/spr_ms_stratos_mk2_officer.yy"
       }
     },
     {
