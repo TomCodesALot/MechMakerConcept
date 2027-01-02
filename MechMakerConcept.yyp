@@ -2889,6 +2889,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_cannon",
+        "path": "sprites/spr_ms_stratos_cannon/spr_ms_stratos_cannon.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_commander",
         "path": "sprites/spr_ms_stratos_commander/spr_ms_stratos_commander.yy"
       }
@@ -2913,6 +2919,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk2_heavy_cannon",
+        "path": "sprites/spr_ms_stratos_mk2_heavy_cannon/spr_ms_stratos_mk2_heavy_cannon.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk2_interceptor",
         "path": "sprites/spr_ms_stratos_mk2_interceptor/spr_ms_stratos_mk2_interceptor.yy"
       }
@@ -2931,6 +2943,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk3_siege_battery",
+        "path": "sprites/spr_ms_stratos_mk3_siege_battery/spr_ms_stratos_mk3_siege_battery.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk3_storm_breacher",
         "path": "sprites/spr_ms_stratos_mk3_storm_breacher/spr_ms_stratos_mk3_storm_breacher.yy"
       }
@@ -2939,6 +2957,12 @@
       "id": {
         "name": "spr_ms_stratos_mk3_tactical_ace",
         "path": "sprites/spr_ms_stratos_mk3_tactical_ace/spr_ms_stratos_mk3_tactical_ace.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_mk4_hyper_siege",
+        "path": "sprites/spr_ms_stratos_mk4_hyper_siege/spr_ms_stratos_mk4_hyper_siege.yy"
       }
     },
     {
