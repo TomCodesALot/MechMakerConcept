@@ -975,8 +975,20 @@
     },
     {
       "id": {
+        "name": "spr_emblem_aether_dyn",
+        "path": "sprites/spr_emblem_aether_dyn/spr_emblem_aether_dyn.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_emblem_colony",
         "path": "sprites/spr_emblem_colony/spr_emblem_colony.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_emblem_hatsune_tech",
+        "path": "sprites/spr_emblem_hatsune_tech/spr_emblem_hatsune_tech.yy"
       }
     },
     {
@@ -995,6 +1007,18 @@
       "id": {
         "name": "spr_emblem_terran",
         "path": "sprites/spr_emblem_terran/spr_emblem_terran.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_emblem_vanguard_ind",
+        "path": "sprites/spr_emblem_vanguard_ind/spr_emblem_vanguard_ind.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_emblem_zaibatsu",
+        "path": "sprites/spr_emblem_zaibatsu/spr_emblem_zaibatsu.yy"
       }
     },
     {
