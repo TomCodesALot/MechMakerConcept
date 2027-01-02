@@ -2473,7 +2473,7 @@ array_push(units, {
     mech_type: "muramasa",
     grid_c: 4, grid_r: 2, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 1,
+    facing: 0,
     max_ap: 8, current_ap: 8,
     current_heat: 0.0, max_heat: 85.0, heat_dissipation: 35.0,
     accuracy: 85, evasion: 75, braced: false,
@@ -2595,7 +2595,7 @@ array_push(units, {
     mech_type: "muramasa",
     grid_c: 5, grid_r: 4, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 1,
+    facing: 0,
     max_ap: 7, current_ap: 7,
     current_heat: 0.0, max_heat: 85.0, heat_dissipation: 32.0,
     accuracy: 82, evasion: 70, braced: false,
@@ -2646,7 +2646,7 @@ array_push(units, {
     mech_type: "hyena",
     grid_c: 15, grid_r: 14, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 2,
+    facing: 3,
     max_ap: 6, current_ap: 6,
     current_heat: 0.0, max_heat: 80.0, heat_dissipation: 30.0,
     accuracy: 72, evasion: 62, braced: false,
@@ -2718,7 +2718,7 @@ array_push(units, {
     mech_type: "muramasa",
     grid_c: 13, grid_r: 14, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 2,
+    facing: 3,
     max_ap: 8, current_ap: 8,
     current_heat: 0.0, max_heat: 85.0, heat_dissipation: 34.0,
     accuracy: 86, evasion: 74, braced: false,
@@ -2766,7 +2766,7 @@ array_push(units, {
     mech_type: "aether",
     grid_c: 12, grid_r: 15, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 2,
+    facing: 3,
     max_ap: 6, current_ap: 6,
     current_heat: 0.0, max_heat: 90.0, heat_dissipation: 38.0,
     accuracy: 84, evasion: 66, braced: false,
@@ -2814,7 +2814,7 @@ array_push(units, {
     mech_type: "muramasa",
     grid_c: 14, grid_r: 15, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 2,
+    facing: 3,
     max_ap: 7, current_ap: 7,
     current_heat: 0.0, max_heat: 85.0, heat_dissipation: 32.0,
     accuracy: 80, evasion: 70, braced: false,
@@ -2862,7 +2862,7 @@ array_push(units, {
     mech_type: "hyena",
     grid_c: 15, grid_r: 15, elev: 0,
     visual_x: 0, visual_y: 0,
-    facing: 2,
+    facing: 3,
     max_ap: 6, current_ap: 6,
     current_heat: 0.0, max_heat: 80.0, heat_dissipation: 30.0,
     accuracy: 71, evasion: 62, braced: false,
@@ -4832,7 +4832,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         } else if (_act_name == "guard" || _act_name == "block") {
             _act_cands = ["_guard", "_hit_kinetic", "_hit", "_idle"];
         } else if (_act_name == "evade" || _act_name == "dodge") {
-            _act_cands = ["_evade", "_boost", "_sprint", "_idle"];
+            _act_cands = ["_evade", "_idle"];
         } else if (_act_name == "hit" || _act_name == "hit_kinetic") {
             _act_cands = ["_hit_kinetic", "_hit", "_idle_damaged"];
         } else if (_act_name == "damaged") {
@@ -5096,7 +5096,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                 _pmc_base = "spr_ms_pmc_stratos_vector";
             }
             var _pose_cands = _is_guard_act ? ["_guard", "_hit_kinetic", "_hit"]
-                : (_is_evade_act ? ["_evade", "_boost", "_sprint"]
+                : (_is_evade_act ? ["_evade", "_idle"]
                 : (_is_ace_act ? ["_attack_ace", "_fire_signature", "_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"]
                 : (_is_fsig_act ? ["_fire_signature", "_fire", "_fire_beam", "_fire_rifle", "_fire_plasma"]
                 : ((_act == "entry_flight") ? ["_entry_flight", "_boost", "_sprint", "_walk"] : ["_entry_charge", "_walk", "_boost", "_sprint"]))));
@@ -7240,7 +7240,7 @@ setup_apex_crisis_boss = function() {
         grid_c: 9,
         grid_r: 9,
         elev: 2,
-        facing: 2,
+        facing: 3,
         is_aircraft: false,
         move_type: "hover",
         space_adapted: true,
@@ -8231,14 +8231,16 @@ battle_cinematic = {
     twin_muzzle_x: 0,
     twin_muzzle_y: 0,
     twin_muzzle_col: make_color_rgb(255, 225, 110),
-    atk_side: 1,
-    def_side: -1,
-    fire_dir: -1,
-    ctr_dir: 1,
+    atk_side: -1,
+    def_side: 1,
+    fire_dir: 1,
+    ctr_dir: -1,
     left_unit: undefined,
     right_unit: undefined,
     player_display_hp: 0,
     enemy_display_hp: 0,
+    left_display_hp: 0,
+    right_display_hp: 0,
     phase: 0,
     timer: 0,
     is_condensed: false,
@@ -8302,9 +8304,13 @@ battle_cinematic = {
     atk_recoil_x: 0,
     atk_recoil_y: 0,
     atk_recoil_vel: 0.0,
+    atk_evade_y: 0.0,
+    atk_evade_y_target: 0.0,
     def_recoil_x: 0,
     def_recoil_y: 0,
     def_recoil_vel: 0.0,
+    def_evade_y: 0.0,
+    def_evade_y_target: 0.0,
     stage_zoom: 1.0,
     stage_focus_x: 683.0,
     stage_focus_y: 420.0,
@@ -9550,8 +9556,15 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
         (_atk[$ "is_boss"] ?? false) || (_def[$ "is_boss"] ?? false)
     );
 
-    // Populate Cinematic State (Classic GBA SRW Orientation: Enemy Left 430 +1, Player Right 936 -1)
-    var _atk_side = (_atk.team == "ALLIED") ? 1 : -1;
+    // Populate Cinematic State (Default Player Left 430 +1, Enemy Right 936 -1; match overview if |dx| >= 8)
+    var _atk_side = (_atk.team == "ALLIED") ? -1 : 1;
+    if (variable_struct_exists(_atk, "grid_c") && variable_struct_exists(_atk, "grid_r") && variable_struct_exists(_def, "grid_c") && variable_struct_exists(_def, "grid_r")) {
+        var _atk_ov_x = iso_to_screen_x(_atk.grid_c, _atk.grid_r, _atk[$ "elev"] ?? 0, cam_x, cam_y, zoom);
+        var _def_ov_x = iso_to_screen_x(_def.grid_c, _def.grid_r, _def[$ "elev"] ?? 0, cam_x, cam_y, zoom);
+        if (abs(_def_ov_x - _atk_ov_x) >= 8) {
+            _atk_side = (_atk_ov_x < _def_ov_x) ? -1 : 1;
+        }
+    }
     var _def_side = -_atk_side;
     var _fire_dir = -_atk_side;
     var _ctr_dir = -_def_side;
@@ -9559,10 +9572,12 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.def_side = _def_side;
     battle_cinematic.fire_dir = _fire_dir;
     battle_cinematic.ctr_dir = _ctr_dir;
-    battle_cinematic.left_unit = (_atk.team == "HOSTILE") ? _atk : _def;
-    battle_cinematic.right_unit = (_atk.team == "ALLIED") ? _atk : _def;
-    battle_cinematic.enemy_display_hp = is_struct(battle_cinematic.left_unit) ? max(0, battle_cinematic.left_unit.components.torso.cur) : 0;
-    battle_cinematic.player_display_hp = is_struct(battle_cinematic.right_unit) ? max(0, battle_cinematic.right_unit.components.torso.cur) : 0;
+    battle_cinematic.left_unit = (_atk_side < 0) ? _atk : _def;
+    battle_cinematic.right_unit = (_atk_side < 0) ? _def : _atk;
+    battle_cinematic.left_display_hp = is_struct(battle_cinematic.left_unit) ? max(0, battle_cinematic.left_unit.components.torso.cur) : 0;
+    battle_cinematic.right_display_hp = is_struct(battle_cinematic.right_unit) ? max(0, battle_cinematic.right_unit.components.torso.cur) : 0;
+    battle_cinematic.enemy_display_hp = (is_struct(battle_cinematic.left_unit) && battle_cinematic.left_unit.team == "HOSTILE") ? battle_cinematic.left_display_hp : battle_cinematic.right_display_hp;
+    battle_cinematic.player_display_hp = (is_struct(battle_cinematic.left_unit) && battle_cinematic.left_unit.team == "ALLIED") ? battle_cinematic.left_display_hp : battle_cinematic.right_display_hp;
 
     battle_cinematic.active = true;
     battle_cinematic.phase = 0;
@@ -9620,9 +9635,13 @@ start_battle_cinematic = function(_atk, _def, _wpn, _return_state = COMBAT_STATE
     battle_cinematic.atk_recoil_x = 0;
     battle_cinematic.atk_recoil_y = 0;
     battle_cinematic.atk_recoil_vel = 0.0;
+    battle_cinematic.atk_evade_y = 0.0;
+    battle_cinematic.atk_evade_y_target = 0.0;
     battle_cinematic.def_recoil_x = 0;
     battle_cinematic.def_recoil_y = 0;
     battle_cinematic.def_recoil_vel = 0.0;
+    battle_cinematic.def_evade_y = 0.0;
+    battle_cinematic.def_evade_y_target = 0.0;
     battle_cinematic.stage_zoom = 1.0;
     battle_cinematic.stage_focus_x = 683.0;
     battle_cinematic.stage_focus_y = 420.0;
@@ -9760,7 +9779,7 @@ step_battle_cinematic_tick = function() {
 
     battle_cinematic.timer += 1;
     var _t = battle_cinematic.timer;
-    var _atk_side = battle_cinematic[$ "atk_side"] ?? ((is_struct(battle_cinematic.attacker) && battle_cinematic.attacker.team == "ALLIED") ? 1 : -1);
+    var _atk_side = battle_cinematic[$ "atk_side"] ?? ((is_struct(battle_cinematic.attacker) && battle_cinematic.attacker.team == "ALLIED") ? -1 : 1);
     var _def_side = -_atk_side;
     var _fdir = battle_cinematic[$ "fire_dir"] ?? (-_atk_side);
     var _cdir = battle_cinematic[$ "ctr_dir"] ?? (-_def_side);
@@ -9772,10 +9791,22 @@ step_battle_cinematic_tick = function() {
     var _proj_end_ctr = (_cdir > 0) ? 1440 : -80;
 
     if (is_struct(battle_cinematic[$ "left_unit"])) {
-        battle_cinematic.enemy_display_hp = lerp(battle_cinematic.enemy_display_hp, max(0, battle_cinematic.left_unit.components.torso.cur), 0.14);
+        var _lu_cur = max(0, battle_cinematic.left_unit.components.torso.cur);
+        battle_cinematic.left_display_hp = lerp(battle_cinematic[$ "left_display_hp"] ?? _lu_cur, _lu_cur, 0.14);
+        if (battle_cinematic.left_unit.team == "ALLIED") {
+            battle_cinematic.player_display_hp = battle_cinematic.left_display_hp;
+        } else {
+            battle_cinematic.enemy_display_hp = battle_cinematic.left_display_hp;
+        }
     }
     if (is_struct(battle_cinematic[$ "right_unit"])) {
-        battle_cinematic.player_display_hp = lerp(battle_cinematic.player_display_hp, max(0, battle_cinematic.right_unit.components.torso.cur), 0.14);
+        var _ru_cur = max(0, battle_cinematic.right_unit.components.torso.cur);
+        battle_cinematic.right_display_hp = lerp(battle_cinematic[$ "right_display_hp"] ?? _ru_cur, _ru_cur, 0.14);
+        if (battle_cinematic.right_unit.team == "ALLIED") {
+            battle_cinematic.player_display_hp = battle_cinematic.right_display_hp;
+        } else {
+            battle_cinematic.enemy_display_hp = battle_cinematic.right_display_hp;
+        }
     }
 
     // Screen Shake & Flash Decay
@@ -9899,6 +9930,16 @@ step_battle_cinematic_tick = function() {
         battle_cinematic.def_recoil_vel = 0.0;
     }
     battle_cinematic.def_recoil_y *= 0.86;
+    var _dev_tgt = battle_cinematic[$ "def_evade_y_target"] ?? 0.0;
+    if (_t >= 113 && _t <= 145) _dev_tgt = 0.0;
+    battle_cinematic.def_evade_y_target = _dev_tgt;
+    battle_cinematic.def_evade_y = lerp(battle_cinematic[$ "def_evade_y"] ?? 0.0, _dev_tgt, (_dev_tgt == 0.0) ? 0.22 : 0.30);
+    if (_dev_tgt == 0.0 && abs(battle_cinematic.def_evade_y) < 0.5) battle_cinematic.def_evade_y = 0.0;
+    var _aev_tgt = battle_cinematic[$ "atk_evade_y_target"] ?? 0.0;
+    if (_t >= 216) _aev_tgt = 0.0;
+    battle_cinematic.atk_evade_y_target = _aev_tgt;
+    battle_cinematic.atk_evade_y = lerp(battle_cinematic[$ "atk_evade_y"] ?? 0.0, _aev_tgt, (_aev_tgt == 0.0) ? 0.22 : 0.30);
+    if (_aev_tgt == 0.0 && abs(battle_cinematic.atk_evade_y) < 0.5) battle_cinematic.atk_evade_y = 0.0;
     battle_cinematic.twin_recoil_x *= 0.88;
     battle_cinematic.twin_recoil_y *= 0.88;
     battle_cinematic.atk_wing1_recoil_x *= 0.88;
@@ -10341,6 +10382,9 @@ step_battle_cinematic_tick = function() {
         if (_t == 72) {
             var _tick_react = battle_cinematic[$ "def_reaction"] ?? "COUNTER";
             if (!battle_cinematic.is_hit) {
+                var _def_mv_ev = is_struct(battle_cinematic.defender) ? string_lower(string(battle_cinematic.defender[$ "move_type"] ?? "biped")) : "biped";
+                var _def_ev_up = !battle_cinematic.is_air_def && (_def_mv_ev == "aero" || _def_mv_ev == "hover" || ((battle_cinematic.hit_chance mod 2) == 0));
+                battle_cinematic.def_evade_y_target = _def_ev_up ? -86.0 : 62.0;
                 battle_cinematic.def_anim_state = "evade";
                 battle_cinematic.def_anim_timer = 0;
                 battle_cinematic.def_recoil_x = 34 * _fdir;
@@ -10362,6 +10406,9 @@ step_battle_cinematic_tick = function() {
                     scale: 1.15, alpha: 1.0, timer: 50
                 });
             } else if (_tick_react == "EVADE") {
+                var _def_mv_ev2 = is_struct(battle_cinematic.defender) ? string_lower(string(battle_cinematic.defender[$ "move_type"] ?? "biped")) : "biped";
+                var _def_ev_up2 = !battle_cinematic.is_air_def && (_def_mv_ev2 == "aero" || _def_mv_ev2 == "hover" || ((battle_cinematic.hit_chance mod 2) == 0));
+                battle_cinematic.def_evade_y_target = _def_ev_up2 ? -86.0 : 62.0;
                 battle_cinematic.def_anim_state = "evade";
                 battle_cinematic.def_anim_timer = 0;
                 battle_cinematic.def_recoil_x = 18 * _fdir;
@@ -10771,9 +10818,13 @@ step_battle_cinematic_tick = function() {
             battle_cinematic.def_anim_state = "idle";
             battle_cinematic.def_anim_timer = 0;
             battle_cinematic.def_recoil_x = 0.0;
+            battle_cinematic.def_evade_y = 0.0;
+            battle_cinematic.def_evade_y_target = 0.0;
             battle_cinematic.def_dash_x = 0.0;
             battle_cinematic.atk_anim_state = "idle";
             battle_cinematic.atk_recoil_x = 0.0;
+            battle_cinematic.atk_evade_y = 0.0;
+            battle_cinematic.atk_evade_y_target = 0.0;
         }
 
         // Counter Cut 1 (_t == 150): Counter Attacker (_def) on _def_home_x fires in _cdir
@@ -10877,6 +10928,15 @@ step_battle_cinematic_tick = function() {
             battle_cinematic.def_anim_state = "idle";
         }
 
+        // Counter Dodge Pre-Shift at frame 191 so suit clears incoming shot line cleanly
+        if (_t == 191 && !battle_cinematic.counter_is_hit) {
+            var _atk_mv_pre = is_struct(battle_cinematic.attacker) ? string_lower(string(battle_cinematic.attacker[$ "move_type"] ?? "biped")) : "biped";
+            var _atk_ev_up_pre = !battle_cinematic.is_air_atk && (_atk_mv_pre == "aero" || _atk_mv_pre == "hover" || ((battle_cinematic.counter_hit_chance mod 2) == 0));
+            battle_cinematic.atk_evade_y_target = _atk_ev_up_pre ? -86.0 : 62.0;
+            battle_cinematic.atk_anim_state = "evade";
+            battle_cinematic.atk_anim_timer = 0;
+        }
+
         // Counter Impact at frame 195
         if (_t == 195) {
             var _atk = battle_cinematic.attacker;
@@ -10933,6 +10993,11 @@ step_battle_cinematic_tick = function() {
                 });
             } else {
                 if (is_struct(_atk)) apply_srw_will_gain(_atk, 1, "EVADE");
+                var _atk_mv_ev = is_struct(_atk) ? string_lower(string(_atk[$ "move_type"] ?? "biped")) : "biped";
+                var _atk_ev_up = !battle_cinematic.is_air_atk && (_atk_mv_ev == "aero" || _atk_mv_ev == "hover" || ((battle_cinematic.counter_hit_chance mod 2) == 0));
+                if ((battle_cinematic[$ "atk_evade_y_target"] ?? 0.0) == 0.0) {
+                    battle_cinematic.atk_evade_y_target = _atk_ev_up ? -86.0 : 62.0;
+                }
                 battle_cinematic.atk_anim_state = "evade";
                 battle_cinematic.atk_anim_timer = 0;
                 battle_cinematic.atk_evade_ghost_timer = 22;
@@ -11720,11 +11785,11 @@ draw_battle_cinematic_stage = function() {
     }
 
     // ---------------------------------------------------------------------
-    // B. MOBILE SUIT UNITS RENDERING (CLASSIC GBA SRW: ENEMY LEFT 430 +1, PLAYER RIGHT 936 -1 @ 2.15x)
+    // B. MOBILE SUIT UNITS RENDERING (DEFAULT: PLAYER LEFT 430 +1, ENEMY RIGHT 936 -1; OVERVIEW-MATCHED @ 2.15x)
     // ---------------------------------------------------------------------
     var _atk = battle_cinematic.attacker;
     var _def = battle_cinematic.defender;
-    var _atk_side = battle_cinematic[$ "atk_side"] ?? ((is_struct(_atk) && _atk.team == "ALLIED") ? 1 : -1);
+    var _atk_side = battle_cinematic[$ "atk_side"] ?? ((is_struct(_atk) && _atk.team == "ALLIED") ? -1 : 1);
     var _def_side = -_atk_side;
     var _fdir = battle_cinematic[$ "fire_dir"] ?? (-_atk_side);
     var _cdir = battle_cinematic[$ "ctr_dir"] ?? (-_def_side);
@@ -11732,8 +11797,8 @@ draw_battle_cinematic_stage = function() {
     var _def_home_x = (_def_side > 0) ? 936 : 430;
     var _atk_fac = -_atk_side;
     var _def_fac = -_def_side;
-    var _left_u  = battle_cinematic[$ "left_unit"]  ?? ((is_struct(_atk) && _atk.team == "HOSTILE") ? _atk : _def);
-    var _right_u = battle_cinematic[$ "right_unit"] ?? ((is_struct(_atk) && _atk.team == "ALLIED")  ? _atk : _def);
+    var _left_u  = battle_cinematic[$ "left_unit"]  ?? ((_atk_side < 0) ? _atk : _def);
+    var _right_u = battle_cinematic[$ "right_unit"] ?? ((_atk_side < 0) ? _def : _atk);
 
     var _ms_scale = 2.15;
     var _wing_scale = 1.85;
@@ -11948,13 +12013,17 @@ draw_battle_cinematic_stage = function() {
         _dy = _base_ground_y + battle_cinematic.def_entry_y + battle_cinematic.def_recoil_y + _shake_y + (_def_dying ? random_range(-4, 4) : 0);
         if (battle_cinematic.is_air_def) _dy -= (48 + sin(current_time * 0.004 + 1.2) * 6);
         if (battle_cinematic.is_water) _dy += 12;
+        var _dy_home = _dy;
+        var _def_ev_y = battle_cinematic[$ "def_evade_y"] ?? 0.0;
+        _dy += _def_ev_y;
 
         var _def_draw_st = battle_cinematic.def_anim_state;
         var _def_sub = (_def_draw_st == "idle") ? -1 : floor(battle_cinematic.def_anim_timer / 8);
 
         var _dsh_y = _base_ground_y + _shake_y + (battle_cinematic.is_water ? 12 : 0) + 2;
-        var _dsh_rx = battle_cinematic.is_air_def ? 68 : 88;
-        var _dsh_ry = battle_cinematic.is_air_def ? 14 : 18;
+        var _dsh_ev_sc = (_def_ev_y < -10) ? clamp(1.0 + (_def_ev_y / 220.0), 0.65, 1.0) : 1.0;
+        var _dsh_rx = (battle_cinematic.is_air_def ? 68 : 88) * _dsh_ev_sc;
+        var _dsh_ry = (battle_cinematic.is_air_def ? 14 : 18) * _dsh_ev_sc;
         draw_set_color(_sh_col);
         draw_set_alpha((battle_cinematic.is_air_def ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.def_death_alpha);
         draw_ellipse(_dx - _dsh_rx, _dsh_y - _dsh_ry, _dx + _dsh_rx, _dsh_y + _dsh_ry, false);
@@ -11969,7 +12038,7 @@ draw_battle_cinematic_stage = function() {
             var _eg_a = (battle_cinematic.evade_ghost_timer / 22.0) * 0.48;
             gpu_set_blendmode(bm_add);
             draw_set_alpha(_eg_a);
-            scr_draw_animated_mobile_suit(_def, _def_home_x + _shake_x, _dy, _ms_scale, _def_fac, "idle", -1, make_color_rgb(80, 240, 255), "front");
+            scr_draw_animated_mobile_suit(_def, _def_home_x + _shake_x, _dy_home, _ms_scale, _def_fac, "idle", -1, make_color_rgb(80, 240, 255), "front");
             gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
         }
@@ -12030,17 +12099,18 @@ draw_battle_cinematic_stage = function() {
 
         // Crisp GBA SRW Defender Callout Badges ("MISS!" / "GUARD!")
         if (_shot_t >= 72) {
+            var _def_call_y = max(128, _dy - 220);
             draw_set_halign(fa_center);
             if (!battle_cinematic.is_hit) {
                 draw_set_color(c_black);
-                draw_text_transformed(_dx + 2, _dy - 218, "MISS!", 1.55, 1.55, 0);
+                draw_text_transformed(_dx + 2, _def_call_y + 2, "MISS!", 1.55, 1.55, 0);
                 draw_set_color(make_color_rgb(90, 240, 255));
-                draw_text_transformed(_dx, _dy - 220, "MISS!", 1.55, 1.55, 0);
+                draw_text_transformed(_dx, _def_call_y, "MISS!", 1.55, 1.55, 0);
             } else if (_def_draw_st == "guard") {
                 draw_set_color(c_black);
-                draw_text_transformed(_dx + 2, _dy - 218, "GUARD!", 1.50, 1.50, 0);
+                draw_text_transformed(_dx + 2, _def_call_y + 2, "GUARD!", 1.50, 1.50, 0);
                 draw_set_color(make_color_rgb(100, 245, 165));
-                draw_text_transformed(_dx, _dy - 220, "GUARD!", 1.50, 1.50, 0);
+                draw_text_transformed(_dx, _def_call_y, "GUARD!", 1.50, 1.50, 0);
             }
             draw_set_halign(fa_left);
         }
@@ -12063,18 +12133,21 @@ draw_battle_cinematic_stage = function() {
     if (_cut == "CUT_CTR_DEF") {
         var _catk_dying = (battle_cinematic.atk_death_timer > 0);
         var _cdx = _atk_home_x + battle_cinematic.atk_recoil_x + _shake_x + (_catk_dying ? random_range(-6, 6) : 0);
-        var _cdy = _base_ground_y + battle_cinematic.atk_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0) + (_catk_dying ? random_range(-4, 4) : 0);
+        var _cdy_home = _base_ground_y + battle_cinematic.atk_recoil_y + _shake_y + (battle_cinematic.is_air_atk ? -48 : 0) + (battle_cinematic.is_water ? 12 : 0) + (_catk_dying ? random_range(-4, 4) : 0);
+        var _atk_ev_y = battle_cinematic[$ "atk_evade_y"] ?? 0.0;
+        var _cdy = _cdy_home + _atk_ev_y;
         var _cd_sub = (battle_cinematic.atk_anim_state == "idle") ? -1 : floor(battle_cinematic.atk_anim_timer / 8);
+        var _cd_sh_sc = (_atk_ev_y < -10) ? clamp(1.0 + (_atk_ev_y / 220.0), 0.65, 1.0) : 1.0;
         draw_set_color(_sh_col);
         draw_set_alpha((battle_cinematic.is_air_atk ? (_sh_base_a * 0.65) : _sh_base_a) * battle_cinematic.atk_death_alpha);
-        draw_ellipse(_cdx - 88, _base_ground_y + _shake_y - 16, _cdx + 88, _base_ground_y + _shake_y + 18, false);
+        draw_ellipse(_cdx - (88 * _cd_sh_sc), _base_ground_y + _shake_y - (16 * _cd_sh_sc), _cdx + (88 * _cd_sh_sc), _base_ground_y + _shake_y + (18 * _cd_sh_sc), false);
         draw_set_alpha(1.0);
 
         if (battle_cinematic.atk_evade_ghost_timer > 0) {
             var _ceg_a = (battle_cinematic.atk_evade_ghost_timer / 22.0) * 0.48;
             gpu_set_blendmode(bm_add);
             draw_set_alpha(_ceg_a);
-            scr_draw_animated_mobile_suit(_atk, _atk_home_x + _shake_x, _cdy, _ms_scale, _atk_fac, "idle", -1, make_color_rgb(80, 240, 255), "front");
+            scr_draw_animated_mobile_suit(_atk, _atk_home_x + _shake_x, _cdy_home, _ms_scale, _atk_fac, "idle", -1, make_color_rgb(80, 240, 255), "front");
             gpu_set_blendmode(bm_normal);
             draw_set_alpha(1.0);
         }
@@ -12098,11 +12171,12 @@ draw_battle_cinematic_stage = function() {
         }
 
         if (_shot_t >= 195 && !battle_cinematic.counter_is_hit) {
+            var _catk_call_y = max(128, _cdy - 220);
             draw_set_halign(fa_center);
             draw_set_color(c_black);
-            draw_text_transformed(_cdx + 2, _cdy - 218, "MISS!", 1.55, 1.55, 0);
+            draw_text_transformed(_cdx + 2, _catk_call_y + 2, "MISS!", 1.55, 1.55, 0);
             draw_set_color(make_color_rgb(90, 240, 255));
-            draw_text_transformed(_cdx, _cdy - 220, "MISS!", 1.55, 1.55, 0);
+            draw_text_transformed(_cdx, _catk_call_y, "MISS!", 1.55, 1.55, 0);
             draw_set_halign(fa_left);
         }
     }
@@ -12364,19 +12438,20 @@ draw_battle_cinematic_stage = function() {
         var _cen_x = _l_px + _deck_w + 12;
         var _cen_w = max(260, _r_px - _cen_x - 12);
 
-        // 1. LEFT DECK (ENEMY - ALWAYS LEFT)
-        scr_draw_snes_panel(_l_px, _hud_y, _deck_w, _hud_h, "", make_color_rgb(235, 75, 80), false, 0.04);
+        // 1. LEFT DECK (SYNCED TO _left_u)
+        var _l_is_ally = (is_struct(_left_u) && (_left_u[$ "team"] ?? "HOSTILE") == "ALLIED");
+        scr_draw_snes_panel(_l_px, _hud_y, _deck_w, _hud_h, "", _l_is_ally ? make_color_rgb(75, 215, 255) : make_color_rgb(235, 75, 80), false, 0.04);
         var _l_disp_nm = _fmt_clash_unit_name(_left_u);
         var _l_title = string_upper(_left_u.callsign) + " | " + _l_disp_nm;
         var _l_t_sc = min(0.84, (_deck_w - 24) / max(1, string_width(_l_title)));
-        draw_set_color(make_color_rgb(255, 115, 110));
+        draw_set_color(_l_is_ally ? make_color_rgb(100, 230, 255) : make_color_rgb(255, 115, 110));
         draw_text_transformed(_l_px + 12, _hud_y + 8, _l_title, _l_t_sc, _l_t_sc, 0);
 
         var _l_will = floor(_left_u[$ "will"] ?? 100);
-        draw_set_color(make_color_rgb(210, 185, 195));
-        draw_text_transformed(_l_px + 12, _hud_y + 26, "ENEMY  |  PILOT: " + _left_u.pilot_name + "  |  WILL: " + string(_l_will), 0.72, 0.72, 0);
+        draw_set_color(_l_is_ally ? ((_l_will >= 130) ? make_color_rgb(255, 220, 75) : make_color_rgb(185, 215, 240)) : make_color_rgb(210, 185, 195));
+        draw_text_transformed(_l_px + 12, _hud_y + 26, (_l_is_ally ? "PLAYER" : "ENEMY") + "  |  PILOT: " + _left_u.pilot_name + "  |  WILL: " + string(_l_will), 0.72, 0.72, 0);
 
-        var _l_hp_c = max(0, floor(battle_cinematic[$ "enemy_display_hp"] ?? _left_u.components.torso.cur));
+        var _l_hp_c = max(0, floor(battle_cinematic[$ "left_display_hp"] ?? (_l_is_ally ? (battle_cinematic[$ "player_display_hp"] ?? _left_u.components.torso.cur) : (battle_cinematic[$ "enemy_display_hp"] ?? _left_u.components.torso.cur))));
         var _l_hp_m = max(1, floor(_left_u.components.torso.max));
         var _l_hp_r = clamp(_l_hp_c / _l_hp_m, 0.0, 1.0);
         var _l_hp_col = (_l_hp_r > 0.6) ? make_color_rgb(60, 240, 100) : ((_l_hp_r > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
@@ -12390,7 +12465,7 @@ draw_battle_cinematic_stage = function() {
         draw_rectangle(_l_px + 12, _hud_y + 58, _l_px + 12 + _l_bar_w, _hud_y + 68, false);
         draw_set_color(_l_hp_col);
         draw_rectangle(_l_px + 12, _hud_y + 58, _l_px + 12 + (_l_bar_w * _l_hp_r), _hud_y + 68, false);
-        draw_set_color(make_color_rgb(130, 75, 85));
+        draw_set_color(_l_is_ally ? make_color_rgb(65, 115, 145) : make_color_rgb(130, 75, 85));
         draw_rectangle(_l_px + 12, _hud_y + 58, _l_px + 12 + _l_bar_w, _hud_y + 68, true);
 
         var _l_en_c = max(0, floor(_left_u[$ "en"] ?? 140));
@@ -12405,19 +12480,20 @@ draw_battle_cinematic_stage = function() {
         draw_set_color(make_color_rgb(60, 85, 115));
         draw_rectangle(_l_px + 12, _hud_y + 85, _l_px + 12 + _l_bar_w, _hud_y + 93, true);
 
-        // 2. RIGHT DECK (PLAYER - ALWAYS RIGHT)
-        scr_draw_snes_panel(_r_px, _hud_y, _deck_w, _hud_h, "", make_color_rgb(75, 215, 255), false, 0.04);
+        // 2. RIGHT DECK (SYNCED TO _right_u)
+        var _r_is_ally = (is_struct(_right_u) && (_right_u[$ "team"] ?? "ALLIED") == "ALLIED");
+        scr_draw_snes_panel(_r_px, _hud_y, _deck_w, _hud_h, "", _r_is_ally ? make_color_rgb(75, 215, 255) : make_color_rgb(235, 75, 80), false, 0.04);
         var _r_disp_nm = _fmt_clash_unit_name(_right_u);
         var _r_title = string_upper(_right_u.callsign) + " | " + _r_disp_nm;
         var _r_t_sc = min(0.84, (_deck_w - 24) / max(1, string_width(_r_title)));
-        draw_set_color(make_color_rgb(100, 230, 255));
+        draw_set_color(_r_is_ally ? make_color_rgb(100, 230, 255) : make_color_rgb(255, 115, 110));
         draw_text_transformed(_r_px + 12, _hud_y + 8, _r_title, _r_t_sc, _r_t_sc, 0);
 
         var _r_will = floor(_right_u[$ "will"] ?? 100);
-        draw_set_color((_r_will >= 130) ? make_color_rgb(255, 220, 75) : make_color_rgb(185, 215, 240));
-        draw_text_transformed(_r_px + 12, _hud_y + 26, "PLAYER  |  PILOT: " + _right_u.pilot_name + "  |  WILL: " + string(_r_will), 0.72, 0.72, 0);
+        draw_set_color(_r_is_ally ? ((_r_will >= 130) ? make_color_rgb(255, 220, 75) : make_color_rgb(185, 215, 240)) : make_color_rgb(210, 185, 195));
+        draw_text_transformed(_r_px + 12, _hud_y + 26, (_r_is_ally ? "PLAYER" : "ENEMY") + "  |  PILOT: " + _right_u.pilot_name + "  |  WILL: " + string(_r_will), 0.72, 0.72, 0);
 
-        var _r_hp_c = max(0, floor(battle_cinematic[$ "player_display_hp"] ?? _right_u.components.torso.cur));
+        var _r_hp_c = max(0, floor(battle_cinematic[$ "right_display_hp"] ?? (_r_is_ally ? (battle_cinematic[$ "player_display_hp"] ?? _right_u.components.torso.cur) : (battle_cinematic[$ "enemy_display_hp"] ?? _right_u.components.torso.cur))));
         var _r_hp_m = max(1, floor(_right_u.components.torso.max));
         var _r_hp_r = clamp(_r_hp_c / _r_hp_m, 0.0, 1.0);
         var _r_hp_col = (_r_hp_r > 0.6) ? make_color_rgb(60, 240, 100) : ((_r_hp_r > 0.25) ? make_color_rgb(240, 200, 50) : make_color_rgb(255, 60, 60));
@@ -12431,7 +12507,7 @@ draw_battle_cinematic_stage = function() {
         draw_rectangle(_r_px + 12, _hud_y + 58, _r_px + 12 + _r_bar_w, _hud_y + 68, false);
         draw_set_color(_r_hp_col);
         draw_rectangle(_r_px + 12, _hud_y + 58, _r_px + 12 + (_r_bar_w * _r_hp_r), _hud_y + 68, false);
-        draw_set_color(make_color_rgb(65, 115, 145));
+        draw_set_color(_r_is_ally ? make_color_rgb(65, 115, 145) : make_color_rgb(130, 75, 85));
         draw_rectangle(_r_px + 12, _hud_y + 58, _r_px + 12 + _r_bar_w, _hud_y + 68, true);
 
         var _r_en_c = max(0, floor(_right_u[$ "en"] ?? 140));

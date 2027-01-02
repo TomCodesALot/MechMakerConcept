@@ -822,7 +822,7 @@ for (var i = 0; i < _len; i++) {
             var _sw = max(1, sprite_get_width(_spr));
             var _sh = max(1, sprite_get_height(_spr));
             var _icon_sc = (34.0 / max(_sw, _sh)) * zoom;
-            var _f_sign = _is_allied ? 1.0 : -1.0;
+            var _f_sign = (_u.facing == 3) ? -1.0 : ((_u.facing == 0) ? 1.0 : (_is_allied ? 1.0 : -1.0));
             var _ox_off = (sprite_get_xoffset(_spr) - _sw * 0.5) * _icon_sc * _f_sign;
             var _oy_off = (sprite_get_yoffset(_spr) - _sh * 0.5) * _icon_sc;
             var _sub_img = (sprite_get_number(_spr) > 1) ? floor(_u.anim_frame) : 0;

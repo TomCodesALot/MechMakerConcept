@@ -1789,7 +1789,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             // Guard / Block & Evade / Dodge actions (including PMC lineage alias resolution)
             else if (_state == "guard" || _state == "block" || _state == "evade" || _state == "dodge") {
                 var _is_guard_s = (_state == "guard" || _state == "block");
-                var _act_sufs = _is_guard_s ? ["_guard", "_hit_kinetic", "_hit"] : ["_evade", "_boost", "_sprint"];
+                var _act_sufs = _is_guard_s ? ["_guard", "_hit_kinetic", "_hit"] : ["_evade"];
                 for (var _gei = 0; _gei < array_length(_act_sufs); _gei++) {
                     var _ge_cand = asset_get_index(_prefix + _act_sufs[_gei]);
                     if (_ge_cand != -1 && sprite_exists(_ge_cand)) {

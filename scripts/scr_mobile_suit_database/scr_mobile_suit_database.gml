@@ -355,9 +355,9 @@ function scr_ms_db_get_unit_sprite(_unit_or_id, _state = "idle", _perspective = 
             return (_u.sprites.hit_kinetic != -1) ? _u.sprites.hit_kinetic : _u.sprites.idle;
         }
         if (_state == "evade" || _state == "dodge") {
-            var _evd_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_evade", "_boost", "_sprint"]);
+            var _evd_db_spr = _resolve_db_pose_spr(_u.sprites.idle, ["_evade"]);
             if (_evd_db_spr != -1) return _evd_db_spr;
-            return (_u.sprites.boost != -1) ? _u.sprites.boost : _u.sprites.idle;
+            return _u.sprites.idle;
         }
         if (_state == "boost" || _state == "sprint" || _state == "walk") {
             return _u.sprites.boost;
