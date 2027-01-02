@@ -132,8 +132,10 @@ if (instance_exists(obj_DebugManager) && obj_DebugManager.is_open) {
     exit;
 }
 
-// Animated Military Adoption Trial Showcase Tick (yields cleanly if Settings/Save/VN/Title overlay is open)
-if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active()) {
+// Animated Military Adoption Trial Showcase Tick (yields cleanly if higher-priority overlay is open)
+var _ts_step_siege = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false));
+var _ts_step_go = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
+if (variable_instance_exists(id, "trial_showcase") && trial_showcase.active && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active() && !_ts_step_siege && !_ts_step_go && !showing_victory_modal && !showing_retire_modal) {
     if (!keyboard_check_pressed(vk_escape)) {
         update_military_trial_showcase();
         exit;
@@ -758,7 +760,7 @@ if (keyboard_check_pressed(vk_escape)) {
         trial_picker_mech_idx = -1;
         scr_audio_play_ui("cancel");
         _esc_handled = true;
-    } else if (variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active) {
+    } else if (!title_screen_active && !showing_victory_modal && !showing_retire_modal && variable_instance_exists(id, "trial_showcase") && is_struct(trial_showcase) && trial_showcase.active) {
         var _ts_vt = variable_struct_exists(trial_showcase, "verdict_timer") ? trial_showcase.verdict_timer : 12;
         if (trial_showcase.stage == 4) {
             if (_ts_vt >= 6) {

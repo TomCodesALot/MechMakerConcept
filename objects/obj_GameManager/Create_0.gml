@@ -6991,6 +6991,8 @@ mass_produce_certified_blueprint = function(_bp_idx) {
     var _copy_fp = (_copy_pid == "paint_factory") || (variable_struct_get(_bp, "use_factory_paint") == true);
     var _copy_gen = scr_get_sd_chassis_generation(_bp);
     var _copy_grade = apply_fab_quality_floor(_bp.grade);
+    var _copy_is_x = (variable_struct_get(_bp, "is_apex_x") == true) || (_bp.alloy_id == "alloy_hephaestus_apex");
+    if (_copy_is_x) _copy_grade = "X";
     var _copy_parts = variable_struct_get(_bp, "part_composition") ?? {};
     var _copy_vis = resolve_alloy_visual_spec(_bp.alloy_id, _copy_grade, _bp.primary_wpn_id, _bp.melee_wpn_id, _copy_parts);
     var _copy_acc_raw = variable_struct_get(_bp, "alloy_accent_idx");
@@ -7015,11 +7017,12 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         weapon_overlay_primary: _copy_ov_prim,
         weapon_overlay_secondary: _copy_ov_sec,
         is_player_custom: true,
+        is_apex_x: _copy_is_x,
         paint_id: _copy_pid,
         use_factory_paint: _copy_fp,
         custom_paint_color: _copy_fp ? c_white : _bp.custom_paint_color,
         quality_grade: _copy_grade,
-        is_masterwork: _bp.is_masterwork,
+        is_masterwork: (_bp.is_masterwork || _copy_is_x),
         is_starter_frame: false,
         exclusive_faction_id: variable_struct_get(_bp, "exclusive_faction_id") ?? "",
         exclusivity_turns_left: variable_struct_get(_bp, "exclusivity_turns_left") ?? 0,
@@ -7034,12 +7037,12 @@ mass_produce_certified_blueprint = function(_bp_idx) {
         weight_tonnes: _bp.total_mass,
         combat_rating: _bp.combat_rating,
         weapons: [_bp.primary_wpn_id, _bp.melee_wpn_id],
-        move_bonus: variable_struct_get(_b, "move_bonus") ?? 0,
+        move_bonus: (variable_struct_get(_b, "move_bonus") ?? 0) + (_copy_is_x ? 1 : 0),
         sensor_acc_bonus: variable_struct_get(_b, "acc_bonus") ?? 0,
-        reactor_ap_bonus: variable_struct_get(_b, "ap_bonus") ?? 0,
-        wpn_dmg_bonus: (variable_struct_get(_b, "dmg_pct") ?? 0) / 100.0,
+        reactor_ap_bonus: (variable_struct_get(_b, "ap_bonus") ?? 0) + (_copy_is_x ? 1 : 0),
+        wpn_dmg_bonus: ((variable_struct_get(_b, "dmg_pct") ?? 0) / 100.0) + (_copy_is_x ? 0.25 : 0.0),
         part_composition: _copy_parts,
-        combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: "MASS-PROD", telemetry_bonus: 0.0 }
+        combat_pedigree: { sorties_deployed: 0, sorties_survived: 0, confirmed_kills: 0, ace_kills: 0, damage_mitigated: 0, pedigree_rating: _copy_is_x ? "APEX-X" : "MASS-PROD", telemetry_bonus: 0.0 }
     };
     ensure_suit_visual_fields(_copy_mech, false);
     array_push(inventory.deployable_mechs, _copy_mech);
