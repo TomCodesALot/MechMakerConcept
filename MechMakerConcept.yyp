@@ -2913,6 +2913,24 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_era5_nova_obliterator",
+        "path": "sprites/spr_ms_stratos_era5_nova_obliterator/spr_ms_stratos_era5_nova_obliterator.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_era5_singularity",
+        "path": "sprites/spr_ms_stratos_era5_singularity/spr_ms_stratos_era5_singularity.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_era5_tachyon_mirage",
+        "path": "sprites/spr_ms_stratos_era5_tachyon_mirage/spr_ms_stratos_era5_tachyon_mirage.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_ghost",
         "path": "sprites/spr_ms_stratos_ghost/spr_ms_stratos_ghost.yy"
       }
@@ -2957,6 +2975,12 @@
       "id": {
         "name": "spr_ms_stratos_mk2_riot_enforcer",
         "path": "sprites/spr_ms_stratos_mk2_riot_enforcer/spr_ms_stratos_mk2_riot_enforcer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_mk3_heavy_refit",
+        "path": "sprites/spr_ms_stratos_mk3_heavy_refit/spr_ms_stratos_mk3_heavy_refit.yy"
       }
     },
     {
