@@ -2901,6 +2901,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk1_trench_sweeper",
+        "path": "sprites/spr_ms_stratos_mk1_trench_sweeper/spr_ms_stratos_mk1_trench_sweeper.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk2_assault",
         "path": "sprites/spr_ms_stratos_mk2_assault/spr_ms_stratos_mk2_assault.yy"
       }
@@ -2913,8 +2919,20 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk2_riot_enforcer",
+        "path": "sprites/spr_ms_stratos_mk2_riot_enforcer/spr_ms_stratos_mk2_riot_enforcer.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk3_high_mobility",
         "path": "sprites/spr_ms_stratos_mk3_high_mobility/spr_ms_stratos_mk3_high_mobility.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_mk3_storm_breacher",
+        "path": "sprites/spr_ms_stratos_mk3_storm_breacher/spr_ms_stratos_mk3_storm_breacher.yy"
       }
     },
     {
@@ -2927,6 +2945,12 @@
       "id": {
         "name": "spr_ms_stratos_mk4_phantom_aero",
         "path": "sprites/spr_ms_stratos_mk4_phantom_aero/spr_ms_stratos_mk4_phantom_aero.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_mk4_scatter_lord",
+        "path": "sprites/spr_ms_stratos_mk4_scatter_lord/spr_ms_stratos_mk4_scatter_lord.yy"
       }
     },
     {
