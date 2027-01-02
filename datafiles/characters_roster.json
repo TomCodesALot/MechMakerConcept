@@ -8785,7 +8785,7 @@
         "eyes": "reddish_brown",
         "expression": "grotesque_pride"
       },
-      "bio": "Pilots an illegal hybrid dreadnought built from four different shattered warframes.",
+      "bio": "Heavy anvil of Chimera Squad; pilots an illegal four-armed SCX-19 dreadnought welded from four shattered warframes.",
       "love_interest": null,
       "friendships": {
         "friend_ids": [
@@ -8822,7 +8822,17 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_cruz"
+      "portrait_asset": "spr_portrait_cruz",
+      "squad_id": "squad_chimera",
+      "squad_role": "HEAVY ANVIL // HYBRID DREADNOUGHT",
+      "rivalry_dialogue": {
+        "first_encounter": "Chimera Squad boxes the lane! Four stolen arms, eight barrels--pick which bulkhead you want peeled open first!",
+        "grudge_return": "Left a scorch-mark across my chest weld last drop. Time to return the favor with twin rail-hammers!",
+        "final_duel": "Torval takes the point, I drop the hammer. Nobody walks out of Chimera Squad's kill-box!",
+        "defeated_killed": "Four arms locked... reactor slagging... tell Wreckage I held the line...",
+        "captured_brig": "Bolt me in behind your Annex steel all you want. My dreadnought's scrap-core still hums louder than your ship.",
+        "recruited_former_rival": "You out-slugged a four-armed Chimera head-on. Keep my ammo racks full and I'll crack Coalition forts for you."
+      }
     },
     {
       "id": "pilot_syndicate_scrappy_lou",
@@ -9004,7 +9014,7 @@
         "eyes": "pale_grey",
         "expression": "derisive_mockery"
       },
-      "bio": "Disowned illegitimate child of the Vane family who joined the pirate reavers.",
+      "bio": "Disowned Vane daughter turned Chimera Squad blade flanker; carves open distracted hulls with a twin-edge thermal cleaver.",
       "love_interest": {
         "target_id": "pilot_indep_tachyon_wraith",
         "target_name": "Wraith-99",
@@ -9049,7 +9059,17 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_nadia"
+      "portrait_asset": "spr_portrait_nadia",
+      "squad_id": "squad_chimera",
+      "squad_role": "BLADE FLANKER // CLEAVER DUELIST",
+      "rivalry_dialogue": {
+        "first_encounter": "While Torval pins your shield, Chimera Squad's Razor slips into your blind spot. Keep your neck plates bolted!",
+        "grudge_return": "Thought you clipped my wings? My cleaver's freshly honed on Colony alloy--let's dance!",
+        "final_duel": "No Vane crest, no noble duels--just heated steel through cockpit glass!",
+        "defeated_killed": "Tch... cut too shallow... Chimera Squad, scatter...",
+        "captured_brig": "A frosted glass cell? Fancy cage for a pirate flanker. Let's hear what your intercom pays.",
+        "recruited_former_rival": "You match my blade speed and never preach about family honor. Point me at the nearest target, Commander."
+      }
     },
     {
       "id": "pilot_syndicate_bones_mccoy",
@@ -9225,7 +9245,7 @@
         "eyes": "hazel",
         "expression": "nervous_sweat"
       },
-      "bio": "Pours synthetic motor oil straight into overheated fission turbines.",
+      "bio": "Chimera Squad's redline overdrive specialist; floods twin fission turbines with raw synth-oil to keep the pack surging.",
       "love_interest": {
         "target_id": "pilot_syndicate_skag_tony",
         "target_name": "Tony 'Cinder' Varek",
@@ -9268,7 +9288,17 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_nadia"
+      "portrait_asset": "spr_portrait_nadia",
+      "squad_id": "squad_chimera",
+      "squad_role": "OVERDRIVE ENGINEER // TURBINE RUNNER",
+      "rivalry_dialogue": {
+        "first_encounter": "Valves open, oil smoking! Chimera Squad runs hot and fast--try catching a frame at two hundred percent boost!",
+        "grudge_return": "Rebuilt my manifold with slag-brass since our last scrap! Let's see your servos keep up now!",
+        "final_duel": "Redline warning's screaming in my ear and I love it! Full throttle for Chimera Squad!",
+        "defeated_killed": "Turbine seized... oil pressure zero... bail out...",
+        "captured_brig": "Hey, your Annex air-scrubber rattles on the third bearing. Hand me a wrench and we'll call it rent.",
+        "recruited_former_rival": "Your Forge alloys run ten degrees cooler than Syndicate slag. Give me a bay and I'll tune the whole wing."
+      }
     },
     {
       "id": "pilot_syndicate_cinder_clara",
@@ -10280,7 +10310,7 @@
         "eyes": "one_glowing_red_optic",
         "expression": "demonic_triumph"
       },
-      "bio": "Scourge of the Jovian trade corridors; commands the monstrous SCX-19 Chimera.",
+      "bio": "Commander of Chimera Squad and scourge of the Jovian trade corridors; pilots the monstrous four-armed SCX-19 Chimera.",
       "love_interest": null,
       "friendships": {
         "friend_ids": [
@@ -10364,7 +10394,9 @@
       },
       "entry_choreography": "EARLY_GROUND",
       "cutin_pose_tag": "BERSERKER_GRIN",
-      "entry_bark": "Wreckage rolling in! Nothing left standing when my treads stop!"
+      "entry_bark": "Wreckage rolling in! Nothing left standing when my treads stop!",
+      "squad_id": "squad_chimera",
+      "squad_role": "SQUAD LEADER // FOUR-ARMED BREACHER"
     },
     {
       "id": "char_syndicate_bartender_sal",
@@ -12521,7 +12553,7 @@
         "eyes": "obsidian",
         "expression": "poised_deadly"
       },
-      "bio": "Renzo's niece, an elite assassin disguised as a corporate executive secretary.",
+      "bio": "Eldest blade of the Tri-Lotus Sisters; poses as a Zaibatsu executive secretary while coordinating three-suit assassin formations.",
       "love_interest": {
         "target_id": "char_zaibatsu_neuro_surgeon_fujita",
         "target_name": "Dr. Yosuke Fujita",
@@ -12562,7 +12594,17 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_renzo"
+      "portrait_asset": "spr_portrait_renzo",
+      "squad_id": "squad_tri_lotus_sisters",
+      "squad_role": "ELDEST SISTER // BLACK-LOTUS LEAD",
+      "rivalry_dialogue": {
+        "first_encounter": "Tri-Lotus Sisters, petal formation. You face three synchronized blades under one executive contract.",
+        "grudge_return": "You survived our opening triad. My younger sisters have been calibrating their reaction timings for you.",
+        "final_duel": "Black-Lotus takes the center vector. Fall cleanly, and we will spare your salvageable core.",
+        "defeated_killed": "Formation broken... Fubuki, Sayaka... disengage immediately...",
+        "captured_brig": "An encrypted Annex booth suits a secretary well. State your severance terms, Commander.",
+        "recruited_former_rival": "My uncle treated us as disposable blades. Under your remote command, the Lotus cuts on our own terms."
+      }
     },
     {
       "id": "pilot_zaibatsu_daiki_endo",
@@ -13277,7 +13319,7 @@
         "eyes": "amber",
         "expression": "predatory_smile"
       },
-      "bio": "Deploys razor-sharp monomolecular nets to sever limbs off charging assault suits.",
+      "bio": "Middle sworn-sister of the Tri-Lotus Sisters; weaves high-tension monowire traps to pin targets for her sisters' finishing strikes.",
       "love_interest": {
         "target_id": "char_terran_nurse_clara",
         "target_name": "Dr. Clara Rostova",
@@ -13318,7 +13360,17 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_null07"
+      "portrait_asset": "spr_portrait_null07",
+      "squad_id": "squad_tri_lotus_sisters",
+      "squad_role": "MIDDLE SISTER // MONOWIRE SNARER",
+      "rivalry_dialogue": {
+        "first_encounter": "Mind the shimmer between hexes--Razor-Silk already strung the snare while Black-Lotus drew your eyes.",
+        "grudge_return": "You severed two spools last time. Today the wire carries double current for my sisters' sake!",
+        "final_duel": "Once the silk wraps your ankle actuators, Cold-Lotus and Black-Lotus finish the sentence!",
+        "defeated_killed": "Spools snapped... Shizuka, pull Fubuki clear...",
+        "captured_brig": "Don't stare at the scars on my gauntlets. Even behind quarantine glass, my wires never miss.",
+        "recruited_former_rival": "No corporate handler barking quotas? Good. Keep my wire reels stocked and I'll lock down every flank."
+      }
     },
     {
       "id": "pilot_zaibatsu_toru_matsuda",
@@ -13736,7 +13788,7 @@
         "eyes": "obsidian",
         "expression": "proud_reserved"
       },
-      "bio": "Junior member of the Takahashi family eager to earn a corporate director seat.",
+      "bio": "Youngest of the Tri-Lotus Sisters; pilots an escort interceptor to prove she belongs beside Shizuka and Sayaka on the board.",
       "love_interest": {
         "target_id": "pilot_zaibatsu_isamu_toba",
         "target_name": "Isamu Toba",
@@ -13779,7 +13831,17 @@
           "independent": "Went freelance after habitat purges; sells services on the open mercenary market."
         }
       },
-      "portrait_asset": "spr_portrait_renzo"
+      "portrait_asset": "spr_portrait_renzo",
+      "squad_id": "squad_tri_lotus_sisters",
+      "squad_role": "YOUNGEST SISTER // COLD-LOTUS FLANKER",
+      "rivalry_dialogue": {
+        "first_encounter": "Cold-Lotus on wing three! Watch how the Tri-Lotus Sisters close a firing corridor in three seconds flat!",
+        "grudge_return": "Sis warned me not to underestimate you. I memorized every dodge vector from your last telemetry!",
+        "final_duel": "I won't embarrass Shizuka or Sayaka! Crossing blades on full vernier overdrive!",
+        "defeated_killed": "Verniers dead... I couldn't hold the third petal...",
+        "captured_brig": "If my sisters are still out there, tell them I kept my radio cipher wiped. I won't beg.",
+        "recruited_former_rival": "You treat rookies like real pilots instead of family pawns. I'll earn my stripes on your wing."
+      }
     },
     {
       "id": "pilot_zaibatsu_gen_kudo",
@@ -16322,6 +16384,97 @@
       "line_a_to_b": "Word on the gantry is Terran Command wired 200k Cr for a one-off Ace frame instead of a bulk tender.",
       "line_b_to_a": "Smart money buys a bespoke Ace rig when the frontlines stall. Wait until our rivals see it drop.",
       "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_chimera_torval_baron_slag",
+      "char_id_a": "pilot_syndicate_apex_chimera_dread",
+      "char_id_b": "pilot_syndicate_baron_slag",
+      "relationship_tag": "CHIMERA_SQUAD_ANVIL",
+      "line_a_to_b": "Baron, lock both lower rail-arms on their lead shield! Chimera Squad cracks the center line together!",
+      "line_b_to_a": "Eight barrels locked, Wreckage! Let's see their fancy Crucible armor survive a double Chimera squeeze!",
+      "context": "squad_chimera_assault"
+    },
+    {
+      "pair_id": "banter_chimera_torval_katja",
+      "char_id_a": "pilot_syndicate_apex_chimera_dread",
+      "char_id_b": "pilot_syndicate_katja_slit",
+      "relationship_tag": "CHIMERA_SQUAD_FLANK",
+      "line_a_to_b": "Draw their turrets onto my SCX-19 hull, Razor! Carve their rear thrusters the instant they turn!",
+      "line_b_to_a": "Already inside their blind arc, Torval. Keep chewing their front plate and watch the sparks fly!",
+      "context": "squad_chimera_assault"
+    },
+    {
+      "pair_id": "banter_chimera_katja_dan",
+      "char_id_a": "pilot_syndicate_katja_slit",
+      "char_id_b": "pilot_syndicate_grease_pit_dan",
+      "relationship_tag": "CHIMERA_SQUAD_OVERDRIVE",
+      "line_a_to_b": "Oiler, your exhaust trail is smoking up my visor optics! Did you dump raw grease in the manifold again?",
+      "line_b_to_a": "Smoke hides our heat signature and buys us twenty extra knots, Razor! Quit whining and swing!",
+      "context": "hangar_banter"
+    },
+    {
+      "pair_id": "banter_lotus_sisters_shizuka_fubuki",
+      "char_id_a": "pilot_zaibatsu_shizuka_takahashi",
+      "char_id_b": "pilot_zaibatsu_fubuki_takahashi",
+      "relationship_tag": "TRI_LOTUS_SISTERS",
+      "line_a_to_b": "Stay half a hex off my starboard shoulder, Fubuki. Strike only after my Black-Lotus decoy draws their fire.",
+      "line_b_to_a": "Copy, Elder Sister! Cold-Lotus capacitor charged--nobody breaks our three-petal timing!",
+      "context": "squad_tri_lotus_sortie"
+    },
+    {
+      "pair_id": "banter_lotus_sisters_shizuka_sayaka",
+      "char_id_a": "pilot_zaibatsu_shizuka_takahashi",
+      "char_id_b": "pilot_zaibatsu_sayaka_mori",
+      "relationship_tag": "TRI_LOTUS_SISTERS",
+      "line_a_to_b": "String the monowire across the asteroid choke, Sayaka. Trap their vanguard before they close.",
+      "line_b_to_a": "Web already anchored, Black-Lotus. One dash from them and Razor-Silk clips both kneecaps.",
+      "context": "squad_tri_lotus_sortie"
+    },
+    {
+      "pair_id": "banter_chimera_vs_lotus_torval_shizuka",
+      "char_id_a": "pilot_syndicate_apex_chimera_dread",
+      "char_id_b": "pilot_zaibatsu_shizuka_takahashi",
+      "relationship_tag": "RIVAL_SQUAD_CLASH",
+      "line_a_to_b": "Corporate lace-dolls in matched suits? Chimera Squad eats Tri-Lotus blades for salvage weight!",
+      "line_b_to_a": "Crude four-armed scrap iron, Torval. Three synchronized Lotus cuts will drop your reactor before turn two.",
+      "context": "cross_faction_clash"
     }
-  ]
+  ],
+  "rival_squads": {
+    "squad_chimera": {
+      "name": "Chimera Squad",
+      "faction_id": "faction_syndicate",
+      "home_theater": "Jovian Trade Corridors & Depot 9",
+      "doctrine_tag": "FOUR_ARM_BREACH_AND_OVERDRIVE",
+      "summary": "Notorious Rim-Syndicate breacher lance built around Captain Torval's four-armed SCX-19 Chimera, pairing twin hybrid dreadnoughts with a cleaver flanker and redline turbine runner.",
+      "member_ids": [
+        "pilot_syndicate_apex_chimera_dread",
+        "pilot_syndicate_baron_slag",
+        "pilot_syndicate_katja_slit",
+        "pilot_syndicate_grease_pit_dan"
+      ],
+      "formation_barks": [
+        "Chimera Squad, wedge formation! Four arms forward, turbines over-pressured!",
+        "Pin their front armor with rail-fire--Razor and Oiler collapse the flanks!",
+        "No quarter on the Jovian lane! Strip the frame down to its reactor bolts!"
+      ]
+    },
+    "squad_tri_lotus_sisters": {
+      "name": "Tri-Lotus Sisters",
+      "faction_id": "faction_zaibatsu",
+      "home_theater": "Apex Executive Escort Corridors",
+      "doctrine_tag": "SYNCHRONIZED_TRI_PETAL_ASSASSINATION",
+      "summary": "Elite trio of sworn-sister Zaibatsu escort duelists--Shizuka (Black-Lotus), Sayaka (Razor-Silk), and Fubuki (Cold-Lotus)--who fight as one interlocking monowire and high-frequency blade triangle.",
+      "member_ids": [
+        "pilot_zaibatsu_shizuka_takahashi",
+        "pilot_zaibatsu_sayaka_mori",
+        "pilot_zaibatsu_fubuki_takahashi"
+      ],
+      "formation_barks": [
+        "Tri-Lotus Sisters, petal rotation! Decoy, snare, and sever in one breath!",
+        "Three suits, one pulse--do not let their vanguard break our triangle!",
+        "Black-Lotus leads, Razor-Silk binds, Cold-Lotus claims the core."
+      ]
+    }
+  }
 }

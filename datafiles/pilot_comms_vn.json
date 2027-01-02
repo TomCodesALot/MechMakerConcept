@@ -160,6 +160,48 @@
       "sortie_debrief": "Flowed right through their sensor net. Our Duo link felt almost telepathic out there.",
       "alloy_reaction": "Harmonic resonance in this Crucible blend is unusually calm. Like pre-war Ares-V stock.",
       "mech_reaction": "Agile, balanced, no wasted mass. A true duelist's frame."
+    },
+    "pilot_syndicate_baron_slag": {
+      "callsign": "Gag-Order",
+      "greeting": "Baron here from Annex Welding Bay 2. Four servo-arms greased and itching for a wall to tear down.",
+      "sortie_debrief": "Chimera Squad doctrine still works wonders--pin them with heavy shells, let the flankers eat.",
+      "alloy_reaction": "Dense Crucible iron! Feels like bolting battleship plating onto my shoulder rigs.",
+      "mech_reaction": "Heavy frame balance holds up even under sustained four-barrel recoil."
+    },
+    "pilot_syndicate_katja_slit": {
+      "callsign": "Razor",
+      "greeting": "Razor on Annex Channel. Keep the small talk short and point me toward the next duel.",
+      "sortie_debrief": "Got inside their minimum missile arming range and carved their stabilizers clean off.",
+      "alloy_reaction": "Holds a razor-hot thermal edge without warping. Better than anything the Colony noble houses buy.",
+      "mech_reaction": "Crisp lateral thrusters--lets me pivot inside a sword's reach."
+    },
+    "pilot_syndicate_grease_pit_dan": {
+      "callsign": "Oiler",
+      "greeting": "Oiler checking in! Just topped off the secondary coolants--smells like victory and burnt gasket.",
+      "sortie_debrief": "Pushed boost pressure past redline for three straight turns and nothing blew! Best drop all week.",
+      "alloy_reaction": "Zero hairline cracks on the turbine shroud after peak thermal load. Your Forge earned its pay.",
+      "mech_reaction": "Easy-access maintenance hatches on this rig. Shaved ten minutes off my field patch."
+    },
+    "pilot_zaibatsu_shizuka_takahashi": {
+      "callsign": "Black-Lotus",
+      "greeting": "Black-Lotus on secure Annex line. Tri-Lotus telemetry is synchronized and awaiting orders.",
+      "sortie_debrief": "Three coordinated cuts, zero wasted thruster burn. Our sister formation remains unbroken.",
+      "alloy_reaction": "Fine-grain lattice damping cuts radar scatter across our entire escort triangle.",
+      "mech_reaction": "Responsive wrist actuators--ideal for rapid multi-angle parries."
+    },
+    "pilot_zaibatsu_sayaka_mori": {
+      "callsign": "Razor-Silk",
+      "greeting": "Razor-Silk online. Monowire spools tensioned and ready behind the quarantine bulkhead.",
+      "sortie_debrief": "Snared their point unit mid-charge so my sisters could cleanly finish the core.",
+      "alloy_reaction": "High-tensile Crucible weave stops stray wire snapback from scoring my own forearms.",
+      "mech_reaction": "Clean shoulder pylon mounts for twin monofilament winches."
+    },
+    "pilot_zaibatsu_fubuki_takahashi": {
+      "callsign": "Cold-Lotus",
+      "greeting": "Cold-Lotus reporting from Annex Ready Bay! Pre-flight diagnostics show zero drift.",
+      "sortie_debrief": "Held the third petal angle right on Shizuka's cue. Won't lag behind my sisters again.",
+      "alloy_reaction": "Cooler thermal profile keeps my frame invisible until the final lunge.",
+      "mech_reaction": "Light and predictable handling--built for disciplined interceptor sweeps."
     }
   },
   "doctrine_fallbacks": {
@@ -198,7 +240,10 @@
     {
       "id": "ace_banter_siege_flak_cole_nadia",
       "topic": "FLAGSHIP_SIEGE",
-      "speakers": ["pilot_terran_cole", "pilot_syndicate_nadia"],
+      "speakers": [
+        "pilot_terran_cole",
+        "pilot_syndicate_nadia"
+      ],
       "context": "flagship_siege_intercom",
       "line_a": "PD Flak just lit up the hull like a smelter spill, Spark! Keep Wave Two off the starboard bays!",
       "line_b": "Already threading the flak curtain, Breaker! Twenty turns or bust--nobody cracks our steel door!"
@@ -206,7 +251,10 @@
     {
       "id": "ace_banter_twin_attack_sorren_null07",
       "topic": "SRW_TWIN_ATTACK",
-      "speakers": ["pilot_colony_sorren", "pilot_zaibatsu_null07"],
+      "speakers": [
+        "pilot_colony_sorren",
+        "pilot_zaibatsu_null07"
+      ],
       "context": "twin_attack_sync",
       "line_a": "Locking Twin Attack telemetry on your vector, Null-07. Two triggers, one pierce window.",
       "line_b": "Synchronization delta under four milliseconds, Ghost. Firing combined salvo through reactive armor."
@@ -214,7 +262,10 @@
     {
       "id": "ace_banter_named_rival_jackal_torval",
       "topic": "NAMED_RIVALS",
-      "speakers": ["pilot_syndicate_jackal", "pilot_syndicate_apex_chimera_dread"],
+      "speakers": [
+        "pilot_syndicate_jackal",
+        "pilot_syndicate_apex_chimera_dread"
+      ],
       "context": "named_rival_clash",
       "line_a": "Look who crawled back with fresh weld scars--that rival Ace still remembers our last drop!",
       "line_b": "Good. Let him bring his grudge within wrench range, Jackal. We settle old debts on the hex."
@@ -222,10 +273,58 @@
     {
       "id": "ace_banter_counter_hegemony_elysium_jin",
       "topic": "COUNTER_HEGEMONY_BLOC",
-      "speakers": ["pilot_colony_elysium_zero", "pilot_indep_transhuman_nomad_jin"],
+      "speakers": [
+        "pilot_colony_elysium_zero",
+        "pilot_indep_transhuman_nomad_jin"
+      ],
       "context": "annex_bloc_briefing",
       "line_a": "Colony and Zaibatsu envoys signed the Counter-Hegemony Pact, yet both still wire the Boss behind closed glass.",
       "line_b": "Blocs shift every quarter, Elysium. Up here, only Hephaestus alloys keep both sides honest."
+    },
+    {
+      "id": "ace_banter_chimera_squad_breach",
+      "topic": "CHIMERA_SQUAD",
+      "speakers": [
+        "pilot_syndicate_apex_chimera_dread",
+        "pilot_syndicate_baron_slag"
+      ],
+      "context": "annex_chimera_ready_room",
+      "line_a": "Four arms loaded, Baron. Even behind Hephaestus quarantine glass, the Boss lets Chimera Squad hit first.",
+      "line_b": "Good--Razor and Oiler already tuned the boosters. Next fortress gate we hit comes off its hinges."
+    },
+    {
+      "id": "ace_banter_tri_lotus_sisters",
+      "topic": "RIVAL_SISTERS_TRIO",
+      "speakers": [
+        "pilot_zaibatsu_shizuka_takahashi",
+        "pilot_zaibatsu_fubuki_takahashi"
+      ],
+      "context": "annex_lotus_sync",
+      "line_a": "Keep Sayaka's monowire arc clear on your left, Fubuki. Even as mercenaries, the Tri-Lotus Sisters strike as one.",
+      "line_b": "Understood, Shizuka. Three petals, one cut--no rival squadron slips past us."
     }
-  ]
+  ],
+  "rival_squad_comms": {
+    "squad_chimera": {
+      "squad_name": "Chimera Squad",
+      "channel_tag": "ANNEX HANGAR BAY 3 // CHIMERA LANCE",
+      "intercom_opening": "Torval, Baron, Razor, and Oiler crowd one scarred Annex speaker grille, smell of synth-oil practically bleeding through the intercom.",
+      "barks": [
+        "Wreckage: Chimera Squad runs on salvaged steel and louder guns. Point us at the thickest bunker!",
+        "Baron: Four-armed twin volley primed. Say the word and we turn their vanguard into spare parts.",
+        "Razor: Keep their shields busy while I slice the rear thrusters off.",
+        "Oiler: Pressure's redlining in the green--we can outrun anything ugly enough to shoot back!"
+      ]
+    },
+    "squad_tri_lotus_sisters": {
+      "squad_name": "Tri-Lotus Sisters",
+      "channel_tag": "ANNEX READY ROOM 5 // TRI-LOTUS FREQUENCY",
+      "intercom_opening": "Three crisp chimes sound in unison on the frosted Core line--Black-Lotus, Razor-Silk, and Cold-Lotus standing shoulder to shoulder.",
+      "barks": [
+        "Shizuka: Three blades moving on a single stopwatch. Give us an intercept vector, Commander.",
+        "Sayaka: My monowire nets pin the target; my sisters deliver the clean kill.",
+        "Fubuki: Cold-Lotus wing locked at 0.2 seconds spacing. We will not shame the Lotus name."
+      ]
+    }
+  }
 }
