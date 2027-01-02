@@ -2901,6 +2901,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk2_assault",
+        "path": "sprites/spr_ms_stratos_mk2_assault/spr_ms_stratos_mk2_assault.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk2_interceptor",
         "path": "sprites/spr_ms_stratos_mk2_interceptor/spr_ms_stratos_mk2_interceptor.yy"
       }
@@ -2913,6 +2919,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_mk3_tactical_ace",
+        "path": "sprites/spr_ms_stratos_mk3_tactical_ace/spr_ms_stratos_mk3_tactical_ace.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk4_phantom_aero",
         "path": "sprites/spr_ms_stratos_mk4_phantom_aero/spr_ms_stratos_mk4_phantom_aero.yy"
       }
@@ -2921,6 +2933,18 @@
       "id": {
         "name": "spr_ms_stratos_mk4_sovereign",
         "path": "sprites/spr_ms_stratos_mk4_sovereign/spr_ms_stratos_mk4_sovereign.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_mk4_spec_ops",
+        "path": "sprites/spr_ms_stratos_mk4_spec_ops/spr_ms_stratos_mk4_spec_ops.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_orbital",
+        "path": "sprites/spr_ms_stratos_orbital/spr_ms_stratos_orbital.yy"
       }
     },
     {
