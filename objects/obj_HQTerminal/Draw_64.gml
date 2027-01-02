@@ -6053,41 +6053,69 @@ if (active_tab == 0) {
                     draw_text(_mat_x + 20, _mat_y + 175 + ck * 24, "* " + string_upper(_ckname) + ": " + string(_cqty) + " Units");
                 }
             }
-            // Sub-Mode 3: Modular Components Inspector
+            // Sub-Mode 3: Modular Components Inspector (3x2 button grid & vertical card clamped inside _col2_w)
             else if (bp_archive_view_mode == 3) {
                 var _cmp_x = _col2_x + 24;
                 var _cmp_y = _col2_y + 48;
+                var _cmp_w = _col2_w - 48;
                 var _cnames = ["REACTOR", "LEGS", "WEAPON", "HEAD", "TORSO", "THRUSTER"];
-                var _cbw = 110;
+                var _cb_cols = 3;
+                var _cb_gap = 8;
+                var _cbw = floor((_cmp_w - (_cb_cols - 1) * _cb_gap) / _cb_cols);
+                var _cbh = 24;
                 for (var ci = 0; ci < 6; ci++) {
-                    var _cbx = _cmp_x + ci * (_cbw + 8);
+                    var _c_col = ci mod _cb_cols;
+                    var _c_row = ci div _cb_cols;
+                    var _cbx = _cmp_x + _c_col * (_cbw + _cb_gap);
+                    var _cby = _cmp_y + _c_row * (_cbh + 4);
                     var _c_active = (selected_comp_idx == ci);
-                    var _c_hov = (_mx >= _cbx && _mx <= _cbx + _cbw && _my >= _cmp_y && _my <= _cmp_y + 26);
+                    var _c_hov = (_mx >= _cbx && _mx <= _cbx + _cbw && _my >= _cby && _my <= _cby + _cbh);
                     if (_c_hov && _click) selected_comp_idx = ci;
 
                     draw_set_color(_c_active ? make_color_rgb(50, 100, 160) : (_c_hov ? make_color_rgb(30, 55, 85) : make_color_rgb(14, 22, 32)));
-                    draw_rectangle(_cbx, _cmp_y, _cbx + _cbw, _cmp_y + 26, false);
+                    draw_rectangle(_cbx, _cby, _cbx + _cbw, _cby + _cbh, false);
                     draw_set_color(_c_active ? make_color_rgb(120, 240, 255) : make_color_rgb(40, 70, 100));
-                    draw_rectangle(_cbx, _cmp_y, _cbx + _cbw, _cmp_y + 26, true);
+                    draw_rectangle(_cbx, _cby, _cbx + _cbw, _cby + _cbh, true);
                     draw_set_color(c_white);
-                    draw_text(_cbx + 8, _cmp_y + 6, _cnames[ci]);
+                    var _cb_sc = clamp((_cbw - 12) / max(1, string_width(_cnames[ci])), 0.72, 0.84);
+                    draw_text_transformed(_cbx + 6, _cby + 5, _cnames[ci], _cb_sc, _cb_sc, 0);
                 }
 
                 var _sel = comp_specs_data[selected_comp_idx];
+                var _box_y = _cmp_y + 60;
+                var _box_h = 198;
+                draw_set_color(make_color_rgb(6, 10, 14));
+                draw_rectangle(_cmp_x, _box_y, _cmp_x + _cmp_w, _box_y + _box_h, false);
+                draw_set_color(make_color_rgb(25, 45, 65));
+                draw_rectangle(_cmp_x, _box_y, _cmp_x + _cmp_w, _box_y + _box_h, true);
                 if (sprite_exists(_sel.sprite)) {
-                    draw_sprite_ext(_sel.sprite, 0, _cmp_x, _cmp_y + 40, 0.82, 0.82, 0, c_white, 0.95);
+                    var _cs_w = sprite_get_width(_sel.sprite);
+                    var _cs_h = sprite_get_height(_sel.sprite);
+                    var _cs_sc = min(280.0 / max(1, _cs_w), (_box_h - 14) / max(1, _cs_h));
+                    var _cs_dx = _cmp_x + (_cmp_w * 0.5) + (sprite_get_xoffset(_sel.sprite) - _cs_w * 0.5) * _cs_sc;
+                    var _cs_dy = _box_y + (_box_h * 0.5) + (sprite_get_yoffset(_sel.sprite) - _cs_h * 0.5) * _cs_sc;
+                    draw_sprite_ext(_sel.sprite, 0, _cs_dx, _cs_dy, _cs_sc, _cs_sc, 0, c_white, 0.95);
                 }
-                var _cdx = _cmp_x + 280;
-                var _cdy = _cmp_y + 40;
+                var _cdx = _cmp_x;
+                var _cdy = _box_y + _box_h + 12;
+                var _cs_slot_s = "SLOT: " + _sel.slot + " // " + _sel.name;
+                var _cs_l0_sc = clamp(_cmp_w / max(1, string_width(_cs_slot_s)), 0.72, 0.90);
                 draw_set_color(make_color_rgb(240, 210, 100));
-                draw_text(_cdx, _cdy, "SLOT: " + _sel.slot + " // " + _sel.name);
+                draw_text_transformed(_cdx, _cdy, _cs_slot_s, _cs_l0_sc, _cs_l0_sc, 0);
                 draw_set_color(make_color_rgb(180, 220, 255));
-                draw_text(_cdx, _cdy + 24, "* Power: " + _sel.power_output);
-                draw_text(_cdx, _cdy + 44, "* Mass / Load: " + _sel.dry_mass);
-                draw_text(_cdx, _cdy + 64, "* Thermal: " + _sel.heat_dissipation);
-                draw_text(_cdx, _cdy + 84, "* Alloy Cost: " + _sel.alloys);
+                var _cs_lines = [
+                    "* Power: " + _sel.power_output,
+                    "* Mass / Load: " + _sel.dry_mass,
+                    "* Thermal: " + _sel.heat_dissipation,
+                    "* Alloy Cost: " + _sel.alloys
+                ];
+                for (var _cli = 0; _cli < array_length(_cs_lines); _cli++) {
+                    var _cl_s = _cs_lines[_cli];
+                    var _cl_sc = clamp(_cmp_w / max(1, string_width(_cl_s)), 0.72, 0.86);
+                    draw_text_transformed(_cdx, _cdy + 22 + _cli * 19, _cl_s, _cl_sc, _cl_sc, 0);
+                }
                 draw_set_color(make_color_rgb(200, 200, 210));
-                draw_text_ext(_cdx, _cdy + 115, _sel.desc, 18, 420);
+                draw_text_ext_transformed(_cdx, _cdy + 104, _sel.desc, 18, floor(_cmp_w / 0.84), 0.84, 0.84, 0);
             }
         }
 
@@ -6106,18 +6134,23 @@ if (active_tab == 0) {
 
         if (!is_undefined(_active_suit)) {
             var _rx = _col3_x + 16;
-            var _ry = _col3_y + 12;
+            var _ry = _col3_y + 10;
+            var _c3_hdr_w = max(320, _col3_w - 32);
 
             // Unit Name & Classification
+            var _c3_title = string(variable_struct_get(_active_suit, "model_code") ?? "MS") + " " + string(variable_struct_get(_active_suit, "name") ?? "Mobile Suit");
+            var _c3_t_sc = clamp(_c3_hdr_w / max(1, string_width(_c3_title)), 0.72, 1.0);
             draw_set_color(make_color_rgb(240, 215, 100));
-            draw_text(_rx, _ry, string(variable_struct_get(_active_suit, "model_code") ?? "MS") + " " + string(variable_struct_get(_active_suit, "name") ?? "Mobile Suit"));
+            draw_text_transformed(_rx, _ry, _c3_title, _c3_t_sc, _c3_t_sc, 0);
+            var _c3_role = "Role: " + string(variable_struct_get(_active_suit, "role") ?? "Assault") + " | Era: " + string(variable_struct_get(_active_suit, "era") ?? "Production");
+            var _c3_r_sc = clamp(_c3_hdr_w / max(1, string_width(_c3_role)), 0.72, 0.94);
             draw_set_color(make_color_rgb(100, 220, 255));
-            draw_text(_rx, _ry + 20, "Role: " + string(variable_struct_get(_active_suit, "role") ?? "Assault") + " | Era: " + string(variable_struct_get(_active_suit, "era") ?? "Production"));
+            draw_text_transformed(_rx, _ry + 18, _c3_role, _c3_r_sc, _c3_r_sc, 0);
 
             // Column 3 Dossier Subtabs (Specs vs Global Stats vs Lore/Chronicle)
             var _dsub_names = ["[1. SPECS]", "[2. STATS]", "[3. LORE]"];
             var _dsub_w = (_col3_w - 32) / 3;
-            var _dsub_y = _ry + 42;
+            var _dsub_y = _ry + 38;
             for (var ds = 0; ds < 3; ds++) {
                 var _dsx = _rx + ds * _dsub_w;
                 var _ds_active = (bp_archive_dossier_tab == ds);
@@ -6133,7 +6166,7 @@ if (active_tab == 0) {
                 draw_text_transformed(_dsx + 6, _dsub_y + 5, _dsub_names[ds], _ds_sc, _ds_sc, 0);
             }
 
-            var _content_y = _dsub_y + 32;
+            var _content_y = _dsub_y + 28;
 
             // =================================================================
             // TAB 0: CORE TECHNICAL SPECS & WEAPON LOADOUT
@@ -6141,10 +6174,10 @@ if (active_tab == 0) {
             if (bp_archive_dossier_tab == 0) {
                 draw_set_color(c_white);
                 draw_text(_rx, _content_y, "* Armor Rating: " + string(variable_struct_get(_active_suit, "armor_rating") ?? 850) + " HP");
-                draw_text(_rx, _content_y + 20, "* Structure HP: " + string(variable_struct_get(_active_suit, "structure_hp") ?? 2000) + " HP");
-                draw_text(_rx, _content_y + 40, "* Reactor Output: " + string(variable_struct_get(_active_suit, "power_output_mw") ?? 1200) + " MW (" + string(variable_struct_get(_active_suit, "reactor_type") ?? "Fusion Core") + ")");
-                draw_text(_rx, _content_y + 60, "* Mobility: Walk " + string(variable_struct_get(_active_suit, "walk_speed_kph") ?? 40) + " km/h | Boost " + string(variable_struct_get(_active_suit, "boost_speed_kph") ?? 80) + " km/h");
-                draw_text(_rx, _content_y + 80, "* Dimensions: Height " + string(variable_struct_get(_active_suit, "height_meters") ?? 18.0) + "m | Weight " + string(variable_struct_get(_active_suit, "combat_weight_tonnes") ?? 85.0) + "t");
+                draw_text(_rx, _content_y + 18, "* Structure HP: " + string(variable_struct_get(_active_suit, "structure_hp") ?? 2000) + " HP");
+                draw_text(_rx, _content_y + 36, "* Reactor Output: " + string(variable_struct_get(_active_suit, "power_output_mw") ?? 1200) + " MW (" + string(variable_struct_get(_active_suit, "reactor_type") ?? "Fusion Core") + ")");
+                draw_text(_rx, _content_y + 54, "* Mobility: Walk " + string(variable_struct_get(_active_suit, "walk_speed_kph") ?? 40) + " km/h | Boost " + string(variable_struct_get(_active_suit, "boost_speed_kph") ?? 80) + " km/h");
+                draw_text(_rx, _content_y + 72, "* Dimensions: Height " + string(variable_struct_get(_active_suit, "height_meters") ?? 18.0) + "m | Weight " + string(variable_struct_get(_active_suit, "combat_weight_tonnes") ?? 85.0) + "t");
 
                 var _c_stats = undefined;
                 if (instance_exists(obj_BlueprintManager)) {
@@ -6152,7 +6185,7 @@ if (active_tab == 0) {
                 }
                 if (!is_undefined(_c_stats)) {
                     draw_set_color(make_color_rgb(255, 215, 80));
-                    draw_text(_rx, _content_y + 104, "* Pilot Limit (Genkai): " + string(_c_stats.pilot_limit_pct) + "% | Propellant: " + string(_c_stats.propellant_max) + " EN");
+                    draw_text(_rx, _content_y + 92, "* Pilot Limit (Genkai): " + string(_c_stats.pilot_limit_pct) + "% | Propellant: " + string(_c_stats.propellant_max) + " EN");
                     var _disp_ter = (variable_struct_exists(_active_suit, "terrain") && is_struct(_active_suit.terrain)) ? _active_suit.terrain : _c_stats.terrain;
                     var _tl = variable_struct_exists(_disp_ter, "land") ? _disp_ter.land : (_disp_ter[$ "ground"] ?? "A");
                     var _tm = variable_struct_exists(_disp_ter, "mountain") ? _disp_ter.mountain : (_disp_ter[$ "trench"] ?? "B");
@@ -6160,32 +6193,32 @@ if (active_tab == 0) {
                     var _ta = variable_struct_exists(_disp_ter, "air") ? _disp_ter.air : "B";
                     var _ts = variable_struct_exists(_disp_ter, "space") ? _disp_ter.space : "B";
                     draw_set_color(make_color_rgb(100, 220, 255));
-                    draw_text(_rx, _content_y + 124, "* Theaters: LND:" + _tl + " MTN:" + _tm + " WTR:" + _tw + " AIR:" + _ta + " SPC:" + _ts + " | ECM: " + string(_c_stats.ecm_dispersion_pct) + "%");
+                    draw_text(_rx, _content_y + 110, "* Theaters: LND:" + _tl + " MTN:" + _tm + " WTR:" + _tw + " AIR:" + _ta + " SPC:" + _ts + " | ECM: " + string(_c_stats.ecm_dispersion_pct) + "%");
                 }
 
-                var _arms_y = _content_y + 150;
+                var _arms_y = _content_y + 132;
                 draw_set_color(make_color_rgb(100, 220, 255));
                 draw_text(_rx, _arms_y, "ARMAMENT LOADOUT:");
                 var _arms = variable_struct_get(_active_suit, "armament") ?? ["Autocannon", "Vulcan"];
                 if (is_array(_arms)) {
                     for (var w = 0; w < min(3, array_length(_arms)); w++) {
                         draw_set_color(c_white);
-                        draw_text(_rx + 10, _arms_y + 20 + w * 18, "> " + string(_arms[w]));
+                        draw_text(_rx + 10, _arms_y + 18 + w * 16, "> " + string(_arms[w]));
                     }
                 }
 
-                var _var_y = _arms_y + 84;
+                var _var_y = _arms_y + 70;
                 draw_set_color(make_color_rgb(240, 210, 100));
                 draw_text(_rx, _var_y, "PRODUCTION VARIANTS & DOCTRINES:");
                 var _vars = variable_struct_get(_active_suit, "variants") ?? ["Standard Production", "Ace Refit"];
                 if (is_array(_vars)) {
                     for (var v = 0; v < min(4, array_length(_vars)); v++) {
                         draw_set_color(make_color_rgb(180, 210, 240));
-                        draw_text(_rx + 10, _var_y + 20 + v * 18, "[+] " + string(_vars[v]));
+                        draw_text(_rx + 10, _var_y + 18 + v * 16, "[+] " + string(_vars[v]));
                     }
                 }
 
-                // Pillar 3: Field Repair Bay & Alloy Passive Readout for Hangar Fleet (clamped inside _col3_w)
+                // Pillar 3: Field Repair Bay & Alloy Passive Readout for Hangar Fleet (clamped inside _col3_w & _col3_h)
                 if (bp_archive_source == 0) {
                     var _rep_y = _var_y + 100;
                     var _c3_in_w = max(360, _col3_w - 32);
@@ -6204,7 +6237,7 @@ if (active_tab == 0) {
                     var _ca_sc = clamp(_c3_in_w / max(1, string_width(_ca_s)), 0.72, 0.85);
                     draw_text_transformed(_rx, _rep_y, _ca_s, _ca_sc, _ca_sc, 0);
                     draw_set_color(_cond_pct < 0.99 ? make_color_rgb(255, 165, 80) : make_color_rgb(100, 255, 140));
-                    draw_text_transformed(_rx, _rep_y + 18, "STRUCTURAL INTEGRITY: " + string(_cond_int) + "%", 0.84, 0.84, 0);
+                    draw_text_transformed(_rx, _rep_y + 16, "STRUCTURAL INTEGRITY: " + string(_cond_int) + "%", 0.84, 0.84, 0);
 
                     // Research-Unlocked Munition & Subsystem Loadout Toggles
                     var _muns = scr_loadout_get_munitions();
@@ -6212,7 +6245,7 @@ if (active_tab == 0) {
                     var _cur_mun = scr_loadout_get_def(_muns, variable_struct_exists(_active_suit, "munition_id") ? _active_suit.munition_id : "STD");
                     var _cur_sub = scr_loadout_get_def(_subs, variable_struct_exists(_active_suit, "subsystem_id") ? _active_suit.subsystem_id : "NONE");
 
-                    var _mx1 = _rx; var _my1 = _rep_y + 40;
+                    var _mx1 = _rx; var _my1 = _rep_y + 34;
                     var _mw = floor(_c3_in_w * 0.54);
                     var _mh = 24;
                     var _r_col_x = _rx + _mw + 10;
@@ -6239,7 +6272,7 @@ if (active_tab == 0) {
                         scr_audio_play_ui("click");
                     }
 
-                    var _sx1 = _rx; var _sy1 = _rep_y + 68;
+                    var _sx1 = _rx; var _sy1 = _rep_y + 62;
                     var _shov = point_in_rectangle(_mx, _my, _sx1, _sy1, _sx1 + _mw, _sy1 + _mh);
                     draw_set_color(_shov ? make_color_rgb(45, 70, 105) : make_color_rgb(22, 32, 48));
                     draw_rectangle(_sx1, _sy1, _sx1 + _mw, _sy1 + _mh, false);
@@ -6264,7 +6297,7 @@ if (active_tab == 0) {
                     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "get_sortie_slot")) {
                         var _s_slot = obj_GameManager.get_sortie_slot(_real_sel_idx);
                         var _sbx1 = _r_col_x;
-                        var _sby1 = _rep_y + 40;
+                        var _sby1 = _rep_y + 34;
                         var _sbx2 = _sbx1 + _r_col_w;
                         var _sby2 = _sby1 + _mh;
                         var _s_hov = point_in_rectangle(_mx, _my, _sbx1, _sby1, _sbx2, _sby2);
@@ -6277,13 +6310,13 @@ if (active_tab == 0) {
                         var _s_sc = clamp((_r_col_w - 14) / max(1, string_width(_s_lbl)), 0.72, 0.84);
                         draw_set_color(c_white);
                         draw_text_transformed(_sbx1 + 8, _sby1 + 4, _s_lbl, _s_sc, _s_sc, 0);
-                        if (_s_hov && mouse_check_button_pressed(mb_left)) {
+                        if (_s_hov && _click) {
                             obj_GameManager.toggle_sortie_mech(_real_sel_idx);
                             scr_audio_play_ui("click");
                         }
                         if (_in_sortie && _s_slot >= 0 && _s_slot < array_length(squad_slot_roles)) {
                             var _rlx1 = _r_col_x;
-                            var _rly1 = _rep_y + 68;
+                            var _rly1 = _rep_y + 62;
                             var _rlx2 = _rlx1 + _r_col_w;
                             var _rly2 = _rly1 + _mh;
                             var _rl_hov = point_in_rectangle(_mx, _my, _rlx1, _rly1, _rlx2, _rly2);
@@ -6296,7 +6329,7 @@ if (active_tab == 0) {
                             var _rl_lbl = "ROLE: " + _cur_role;
                             var _rl_sc = clamp((_r_col_w - 14) / max(1, string_width(_rl_lbl)), 0.72, 0.84);
                             draw_text_transformed(_rlx1 + 8, _rly1 + 4, _rl_lbl, _rl_sc, _rl_sc, 0);
-                            if (_rl_hov && mouse_check_button_pressed(mb_left)) {
+                            if (_rl_hov && _click) {
                                 var _next_role = (_cur_role == "VANGUARD") ? "ASSAULT" : ((_cur_role == "ASSAULT") ? "SUPPORT" : "VANGUARD");
                                 squad_slot_roles[_s_slot] = _next_role;
                                 scr_audio_play_ui("click");
@@ -6314,9 +6347,9 @@ if (active_tab == 0) {
                         var _can_rep = (obj_GameManager.funds >= _cred_cost && _cur_tung >= _tung_cost);
 
                         var _rbx1 = _rx;
-                        var _rby1 = _rep_y + 98;
+                        var _rby1 = _rep_y + 90;
                         var _rbx2 = _rx + _mw;
-                        var _rby2 = _rby1 + 28;
+                        var _rby2 = _rby1 + 26;
                         var _r_hov = point_in_rectangle(_mx, _my, _rbx1, _rby1, _rbx2, _rby2);
                         draw_set_color(_can_rep ? (_r_hov ? make_color_rgb(45, 130, 80) : make_color_rgb(25, 80, 50)) : make_color_rgb(55, 30, 30));
                         draw_rectangle(_rbx1, _rby1, _rbx2, _rby2, false);
@@ -6324,9 +6357,9 @@ if (active_tab == 0) {
                         draw_rectangle(_rbx1, _rby1, _rbx2, _rby2, true);
                         var _rep_txt = "REPAIR (" + string(_cred_cost) + " Cr + " + string(_tung_cost) + " W)";
                         var _rep_sc = clamp((_mw - 14) / max(1, string_width(_rep_txt)), 0.72, 0.82);
-                        draw_text_transformed(_rbx1 + 8, _rby1 + 6, _rep_txt, _rep_sc, _rep_sc, 0);
+                        draw_text_transformed(_rbx1 + 8, _rby1 + 5, _rep_txt, _rep_sc, _rep_sc, 0);
 
-                        if (_r_hov && mouse_check_button_pressed(mb_left) && _can_rep) {
+                        if (_r_hov && _click && _can_rep) {
                             if (obj_GameManager.repair_deployable_mech(_real_sel_idx)) {
                                 if (variable_instance_exists(id, "show_toast")) {
                                     show_toast("Hull restored to 100% combat readiness!", c_lime);
@@ -6352,10 +6385,10 @@ if (active_tab == 0) {
                         }
                         if (_fl_dmg > 0) {
                             var _rax1 = _r_col_x;
-                            var _ray1 = _rep_y + 98;
-                            var _ra_hov = point_in_rectangle(_mx, _my, _rax1, _ray1, _rax1 + _r_col_w, _ray1 + 28);
+                            var _ray1 = _rep_y + 90;
+                            var _ra_hov = point_in_rectangle(_mx, _my, _rax1, _ray1, _rax1 + _r_col_w, _ray1 + 26);
                             var _ra_ok = (obj_GameManager.funds >= _fl_cost);
-                            if (_ra_hov && mouse_check_button_pressed(mb_left)) {
+                            if (_ra_hov && _click) {
                                 if (_ra_ok && obj_GameManager.spend_funds(_fl_cost)) {
                                     for (var fi2 = 0; fi2 < array_length(_fl_arr); fi2++) {
                                         if (is_struct(_fl_arr[fi2]) && (variable_struct_get(_fl_arr[fi2], "current_condition_pct") ?? 1.0) < 0.99) {
@@ -6370,13 +6403,14 @@ if (active_tab == 0) {
                                     show_toast("NEED " + string(_fl_cost) + " Cr TO REPAIR FLEET!", c_red);
                                 }
                             }
-                            scr_draw_snes_button(_rax1, _ray1, _r_col_w, 28, "REPAIR ALL (" + string(_fl_cost) + " Cr)", _ra_hov, false, _ra_ok ? make_color_rgb(80, 230, 140) : make_color_rgb(160, 80, 80));
+                            scr_draw_snes_button(_rax1, _ray1, _r_col_w, 26, "REPAIR ALL (" + string(_fl_cost) + " Cr)", _ra_hov, false, _ra_ok ? make_color_rgb(80, 230, 140) : make_color_rgb(160, 80, 80));
                         }
                     }
 
-                    // L3: 4-Slot Sortie Squad Preview Strip (fit cleanly inside _c3_in_w)
+                    // L3: 4-Slot Sortie Squad Preview Strip (fit cleanly inside _c3_in_w & _col3_y + _col3_h)
                     if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_sortie_ids")) {
-                        var _sq_y = (_cond_pct < 0.99 || _fl_dmg > 0) ? (_rep_y + 144) : (_rep_y + 114);
+                        var _sq_y = (_cond_pct < 0.99 || _fl_dmg > 0) ? (_rep_y + 132) : (_rep_y + 104);
+                        _sq_y = min(_sq_y, _col3_y + _col3_h - 40);
                         var _sq_w = floor((_c3_in_w - 18) / 4);
                         draw_set_color(make_color_rgb(100, 220, 255));
                         draw_text_transformed(_rx, _sq_y - 14, "ACTIVE SORTIE SQUADRON (4 SLOTS):", 0.72, 0.72, 0);

@@ -158,6 +158,32 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
         _mx_off = 50; _my_off = -72; _ex_off = 18; _ey_off = -76;
     } else if (string_pos("siegebreaker", _sid) > 0 || string_pos("behemoth", _sid) > 0) {
         _mx_off = 60; _my_off = -116; _ex_off = 22; _ey_off = -108;
+    } else if (string_pos("spr_ms_stratos_", _sid) > 0 || string_pos("stratos_", _sid) > 0) {
+        _mx_off = 36; _my_off = -90; _ex_off = 18; _ey_off = -91;
+        var _str_socks = [
+            ["stratos_mk4_phantom_aero",   37, -11,  21, -26],
+            ["stratos_mk4_sovereign",      29,  -8,  16, -24],
+            ["stratos_mk4_spec_ops",       52, -22,  16, -35],
+            ["stratos_mk3_tactical_ace",   17, -20,   0, -35],
+            ["stratos_mk3_high_mobility", -59, -17, -46, -29],
+            ["stratos_mk2_interceptor",     2, -14,  -6, -25],
+            ["stratos_mk2_assault",         2, -18, -10, -31],
+            ["stratos_commander",           2, -11,  -7, -24],
+            ["stratos_orbital",            11, -19,  -8, -34],
+            ["stratos_striker",           -10, -21, -17, -29],
+            ["stratos_sniper",             37, -11,  26, -28],
+            ["stratos_recon",              30, -11,  12, -26],
+            ["stratos_ghost",              32, -16,  15, -30],
+            ["stratos_aero",               -8, -18, -16, -29],
+            ["stratos_volt",               34, -13,  14, -26]
+        ];
+        for (var _si = 0; _si < array_length(_str_socks); _si++) {
+            if (string_pos(_str_socks[_si][0], _sid) > 0) {
+                _mx_off = _str_socks[_si][1]; _my_off = _str_socks[_si][2];
+                _ex_off = _str_socks[_si][3]; _ey_off = _str_socks[_si][4];
+                break;
+            }
+        }
     } else if (string_pos("stratos", _sid) > 0 || string_pos("custom_aero", _sid) > 0 || string_pos("pmc_03", _sid) > 0) {
         _mx_off = 36; _my_off = -90; _ex_off = 18; _ey_off = -91;
     } else if (string_pos("zephyr", _sid) > 0 || string_pos("sylph", _sid) > 0) {
