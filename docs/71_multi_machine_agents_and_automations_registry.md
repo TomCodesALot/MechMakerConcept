@@ -41,6 +41,8 @@ To ramp up bug fixes, feature wiring, art production, and balance/lore audits wi
       "command(git push)",
       "command(git rebase)",
       "command(python3 tools/validate_project.py)",
+      "command(python3 tools/sim_ui_layout_audit.py)",
+      "command(python3 tools/qa_pre_codev_smoke_gate.py)",
       "command(python3 tools/test_main_gameplay_loop.py)",
       "command(python3 tools/test_release_readiness.py)",
       "command(python3 tools/test_art_integrity_and_wiring.py)",
