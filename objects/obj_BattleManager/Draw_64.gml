@@ -418,7 +418,7 @@ if (_cur_u != undefined) {
     }
 
     // Reactor EN Gauge
-    var _en_x = _ap_x + 136;
+    _en_x = _ap_x + 136;
     var _en_y = _stat_y + 8;
     var _en_cur = floor(_cur_u[$ "en"] ?? 140);
     var _en_max = max(1, floor(_cur_u[$ "max_en"] ?? 140));
@@ -3111,9 +3111,9 @@ if (show_settings_modal) {
     // =====================================================================
     // CAMPAIGN / BATTLE MENU ACTIONS + CLOSE / ART BUG ROW
     // =====================================================================
-    var _act_y = _my0 + _mh - 92;
-    var _act_h = 34;
-    var _act_w = 178;
+    _act_y = _my0 + _mh - 92;
+    _act_h = 34;
+    _act_w = 178;
     var _act_gap = 12;
     var _act_x0 = _mx0 + 24;
 

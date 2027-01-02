@@ -4286,7 +4286,7 @@ if (instance_exists(obj_GameManager)) {
                 }
             }
         }
-        var _is_hq_strike_ctx = (!is_undefined(_combat_ctx) && (_combat_ctx[$ "is_hq_strike"] ?? false));
+        _is_hq_strike_ctx = (!is_undefined(_combat_ctx) && (_combat_ctx[$ "is_hq_strike"] ?? false));
         var _is_sd_scale = (!_is_prol_run && !_is_siege_ctx && !_is_hq_strike_ctx && _era <= 1 && !is_undefined(_combat_ctx) && ((variable_struct_get(_combat_ctx, "is_sector_defense") ?? false) || (!(_combat_ctx[$ "is_invasion"] ?? true) && !(_combat_ctx[$ "is_boarding_defense"] ?? false))));
         if (_is_sd_scale) {
             var _sd_cap = clamp(2 + max(1, array_length(_synced_allied_refs)), 3, 5);
@@ -6892,7 +6892,7 @@ resolve_combat_impact = function(_atk, _def, _wpn, _hit_chance, _raw_dmg_overrid
         for (var _rfi = 0; _rfi < 3; _rfi++) {
             var _r_deg = irandom_range(35, 65);
             var _r_ang = (_r_sign_up < 0) ? (180 - _r_deg) : _r_deg;
-            var _r_dist = random_range(18, 42) * zoom;
+            _r_dist = random_range(18, 42) * zoom;
             array_push(combat_fx, {
                 sprite: spr_fx_spark,
                 x: _def_sx + lengthdir_x(_r_dist, _r_ang),
@@ -9983,7 +9983,7 @@ step_battle_cinematic_tick = function() {
                 if (battle_cinematic.weapon_class == "MELEE") {
                     _atk_use_ace = true;
                 } else {
-                    var _atk_sig_spr = get_unit_sprite(battle_cinematic.attacker, "fire_signature", "front");
+                    var _atk_sig_spr = get_unit_sprite(battle_cinematic.attacker, "fire_signature");
                     if (_atk_sig_spr != -1 && sprite_exists(_atk_sig_spr) && string_pos("_fire_signature", string_lower(sprite_get_name(_atk_sig_spr))) > 0) {
                         _atk_use_ace = true;
                     }

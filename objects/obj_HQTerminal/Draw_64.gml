@@ -1638,8 +1638,8 @@ if (_mars_locked) {
         var _hud_x = _rad_x + _rad_w - _hud_w - 16;
 
         // Top-Right Satellite Minimap Box
-        var _mm_h = 112;
-        var _mm_y = _rad_y + 32;
+        _mm_h = 112;
+        _mm_y = _rad_y + 32;
         draw_set_color(make_color_rgb(8, 14, 22));
         draw_rectangle(_hud_x, _mm_y, _hud_x + _hud_w, _mm_y + _mm_h, false);
         draw_set_color(make_color_rgb(45, 80, 125));
@@ -12102,8 +12102,6 @@ else if (active_tab == 5) {
         // Milestone 55: Crew Bond Vignette Buttons
         var _cb_w = 130;
         var _cb_h = 24;
-        var _cb1_x = _p_bx + 610;
-        var _cb1_y = _p_by + 10;
         var _cb1_x = _p_bx + 610;
         var _cb1_y = _p_by + 10;
         var _cb1_hov = (_mx >= _cb1_x && _mx <= _cb1_x + _cb_w && _my >= _cb1_y && _my <= _cb1_y + _cb_h);
