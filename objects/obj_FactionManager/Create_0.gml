@@ -2690,6 +2690,34 @@ incumbent_doctrines = {
         weights: [0.20, 0.25, 0.25, 0.30],
         doctrine_focus: "Balanced Neural Response & Energy Precision",
         evaluator: "Director Renzo Takahashi (Apex Procurement Bureau)"
+    },
+    faction_e: {
+        id: "AST-01",
+        name: "AST-01 Chariot",
+        faction_name: "The Sidereal Sovereign League",
+        role: "Zero-G Deep-Void Interceptor",
+        armor: 650,
+        power: 16,
+        speed: 112,
+        mass: 62,
+        combat_rating: 525,
+        weights: [0.12, 0.30, 0.38, 0.20],
+        doctrine_focus: "Orbital Superiority & Zero-G Precision",
+        evaluator: "Premier Selene Vance-Astraea (Sidereal High Council)"
+    },
+    faction_f: {
+        id: "MAR-01",
+        name: "MAR-01 Phobos",
+        faction_name: "The Tharsis Machine Consensus",
+        role: "High-Output Heavy Siege & Thermal Anchor",
+        armor: 832,
+        power: 18,
+        speed: 58,
+        mass: 90,
+        combat_rating: 540,
+        weights: [0.32, 0.28, 0.12, 0.28],
+        doctrine_focus: "Heavy Armor & High-Output Reactor Endurance",
+        evaluator: "Archon Vael-0 (Tharsis Machine Consensus)"
     }
 };
 
@@ -3214,7 +3242,9 @@ run_procurement_trial = function(_faction_id, _mech) {
     var _cand_armor = variable_struct_get(_mech, "armor_rating") ?? 600;
     var _cand_power = variable_struct_get(_mech, "power_output") ?? 10;
     var _cand_speed = variable_struct_get(_mech, "speed") ?? 60;
+    var _cand_mass = variable_struct_get(_mech, "total_mass") ?? (variable_struct_get(_mech, "weight_tonnes") ?? 86);
     var _cand_combat = variable_struct_get(_mech, "combat_rating") ?? 400;
+    var _role_eval = scr_score_mech_for_faction(_mech, _faction_id);
 
     // 4 Diagnostic Phase Scores (Base 100 is exact parity with incumbent)
     var _score_armor = clamp((_cand_armor / max(1, _inc.armor)) * 100.0, 20.0, 160.0);
@@ -3241,7 +3271,7 @@ run_procurement_trial = function(_faction_id, _mech) {
     var _cert_pts = (_cert_g == "S" || _cert_g == "S_GRADE_MASTERWORK") ? 12.0 : ((_cert_g == "A") ? 8.0 : ((_cert_g == "B") ? 4.0 : 0.0));
     var _corp_mods = get_trial_corporate_modifiers(_faction_id);
     var _edge_swing = _corp_mods.player_edge_pts + _corp_mods.board_veto_pts - _corp_mods.rival_edge_pts;
-    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts + _edge_swing) * 10.0) / 10.0;
+    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts + _edge_swing + _role_eval.mass_efficiency_delta + _role_eval.role_synergy_bonus) * 10.0) / 10.0;
 
     // S-Grade Masterwork OSS Pitch Score Bonus (+25% multiplier) (Goal D)
     var _oss_bonus_pct = 0.0;
@@ -3257,8 +3287,8 @@ run_procurement_trial = function(_faction_id, _mech) {
         _composite_score = round(_composite_score * (1.0 + (_oss_bonus_pct / 100.0)) * 10.0) / 10.0;
     }
 
-    var _passed = (_composite_score >= 100.0);
-    var _grade_lbl = (_composite_score >= 125.0) ? "GRADE S" : ((_composite_score >= 100.0) ? "GRADE A" : ((_composite_score >= 85.0) ? "GRADE B" : "GRADE F"));
+    var _passed = (_role_eval.gate_passed && _composite_score >= 100.0);
+    var _grade_lbl = !_role_eval.gate_passed ? "GRADE F" : ((_composite_score >= 125.0) ? "GRADE S" : ((_composite_score >= 100.0) ? "GRADE A" : ((_composite_score >= 85.0) ? "GRADE B" : "GRADE F")));
     var _ord_prof = compute_trial_order_profile(_faction_id, _mech, _composite_score, _passed);
     var _reaction = get_trial_reaction_message(_faction_id, _grade_lbl, _passed, _ord_prof.intended_role, _mech.name, _inc.name);
 
@@ -3276,6 +3306,7 @@ run_procurement_trial = function(_faction_id, _mech) {
     } else {
         var _deficit = 100.0 - _composite_score;
         _report = _reaction + " (Deficit: " + string(_deficit) + " pts vs " + _inc.name + ").";
+        if (!_role_eval.gate_passed) _report += " [" + _role_eval.gate_reason + "]";
         if (_corp_mods.rival_edge_pts > 0) _report += " [Rival Intel Edge -" + string(floor(_corp_mods.rival_edge_pts)) + "]";
     }
 
@@ -3287,6 +3318,11 @@ run_procurement_trial = function(_faction_id, _mech) {
         source_mech_id: _mech_id,
         source_blueprint_id: _bp_id,
         alloy_id: _alloy_id,
+        derived_role: _role_eval.role.label,
+        derived_role_id: _role_eval.role.id,
+        mass_efficiency_delta: _role_eval.mass_efficiency_delta,
+        role_synergy_bonus: _role_eval.role_synergy_bonus,
+        hard_gate_ok: _role_eval.gate_passed,
         candidate_armor: _cand_armor,
         candidate_power: _cand_power,
         candidate_speed: _cand_speed,
@@ -3584,7 +3620,9 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
     var _cand_armor = variable_struct_get(_mech, "armor_rating") ?? 600;
     var _cand_power = variable_struct_get(_mech, "power_output") ?? 10;
     var _cand_speed = variable_struct_get(_mech, "speed") ?? 60;
+    var _cand_mass = variable_struct_get(_mech, "total_mass") ?? (variable_struct_get(_mech, "weight_tonnes") ?? 86);
     var _cand_combat = variable_struct_get(_mech, "combat_rating") ?? 400;
+    var _role_eval = scr_score_mech_for_faction(_mech, _faction_id);
 
     // Apply Emergency Field Refinements
     var _ref_power_mod = 1.0;
@@ -3602,6 +3640,16 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
     _cand_power = round(_cand_power * _ref_power_mod);
     _cand_speed = round(_cand_speed * _ref_speed_mod);
     _cand_combat = round(_cand_combat * _ref_combat_mod);
+    var _cand_mass_ph = variable_struct_get(_mech, "total_mass") ?? (variable_struct_get(_mech, "weight_tonnes") ?? 86);
+    var _adj_stats_ph = {
+        armor_rating: _cand_armor,
+        power_output: _cand_power,
+        speed: _cand_speed,
+        total_mass: _cand_mass_ph,
+        combat_rating: _cand_combat,
+        part_composition: variable_struct_get(_mech, "part_composition")
+    };
+    var _role_eval_ph = scr_score_mech_for_faction(_adj_stats_ph, _faction_id);
 
     // 4 Diagnostic Phase Scores (Base 100 is exact parity with incumbent)
     var _score_armor = clamp((_cand_armor / max(1, _inc.armor)) * 100.0, 20.0, 160.0);
@@ -3625,7 +3673,7 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
     var _cert_g = string_upper(string(variable_struct_get(_mech, "locked_grade") ?? (variable_struct_get(_mech, "quality_grade") ?? "C")));
     var _cert_pts = (_cert_g == "S" || _cert_g == "S_GRADE_MASTERWORK") ? 12.0 : ((_cert_g == "A") ? 8.0 : ((_cert_g == "B") ? 4.0 : 0.0));
     var _corp_mods = get_trial_corporate_modifiers(_faction_id);
-    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts + _corp_mods.player_edge_pts) * 10.0) / 10.0;
+    var _composite_score = round((_base_weighted + _st_bonus + _pedigree_bonus + _cert_pts + _corp_mods.player_edge_pts + _role_eval_ph.mass_efficiency_delta + _role_eval_ph.role_synergy_bonus) * 10.0) / 10.0;
 
     // S-Grade Masterwork OSS Pitch Score Bonus (+25% multiplier) (Goal D)
     var _oss_bonus_pct = 0.0;
@@ -3643,10 +3691,12 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
 
     var _grade = "GRADE F";
     var _passed = false;
-    if (_composite_score >= 125.0) { _grade = "GRADE S"; _passed = true; }
-    else if (_composite_score >= 100.0) { _grade = "GRADE A"; _passed = true; }
-    else if (_composite_score >= 85.0) { _grade = "GRADE B"; _passed = false; }
-    else { _grade = "GRADE F"; _passed = false; }
+    if (_role_eval_ph.gate_passed) {
+        if (_composite_score >= 125.0) { _grade = "GRADE S"; _passed = true; }
+        else if (_composite_score >= 100.0) { _grade = "GRADE A"; _passed = true; }
+        else if (_composite_score >= 85.0) { _grade = "GRADE B"; _passed = false; }
+        else { _grade = "GRADE F"; _passed = false; }
+    }
 
     // Phase 1 specific: Static Viability Audit
     var _p1_critique = (_score_power >= 100) ? 
@@ -3689,6 +3739,7 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
     } else {
         var _deficit = 100.0 - _composite_score;
         _report = _reaction + " (" + _grade + ", short by " + string(_deficit) + " pts vs " + _inc.name + ").";
+        if (!_role_eval_ph.gate_passed) _report += " [" + _role_eval_ph.gate_reason + "]";
     }
 
     return {
@@ -3700,6 +3751,11 @@ run_procurement_trial_phase = function(_faction_id, _mech, _phase_idx = 4, _refi
         source_mech_id: _mech_id,
         source_blueprint_id: _bp_id,
         alloy_id: _alloy_id,
+        derived_role: _role_eval_ph.role.label,
+        derived_role_id: _role_eval_ph.role.id,
+        mass_efficiency_delta: _role_eval_ph.mass_efficiency_delta,
+        role_synergy_bonus: _role_eval_ph.role_synergy_bonus,
+        hard_gate_ok: _role_eval_ph.gate_passed,
         candidate_armor: _cand_armor,
         candidate_power: _cand_power,
         candidate_speed: _cand_speed,

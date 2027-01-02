@@ -811,6 +811,15 @@ quench_bonus_yield = 0;
 
 // 5-Stage Fantasy Life Mech Assembly Minigame + Rollout Results Screen
 weld_active = false;
+part_fab_drawer_open = false;
+part_fab_slot_idx = 0;
+part_fab_selected_idx = 0;
+part_machining_active = false;
+part_machining_recipe = undefined;
+part_machining_cursor = 0.0;
+part_machining_dir = 1;
+part_machining_timer = 300;
+part_machining_last_result = undefined;
 weld_points = [false, false, false, false];
 weld_timer = 0;
 weld_variant_idx = 0;
@@ -1976,6 +1985,9 @@ weld_complete_calibration = function(_perfect) {
     var _pending_aid = "alloy_vanguard_comp";
     var _pending_wpns = [];
     var _pending_parts = undefined;
+    var _pending_armor = 1340;
+    var _pending_mass = 86;
+    var _pending_net_pwr = 18;
     var _commissioned_ok = false;
     var _from_unified_proto = false;
     var _proto_base_name = _built_name;
@@ -1988,6 +2000,9 @@ weld_complete_calibration = function(_perfect) {
         _pending_aid = variable_struct_get(pending_unified_prototype, "alloy_id") ?? _pending_aid;
         _pending_wpns = [variable_struct_get(pending_unified_prototype, "primary_wpn_id") ?? "", variable_struct_get(pending_unified_prototype, "melee_wpn_id") ?? ""];
         _pending_parts = variable_struct_get(pending_unified_prototype, "part_composition");
+        _pending_armor = floor((variable_struct_get(pending_unified_prototype, "armor_rating") ?? 1340) * (1.0 + _hp_pct / 100.0));
+        _pending_mass = variable_struct_get(pending_unified_prototype, "total_mass") ?? 86;
+        _pending_net_pwr = variable_struct_get(pending_unified_prototype, "net_power") ?? 18;
         // Unified Mech Builder: First-Time Prototype Minigame locks Grade (C/B/A/S/X) & saves Certified Blueprint!
         var _bon_struct = { hp_pct: _hp_pct, move_bonus: _mv_b, acc_bonus: _acc_b, ap_bonus: _ap_b, dmg_pct: _dmg_pct };
         _commissioned_ok = obj_GameManager.commission_unified_prototype(pending_unified_prototype, _grade, (_grade == "S"), _bon_struct);
@@ -2034,6 +2049,9 @@ weld_complete_calibration = function(_perfect) {
     var _fm_cost    = 160000;
     var _fm_ov_p    = undefined;
     var _fm_ov_s    = undefined;
+    var _final_armor_rating = _pending_armor;
+    var _final_mass         = _pending_mass;
+    var _final_net_pwr      = _pending_net_pwr;
     if (_commissioned_ok && array_length(obj_GameManager.inventory.deployable_mechs) > 0) {
         var _fm_last = obj_GameManager.inventory.deployable_mechs[array_length(obj_GameManager.inventory.deployable_mechs) - 1];
         if (is_struct(_fm_last)) {
@@ -2062,6 +2080,9 @@ weld_complete_calibration = function(_perfect) {
             _fm_ov_s    = variable_struct_get(_fm_last, "overlay_shield_offset");
             var _fm_max_hp = variable_struct_get(_fm_last, "max_hp");
             _final_hull = max(450, is_numeric(_fm_max_hp) ? _fm_max_hp : (variable_struct_get(_fm_last, "armor_rating") ?? 900));
+            _final_armor_rating = variable_struct_get(_fm_last, "armor_rating") ?? _final_hull;
+            _final_mass         = variable_struct_get(_fm_last, "weight_tonnes") ?? _pending_mass;
+            _final_net_pwr      = _fm_power;
             _final_spd  = variable_struct_get(_fm_last, "speed") ?? 60;
             var _cand_s = variable_struct_get(_fm_last, "sprite_asset") ?? -1;
             if (_cand_s != -1 && sprite_exists(_cand_s)) _m_spr = _cand_s;
@@ -2091,9 +2112,13 @@ weld_complete_calibration = function(_perfect) {
         }
     }
     var _grd_bon = (_grade == "X") ? 24 : ((_grade == "S") ? 18 : ((_grade == "A") ? 12 : ((_grade == "B") ? 6 : 0)));
-    var _ter_sc  = clamp(45 + floor(_final_hull / 28) + _grd_bon, 40, 99);
-    var _col_sc  = clamp(42 + floor(_final_spd * 0.65) + _grd_bon, 40, 99);
-    var _zai_sc  = clamp(44 + floor(_final_dmg * 0.30) + _grd_bon, 40, 99);
+    var _sum_stats = { armor_rating: _final_armor_rating, boost_speed: _final_spd, net_power: _final_net_pwr, total_mass: _final_mass, final_dmg: _final_dmg };
+    var _sum_ter = scr_score_mech_for_faction(_sum_stats, "faction_a");
+    var _sum_col = scr_score_mech_for_faction(_sum_stats, "faction_b");
+    var _sum_zai = scr_score_mech_for_faction(_sum_stats, "faction_d");
+    var _ter_sc  = clamp(_sum_ter.suit_pct + _grd_bon, 40, 99);
+    var _col_sc  = clamp(_sum_col.suit_pct + _grd_bon, 40, 99);
+    var _zai_sc  = clamp(_sum_zai.suit_pct + _grd_bon, 40, 99);
 
     var _mg_acc_idx = scr_resolve_alloy_accent_index(_pending_aid);
     var _mg_crest_idx = scr_resolve_quality_crest_index(_grade);
@@ -2121,6 +2146,10 @@ weld_complete_calibration = function(_perfect) {
         source_blueprint_id: _fm_bp_id,
         is_starter_frame: _fm_starter,
         power_output: _fm_power,
+        armor_rating: _final_armor_rating,
+        total_mass: _final_mass,
+        net_power: _final_net_pwr,
+        derived_role: _sum_ter.role.label,
         cost_cr: _fm_cost,
         overlay_primary_offset: _fm_ov_p,
         overlay_shield_offset: _fm_ov_s,
@@ -2665,8 +2694,18 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     if (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "get_trial_corporate_modifiers")) {
         _corp_tmods = obj_FactionManager.get_trial_corporate_modifiers(_fac_id);
     }
+    var _farmor = variable_struct_get(_sm, "armor_rating") ?? _fh;
+    var _fmass  = variable_struct_get(_sm, "total_mass") ?? (variable_struct_get(_sm, "weight_tonnes") ?? 86);
+    var _fnet   = variable_struct_get(_sm, "net_power") ?? (variable_struct_get(_sm, "power_output") ?? 18);
+    var _role_eval = scr_score_mech_for_faction({
+        armor_rating: _farmor,
+        boost_speed: _fs,
+        net_power: _fnet,
+        total_mass: _fmass,
+        final_dmg: _fd
+    }, _fac_id);
     var _riv_tot = clamp(round(_rs_arm * _w_arm + _rs_spd * _w_spd + _rs_dur * _w_dur + _rs_cmb * _w_cmb) + _blk_bump + round(_corp_tmods.rival_edge_pts - _corp_tmods.board_veto_pts), 35, 98);
-    var _base_tot = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts + round(_corp_tmods.player_edge_pts), 25, 100);
+    var _base_tot = clamp(round(_s_arm * _w_arm + _s_spd * _w_spd + _s_dur * _w_dur + _s_cmb * _w_cmb) + _ped_pts + round(_corp_tmods.player_edge_pts) + round(_role_eval.mass_efficiency_delta + _role_eval.role_synergy_bonus), 25, 100);
     var _tot_s = clamp(_base_tot + _best_pbonus, 25, 100);
     var _won_fly = (_tot_s >= _riv_tot);
 
@@ -2764,13 +2803,15 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.is_block_upgrade = _is_blk_upg;
     trial_showcase.pedigree_bonus = _ped_pts;
     trial_showcase.base_score_no_pilot = _base_tot;
+    trial_showcase.derived_role = _role_eval.role.label;
     var _cand_for_fm = {
         id: _sm_mech_id,
         blueprint_id: (_sm_bp_id != "") ? _sm_bp_id : ("bp_trial_" + string_lower(string_replace_all(_m_name, " ", "_"))),
         name: _m_name,
         alloy_id: (_sm_aid != "") ? _sm_aid : "alloy_vanguard_comp",
-        armor_rating: _fh,
-        power_output: variable_struct_get(_sm, "power_output") ?? 14,
+        armor_rating: _farmor,
+        power_output: _fnet,
+        total_mass: _fmass,
         speed: _fs,
         combat_rating: max(220, _tot_s * 6),
         quality_grade: _gr,
@@ -3732,6 +3773,9 @@ build_trial_showcase_payload = function(_sel_m) {
         is_player_custom: true,
         alloy_name: _al_name,
         final_hull: variable_struct_get(_sel_m, "max_hp") ?? (variable_struct_get(_sel_m, "armor_rating") ?? 750),
+        armor_rating: variable_struct_get(_sel_m, "armor_rating") ?? (variable_struct_get(_sel_m, "max_hp") ?? 750),
+        total_mass: variable_struct_get(_sel_m, "weight_tonnes") ?? (variable_struct_get(_sel_m, "total_mass") ?? 86),
+        net_power: variable_struct_get(_sel_m, "power_output") ?? 14,
         final_spd: variable_struct_get(_sel_m, "speed_rating") ?? (variable_struct_get(_sel_m, "speed") ?? 60),
         final_dmg: _wpn_dmg,
         final_ap: variable_struct_get(_sel_m, "max_ap") ?? (8 + _ap_bon),
@@ -4024,6 +4068,15 @@ reset_hq_ui_state = function() {
     build_mg_results = [0, 0, 0, 0, 0];
     weld_active = false;
     quench_active = false;
+    part_fab_drawer_open = false;
+    part_fab_slot_idx = 0;
+    part_fab_selected_idx = 0;
+    part_machining_active = false;
+    part_machining_recipe = undefined;
+    part_machining_cursor = 0.0;
+    part_machining_dir = 1;
+    part_machining_timer = 300;
+    part_machining_last_result = undefined;
 
     pmc_callsign_edit_active = false;
     pmc_callsign_edit_buf = "";

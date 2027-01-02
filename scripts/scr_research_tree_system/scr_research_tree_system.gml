@@ -2533,3 +2533,133 @@ function scr_research_add_eureka(_category, _boost_ratio = 0.25) {
     }
     return true;
 }
+
+/// @function scr_classify_mech_role(_stats)
+/// @description Classifies a mech's tactical chassis role purely from engineered stats (A-060).
+function scr_classify_mech_role(_stats) {
+    var _arm = variable_struct_get(_stats, "armor_rating") ?? (variable_struct_get(_stats, "armor") ?? 1340);
+    var _spd = variable_struct_get(_stats, "boost_speed") ?? (variable_struct_get(_stats, "speed") ?? 64);
+    var _pwr = variable_struct_get(_stats, "net_power") ?? (variable_struct_get(_stats, "power_output") ?? 18);
+    var _mas = variable_struct_get(_stats, "total_mass") ?? (variable_struct_get(_stats, "weight_tonnes") ?? (variable_struct_get(_stats, "mass") ?? 86));
+    var _dmg = variable_struct_get(_stats, "weapon_damage") ?? 0;
+    if (_dmg <= 0 && variable_struct_exists(_stats, "part_composition") && is_struct(_stats.part_composition) && variable_struct_exists(_stats.part_composition, "weapon") && is_struct(_stats.part_composition.weapon)) {
+        _dmg = variable_struct_get(_stats.part_composition.weapon, "damage") ?? 0;
+    }
+    if (_dmg <= 0) _dmg = variable_struct_get(_stats, "final_dmg") ?? 110;
+
+    if ((_arm >= 1480 && _mas >= 95) || _arm >= 1620) {
+        return { id: "HEAVY_SIEGE_WALL", label: "HEAVY SIEGE WALL" };
+    }
+    if (_spd >= 100 && _mas <= 68 && _arm < 1180) {
+        return { id: "INTERCEPTOR_SKIRMISHER", label: "INTERCEPTOR SKIRMISHER" };
+    }
+    if (_pwr >= 20 && _spd >= 90 && _arm >= 1100) {
+        return { id: "DEEP_VOID_VANGUARD", label: "DEEP VOID VANGUARD" };
+    }
+    if (_dmg >= 240 && _pwr >= 12) {
+        return { id: "PRECISION_STRIKER", label: "PRECISION STRIKER" };
+    }
+    if ((_dmg >= 150 && _spd >= 70 && _arm >= 1150) || (_arm >= 1360 && _dmg >= 150)) {
+        return { id: "RAIDER_BRAWLER", label: "RAIDER BRAWLER" };
+    }
+    return { id: "MULTI_ROLE_MAINSTAY", label: "MULTI-ROLE MAINSTAY" };
+}
+
+/// @function scr_score_mech_for_faction(_stats, _faction_id)
+/// @description Evaluates stat-derived role suitability, mass efficiency, and hard gates for a faction (A-060).
+function scr_score_mech_for_faction(_stats, _faction_id) {
+    var _role = scr_classify_mech_role(_stats);
+    var _arm = variable_struct_get(_stats, "armor_rating") ?? (variable_struct_get(_stats, "armor") ?? 1340);
+    var _spd = variable_struct_get(_stats, "boost_speed") ?? (variable_struct_get(_stats, "speed") ?? 64);
+    var _pwr = variable_struct_get(_stats, "net_power") ?? (variable_struct_get(_stats, "power_output") ?? 18);
+    var _mas = variable_struct_get(_stats, "total_mass") ?? (variable_struct_get(_stats, "weight_tonnes") ?? (variable_struct_get(_stats, "mass") ?? 86));
+    var _dmg = variable_struct_get(_stats, "weapon_damage") ?? 0;
+    if (_dmg <= 0 && variable_struct_exists(_stats, "part_composition") && is_struct(_stats.part_composition) && variable_struct_exists(_stats.part_composition, "weapon") && is_struct(_stats.part_composition.weapon)) {
+        _dmg = variable_struct_get(_stats.part_composition.weapon, "damage") ?? 0;
+    }
+    if (_dmg <= 0) _dmg = variable_struct_get(_stats, "final_dmg") ?? 110;
+
+    var _mode = "NEUTRAL";
+    var _w5 = { arm: 0.22, spd: 0.22, pwr: 0.14, mas: 0.10, wpn: 0.32 };
+    var _pref = ["RAIDER_BRAWLER", "MULTI_ROLE_MAINSTAY"];
+    var _sec  = ["INTERCEPTOR_SKIRMISHER", "PRECISION_STRIKER"];
+    var _req_arm_base = 130;
+
+    if (_faction_id == "faction_a") {
+        _mode = "HEAVY";
+        _w5 = { arm: 0.36, spd: 0.08, pwr: 0.14, mas: 0.12, wpn: 0.30 };
+        _pref = ["HEAVY_SIEGE_WALL", "RAIDER_BRAWLER"];
+        _sec = ["MULTI_ROLE_MAINSTAY"];
+        _req_arm_base = 180;
+    } else if (_faction_id == "faction_b") {
+        _mode = "LIGHT";
+        _w5 = { arm: 0.10, spd: 0.36, pwr: 0.24, mas: 0.12, wpn: 0.18 };
+        _pref = ["INTERCEPTOR_SKIRMISHER", "DEEP_VOID_VANGUARD"];
+        _sec = ["PRECISION_STRIKER"];
+        _req_arm_base = 120;
+    } else if (_faction_id == "faction_d") {
+        _mode = "NEUTRAL";
+        _w5 = { arm: 0.18, spd: 0.22, pwr: 0.22, mas: 0.10, wpn: 0.28 };
+        _pref = ["PRECISION_STRIKER", "DEEP_VOID_VANGUARD"];
+        _sec = ["MULTI_ROLE_MAINSTAY"];
+        _req_arm_base = 135;
+    } else if (_faction_id == "faction_e") {
+        _mode = "LIGHT";
+        _w5 = { arm: 0.12, spd: 0.34, pwr: 0.24, mas: 0.12, wpn: 0.18 };
+        _pref = ["DEEP_VOID_VANGUARD", "INTERCEPTOR_SKIRMISHER"];
+        _sec = ["PRECISION_STRIKER"];
+        _req_arm_base = 125;
+    } else if (_faction_id == "faction_f") {
+        _mode = "HEAVY";
+        _w5 = { arm: 0.28, spd: 0.10, pwr: 0.26, mas: 0.10, wpn: 0.26 };
+        _pref = ["HEAVY_SIEGE_WALL", "PRECISION_STRIKER"];
+        _sec = ["DEEP_VOID_VANGUARD"];
+        _req_arm_base = 160;
+    }
+
+    var _mass_score = 100.0;
+    if (_mode == "LIGHT") _mass_score = clamp(round(100.0 * (75.0 / max(40.0, _mas))), 40.0, 150.0);
+    else if (_mode == "HEAVY") _mass_score = clamp(round(100.0 * (_mas / 95.0)), 60.0, 130.0);
+    else _mass_score = clamp(round(100.0 * (85.0 / max(45.0, _mas))), 60.0, 125.0);
+
+    var _mass_delta = clamp((_mass_score - 100.0) * _w5.mas, -8.0, 8.0);
+    var _syn_bonus = (array_get_index(_pref, _role.id) >= 0) ? 6.0 : ((array_get_index(_sec, _role.id) >= 0) ? 3.0 : 0.0);
+
+    var _min_arm = round(_req_arm_base * 4.5);
+    var _gate_ok = (_pwr >= 0) && (_arm >= _min_arm);
+    var _gate_reason = "";
+    if (_pwr < 0) _gate_reason = "Net Power < 0 MW";
+    else if (_arm < _min_arm) _gate_reason = "Armor < " + string(_min_arm);
+
+    var _s_arm = clamp((_arm / 1340.0) * 75.0, 20.0, 100.0);
+    var _s_spd = clamp((_spd / 70.0) * 72.0, 20.0, 100.0);
+    var _s_pwr = (_pwr < 0) ? 10.0 : clamp(50.0 + (_pwr * 2.0), 20.0, 100.0);
+    var _s_mas = clamp(_mass_score * 0.72, 20.0, 100.0);
+    var _s_wpn = clamp((_dmg / 180.0) * 72.0, 20.0, 100.0);
+    var _suit_pct = clamp(round((_s_arm * _w5.arm) + (_s_spd * _w5.spd) + (_s_pwr * _w5.pwr) + (_s_mas * _w5.mas) + (_s_wpn * _w5.wpn) + _syn_bonus), 0, 100);
+    if (!_gate_ok) _suit_pct = min(_suit_pct, 39);
+
+    var _pill_tag = "LOW";
+    var _pill_col = make_color_rgb(255, 175, 85);
+    if (!_gate_ok) {
+        _pill_tag = "FAIL GATE";
+        _pill_col = c_red;
+    } else if (_suit_pct >= 78 || _syn_bonus >= 6.0) {
+        _pill_tag = "PREF";
+        _pill_col = make_color_rgb(90, 245, 145);
+    } else if (_suit_pct >= 62) {
+        _pill_tag = "FIT";
+        _pill_col = make_color_rgb(100, 220, 255);
+    }
+
+    return {
+        role: _role,
+        suit_pct: _suit_pct,
+        pill_tag: _pill_tag,
+        pill_col: _pill_col,
+        mass_efficiency_delta: _mass_delta,
+        role_synergy_bonus: _syn_bonus,
+        gate_passed: _gate_ok,
+        gate_reason: _gate_reason
+    };
+}

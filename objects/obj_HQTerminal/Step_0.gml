@@ -299,6 +299,30 @@ if (quench_active) {
     }
 }
 
+if (variable_instance_exists(id, "part_machining_active") && part_machining_active) {
+    if (keyboard_check_pressed(vk_escape)) {
+        part_machining_active = false;
+        part_machining_recipe = undefined;
+        show_toast("PART MACHINING CANCELLED (NO RESOURCES SPENT)", c_orange);
+        scr_audio_play_ui("cancel");
+        exit;
+    }
+    var _rec_tier = (is_struct(part_machining_recipe) && variable_struct_exists(part_machining_recipe, "recipe")) ? (variable_struct_get(part_machining_recipe.recipe, "req_tech_tier") ?? 0) : 0;
+    var _m_spd = 0.024 + (_rec_tier * 0.004);
+    part_machining_cursor += part_machining_dir * _m_spd;
+    if (part_machining_cursor >= 1.0) { part_machining_cursor = 1.0; part_machining_dir = -1; }
+    else if (part_machining_cursor <= 0.0) { part_machining_cursor = 0.0; part_machining_dir = 1; }
+    part_machining_timer--;
+    if (keyboard_check_pressed(vk_space) || part_machining_timer <= 0) {
+        var _res_m = obj_GameManager.fabricate_part_with_machining(part_machining_recipe, part_machining_cursor);
+        part_machining_last_result = _res_m;
+        part_machining_active = false;
+        part_machining_recipe = undefined;
+        scr_audio_play_ui((is_struct(_res_m) && _res_m.passed) ? "confirm" : "cancel");
+        exit;
+    }
+}
+
 // 5-Stage Fantasy Life Mech Assembly Minigame Step (Overhauled Skill Arcade Suite!)
 if (weld_active) {
     if (build_mg_fb_timer > 0) build_mg_fb_timer--;
@@ -528,20 +552,23 @@ if (weld_active && build_mg_stage >= 5) {
 
 // Prompt Operator to calibrate USN-X Hephaestus lineage after prologue
 if (!weld_active && !quench_active) {
+    var _mach_blk = (variable_instance_exists(id, "part_machining_active") && part_machining_active) || (variable_instance_exists(id, "part_fab_drawer_open") && part_fab_drawer_open);
     var _salv_blk = (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active);
     var _pat_blk = (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal);
     var _deb_blk = (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || showing_victory_modal || showing_retire_modal || title_screen_active;
     var _gm_blk = (instance_exists(obj_GameManager) && ((variable_instance_exists(obj_GameManager, "last_battle_report") && !is_undefined(obj_GameManager.last_battle_report)) || (variable_instance_exists(obj_GameManager, "pending_victory_modal") && obj_GameManager.pending_victory_modal) || (variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over) || (variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (variable_struct_get(obj_GameManager.flagship, "under_siege") ?? false))));
     var _fl_blk = (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal);
-    if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !_fl_blk && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
-        scr_vn_start_episode("ep_foundry_calibration");
-    } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !_fl_blk && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
-        obj_GameManager.has_seen_syndicate_standdown = true;
-        scr_vn_start_episode("ep_syndicate_standdown");
-    } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !_fl_blk && !title_screen_active && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
-        var _mw_data = obj_GameManager.pending_memorial_wake;
-        obj_GameManager.pending_memorial_wake = undefined;
-        scr_vn_start_memorial_wake(_mw_data);
+    if (!_mach_blk) {
+        if (instance_exists(obj_GameManager) && obj_GameManager.has_completed_prologue && !obj_GameManager.has_calibrated_foundry && !scr_vn_is_active() && !intro_active && !_fl_blk && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
+            scr_vn_start_episode("ep_foundry_calibration");
+        } else if (instance_exists(obj_GameManager) && obj_GameManager.has_calibrated_foundry && !variable_instance_exists(obj_GameManager, "has_seen_syndicate_standdown") && !scr_vn_is_active() && !intro_active && !_fl_blk && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
+            obj_GameManager.has_seen_syndicate_standdown = true;
+            scr_vn_start_episode("ep_syndicate_standdown");
+        } else if (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_memorial_wake") && is_struct(obj_GameManager.pending_memorial_wake) && !scr_vn_is_active() && !intro_active && !_fl_blk && !title_screen_active && !_salv_blk && !_pat_blk && !_deb_blk && !_gm_blk) {
+            var _mw_data = obj_GameManager.pending_memorial_wake;
+            obj_GameManager.pending_memorial_wake = undefined;
+            scr_vn_start_memorial_wake(_mw_data);
+        }
     }
 }
 
@@ -592,6 +619,8 @@ var _high_prio_modal = ((variable_instance_exists(id, "salvager_intro_active") &
     || showing_retire_modal
     || weld_active
     || quench_active
+    || (variable_instance_exists(id, "part_machining_active") && part_machining_active)
+    || (variable_instance_exists(id, "part_fab_drawer_open") && part_fab_drawer_open)
     || (!title_screen_active && intro_active));
 
 if (!_high_prio_modal && !title_screen_active && !show_settings_modal && !(variable_instance_exists(id, "war_ledger_open") && war_ledger_open) && !(variable_instance_exists(id, "field_guide_open") && field_guide_open)) {
@@ -791,6 +820,16 @@ if (keyboard_check_pressed(vk_escape)) {
         rival_dossier_wire_active = false;
         scr_audio_play_ui("cancel");
         _esc_handled = true;
+    } else if (variable_instance_exists(id, "part_machining_active") && part_machining_active) {
+        part_machining_active = false;
+        part_machining_recipe = undefined;
+        show_toast("PART MACHINING CANCELLED (NO RESOURCES SPENT)", c_orange);
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
+    } else if (variable_instance_exists(id, "part_fab_drawer_open") && part_fab_drawer_open) {
+        part_fab_drawer_open = false;
+        scr_audio_play_ui("cancel");
+        _esc_handled = true;
     } else if (weld_active || quench_active) {
         if (quench_active) {
             quench_active = false;
@@ -869,6 +908,8 @@ var _hq_modal_blocked = (title_screen_active || show_settings_modal || intro_act
     || showing_retire_modal
     || weld_active
     || quench_active
+    || (variable_instance_exists(id, "part_machining_active") && part_machining_active)
+    || (variable_instance_exists(id, "part_fab_drawer_open") && part_fab_drawer_open)
     || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis))
     || _w2_raid_open
     || _w2_sdef_open

@@ -322,6 +322,28 @@ function scr_load_game(_slot_name = "pmc_save_slot_1.json") {
                 if (variable_instance_exists(obj_GameManager, "ensure_pmc_profile")) obj_GameManager.ensure_pmc_profile();
             }
             if (variable_struct_exists(_gs, "inventory")) obj_GameManager.inventory = _gs.inventory;
+            if (instance_exists(obj_GameManager) && is_struct(obj_GameManager.inventory)) {
+                var _def_parts = obj_GameManager.get_starter_parts_struct();
+                if (!variable_struct_exists(obj_GameManager.inventory, "parts") || !is_struct(obj_GameManager.inventory.parts)) {
+                    obj_GameManager.inventory.parts = _def_parts;
+                } else {
+                    var _slot_keys = ["heads", "torsos", "arms", "legs", "backpacks", "weapons"];
+                    for (var _ski = 0; _ski < array_length(_slot_keys); _ski++) {
+                        var _sk = _slot_keys[_ski];
+                        var _arr_p = variable_struct_get(obj_GameManager.inventory.parts, _sk);
+                        if (!is_array(_arr_p) || array_length(_arr_p) == 0) {
+                            variable_struct_set(obj_GameManager.inventory.parts, _sk, variable_struct_get(_def_parts, _sk));
+                        } else {
+                            for (var _pi = 0; _pi < array_length(_arr_p); _pi++) {
+                                if (is_struct(_arr_p[_pi])) {
+                                    if (!variable_struct_exists(_arr_p[_pi], "slot")) _arr_p[_pi].slot = _sk;
+                                    if (!variable_struct_exists(_arr_p[_pi], "quality_grade")) _arr_p[_pi].quality_grade = "B";
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (variable_struct_exists(_gs, "facilities")) obj_GameManager.facilities = _gs.facilities;
             if (variable_struct_exists(_gs, "nodes") && is_array(_gs.nodes)) obj_GameManager.nodes = _gs.nodes;
             if (variable_struct_exists(_gs, "flagship") && is_struct(_gs.flagship)) obj_GameManager.flagship = _gs.flagship;

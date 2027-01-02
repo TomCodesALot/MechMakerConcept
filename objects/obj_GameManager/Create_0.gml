@@ -2983,7 +2983,30 @@ execute_hostile_takeover = function(_corp_id) {
     return true;
 };
 
-// 5. Active Inventory Struct (docs/02, 06, 07)
+// 5. Active Inventory Struct (docs/02, 06, 07, A-060)
+get_starter_parts_struct = function() {
+    return {
+        heads: [
+            { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock", slot: "heads", armor: 120, mass: 4, power_draw: 2, bonus: "+15% Accuracy", cost_cr: 6000, quality_grade: "B" }
+        ],
+        torsos: [
+            { id: "tr_aegis_03", name: "TR-03 Aegis Balanced Core", slot: "torsos", armor: 420, mass: 22, power_output: 34, bonus: "Multi-Role Core", cost_cr: 16000, quality_grade: "B" }
+        ],
+        arms: [
+            { id: "am_colossus_01", name: "AM-01 Colossus Dual Arms", slot: "arms", armor: 260, mass: 16, power_draw: 4, bonus: "+25% Recoil Control", cost_cr: 8000, quality_grade: "B" }
+        ],
+        legs: [
+            { id: "lg_vanguard_01", name: "LG-01 Vanguard Walkers", slot: "legs", armor: 340, mass: 24, power_draw: 5, base_speed: 48, bonus: "+30% Stability", cost_cr: 10000, quality_grade: "B" }
+        ],
+        backpacks: [
+            { id: "bp_heavy_01", name: "BP-01 Heavy Booster", slot: "backpacks", armor: 140, mass: 12, power_draw: 3, boost_bonus: 35, bonus: "High Thrust", cost_cr: 7000, quality_grade: "B" }
+        ],
+        weapons: [
+            { id: "wp_starter_mg_90", name: "90mm Machine Gun", slot: "weapons", armor: 60, mass: 8, power_draw: 2, damage: 110, bonus: "Reliable Kinetic", cost_cr: 4000, quality_grade: "B" }
+        ]
+    };
+};
+
 inventory = {
     raw_materials: {
         mat_tungsten: 8,        // Raw Tungsten (400 Cr/u) - 2 Forge attempts
@@ -3007,39 +3030,7 @@ inventory = {
         avionics_components: 240,
         rare_composites: 95
     },
-    parts: {
-        heads: [
-            { id: "hd_vanguard_01", name: "HD-01 Vanguard Target-Lock", slot: "heads", armor: 120, mass: 4, power_draw: 2, bonus: "+15% Accuracy", cost_cr: 6000 },
-            { id: "hd_aether_02", name: "HD-02 Aether EW-Dome", slot: "heads", armor: 90, mass: 2, power_draw: 4, bonus: "+18% Evasion", cost_cr: 9000 },
-            { id: "hd_sniper_03", name: "HD-03 Long-Range Optics", slot: "heads", armor: 100, mass: 3, power_draw: 5, bonus: "+22% Acc / +1 Rng", cost_cr: 14000 }
-        ],
-        torsos: [
-            { id: "tr_colossus_01", name: "TR-01 Colossus Heavy Core", slot: "torsos", armor: 480, mass: 26, power_output: 28, bonus: "Heavy Armor Core", cost_cr: 14000 },
-            { id: "tr_hyperion_02", name: "TR-02 Hyperion Tokamak", slot: "torsos", armor: 360, mass: 20, power_output: 42, bonus: "High-Output Fusion", cost_cr: 22000 },
-            { id: "tr_aegis_03", name: "TR-03 Aegis Balanced Core", slot: "torsos", armor: 420, mass: 22, power_output: 34, bonus: "Multi-Role Core", cost_cr: 16000 }
-        ],
-        arms: [
-            { id: "am_colossus_01", name: "AM-01 Colossus Dual Arms", slot: "arms", armor: 260, mass: 16, power_draw: 4, bonus: "+25% Recoil Control", cost_cr: 8000 },
-            { id: "am_vernier_02", name: "AM-02 Vernier Actuators", slot: "arms", armor: 190, mass: 10, power_draw: 5, bonus: "+20% Handling", cost_cr: 10000 },
-            { id: "am_brawler_03", name: "AM-03 Hydraulic Crushers", slot: "arms", armor: 310, mass: 19, power_draw: 4, bonus: "+25% Melee Power", cost_cr: 13000 }
-        ],
-        legs: [
-            { id: "lg_vanguard_01", name: "LG-01 Vanguard Walkers", slot: "legs", armor: 340, mass: 24, power_draw: 5, base_speed: 48, bonus: "+30% Stability", cost_cr: 10000 },
-            { id: "lg_stratos_02", name: "LG-02 Stratos Vernier", slot: "legs", armor: 220, mass: 15, power_draw: 7, base_speed: 86, bonus: "+25% Agility", cost_cr: 15000 },
-            { id: "lg_fortress_03", name: "LG-03 Siege Treads", slot: "legs", armor: 460, mass: 32, power_draw: 5, base_speed: 36, bonus: "+45% Brace Def", cost_cr: 16000 }
-        ],
-        backpacks: [
-            { id: "bp_heavy_01", name: "BP-01 Heavy Booster", slot: "backpacks", armor: 140, mass: 12, power_draw: 3, boost_bonus: 35, bonus: "High Thrust", cost_cr: 7000 },
-            { id: "bp_vernier_02", name: "BP-02 Dual-Vector Rig", slot: "backpacks", armor: 100, mass: 8, power_draw: 6, boost_bonus: 65, bonus: "+15% Evade", cost_cr: 13000 },
-            { id: "bp_coolant_03", name: "BP-03 Cryo-Vent Pack", slot: "backpacks", armor: 130, mass: 10, power_draw: 4, boost_bonus: 42, bonus: "+25% Heat Vent", cost_cr: 11000 }
-        ],
-        weapons: [
-            { id: "wp_starter_mg_90", name: "90mm Machine Gun", slot: "weapons", armor: 60, mass: 8, power_draw: 2, damage: 110, bonus: "Reliable Kinetic", cost_cr: 4000 },
-            { id: "wp_kinetic_rifle", name: "120mm Battle Rifle", slot: "weapons", armor: 80, mass: 10, power_draw: 3, damage: 150, bonus: "Precision Kinetic", cost_cr: 8000 },
-            { id: "wp_heavy_autocannon", name: "Heavy Autocannon", slot: "weapons", armor: 100, mass: 14, power_draw: 4, damage: 195, bonus: "Sustained Fire", cost_cr: 14000 },
-            { id: "wp_beam_carbine", name: "Particle Beam Carbine", slot: "weapons", armor: 80, mass: 9, power_draw: 10, damage: 245, bonus: "Armor Piercing", cost_cr: 22000 }
-        ]
-    },
+    parts: get_starter_parts_struct(),
     components: [],        // Spare weapons & masterworks
     deployable_mechs: []
 };
@@ -3506,6 +3497,60 @@ load_competitor_ai_lore = function() {
     return false;
 };
 load_competitor_ai_lore();
+
+parts_fabrication_data = undefined;
+
+load_parts_fabrication_data = function() {
+    var _paths = [
+        "parts_fabrication.json",
+        "datafiles/parts_fabrication.json",
+        working_directory + "parts_fabrication.json",
+        working_directory + "datafiles/parts_fabrication.json"
+    ];
+    for (var _pi = 0; _pi < array_length(_paths); _pi++) {
+        var _fp = _paths[_pi];
+        if (!file_exists(_fp)) continue;
+        var _buf_p = -1;
+        try {
+            _buf_p = buffer_load(_fp);
+            if (_buf_p != -1) {
+                var _raw_p = buffer_read(_buf_p, buffer_string);
+                buffer_delete(_buf_p);
+                _buf_p = -1;
+                var _parsed_p = json_parse(_raw_p);
+                if (is_struct(_parsed_p) && variable_struct_exists(_parsed_p, "starter_parts") && variable_struct_exists(_parsed_p, "fabrication_catalog")) {
+                    parts_fabrication_data = sanitize_lore_value(_parsed_p);
+                    show_debug_message("[obj_GameManager] Loaded parts_fabrication.json from " + _fp);
+                    return true;
+                }
+            }
+        } catch (_ex_p) {
+            if (_buf_p != -1 && buffer_exists(_buf_p)) buffer_delete(_buf_p);
+            show_debug_message("[obj_GameManager] Warning loading parts_fabrication.json: " + string(_ex_p));
+        }
+    }
+    parts_fabrication_data = {
+        starter_parts: get_starter_parts_struct(),
+        fabrication_catalog: { heads: [], torsos: [], arms: [], legs: [], backpacks: [], weapons: [] }
+    };
+    return false;
+};
+load_parts_fabrication_data();
+
+is_part_recipe_unlocked = function(_entry) {
+    if (!is_struct(_entry) || !variable_struct_exists(_entry, "recipe")) return false;
+    var _rec = _entry.recipe;
+    var _ctier = variable_struct_exists(facilities, "crucible_tier") ? facilities.crucible_tier : 1;
+    var _req_ct = variable_struct_get(_rec, "req_crucible_tier") ?? 1;
+    if (_ctier < _req_ct) return false;
+
+    var _tids = variable_struct_get(_rec, "req_tech_ids");
+    if (!is_array(_tids) || array_length(_tids) == 0) return true;
+    for (var _ti = 0; _ti < array_length(_tids); _ti++) {
+        if (scr_research_is_unlocked(_tids[_ti])) return true;
+    }
+    return false;
+};
 
 push_corp_intel_alert = function(_msg) {
     var _clean = sanitize_ascii_text(_msg);
@@ -5454,12 +5499,13 @@ compute_foundry_variant_stats = function(_alloy_id, _tier_reactor, _tier_hyd, _t
     };
 };
 
-save_foundry_variant = function(_name, _alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _wpns_arr, _prop_id, _role_intent) {
+save_foundry_variant = function(_name, _alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _wpns_arr, _prop_id, _role_intent = "") {
     if (!is_alloy_unlocked(_alloy_id)) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("ALLOY LOCKED! Upgrade Crucible Tier or mine rare ores first.", c_red);
         return undefined;
     }
     var _st = compute_foundry_variant_stats(_alloy_id, _tier_reactor, _tier_hyd, _tier_thruster, _prop_id);
+    var _derived_role = scr_classify_mech_role(_st);
     var _vid = "var_pmc_" + string(foundry_lineage) + "_" + string(array_length(foundry_variants) + 1);
     var _vname = (_name != "") ? _name : (_st.lineage_name + " Mk-" + string(array_length(foundry_variants) + 1) + " [" + _st.quality_grade + "]");
     var _variant = {
@@ -5475,7 +5521,7 @@ save_foundry_variant = function(_name, _alloy_id, _tier_reactor, _tier_hyd, _tie
         tier_thruster: _tier_thruster,
         weapons: _wpns_arr,
         propulsion_id: _prop_id,
-        role_intent: _role_intent,
+        role_intent: (_role_intent != "") ? _role_intent : _derived_role.id,
         prototype_built: false,
         mass_prod_certified: false,
         armor_rating: _st.armor_rating,
@@ -6423,6 +6469,114 @@ craft_modular_part = function(_part_data, _alloy_key, _alloy_cost, _cr_cost) {
         obj_HQTerminal.show_toast("PART FORGED: " + _part_data.name + " added to inventory!", c_lime);
     }
     return true;
+};
+
+can_start_part_machining = function(_entry) {
+    if (!is_struct(_entry) || !variable_struct_exists(_entry, "recipe")) {
+        return { ok: false, reason: "Invalid part recipe", eff_cr: 0, sc_mult: 1.0 };
+    }
+    if (!is_part_recipe_unlocked(_entry)) {
+        return { ok: false, reason: "LOCKED: Requires R&D Tech & Crucible T" + string(_entry.recipe.req_crucible_tier), eff_cr: 0, sc_mult: 1.0 };
+    }
+    var _rec = _entry.recipe;
+    var _sc_mult = max(get_scarcity_surcharge_mult("Silica"), get_scarcity_surcharge_mult("Flux"));
+    var _eff_cr = round(_rec.cost_cr * _sc_mult);
+    if (funds < _eff_cr) {
+        return { ok: false, reason: "NEED " + string(_eff_cr) + " Cr", eff_cr: _eff_cr, sc_mult: _sc_mult };
+    }
+    if (get_alloy(_rec.req_alloy) < _rec.req_alloy_qty) {
+        return { ok: false, reason: "NEED " + string(_rec.req_alloy_qty) + "x " + _rec.req_alloy, eff_cr: _eff_cr, sc_mult: _sc_mult };
+    }
+    var _sal = variable_struct_get(_rec, "salvage_inputs") ?? [];
+    for (var _si = 0; _si < array_length(_sal); _si++) {
+        var _s = _sal[_si];
+        var _have_s = (_s.pool == "inventory.alloys") ? get_alloy(_s.id) : get_raw_material(_s.id);
+        if (_have_s < _s.qty) {
+            return { ok: false, reason: "NEED " + string(_s.qty) + "x " + _s.id, eff_cr: _eff_cr, sc_mult: _sc_mult };
+        }
+    }
+    return { ok: true, reason: "READY", eff_cr: _eff_cr, sc_mult: _sc_mult };
+};
+
+fabricate_part_with_machining = function(_entry, _cursor_val) {
+    var _gate = can_start_part_machining(_entry);
+    if (!_gate.ok) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast(_gate.reason, c_red);
+        return { passed: false, grade: "F", part: undefined, setup_fee: 0, eff_cr: _gate.eff_cr, error: _gate.reason };
+    }
+    var _rec = _entry.recipe;
+    var _eff_cr = _gate.eff_cr;
+    var _c = clamp(_cursor_val, 0.0, 1.0);
+
+    // 1. Fail zone (<0.20 or >0.80): 25% setup fee + 100% alloy & salvage refunded + +1 item_slag
+    if (_c < 0.20 || _c > 0.80) {
+        var _setup_fee = floor(_eff_cr * 0.25);
+        spend_funds(_setup_fee);
+        add_raw_material("item_slag", 1);
+        if (instance_exists(obj_HQTerminal)) {
+            obj_HQTerminal.show_toast("MACHINING SCRAP! -" + string(_setup_fee) + " Cr setup fee, +1 Slag (Alloy & Salvage refunded).", c_orange);
+        }
+        return { passed: false, grade: "F", part: undefined, setup_fee: _setup_fee, eff_cr: _eff_cr, error: "OFF_TOLERANCE" };
+    }
+
+    // 2. Pass zones: B [0.20..0.34, 0.66..0.80], A [0.34..0.44, 0.56..0.66], S [0.44..0.56]
+    var _grade = "B";
+    var _prim_mult = 1.00;
+    var _mass_mult = 1.00;
+    var _pwr_draw_delta = 0;
+    var _pwr_out_delta = 0;
+    if (_c >= 0.44 && _c <= 0.56) {
+        _grade = "S"; _prim_mult = 1.15; _mass_mult = 0.90; _pwr_draw_delta = -1; _pwr_out_delta = 2;
+    } else if ((_c >= 0.34 && _c < 0.44) || (_c > 0.56 && _c <= 0.66)) {
+        _grade = "A"; _prim_mult = 1.08; _mass_mult = 0.95; _pwr_draw_delta = 0; _pwr_out_delta = 1;
+    }
+
+    // Deduct Credits, Alloy & Salvage
+    spend_funds(_eff_cr);
+    spend_alloy(_rec.req_alloy, _rec.req_alloy_qty);
+    var _sal = variable_struct_get(_rec, "salvage_inputs") ?? [];
+    for (var _si = 0; _si < array_length(_sal); _si++) {
+        var _s = _sal[_si];
+        if (_s.pool == "inventory.alloys") spend_alloy(_s.id, _s.qty);
+        else spend_raw_material(_s.id, _s.qty);
+    }
+
+    // Build scaled part with assembly_cost_cr (prevents double-charging full recipe.cost_cr)
+    var _slot = _entry.slot;
+    var _asm_cr = variable_struct_get(_entry, "assembly_cost_cr") ?? clamp(floor(_rec.cost_cr * 0.25), 2000, 15000);
+    var _part = {
+        id: _entry.id,
+        name: _entry.name + ((_grade == "A" || _grade == "S") ? (" [" + _grade + "]") : ""),
+        slot: _slot,
+        armor: round(_entry.armor * _prim_mult),
+        mass: max(1, floor(_entry.mass * _mass_mult)),
+        bonus: _entry.bonus,
+        cost_cr: _asm_cr,
+        quality_grade: _grade
+    };
+    if (_slot == "torsos") {
+        _part.power_output = round(_entry.power_output * _prim_mult) + _pwr_out_delta;
+    } else {
+        _part.power_draw = max(1, _entry.power_draw + _pwr_draw_delta);
+    }
+    if (_slot == "legs") _part.base_speed = round(_entry.base_speed * _prim_mult);
+    else if (_slot == "backpacks") _part.boost_bonus = round(_entry.boost_bonus * _prim_mult);
+    else if (_slot == "weapons") _part.damage = round(_entry.damage * _prim_mult);
+
+    add_part_to_inventory(_part);
+
+    // Auto-equip newly fabricated part in obj_HQTerminal Mech Builder
+    if (instance_exists(obj_HQTerminal)) {
+        var _new_idx = max(0, array_length(variable_struct_get(inventory.parts, _slot)) - 1);
+        if (_slot == "heads") obj_HQTerminal.assembly_head_idx = _new_idx;
+        else if (_slot == "torsos") obj_HQTerminal.assembly_torso_idx = _new_idx;
+        else if (_slot == "arms") obj_HQTerminal.assembly_arms_idx = _new_idx;
+        else if (_slot == "legs") obj_HQTerminal.assembly_legs_idx = _new_idx;
+        else if (_slot == "backpacks") obj_HQTerminal.assembly_bp_idx = _new_idx;
+        else if (_slot == "weapons") obj_HQTerminal.assembly_wp_idx = _new_idx;
+        obj_HQTerminal.show_toast("MACHINED [" + _grade + "]: " + _part.name + " added & equipped!", (_grade == "S") ? c_yellow : c_lime);
+    }
+    return { passed: true, grade: _grade, part: _part, setup_fee: 0, eff_cr: _eff_cr, error: "" };
 };
 
 add_part_to_inventory = function(_part_data) {
@@ -10058,6 +10212,7 @@ boarding_defense_pending = false;
         avionics_components: 240,
         rare_composites: 95
     };
+    inventory.parts = get_starter_parts_struct();
     inventory.deployable_mechs = [];
     selected_sortie_indices = [];
     active_sortie_ids = [];

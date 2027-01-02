@@ -187,11 +187,15 @@ def parse_gml_sources():
     fm_src = read_text("objects/obj_FactionManager/Create_0.gml")
     rt_src = read_text("scripts/scr_research_tree_system/scr_research_tree_system.gml")
 
-    # 1. inventory.raw_materials & inventory.alloys & inventory.parts
+    # 1. inventory.raw_materials & inventory.alloys & get_starter_parts_struct()
     inv_blk = extract_named_block(gm_src, r'\binventory\s*=\s*\{', "{")
     raw_blk = extract_named_block(inv_blk, r'\braw_materials\s*:\s*\{', "{")
     alloys_blk = extract_named_block(inv_blk, r'\balloys\s*:\s*\{', "{")
-    parts_blk = extract_named_block(inv_blk, r'\bparts\s*:\s*\{', "{")
+    assert re.search(r'\bparts\s*:\s*get_starter_parts_struct\s*\(\s*\)', inv_blk), (
+        "inventory.parts must initialize from get_starter_parts_struct()"
+    )
+    starter_fn_blk = extract_named_block(gm_src, r'\bget_starter_parts_struct\s*=\s*function\s*\(\s*\)', "{")
+    parts_blk = extract_named_block(starter_fn_blk, r'\breturn\s*\{', "{")
 
     raw_materials = parse_gml_struct_literal(raw_blk)
     inventory_alloys = parse_gml_struct_literal(alloys_blk)
@@ -199,6 +203,7 @@ def parse_gml_sources():
     for slot in SLOTS:
         slot_arr_blk = extract_named_block(parts_blk, rf'\b{slot}\s*:\s*\[', "[")
         inventory_parts[slot] = split_top_level_structs(slot_arr_blk)
+        assert len(inventory_parts[slot]) == 1, f"Expected 1 starter part in {slot}, got {len(inventory_parts[slot])}"
 
     # 2. skip_tutorial() starter part_composition
     skip_blk = extract_named_block(gm_src, r'\bskip_tutorial\s*=\s*function\s*\([^)]*\)', "{")
@@ -392,15 +397,18 @@ def check_3_fabrication_catalog_grounding(data, gml):
         for p in arr:
             inv_by_id[p["id"]] = (slot, p)
 
-    starter_only_ids = {"tr_aegis_03", "wp_starter_mg_90"}
-    non_starter_inv_ids = {
-        pid for pid in inv_by_id
-        if pid not in mcc_by_id and pid not in starter_only_ids
+    expected_starter_ids = {
+        "hd_vanguard_01", "tr_aegis_03", "am_colossus_01",
+        "lg_vanguard_01", "bp_heavy_01", "wp_starter_mg_90",
     }
-    assert non_starter_inv_ids == {
+    assert set(inv_by_id.keys()) == expected_starter_ids, (
+        f"Starter inventory.parts must contain ONLY the 6 starter parts, got {set(inv_by_id.keys())}"
+    )
+
+    non_starter_legacy_ids = {
         "hd_sniper_03", "am_brawler_03", "lg_fortress_03", "bp_coolant_03",
         "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine",
-    }, f"Unexpected non-starter legacy inventory IDs: {non_starter_inv_ids}"
+    }
 
     fab_by_id = {}
     for slot in SLOTS:
@@ -410,7 +418,7 @@ def check_3_fabrication_catalog_grounding(data, gml):
             assert entry["slot"] == slot
             fab_by_id[pid] = entry
 
-    expected_ids = set(mcc_by_id.keys()) | non_starter_inv_ids
+    expected_ids = set(mcc_by_id.keys()) | non_starter_legacy_ids
     assert len(fab_by_id) == 37, f"Expected 37 fabrication recipes, got {len(fab_by_id)}"
     assert set(fab_by_id.keys()) == expected_ids, (
         f"ID mismatch! Missing={expected_ids - set(fab_by_id.keys())}, "
@@ -445,12 +453,8 @@ def check_3_fabrication_catalog_grounding(data, gml):
             assert rec["cost_cr"] == gml_p["cost_cr"], f"{pid} cost_cr mismatch"
             gml_tids = gml_p["req_tech_id"] if isinstance(gml_p["req_tech_id"], list) else [gml_p["req_tech_id"]]
             assert rec["req_tech_ids"] == gml_tids, f"{pid} req_tech_ids {rec['req_tech_ids']} vs GML {gml_tids}"
-        else:
-            gml_slot, gml_p = inv_by_id[pid]
-            assert gml_slot == slot
-
-        for f in stat_fields_by_slot[slot]:
-            assert entry[f] == gml_p[f], f"{pid}.{f}: JSON={entry[f]} vs GML={gml_p[f]}"
+            for f in stat_fields_by_slot[slot]:
+                assert entry[f] == gml_p[f], f"{pid}.{f}: JSON={entry[f]} vs GML={gml_p[f]}"
 
         rec = entry["recipe"]
         assert rec["req_alloy"] in gml["alloy_catalog"], f"{pid} invalid req_alloy {rec['req_alloy']}"
@@ -905,6 +909,30 @@ def check_6_docs_78_spec_invariants():
     print(f"[PASS] Check 6: {doc_rel} invariants (pure ASCII, loader call, faction_e/f fields, 0.55x hull guard, .yyp JSON).")
 
 
+def check_7_a060_gml_wiring():
+    gm_src = read_text("objects/obj_GameManager/Create_0.gml")
+    hq_c = read_text("objects/obj_HQTerminal/Create_0.gml")
+    hq_s = read_text("objects/obj_HQTerminal/Step_0.gml")
+    hq_d = read_text("objects/obj_HQTerminal/Draw_64.gml")
+    fm_src = read_text("objects/obj_FactionManager/Create_0.gml")
+    rt_src = read_text("scripts/scr_research_tree_system/scr_research_tree_system.gml")
+    sv_src = read_text("scripts/scr_save_system/scr_save_system.gml")
+
+    for tok in ("get_starter_parts_struct =", "load_parts_fabrication_data =", "load_parts_fabrication_data();", "is_part_recipe_unlocked =", "can_start_part_machining =", "fabricate_part_with_machining ="):
+        assert tok in gm_src, f"GameManager missing {tok}"
+    assert "inventory.parts = get_starter_parts_struct();" in gm_src, "reset_campaign_state missing starter parts lock"
+    assert "craft_modular_part =" in gm_src and "get_scarcity_surcharge_mult" in gm_src
+    assert "function scr_classify_mech_role(" in rt_src and "function scr_score_mech_for_faction(" in rt_src
+    assert "faction_e:" in fm_src and "faction_f:" in fm_src and "scr_score_mech_for_faction(" in fm_src
+    assert "part_fab_drawer_open = false;" in hq_c and "part_machining_active = false;" in hq_c
+    assert "part_machining_active" in hq_s and "part_fab_drawer_open" in hq_s
+    assert "var _ql_lbls" not in hq_d, "Manual role preset buttons _ql_lbls must be removed"
+    assert "[+ FABRICATE PART]" in hq_d and "CNC PRECISION MACHINING" in hq_d
+    assert 'array_push(_rf_prim_ids, "wp_kinetic_rifle")' not in hq_d and '"wp_kinetic_rifle", "wp_heavy_autocannon"' not in hq_d, "1. MY FLEET & REFIT must gate primary weapons on inventory.parts.weapons"
+    assert "get_starter_parts_struct()" in sv_src, "scr_load_game() must normalize inventory.parts"
+    print("[PASS] Check 7: A-060 GML wiring, role classifier, CNC machining modals, Hangar refit gate & save normalization.")
+
+
 def main():
     gml = parse_gml_sources()
     data = check_1_json_and_ascii()
@@ -913,6 +941,7 @@ def main():
     check_4_machining_simulation(data, fab_by_id)
     check_5_roles_and_procurement(data, gml, starter_build, starter_stats, fab_by_id)
     check_6_docs_78_spec_invariants()
+    check_7_a060_gml_wiring()
     print("\nALL A-060 HEADLESS VALIDATION & SIMULATION CHECKS PASSED (EXIT 0).")
     return 0
 

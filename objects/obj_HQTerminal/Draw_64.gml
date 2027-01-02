@@ -15,8 +15,8 @@ draw_set_alpha(1.0);
 var _siege_modal_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship") && is_struct(obj_GameManager.flagship) && (obj_GameManager.flagship[$ "under_siege"] ?? false) && !(variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over));
 var _game_over_open = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "flagship_captured_game_over") && obj_GameManager.flagship_captured_game_over);
 var _fl_intro_blk = (variable_instance_exists(id, "forge_lineage_intro_modal") && forge_lineage_intro_modal);
-var _quench_overlay_blocked = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)));
-var _modal_blocking = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)) || weld_active || quench_active);
+var _quench_overlay_blocked = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "part_machining_active") && part_machining_active) || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)));
+var _modal_blocking = (title_screen_active || intro_active || _fl_intro_blk || show_settings_modal || save_modal_mode != "" || scr_vn_is_active() || _siege_modal_open || _game_over_open || showing_victory_modal || showing_retire_modal || (variable_instance_exists(id, "part_machining_active") && part_machining_active) || (variable_instance_exists(id, "part_fab_drawer_open") && part_fab_drawer_open) || (variable_instance_exists(id, "hq_strike_modal_corp_id") && hq_strike_modal_corp_id != "") || (variable_instance_exists(id, "trial_picker_mech_idx") && trial_picker_mech_idx >= 0) || (variable_instance_exists(id, "active_tutorial_modal") && active_tutorial_modal != "") || (variable_instance_exists(id, "show_turn_briefing_modal") && show_turn_briefing_modal) || (variable_instance_exists(id, "extraction_result_modal") && is_struct(extraction_result_modal)) || (variable_instance_exists(id, "trial_showcase") && trial_showcase.active) || (variable_instance_exists(id, "alloy_spec_modal") && is_struct(alloy_spec_modal)) || (variable_instance_exists(id, "salvager_intro_active") && salvager_intro_active) || (variable_instance_exists(id, "patron_summons_modal") && patron_summons_modal) || (variable_instance_exists(id, "war_ledger_open") && war_ledger_open) || (variable_instance_exists(id, "audience_faction_id") && audience_faction_id != "") || (variable_instance_exists(id, "field_guide_open") && field_guide_open) || (variable_instance_exists(id, "stronghold_defeat_modal_open") && stronghold_defeat_modal_open) || (variable_instance_exists(id, "debrief_modal_open") && debrief_modal_open) || (variable_instance_exists(id, "auction_drawer_open") && auction_drawer_open) || (variable_instance_exists(id, "subcontract_modal_bp_id") && subcontract_modal_bp_id >= 0) || (variable_instance_exists(id, "pmc_callsign_edit_active") && pmc_callsign_edit_active) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "active_event_popup") && !is_undefined(obj_GameManager.active_event_popup)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_poaching_offer") && !is_undefined(obj_GameManager.pending_poaching_offer)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_ultimatum") && !is_undefined(obj_GameManager.pending_ultimatum)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_foundry_audit") && is_struct(obj_GameManager.pending_foundry_audit)) || (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_sol_peace_conference") && obj_FactionManager.pending_sol_peace_conference) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_crisis_modal") && obj_GameManager.pending_crisis_modal && variable_instance_exists(obj_GameManager, "active_faction_crisis") && is_struct(obj_GameManager.active_faction_crisis)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_raid") && !is_undefined(obj_GameManager.pending_raid)) || (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "pending_sector_defense") && !is_undefined(obj_GameManager.pending_sector_defense)) || weld_active || quench_active);
 // A-213: Peace Conference settlement is a fullscreen modal -> block all underlying HQ clicks
 var _peace_settle_open = (instance_exists(obj_FactionManager) && variable_instance_exists(obj_FactionManager, "pending_peace_settlement") && is_struct(obj_FactionManager.pending_peace_settlement));
 _modal_blocking = _modal_blocking || _peace_settle_open;
@@ -7028,28 +7028,47 @@ else if (active_tab == 1) {
                 draw_set_color(_tel_pwr_col);
                 draw_text_transformed(_fl_rx + 30 + floor(string_width(_tel_base) * _tel_sc), _tel_y + 3, _tel_pwr, _tel_sc, _tel_sc, 0);
 
-                // Post-Build Refit Bar (3 crisp buttons: Primary Weapon | Melee Weapon | Custom Paint)
+                // Post-Build Refit Bar (A-060: inventory-only primary/booster refit + R&D-gated melee)
                 var _rf_y = _fl_y + 206;
                 var _rf_w = floor((_fl_rw - 56) / 3);
-                var _rf_prim_ids = ["wp_starter_mg_90", "wp_kinetic_rifle", "wp_heavy_autocannon", "wp_beam_carbine"];
-                var _rf_prim_lbl = ["90mm MG", "120mm Rifle", "Autocannon", "Beam Carbine"];
-                if (variable_instance_exists(_gm, "get_builder_primary_weapons")) {
-                    var _bpw_arr = _gm.get_builder_primary_weapons();
-                    for (var _bpi = 0; _bpi < array_length(_bpw_arr); _bpi++) {
-                        var _bpw = _bpw_arr[_bpi];
-                        if (is_struct(_bpw) && array_get_index(_rf_prim_ids, _bpw.id) < 0) {
+                var _rf_prim_ids = [];
+                var _rf_prim_lbl = [];
+                if (is_struct(_gm.inventory) && variable_struct_exists(_gm.inventory, "parts") && is_struct(_gm.inventory.parts) && variable_struct_exists(_gm.inventory.parts, "weapons") && is_array(_gm.inventory.parts.weapons)) {
+                    for (var _a60_bpi = 0; _a60_bpi < array_length(_gm.inventory.parts.weapons); _a60_bpi++) {
+                        var _bpw = _gm.inventory.parts.weapons[_a60_bpi];
+                        if (is_struct(_bpw) && variable_struct_exists(_bpw, "id") && array_get_index(_rf_prim_ids, _bpw.id) < 0) {
                             array_push(_rf_prim_ids, _bpw.id);
-                            array_push(_rf_prim_lbl, string_length(_bpw.name) > 13 ? string_copy(_bpw.name, 1, 13) : _bpw.name);
+                            var _bpwl = variable_struct_exists(_bpw, "name") ? string(_bpw.name) : string(_bpw.id);
+                            array_push(_rf_prim_lbl, string_length(_bpwl) > 13 ? string_copy(_bpwl, 1, 13) : _bpwl);
                         }
                     }
                 }
-                var _rf_mel_ids  = ["wp_heat_hawk", "wp_cyber_mace", "wp_thermal_gladius", "wp_beam_saber"];
-                var _rf_mel_lbl  = ["Heat Axe", "Cyber Mace", "Gladius", "Beam Saber"];
+                if (array_length(_rf_prim_ids) == 0) {
+                    array_push(_rf_prim_ids, "wp_starter_mg_90");
+                    array_push(_rf_prim_lbl, "90mm Machine ");
+                }
+                var _rf_mel_ids  = ["wp_heat_hawk"];
+                var _rf_mel_lbl  = ["Heat Axe"];
+                if (scr_research_is_unlocked("tech_arm_melee_mastery")) {
+                    array_push(_rf_mel_ids, "wp_cyber_mace");
+                    array_push(_rf_mel_lbl, "Cyber Mace");
+                }
+                if (scr_research_is_unlocked("tech_wpn_beam_saber")) {
+                    array_push(_rf_mel_ids, "wp_thermal_gladius");
+                    array_push(_rf_mel_lbl, "Gladius");
+                    array_push(_rf_mel_ids, "wp_beam_saber");
+                    array_push(_rf_mel_lbl, "Beam Saber");
+                }
                 if (variable_instance_exists(_gm, "get_builder_melee_weapons")) {
                     var _bmw_arr = _gm.get_builder_melee_weapons();
                     for (var _bmi = 0; _bmi < array_length(_bmw_arr); _bmi++) {
                         var _bmw = _bmw_arr[_bmi];
-                        if (is_struct(_bmw) && array_get_index(_rf_mel_ids, _bmw.id) < 0) {
+                        if (!is_struct(_bmw) || array_get_index(_rf_mel_ids, _bmw.id) >= 0) continue;
+                        var _m_unlock = false;
+                        if (_bmw.id == "wp_ripper_claw") _m_unlock = scr_research_is_unlocked("tech_arm_ripper_claw") || scr_research_is_unlocked("tech_arm_hyper_claw");
+                        else if (_bmw.id == "wp_heavy_axe") _m_unlock = scr_research_is_unlocked("tech_arm_heavy_axe") || scr_research_is_unlocked("tech_arm_sovereign_glaive");
+                        else if (_bmw.id == "wp_beam_lance") _m_unlock = scr_research_is_unlocked("tech_arm_beam_lance");
+                        if (_m_unlock) {
                             array_push(_rf_mel_ids, _bmw.id);
                             array_push(_rf_mel_lbl, string_length(_bmw.name) > 13 ? string_copy(_bmw.name, 1, 13) : _bmw.name);
                         }
@@ -7090,7 +7109,11 @@ else if (active_tab == 1) {
                         show_toast("CUSTOM/FABRICATED PRIMARY WEAPON -- LADDER REFIT LOCKED", c_orange);
                         scr_audio_play_ui("cancel");
                     } else if (_prim_at_max) {
-                        show_toast("PRIMARY WEAPON AT MAX TIER (" + string_upper(_rf_prim_lbl[_cur_pi]) + ")", c_aqua);
+                        if (array_length(_rf_prim_ids) <= 1) {
+                            show_toast("PRIMARY WEAPON AT MAX TIER (FABRICATE MORE IN [+ FABRICATE PART])", c_orange);
+                        } else {
+                            show_toast("PRIMARY WEAPON AT MAX TIER (" + string_upper(_rf_prim_lbl[_cur_pi]) + ")", c_aqua);
+                        }
                         scr_audio_play_ui("cancel");
                     } else if (!_rf1_pwr_ok) {
                         show_toast("REACTOR OVERLOAD: Need +" + string(_miss_mw) + " MW surplus for " + _rf_prim_lbl[_rf1_nxt] + "!", c_red);
@@ -7177,25 +7200,30 @@ else if (active_tab == 1) {
                 var _nxt_bp_idx = (_cur_bp_idx + 1) mod max(1, array_length(_bp_list));
                 var _nxt_bp_p = _bp_list[_nxt_bp_idx];
                 var _rf_bst_hov = (_mx >= _rf1_x && _mx <= _rf1_x + _rf2b_w && _my >= _rf2b_y && _my <= _rf2b_y + 20);
-                if (_rf_bst_hov && _click && array_length(_bp_list) > 1) {
-                    var _dpwr = (variable_struct_get(_nxt_bp_p, "power_draw") ?? 3) - (variable_struct_get(_cur_bp_p, "power_draw") ?? 3);
-                    if ((_sel_m.power_output - _dpwr) < 0) {
-                        show_toast("REACTOR OVERLOAD: Need +" + string(abs(_sel_m.power_output - _dpwr)) + " MW for " + _nxt_bp_p.name + "!", c_red);
+                if (_rf_bst_hov && _click) {
+                    if (array_length(_bp_list) <= 1) {
+                        show_toast("NO SPARE FABRICATED BOOSTERS -- USE [+ FABRICATE PART] IN MECH BUILDER!", c_orange);
                         scr_audio_play_ui("cancel");
-                    } else if (_gm.spend_funds(3500)) {
-                        if (!variable_struct_exists(_sel_m, "part_composition") || !is_struct(_sel_m.part_composition)) _sel_m.part_composition = {};
-                        _sel_m.part_composition.backpack = _nxt_bp_p;
-                        _sel_m.power_output = _sel_m.power_output - _dpwr;
-                        _sel_m.weight_tonnes = max(30, (_sel_m[$ "weight_tonnes"] ?? 75) + ((_nxt_bp_p[$ "mass"] ?? 10) - (_cur_bp_p[$ "mass"] ?? 10)));
-                        _sel_m.speed = max(25, (_sel_m[$ "speed"] ?? 55) + ((_nxt_bp_p[$ "boost_bonus"] ?? 40) - (_cur_bp_p[$ "boost_bonus"] ?? 40)));
-                        var _d_barm = (_nxt_bp_p[$ "armor"] ?? 120) - (_cur_bp_p[$ "armor"] ?? 120);
-                        _sel_m.armor_rating = max(400, (_sel_m[$ "armor_rating"] ?? 800) + _d_barm);
-                        scr_sync_mech_sd_sprite(_sel_m);
-                        show_toast("REFIT BOOSTER: " + _nxt_bp_p.name + " (-3,500 Cr)", c_aqua);
-                        scr_audio_play_sfx(snd_hydraulic_press, 0.72, 0.08);
                     } else {
-                        show_toast("NEED 3,500 Cr TO SWAP BOOSTER!", c_red);
-                        scr_audio_play_ui("cancel");
+                        var _dpwr = (variable_struct_get(_nxt_bp_p, "power_draw") ?? 3) - (variable_struct_get(_cur_bp_p, "power_draw") ?? 3);
+                        if ((_sel_m.power_output - _dpwr) < 0) {
+                            show_toast("REACTOR OVERLOAD: Need +" + string(abs(_sel_m.power_output - _dpwr)) + " MW for " + _nxt_bp_p.name + "!", c_red);
+                            scr_audio_play_ui("cancel");
+                        } else if (_gm.spend_funds(3500)) {
+                            if (!variable_struct_exists(_sel_m, "part_composition") || !is_struct(_sel_m.part_composition)) _sel_m.part_composition = {};
+                            _sel_m.part_composition.backpack = _nxt_bp_p;
+                            _sel_m.power_output = _sel_m.power_output - _dpwr;
+                            _sel_m.weight_tonnes = max(30, (_sel_m[$ "weight_tonnes"] ?? 75) + ((_nxt_bp_p[$ "mass"] ?? 10) - (_cur_bp_p[$ "mass"] ?? 10)));
+                            _sel_m.speed = max(25, (_sel_m[$ "speed"] ?? 55) + ((_nxt_bp_p[$ "boost_bonus"] ?? 40) - (_cur_bp_p[$ "boost_bonus"] ?? 40)));
+                            var _d_barm = (_nxt_bp_p[$ "armor"] ?? 120) - (_cur_bp_p[$ "armor"] ?? 120);
+                            _sel_m.armor_rating = max(400, (_sel_m[$ "armor_rating"] ?? 800) + _d_barm);
+                            scr_sync_mech_sd_sprite(_sel_m);
+                            show_toast("REFIT BOOSTER: " + _nxt_bp_p.name + " (-3,500 Cr)", c_aqua);
+                            scr_audio_play_sfx(snd_hydraulic_press, 0.72, 0.08);
+                        } else {
+                            show_toast("NEED 3,500 Cr TO SWAP BOOSTER!", c_red);
+                            scr_audio_play_ui("cancel");
+                        }
                     }
                 }
                 scr_draw_snes_button(_rf1_x, _rf2b_y, _rf2b_w, 20, "BST: " + _cur_bp_p.name + " (+3.5k)", _rf_bst_hov, false, make_color_rgb(125, 225, 245));
@@ -7518,26 +7546,28 @@ else if (active_tab == 1) {
             // -----------------------------------------------------------------
             scr_draw_snes_panel(_c1_x, _ub_y, _c1_w, _ub_h, "1. PARTS, ALLOY & WEAPONS (PAY ON BUILD)", make_color_rgb(80, 210, 255), false, 0.04);
 
-            // 3 Quick Loadout Preset Buttons
+            // Stat-Derived Chassis Role Badge & [+ FABRICATE PART] Drawer Trigger (A-060)
+            var _builder_stats = { armor_rating: _total_armor, boost_speed: _boost_speed, net_power: _net_power, total_mass: _total_mass, final_dmg: _wp.damage };
+            var _derived_role = scr_classify_mech_role(_builder_stats);
             var _ql_y = _ub_y + 34;
-            var _ql_w = floor((_c1_w - 40) / 3);
-            var _ql_lbls = ["BALANCED", "HEAVY", "INTERCEPTOR"];
-            for (var q = 0; q < 3; q++) {
-                var _qx = _c1_x + 14 + q * (_ql_w + 6);
-                var _q_hov = (!weld_active && _mx >= _qx && _mx <= _qx + _ql_w && _my >= _ql_y && _my <= _ql_y + 24);
-                if (_q_hov && _click) {
-                    if (q == 0) {
-                        assembly_head_idx = 0; assembly_torso_idx = min(2, array_length(_pts.torsos)-1); assembly_arms_idx = 0; assembly_legs_idx = 0; assembly_bp_idx = 0; assembly_wp_idx = min(1, array_length(_wp_list)-1); assembly_frame_idx = 0; assembly_custom_name = "Vanguard Mk-II";
-                    } else if (q == 1) {
-                        assembly_head_idx = 0; assembly_torso_idx = 0; assembly_arms_idx = min(2, array_length(_pts.arms)-1); assembly_legs_idx = min(2, array_length(_pts.legs)-1); assembly_bp_idx = 0; assembly_wp_idx = min(2, array_length(_wp_list)-1); assembly_frame_idx = 1; assembly_custom_name = "Colossus Siege";
-                    } else {
-                        assembly_head_idx = min(1, array_length(_pts.heads)-1); assembly_torso_idx = min(1, array_length(_pts.torsos)-1); assembly_arms_idx = min(1, array_length(_pts.arms)-1); assembly_legs_idx = min(1, array_length(_pts.legs)-1); assembly_bp_idx = min(1, array_length(_pts.backpacks)-1); assembly_wp_idx = min(3, array_length(_wp_list)-1); assembly_frame_idx = 2; assembly_custom_name = "Stratos Ace";
-                    }
-                    scr_audio_play_ui("select");
-                    show_toast("PRESET LOADED: " + _ql_lbls[q] + " LOADOUT", c_aqua);
-                }
-                scr_draw_snes_button(_qx, _ql_y, _ql_w, 24, _ql_lbls[q], _q_hov, false, make_color_rgb(100, 215, 255));
+            var _role_w = floor((_c1_w - 34) * 0.61);
+            draw_set_color(make_color_rgb(12, 22, 34));
+            draw_rectangle(_c1_x + 14, _ql_y, _c1_x + 14 + _role_w, _ql_y + 24, false);
+            draw_set_color(make_color_rgb(70, 175, 220));
+            draw_rectangle(_c1_x + 14, _ql_y, _c1_x + 14 + _role_w, _ql_y + 24, true);
+            var _a60_role_txt = "ROLE: " + _derived_role.label;
+            var _role_sc = min(0.74, (_role_w - 14) / max(1, string_width(_a60_role_txt)));
+            draw_set_color(make_color_rgb(130, 235, 255));
+            draw_text_transformed(_c1_x + 21, _ql_y + 5, _a60_role_txt, _role_sc, _role_sc, 0);
+
+            var _fab_bx = _c1_x + 20 + _role_w;
+            var _fab_bw = _c1_w - 34 - _role_w;
+            var _fab_hov = (!weld_active && !quench_active && !part_machining_active && _mx >= _fab_bx && _mx <= _fab_bx + _fab_bw && _my >= _ql_y && _my <= _ql_y + 24);
+            if (_fab_hov && _click) {
+                part_fab_drawer_open = true;
+                scr_audio_play_ui("click");
             }
+            scr_draw_snes_button(_fab_bx, _ql_y, _fab_bw, 24, "[+ FABRICATE PART]", _fab_hov, false, make_color_rgb(255, 195, 70));
 
             // 6 Modular Hardpoint Rows
             var _slot_rows = [
@@ -7556,28 +7586,38 @@ else if (active_tab == 1) {
                 draw_set_color(make_color_rgb(40, 72, 108));
                 draw_rectangle(_c1_x + 14, _ry, _c1_x + _c1_w - 14, _ry + 64, true);
 
+                var _len = array_length(_sr.list);
                 var _p = _sr.part;
                 draw_set_color(make_color_rgb(100, 220, 255));
-                draw_text_transformed(_c1_x + 22, _ry + 5, _sr.lbl + ": " + _p.name, min(0.84, (_c1_w - 120) / max(1, string_width(_sr.lbl + ": " + _p.name))), min(0.84, (_c1_w - 120) / max(1, string_width(_sr.lbl + ": " + _p.name))), 0);
+                var _hdr_s = _sr.lbl + ": " + _p.name;
+                var _a60_hdr_sc = min(0.84, (_c1_w - 154) / max(1, string_width(_hdr_s)));
+                draw_text_transformed(_c1_x + 22, _ry + 5, _hdr_s, _a60_hdr_sc, _a60_hdr_sc, 0);
 
                 var _pst = "HP:" + string(_p.armor) + " | " + string(_p.mass) + "t | " + (variable_struct_exists(_p, "power_output") ? ("+" + string(_p.power_output) + "MW") : ("-" + string(_p.power_draw) + "MW"));
                 if (variable_struct_exists(_p, "damage")) _pst += " | " + string(_p.damage) + " DMG";
                 draw_set_color(make_color_rgb(180, 205, 230));
-                var _pst_sc = min(0.76, (_c1_w - 120) / max(1, string_width(_pst)));
+                var _pst_sc = min(0.76, (_c1_w - 154) / max(1, string_width(_pst)));
                 draw_text_transformed(_c1_x + 22, _ry + 24, _pst, _pst_sc, _pst_sc, 0);
 
-                draw_set_color(make_color_rgb(245, 215, 95));
+                draw_set_color((_len <= 1) ? make_color_rgb(255, 190, 95) : make_color_rgb(245, 215, 95));
                 var _pcv = variable_struct_get(_p, "cost_cr") ?? 8000;
                 var _pcs = (_pcv >= 1000) ? (string(_pcv div 1000) + "," + string_replace_all(string_format(_pcv mod 1000, 3, 0), " ", "0")) : string(_pcv);
-                var _bon_txt = _p.bonus + "  (" + _pcs + " Cr)";
-                var _bon_sc = min(0.74, (_c1_w - 120) / max(1, string_width(_bon_txt)));
+                var _bon_txt = _p.bonus + " (" + _pcs + " Cr)" + ((_len <= 1) ? " [1 STOCK]" : "");
+                var _bon_sc = min(0.74, (_c1_w - 154) / max(1, string_width(_bon_txt)));
                 draw_text_transformed(_c1_x + 22, _ry + 43, _bon_txt, _bon_sc, _bon_sc, 0);
 
-                var _len = array_length(_sr.list);
+                var _fbx = _c1_x + _c1_w - 122;
                 var _bx1 = _c1_x + _c1_w - 86;
                 var _bx2 = _c1_x + _c1_w - 48;
+                var _hf = (!weld_active && !quench_active && !part_machining_active && _mx >= _fbx && _mx <= _fbx + 30 && _my >= _ry + 18 && _my <= _ry + 46);
                 var _h1 = (!weld_active && _mx >= _bx1 && _mx <= _bx1 + 32 && _my >= _ry + 18 && _my <= _ry + 46);
                 var _h2 = (!weld_active && _mx >= _bx2 && _mx <= _bx2 + 32 && _my >= _ry + 18 && _my <= _ry + 46);
+                if (_hf && _click) {
+                    part_fab_slot_idx = si;
+                    part_fab_selected_idx = 0;
+                    part_fab_drawer_open = true;
+                    scr_audio_play_ui("click");
+                }
                 if (_h1 && _click && _len > 1) {
                     if (si == 0) assembly_head_idx = (assembly_head_idx - 1 + _len) % _len;
                     else if (si == 1) assembly_torso_idx = (assembly_torso_idx - 1 + _len) % _len;
@@ -7596,6 +7636,7 @@ else if (active_tab == 1) {
                     else if (si == 5) assembly_wp_idx = (assembly_wp_idx + 1) % _len;
                     scr_audio_play_ui("click");
                 }
+                scr_draw_snes_button(_fbx, _ry + 18, 30, 28, "+", _hf, false, make_color_rgb(255, 195, 70));
                 scr_draw_snes_button(_bx1, _ry + 18, 32, 28, "<", _h1, false, make_color_rgb(100, 220, 255));
                 scr_draw_snes_button(_bx2, _ry + 18, 32, 28, ">", _h2, false, make_color_rgb(100, 220, 255));
             }
@@ -7909,64 +7950,89 @@ else if (active_tab == 1) {
             scr_draw_snes_button(_ed_bx, _ed_by, 76, 24, _asm_edit ? "DONE" : "EDIT", _ed_hov, _asm_edit, _asm_edit ? c_lime : make_color_rgb(100, 220, 255));
 
             var _gw_g = _c3_w - 28;
-            var _dy = _ub_y + 72;
+            var _dy = _ub_y + 68;
 
             // 1. Armor (+ Delta vs 850 baseline)
             var _d_arm = _total_armor - 850;
             draw_set_color(c_white);
-            draw_text_transformed(_c3_x + 14, _dy, "ARMOR: " + string(_total_armor) + " HP (" + (_d_arm >= 0 ? "+" : "") + string(_d_arm) + ")", 0.84, 0.84, 0);
-            scr_draw_snes_gauge(_c3_x + 14, _dy + 20, _gw_g, 14, _total_armor, 2000, (_d_arm >= 0) ? make_color_rgb(80, 235, 160) : make_color_rgb(255, 155, 75), -1, 6);
+            draw_text_transformed(_c3_x + 14, _dy, "ARMOR: " + string(_total_armor) + " HP (" + (_d_arm >= 0 ? "+" : "") + string(_d_arm) + ")", 0.82, 0.82, 0);
+            scr_draw_snes_gauge(_c3_x + 14, _dy + 19, _gw_g, 13, _total_armor, 2000, (_d_arm >= 0) ? make_color_rgb(80, 235, 160) : make_color_rgb(255, 155, 75), -1, 6);
 
             // 2. Power Balance
-            var _py2 = _dy + 44;
+            var _py2 = _dy + 40;
             draw_set_color(_is_power_stable ? make_color_rgb(100, 255, 140) : make_color_rgb(255, 90, 90));
-            draw_text_transformed(_c3_x + 14, _py2, "POWER: Net " + (_net_power >= 0 ? "+" : "") + string(_net_power) + " MW (+" + string(_tr.power_output) + "/-" + string(_power_draw) + ")", 0.82, 0.82, 0);
-            scr_draw_snes_gauge(_c3_x + 14, _py2 + 20, _gw_g, 14, max(0, _net_power), 40, _is_power_stable ? make_color_rgb(80, 220, 120) : c_red, -1, 6);
+            draw_text_transformed(_c3_x + 14, _py2, "POWER: Net " + (_net_power >= 0 ? "+" : "") + string(_net_power) + " MW (+" + string(_tr.power_output) + "/-" + string(_power_draw) + ")", 0.80, 0.80, 0);
+            scr_draw_snes_gauge(_c3_x + 14, _py2 + 19, _gw_g, 13, max(0, _net_power), 40, _is_power_stable ? make_color_rgb(80, 220, 120) : c_red, -1, 6);
 
             // 3. Speed & Weight (+ Delta vs 65 km/h)
-            var _sy2 = _py2 + 44;
+            var _sy2 = _py2 + 40;
             var _d_spd = _boost_speed - 65;
             draw_set_color((_d_spd >= 0) ? make_color_rgb(110, 245, 175) : make_color_rgb(255, 175, 95));
-            draw_text_transformed(_c3_x + 14, _sy2, "SPEED: " + string(_boost_speed) + " km/h (" + (_d_spd >= 0 ? "+" : "") + string(_d_spd) + ")  |  " + string(_total_mass) + "t", 0.82, 0.82, 0);
+            draw_text_transformed(_c3_x + 14, _sy2, "SPEED: " + string(_boost_speed) + " km/h (" + (_d_spd >= 0 ? "+" : "") + string(_d_spd) + ")  |  " + string(_total_mass) + "t", 0.80, 0.80, 0);
 
             // 4. Firepower (+ Delta vs 110)
-            var _wy2 = _sy2 + 26;
+            var _wy2 = _sy2 + 23;
             var _d_dmg = _wp.damage - 110;
             draw_set_color(make_color_rgb(255, 210, 95));
             var _wt = "FIREPOWER: " + _wp.name + " (" + string(_wp.damage) + " Dmg, " + (_d_dmg >= 0 ? "+" : "") + string(_d_dmg) + ")";
-            draw_text_transformed(_c3_x + 14, _wy2, _wt, min(0.80, _gw_g / max(1, string_width(_wt))), min(0.80, _gw_g / max(1, string_width(_wt))), 0);
+            draw_text_transformed(_c3_x + 14, _wy2, _wt, min(0.78, _gw_g / max(1, string_width(_wt))), min(0.78, _gw_g / max(1, string_width(_wt))), 0);
 
             // 5. Combat Rating Box
-            var _ry3 = _wy2 + 28;
+            var _ry3 = _wy2 + 24;
             draw_set_color(make_color_rgb(16, 26, 38));
-            draw_rectangle(_c3_x + 14, _ry3, _c3_x + _c3_w - 14, _ry3 + 38, false);
+            draw_rectangle(_c3_x + 14, _ry3, _c3_x + _c3_w - 14, _ry3 + 32, false);
             draw_set_color(make_color_rgb(255, 215, 80));
-            draw_rectangle(_c3_x + 14, _ry3, _c3_x + _c3_w - 14, _ry3 + 38, true);
+            draw_rectangle(_c3_x + 14, _ry3, _c3_x + _c3_w - 14, _ry3 + 32, true);
             draw_set_color(make_color_rgb(255, 225, 100));
-            draw_text_transformed(_c3_x + 22, _ry3 + 10, "COMBAT RATING: " + string(_combat_rating) + " PTS", 0.88, 0.88, 0);
+            draw_text_transformed(_c3_x + 22, _ry3 + 8, "COMBAT RATING: " + string(_combat_rating) + " PTS", 0.84, 0.84, 0);
+
+            // 5b. 6-Faction Stat-Derived Suitability Pills (A-060)
+            var _suit_y = _ry3 + 38;
+            var _suit_defs = [
+                { fid: "faction_a", tag: "TER" },
+                { fid: "faction_b", tag: "COL" },
+                { fid: "faction_c", tag: "SYN" },
+                { fid: "faction_d", tag: "ZAI" },
+                { fid: "faction_e", tag: "SID" },
+                { fid: "faction_f", tag: "MRS" }
+            ];
+            var _pw3 = floor((_gw_g - 12) / 3);
+            for (var _a60_sfi = 0; _a60_sfi < 6; _a60_sfi++) {
+                var _a60_sf = _suit_defs[_a60_sfi];
+                var _a60_sfr = scr_score_mech_for_faction(_builder_stats, _a60_sf.fid);
+                var _sx_p = _c3_x + 14 + (_a60_sfi mod 3) * (_pw3 + 6);
+                var _sy_p = _suit_y + (_a60_sfi div 3) * 23;
+                draw_set_color(make_color_rgb(12, 18, 28));
+                draw_rectangle(_sx_p, _sy_p, _sx_p + _pw3, _sy_p + 20, false);
+                draw_set_color(_a60_sfr.pill_col);
+                draw_rectangle(_sx_p, _sy_p, _sx_p + _pw3, _sy_p + 20, true);
+                var _a60_sp_txt = _a60_sf.tag + ":" + string(_a60_sfr.suit_pct) + "% " + _a60_sfr.pill_tag;
+                var _a60_sp_sc = min(0.72, (_pw3 - 8) / max(1, string_width(_a60_sp_txt)));
+                draw_text_transformed(_sx_p + 4, _sy_p + 3, _a60_sp_txt, _a60_sp_sc, _a60_sp_sc, 0);
+            }
 
             // 6. Pilot-Earned Ace Custom Note
-            var _an_y = _ry3 + 46;
+            var _an_y = _suit_y + 49;
             draw_set_color(make_color_rgb(140, 215, 245));
-            draw_text_ext_transformed(_c3_x + 14, _an_y, "TIP: Nail S-Grade in the Prototype Minigame for Masterwork (+1 AP). Seat any ACE Pilot in Fleet to unlock [ACE CUSTOM] (+15% HP/DMG)!", 16, floor(_gw_g / 0.74), 0.74, 0.74, 0);
+            draw_text_ext_transformed(_c3_x + 14, _an_y, "TIP: Nail S-Grade in Calibration for +1 AP. Seat an ACE Pilot for [ACE CUSTOM] (+15% HP/DMG)!", 16, floor(_gw_g / 0.74), 0.74, 0.74, 0);
 
             // 7. Total Direct Pay-on-Build Cost Plaque
-            var _cost_y = _an_y + 58;
+            var _cost_y = _an_y + 38;
             var _sc_uni = max(_gm.get_scarcity_surcharge_mult("Tungsten"), _gm.get_scarcity_surcharge_mult("Flux"));
             var _eff_cost_cr = round(_total_cost_cr * _sc_uni);
             var _can_pay_cr = (_gm.funds >= _eff_cost_cr);
             var _can_pay_al = (_alloy_ok && _have_al >= _alloy_req);
             var _can_build = (_is_power_stable && _can_pay_cr && _can_pay_al);
             draw_set_color(make_color_rgb(12, 20, 30));
-            draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 46, false);
+            draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 44, false);
             draw_set_color(_can_build ? make_color_rgb(80, 220, 140) : make_color_rgb(220, 80, 75));
-            draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 46, true);
+            draw_rectangle(_c3_x + 14, _cost_y, _c3_x + _c3_w - 14, _cost_y + 44, true);
             var _cost_s = "COST: " + string(_eff_cost_cr) + " Cr" + ((_sc_uni > 1.01) ? " (SCARCITY)" : "") + "  (Have: " + string(_gm.funds) + ")";
             var _ally_s = "ALLOY: " + string(_alloy_req) + "x " + _cur_albl + "  (Have: " + string(_have_al) + ")";
             draw_set_color(_can_pay_cr ? make_color_rgb(120, 245, 165) : c_red);
-            draw_text_transformed(_c3_x + 22, _cost_y + 6, _cost_s, min(0.78, (_gw_g - 16) / max(1, string_width(_cost_s))), 0.78, 0);
+            draw_text_transformed(_c3_x + 22, _cost_y + 5, _cost_s, min(0.76, (_gw_g - 16) / max(1, string_width(_cost_s))), 0.76, 0);
             draw_set_color(_can_pay_al ? make_color_rgb(255, 215, 95) : c_red);
-            draw_text_transformed(_c3_x + 22, _cost_y + 24, _ally_s, min(0.76, (_gw_g - 16) / max(1, string_width(_ally_s))), 0.76, 0);
+            draw_text_transformed(_c3_x + 22, _cost_y + 23, _ally_s, min(0.74, (_gw_g - 16) / max(1, string_width(_ally_s))), 0.74, 0);
 
             // Build Spec Struct
             var _proto_spec = {
@@ -8613,6 +8679,216 @@ else if (active_tab == 1) {
                     draw_set_alpha(1.0);
                 }
             }
+        }
+
+        // A-060: Alloy-Driven Part Fabrication Catalog Drawer
+        if (variable_instance_exists(id, "part_fab_drawer_open") && part_fab_drawer_open && !(variable_instance_exists(id, "part_machining_active") && part_machining_active) && !weld_active && !quench_active && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active()) {
+            var _pf_click = _raw_click;
+            draw_set_alpha(0.86); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+            var _pf_dw = 900; var _pf_dh = 540;
+            var _pf_dx = floor((_gw - _pf_dw) * 0.5); var _dy_m = floor((_gh - _pf_dh) * 0.5);
+            scr_draw_snes_panel(_pf_dx, _dy_m, _pf_dw, _pf_dh, "CNC PART FABRICATION BAY // ALLOY-FED COMPONENT CATALOG", make_color_rgb(255, 200, 75), true, 0.05);
+
+            var _pf_slots = ["heads", "torsos", "arms", "legs", "backpacks", "weapons"];
+            var _pf_slbls = ["HEADS", "CORES", "ARMS", "LEGS", "BOOSTERS", "WEAPONS"];
+            part_fab_slot_idx = clamp(part_fab_slot_idx, 0, 5);
+            var _tw_s = floor((_pf_dw - 56) / 6);
+            for (var _pf_ti = 0; _pf_ti < 6; _pf_ti++) {
+                var _tx_s = _pf_dx + 16 + _pf_ti * (_tw_s + 4);
+                var _th_s = (_mx >= _tx_s && _mx <= _tx_s + _tw_s && _my >= _dy_m + 38 && _my <= _dy_m + 66);
+                if (_th_s && _pf_click) {
+                    part_fab_slot_idx = _pf_ti;
+                    part_fab_selected_idx = 0;
+                    scr_audio_play_ui("tab");
+                }
+                scr_draw_snes_button(_tx_s, _dy_m + 38, _tw_s, 28, _pf_slbls[_pf_ti], _th_s, (part_fab_slot_idx == _pf_ti), (part_fab_slot_idx == _pf_ti) ? make_color_rgb(255, 205, 70) : make_color_rgb(100, 195, 240));
+            }
+
+            var _pf_cur_sk = _pf_slots[part_fab_slot_idx];
+            var _fab_cat = (instance_exists(obj_GameManager) && variable_instance_exists(obj_GameManager, "parts_fabrication_data") && is_struct(obj_GameManager.parts_fabrication_data)) ? obj_GameManager.parts_fabrication_data.fabrication_catalog : {};
+            var _rec_arr = variable_struct_exists(_fab_cat, _pf_cur_sk) ? variable_struct_get(_fab_cat, _pf_cur_sk) : [];
+            var _n_rec = is_array(_rec_arr) ? array_length(_rec_arr) : 0;
+            part_fab_selected_idx = (_n_rec > 0) ? clamp(part_fab_selected_idx, 0, _n_rec - 1) : 0;
+
+            var _lw_f = 420;
+            var _lx_f = _pf_dx + 16;
+            var _rx_f = _lx_f + _lw_f + 16;
+            var _rw_f = _pf_dw - _lw_f - 48;
+            var _ly_f = _dy_m + 78;
+
+            for (var _pf_ri = 0; _pf_ri < min(8, _n_rec); _pf_ri++) {
+                var _re = _rec_arr[_pf_ri];
+                var _ry_f = _ly_f + _pf_ri * 50;
+                var _rsel = (part_fab_selected_idx == _pf_ri);
+                var _runl = obj_GameManager.is_part_recipe_unlocked(_re);
+                var _pf_rhov = (_mx >= _lx_f && _mx <= _lx_f + _lw_f && _my >= _ry_f && _my <= _ry_f + 44);
+                if (_pf_rhov && _pf_click) {
+                    part_fab_selected_idx = _pf_ri;
+                    scr_audio_play_ui("select");
+                }
+                draw_set_color(_rsel ? make_color_rgb(24, 44, 68) : (_pf_rhov ? make_color_rgb(18, 30, 46) : make_color_rgb(12, 18, 28)));
+                draw_rectangle(_lx_f, _ry_f, _lx_f + _lw_f, _ry_f + 44, false);
+                draw_set_color(_rsel ? make_color_rgb(100, 235, 255) : (_runl ? make_color_rgb(65, 130, 180) : make_color_rgb(145, 70, 70)));
+                draw_rectangle(_lx_f, _ry_f, _lx_f + _lw_f, _ry_f + 44, true);
+
+                draw_set_color(_runl ? c_white : make_color_rgb(210, 130, 125));
+                var _rn_txt = _re.name + (_runl ? "" : " [LOCKED]");
+                var _rn_sc = min(0.76, (_lw_f - 16) / max(1, string_width(_rn_txt)));
+                draw_text_transformed(_lx_f + 8, _ry_f + 4, _rn_txt, _rn_sc, _rn_sc, 0);
+
+                var _rg_gate = obj_GameManager.can_start_part_machining(_re);
+                var _rsub = string(_rg_gate.eff_cr) + " Cr | " + string(_re.recipe.req_alloy_qty) + "x " + string(_re.recipe.req_alloy);
+                draw_set_color(_rg_gate.ok ? make_color_rgb(125, 240, 165) : make_color_rgb(255, 165, 100));
+                var _rsub_sc = min(0.72, (_lw_f - 16) / max(1, string_width(_rsub)));
+                draw_text_transformed(_lx_f + 8, _ry_f + 22, _rsub, _rsub_sc, _rsub_sc, 0);
+            }
+
+            // Right Dossier & [MACHINE PART] CTA
+            draw_set_color(make_color_rgb(10, 16, 26));
+            draw_rectangle(_rx_f, _ly_f, _rx_f + _rw_f, _dy_m + _pf_dh - 56, false);
+            draw_set_color(make_color_rgb(55, 105, 155));
+            draw_rectangle(_rx_f, _ly_f, _rx_f + _rw_f, _dy_m + _pf_dh - 56, true);
+
+            if (_n_rec > 0) {
+                var _se = _rec_arr[part_fab_selected_idx];
+                var _srec = _se.recipe;
+                var _sg = obj_GameManager.can_start_part_machining(_se);
+                var _s_al_col = variable_struct_exists(obj_GameManager.alloy_catalog, _srec.req_alloy) ? variable_struct_get(obj_GameManager.alloy_catalog, _srec.req_alloy).color : make_color_rgb(140, 210, 255);
+                var _s_al_nm = variable_struct_exists(obj_GameManager.alloy_catalog, _srec.req_alloy) ? variable_struct_get(obj_GameManager.alloy_catalog, _srec.req_alloy).name : _srec.req_alloy;
+
+                draw_set_color(make_color_rgb(255, 220, 90));
+                var _se_sc = min(0.88, (_rw_f - 28) / max(1, string_width(_se.name)));
+                draw_text_transformed(_rx_f + 14, _ly_f + 12, _se.name, _se_sc, _se_sc, 0);
+
+                var _spec_l = "ARM:" + string(_se.armor) + " | MASS:" + string(_se.mass) + "t | " + (variable_struct_exists(_se, "power_output") ? ("+" + string(_se.power_output) + "MW") : ("-" + string(_se.power_draw) + "MW"));
+                if (variable_struct_exists(_se, "damage")) _spec_l += " | DMG:" + string(_se.damage);
+                else if (variable_struct_exists(_se, "base_speed")) _spec_l += " | BASE SPD:" + string(_se.base_speed);
+                else if (variable_struct_exists(_se, "boost_bonus")) _spec_l += " | BOOST:+" + string(_se.boost_bonus);
+                draw_set_color(make_color_rgb(160, 225, 255));
+                var _sp_l_sc = min(0.76, (_rw_f - 28) / max(1, string_width(_spec_l)));
+                draw_text_transformed(_rx_f + 14, _ly_f + 40, _spec_l, _sp_l_sc, _sp_l_sc, 0);
+
+                draw_set_color(make_color_rgb(130, 240, 175));
+                draw_text_transformed(_rx_f + 14, _ly_f + 62, "PERK: " + string(_se.bonus), 0.76, 0.76, 0);
+
+                // Alloy Swatch + Required Inputs
+                draw_set_color(_s_al_col);
+                draw_rectangle(_rx_f + 14, _ly_f + 92, _rx_f + 34, _ly_f + 112, false);
+                draw_set_color(c_white);
+                draw_rectangle(_rx_f + 14, _ly_f + 92, _rx_f + 34, _ly_f + 112, true);
+                var _al_req_s = "ALLOY: " + string(_srec.req_alloy_qty) + "x " + _s_al_nm + " (Have " + string(obj_GameManager.get_alloy(_srec.req_alloy)) + ")";
+                draw_text_transformed(_rx_f + 42, _ly_f + 94, _al_req_s, min(0.74, (_rw_f - 56) / max(1, string_width(_al_req_s))), 0.74, 0);
+
+                var _cr_req_s = "FEE: " + string(_sg.eff_cr) + " Cr" + ((_sg.sc_mult > 1.01) ? " [SCARCITY x" + string_format(_sg.sc_mult, 1, 2) + "]" : "") + " (Have " + string(obj_GameManager.funds) + ")";
+                draw_set_color((obj_GameManager.funds >= _sg.eff_cr) ? make_color_rgb(255, 220, 100) : c_red);
+                draw_text_transformed(_rx_f + 14, _ly_f + 122, _cr_req_s, min(0.74, (_rw_f - 28) / max(1, string_width(_cr_req_s))), 0.74, 0);
+
+                var _sal_y = _ly_f + 146;
+                var _sal_arr = variable_struct_get(_srec, "salvage_inputs") ?? [];
+                for (var _si_p = 0; _si_p < array_length(_sal_arr); _si_p++) {
+                    var _pf_sv = _sal_arr[_si_p];
+                    var _shave = (_pf_sv.pool == "inventory.alloys") ? obj_GameManager.get_alloy(_pf_sv.id) : obj_GameManager.get_raw_material(_pf_sv.id);
+                    draw_set_color((_shave >= _pf_sv.qty) ? make_color_rgb(185, 220, 245) : c_red);
+                    draw_text_transformed(_rx_f + 14, _sal_y + _si_p * 20, "INPUT: " + string(_pf_sv.qty) + "x " + string(_pf_sv.id) + " (Have " + string(_shave) + ")", 0.72, 0.72, 0);
+                }
+
+                var _gate_y = _sal_y + max(1, array_length(_sal_arr)) * 20 + 14;
+                var _req_tids = variable_struct_get(_srec, "req_tech_ids") ?? [];
+                var _req_t_str = (array_length(_req_tids) > 1) ? ("TECH (ANY): " + string(_req_tids[0]) + " / " + string(_req_tids[1])) : ("TECH: " + ((array_length(_req_tids) == 1) ? string(_req_tids[0]) : "NONE"));
+                draw_set_color(obj_GameManager.is_part_recipe_unlocked(_se) ? make_color_rgb(100, 245, 160) : make_color_rgb(255, 120, 100));
+                draw_text_transformed(_rx_f + 14, _gate_y, _req_t_str + " | Crucible T" + string(_srec.req_crucible_tier) + "+", min(0.72, (_rw_f - 28) / max(1, string_width(_req_t_str + " | Crucible T1+"))), 0.72, 0);
+
+                draw_set_color(make_color_rgb(175, 200, 225));
+                draw_text_ext_transformed(_rx_f + 14, _gate_y + 28, "1-STAGE CNC MACHINING: Hit A/S center band for +8%/+15% stats & -10% mass. Fail (<0.20/>0.80) refunds 100% Alloy & Salvage (25% setup fee + 1 Slag).", 18, floor((_rw_f - 28) / 0.72), 0.72, 0.72, 0);
+
+                var _mach_bx = _rx_f + 14;
+                var _mach_by = _dy_m + _pf_dh - 112;
+                var _mach_bw = _rw_f - 28;
+                var _mach_hov = (_mx >= _mach_bx && _mx <= _mach_bx + _mach_bw && _my >= _mach_by && _my <= _mach_by + 42);
+                if (_mach_hov && _pf_click) {
+                    if (_sg.ok && !weld_active && !quench_active) {
+                        part_machining_active = true;
+                        part_machining_recipe = _se;
+                        part_machining_cursor = 0.0;
+                        part_machining_dir = 1;
+                        part_machining_timer = 300;
+                        part_fab_drawer_open = false;
+                        scr_audio_play_ui("confirm");
+                    } else {
+                        show_toast(_sg.reason, c_red);
+                        scr_audio_play_ui("cancel");
+                    }
+                }
+                scr_draw_snes_button(_mach_bx, _mach_by, _mach_bw, 42, _sg.ok ? ">> [MACHINE PART] (1-STAGE CNC) <<" : _sg.reason, _mach_hov, false, _sg.ok ? make_color_rgb(80, 240, 145) : make_color_rgb(145, 75, 75));
+            }
+
+            var _fcls_hov = (_mx >= _pf_dx + _pf_dw - 170 && _mx <= _pf_dx + _pf_dw - 16 && _my >= _dy_m + _pf_dh - 46 && _my <= _dy_m + _pf_dh - 14);
+            if (_fcls_hov && _pf_click) {
+                part_fab_drawer_open = false;
+                scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_pf_dx + _pf_dw - 170, _dy_m + _pf_dh - 46, 154, 32, "[ESC] CLOSE BAY", _fcls_hov, false, make_color_rgb(200, 95, 95));
+            _raw_click = false;
+            _click = false;
+        }
+
+        // A-060: 1-Stage CNC Part Machining Timing Modal
+        if (variable_instance_exists(id, "part_machining_active") && part_machining_active && !weld_active && !quench_active && !_siege_modal_open && !_game_over_open && !showing_victory_modal && !showing_retire_modal && !title_screen_active && !show_settings_modal && save_modal_mode == "" && !scr_vn_is_active()) {
+            var _mc_click = _raw_click;
+            draw_set_alpha(0.88); draw_set_color(c_black); draw_rectangle(0, 0, _gw, _gh, false); draw_set_alpha(1.0);
+            var _cw_m = 640; var _ch_m = 270;
+            var _cx_m = floor((_gw - _cw_m) * 0.5); var _cy_m = floor((_gh - _ch_m) * 0.5);
+            scr_draw_snes_panel(_cx_m, _cy_m, _cw_m, _ch_m, "CNC PRECISION MACHINING // 1-STAGE CALIBRATION", make_color_rgb(255, 210, 75), true, 0.05);
+
+            var _p_lbl_m = is_struct(part_machining_recipe) ? string(part_machining_recipe.name) : "Component";
+            draw_set_color(make_color_rgb(130, 230, 255));
+            draw_text_transformed(_cx_m + 24, _cy_m + 46, "MACHINING TARGET: " + _p_lbl_m, 0.86, 0.86, 0);
+            draw_set_color(c_yellow);
+            draw_text_transformed(_cx_m + _cw_m - 120, _cy_m + 46, "TIME: " + string(ceil(part_machining_timer / 60)) + "s", 0.84, 0.84, 0);
+
+            var _bx_m = _cx_m + 32;
+            var _by_m = _cy_m + 102;
+            var _bw_m = _cw_m - 64;
+            var _bh_m = 38;
+            // Zones: Fail (<0.20, >0.80), B (0.20..0.34, 0.66..0.80), A (0.34..0.44, 0.56..0.66), S (0.44..0.56)
+            draw_set_color(make_color_rgb(140, 45, 45));
+            draw_rectangle(_bx_m, _by_m, _bx_m + _bw_m, _by_m + _bh_m, false);
+            draw_set_color(make_color_rgb(55, 115, 185));
+            draw_rectangle(_bx_m + floor(_bw_m * 0.20), _by_m, _bx_m + floor(_bw_m * 0.80), _by_m + _bh_m, false);
+            draw_set_color(make_color_rgb(70, 200, 235));
+            draw_rectangle(_bx_m + floor(_bw_m * 0.34), _by_m, _bx_m + floor(_bw_m * 0.66), _by_m + _bh_m, false);
+            draw_set_color(make_color_rgb(255, 210, 65));
+            draw_rectangle(_bx_m + floor(_bw_m * 0.44), _by_m, _bx_m + floor(_bw_m * 0.56), _by_m + _bh_m, false);
+            draw_set_color(c_white);
+            draw_rectangle(_bx_m, _by_m, _bx_m + _bw_m, _by_m + _bh_m, true);
+
+            var _cur_xm = _bx_m + floor(clamp(part_machining_cursor, 0.0, 1.0) * _bw_m);
+            draw_set_color(c_white);
+            draw_rectangle(_cur_xm - 3, _by_m - 6, _cur_xm + 3, _by_m + _bh_m + 6, false);
+
+            draw_set_color(make_color_rgb(210, 225, 240));
+            draw_text_transformed(_bx_m, _by_m + 48, "FAIL (<0.20)   |   B-GRADE   |   A (+8%)   |   S (+15%/-10% MASS)   |   FAIL (>0.80)", 0.72, 0.72, 0);
+
+            var _cut_hov = (_mx >= _cx_m + 32 && _mx <= _cx_m + 372 && _my >= _cy_m + _ch_m - 64 && _my <= _cy_m + _ch_m - 22);
+            if (_cut_hov && _mc_click) {
+                var _res_mc = obj_GameManager.fabricate_part_with_machining(part_machining_recipe, part_machining_cursor);
+                part_machining_last_result = _res_mc;
+                part_machining_active = false;
+                part_machining_recipe = undefined;
+                scr_audio_play_ui((is_struct(_res_mc) && _res_mc.passed) ? "confirm" : "cancel");
+            }
+            scr_draw_snes_button(_cx_m + 32, _cy_m + _ch_m - 64, 340, 42, "[SPACE / CLICK] CUT", _cut_hov, false, make_color_rgb(80, 240, 145));
+
+            var _abt_hov = (_mx >= _cx_m + _cw_m - 232 && _mx <= _cx_m + _cw_m - 32 && _my >= _cy_m + _ch_m - 64 && _my <= _cy_m + _ch_m - 22);
+            if (_abt_hov && _mc_click) {
+                part_machining_active = false;
+                part_machining_recipe = undefined;
+                show_toast("PART MACHINING CANCELLED (NO RESOURCES SPENT)", c_orange);
+                scr_audio_play_ui("cancel");
+            }
+            scr_draw_snes_button(_cx_m + _cw_m - 232, _cy_m + _ch_m - 64, 200, 42, "[ESC / ABORT]", _abt_hov, false, make_color_rgb(200, 95, 95));
+            _raw_click = false;
+            _click = false;
         }
     }
 
