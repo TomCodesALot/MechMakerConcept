@@ -1611,6 +1611,18 @@
     },
     {
       "id": {
+        "name": "spr_ms_alloy_aerosteel_zephyr",
+        "path": "sprites/spr_ms_alloy_aerosteel_zephyr/spr_ms_alloy_aerosteel_zephyr.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_alloy_carbon_specter",
+        "path": "sprites/spr_ms_alloy_carbon_specter/spr_ms_alloy_carbon_specter.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_alloy_chobham_paladin",
         "path": "sprites/spr_ms_alloy_chobham_paladin/spr_ms_alloy_chobham_paladin.yy"
       }
@@ -1631,6 +1643,12 @@
       "id": {
         "name": "spr_ms_alloy_lunar_wraith",
         "path": "sprites/spr_ms_alloy_lunar_wraith/spr_ms_alloy_lunar_wraith.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_alloy_sol_ferrite",
+        "path": "sprites/spr_ms_alloy_sol_ferrite/spr_ms_alloy_sol_ferrite.yy"
       }
     },
     {
@@ -2909,6 +2927,12 @@
       "id": {
         "name": "spr_ms_stratos_commander",
         "path": "sprites/spr_ms_stratos_commander/spr_ms_stratos_commander.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_era5_hephaestus_prime",
+        "path": "sprites/spr_ms_stratos_era5_hephaestus_prime/spr_ms_stratos_era5_hephaestus_prime.yy"
       }
     },
     {
