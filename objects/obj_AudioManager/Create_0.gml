@@ -43,6 +43,8 @@ current_bgm_loop = true;
 target_bgm_asset = noone;
 target_bgm_loop = true;
 target_bgm_fade_ms = 800;
+bgm_last_track_pos = -1.0;
+bgm_stall_steps = 0;
 
 fade_state = 0; // 0: IDLE, 1: FADING_OUT, 2: FADING_IN
 fade_timer = 0;
@@ -163,6 +165,8 @@ play_bgm = function(_asset, _fade_ms = 800, _loop = true) {
     target_bgm_loop = _loop;
     target_bgm_fade_ms = max(100, _fade_ms);
     fade_duration_steps = max(6, floor((_fade_ms / 1000.0) * game_get_speed(gamespeed_fps)));
+    bgm_last_track_pos = -1.0;
+    bgm_stall_steps = 0;
     
     if (current_bgm_inst != noone && audio_is_playing(current_bgm_inst)) {
         fade_state = 1; // Fade out old track first
@@ -182,6 +186,8 @@ play_bgm = function(_asset, _fade_ms = 800, _loop = true) {
         }
         fade_start_vol = 0.0;
         fade_target_vol = (master_muted || bgm_muted) ? 0.0 : bgm_volume;
+        bgm_last_track_pos = -1.0;
+        bgm_stall_steps = 0;
     }
 };
 

@@ -233,9 +233,12 @@ function scr_audio_play_location_bgm(_context) {
             break;
         case "combat":
         case "battle":
+            scr_audio_play_bgm(bgm_combat_engage, 1000, true);
+            break;
         case "trial":
         case "proving_grounds":
-            scr_audio_play_bgm(bgm_combat_engage, 1000, true);
+            var _tr_bgm = asset_get_index("bgm_trial_showcase");
+            scr_audio_play_bgm((_tr_bgm != -1 && audio_exists(_tr_bgm)) ? _tr_bgm : bgm_combat_engage, 800, true);
             break;
         case "incursion":
         case "nemesis":

@@ -195,7 +195,11 @@ function scr_get_mech_barrel_socket(_suit_data, _x, _y, _scale = 1.0, _facing = 
             ["colossus_commander",              11, -13, -12, -37],
             ["colossus_juggernaut",              0, -13, -14, -37],
             ["colossus_recon",                  -3, -11, -14, -37],
-            ["colossus_ghost",                  -6, -15, -16, -38]
+            ["colossus_ghost",                  -6, -15, -16, -38],
+            ["colossus_cannon",                 -2, -120, -24, -110],
+            ["colossus_orbital",                33, -30,  12, -40],
+            ["colossus_striker",                27, -36,   8, -44],
+            ["colossus_breacher",               18, -44,  -4, -48]
         ];
         for (var _ci = 0; _ci < array_length(_col_socks); _ci++) {
             if (string_pos(_col_socks[_ci][0], _sid) > 0) {
@@ -1327,6 +1331,63 @@ function scr_draw_custom_mobile_suit(_suit_data, _x, _y, _scale = 1.0, _facing =
     }
 }
 
+/// @function scr_is_sd_variant_sprite(_spr_or_name)
+/// @description Returns true for 1-pose SD Gundam G Generation variant sprites (spr_ms_{aegis,colossus,stratos,alloy}_*).
+function scr_is_sd_variant_sprite(_spr_or_name) {
+    var _n = "";
+    if (is_string(_spr_or_name)) {
+        _n = string_lower(_spr_or_name);
+    } else if (is_numeric(_spr_or_name) && _spr_or_name != -1 && sprite_exists(_spr_or_name)) {
+        _n = string_lower(sprite_get_name(_spr_or_name));
+    }
+    if (_n == "") return false;
+    return (string_copy(_n, 1, 13) == "spr_ms_aegis_"
+         || string_copy(_n, 1, 16) == "spr_ms_colossus_"
+         || string_copy(_n, 1, 15) == "spr_ms_stratos_"
+         || string_copy(_n, 1, 13) == "spr_ms_alloy_");
+}
+
+/// @function scr_is_sd_pmc_lineage_sprite(_spr_or_name)
+/// @description Returns true for B-027 SD PMC starter lineage sprites (spr_ms_pmc_{aegis_visor,colossus_forge,stratos_vector}*).
+function scr_is_sd_pmc_lineage_sprite(_spr_or_name) {
+    var _n = "";
+    if (is_string(_spr_or_name)) {
+        _n = string_lower(_spr_or_name);
+    } else if (is_numeric(_spr_or_name) && _spr_or_name != -1 && sprite_exists(_spr_or_name)) {
+        _n = string_lower(sprite_get_name(_spr_or_name));
+    }
+    if (_n == "") return false;
+    return (string_copy(_n, 1, 22) == "spr_ms_pmc_aegis_visor"
+         || string_copy(_n, 1, 25) == "spr_ms_pmc_colossus_forge"
+         || string_copy(_n, 1, 25) == "spr_ms_pmc_stratos_vector");
+}
+
+/// @function scr_get_sd_pmc_idle_base_sprite(_spr_or_name)
+/// @description Returns the canonical B-027 SD idle base sprite for a PMC starter lineage sprite.
+function scr_get_sd_pmc_idle_base_sprite(_spr_or_name) {
+    var _n = "";
+    if (is_string(_spr_or_name)) {
+        _n = string_lower(_spr_or_name);
+    } else if (is_numeric(_spr_or_name) && _spr_or_name != -1 && sprite_exists(_spr_or_name)) {
+        _n = string_lower(sprite_get_name(_spr_or_name));
+    }
+    if (string_copy(_n, 1, 25) == "spr_ms_pmc_colossus_forge") return spr_ms_pmc_colossus_forge;
+    if (string_copy(_n, 1, 25) == "spr_ms_pmc_stratos_vector") return spr_ms_pmc_stratos_vector;
+    return spr_ms_pmc_aegis_visor;
+}
+
+/// @function scr_is_b028_unupgraded_pmc_state(_state, _is_back)
+/// @description Returns true for PMC B-028 poses still on tall 5-head strips (hold SD idle + engine FX until B-028 lands).
+function scr_is_b028_unupgraded_pmc_state(_state, _is_back = false) {
+    if (_is_back) return true;
+    var _st = string_lower(string(_state));
+    return (_st == "hit_kinetic" || _st == "hit" || _st == "damaged" || _st == "crippled"
+         || _st == "entry_charge" || _st == "entry_flight"
+         || _st == "attack_ace" || _st == "_attack_ace" || _st == "fire_signature"
+         || _st == "boost" || _st == "sprint" || _st == "walk"
+         || _st == "destroyed" || _st == "defeat");
+}
+
 /// @function scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix)
 function scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix) {
     var _mt = is_struct(_suit_id) ? string_lower(string(variable_struct_get(_suit_id, "mech_type") ?? _suit_id_str)) : string_lower(_suit_id_str);
@@ -1413,14 +1474,16 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         }
     }
 
+    var _has_explicit_sd = (_spr != -1 && sprite_exists(_spr) && scr_is_sd_variant_sprite(_spr));
+
     // Modular Custom Mechs routing if designated without a static sprite asset
     if (_is_modular_socket_only) {
         scr_draw_custom_mobile_suit(_suit_id, _x, _y, _scale, _facing, _state, _subimg_override, _custom_blend, _perspective);
         return;
     }
 
-    // 2. Authoritative Central Database Sprite Resolution (Primary & Exact)
-    var _db_spr = scr_ms_db_get_unit_sprite(_suit_id, _state, _perspective);
+    // 2. Authoritative Central Database Sprite Resolution (Never overwrite explicit SD variants!)
+    var _db_spr = _has_explicit_sd ? -1 : scr_ms_db_get_unit_sprite(_suit_id, _state, _perspective);
     var _from_db = false;
     if (_db_spr != -1 && sprite_exists(_db_spr)) {
         _spr = _db_spr;
@@ -1549,24 +1612,32 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
         return;
     }
 
+    var _is_sd_pmc_hold = (_spr != -1 && sprite_exists(_spr) && scr_is_sd_pmc_lineage_sprite(_spr) && scr_is_b028_unupgraded_pmc_state(_state, _is_back));
+    if (_is_sd_pmc_hold) {
+        _spr = scr_get_sd_pmc_idle_base_sprite(_spr);
+        _from_db = false;
+    }
+
     // 4. Perspective Resolution (Back View - Only needed for non-DB fallback)
     var _spr_name = sprite_get_name(_spr);
     if (!_from_db && _is_back) {
-        var _back_name = "";
-        if (string_pos("_idle", _spr_name) > 0) {
-            _back_name = string_replace(_spr_name, "_idle", "_back_idle");
-        } else {
-            _back_name = _spr_name + "_back_idle";
-        }
-        var _b_cand = asset_get_index(_back_name);
-        if (_b_cand != -1 && sprite_exists(_b_cand)) {
-            _spr = _b_cand;
-            _spr_name = _back_name;
+        if (!_has_explicit_sd && !_is_sd_pmc_hold) {
+            var _back_name = "";
+            if (string_pos("_idle", _spr_name) > 0) {
+                _back_name = string_replace(_spr_name, "_idle", "_back_idle");
+            } else {
+                _back_name = _spr_name + "_back_idle";
+            }
+            var _b_cand = asset_get_index(_back_name);
+            if (_b_cand != -1 && sprite_exists(_b_cand)) {
+                _spr = _b_cand;
+                _spr_name = _back_name;
+            }
         }
     }
 
     // 5. Action State Resolution (ALWAYS run so DB units resolve _fire / _hit_kinetic / _attack_melee strips!)
-    if (_state != "idle") {
+    if (_state != "idle" && !_is_sd_pmc_hold) {
         _action_spr = -1;
         var _base_name_src = _spr_name;
         if (_from_db) {
@@ -1603,7 +1674,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                         break;
                     }
                 }
-                if (_action_spr == -1) {
+                if (_action_spr == -1 && !_has_explicit_sd) {
                     var _pmc_ace_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
                     if (_pmc_ace_base != "") {
                         for (var _api = 0; _api < array_length(_ace_direct); _api++) {
@@ -1615,7 +1686,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                         }
                     }
                 }
-                if (_action_spr == -1) {
+                if (_action_spr == -1 && !_has_explicit_sd) {
                     var _ace_chain = ["_attack_melee", "_attack_saber", "_attack_blade", "_fire", "_fire_beam", "_fire_rifle"];
                     for (var _aci = 0; _aci < array_length(_ace_chain); _aci++) {
                         var _ac_cand = asset_get_index(_prefix + _ace_chain[_aci]);
@@ -1630,7 +1701,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             else if (string_pos("fire", _state) > 0) {
                 if (_state == "fire_signature") {
                     var _fsig = asset_get_index(_prefix + "_fire_signature");
-                    if (_fsig == -1 || !sprite_exists(_fsig)) {
+                    if ((_fsig == -1 || !sprite_exists(_fsig)) && !_has_explicit_sd) {
                         var _pmc_fsig_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
                         if (_pmc_fsig_base != "") _fsig = asset_get_index(_pmc_fsig_base + "_fire_signature");
                     }
@@ -1690,7 +1761,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                         break;
                     }
                 }
-                if (_action_spr == -1) {
+                if (_action_spr == -1 && !_has_explicit_sd) {
                     var _pmc_ge_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
                     if (_pmc_ge_base != "") {
                         var _pmc_ge_cand = asset_get_index(_pmc_ge_base + (_is_guard_s ? "_guard" : "_evade"));
@@ -1710,7 +1781,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
                         break;
                     }
                 }
-                if (_action_spr == -1) {
+                if (_action_spr == -1 && !_has_explicit_sd) {
                     var _pmc_en_base = scr_ms_resolve_pmc_sprite_base(_suit_id, _suit_id_str, _prefix);
                     if (_pmc_en_base != "") {
                         for (var _pei = 0; _pei < array_length(_ent_sufs); _pei++) {
@@ -1836,12 +1907,17 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
     }
     var _lower_wpn = string_lower(_wpn_name_str);
 
-    if (_state == "damaged" || _state == "hit") {
+    if (_state == "damaged" || _state == "hit" || (_state == "hit_kinetic" && _action_spr == -1)) {
         _draw_x -= (6 * _facing) * _scale;
         _draw_x += random_range(-3, 3) * _scale;
         _draw_y += random_range(-2, 2) * _scale;
         _draw_angle = -5 * _facing;
         _tint = merge_color(_tint, c_red, 0.45);
+    } else if (_action_spr == -1 && (_state == "guard" || _state == "block")) {
+        _draw_x -= (3 * _facing) * _scale;
+        _draw_angle = 4 * _facing;
+    } else if (_action_spr == -1 && (_state == "evade" || _state == "dodge" || _state == "entry_flight" || _state == "entry_charge")) {
+        _draw_angle = -8 * _facing;
     } else if (_state == "destroyed" || _state == "defeat") {
         if (_action_spr == -1) {
             // Procedural charred collapse posture for suits without dedicated destroyed frame
@@ -2041,7 +2117,7 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             draw_set_alpha(_flame_pulse * 0.65 * _u_alpha);
             draw_circle(_draw_x, _top_y + (75 * _scale), 4 * _scale, false);
             draw_set_alpha(1.0);
-        } else if (_state == "damaged" || _state == "hit") {
+        } else if (_state == "damaged" || _state == "hit" || (_state == "hit_kinetic" && _action_spr == -1)) {
             // Shorting electrical blue sparks
             if ((current_time mod 200) < 100) {
                 draw_set_color(make_color_rgb(120, 220, 255));

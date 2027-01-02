@@ -4790,6 +4790,10 @@ get_unit_sprite = function(_u, _act_override = undefined) {
 
     var _resolve_action_spr = function(_base_spr, _act_name, _type_hint = "") {
         if (!is_numeric(_base_spr) || _base_spr == noone || !sprite_exists(_base_spr) || _act_name == "idle") return _base_spr;
+        var _is_sd_var_base = scr_is_sd_variant_sprite(_base_spr);
+        if (scr_is_sd_pmc_lineage_sprite(_base_spr) && scr_is_b028_unupgraded_pmc_state(_act_name, false)) {
+            return scr_get_sd_pmc_idle_base_sprite(_base_spr);
+        }
         var _base_n = sprite_get_name(_base_spr);
         var _base_sufs = [
             "_back_idle", "_idle_damaged", "_idle_critical", "_crippled_idle", "_idle", "_anchor",
@@ -4852,6 +4856,7 @@ get_unit_sprite = function(_u, _act_override = undefined) {
                 var _d_idx = asset_get_index(_base_n + _direct_sufs[_di]);
                 if (_d_idx != -1 && sprite_exists(_d_idx)) return _d_idx;
             }
+            if (_is_sd_var_base) return _base_spr;
             var _pmc_b = scr_ms_resolve_pmc_sprite_base(undefined, _type_hint, _base_n);
             if (_pmc_b != "") {
                 for (var _pi = 0; _pi < array_length(_act_cands); _pi++) {
@@ -4890,6 +4895,8 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         } else {
             var _dest_persp = _is_back ? "back" : "front";
             if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && sprite_exists(_u.sprite_asset)) {
+                if (scr_is_sd_variant_sprite(_u.sprite_asset)) return _u.sprite_asset;
+                if (scr_is_sd_pmc_lineage_sprite(_u.sprite_asset)) return scr_get_sd_pmc_idle_base_sprite(_u.sprite_asset);
                 var _sa_dest = _resolve_action_spr(_u.sprite_asset, "destroyed");
                 if (sprite_exists(_sa_dest)) {
                     var _sa_n = sprite_get_name(_sa_dest);
@@ -4959,8 +4966,19 @@ get_unit_sprite = function(_u, _act_override = undefined) {
         _act = "hit_kinetic";
     }
 
-    // 1. Direct sprite asset override if defined on unit (preserves Era 0 spr_veh_* AND bespoke PMC sprites!)
+    // 1. Direct sprite asset override if defined on unit (preserves Era 0 spr_veh_* AND bespoke PMC/SD sprites!)
     if (variable_struct_exists(_u, "sprite_asset") && is_numeric(_u.sprite_asset) && _u.sprite_asset != noone && sprite_exists(_u.sprite_asset)) {
+        if (scr_is_sd_variant_sprite(_u.sprite_asset)) {
+            if (_act != "idle") return _resolve_action_spr(_u.sprite_asset, _act, _type_l);
+            return _u.sprite_asset;
+        }
+        if (scr_is_sd_pmc_lineage_sprite(_u.sprite_asset)) {
+            if (_is_back || scr_is_b028_unupgraded_pmc_state(_act, _is_back)) {
+                return scr_get_sd_pmc_idle_base_sprite(_u.sprite_asset);
+            }
+            if (_act != "idle") return _resolve_action_spr(_u.sprite_asset, _act, _type_l);
+            return scr_get_sd_pmc_idle_base_sprite(_u.sprite_asset);
+        }
         if (_is_back) {
             var _spr_name = sprite_get_name(_u.sprite_asset);
             var _back_spr_name = string_replace(_spr_name, "_idle", "_back_idle");

@@ -2302,12 +2302,21 @@ trial_faction_theater = {
 
 resolve_trial_mech_sprite = function(_base_spr, _candidates) {
     if (!sprite_exists(_base_spr)) return _base_spr;
+    var _is_sd_pmc = scr_is_sd_pmc_lineage_sprite(_base_spr);
+    if (_is_sd_pmc) {
+        _base_spr = scr_get_sd_pmc_idle_base_sprite(_base_spr);
+    }
     var _bn = sprite_get_name(_base_spr);
     if (string_copy(_bn, max(1, string_length(_bn) - 4), 5) == "_idle") {
         _bn = string_copy(_bn, 1, string_length(_bn) - 5);
     }
     for (var i = 0; i < array_length(_candidates); i++) {
-        var _idx = asset_get_index(_bn + _candidates[i]);
+        var _cand_suf = _candidates[i];
+        // A-218: Hold B-027 SD PMC base idle for un-upgraded B-028 poses (_boost, _walk, _hit_kinetic, _hit)
+        if (_is_sd_pmc && (_cand_suf == "_boost" || _cand_suf == "_walk" || _cand_suf == "_hit_kinetic" || _cand_suf == "_hit")) {
+            continue;
+        }
+        var _idx = asset_get_index(_bn + _cand_suf);
         if (_idx != -1 && sprite_exists(_idx)) return _idx;
     }
     return _base_spr;
@@ -2833,7 +2842,7 @@ start_military_trial_showcase = function(_fac_id, _sm) {
     trial_showcase.thermal_cycle_temp = 25;
     trial_showcase.verdict_timer = 0;
     scr_audio_play_sfx(snd_mech_servo, 0.9, 0.05);
-    scr_audio_play_location_bgm("audience_" + _fac_id);
+    scr_audio_play_location_bgm("trial");
     return true;
 };
 
