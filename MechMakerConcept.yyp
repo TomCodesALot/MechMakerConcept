@@ -2895,6 +2895,12 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_ghost",
+        "path": "sprites/spr_ms_stratos_ghost/spr_ms_stratos_ghost.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_mk2_interceptor",
         "path": "sprites/spr_ms_stratos_mk2_interceptor/spr_ms_stratos_mk2_interceptor.yy"
       }
@@ -2919,8 +2925,26 @@
     },
     {
       "id": {
+        "name": "spr_ms_stratos_recon",
+        "path": "sprites/spr_ms_stratos_recon/spr_ms_stratos_recon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_sniper",
+        "path": "sprites/spr_ms_stratos_sniper/spr_ms_stratos_sniper.yy"
+      }
+    },
+    {
+      "id": {
         "name": "spr_ms_stratos_striker",
         "path": "sprites/spr_ms_stratos_striker/spr_ms_stratos_striker.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_ms_stratos_volt",
+        "path": "sprites/spr_ms_stratos_volt/spr_ms_stratos_volt.yy"
       }
     },
     {
