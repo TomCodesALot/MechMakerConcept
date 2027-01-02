@@ -292,7 +292,10 @@ function scr_audio_play_location_bgm(_context) {
 /// @function scr_audio_play_mech_stride(_unit_type)
 /// @description Dispatches authentic mechanical walking/propulsion Foley with hydraulic whine and pitch variation.
 function scr_audio_play_mech_stride(_unit_type) {
-    var _type = string_upper(string(_unit_type));
+    var _raw_type = is_struct(_unit_type)
+        ? (variable_struct_get(_unit_type, "unit_type") ?? (variable_struct_get(_unit_type, "unit_label") ?? "MECH"))
+        : (_unit_type ?? "MECH");
+    var _type = string_upper(string(_raw_type));
     if (string_pos("IRONCLAD", _type) > 0 || string_pos("COMMANDER", _type) > 0 || string_pos("GRUNT", _type) > 0 || string_pos("COLOSSUS", _type) > 0 || string_pos("TITAN", _type) > 0 || string_pos("CENTURION", _type) > 0 || string_pos("SIEGEBREAKER", _type) > 0 || string_pos("AEGIS", _type) > 0) {
         // Heavy bipedal frame: deep footfall impact + hydraulic joint whine
         scr_audio_play_sfx(snd_mech_step, 0.85, 0.10);
@@ -316,7 +319,10 @@ function scr_audio_play_mech_stride(_unit_type) {
 /// @function scr_audio_play_skirmish_combat(_attacker_unit, _defender_unit, _target_destroyed)
 /// @description Dispatches mobile suit ballistic or energy weapons and impact detonations during hex skirmishes.
 function scr_audio_play_skirmish_combat(_attacker_unit, _defender_unit, _target_destroyed = false) {
-    var _atk_type = string_upper(string(_attacker_unit.unit_type));
+    var _raw_atk_type = is_struct(_attacker_unit)
+        ? (variable_struct_get(_attacker_unit, "unit_type") ?? (variable_struct_get(_attacker_unit, "unit_label") ?? "MECH"))
+        : "MECH";
+    var _atk_type = string_upper(string(_raw_atk_type));
     
     // Weapon fire Foley
     if (string_pos("AEROSTRIKER", _atk_type) > 0 || string_pos("AERO", _atk_type) > 0) {

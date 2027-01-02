@@ -1579,8 +1579,14 @@ function scr_draw_animated_mobile_suit(_suit_id, _x, _y, _scale = 1.0, _facing =
             _spr = spr_ms_gorgon_idle;
         } else if (string_pos("hyena", _lower_id) > 0 || string_pos("scrapper", _lower_id) > 0 || string_pos("cruz", _lower_id) > 0) {
             _spr = spr_ms_hyena_idle;
-        } else if (string_pos("kage", _lower_id) > 0 || string_pos("shinobi", _lower_id) > 0 || string_pos("phantom", _lower_id) > 0 || string_pos("null07", _lower_id) > 0) {
+        } else if (string_pos("kage", _lower_id) > 0 || string_pos("shinobi", _lower_id) > 0 || string_pos("phantom", _lower_id) > 0 || string_pos("null07", _lower_id) > 0 || string_pos("specter", _lower_id) > 0 || string_pos("infiltrator", _lower_id) > 0 || string_pos("shadow", _lower_id) > 0 || string_pos("raven", _lower_id) > 0) {
             _spr = spr_ms_kage_idle;
+        } else if (string_pos("mirage", _lower_id) > 0 || string_pos("solarion", _lower_id) > 0) {
+            _spr = spr_ms_zephyr_idle;
+        } else if (string_pos("hellion", _lower_id) > 0 || string_pos("leviathan", _lower_id) > 0) {
+            _spr = spr_ms_iron_reaver_idle;
+        } else if (string_pos("colossus", _lower_id) > 0) {
+            _spr = spr_ms_pmc_colossus_forge;
         } else if (string_pos("ronin", _lower_id) > 0 || string_pos("oni", _lower_id) > 0 || string_pos("fudo", _lower_id) > 0 || string_pos("bushido", _lower_id) > 0) {
             _spr = spr_ms_ronin_idle;
         } else if (string_pos("tessen", _lower_id) > 0 || string_pos("shuriken", _lower_id) > 0 || string_pos("raiden", _lower_id) > 0) {

@@ -503,6 +503,7 @@ for (var th = 0; th < 3; th++) {
 
     if (_th_hov && _click) {
         territory_sphere_tab = th;
+        if (th != 0) earth_view_mode = "GLOBAL";
         scr_audio_play_ui("tab");
         if (th == 0) selected_territory_id = "earth_granite_redoubt";
         else if (th == 1) selected_territory_id = "space_kepler_haven";
@@ -1309,7 +1310,8 @@ if (_mars_locked) {
                     _sel_unit.current_mp = max(0, _sel_unit.current_mp - _move_cost);
                     if (_sel_unit.current_mp <= 0) _sel_unit.status = "MOVED";
                     reachable_hexes = scr_hex_get_reachable(_sel_unit, stronghold_hex_units, stronghold_terrain_grid);
-                    scr_audio_play_mech_stride(_sel_unit.unit_type);
+                    var _stride_t = variable_struct_get(_sel_unit, "unit_type") ?? (variable_struct_get(_sel_unit, "unit_label") ?? "MECH");
+                    scr_audio_play_mech_stride(_stride_t);
                     
                     // Update Prometheus Flux Fog of War dynamically on movement!
                     var _spotted = scr_hex_update_fog_of_war(stronghold_fog_grid, stronghold_hex_units, stronghold_terrain_grid);
@@ -1897,15 +1899,17 @@ if (_mars_locked) {
         var _sh_sort_hov = (_mx >= _hud_x && _mx <= _hud_x + _hud_w && _my >= _sort_y && _my <= _sort_y + _sort_h);
         if (_sh_sort_hov && _click && room_exists(rm_combat)) {
             if (instance_exists(obj_GameManager)) {
+                var _sh_t_cur = scr_territory_get_by_id(active_stronghold_id);
+                var _sh_cf = (!is_undefined(_sh_t_cur)) ? _sh_t_cur.controlling_faction : "faction_b";
                 obj_GameManager.active_combat_context = {
                     sector_id: active_stronghold_id,
                     sector_name: _sh_layout.stronghold_name,
                     region: _sh_layout.region,
                     subregion: "Stronghold Hex Theater",
-                    controlling_faction: "faction_b",
-                    defense_rating: 85,
+                    controlling_faction: _sh_cf,
+                    defense_rating: (!is_undefined(_sh_t_cur)) ? _sh_t_cur.defense_rating : 85,
                     garrison_unit: "OPFOR Defense Garrison",
-                    is_invasion: true,
+                    is_invasion: (_sh_cf != "pmc"),
                     origin_base_id: active_stronghold_id
                 };
             }
@@ -2178,20 +2182,27 @@ if (_mars_locked) {
                     }
                 } else {
                     if (selected_territory_id == _t.id && variable_struct_exists(_t, "is_major_stronghold") && _t.is_major_stronghold) {
-                        if (active_stronghold_id != _t.id) {
-                            stronghold_terrain_grid = undefined;
-                            stronghold_hex_units = [];
-                            stronghold_fog_grid = undefined;
-                            stronghold_victory_acknowledged = false;
-                            stronghold_victory_claimed = false;
-                            stronghold_victory_modal_open = false;
+                        if (_t.controlling_faction == "pmc" && _t.region == "EARTH") {
+                            if (active_stronghold_id != _t.id) {
+                                stronghold_terrain_grid = undefined;
+                                stronghold_hex_units = [];
+                                stronghold_fog_grid = undefined;
+                                stronghold_victory_acknowledged = false;
+                                stronghold_victory_claimed = false;
+                                stronghold_victory_modal_open = false;
+                            }
+                            earth_view_mode = "STRONGHOLD";
+                            active_stronghold_id = _t.id;
+                            var _target_sh = scr_stronghold_get_layout(_t.id);
+                            selected_subnode_id = (array_length(_target_sh.subnodes) > 0) ? _target_sh.subnodes[0].id : "";
+                            scr_audio_play_ui("confirm");
+                            scr_audio_play_location_bgm("combat");
+                        } else if (_t.controlling_faction != "pmc") {
+                            show_toast("HOSTILE SECTOR: Launch an Invasion or Sortie to enter!", c_orange);
+                            scr_audio_play_ui("cancel");
+                        } else {
+                            scr_audio_play_ui("click");
                         }
-                        earth_view_mode = "STRONGHOLD";
-                        active_stronghold_id = _t.id;
-                        var _target_sh = scr_stronghold_get_layout(_t.id);
-                        selected_subnode_id = (array_length(_target_sh.subnodes) > 0) ? _target_sh.subnodes[0].id : "";
-                        scr_audio_play_ui("confirm");
-                        scr_audio_play_location_bgm("combat");
                     } else {
                         selected_territory_id = _t.id;
                         scr_audio_play_ui("click");
@@ -2626,14 +2637,20 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         var _act_y = _dos_y + _dos_h - 78;
         var _sort_sec_y = _dos_y + _dos_h - 40;
 
-        // Fortify Subnode
+        // Fortify Subnode (PMC-held subnodes only)
+        var _can_fort_sn = (_cur_sn.controlling_faction == "pmc");
         var _fort_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _act_y && _my <= _act_y + 32);
         if (_fort_hov && _click) {
-            _cur_sn.defense_rating = min(100, _cur_sn.defense_rating + 10);
-            show_toast(">> SUBNODE FORTIFIED (+10 DEF) >>", make_color_rgb(80, 240, 140));
-            scr_audio_play_ui("confirm");
+            if (_can_fort_sn) {
+                _cur_sn.defense_rating = min(100, _cur_sn.defense_rating + 10);
+                show_toast(">> SUBNODE FORTIFIED (+10 DEF) >>", make_color_rgb(80, 240, 140));
+                scr_audio_play_ui("confirm");
+            } else {
+                show_toast("HOSTILE SUBNODE: Capture sector before fortifying!", c_orange);
+                scr_audio_play_ui("cancel");
+            }
         }
-        scr_draw_snes_button(_dos_x + 16, _act_y, _act_w, 32, "FORTIFY PERIMETER (+10 DEF)", _fort_hov, false, make_color_rgb(80, 240, 140));
+        scr_draw_snes_button(_dos_x + 16, _act_y, _act_w, 32, _can_fort_sn ? "FORTIFY PERIMETER (+10 DEF)" : "HOSTILE SUBNODE (SORTIE TO CAPTURE)", _fort_hov, false, _can_fort_sn ? make_color_rgb(80, 240, 140) : make_color_rgb(130, 95, 95));
 
         // Sortie Combat Squad Here
         var _sort_sec_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sort_sec_y && _my <= _sort_sec_y + 34);
@@ -3062,16 +3079,17 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
         scr_draw_snes_button(_dos_x + 16, _ops_tog_y, _act_w, 24, _wm_ops_lbl, _wm_tog_hov, warmap_ops_open, make_color_rgb(110, 195, 240));
 
         if (warmap_ops_open) {
+            var _can_enter_sh = (_has_stronghold && _cur_t.controlling_faction == "pmc" && _cur_t.region == "EARTH");
             var _act_y    = _ops_tog_y - 38;
             var _sh_btn_y = _ops_tog_y - 74;
-            var _ops_top_y = _has_stronghold ? (_sh_btn_y - 42) : (_sh_btn_y - 8);
+            var _ops_top_y = _can_enter_sh ? (_sh_btn_y - 42) : (_sh_btn_y - 8);
             // Opaque dark drawer backdrop so expanded buttons never visually clash with sector lore
             draw_set_color(make_color_rgb(10, 16, 26));
             draw_rectangle(_dos_x + 10, _ops_top_y, _dos_x + _dos_w - 10, _ops_tog_y - 2, false);
             draw_set_color(make_color_rgb(65, 130, 185));
             draw_rectangle(_dos_x + 10, _ops_top_y, _dos_x + _dos_w - 10, _ops_tog_y - 2, true);
 
-            if (_has_stronghold) {
+            if (_can_enter_sh) {
                 var _sh_btn_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _sh_btn_y && _my <= _sh_btn_y + 30);
                 if (_sh_btn_hov && _click) {
                     if (active_stronghold_id != _cur_t.id) {
@@ -3094,7 +3112,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
 
             if (_cur_t.controlling_faction == "pmc") {
                 // Dispatch Squadron Order Button
-                var _disp_y = _has_stronghold ? (_sh_btn_y - 34) : _sh_btn_y;
+                var _disp_y = _can_enter_sh ? (_sh_btn_y - 34) : _sh_btn_y;
                 var _disp_hov = (_mx >= _dos_x + 16 && _mx <= _dos_x + 16 + _act_w && _my >= _disp_y && _my <= _disp_y + 30);
                 if (_disp_hov && _click) {
                     order_dispatch_mode = !order_dispatch_mode;
@@ -3120,7 +3138,7 @@ if (_region_str == "EARTH" && earth_view_mode == "STRONGHOLD") {
                 scr_draw_snes_button(_ext_x, _act_y, _half_w, 32, (_cur_ext >= 3) ? "OUTPOST [MAX LVL 3]" : ("OUTPOST L" + string(_cur_ext + 1) + " (+25% ORE)"), _ext_hov, false, make_color_rgb(255, 200, 70));
             } else {
                 // Strategic Pre-Sortie Operations: Orbital Recon (8K) & Supply Sabotage (12K)
-                var _ops_y = _has_stronghold ? (_sh_btn_y - 34) : _sh_btn_y;
+                var _ops_y = _sh_btn_y;
                 var _ops_hw = floor((_act_w - 8) * 0.5);
                 var _has_rec = variable_struct_exists(_cur_t, "recon_active") && _cur_t.recon_active;
                 var _has_sab = variable_struct_exists(_cur_t, "sabotaged_active") && _cur_t.sabotaged_active;
@@ -11476,32 +11494,49 @@ else if (active_tab == 4) {
                     var _btn_y1 = _cdy + 94;
                     var _trade_btn_h = 24;
                     var _btn_w = (_cd_w - 38) / 3;
+                    var _rem_avail = max(0, 100000 - _cp.player_shares);
 
-                    var _b1_cost = floor(5000 * _cp.share_price_cr);
+                    var _b1_sh = (_rem_avail > 0) ? min(5000, _rem_avail) : 5000;
+                    var _b1_pct = round(_b1_sh / 100.0) / 10.0;
+                    var _b1_cost = floor(_b1_sh * _cp.share_price_cr);
                     var _b1_hov = (_mx >= _cdx + 14 && _mx <= _cdx + 14 + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _trade_btn_h);
-                    if (_b1_hov && _click) _gm.buy_rival_shares(_cid, 5000);
+                    if (_b1_hov && _click) {
+                        _gm.buy_rival_shares(_cid, _b1_sh);
+                        _click = false;
+                        _raw_click = false;
+                    }
                     draw_set_color(_b1_hov ? make_color_rgb(20, 65, 40) : make_color_rgb(12, 38, 24));
                     draw_rectangle(_cdx + 14, _btn_y1, _cdx + 14 + _btn_w, _btn_y1 + _trade_btn_h, false);
                     draw_set_color(make_color_rgb(60, 220, 120));
                     draw_rectangle(_cdx + 14, _btn_y1, _cdx + 14 + _btn_w, _btn_y1 + _trade_btn_h, true);
                     draw_set_color(c_white);
-                    draw_text_transformed(_cdx + 20, _btn_y1 + 5, "[BUY 5%] " + string(_b1_cost) + " Cr", 0.72, 0.72, 0);
+                    draw_text_transformed(_cdx + 20, _btn_y1 + 5, "[BUY " + string(_b1_pct) + "%] " + string(_b1_cost) + " Cr", 0.72, 0.72, 0);
 
                     var _b2_x = _cdx + 14 + _btn_w + 5;
-                    var _b2_cost = floor(25000 * _cp.share_price_cr);
+                    var _b2_sh = (_rem_avail > 0) ? min(25000, _rem_avail) : 25000;
+                    var _b2_pct = round(_b2_sh / 100.0) / 10.0;
+                    var _b2_cost = floor(_b2_sh * _cp.share_price_cr);
                     var _b2_hov = (_mx >= _b2_x && _mx <= _b2_x + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _trade_btn_h);
-                    if (_b2_hov && _click) _gm.buy_rival_shares(_cid, 25000);
+                    if (_b2_hov && _click) {
+                        _gm.buy_rival_shares(_cid, _b2_sh);
+                        _click = false;
+                        _raw_click = false;
+                    }
                     draw_set_color(_b2_hov ? make_color_rgb(20, 55, 80) : make_color_rgb(14, 32, 50));
                     draw_rectangle(_b2_x, _btn_y1, _b2_x + _btn_w, _btn_y1 + _trade_btn_h, false);
                     draw_set_color(make_color_rgb(80, 200, 255));
                     draw_rectangle(_b2_x, _btn_y1, _b2_x + _btn_w, _btn_y1 + _trade_btn_h, true);
                     draw_set_color(c_white);
-                    draw_text_transformed(_b2_x + 8, _btn_y1 + 5, "[BUY 25%] " + string(_b2_cost) + " Cr", 0.72, 0.72, 0);
+                    draw_text_transformed(_b2_x + 8, _btn_y1 + 5, "[BUY " + string(_b2_pct) + "%] " + string(_b2_cost) + " Cr", 0.72, 0.72, 0);
 
                     var _b3_x = _b2_x + _btn_w + 5;
                     var _can_sell = (_cp.player_shares >= 5000);
                     var _b3_hov = (_mx >= _b3_x && _mx <= _b3_x + _btn_w && _my >= _btn_y1 && _my <= _btn_y1 + _trade_btn_h && _can_sell);
-                    if (_b3_hov && _click) _gm.sell_rival_shares(_cid, 5000);
+                    if (_b3_hov && _click) {
+                        _gm.sell_rival_shares(_cid, 5000);
+                        _click = false;
+                        _raw_click = false;
+                    }
                     draw_set_color(_b3_hov ? make_color_rgb(60, 25, 25) : (_can_sell ? make_color_rgb(35, 16, 16) : make_color_rgb(18, 14, 14)));
                     draw_rectangle(_b3_x, _btn_y1, _b3_x + _btn_w, _btn_y1 + _trade_btn_h, false);
                     draw_set_color(_can_sell ? make_color_rgb(255, 100, 80) : make_color_rgb(70, 50, 50));
@@ -11517,7 +11552,11 @@ else if (active_tab == 4) {
                     var _tender_val = floor(_rem_sh * _cp.share_price_cr * 1.15);
                     var _can_takeover = (_cp.player_equity_pct >= 51.0 || _gm.funds >= _tender_val);
                     var _to_hov = (_mx >= _cdx + 14 && _mx <= _cdx + 14 + _half_act_w && _my >= _btn_y2 && _my <= _btn_y2 + 24 && _can_takeover);
-                    if (_to_hov && _click) _gm.execute_hostile_takeover(_cid);
+                    if (_to_hov && _click) {
+                        _gm.execute_hostile_takeover(_cid);
+                        _click = false;
+                        _raw_click = false;
+                    }
 
                     draw_set_color(_to_hov ? make_color_rgb(85, 65, 15) : (_can_takeover ? make_color_rgb(45, 35, 10) : make_color_rgb(20, 18, 14)));
                     draw_rectangle(_cdx + 14, _btn_y2, _cdx + 14 + _half_act_w, _btn_y2 + 24, false);
@@ -11528,7 +11567,11 @@ else if (active_tab == 4) {
 
                     var _sab_x = _cdx + 14 + _half_act_w + 5;
                     var _sb_hov = (_mx >= _sab_x && _mx <= _sab_x + _half_act_w && _my >= _btn_y2 && _my <= _btn_y2 + 24);
-                    if (_sb_hov && _click) _gm.launch_corporate_sabotage(_cid);
+                    if (_sb_hov && _click) {
+                        _gm.launch_corporate_sabotage(_cid);
+                        _click = false;
+                        _raw_click = false;
+                    }
 
                     draw_set_color(_sb_hov ? make_color_rgb(70, 35, 15) : make_color_rgb(38, 20, 10));
                     draw_rectangle(_sab_x, _btn_y2, _sab_x + _half_act_w, _btn_y2 + 24, false);
@@ -11543,6 +11586,8 @@ else if (active_tab == 4) {
                     if (_ih_hov && _click && variable_instance_exists(_gm, "launch_player_espionage")) {
                         _gm.launch_player_espionage(_cid, "AUTO");
                         scr_audio_play_ui("confirm");
+                        _click = false;
+                        _raw_click = false;
                     }
                     scr_draw_snes_button(_cdx + 14, _btn_y3_ops, _btn_w, 24, "[INTEL HEIST -35k]", _ih_hov, false, make_color_rgb(100, 225, 255));
 
@@ -11550,6 +11595,8 @@ else if (active_tab == 4) {
                     if (_cr_hov_b && _click && variable_instance_exists(_gm, "execute_counter_espionage_raid")) {
                         _gm.execute_counter_espionage_raid(_cid);
                         scr_audio_play_ui("confirm");
+                        _click = false;
+                        _raw_click = false;
                     }
                     scr_draw_snes_button(_b2_x, _btn_y3_ops, _btn_w, 24, "[COUNTER-RAID -35k]", _cr_hov_b, false, make_color_rgb(255, 195, 70));
 
@@ -11563,6 +11610,8 @@ else if (active_tab == 4) {
                             show_toast("HQ STRIKE LOCKED: Clear corp nodes to 0 or drop HQ DEF <= 40!", c_orange);
                             scr_audio_play_ui("cancel");
                         }
+                        _click = false;
+                        _raw_click = false;
                     }
                     var _hqs_lbl = _hq_ready ? "[HQ STRIKE]" : "[HQ LOCKED:0ND/40D]";
                     scr_draw_snes_button(_b3_x, _btn_y3_ops, _btn_w, 24, _hqs_lbl, _hqs_hov, false, _hq_ready ? make_color_rgb(255, 85, 85) : make_color_rgb(95, 80, 85));
@@ -11582,6 +11631,8 @@ else if (active_tab == 4) {
                             scr_vn_start_episode("ep_trade_rival_valkyrie_deal");
                             scr_audio_play_ui("confirm");
                         }
+                        _click = false;
+                        _raw_click = false;
                     }
                     scr_draw_snes_button(_cdx + 14, _btn_y3, _ic_w, 22, ">> INTERCEPT RIVAL MEGA-CONTRACT // ESPIONAGE <<", _ic_hov, false, make_color_rgb(100, 225, 255));
 
@@ -11600,10 +11651,11 @@ else if (active_tab == 4) {
                         }
                     }
                     if (_footer_s == "") {
-                        _footer_s = (_cp.player_equity_pct >= 51.0) ? "Majority Stake: 10% royalty/turn + -15 pt trial veto active!" :
+                        _footer_s = (_cp.player_equity_pct >= 55.0) ? "Majority Control (55%+): Aligned requests active, 51%+ veto held!" :
+                                    ((_cp.player_equity_pct >= 51.0) ? "Majority Stake: 10% royalty/turn + -15 pt trial veto active!" :
                                     ((_cp.player_equity_pct >= 25.0) ? "Board Seat: +8 Fly-Off insight & R&D unlocked!" :
                                     ((_cp.player_equity_pct >= 10.0) ? "Stakeholder: +3 Fly-Off insight & per-turn dividend!" :
-                                    "Reach 51%+ buyout, or drop Nodes=0 / HQ DEF<=40 for HQ Strike."));
+                                    "Reach 51%+ buyout, or drop Nodes=0 / HQ DEF<=40 for HQ Strike.")));
                     }
                     if (string_width(_footer_s) * 0.72 > _cd_w - 28) {
                         while (string_width(_footer_s + "...") * 0.72 > _cd_w - 28 && string_length(_footer_s) > 12) {

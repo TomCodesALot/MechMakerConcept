@@ -267,7 +267,7 @@ interrogate_corporate_secrets = function(_pilot_id) {
             // Grant 2,000 insider equity shares
             if (!_rc.is_acquired && !(variable_struct_get(_rc, "is_destroyed") ?? false)) {
                 _rc.player_shares = min(100000, _rc.player_shares + 2000);
-                _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+                _rc.player_equity_pct = round(_rc.player_shares / 100.0) / 10.0;
                 if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
             }
         }
@@ -317,6 +317,55 @@ evaluate_corporate_espionage_turn = function() {
         var _corp = _corps[ci];
         var _rc = variable_struct_exists(_gm.rival_corporations, _corp.id) ? variable_struct_get(_gm.rival_corporations, _corp.id) : undefined;
         if (is_undefined(_rc) || _rc.is_acquired || (variable_struct_get(_rc, "is_destroyed") ?? false)) continue;
+
+        // Majority Stake (55%+): Subsidiaries become PMC-aligned - cancel hostile bounties and send board requests instead of raids
+        if (_rc.player_equity_pct >= 55.0) {
+            for (var _ani = array_length(active_nemeses) - 1; _ani >= 0; _ani--) {
+                var _ane = active_nemeses[_ani];
+                if (is_struct(_ane) && (variable_struct_get(_ane, "sponsor_corp") ?? "") == _corp.id && (variable_struct_get(_ane, "cause") ?? "") == "CORPORATE_BOUNTY") {
+                    array_delete(active_nemeses, _ani, 1);
+                }
+            }
+            if (_gm.current_turn % 3 == ci % 3) {
+                var _req_title = _corp.name + " // BOARD SUBSIDIARY DIRECTIVE";
+                var _req_body = "Controlling equity (" + string(_rc.player_equity_pct) + "%) aligns " + _corp.name + " with Iron Ridge PMC. Board directors request priority joint-procurement authorization for shared orbital logistics.";
+                var _st_f = (_corp.contract_faction == "faction_a") ? 2 : 0;
+                var _st_c = (_corp.contract_faction == "faction_b") ? 2 : 0;
+                var _st_s = (_corp.contract_faction == "faction_c") ? 2 : 0;
+                if (is_undefined(_gm.active_event_popup)) {
+                    _gm.active_event_popup = {
+                        title: _req_title,
+                        sender: _corp.name + " Board of Directors",
+                        category: "CORPORATE ALIGNMENT",
+                        body: _req_body,
+                        choices: [
+                            {
+                                label: "APPROVE JOINT LOGISTICS COMPACT",
+                                consequence_desc: "+35,000 Cr Logistics Rebate, +2 Pilot Morale & Aligned Standing",
+                                credits_delta: 35000,
+                                morale_delta: 2,
+                                standing_terran: _st_f,
+                                standing_colony: _st_c,
+                                standing_syndicate: _st_s
+                            },
+                            {
+                                label: "CLAIM EXECUTIVE SHAREHOLDER DIVIDEND",
+                                consequence_desc: "+50,000 Cr Direct Payout to PMC Treasury",
+                                credits_delta: 50000
+                            }
+                        ]
+                    };
+                } else {
+                    _gm.funds += 15000;
+                }
+                array_push(_gm.last_turn_events, "* BOARD ALIGNMENT: " + _corp.name + " (" + string(_rc.player_equity_pct) + "% owned) submitted a friendly logistics request to PMC HQ.");
+                if (instance_exists(obj_HQTerminal)) {
+                    obj_HQTerminal.show_toast("CORPORATE REQUEST: " + _corp.name + " pledged aligned logistics support!", c_lime);
+                }
+                return true;
+            }
+            continue;
+        }
 
         // Calculate Corporate Threat / Encroachment Tension
         var _tension = 0;

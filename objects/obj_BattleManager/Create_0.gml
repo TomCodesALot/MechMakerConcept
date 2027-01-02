@@ -753,8 +753,19 @@ evaluate_nemesis_incursion = function() {
 
     if (!is_undefined(_nem_mgr) && array_length(_nem_mgr.active_nemeses) > 0) {
         var _list = _nem_mgr.active_nemeses;
-        var _pick_entry = _list[0];
-        _candidate = _nem_mgr.get_character(_pick_entry.pilot_id);
+        var _gm_inst = instance_exists(obj_GameManager) ? obj_GameManager : undefined;
+        for (var _ni = 0; _ni < array_length(_list); _ni++) {
+            var _pick_entry = _list[_ni];
+            var _sp_id = variable_struct_get(_pick_entry, "sponsor_corp") ?? "";
+            if (_sp_id != "" && !is_undefined(_gm_inst) && variable_struct_exists(_gm_inst.rival_corporations, _sp_id)) {
+                var _sp_rc = variable_struct_get(_gm_inst.rival_corporations, _sp_id);
+                if (is_struct(_sp_rc) && ((variable_struct_get(_sp_rc, "player_equity_pct") ?? 0) >= 55.0 || (_sp_rc.is_acquired ?? false))) {
+                    continue;
+                }
+            }
+            _candidate = _nem_mgr.get_character(_pick_entry.pilot_id);
+            if (!is_undefined(_candidate)) break;
+        }
     }
 
     if (is_undefined(_candidate)) {

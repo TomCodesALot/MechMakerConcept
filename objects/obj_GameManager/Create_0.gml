@@ -2789,25 +2789,39 @@ buy_rival_shares = function(_corp_id, _shares_count) {
         return false;
     }
     calculate_rival_share_price(_corp_id);
+    var _rem_avail = max(0, 100000 - _rc.player_shares);
+    if (_rem_avail <= 0) {
+        if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("MAX EQUITY REACHED: Finalizing full buyout...", c_yellow);
+        execute_hostile_takeover(_corp_id);
+        return true;
+    }
+    _shares_count = min(_shares_count, _rem_avail);
+    if (_shares_count <= 0) {
+        scr_audio_play_ui("cancel");
+        return false;
+    }
     var _cost = floor(_shares_count * _rc.share_price_cr);
     if (funds < _cost) {
         if (instance_exists(obj_HQTerminal)) obj_HQTerminal.show_toast("INSUFFICIENT FUNDS! (Requires " + string(_cost) + " Cr)", c_red);
         scr_audio_play_ui("cancel");
         return false;
     }
-    if (_rc.player_shares + _shares_count > 100000) {
-        _shares_count = 100000 - _rc.player_shares;
-        _cost = floor(_shares_count * _rc.share_price_cr);
-    }
-    if (_shares_count <= 0) {
-        scr_audio_play_ui("cancel");
-        return false;
-    }
 
     funds -= _cost;
     _rc.player_shares += _shares_count;
-    _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+    _rc.player_equity_pct = round(_rc.player_shares / 100.0) / 10.0;
     if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
+    if (_rc.player_equity_pct >= 55.0) {
+        _rc.hostility_pct = min(_rc.hostility_pct, 25);
+        if (instance_exists(obj_NemesisManager) && is_array(obj_NemesisManager.active_nemeses)) {
+            for (var _ani = array_length(obj_NemesisManager.active_nemeses) - 1; _ani >= 0; _ani--) {
+                var _ane = obj_NemesisManager.active_nemeses[_ani];
+                if (is_struct(_ane) && (variable_struct_get(_ane, "sponsor_corp") ?? "") == _corp_id && (variable_struct_get(_ane, "cause") ?? "") == "CORPORATE_BOUNTY") {
+                    array_delete(obj_NemesisManager.active_nemeses, _ani, 1);
+                }
+            }
+        }
+    }
     _rc.dividend_per_turn = floor(_rc.player_shares * (_rc.share_price_cr * 0.002));
     scr_audio_play_ui("confirm");
 
@@ -2832,7 +2846,7 @@ sell_rival_shares = function(_corp_id, _shares_count) {
     var _payout = floor(_to_sell * _rc.share_price_cr * 0.95); // 5% broker fee
     funds += _payout;
     _rc.player_shares -= _to_sell;
-    _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+    _rc.player_equity_pct = round(_rc.player_shares / 100.0) / 10.0;
     if (_rc.player_equity_pct < 51.0) _rc.controlling_interest = false;
     _rc.dividend_per_turn = floor(_rc.player_shares * (_rc.share_price_cr * 0.002));
     scr_audio_play_ui("confirm");
@@ -4754,7 +4768,7 @@ resolve_poaching_offer = function(_action) {
                 var _rc = variable_struct_get(rival_corporations, _po.corp_id);
                 if (!_rc.is_acquired && !(variable_struct_get(_rc, "is_destroyed") ?? false)) {
                     _rc.player_shares = min(100000, _rc.player_shares + 1500);
-                    _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+                    _rc.player_equity_pct = round(_rc.player_shares / 100.0) / 10.0;
                     if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
                 }
             }
@@ -7821,7 +7835,7 @@ execute_counter_espionage_raid = function(_corp_id) {
     _rc.scandal_turns = max(variable_struct_get(_rc, "scandal_turns") ?? 0, 3);
     if (_rc.player_shares < 100000) {
         _rc.player_shares = min(100000, _rc.player_shares + 1500);
-        _rc.player_equity_pct = (_rc.player_shares / 100000.0) * 100.0;
+        _rc.player_equity_pct = round(_rc.player_shares / 100.0) / 10.0;
         if (_rc.player_equity_pct >= 51.0) _rc.controlling_interest = true;
     } else {
         funds += 45000;
@@ -8083,6 +8097,7 @@ evaluate_rival_corporations_turn = function() {
                         if (_nd.status == "DESTROYED") continue;
                         var _noid = variable_struct_get(_nd, "owner_id") ?? "unclaimed";
                         if (_noid == _cid) continue;
+                        if (_noid == "player" && _rc.player_equity_pct >= 55.0) continue;
                         if (_noid != "unclaimed" && _noid != "player") {
                             var _nrc = variable_struct_exists(rival_corporations, _noid) ? variable_struct_get(rival_corporations, _noid) : undefined;
                             if (is_undefined(_nrc) || _nrc.is_acquired || _nrc.is_destroyed) continue;
@@ -8116,6 +8131,10 @@ evaluate_rival_corporations_turn = function() {
 
                     // 51% Board Veto
                     if (_tgt == "player" && _rc.controlling_interest && (_st == "STEAL_TECH" || _st == "SABOTAGE_RIVAL")) {
+                        continue;
+                    }
+                    // 55%+ Majority Shareholder Pact: prevent all hostile market/sabotage actions vs PMC
+                    if (_tgt == "player" && _rc.player_equity_pct >= 55.0) {
                         continue;
                     }
 
@@ -8318,6 +8337,7 @@ evaluate_rival_corporations_turn = function() {
         }
 
         // Resync corp controlled_node_ids & share price
+        if (_rc.player_equity_pct >= 55.0) _rc.hostility_pct = min(_rc.hostility_pct, 25);
         _rc.controlled_node_ids = [];
         if (is_array(nodes)) {
             for (var _nk = 0; _nk < array_length(nodes); _nk++) {
